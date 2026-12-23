@@ -37,6 +37,8 @@ export const RELIKTE: Record<RelikId, Relikt> = {
   augen:     { id: 'augen', name: 'Halskette aus Augen', text: 'Deine Truppen handeln doppelt so oft.', haken: 'Sie haben nur noch halb so viel Leben.', braucht: 'trupp' },
   blei:      { id: 'blei', name: 'Bleihandschuh', text: 'Jeder deiner Hiebe trifft alle Gegner voll.', haken: 'Von selbst schlägst du nur noch gut halb so oft zu.' },
 };
+/** Zurzeit findet man keine Relikte: Ihre Wirkungen werden zu Fähigkeiten der Gefährten. An allen Fundorten gibt es solange eine verbesserte Karte. */
+export const RELIKTE_AN: boolean = false;
 export const RELIK_IDS = Object.keys(RELIKTE) as RelikId[];
 
 /** Verbesserte Karten: `mal` vervielfacht die Zahl der Karte (oder ersetzt sie, siehe `combat.ts`), `text` sagt, was sich ändert. */
