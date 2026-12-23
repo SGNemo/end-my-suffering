@@ -91,3 +91,21 @@ def mischen(spuren, bpm, dauer, swing=0., lang=1.8, hell=5000, extra=None, sicht
 def schreiben(a, datei):
     from scipy.io import wavfile
     wavfile.write(datei, SR, (np.clip(a, -1, 1) * 32767).astype('<i2'))
+
+# ---------- Schleifen ----------
+RAND = .25  # Vor- und Nachlauf in Sekunden: mp3 fügt am Anfang Stille ein, deshalb springt das Spiel mitten im Material (musik.ts)
+def schleife(m, lang):
+    """Ausklang hinter dem Ende auf den Anfang legen, meistern, mit periodischem Rand zurückgeben."""
+    n = int(round(lang * SR)); a = m[:n].copy(); r = m[n:]; a[:len(r)] += r; k = 3 * SR; b = meister(np.concatenate([a[-k:], a, a[:k]])); z = int(RAND * SR); return b[k - z:k + n + z]
+def verstaerker(a, zerre=9., hell=4300):
+    """Gitarrenverstärker: ganze Akkorde gemeinsam übersteuern, danach Lautsprecherbox."""
+    from scipy.signal import resample_poly
+    x = filt(a.mean(1)[:, None], 130)[:, 0]; e = np.abs(x); x = x / (np.sqrt((x[e > e.max() * .05] ** 2).mean()) + 1e-9); y = resample_poly(x, 4, 1); y = np.tanh(y * zerre * .5 + .15); y = np.tanh(y * 1.8); x = resample_poly(y, 1, 4)[:len(x)]
+    # Stille bleibt still, sonst rauscht das Ausklingen
+    h = sosfilt(butter(1, 18, 'low', fs=SR, output='sos'), np.abs(a).max(1)); x = x * np.clip(h / (h.max() * .035), 0, 1)
+    x = filt(x[:, None], 85, hell, 4); return np.repeat(x + .55 * filt(x, 700, 2600, 1), 2, 1)
+def echo(a, zeit, g=.3, n=4):
+    d = int(zeit * SR); o = a.copy()
+    for i in range(1, n + 1):
+        if i * d < len(a): o[i * d:] += (a[:-i * d] if i % 2 else a[:-i * d, ::-1]) * g ** i
+    return o
