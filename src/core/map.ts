@@ -28,6 +28,14 @@ const SCHLOSS: EnemyId[][][] = [
   [['ritter', 'ritter'], ['ritter', 'kerze', 'apfel'], ['kerze', 'kerze', 'kerze']],
   [['ritter', 'ritter', 'apfel'], ['ritter', 'kerze', 'kerze'], ['ritter', 'apfel', 'apfel', 'apfel']],
 ];
+/** Zweite Etappe, anderer Weg: der Lebkuchenwald. */
+const LEBKUCHEN: EnemyId[][][] = [
+  [['lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi'], ['gummi', 'lebmann', 'lebmann']],
+  [['nussknacker', 'lebmann'], ['gummi', 'lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi', 'lebmann']],
+  [['nussknacker', 'gummi'], ['lebmann', 'lebmann', 'lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi', 'lebmann', 'lebmann']],
+  [['nussknacker', 'nussknacker'], ['nussknacker', 'gummi', 'lebmann'], ['gummi', 'gummi', 'gummi']],
+  [['nussknacker', 'nussknacker', 'lebmann'], ['nussknacker', 'gummi', 'gummi'], ['nussknacker', 'lebmann', 'lebmann', 'lebmann']],
+];
 /** Dritte Etappe: die stille Stadt. */
 const STADT: EnemyId[][][] = [
   [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte']],
@@ -56,7 +64,7 @@ export const BOSSE = {
   altwolf:     { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['altwolf'] },
   dasirrlicht: { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['dasirrlicht'] },
   koenigin:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], bereit: true },
-  hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: SCHLOSS, boss: ['hexe'], bereit: true },
+  hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: LEBKUCHEN, boss: ['hexe'], bereit: true },
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'] },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5 },
