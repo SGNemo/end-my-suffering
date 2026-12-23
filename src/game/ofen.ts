@@ -19,13 +19,13 @@ export function ofenGlut(st: Stage, a: Actor, k: number, dx: number, dy: number)
 /** Truppe wird größer und schwerer. stufe zählt die Lebkuchen. */
 export function maesten(st: Stage, hexe: Actor, w: Actor, stufe: number, vor: number): void {
   const von = hexe.at(1.5); st.act(hexe, vor * .7, .35);
-  st.run(vor, (_, p) => { const z = w.at(w.size * .8), k = weich(p), x = von[0] + (z[0] - von[0]) * k, y = von[1] + (z[1] - von[1]) * k - 190 * Math.sin(k * Math.PI); lebkuchen(st, x, y, 15, p * 9); });
+  st.run(vor, (_, p) => { const z = w.at(w.size * .8), k = weich(p), x = von[0] + (z[0] - von[0]) * k, y = von[1] + (z[1] - von[1]) * k - 190 * Math.sin(k * Math.PI); lebkuchen(st, x, y, 19, p * 9); });
   st.after(vor, () => { const z = w.at(w.size * .7), a = w.scale, b = 1 + .09 * Math.min(4, stufe); st.sparks(z[0], z[1], 18, KRUME, { sp: [60, 380], grav: 900 }); st.flash(z[0], z[1], 120, ZUCKER[1], .9, .5, .8);
     st.run(.5, (_, p) => { w.scale = a + (b - a) * weich(p) + .06 * Math.sin(p * Math.PI); }); st.mod(w, .5, (p, _, o) => { o.sq *= 1 - .10 * Math.sin(p * 9.4) * (1 - p); }); st.after(.52, () => { w.scale = b; }); });
 }
 /** Ein Lebkuchenherz: zwei Bögen und eine Spitze aus Licht. */
 function lebkuchen(st: Stage, x: number, y: number, r: number, w: number): void {
-  const P: [number, number][] = [[0, 1], [-.95, .1], [-.85, -.55], [-.4, -.75], [0, -.35], [.4, -.75], [.85, -.55], [.95, .1], [0, 1]], c = Math.cos(w * .35), q = P.map(([a, b]) => [x + a * r * c, y + b * r] as const);
+  const P: [number, number][] = [[0, 1], [-.95, .1], [-.85, -.55], [-.4, -.75], [0, -.35], [.4, -.75], [.85, -.55], [.95, .1], [0, 1]], c = .72 + .28 * Math.cos(w * .35), q = P.map(([a, b]) => [x + a * r * c, y + b * r] as const);
   st.r.add.glow(x, y, r * 2.8, ZUCKER[1], .5); st.r.add.glow(x, y, r, KRUME[1], 1.1); q.slice(1).forEach((b, i) => { const a = q[i]!; st.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.2, 9, ...ZUCKER, 1); });
 }
 /** Zuckerstange aus Licht vom Stock der Hexe bis zum Haken an der Truppe, rosa und weiß gestreift. */
