@@ -11,7 +11,8 @@ vec4 zwei(vec2 p){ return texture(B, p / vec2(1920., 1080.)); }
 float hell(vec3 c){ return dot(c, vec3(.3, .55, .15)); }
 `;
 const FUSS = `
-void main(){ vec3 c = bild(vec2(v.x, 1. - v.y) * vec2(1920., 1080.)); o = vec4(c + (h1(v * 900. + fract(t)) - .5) / 160., 1.); }`;
+void main(){ vec2 p = vec2(v.x, 1. - v.y) * vec2(1920., 1080.); vec3 c = bild(p); c *= 1. + .30 * exp(-dot(p - m, p - m) / 90000.); // die Maus trägt ein wenig Licht
+  o = vec4(c + (h1(v * 900. + fract(t)) - .5) / 160., 1.); }`;
 export const LICHT = {
   // Wasser: Ringe laufen von der Maus weg, darunter liegt er
   brunnen: `
@@ -57,7 +58,10 @@ vec3 bild(vec2 p){ vec3 c = hol(p); float s = floor(p.x / 480.), fl = .86 + .2 *
   galgen: `
 vec3 bild(vec2 p){ float a = fb(p * vec2(.0011, .0021) + vec2(t * .018, 0.)), b = fb(p * vec2(.0021, .0042) + vec2(t * .04, a * 2.)); vec2 M = vec2(1490., 300.); float r = length(p - M), wo = smoothstep(.32, .78, a * .6 + b * .5);
   vec3 c = vec3(.012, .015, .028) + vec3(.05, .068, .11) * wo * (.25 + 1.7 * exp(-r / 420.)); float mo = smoothstep(152., 148., r); vec3 mk = vec3(.78, .80, .74) * (.58 + .42 * fb(p * .016 + 3.)) * (.55 + .45 * smoothstep(190., -120., p.x - M.x + p.y - M.y)); c = mix(c, mk, mo * (1. - .85 * smoothstep(.40, .72, wo))); c += vec3(.30, .34, .40) * exp(-max(r - 140., 0.) / 130.) * .30;
-  float bo = smoothstep(760., 1080., p.y + 120. * (b - .5)); c = mix(c, vec3(.05, .058, .075) * (.3 + b), bo * .8); return c * (e < 0. ? vec3(1.5, .55, .5) : vec3(1.)); }`,
+  float bo = smoothstep(760., 1080., p.y + 120. * (b - .5)); c = mix(c, vec3(.05, .058, .075) * (.3 + b), bo * .8); 
+  // Davor der Hügel mit den Galgen; fernes Wetterleuchten zeigt ihn als Schattenriss
+  float q = fract(t / 13.) * 13., bl = exp(-abs(q - 6.) * 5.) * (.6 + .4 * ns(vec2(t * 24., 0.))) + .7 * exp(-abs(q - 6.5) * 9.); c += vec3(.30, .36, .50) * bl * (.25 + wo) * smoothstep(1000., 200., p.y); vec4 h = texture(A, p / vec2(1920., 1080.)); c = mix(c, h.rgb * (1. + bl * .8), h.a);
+  return c * (e < 0. ? vec3(1.5, .55, .5) : vec3(1.)); }`,
   // Stein im Regen, ab und zu ein fernes Wetterleuchten
   grab: `
 float regen(vec2 p, float d, float v1, float s){ p.x += p.y * .16; p = vec2(p.x / d, (p.y - t * v1) / (d * 26.)); vec2 i = floor(p); p.y += h1(vec2(i.x, s)) * 9.; i = floor(p); vec2 f = fract(p); float k = h1(i + s); return step(.55, k) * smoothstep(.5, .0, abs(f.x - .5) * d * .55) * smoothstep(.0, .5, f.y) * smoothstep(1., .72, f.y); }
@@ -76,7 +80,7 @@ export class Flaeche {
   /** Stellt Shader und Bilder bereit. Mit `sofort` werden die Bilder nicht verkleinert gebraucht, sie bleiben bis zum nächsten Ereignis liegen. */
   async nimm(id: LichtId, bilder: string[]): Promise<void> {
     const gl = this.gl; if (!gl) return; let p = this.p.get(id);
-    if (!p) { p = gl.createProgram()!; for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nout vec2 v; void main(){ v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(v * 2. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, KOPF + LICHT[id].replaceAll('DOCHT', 'vec2(963., 226.)') + FUSS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(`${id}: ${gl.getShaderInfoLog(h)}`); gl.attachShader(p, h); } gl.linkProgram(p); this.p.set(id, p); }
+    if (!p) { p = gl.createProgram()!; for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nout vec2 v; void main(){ v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(v * 2. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, KOPF + LICHT[id].replaceAll('DOCHT', 'vec2(972., 160.)') + FUSS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(`${id}: ${gl.getShaderInfoLog(h)}`); gl.attachShader(p, h); } gl.linkProgram(p); this.p.set(id, p); }
     const ims = await Promise.all(bilder.map(async b => { const i = new Image(); i.src = b; await i.decode(); return i; }));
     ims.forEach((i, k) => { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, this.tex[k]!); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); }); this.jetzt = p;
   }
