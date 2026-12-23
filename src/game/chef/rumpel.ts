@@ -14,6 +14,7 @@ import type { Chefbild } from './art.ts';
 
 type P2 = [number, number];
 const FADEN: Pal = [[1, .97, .80], [1, .74, .20], [.55, .30, .04]], ELFENBEIN: Pal = [[1, .98, .92], [.95, .86, .66], [.45, .34, .20]];
+const GOLDZAHN: Pal = [[1, .72, .16], [1, .60, .10], [.60, .30, .02]];
 /** Farbe seiner Aura als Matrix, wie LIMETTE und ROSA in stage.ts. */ const AURA = [0, 0, .589, 0, 0, .384, 0, 0, .062];
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => x * x * (3 - 2 * x);
 
@@ -30,7 +31,7 @@ function zahn(st: Stage, x: number, y: number, s: number, c: Pal, amp: number, r
 /** Zähne fliegen nacheinander von a nach b. `gold`: Sie werden unterwegs golden, sonst umgekehrt. */
 function zaehne(st: Stage, a: P2, b: () => P2, n: number, dur: number, gold: boolean): void {
   const Z = Array.from({ length: n }, (_, i) => ({ d: n > 1 ? .4 * i / (n - 1) : 0, h: 90 + 70 * ((i * .618) % 1), o: (i * .381 % 1 - .5) * 70, w: 3 + 3 * ((i * .53) % 1) }));
-  st.run(dur, (_, p) => { const e = b(); for (const z of Z) { const k = (p - z.d) / .6; if (k <= 0 || k >= 1) continue; const w = weich(k), g = gold ? w : 1 - w, c = FADEN.map((f, i) => f.map((x, j) => x * g + ELFENBEIN[i]![j]! * (1 - g))) as unknown as Pal; zahn(st, a[0] + (e[0] - a[0]) * w + z.o * (1 - w), a[1] + (e[1] - a[1]) * w - z.h * Math.sin(k * Math.PI), 11, c, Math.min(1, 7 * k, 7 * (1 - k)), z.w * k); } });
+  st.run(dur, (_, p) => { const e = b(); for (const z of Z) { const k = (p - z.d) / .6; if (k <= 0 || k >= 1) continue; const w = weich(k), g = gold ? w : 1 - w, c = GOLDZAHN.map((f, i) => f.map((x, j) => x * g + ELFENBEIN[i]![j]! * (1 - g))) as unknown as Pal; zahn(st, a[0] + (e[0] - a[0]) * w + z.o * (1 - w), a[1] + (e[1] - a[1]) * w - z.h * Math.sin(k * Math.PI), 11, c, Math.min(1, 7 * k, 7 * (1 - k)), z.w * k); } });
 }
 /** Durchhängender Faden zwischen zwei Punkten. */
 function faden(st: Stage, a: P2, b: P2, hang: number, amp: number, w = 1.5): void { const f = (u: number): P2 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + hang * 4 * u * (1 - u)]; for (let i = 0; i < 14; i++) { const p = f(i / 14), q = f((i + 1) / 14); st.r.lines.seg(K.LINE, p[0], p[1], q[0], q[1], w, 11, ...FADEN, amp); } }
@@ -39,14 +40,14 @@ let laedt: Promise<void> | null = null, figur: Rumpel3D | null = null, blatt = -
 /** Alle 1/12 Sekunde ein neues Blatt. Das Rad dreht sich beim Spinnen schnell, sonst läuft es aus. */
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Parameters<Stage['eigen'][string]>[4], die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .3, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, spinnt = s.spinnt && !a.dead;
-  const dt = klemm(t - s.zuletzt, 0, .1); s.zuletzt = t; s.tempo += ((spinnt ? st.calm ? 2.5 : 5.5 : matt ? 0 : .15) - s.tempo) * Math.min(1, dt * (spinnt ? 3 : 1.6)); s.winkel -= s.tempo * dt; s.voll += ((spinnt ? s.fuelle * (1 - Math.exp(-(t - s.seit) * .55)) : 0) - s.voll) * Math.min(1, dt * 6);
+  const dt = klemm(t - s.zuletzt, 0, .1); s.zuletzt = t; s.tempo += ((spinnt ? st.calm ? 2.5 : 5.5 : matt ? 0 : .15) - s.tempo) * Math.min(1, dt * (spinnt ? 3 : 1.6)); s.winkel -= s.tempo * dt; s.voll += ((spinnt ? s.fuelle * (1 - Math.exp(-(t - s.seit) * .9)) : 0) - s.voll) * Math.min(1, dt * 6);
   const b = Math.floor(t * 12) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : spinnt ? 2 : 0); if (b !== blatt) {
     blatt = b; const w = Math.sin(t * 1.9), R = R_POSEN.ruhe, N = R_POSEN.spinn, z = Math.sin(t * 5.2); F.winkel = s.winkel; F.voll = s.voll; F.spinnt = spinnt && !schlag; F.gerissen = matt;
     const p = matt ? R_POSEN.matt : schlag ? R_POSEN.zieh : zuckt ? R_POSEN.zuck : spinnt ? { ...N, g: [N.g[0] + .05 * z, N.g[1] + .03 * Math.cos(t * 5.2), N.g[2]] as typeof N.g, l: [N.l[0] - .06 * z, N.l[1] + .05 * z, N.l[2]] as typeof N.l, kr: [N.kr[0] + 3 * z, N.kr[1], N.kr[2]] as typeof N.kr } : { ...R, cr: [R.cr[0], R.cr[1] + 2 * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1], R.kr[2] + 4 * Math.sin(t * .8)] as typeof R.kr };
     st.r.heroPic(HB.n + 2, F.male(p, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, a.dead || (t + 1.3) % 4.1 < .09 ? 1 : 0)); augen = F.leuchten().augen; const q = F.orte(); s.nabe = q.nabe; s.hand = q.hand; }
   const L: [number, number, number] = [.90, .62, .14], k = (1 - die) * born, m = a.scale, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
   if (!a.dead && !matt) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .74, .08], .55 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .96, .6], 1.4 * puls, .7); }
-  if (s.voll > .02 && !a.dead) { const g = s.voll * (.9 + .1 * Math.sin(t * 7)), X = x + s.nabe[0] * m, Y = y + s.nabe[1] * m; st.r.add.glow(X, Y, 40 + 55 * s.voll, FADEN[1], .75 * g); st.r.lights.push({ x: X, y: Y, r: 300 + 160 * s.voll, s: .7 * g * k, c: L }); }
+  if (s.voll > .02 && !a.dead) { const g = s.voll * (.9 + .1 * Math.sin(t * 7)), X = x + s.nabe[0] * m, Y = y + s.nabe[1] * m; const G: Pal[1] = FADEN[1]; st.r.add.glow(X, Y, 60 + 90 * s.voll, G, 1.1 * g); st.r.add.glow(X, Y, 14 + 22 * s.voll, [1, .86, .42], 1.9 * g); if (spinnt && !schlag) faden(st, [X, Y - 6], hand(a), 5 + 4 * Math.sin(t * 13), .8 * Math.min(1, s.voll * 4), 1.2); st.r.lights.push({ x: X, y: Y, r: 300 + 160 * s.voll, s: 1.1 * g * k, c: L }); }
   st.r.lights.push({ x, y: y - 100, r: 400, s: (.34 + (spinnt ? .2 : 0)) * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .15 * k, .16);
   st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead ? -.9 * klemm((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale, flip: 1, al: a.al * born, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .6 + (spinnt ? .25 : 0) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
 }
