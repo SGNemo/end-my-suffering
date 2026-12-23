@@ -2,7 +2,7 @@
 from kit import *
 import figuren as F
 from figuren import eye, keys, S
-LI = '#c6ff3a'
+LI = '#4fe69a'
 def pfeifratte(): return F.ratte(3)
 pfeifratte_b = F.ratte_b
 

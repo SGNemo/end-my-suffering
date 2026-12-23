@@ -7,7 +7,6 @@ import { sfx, unlock, volume } from './audio.ts';
 import { musik, musikLaut, musikStand, musikWach } from './musik.ts';
 import { ATLAS, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
-import { FAENGER_S, FaengerAuftritt } from './faengerauftritt.ts';
 import { Faenger3D } from './faenger3d.ts';
 import { Held3D } from './held3d.ts';
 import { Fight, placeTroops } from './fight.ts';
@@ -63,15 +62,15 @@ const BOSS: Partial<Record<EnemyId, { name: string; kurz: string; auftritt: stri
   koenigin: { name: 'Die Spiegelkönigin', kurz: 'die Spiegelkönigin', auftritt: 'Ihr Spiegel schützt sie. Zerbrich ihn mit langen Ketten.', weg: 'Ihr Spiegel schützt sie und wirft deine Karten zurück. Lange Ketten zerbrechen ihn.', tipp: 'Lange Ketten machen Risse in den Spiegel. Ist er zerbrochen, ist die Königin kurz schutzlos. Danach setzt er sich wieder zusammen.' },
   faenger: { name: 'Der Rattenfänger', kurz: 'der Rattenfänger', auftritt: 'Sein Lied lockt deine Truppen zu ihm. Lange Ketten bringen es zum Verstummen.', weg: 'Wer sein Lied hört, folgt ihm, auch deine Truppen. Lange Ketten brechen den Bann.', tipp: 'Folgt eine Truppe dem Lied, kreisen Noten über ihr. Lange Ketten löschen die Noten. Sind alle weg, kommt sie zurück und er ist kurz benommen.' },
 };
-const auftritt = new Auftritt(), fAuftritt = new FaengerAuftritt();
+const auftritt = new Auftritt();
 /** Der Rattenfänger braucht eine eigene Figur. Sie wird geladen, sobald die Stadt betreten wird. */
 let faengerLaedt: Promise<void> | null = null;
 const ladeFaenger = (): Promise<void> => faengerLaedt ??= (async () => { const f = new Faenger3D(); await f.lade(datei('held.glb')); stage.faenger = f; })();
 /** Großer Auftritt vor dem Bosskampf. Ein Klick überspringt ihn, bei hohem Tempo entfällt er. */
 async function auftreten(chef: EnemyId): Promise<void> {
-  if (save.set.speed >= 4) return; const name = BOSS[chef]!.name, F = chef === 'faenger'; const c = $<HTMLCanvasElement>('#auftritt'), g = c.getContext('2d')!; if (F) { await ladeFaenger(); fAuftritt.baue(stage.faenger!); } await Promise.all([F ? null : auftritt.baue(), document.fonts.load("700 128px 'Grenze Gotisch'", name)]);
-  let weg = false; c.onclick = () => { weg = true; }; c.hidden = false; const t0 = clock, dauer = (F ? FAENGER_S : AUFTRITT_S) * save.set.speed; if (F) sfx.lied(); else sfx.spiegel(); let brach = false;
-  for (let q = 0; q < 1 && !weg; q = (clock - t0) / dauer) { (F ? fAuftritt : auftritt).zeichne(g, q, name, save.set.calm); if (q > (F ? .47 : .8) && !brach) { brach = true; if (F) sfx.befreit(); else sfx.bruch(); } await sleep(1 / 60); }
+  if (save.set.speed >= 4 || chef !== 'koenigin') return; const name = BOSS[chef]!.name; const c = $<HTMLCanvasElement>('#auftritt'), g = c.getContext('2d')!; await Promise.all([auftritt.baue(), document.fonts.load("700 128px 'Grenze Gotisch'", name)]);
+  let weg = false; c.onclick = () => { weg = true; }; c.hidden = false; const t0 = clock, dauer = AUFTRITT_S * save.set.speed; sfx.spiegel(); let brach = false;
+  for (let q = 0; q < 1 && !weg; q = (clock - t0) / dauer) { auftritt.zeichne(g, q, name, save.set.calm); if (q > .8 && !brach) { brach = true; sfx.bruch(); } await sleep(1 / 60); }
   c.hidden = true; g.clearRect(0, 0, c.width, c.height);
 }
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {

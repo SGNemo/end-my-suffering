@@ -31,7 +31,7 @@ const BLICK_S = 1;
 interface Riss { x: number; y: number; w: number; }
 interface Stand { z0: Haltung; x: number; y: number; z: number; blatt: number; /** Schraffierter Weg von/nach. */ strich?: [{ x: number; y: number }, { x: number; y: number }]; /** Wischbild. */ wisch?: boolean; /** Länge der Klinge. */ dehn?: number; }
 export const AURA: Pal = [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]];
-/** Farbe des Lieds. */ export const LIED: Pal = [[.97, 1, .82], [.66, 1, .18], [.16, .52, .06]];
+/** Farbe des Lieds. */ export const LIED: Pal = [[.88, 1, .94], [.20, .92, .52], [.03, .40, .22]];
 export const FIRE = w2s(-10.2, 2.6, .35);
 
 /** Vorübergehende Bewegung einer Figur. */
@@ -67,7 +67,7 @@ export class Stage {
   private held: Held3D; /** Wie stark der Build ist, 0..1: mehr Hiebe, größere Schweife, Aura. */ macht = 0;
   veil = 0; private veilNow = 0; heroDown = 0; fire = 1;
 
-  /** Rattenfänger, wird erst vor seinem Kampf geladen. */ faenger: Faenger3D | null = null; private fBlatt = -1; private fGlut: [number, number][] = [];
+  /** Rattenfänger, wird erst vor seinem Kampf geladen. */ faenger: Faenger3D | null = null; private fBlatt = -1; private fGlut: [number, number][] = []; private fRohr: [number, number][] = [];
   constructor(r: Renderer, atlas: Record<string, Atlas>, held: Held3D) { setTimeout(() => this.nahbild.vorbereiten(), 1200);
     this.r = r; this.held = held; this.atlas = atlas; this.world = new World(atlas, w2s);
     this.hero = new Actor({ key: 'main', sprite: '0', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
@@ -339,10 +339,11 @@ export class Stage {
     const F = this.faenger; if (!F) return; const t = this.t, c = a.clip, schlag = c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, spielt = t < a.spielt, S = Math.max(.6, 1.5 * this.r.quality);
     const b = Math.floor(t * 12) * 8 + (matt ? 1 : spielt ? 2 : schlag ? 3 : zuckt ? 4 : 0); if (b !== this.fBlatt) {
       this.fBlatt = b; const P = matt ? F_POSEN.matt : spielt ? F_POSEN.spiel : schlag ? F_POSEN.zeig : zuckt ? F_POSEN.zuck : F_POSEN.ruhe, w = Math.sin(t * 1.7);
-      F.gesicht = matt || zuckt ? 'schmerz' : schlag ? 'wut' : 'grins'; const p = spielt ? { ...P, hr: [P.hr[0] + 6 * Math.sin(t * 2.6), P.hr[1], P.hr[2] + 3 * Math.sin(t * 2.6)] as typeof P.hr } : P === F_POSEN.ruhe ? { ...P, cr: [P.cr[0], P.cr[1] + 1.6 * w, P.cr[2]] as typeof P.cr } : P;
-      this.r.heroPic(HB.n + 2, F.male(p, x, y, 1 / 12, t, S, HB, spielt || (t + 1.3) % 4.7 < .09 ? 1 : 0)); this.fGlut = F.leuchten().augen; }
-    if (!a.dead && !spielt && !matt) for (const [u, v] of this.fGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 15, [.5, 1, .1], .5, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 4, [.92, 1, .6], 1.1, .7); }
-    const L: V3 = [.62, 1, .16], k = (1 - die) * born; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
+      F.miene = matt || zuckt ? 'schmerz' : schlag ? 'wut' : spielt ? 'ernst' : 'grins'; const p = spielt ? { ...P, hr: [P.hr[0] + 6 * Math.sin(t * 2.6), P.hr[1], P.hr[2] + 3 * Math.sin(t * 2.6)] as typeof P.hr } : P === F_POSEN.ruhe ? { ...P, cr: [P.cr[0], P.cr[1] + 1.6 * w, P.cr[2]] as typeof P.cr } : P;
+      this.r.heroPic(HB.n + 2, F.male(p, x, y, 1 / 12, t, S, HB, spielt || (t + 1.3) % 4.7 < .09 ? 1 : 0)); this.fGlut = F.leuchten().augen; this.fRohr = F.rohr(); }
+    if (!a.dead && this.fRohr.length) { const [p, q] = this.fRohr as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.2, 12, [.90, 1, .95], [.34, .80, .56], [.04, .30, .16], spielt || schlag ? .8 : .42); }
+    if (!a.dead && !spielt && !matt) for (const [u, v] of this.fGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 15, [.16, .95, .52], .5, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 4, [.80, 1, .90], 1.1, .7); }
+    const L: V3 = [.18, .82, .38], k = (1 - die) * born; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale, flip: 1, al: a.al * born, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .25 : .75 + (spielt ? .35 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), gruen: true });
   }
   /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
@@ -378,10 +379,11 @@ export class Stage {
     if (p.wisch && m) { const h = (t: number) => haltung(this.w, m.hieb, t), F = (this.klinge ?? AURA)[1].map(v => Math.round(255 * v)).join(','); c = this.held.wische(p.z0, [h(1.53), h(1.62)], Array.from({ length: 19 }, (_, i) => h(1.49 + .25 * i / 18)), x, y, this.t, S, HB, ['#120a26', `rgb(${F})`, '#ffffff']); }
     else { c = this.held.male(p.z0, x, y, this.lastDt, this.t, S, HB, b); this.glut = this.held.leuchten(); } this.lastDt = 0; this.pics[this.pic] = { x, y, t: this.t }; this.r.heroPic(this.pic, c);
   }
-  private halte = ''; private glut: ReturnType<Held3D['leuchten']> = { augen: [], schneide: [] };
-  /** Was am Helden selbst leuchtet: Augen und Klinge. Der Körper bleibt sonst im Dunkeln. */
+  private halte = ''; private glut: ReturnType<Held3D['leuchten']> = { kerzen: [], augen: [], schneide: [] };
+  /** Was am Helden selbst leuchtet: Kerzen, Augen und Klinge. Der Körper bleibt sonst im Dunkeln. */
   private glimmen(p: Stand, x: number, y: number): void {
-    if (this.heroDown || p.wisch || p.strich) return; const A = this.r.add, k = this.macht, zu = 1 - this.blink * .9, { augen, schneide: s } = this.glut;
+    if (this.heroDown || p.wisch || p.strich) return; const A = this.r.add, k = this.macht, zu = 1 - this.blink * .9, { augen, schneide: s, kerzen } = this.glut;
+    kerzen.forEach(([u, v], i) => { const f = this.calm ? 1 : .86 + .09 * Math.sin(this.t * 11 + i * 2.1) + .05 * Math.sin(this.t * 23 + i * 4.7); A.glow(x + u, y + v - 2, 24 * f, [1, .5, .14], .55 * f, .6); A.glow(x + u, y + v - 2, 5.5, [1, .84, .45], 1.7 * f, .9); });
     for (const [u, v] of augen) { A.glow(x + u, y + v, 13 + 8 * k, [1, .55, .12], (.42 + .3 * k) * zu, .45); A.glow(x + u, y + v, 3.5, [1, .88, .55], 1.1 * zu, .7); }
     if (this.waffe === 'schwert') for (let i = 0; i + 1 < s.length; i++) if (s[i]![2] && s[i + 1]![2]) this.r.lines.seg(K.LINE, x + s[i]![0], y + s[i]![1], x + s[i + 1]![0], y + s[i + 1]![1], .9, 11 + 10 * k, [.92, .86, 1], [.5, .3, 1], [.2, .06, .8], .6 + .35 * k);
   }

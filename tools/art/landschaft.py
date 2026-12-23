@@ -25,7 +25,7 @@ l = sky.mean(2, keepdims=True); sky = np.clip((l-.30)/.62, 0, 1)**1.9*(np.array(
 hell = sst(1300, 150, np.hypot(xx-1290, (yy-120)*1.5)); sky *= (.38+.62*hell)[..., None]
 
 if SCHLOSS: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.62, .30, .56], f32)+np.array([.30, .46, .50], f32)*sst(.18, .62, sky.mean(2))[..., None])*1.05+sky*.10, 0, 1.2)
-if STADT: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.26, .50, .52], f32)+np.array([.44, .46, .20], f32)*sst(.16, .62, sky.mean(2))[..., None])*1.05+sky*.06, 0, 1.2)
+if STADT: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.26, .50, .52], f32)+np.array([.26, .46, .32], f32)*sst(.16, .62, sky.mean(2))[..., None])*1.05+sky*.06, 0, 1.2)
 bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.125, .075, .15] if SCHLOSS else [.070, .125, .130] if STADT else [.105, .135, .20], f32)
 
 # --- Bausteine des Kampfplatzes
@@ -188,7 +188,7 @@ def moor():
     # Rahmen vorn: zwei alte Bäume fassen das Bild ein.
     lege('baum2', 1880, 1120, 760, 0, .9, True); lege('baum0', 20, 1130, 620, 0, .9)
 # --- Die stille Stadt
-LIME, WARM = np.array([.66, 1., .20], f32), np.array([1., .62, .24], f32)
+LIME, WARM = np.array([.20, .92, .52], f32), np.array([.16, .60, .40], f32)
 def licht(x, y, w, h, farb, hell=1.):
     """Kleines Sprossenfenster, in dem jemand wach ist."""
     q = flaeche([(x-w/2, y), (x-w/2, y-h), (x+w/2, y-h), (x+w/2, y)])
@@ -212,7 +212,7 @@ def rathausturm(x, y):
     """Der Turm des Rattenfängers: Rathaus mit stehender Uhr, auf der Spitze eine Wetterfahne in Form einer Flöte."""
     haus(x-122, y+16, 118, 210, .10, .3); haus(x+124, y+16, 124, 190, .10, .3); mauer([(x-92, y+60), (x-84, y-330), (x+84, y-330), (x+96, y+60)], .04, (.46, .52, .56)); mauer([(x-100, y-326), (x-106, y-350), (x+106, y-350), (x+100, y-326)], .04, (.5, .52, .5))
     [mauer([(x+s_*90-16, y-346), (x+s_*90, y-412), (x+s_*90+16, y-346)], .04, (.34, .46, .56)) for s_ in (-1, 1)]; mauer([(x-108, y-348), (x-58, y-392), (x-30, y-452), (x-5, y-516), (x+5, y-516), (x+30, y-452), (x+58, y-392), (x+108, y-348)], .04, (.34, .46, .56))
-    linie([(x, y-514), (x, y-560)], 3, (.03, .04, .05)); linie([(x-58, y-540), (x+50, y-560)], 6, (.05, .06, .06)); linie([(x-58, y-542), (x+50, y-562)], 1.4, (.62, .86, .40), .8); linie([(x+44, y-568), (x+58, y-552)], 6, (.05, .06, .06))
+    linie([(x, y-514), (x, y-560)], 3, (.03, .04, .05)); linie([(x-58, y-540), (x+50, y-560)], 6, (.05, .06, .06)); linie([(x-58, y-542), (x+50, y-562)], 1.4, (.46, .86, .62), .8); linie([(x+44, y-568), (x+58, y-552)], 6, (.05, .06, .06))
     cy = y-248; E = [(np.cos(t_), np.sin(t_)) for t_ in np.linspace(0, 6.283, 50)]; z, a = flaeche([(x+c_*70, cy+s_*70) for c_, s_ in E]); bild[z] = bild[z]*(1-a)+np.array([.10, .11, .08], f32)*(.4+.9*sst(-1, 1, (xx[z]-x)/-70-(yy[z]-cy)/70)[..., None])*a
     z, a = flaeche([(x+c_*59, cy+s_*59) for c_, s_ in E]); r_ = np.hypot(xx[z]-x, yy[z]-cy)/59; col = LIME*(.80-.42*r_)[..., None]+.10; bild[z] = bild[z]*(1-a)+col*a; farbe[z] = farbe[z]*(1-a)+col*.7*a; [linie([(x+np.cos(w_)*46, cy+np.sin(w_)*46), (x+np.cos(w_)*55, cy+np.sin(w_)*55)], 3.4, (.02, .03, .02)) for w_ in np.arange(12)*np.pi/6]
     linie([(x, cy), (x+2, cy-44)], 4, (.02, .03, .02)); linie([(x, cy), (x-15, cy-25)], 6, (.02, .03, .02)); GLUEHEN.append((x, cy, 260, LIME*.8, .9)); licht(x-34, y-120, 20, 34, LIME, .8); licht(x+36, y-120, 20, 34, LIME, .5)

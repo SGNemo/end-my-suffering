@@ -90,9 +90,11 @@ export class World {
   }
   /** Licht in der Stadt: zwei Straßenlaternen, und hinter manchen Fenstern pulst das Grün des Lieds. */
   private stadtLicht(r: Renderer, t: number, dim: number): void {
-    const k = 1 - .45 * dim, WARM: V3 = [1, .66, .30], LIED: V3 = [.62, 1, .16];
-    for (const [i, a, b] of [[0, -4.84, 8.7], [1, 6.84, 8.9]] as const) { const fl = 1 + .05 * Math.sin(t * 11 + i * 2) + (Math.sin(t * .9 + i * 3) > .96 ? -.5 : 0), [u, v] = this.p(a, b, 2.2); r.lights.push({ x: u, y: v + 40, r: 360, s: .5 * fl * k, c: WARM }); r.add.glow(u, v, 16, [1, .86, .55], 1.1 * fl); r.add.glow(u, v, 80, WARM, .42 * fl); }
+    const k = 1 - .45 * dim, WARM: V3 = [.36, .90, .60], LIED: V3 = [.16, .84, .44];
+    for (const [i, a, b] of [[0, -4.84, 8.7], [1, 6.84, 8.9]] as const) { const fl = 1 + .05 * Math.sin(t * 11 + i * 2) + (Math.sin(t * .9 + i * 3) > .96 ? -.5 : 0), [u, v] = this.p(a, b, 2.2); r.lights.push({ x: u, y: v + 40, r: 360, s: .42 * fl * k, c: WARM }); r.add.glow(u, v, 16, [.76, 1, .86], .9 * fl); r.add.glow(u, v, 80, WARM, .42 * fl); }
     [[-8.0, 3.2], [10.3, 3.3], [-14.4, 3.2], [-11.9, 1.1], [16.1, 1.1], [6.9, 3.2]].forEach(([a, z], i) => { const h = (.6 + .4 * Math.sin(t * 1.3 + i * 1.9)) * k, [u, v] = this.p(a!, 9.7, z!); r.add.glow(u, v, 62, LIED, .30 * h, 1.1); if (i < 2) r.lights.push({ x: u, y: v + 60, r: 260, s: .26 * h, c: LIED }); });
+    // Grüner Nebel zieht tief durch die Gasse
+    for (let i = 0; i < 7; i++) { const x = ((i * 331 + t * (9 + i % 3 * 4)) % 2300) - 190, y = 396 + 34 * (i % 3) + 8 * Math.sin(t * .4 + i * 2); r.add.glow(x, y, 210 + 40 * (i % 2), LIED, .075 * k * (.8 + .2 * Math.sin(t * .5 + i)), .22); }
   }
   /** Fuellt die vier Tiefenebenen und die kleinen Lichter fuer dieses Bild. */
   draw(r: Renderer, t: number, dim: number, blitz: number): void {
@@ -101,7 +103,7 @@ export class World {
     r.stoss = this.stoss.filter(s => t - s[2] < 1.6).map(s => [s[0], s[1], t - s[2], s[3]]);
     const put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d = 1) => { const f = this.at[name]!; r.kul[n]!.push(x, y, f[0], f[1], f[2], f[3], f[4], f[5], s * flip, s, 0, rot, d); };
     // Mond: kaltes Gegenlicht über den Gegnern, Gegenstück zum warmen Lager
-    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' ? [.60, .58, 1] : this.ort === 'stadt' ? [.50, .62, 1] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .13, M[1] * .13, M[2] * .13]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .62 * (1 - .5 * dim), c: M, fest: true });
+    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' ? [.60, .58, 1] : this.ort === 'stadt' ? [.36, .74, .60] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .13, M[1] * .13, M[2] * .13]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .62 * (1 - .5 * dim), c: M, fest: true });
     const schloss = this.ort === 'schloss', stadt = this.ort === 'stadt'; if (stadt) this.stadtLicht(r, t, dim); if (schloss) this.saalLicht(r, t, dim, put); else {
     // Laterne am Pfahl im Lager
     const sw = .13 * Math.sin(t * 1.7) + .06 * Math.sin(t * 2.9 + 1) + this.stoss.reduce((a, s) => a + s[3] * .22 * Math.exp(-(t - s[2]) * 1.6) * Math.sin((t - s[2]) * 9), 0), [lx, ly] = this.p(-5.92, 5.3, 2.36), fl = 1 + .06 * Math.sin(t * 13) + .04 * Math.sin(t * 31); put(2, 'laterne', lx, ly, 1.15, 1, sw);

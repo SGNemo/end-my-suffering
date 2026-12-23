@@ -1,6 +1,6 @@
 """Kulissen und Boden der stillen Stadt: Fachwerkhaeuser, Stadttor mit Uhr, Brunnen, Marktstand, Faesser, Wimpel. Alles schlaeft, nur hinter wenigen Fenstern glimmt das Gruen des Lieds."""
 from umgebung import *
-HO, PU, DA, ST2, LI, WA = '#4e3a30', '#8f8a94', '#3d3a52', '#6f6c7c', '#a8e02c', '#e8b45a'
+HO, PU, DA, ST2, LI, WA = '#4e3a30', '#8f8a94', '#3d3a52', '#6f6c7c', '#38dc88', '#2fae76'
 def fensterchen(m, x, z, w, h, y, licht, R):
     """Sprossenfenster mit Laeden. licht: None dunkel, sonst Farbe."""
     m.plate([(-w, -h), (w, -h), (w, h), (-w, h)], .05, licht or '#10101a', 'root', (x, y-.02, z), (0, 0, -90), m=2 if licht else 1)
