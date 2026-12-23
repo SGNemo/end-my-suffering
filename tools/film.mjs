@@ -22,6 +22,8 @@ await p.evaluate(async ([f, sz]) => { const s = window.__spiel; s.startFight({ .
 const EINZEL = { hieb: 'schlag', krit: 'schlag', blitz: 'blitz', priesterin: 'blitz', blut: 'blutung', platzen: 'platzen', bluttakt: 'takt', gift: 'gift', gifttakt: 'gifttakt', seuche: 'seuche', strahl: 'strahl', welle: 'welle', feuer: 'feuer', feuertakt: 'feuertakt', feuerstoss: 'feuerstoss', schild: 'schild', heilung: 'heilung' };
 // HELD=grab nimmt einen anderen Helden aus helden.ts
 if (process.env.HELD && !/^muenze/.test(szene)) await p.evaluate(id => window.__spiel.held(id), process.env.HELD);
+// ORT=gang zeigt den Kampf an einem anderen Ort
+if (process.env.ORT) await p.evaluate(o => window.__spiel.stage.world.setze(o), process.env.ORT);
 if (process.env.TEMPO) await p.evaluate(v => document.querySelector(`#tempo button[data-v="${v}"]`).click(), process.env.TEMPO);
 const step = 1000 / +fps, warm = szene === 'kampf' || /^muenze/.test(szene) ? +ab : .8;
 if (process.env.NUR) await p.evaluate(() => { const r = window.__spiel.stage.r; r.quality = .1; r.resize(); });
@@ -71,7 +73,7 @@ if (szene.startsWith('treff:')) await p.evaluate(([id, takt]) => { const f = win
   id.split(',').forEach((x, i) => f.st.after(takt * i, () => { if (x === 'h') return void f.st.strike(f.st.actor(e.uid), 1, .5); const d = parseInt(x), b = x.endsWith('b'); f.step({ ...basis, kind: 'angriff', amount: d, onMain: { dmg: b ? 0 : d, blocked: b ? d : 0, broke: false, guarded: false } }, 1, 0); })); }, [szene.slice(6), +(process.env.TAKT ?? 1.3)]);
 if (szene === 'auftritt') { p.evaluate(() => window.__spiel.auftreten('koenigin')).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
 // Intros: intro und introkurz (ab dem zweiten Mal) für den Helden, introfaenger und introfaengerkurz für den Rattenfänger, intrograb und intrograbkurz für den Totengräber
-if (/^intro/.test(szene)) { p.evaluate(s => window.__spiel.intro(s.endsWith('kurz'), s.includes('faenger') ? 'faenger' : s.includes('wolf') ? 'wolf' : s.includes('tod') ? 'tod' : s.includes('rumpel') ? 'rumpel' : s.includes('grab') ? 'grab' : 'prinz'), szene).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
+if (/^intro/.test(szene)) { p.evaluate(s => window.__spiel.intro(s.endsWith('kurz'), s.includes('faenger') ? 'faenger' : s.includes('wolf') ? 'wolf' : s.includes('tod') ? 'tod' : s.includes('rumpel') ? 'rumpel' : s.includes('blaubart') ? 'blaubart' : s.includes('grab') ? 'grab' : 'prinz'), szene).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
 const NUR = process.env.NUR?.split(',').map(Number); // nur diese Bilder aufnehmen, die übrigen laufen grob durch: zum schnellen Prüfen
 const fein = an => p.evaluate(v => { const r = window.__spiel.stage.r; if (r.quality !== v) { r.quality = v; r.resize(); } }, an ? +q : .1);
 // Bausteine aus natur.ts: natur:explosion oder mehrere nebeneinander, natur:explosion,feuer,staub,rauch,funken,splitter,spritzer,kegel,druck,kugel,einschlag,kerze,glut
