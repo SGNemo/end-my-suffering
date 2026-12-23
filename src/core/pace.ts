@@ -18,13 +18,14 @@ export const lead = (s: Glied): number => s.parts ? Math.max(...s.parts.map(einz
 /** Sekunden vom Beginn eines Schritts bis zum Einschlag, bei Tempo 1. */
 const VOR: Partial<Record<StepKind, number>> = { schlag: .46, gnade: .46, biss: .22, blitz: .06, blutung: .04, sprung: .22, platzen: .1, scherben: .24, seuche: .14, feuerstoss: .06, welle: .3, strahl: .1, angriff: .3, ruf: .2 };
 /** Zweiter Hieb des Helden in derselben Kette: Er steht schon am Gegner. */
-const NOCHMAL = .22, /** Kritischer Hieb am Anfang einer Kette: erst lauern, dann durchziehen. */ KRIT = .95, WUCHT: StepKind[] = ['schlag', 'biss', 'gnade'], HIEB: StepKind[] = ['schlag', 'gnade'];
+const NOCHMAL = .22, /** Kritischer Hieb am Anfang einer Kette: erst lauern, dann durchziehen. */ KRIT = .84, KRIT_KURZ = .52, WUCHT: StepKind[] = ['schlag', 'biss', 'gnade'], HIEB: StepKind[] = ['schlag', 'gnade'];
 export const flott = (rate: number): number => Math.min(2.1, Math.max(.75, 1 / rate));
 export interface Plan { /** Beginn jedes Glieds. */ start: number[]; /** Einschlag jedes Glieds. */ treffer: number[]; ende: number; }
-export function plan(G: Glied[], rate: number): Plan {
+/** nah: Der erste kritische Hieb zeigt eine Nahaufnahme und braucht dafür länger. */
+export function plan(G: Glied[], rate: number, nah = true): Plan {
   const start: number[] = [], treffer: number[] = []; let hieb = -1, letzte = 0;
   G.forEach((g, i) => {
-    const vor0 = VOR[g.kind] ?? .05, held = HIEB.includes(g.kind) && (g.actor === 'main' || g.kind === 'gnade'), vor = (held && hieb >= 0 ? NOCHMAL : held && g.krit && g.kind === 'schlag' ? KRIT : g.kind === 'schlag' && !held ? .3 : vor0) / (WUCHT.includes(g.kind) || g.kind === 'angriff' ? held && g.krit ? Math.max(1, flott(rate)) : flott(rate) : 1);
+    const vor0 = VOR[g.kind] ?? .05, held = HIEB.includes(g.kind) && (g.actor === 'main' || g.kind === 'gnade'), vor = (held && hieb >= 0 ? NOCHMAL : held && g.krit && g.kind === 'schlag' ? nah ? KRIT : KRIT_KURZ : g.kind === 'schlag' && !held ? .3 : vor0) / (WUCHT.includes(g.kind) || g.kind === 'angriff' ? held && g.krit ? Math.max(1, flott(rate)) : flott(rate) : 1);
     if (!i) { start.push(0); treffer.push(vor); } else {
       const p = G[i - 1]!, takt = g.by === 'gegner' ? .5 : held ? .34 : WUCHT.includes(p.kind) || p.kind === 'angriff' ? .05 : ({ platzen: .34, feuerstoss: .34, seuche: .32, welle: .36, blitz: .27, scherben: .26 } as Partial<Record<StepKind, number>>)[g.kind] ?? .2;
       const breit = WUCHT.includes(p.kind) ? 0 : Math.min(.3, .06 * (p.hits.length - 1)) + (p.fusion ? .1 : 0), s = Math.max(treffer[i - 1]! + (takt + breit) * rate - vor, start[i - 1]!, held ? hieb + .1 : 0); start.push(s); treffer.push(s + vor);
