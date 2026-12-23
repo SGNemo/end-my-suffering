@@ -36,7 +36,7 @@ function stange(st: Stage, a: [number, number], b: [number, number], k: number, 
 }
 /** Der Ofen schiebt sich aus dem Boden. */
 export function waechst(st: Stage, o: Actor): void {
-  const [x, y] = w2s(o.x, o.y); st.mod(o, .34, (p, _, q) => { q.sq *= .15 + .85 * weich(p) + .12 * Math.sin(p * Math.PI); }); st.dust(o.x - .5, o.y - .3, 0); st.dust(o.x + .5, o.y - .3, .06); st.sparks(x, y, 20, KRUME, { sp: [80, 460], ang: [-2.6, -.5], grav: 1300 }); st.flash(x, y - 60, 190, ZUCKER[1], 1, .5, 1.1); st.shake(6);
+  const [x, y] = w2s(o.x, o.y); const g = o.scale; o.scale = .1; st.run(.30, (_, p) => { o.scale = g * (.1 + .9 * weich(p)); }); st.after(.31, () => { o.scale = g; }); st.mod(o, .6, (p, _, q) => { q.sq *= 1 + .07 * Math.sin(p * 9.4) * (1 - p); }); st.dust(o.x - .5, o.y - .3, 0); st.dust(o.x + .5, o.y - .3, .06); st.sparks(x, y, 20, KRUME, { sp: [80, 460], ang: [-2.6, -.5], grav: 1300 }); st.flash(x, y - 60, 190, ZUCKER[1], 1, .5, 1.1); st.shake(6);
 }
 /** Gewöhnlicher Angriff: Die Zuckerstange schnellt vor und schlägt zu. */
 export function stangenhieb(st: Stage, hexe: Actor, z: Actor, hit: number): void {
