@@ -90,11 +90,16 @@ export class World {
   }
   /** Licht in der Stadt: zwei Straßenlaternen, und hinter manchen Fenstern pulst das Grün des Lieds. */
   private stadtLicht(r: Renderer, t: number, dim: number): void {
-    const k = 1 - .45 * dim, WARM: V3 = [.36, .90, .60], LIED: V3 = [.16, .84, .44];
+    const k = 1 - .45 * dim, WARM: V3 = [.36, .90, .60], LIED: V3 = [.16, .84, .44], DUNST: V3 = [.20, .62, .44];
     for (const [i, a, b] of [[0, -4.84, 8.7], [1, 6.84, 8.9]] as const) { const fl = 1 + .05 * Math.sin(t * 11 + i * 2) + (Math.sin(t * .9 + i * 3) > .96 ? -.5 : 0), [u, v] = this.p(a, b, 2.2); r.lights.push({ x: u, y: v + 40, r: 360, s: .42 * fl * k, c: WARM }); r.add.glow(u, v, 16, [.76, 1, .86], .9 * fl); r.add.glow(u, v, 80, WARM, .42 * fl); }
-    [[-8.0, 3.2], [10.3, 3.3], [-14.4, 3.2], [-11.9, 1.1], [16.1, 1.1], [6.9, 3.2]].forEach(([a, z], i) => { const h = (.6 + .4 * Math.sin(t * 1.3 + i * 1.9)) * k, [u, v] = this.p(a!, 9.7, z!); r.add.glow(u, v, 62, LIED, .30 * h, 1.1); if (i < 2) r.lights.push({ x: u, y: v + 60, r: 260, s: .26 * h, c: LIED }); });
-    // Grüner Nebel zieht tief durch die Gasse
-    for (let i = 0; i < 7; i++) { const x = ((i * 331 + t * (9 + i % 3 * 4)) % 2300) - 190, y = 396 + 34 * (i % 3) + 8 * Math.sin(t * .4 + i * 2); r.add.glow(x, y, 210 + 40 * (i % 2), LIED, .13 * k * (.8 + .2 * Math.sin(t * .5 + i)), .22); }
+    // Fenster: Der Schein liegt auf dem Fachwerk ringsum
+    [[-8.0, 3.2], [-14.4, 3.2], [-11.9, 1.1], [10.3, 3.3], [16.1, 1.1], [5.9, 3.2], [-9.4, 3.2]].forEach(([a, z], i) => { const h = (.7 + .3 * Math.sin(t * .8 + i * 1.9)) * k, [u, v] = this.p(a!, 9.7, z!); r.add.glow(u, v, 78, LIED, .22 * h, .9); if (i < 4) r.lights.push({ x: u, y: v + 70, r: 330, s: .30 * h, c: DUNST, fest: true }); });
+    // Aus der offenen Gasse in der Mitte quillt der Nebel, dahinter glimmt es
+    { const [u, v] = this.p(1.0, 11.4, .4), h = (.9 + .1 * Math.sin(t * .7)) * k; r.lights.push({ x: u, y: v + 60, r: 520, s: .42 * h, c: DUNST, fest: true }); for (const [dx, dy, q, a] of [[0, -40, 150, .20], [-30, 10, 230, .15], [40, 50, 320, .11]] as const) r.add.glow(u + dx + 10 * Math.sin(t * .3 + q), v + dy, q, DUNST, a * h, .55); }
+    // Grüner Nebel zieht tief über das Pflaster, breite flache Schwaden
+    for (let i = 0; i < 12; i++) { const x = ((i * 233 + t * (8 + i % 3 * 5)) % 2500) - 290, y = 300 + 62 * (i % 4) + 9 * Math.sin(t * .35 + i * 2), b = .075 * k * (1 - .16 * (i % 4)) * (.75 + .25 * Math.sin(t * .4 + i * 1.7)); r.add.glow(x, y, 300 + 50 * (i % 3), DUNST, b, .17); r.add.glow(x + 130, y + 12, 210, DUNST, b * .8, .13); }
+    // Funken des Lieds, wenige
+    for (let i = 0; i < 10; i++) { const h = Math.max(0, Math.sin(t * .5 + i * 2.3)) ** 2 * k; if (h < .03) continue; const x = 560 + 137 * i + 50 * Math.sin(t * .21 + i * 1.7), y = 210 + (i * 97) % 260 - 14 * Math.sin(t * .3 + i); r.add.glow(x, y, 11, LIED, .5 * h); r.add.glow(x, y, 2.6, [.8, 1, .88], 1.1 * h); }
   }
   /** Fuellt die vier Tiefenebenen und die kleinen Lichter fuer dieses Bild. */
   draw(r: Renderer, t: number, dim: number, blitz: number): void {
