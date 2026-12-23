@@ -1,6 +1,7 @@
 /** Treffer-Effekte: Hieb, Blitz, Blut, Gift, Feuer und die anhaltenden Zustände an den Figuren. Kennt keine Spielregeln. */
 import { KRUME } from './ofen.ts';
 import { K } from './shaders.ts';
+import { TROCKEN } from './wesen.ts';
 import * as N from './natur.ts';
 import { entladung, naechste, type BlitzArt } from './blitz.ts';
 import type { V3 } from './gl.ts';
@@ -81,7 +82,6 @@ export function heldTreffer(st: Stage, schwer: number, block: boolean): void {
 }
 const SCHILD: Pal = [[.9, 1, 1], [.15, .85, .8], [.03, .35, .4]];
 /** Figuren ohne Blut: Stroh, Wachs, Blech, Teig, Holz, Licht. */
-const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlicht', 'irrlichtG', 'spiegel']);
 /** Strahlen aus zusammenhängenden Tropfen, die im Flug abreißen und Flecken hinterlassen. */
 export function bluten(st: Stage, a: Actor, menge: number, dir = 1, weit = 1): void {
   if (a.sprite === 'licht') { const [x, y] = a.at(a.size * .5); st.sparks(x, y, Math.round(8 + 22 * menge), TEAL, { sp: [120, 760] }); return; } // Flammen bluten nicht, sie sprühen

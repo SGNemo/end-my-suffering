@@ -20,6 +20,8 @@ export interface Chefbild {
   leiste?(a: Actor): { p: [number, number]; w: number } | null | undefined;
   /** Eigene Bewegung für seinen normalen Angriff, `hit` Sekunden bis zum Einschlag. Der Treffer selbst (Zahl, Zucken, Funken) kommt danach von allein. */
   schlag?(f: Fight, A: Actor, ziel: Actor, hit: number): void;
+  /** Er ruft Verstärkung (Schritt `ruf`), `phase`: Jetzt kämpft er selbst. */
+  ruf?(f: Fight, A: Actor, phase: boolean): void;
   /** Zeigt einen eigenen Schritt (`s.was`). `vor`: Sekunden bis zum Einschlag, `A`: wer sich bewegt. Nur lesen, was im Schritt steht. */
   schritt?(f: Fight, s: Step, A: Actor, vor: number): void;
 }

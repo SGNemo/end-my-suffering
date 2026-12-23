@@ -1,5 +1,6 @@
 /** Angriff der Knusperhexe: Sie hält das Opfer als Lebkuchenfigur in der Luft und bricht sie durch. Der Riss läuft im selben Augenblick durch das Opfer.
  *  Die Figur entsteht aus dem Umriss des Opfers (Atlas oder gezeichneter Held), deshalb stimmt sie auch bei neuen Truppen und Helden. */
+import * as N from './natur.ts';
 import { ATLAS, BILD } from './assets.ts';
 import { HB } from './gl.ts';
 import { KRUME, ZUCKER } from './ofen.ts';
@@ -15,17 +16,23 @@ const BRUCH: Punkt[] = [[34, -290], [26, -200], [-22, -138], [20, -84], [-30, -3
 const leer = (w = HB.w, h = HB.h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const zufall = (x: number, y: number) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 
+/** Höhenbild des Teigs, sechs Stufen Rauschen, einmal gerechnet: grobe Beulen bis feine Krume. */
+let teig: Float32Array | null = null;
+function relief(): Float32Array {
+  if (teig) return teig; const W = HB.w, H = HB.h, o = new Float32Array(W * H); for (let s = 0, p = 64, a = .5; s < 6; s++, p /= 2, a *= .62) for (let y = 0; y < H; y++) { const v = y / p, j = Math.floor(v), f = v - j, fy = f * f * (3 - 2 * f); for (let x = 0; x < W; x++) { const u = x / p, i = Math.floor(u), e = u - i, fx = e * e * (3 - 2 * e), n = i + s * 57, m = j + s * 31; o[y * W + x]! += a * ((zufall(n, m) * (1 - fx) + zufall(n + 1, m) * fx) * (1 - fy) + (zufall(n, m + 1) * (1 - fx) + zufall(n + 1, m + 1) * fx) * fy); } }
+  return teig = o;
+}
 /** Aus einem Umriss (Deckkraft) wird Gebäck: runde Kanten, dunkler Rand, Zuckerguss auf der Linie, Krumen. `innen`: Zeichnung des Opfers als Prägung. */
 function backen(form: HTMLCanvasElement, innen: HTMLCanvasElement | null, augen: Punkt[] = []): HTMLCanvasElement {
   const w = leer(), g = w.getContext('2d', { willReadFrequently: true })!, lies = (blur: number, q: HTMLCanvasElement) => { g.clearRect(0, 0, HB.w, HB.h); g.filter = blur ? `blur(${blur}px)` : 'none'; g.drawImage(q, 0, 0); g.filter = 'none'; return g.getImageData(0, 0, HB.w, HB.h); };
-  const rund = lies(7, form), tief = lies(15, form).data, praeg = innen ? lies(1.2, innen).data : null, A = rund.data, r = new Uint8ClampedArray(A), W = HB.w;
+  const rund = lies(7, form), tief = lies(15, form).data, praeg = innen ? lies(1.2, innen).data : null, H = relief(), A = rund.data, r = new Uint8ClampedArray(A), W = HB.w;
   const st = (a: number, b: number, x: number) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
   for (let y = 1; y < HB.h - 1; y++) for (let x = 1; x < W - 1; x++) {
     const i = (y * W + x) * 4, a = r[i + 3]! / 255, da = st(.30, .40, a); if (da <= 0) { A[i + 3] = 0; continue; }
     // Licht von links oben über die runde Kante, dazu grobe Poren
-    const licht = (r[i + 3 + 4 * W + 4]! - r[i + 3 - 4 * W - 4]!) / 255 * 5, korn = zufall(x >> 1, y >> 1), pore = korn > .965 ? -.30 : (korn - .5) * .10, m = praeg ? (praeg[i]! + praeg[i + 1]! + praeg[i + 2]!) / 765 : 0;
+    const licht = (r[i + 3 + 4 * W + 4]! - r[i + 3 - 4 * W - 4]!) / 255 * 5, n = y * W + x, beule = (H[n + W * 2 + 2]! - H[n - W * 2 - 2]!) * 1.5 + (H[n + W + 1]! - H[n - W - 1]!) * 1.7, pore = beule - .55 * st(.50, .38, H[n]!) - .1, m = praeg ? (praeg[i]! + praeg[i + 1]! + praeg[i + 2]!) / 765 : 0;
     const hell = clamp(.50 + .30 * st(.35, .95, tief[i + 3]! / 255) + .55 * licht + pore + .55 * (m - .22)), guss = st(.70, .76, a) * (1 - st(.84, .90, a));
-    const c = [34 + 128 * hell, 13 + 66 * hell, 8 + 30 * hell], z = [255, 214 + 30 * hell, 232]; for (let k = 0; k < 3; k++) A[i + k] = c[k]! + (z[k]! - c[k]!) * guss; A[i + 3] = 255 * da;
+    const f = .55 + .9 * H[n]! / 1.3, c = [22 + 132 * hell * f, 9 + 62 * hell * f, 5 + 27 * hell * f], gl = clamp(.62 + 1.4 * licht * (a < .8 ? -1 : 1) + .3 * beule), z = [250 * gl, 226 * gl, 232 * gl]; for (let k = 0; k < 3; k++) A[i + k] = c[k]! + (z[k]! - c[k]!) * guss; A[i + 3] = 255 * da;
   }
   g.putImageData(rund, 0, 0);
   // Augen aus Zuckerguss: zwei Kreuze
@@ -74,5 +81,7 @@ export function durchbrechen(st: Stage, hexe: Actor, z: Actor, hit: number): voi
     if (n <= 0) riss(st, X + zitter, Y, m, clamp((q - da) / Math.max(.01, hit - da)), 1, z === st.hero ? 200 : 140);
     else if (n < .55) { const [x, y] = z.at(z.size * .52), g = z.size * z.scale * 62 / 290; riss(st, x, y, g, clamp(n / .06), clamp((.55 - n) / .35), 140); st.r.add.glow(x, y, 130, ZUCKER[1], .5 * clamp((.55 - n) / .55)); }
   });
-  st.after(hit, () => { st.sparks(X, Y, 34, KRUME, { sp: [120, 760], grav: 1500, life: [.4, 1], w: 5 }); st.sparks(X, Y, 14, ZUCKER, { sp: [120, 620] }); st.flash(X, Y, 170, ZUCKER[1], 1.1, .3, 1); });
+  st.after(hit, () => { const b = hexe.at(0)[1], [x, y] = z.at(z.size * .5), u = z.at(0)[1]; st.licht(X, Y, 620, ZUCKER[1], 1.4, .5); N.splitter(st, X, Y, b, 54, { stoff: 'krume', k: 1.35, r: [6, 30], liegt: 1.3 }); N.rauch(st, X, Y, { r: 90, weit: 80, n: 4, al: .5, dur: 1.3, farbe: [.66, .54, .42] });
+    // Dasselbe geschieht am Opfer: Der Bruch reißt Krümel und Staub heraus
+    N.splitter(st, x, y, u, 34, { stoff: 'krume', k: 1.2, r: [6, 24] }); N.staub(st, x, u, { r: 240, al: .6, dur: 1.2, farbe: [.55, .42, .32] }); st.welle(x, y, 420, 12, .35); st.licht(x, y, 520, [1, .30, .56], 1.1, .4); });
 }

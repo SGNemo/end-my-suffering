@@ -1,4 +1,6 @@
 /** Rumpelstilzchen im Kampf: Figur mit Spinnrad, seine drei eigenen Schritte und sein Hieb mit dem Goldfaden. */
+import { ding, ladeDinge, legeDinge, wirf } from '../dinge.ts';
+import * as N from '../natur.ts';
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
 import { datei } from '../assets.ts';
@@ -14,7 +16,7 @@ import type { Chefbild } from './art.ts';
 
 type P2 = [number, number];
 const FADEN: Pal = [[1, .97, .80], [1, .74, .20], [.55, .30, .04]], ELFENBEIN: Pal = [[1, .98, .92], [.95, .86, .66], [.45, .34, .20]];
-const GOLDZAHN: Pal = [[1, .72, .16], [1, .60, .10], [.60, .30, .02]];
+/** Flüssiges Gold. */ const GOLD: [number, number, number] = [1, .66, .13], HITZE: [number, number, number] = [.42, .34, .22];
 /** Farbe seiner Aura als Matrix, wie LIMETTE und ROSA in stage.ts. */ const AURA = [0, 0, .589, 0, 0, .384, 0, 0, .062];
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => x * x * (3 - 2 * x);
 
@@ -31,7 +33,7 @@ export function zahn(st: Stage, x: number, y: number, s: number, c: Pal, amp: nu
 /** Zähne fliegen nacheinander von a nach b. `gold`: Sie werden unterwegs golden, sonst umgekehrt. */
 function zaehne(st: Stage, a: P2, b: () => P2, n: number, dur: number, gold: boolean): void {
   const Z = Array.from({ length: n }, (_, i) => ({ d: n > 1 ? .4 * i / (n - 1) : 0, h: 90 + 70 * ((i * .618) % 1), o: (i * .381 % 1 - .5) * 70, w: 3 + 3 * ((i * .53) % 1) }));
-  st.run(dur, (_, p) => { const e = b(); for (const z of Z) { const k = (p - z.d) / .6; if (k <= 0 || k >= 1) continue; const w = weich(k), g = gold ? w : 1 - w, c = GOLDZAHN.map((f, i) => f.map((x, j) => x * g + ELFENBEIN[i]![j]! * (1 - g))) as unknown as Pal; zahn(st, a[0] + (e[0] - a[0]) * w + z.o * (1 - w), a[1] + (e[1] - a[1]) * w - z.h * Math.sin(k * Math.PI), 11, c, Math.min(1, 7 * k, 7 * (1 - k)), z.w * k); } });
+  st.run(dur, (_, p) => { const e = b(); for (const z of Z) { const k = (p - z.d) / .6; if (k <= 0 || k >= 1) continue; const w = weich(k), g = gold ? w : 1 - w, al = Math.min(1, 7 * k, 7 * (1 - k)), x = a[0] + (e[0] - a[0]) * w + z.o * (1 - w), y = a[1] + (e[1] - a[1]) * w - z.h * Math.sin(k * Math.PI), m = weich(klemm((g - .3) / .3)); if (m < 1) ding(st, 'zahn', 0, x, y, 74, z.w * k * 2, { rot: z.w * k, al: al * (1 - m), rand: [.4, .3, .14] }); if (m > 0) ding(st, 'muenze', 0, x, y, 70, z.w * k * 3, { rot: z.w * k * .5, al: al * m, rand: GOLD }); st.r.add.glow(x, y, 60, GOLD, .5 * al * 4 * m * (1 - m) + .12 * al * m); } });
 }
 /** Durchhängender Faden zwischen zwei Punkten. */
 function faden(st: Stage, a: P2, b: P2, hang: number, amp: number, w = 1.5): void { const f = (u: number): P2 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + hang * 4 * u * (1 - u)]; for (let i = 0; i < 14; i++) { const p = f(i / 14), q = f((i + 1) / 14); st.r.lines.seg(K.LINE, p[0], p[1], q[0], q[1], w, 11, ...FADEN, amp); } }
@@ -58,12 +60,17 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
 
 export const RUMPEL_BILD: Chefbild = {
   look: { sprite: 'rumpel', size: 2.5, scale: 1.17 * GROESSE, shadow: 60 }, platz: id => id === 'rumpel' ? [9.4, .8] : undefined, intro: INTRO_RUMPEL,
-  lade: st => laedt ??= (async () => { const f = new Rumpel3D(); await f.lade(datei('held.glb')); f.radbilder(RAD, 1.25, HB, (i, c) => st.r.heroPic(HB.n + 3 + i, c)); figur = f; st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { await Promise.all([ladeDinge('muenze'), ladeDinge('zahn')]); const f = new Rumpel3D(); await f.lade(datei('held.glb')); f.radbilder(RAD, 1.25, HB, (i, c) => st.r.heroPic(HB.n + 3 + i, c)); figur = f; st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  aufbau(f) {
+    const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'rumpel'); legeDinge(st, 'muenze'); legeDinge(st, 'zahn'); if (!A) return; let naechst = 0;
+    // Beim Spinnen tropft geschmolzenes Gold vom Rad und bleibt als Pfütze liegen
+    st.run(1e9, () => { const z = von(A); if (A.dead || !z.spinnt || z.voll < .1 || st.t < naechst) return; naechst = st.t + (st.tempo < 4 ? .16 : .5); const p = nabe(A), b = A.at(0)[1]; N.funken(st, p[0], p[1] + 8, 3, { pal: FADEN, tempo: [60, 340], winkel: [1.9, 4.2], boden: b, leben: [.4, .9], w: 4.5 }); if (Math.random() < .3) st.fleck(p[0] - 20 + 90 * (Math.random() - .5), b + 14 * Math.random(), 9 + 12 * Math.random(), 0, .3, GOLD); });
+  },
   schlag(f, A, ziel, hit) {
     const st = f.st, von_ = () => hand(A), nach = () => ziel.at(ziel.size * .5); st.act(A, hit, .45); sfx.peitsche(hit);
     // Der Faden schnellt vor, trifft und schnurrt zurück
     st.run(hit + .3, q => { const k = q < hit ? klemm((q - hit * .45) / (hit * .55)) ** 2 : 1 - weich(klemm((q - hit) / .3)); if (k <= 0) return; const a = von_(), b = nach(), e: P2 = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; faden(st, a, e, (q < hit ? -70 : 60) * k * (1 - k) - 14 * Math.sin(q * 40) * (1 - k), 1, 2.6); st.r.add.glow(e[0], e[1], 26, FADEN[1], .9); });
-    st.after(hit, () => { const [x, y] = nach(); st.sparks(x, y, 18, FADEN, { sp: [160, 720] }); });
+    st.after(hit, () => { const [x, y] = nach(); const b = ziel.at(0)[1]; N.spritzer(st, x, y, { r: 230, farbe: GOLD, glanz: 1, dir: -1, durch: .7, boden: b }); N.spritzer(st, x, y, { r: 150, farbe: GOLD, glanz: 1, dir: 1, durch: .7, boden: b, rot: -.5 }); st.licht(x, y, 760, FADEN[1], 1.5, .6); st.welle(x, y, 380, 10, .35); N.funken(st, x, y, 20, { pal: FADEN, boden: b }); wirf(st, 'muenze', x, y, b, st.tempo < 4 ? 8 : 3, { kraft: .8, hoch: [44, 66], rand: GOLD, liegt: 1.3 }); });
   },
   schritt(f, s, A, vor) {
     const st = f.st, z = von(A), n = s.wert ?? 0, wort = `${n} ${n === 1 ? 'Zahn' : 'Zähne'}`, stueck = Math.min(9, n), taschen: P2 = [st.hero.at(1.1)[0] + 20, st.hero.at(1.1)[1]];
@@ -75,13 +82,13 @@ export const RUMPEL_BILD: Chefbild = {
       if (n) f.ui.banner('Er spinnt deine Zähne', 'Kritische Treffer reißen den Faden, bevor er sich mit dem Gold heilt.');
     } else if (s.was === 'fadenriss') st.after(vor, () => {
       const h = hand(A), r = nabe(A), p: P2 = [(h[0] + r[0]) / 2, (h[1] + r[1]) / 2]; z.spinnt = false; A.benommen = st.t + B.rumpel.baff * WAIT; A.clip = null;
-      if (st.darfBlitzen()) st.flash(p[0], p[1], 220, FADEN[1], 1.3, .32, 1.6); st.halt(.10); st.stoss(.035, p[0], p[1]); st.welle(p[0], p[1], 460, 9, .45); st.sparks(p[0], p[1], 40, FADEN, { sp: [180, 1050] }); st.flinch(A, 1.5); st.shake(10); sfx.fadenriss();
+      if (st.darfBlitzen()) st.flash(p[0], p[1], 220, FADEN[1], 1.3, .32, 1.6); st.halt(.10); st.stoss(.035, p[0], p[1]); st.welle(p[0], p[1], 460, 9, .45); const b = A.at(0)[1]; for (const d of [-1, 1]) N.spritzer(st, p[0], p[1], { r: 270, farbe: GOLD, glanz: 1, dir: d, durch: .7, boden: b }); N.funken(st, p[0], p[1], 40, { pal: FADEN, boden: b }); wirf(st, 'muenze', r[0], r[1], b, st.tempo < 4 ? 12 : 4, { kraft: 1, hoch: [46, 72], rand: GOLD, liegt: 1.7 }); st.flinch(A, 1.5); st.shake(10); sfx.fadenriss();
       // Zwei lose Enden peitschen auseinander
       st.run(.55, (q, u) => { for (const [e, d] of [[h, 1], [r, -1]] as [P2, number][]) { const l = 95 * (1 - u) ** .7, w = 1.2 * d * Math.sin(q * 26) * (1 - u) + (d > 0 ? 2.6 : .5) * u; faden(st, e, [e[0] - d * l * Math.cos(w), e[1] + l * Math.sin(w) + 40 * u], 22 * Math.sin(q * 34), 1 - u); } });
       if (n) { zaehne(st, p, () => taschen, stueck, 1.05, false); st.after(.95, () => { sfx.zaehne(stueck); f.ui.pop(st.hero.at(3.3), `+${wort}`, { name: '', icon: '', col: '#fff0cc' }, true); }); }
       f.ui.banner('Der Faden reißt', `${n ? `${wort} ${n === 1 ? 'kommt' : 'kommen'} zurück. ` : ''}Er ist verdutzt, jetzt trifft alles härter.`);
     }); else if (s.was === 'gold') st.after(vor, () => {
-      const p = nabe(A); z.spinnt = false; st.flash(p[0], p[1], 190, FADEN[1], 1.2, .45, 1.2); st.ring(p[0], p[1], 30, 240, FADEN[1], .5, .9, 1); st.stream(p, () => A.at(1.3), FADEN, 22, .8); st.after(.35, () => { st.heal(A); if (s.amount) f.ui.pop(A.at(A.size + .5), `+${s.amount}`, { name: '', icon: 'herz', col: COL.heilung }, true); }); sfx.gold();
+      const p = nabe(A); z.spinnt = false; st.flash(p[0], p[1], 190, FADEN[1], 1.2, .45, 1.2); const b = A.at(0)[1]; wirf(st, 'muenze', p[0], p[1], b, st.tempo < 4 ? 20 : 6, { kraft: .95, hoch: [48, 78], rand: GOLD, winkel: [-2.5, -.7], liegt: 2.2 }); N.spritzer(st, p[0], p[1], { r: 210, farbe: GOLD, glanz: 1, dir: -1, durch: .8, boden: b }); N.rauch(st, p[0], p[1], { r: 70, weit: 60, n: 3, al: .4, dur: 1.4, steig: 60, farbe: HITZE }); st.licht(p[0], p[1], 900, FADEN[1], 1.7, 1.6); N.glut(st, p[0], p[1], 24, { pal: FADEN, weit: 120 }); st.stream(p, () => A.at(1.3), FADEN, 12, .8); st.after(.35, () => { st.heal(A); if (s.amount) f.ui.pop(A.at(A.size + .5), `+${s.amount}`, { name: '', icon: 'herz', col: COL.heilung }, true); }); sfx.gold();
     });
   },
 };
