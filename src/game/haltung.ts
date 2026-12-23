@@ -159,6 +159,13 @@ export const WAFFEN = { besen: { ruhe: B_RUHE, kunst: B_KUNST, hiebe: B_HIEBE, e
 export type WaffenId = keyof typeof WAFFEN;
 
 const F = Object.keys(RUHE) as (keyof Pose)[], flach = (z: Pose): number[] => F.flatMap(k => z[k] as number | V), rund = (a: number[]): Pose => { let i = 0; const o: Record<string, unknown> = {}; for (const k of F) o[k] = Array.isArray(RUHE[k]) ? [a[i++], a[i++], a[i++]] : a[i++]; return o as unknown as Pose; };
+/** Getroffen: zwei Haltungen aus der Ruhe der Waffe, damit Griff und Waffe je Held stimmen. art 0 der Kopf reißt weg, Oberkörper weicht aus; 1 Schlag in den Magen, er klappt zusammen und verliert den Stand; 2 er stemmt sich gegen den Schlag. */
+export function getroffen(w: Waffe, art: number): Pose {
+  const r = w.ruhe, d = (v: V, a: number, b: number, c: number): V => [v[0] + a, v[1] + b, v[2] + c], o: Pose = { ...r, wut: 1 };
+  if (art === 0) return { ...o, y: 58, h: d(r.h, -.02, -.20, -.26), hr: [-30, -22, 8], cr: [-38, -36, 10], kr: [-34, -26, 20], fl: [.18, .10, .34], flr: [16, -26, 0], fr: [-.18, 0, -.44], frr: [-42, 26, 0], g: d(r.g, -.06, -.10, -.14), l: [.62, 1.30, .22], lf: 1 };
+  if (art === 1) return { ...o, y: 66, h: [0, -.20, -.30], hr: [0, 22, 0], cr: [6, 50, 4], kr: [0, 34, 0], fr: [-.16, .05, .10], frr: [-20, -24, 0], fl: [.16, .02, .30], flr: [10, -28, 0], g: d(r.g, .02, -.34, .16), l: [.12, .92, .34], lf: 1 };
+  return { ...o, y: 62, h: [0, -.26, -.06], hr: [-6, 14, 0], cr: [-8, 24, 0], kr: [-8, 8, 0], fr: [-.18, 0, -.46], frr: [-40, 24, 0], fl: [.16, 0, .36], flr: [6, 0, 0], g: d(r.g, .06, -.20, .10), l: [.10, 1.22, .46], lf: 1 };
+}
 export const mische = (a: Pose, b: Pose, k: number): Pose => { const A = flach(a), B = flach(b); return rund(A.map((x, i) => x + (B[i]! - x) * k)); };
 /** Weiche Bahn durch alle Haltungen, ohne Überschwingen. */
 function spur(K: Key[], t: number): Pose {
