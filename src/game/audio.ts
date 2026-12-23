@@ -6,6 +6,10 @@ import { KLANG, SR, baue, raum } from './klang.ts';
 let ctx: AudioContext | null = null, out: GainNode, hall: GainNode, noise: AudioBuffer; let vol = .6;
 const roh = new Map<string, Float32Array[]>(), fertig = new Map<string, AudioBuffer[]>(), zuletzt = new Map<string, number>(), dran = new Map<string, number>(), klingt = new Map<string, GainNode>();
 let stimmen = 0;
+/** Der gemeinsame Tonkasten des Browsers, erst nach dem ersten Klick da. */
+export const klangkasten = (): AudioContext | null => ctx;
+/** Wird mit der Lautstärke jedes Kampfklangs gerufen, die Musik weicht damit aus. */
+export const lauscher: ((g: number) => void)[] = [];
 
 // Schon beim Laden Stück für Stück berechnen, damit beim ersten Schlag alles bereitliegt
 const plan = Object.entries(KLANG).flatMap(([n, k]) => Array.from({ length: k.n }, (_, i) => [n, i] as const)).sort((a, b) => a[1] - b[1]);
@@ -30,7 +34,7 @@ function spiel(n: string, a: Art = {}): void {
   // tools/film.mjs schreibt mit, was wann erklingt, und mischt daraus die Tonspur
   const ton = (globalThis as { __ton?: object[] }).__ton; if (ton) { const t = performance.now() / 1000 + (a.at ?? 0), her = t - (zuletzt.get(n) ?? -9), pause = a.pause ?? .05; if (her < pause) return; zuletzt.set(n, t); const i = ((dran.get(n) ?? -1) + 1) % KLANG[n]!.n; dran.set(n, i); ton.push({ n, i, t, g: (a.g ?? 1) * (.45 + .55 * Math.min(1, her / (pause * 5))), r: a.r ?? 1, pan: a.pan ?? .15, nass: a.nass ?? .12 }); return; }
   if (!ctx || !vol || ctx.state !== 'running') return; const t = ctx.currentTime + (a.at ?? 0), her = t - (zuletzt.get(n) ?? -9), pause = a.pause ?? .05; if (her < pause || stimmen > 26) return;
-  const b = puffer(n); if (!b) return; zuletzt.set(n, t);
+  const b = puffer(n); if (!b) return; zuletzt.set(n, t); for (const f of lauscher) f(a.g ?? 1);
   // Der gleiche Klang löst sich selbst ab: langer Nachhall stapelt sich bei schnellem Tempo nicht
   klingt.get(n)?.gain.setTargetAtTime(0, t + .02, .07);
   // Dicht aufeinander folgende gleiche Klänge werden leiser, damit schnelles Tempo nicht lärmt

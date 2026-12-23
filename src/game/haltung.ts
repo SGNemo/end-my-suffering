@@ -98,8 +98,8 @@ const S_KRIT: Pose[] = [
 type P2 = [number, number];
 export interface Szene { p: Pose; von: V; nach: V; fov: number; roll: number; dicke?: number; wind?: number; licht?: V; /** Lider, 0 offen. */ zu: number; /** Augen und Schneide im Bild, 0..1 von links oben, für das Aufblitzen. */ augen: P2[]; klinge?: [P2, P2]; }
 const n = (o: Partial<Pose>): Pose => s({ y: 0, lf: 1, ro: 180, ...o });
-export const SZENEN: Szene[] = [
-  { p: n({ h: [0, -.10, 0], cr: [-10, 6, 0], kr: [-10, 20, -4], g: [-.3, .9, .1], el: -60 }), von: [-.10, 1.40, .80], nach: [.004, 1.462, .08], fov: 10, roll: 11, zu: 0, licht: [2.6, 1.6, .5], augen: [[.268, .490], [.606, .405]] },
+export const SZENEN: (Szene | null)[] = [
+  null, // die Augen malt auge.ts
   { p: n({ h: [0, -.10, 0], hr: [-10, 2, 0], cr: [-16, 4, 0], kr: [-8, 16, -3], g: [-.30, 1.06, .46], az: -30, el: -6, l: [.30, .84, .06], elb: [.9, 0, -.5], fr: [-.20, 0, .20], frr: [-20, 0, 0], fl: [.20, 0, -.16], flr: [24, 0, 0] }), von: [-.06, .62, 1.18], nach: [-.06, 1.06, .1], fov: 62, roll: 4, zu: 0, licht: [2.2, 2.4, .8], wind: 14, augen: [[.490, .245], [.522, .238]], klinge: [[.34, .32], [-.02, .05]] },
   { p: n({ h: [0, -.20, 0], hr: [-14, 6, 0], cr: [-24, 16, 0], kr: [-4, 14, 0], g: [-.36, 1.24, .32], az: 86, el: 2, l: [.34, 1.24, .36], elb: [.8, -.4, .2] }), von: [.16, 1.12, .92], nach: [.02, 1.27, .1], fov: 30, roll: -14, zu: 0, licht: [2.6, 1.8, .4], augen: [[.383, .178], [.483, .207]], klinge: [[.06, .19], [.92, .45]] },
 ];
