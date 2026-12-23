@@ -128,7 +128,7 @@ def baue(n, ordner):
 def gesicht(n, ordner):
     """Nahaufnahme für Auswahl, Karte und Shop: nur ein Ausschnitt, der am Rand ins Dunkel ausläuft."""
     B = dict(egel=(300, 60, 2300, 1512), priesterin=(150, 300, 1650, 1900), knecht=(130, 60, 1630, 1660), kroete=(150, 60, 2350, 1512), irrlicht=(494, 0, 2194, 1512))[n]; b = cv2.imread(f'{ordner}/{n}_nah.jpg')[B[1]:B[3], B[0]:B[2]]; h, w = b.shape[:2]; m = 420 / max(h, w); b = cv2.resize(b, None, fx=m, fy=m, interpolation=cv2.INTER_AREA); h, w = b.shape[:2]
-    y, x = np.mgrid[:h, :w]; d = np.maximum(np.abs(x / (w - 1) * 2 - 1), np.abs(y / (h - 1) * 2 - 1)); r = np.hypot(x / (w - 1) * 2 - 1, y / (h - 1) * 2 - 1); a = np.clip((1 - np.maximum(d, r / 1.22)) / .20, 0, 1); a = a * a * (3 - 2 * a)
+    y, x = np.mgrid[:h, :w]; r = (np.abs(x / (w - 1) * 2 - 1) ** 2.6 + np.abs(y / (h - 1) * 2 - 1) ** 2.6) ** (1 / 2.6); a = np.clip((1 - r) / .42, 0, 1); a = a * a * (3 - 2 * a)
     for z in [n] + (['irrlichtG'] if n == 'irrlicht' else []): cv2.imwrite(R + f'assets/p_{z}.webp', np.dstack([b, a * 255]).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 88])
 
 if __name__ == '__main__':
