@@ -119,7 +119,7 @@ export class World {
   /** Licht in der Stadt: zwei Straßenlaternen, und hinter manchen Fenstern pulst das Grün des Lieds. */
   private stadtLicht(r: Renderer, t: number, dim: number): void {
     const k = 1 - .45 * dim, WARM: V3 = [.36, .90, .60], LIED: V3 = [.16, .84, .44], DUNST: V3 = [.20, .62, .44];
-    for (const [i, a, b] of [[0, -4.84, 8.7], [1, 6.84, 8.9]] as const) { const fl = 1 + .05 * Math.sin(t * 11 + i * 2) + (Math.sin(t * .9 + i * 3) > .96 ? -.5 : 0), [u, v] = this.p(a, b, 2.2); r.lights.push({ x: u, y: v + 40, r: 360, s: .42 * fl * k, c: WARM }); r.add.glow(u, v, 16, [.76, 1, .86], .9 * fl); r.add.glow(u, v, 80, WARM, .42 * fl); }
+    for (const [i, a, b] of [[0, -4.84, 8.7], [1, 6.84, 8.9]] as const) { const fl = 1 + .05 * Math.sin(t * 11 + i * 2) + (Math.sin(t * .9 + i * 3) > .96 ? -.5 : 0), [u, v] = this.p(a, b, 2.2); r.lights.push({ x: u, y: v + 40, r: 360, s: .32 * fl * k, c: WARM }); r.add.glow(u, v, 16, [.76, 1, .86], .9 * fl); r.add.glow(u, v, 80, WARM, .42 * fl); }
     // Fenster: Der Schein liegt auf dem Fachwerk ringsum
     [[-8.0, 3.2], [-14.4, 3.2], [-11.9, 1.1], [10.3, 3.3], [16.1, 1.1], [5.9, 3.2], [-9.4, 3.2]].forEach(([a, z], i) => { const h = (.7 + .3 * Math.sin(t * .8 + i * 1.9)) * k, [u, v] = this.p(a!, 9.7, z!); r.add.glow(u, v, 78, LIED, .22 * h, .9); if (i < 4) r.lights.push({ x: u, y: v + 70, r: 330, s: .30 * h, c: DUNST, fest: true }); });
     // Aus der offenen Gasse in der Mitte quillt der Nebel, dahinter glimmt es
@@ -159,11 +159,11 @@ export class World {
     r.stoss = this.stoss.filter(s => t - s[2] < 1.6).map(s => [s[0], s[1], t - s[2], s[3]]);
     const put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d = 1) => { const f = this.at[name]!; r.kul[n]!.push(x, y, f[0], f[1], f[2], f[3], f[4], f[5], s * flip, s, 0, rot, d); };
     // Mond: kaltes Gegenlicht über den Gegnern, Gegenstück zum warmen Lager
-    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' ? [.60, .58, 1] : this.ort === 'stadt' ? [.36, .74, .60] : this.ort === 'lebkuchen' ? [.62, .58, .92] : this.ort === 'hoehle' ? [.50, .54, .72] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .13, M[1] * .13, M[2] * .13]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .62 * (1 - .5 * dim), c: M, fest: true });
+    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' ? [.60, .58, 1] : this.ort === 'stadt' ? [.36, .74, .60] : this.ort === 'lebkuchen' ? [.62, .58, .92] : this.ort === 'hoehle' ? [.50, .54, .72] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .09, M[1] * .09, M[2] * .09]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .40 * (1 - .5 * dim), c: M, fest: true });
     const schloss = this.ort === 'schloss', stadt = this.ort === 'stadt'; const hoehle = this.ort === 'hoehle'; if (hoehle) { this.hoehlenLicht(r, t, dim); r.mond = [.012, .013, .018]; } if (this.ort === 'lebkuchen') this.naschLicht(r, t, dim); if (stadt) this.stadtLicht(r, t, dim); if (hoehle) { /* nur Flammen */ } else if (schloss) this.saalLicht(r, t, dim, put); else {
     // Laterne am Pfahl im Lager
     const sw = .13 * Math.sin(t * 1.7) + .06 * Math.sin(t * 2.9 + 1) + this.stoss.reduce((a, s) => a + s[3] * .22 * Math.exp(-(t - s[2]) * 1.6) * Math.sin((t - s[2]) * 9), 0), [lx, ly] = this.p(-5.92, 5.3, 2.36), fl = 1 + .06 * Math.sin(t * 13) + .04 * Math.sin(t * 31); put(2, 'laterne', lx, ly, 1.15, 1, sw);
-    const gx = lx - Math.sin(sw) * 30, gy = ly + Math.cos(sw) * 30; r.lights.push({ x: gx, y: gy, r: 300, s: .62 * fl * (1 - .4 * dim), c: [1, .62, .24] }); r.add.glow(gx, gy, 58, [1, .58, .2], .55 * fl); }
+    const gx = lx - Math.sin(sw) * 30, gy = ly + Math.cos(sw) * 30; r.lights.push({ x: gx, y: gy, r: 300, s: .42 * fl * (1 - .4 * dim), c: [1, .62, .24] }); r.add.glow(gx, gy, 58, [1, .58, .2], .55 * fl); }
     // Kraehen
     for (const k of this.kr) {
       const q = t - k.weg; let x: number, y: number, f = Math.sin(t * .37 + k.ruhe) > .55 ? 'kraehe1' : 'kraehe0', fp = k.flip;

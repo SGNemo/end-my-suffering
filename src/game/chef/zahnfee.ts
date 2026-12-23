@@ -19,7 +19,7 @@ import type { Chefbild } from './art.ts';
 type P2 = [number, number];
 const ROSA: Pal = [[1, .86, .98], [1, .12, .82], [.42, .02, .36]];
 /** Farbe ihrer Aura als Matrix, wie ROSA in stage.ts. */ const AURA = [0, 0, .52, 0, 0, .04, 0, 0, .42];
-/** Bildplätze: Figur, Zange in Stufen, Glied des Scherenarms, Karten am Halsband (im Tod vier Motten), Röntgenbild, vier Zähne. */ const FIGUR = HB.n + 2, ZANGE = HB.n + 3, STUFE = 5, GLIED = HB.n + 8, KARTE = HB.n + 9, MOTTE = KARTE, RBILD = HB.n + 13, ZAHN = HB.n + 14;
+/** Bildplätze: Figur, Zange in Stufen, Glied des Scherenarms, Karten am Halsband (im Tod vier Motten), Röntgenbild, vier Zähne. */ const FIGUR = HB.n + 2, ZANGE = HB.n + 20, STUFE = 5, GLIED = HB.n + 25, KARTE = HB.n + 26, MOTTE = KARTE, RBILD = HB.n + 30, ZAHN = HB.n + 31;
 const STAHL: Pal = [[1, .97, .92], [1, .70, .42], [.60, .20, .10]], STAUB: [number, number, number] = [.36, .34, .36], LICHT: [number, number, number] = [1, .16, .78];
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => x * x * (3 - 2 * x), aus = (x: number) => 1 - (1 - x) ** 3, mix = (a: P2, b: P2, k: number): P2 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 
