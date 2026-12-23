@@ -61,18 +61,18 @@ export type Effect =
 export interface Choice { text: string; chance: number; win: Effect[]; lose: Effect[]; winText: string; loseText: string; }
 export interface GameEvent { id: string; titel: string; text: string; wahl: Choice[]; }
 export const EVENTS: GameEvent[] = [
-  { id: 'brunnen', titel: 'Der Wunschbrunnen', text: 'Unten im Brunnen räuspert sich jemand. „Eine Münze, ein Wunsch. Umtausch ausgeschlossen.“', wahl: [
-    { text: 'Münze werfen', chance: .6, win: [{ t: 'heal', pct: .45 }], lose: [{ t: 'hurt', pct: .12 }], winText: 'Das Wasser leuchtet warm. Du trinkst dich satt.', loseText: 'Die Münze kommt zurück. Schnell. An deinen Kopf.' },
-    { text: 'Nur kurz trinken', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: 'Schmeckt nach Moos und schlechtem Gewissen.', loseText: '' } ] },
-  { id: 'riesenkind', titel: 'Das schlafende Riesenkind', text: 'Es schnarcht mit offenem Mund. Aus seiner Schürzentasche ragt etwas Glänzendes.', wahl: [
-    { text: 'In die Tasche greifen', chance: .5, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .22 }], winText: 'Du ziehst eine zusätzliche Karte heraus. Es schmatzt nur.', loseText: 'Es umarmt dich im Schlaf. Du hörst deine Rippen.' },
+  { id: 'brunnen', titel: 'Der Wunschbrunnen', text: 'Auf seinen Augen liegen zwei Münzen. „Noch eine, und du darfst dir etwas wünschen. Umtausch ausgeschlossen.“', wahl: [
+    { text: 'Münze werfen', chance: .6, win: [{ t: 'heal', pct: .45 }], lose: [{ t: 'hurt', pct: .12 }], winText: 'Das Wasser wird warm. Du trinkst, und er sieht dir dabei zu.', loseText: 'Seine Hand schließt sich um dein Gelenk. Sie lässt lange nicht los.' },
+    { text: 'Nur kurz trinken', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: 'Es schmeckt nach Eisen und altem Moos.', loseText: '' } ] },
+  { id: 'riesenkind', titel: 'Das schlafende Riesenkind', text: 'Sein Gesicht ist aus Porzellan und hat Sprünge bekommen. Unter seinen Fingern glimmt etwas.', wahl: [
+    { text: 'Unter die Finger greifen', chance: .5, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .22 }], winText: 'Du ziehst eine zusätzliche Karte heraus. Ein Lid zuckt, mehr nicht.', loseText: 'Die Hand schließt sich im Schlaf. Du hörst deine Rippen.' },
     { text: 'Zudecken und weitergehen', chance: 1, win: [{ t: 'glut', n: 8 }], lose: [], winText: 'Unter der Decke lag noch etwas warme Glut. Du steckst sie ein.', loseText: '' } ] },
   { id: 'suppe', titel: 'Suppe bei der Hexe', text: '„Iss, Kind. Ist fast nichts Lebendiges mehr drin.“ Der Löffel rührt sich von selbst.', wahl: [
-    { text: 'Den Teller leeren', chance: .7, win: [{ t: 'maxHp', n: 20 }], lose: [{ t: 'maxHp', n: -10 }], winText: 'Du fühlst dich zwei Köpfe größer. Es ist nur einer.', loseText: 'Etwas darin hat zurückgegessen.' },
-    { text: 'Höflich nippen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'heal', pct: .08 }], lose: [], winText: 'Deine Truppe bekommt den Rest und ist wieder munter.', loseText: '' } ] },
+    { text: 'Den Teller leeren', chance: .7, win: [{ t: 'maxHp', n: 20 }], lose: [{ t: 'maxHp', n: -10 }], winText: 'Etwas in dir wächst. Du fragst nicht, was.', loseText: 'Etwas darin hat zurückgegessen.' },
+    { text: 'Höflich nippen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'heal', pct: .08 }], lose: [], winText: 'Deine Truppe leert den Rest. Niemand spricht dabei.', loseText: '' } ] },
   { id: 'fuchs', titel: 'Der Fuchs mit den Karten', text: '„Eine Runde? Ich betrüge nie. Also, selten. Also, nicht oft genug.“', wahl: [
-    { text: 'Um eine Karte spielen', chance: .6, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .18 }], winText: 'Er schiebt dir eine zusätzliche Karte hin und bestellt Tee.', loseText: 'Er gewinnt. Der Einsatz war offenbar ein Stück von dir.' },
-    { text: 'Ihn bezahlen lassen', chance: .85, win: [{ t: 'glut', n: 12 }], lose: [{ t: 'nothing' }], winText: 'Er legt Glut auf den Tisch, damit du niemandem davon erzählst.', loseText: 'Er ist weg. Der Tisch auch.' } ] },
+    { text: 'Um eine Karte spielen', chance: .6, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .18 }], winText: 'Er schiebt dir eine zusätzliche Karte hin. Seine Augen lächeln nicht mit.', loseText: 'Er gewinnt. Der Einsatz war offenbar ein Stück von dir.' },
+    { text: 'Ihn bezahlen lassen', chance: .85, win: [{ t: 'glut', n: 12 }], lose: [{ t: 'nothing' }], winText: 'Er legt Glut auf den Tisch, damit du niemandem davon erzählst.', loseText: 'Die Kerze geht aus. Als du Licht hast, ist der Stuhl leer.' } ] },
   { id: 'galgen', titel: 'Der höfliche Galgenvogel', text: 'Ein Rabe verbeugt sich. „Ein Tropfen Blut gegen guten Rat. Sehr fairer Kurs heute.“', wahl: [
     { text: 'Blut geben', chance: 1, win: [{ t: 'hurt', pct: .2 }, { t: 'card' }], lose: [], winText: 'Der Rat ist eine zusätzliche Karte. Der Tropfen war ein großer Tropfen.', loseText: '' },
     { text: 'Handeln', chance: .4, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .12 }], winText: '„Umsonst? Na gut. Aber sagen Sie es nicht dem Galgen.“', loseText: 'Er hackt. Höflich, aber gründlich.' } ] },
