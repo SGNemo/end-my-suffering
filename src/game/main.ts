@@ -9,7 +9,7 @@ import { ATLAS, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
-import { INTRO_PRINZ } from './intro_prinz.ts';
+import { INTRO_PRINZ, prinzMenue } from './intro_prinz.ts';
 import { Held3D } from './held3d.ts';
 import { Fight, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
@@ -43,7 +43,7 @@ async function loop(ms: number): Promise<void> {
     if (due.length) { sleepers = sleepers.filter(s => s.at > clock); for (const s of due) s.res(); for (let j = 0; j < 8; j++) await null; }
   }
   if (ticks.length && !paused) ticks = ticks.filter(f => f(Math.min(.05, real) * dbg.fast));
-  if (orte.on) orte.draw(paused ? 0 : Math.min(.05, real), stage.r.quality); else stage.draw(); if (fight) ui.frame(fight, stage.ready);
+  if (orte.on) orte.draw(paused ? 0 : Math.min(.05, real), stage.r.quality); else if (!menueAn) stage.draw(); if (fight) ui.frame(fight, stage.ready);
   // Zu langsam? Dann die innere Auflösung senken.
   if (save.set.quality === 'auto' && !document.hidden && !dbg.auto) { frames++; slow += real; if (frames >= 90) { const f = slow / frames; if (f > 1 / 42 && stage.r.quality > .5) { stage.r.quality = Math.max(.5, stage.r.quality - .17); stage.r.resize(); } frames = 0; slow = 0; } }
 }
@@ -175,10 +175,15 @@ async function finish(r: Run): Promise<void> {
 }
 
 // ---------- Herdfeuer ----------
+/** Der Held groß hinter dem Hauptmenü, lebt weiter, solange es offen ist. Im ruhigen Modus steht das Bild. */
+let menueAn = false;
+async function menue(an: boolean): Promise<void> {
+  const c = $<HTMLCanvasElement>('#menue'); if (!an) { menueAn = false; c.hidden = true; return; } if (menueAn) return;
+  const g = c.getContext('2d')!, male = await prinzMenue(); let t = 0; male(g, t); menueAn = true; c.hidden = false; ticks.push(dt => { if (!menueAn) return false; if (!save.set.calm) male(g, t += dt); return true; });
+}
 async function home(): Promise<void> {
-  void INTRO_PRINZ.lade(); // vorbereiten, damit es beim Start eines Runs sofort läuft
   for (;;) {
-    const m = save.meta; stage.reset(); if (stage.world.ort === 'schloss') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); dbg.state = 'herd'; musik('walzer'); const next = HEARTH[m.hearth];
+    const m = save.meta; stage.reset(); if (stage.world.ort === 'schloss') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); await menue(true); dbg.state = 'herd'; musik('walzer'); const next = HEARTH[m.hearth];
     const stufen = HEARTH.map((h, i) => `<i class="${i < m.hearth ? 'an' : ''}">${icon('glut')}</i>`).join('');
     const tr = ([...BASE_TROOPS, 'wolf', 'irrlicht'] as TroopId[]).map(t => { const free = !TROOPS[t].unlock || m.unlocked.includes(t); return `<span class="${free ? '' : 'zu'}" title="${TROOPS[t].name}">${bild(t)}<small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
     const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen">${tr}</div>`, opts: [
@@ -187,7 +192,7 @@ async function home(): Promise<void> {
       { html: 'Einstellungen', cls: 'btn leise' }],
       foot: m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
     unlock(); speed();
-    if (i === 0) { stage.fire = 1; await playRun(); } else if (i === 1) { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
+    if (i === 0) { stage.fire = 1; void menue(false); await playRun(); } else if (i === 1) { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
   }
 }
 function settings(done: () => void, head = '<h2>Einstellungen</h2>', withGiveUp = false): void {
