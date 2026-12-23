@@ -1,7 +1,7 @@
 /** Der Rußgänger: spielbarer Held auf demselben Grundkörper wie der Kerzenprinz, Aussehen nach den beiden Bildern der Person:
  *  hoher schiefer Zylinder mit grauem Band, kurzes schwarzes Haar, weißer Schal, schwarze Zweireiher-Jacke mit Silberknöpfen, Rußflecken, Besen. Farbe nur im violetten Licht der Augen und Kanten. */
 import { Held3D } from './held3d.ts';
-import { augenart } from './auge.ts';
+import { ART_RUSS } from './intro_russ.ts';
 import { flach, flaeche } from './faenger3d.ts';
 import { bemale, type Tracht } from './prinz.ts';
 import { WAFFEN, type Pose, type V } from './haltung.ts';
@@ -9,8 +9,6 @@ import * as T from 'three';
 const D = Math.PI / 180, TAU = Math.PI * 2, v = (a: V) => new T.Vector3(...a), clamp = (x: number) => Math.min(1, Math.max(0, x)); type RGB = [number, number, number];
 
 export const RUSS_RUHE: Pose = WAFFEN.besen.ruhe;
-/** Unsere Augen in seinem Violett, gleich wie im Intro (ART_RUSS). */
-const AUGEN = augenart({ iris: { lauf: ['#0a0630', '#1c0a6e', '#4a14d8', '#9a2cff', '#d24cff', '#f48cff', '#ffe0ff'], splitter: ['#1a0860', '#5a18c8'], strahl: ['#b04cff', '#ffd0ff'], see: ['#f49cff', '#fff6ff'], ring: '#5a3cff', himmel: '#4c6cff', saum: ['#8a2cff', '#e89cff'], glanz: '#a8c8ff' } });
 
 const TUCH: RGB = [30, 29, 40], NAHT: RGB = [66, 62, 88], TIEF: RGB = [18, 17, 26], HOSE: RGB = [25, 24, 34], SILBER: RGB = [206, 208, 222], DUNKEL: RGB = [96, 98, 116], RUSS: RGB = [84, 62, 66];
 /** Fleckiges Muster 0..1 für Ruß. */
@@ -55,9 +53,12 @@ function besen(): T.Group {
 
 export class Russ3D extends Held3D {
   /** Hier steigt der Rauch auf (Ort am Hut). */ private rauchOrt = new T.Vector3(); private hut!: T.Group;
-  protected override tracht: Tracht = { jacke, hose: () => HOSE, haar: { licht: 0x1d1b2a, schatten: 0x0b0a12, kurz: KURZ, lang: [] }, iris: AUGEN, haut: 0x7c5a78, brauen: 0x17131f, kante: [.20, .13, .42],
+  protected override tracht: Tracht = { jacke, hose: () => HOSE, haar: { licht: 0x1d1b2a, schatten: 0x0b0a12, kurz: KURZ, lang: [] }, iris: ART_RUSS, haut: 0x7c5a78, brauen: 0x17131f, kante: [.20, .13, .42],
     haende: p => p.y < 1 ? HOSE : Math.abs(p.x) > .5 && p.y > 1.2 ? fleck(p.x * .5, p.z * .6, p.y * .3) > .66 ? [116, 86, 84] : [226, 190, 178] : null,
     stoff: { aussen: 'vec3(.118,.114,.157)', aussenTief: 'vec3(.055,.050,.085)', innen: 'vec3(.09,.08,.13)', innenTief: 'vec3(.045,.04,.07)', naht: 'c', nahtInnen: 'c', laenge: .235 } };
+  override readonly blank = false;
+  /** Leuchten der Waffe: läuft an den Spitzen der Borsten entlang, der Stiel bleibt dunkel. */
+  protected override schneide(k: number): T.Vector3 { const x = k * 2 - 1; return new T.Vector3(.185 * x, 1.345 - .055 * x * x, 0); }
   override nimm(): void { this.waffe = 'besen'; this.axt.clear(); const b = besen(); b.traverse(q => { q.frustumCulled = false; }); this.axt.add(b); }
   protected override schmuck(k: T.Vector3): void {
     // Ruß im Gesicht und Schatten der Krempe über den Augen
@@ -92,7 +93,7 @@ export class Russ3D extends Held3D {
   }
   override setze(p: Pose, t: number): void { super.setze(p, t); this.scene.updateMatrixWorld(true); this.hosenbeine(); }
   /** Wo der Rauch austritt, in Bildpunkten vom Fußpunkt aus. */
-  rauch(): [number, number] { return this.punkt(this.hut.localToWorld(this.rauchOrt.clone())); }
+  override rauch(): [number, number] { return this.punkt(this.hut.localToWorld(this.rauchOrt.clone())); }
   /** Schwere Lider: müde und gelassen, im Kampf offener. */
   override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { a[7] = Math.max(a[7], .34 * (1 - a[0].wut)); return super.male(...a); }
 }
