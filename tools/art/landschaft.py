@@ -1,12 +1,12 @@
 """Nachtlandschaft hinter der Map: echter Mondhimmel (Foto), davor Berge, Wald und Glockenturm als schwarzer Stich, gebaut aus den Bildern des Kampfplatzes.
-python landschaft.py <assets> <himmel.jpg> <ausgabe> [karte|schloss|stadt|lebkuchen|hoehle]. Himmel: kloppenheim_07_puresky von Poly Haven (CC0),
+python landschaft.py <assets> <himmel.jpg> <ausgabe> [karte|schloss|stadt|lebkuchen|hoehle|schlaf]. Himmel: kloppenheim_07_puresky von Poly Haven (CC0),
 https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kloppenheim_07_puresky.jpg
 karte: Wald und Moor mit dem Glockenturm. schloss: das Scherbenschloss mit dem Spiegelturm. stadt: die stille Stadt mit dem Rathausturm, dessen Uhr steht.
-lebkuchen: der Lebkuchenwald mit dem Knusperhaus. hoehle: die Kerzenhöhle, ganz ohne Himmel.
+lebkuchen: der Lebkuchenwald mit dem Knusperhaus. hoehle: die Kerzenhöhle, ganz ohne Himmel. schlaf: das schlafende Schloss hinter der Dornenhecke, hier ist seit hundert Jahren Abend.
 Ergebnis: ort_<name>.webp (so steht es im Mondlicht) und ort_<name>_l.webp (Farbe, die erst im Licht der Felder erscheint)."""
 import sys, json, numpy as np, cv2
 from schatten import schatten, S as SW
-A, HIMMEL, OUT = sys.argv[1:4]; ORT = sys.argv[4] if len(sys.argv) > 4 else 'karte'; SCHLOSS = ORT == 'schloss'; STADT = ORT == 'stadt'; LEB = ORT == 'lebkuchen'; HOEHLE = ORT == 'hoehle'; f32 = np.float32; W, H = 1920, 1080; rng = np.random.default_rng(11)
+A, HIMMEL, OUT = sys.argv[1:4]; ORT = sys.argv[4] if len(sys.argv) > 4 else 'karte'; SCHLOSS = ORT == 'schloss'; STADT = ORT == 'stadt'; LEB = ORT == 'lebkuchen'; HOEHLE = ORT == 'hoehle'; SCHLAF = ORT == 'schlaf'; f32 = np.float32; W, H = 1920, 1080; rng = np.random.default_rng(11)
 sst = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); G = lambda im, s: cv2.GaussianBlur(im, (0, 0), s)
 yy, xx = np.mgrid[0:H, 0:W].astype(f32); hx = lambda h: np.array([int(h[i:i+2], 16)/255 for i in (1, 3, 5)], f32)
 def fbm1(seed, n=W, w=300, o=5):
@@ -29,10 +29,12 @@ if SCHLOSS: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.62, .30, .56], 
 if STADT: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.26, .50, .52], f32)+np.array([.26, .46, .32], f32)*sst(.16, .62, sky.mean(2))[..., None])*1.05+sky*.06, 0, 1.2)
 if LEB: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.50, .40, .66], f32)+np.array([.42, .22, .20], f32)*sst(.16, .62, sky.mean(2))[..., None])*1.05+sky*.08, 0, 1.2)
 if HOEHLE: sky = (np.array([.020, .021, .030], f32)*(1+.5*NZ[..., None]*.4)*np.exp(-(((xx-1000)/760)**2+((yy-330)/300)**2))[..., None]).astype(f32)
-bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.125, .075, .15] if SCHLOSS else [.070, .125, .130] if STADT else [.135, .100, .165] if LEB else [.022, .020, .026] if HOEHLE else [.105, .135, .20], f32)
+if SCHLAF:  # stehender Abend: unten Glut, oben Pflaume
+    q_ = np.clip(yy/470, 0, 1)[..., None]; l_ = sky.mean(2, keepdims=True); sky = (l_*1.15+.10+.34*q_**2.2)*(np.array([.46, .22, .34], f32)*(1-sst(.0, .55, q_))+np.array([.98, .36, .16], f32)*sst(.0, .55, q_)*(1-sst(.6, 1, q_))+np.array([1.25, .62, .22], f32)*sst(.6, 1, q_)); sky = np.clip(sky*(.50+.50*np.exp(-((xx-1180)/760)**2))[..., None], 0, 1.1)
+bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.125, .075, .15] if SCHLOSS else [.070, .125, .130] if STADT else [.135, .100, .165] if LEB else [.30, .115, .060] if SCHLAF else [.022, .020, .026] if HOEHLE else [.105, .135, .20], f32)
 
 # --- Bausteine des Kampfplatzes
-PRE = 'tumg' if STADT else 'lumg' if LEB else 'humg' if HOEHLE else 'umg'; at = json.load(open(f'{A}/atlas.json'))[PRE]; rd = lambda k, fl=cv2.IMREAD_COLOR: cv2.resize(cv2.imread(f'{A}/{PRE}_{k}.webp', fl), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
+PRE = 'tumg' if STADT else 'lumg' if LEB else 'humg' if HOEHLE else 'dumg' if SCHLAF else 'umg'; at = json.load(open(f'{A}/atlas.json'))[PRE]; rd = lambda k, fl=cv2.IMREAD_COLOR: cv2.resize(cv2.imread(f'{A}/{PRE}_{k}.webp', fl), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
 C, S, T, L = rd('c')[..., ::-1], rd('s')[..., 0], rd('t')[..., 0]/.8, rd('l')[..., 0]/.8; S = np.clip(S*2-1, 0, 1)
 NX, NY = rd('x')[..., 0]*2-1, rd('y')[..., 0]*2-1; HELL = np.clip(.5+.5*(SW['licht'][0]*NX+SW['licht'][1]*NY+.30), 0, 1)
 def teil(n, h, spiegel=False):
@@ -72,7 +74,7 @@ def see(y0, y1, mitte, breit):
     """Wasser oder blanker Spiegelboden: spiegelt den Himmel und den Mond."""
     d = (yy-(y0+y1)/2)/((y1-y0)/2); e = 1-((xx-mitte)/breit)**2-d**2+NZ*.10; a = sst(0, .07, e)[..., None]; w = np.sin(yy*1.15+NZ*5+np.sin(xx*.021)*2.4)
     sp = cv2.remap(sky, (xx+w*7).astype(f32), np.clip(2*330-yy*.9+60, 0, 330).astype(f32), cv2.INTER_LINEAR); g = np.exp(-((xx-1290-w*22)/86)**2)*sst(-.1, .75, w+NZ*.3)
-    col = sp*.42+np.array([.012, .022, .036], f32)+g[..., None]*np.array([.46, .56, .72], f32)*.75; bild[:] = bild*(1-a)+col*a; farbe[:] = farbe*(1-a)+np.array([.16, .34, .40], f32)*(.35+.4*(w > .6))[..., None]*a
+    col = sp*.42+np.array([.012, .022, .036], f32)+g[..., None]*np.array([.95, .42, .14] if SCHLAF else [.46, .56, .72], f32)*.75; bild[:] = bild*(1-a)+col*a; farbe[:] = farbe*(1-a)+np.array([.16, .34, .40], f32)*(.35+.4*(w > .6))[..., None]*a
     ufer = np.exp(-(e/.05)**2)[..., None]; bild[:] += ufer*np.array([.05, .065, .09], f32)*.8
 
 # --- Scherbenschloss
@@ -286,7 +288,56 @@ def hoehle():
             if i == 0 and (x < 320 or x > 1540): continue
             setz(n_, x, y, th*{'kerzen0': .72, 'kerzen1': .66, 'kerzen2': .8, 'brocken0': .4, 'sims1': 1.25}.get(n_, 1.)*rng.uniform(.85, 1.1), 0, 1., rng.random() < .5)
     setz('saeule0', -62, 1150, 1330, 0, .9); setz('saeule0', 1984, 1160, 1340, 0, .9, True); setz('decke1', 760, 210, 330, .06, .8); setz('decke0', 1130, 190, 300, .10, .8, True); bild[:] = bild*.8+farbe*(G(LICHT, 26)*3.4+G(LICHT, 9)*1.6)+LICHT; farbe[:] += LICHT*.7
-(schloss if SCHLOSS else stadt if STADT else lebkuchenwald if LEB else hoehle if HOEHLE else moor)()
+# --- Das schlafende Schloss
+def knospe(x, y, g):
+    """Geschlossene Rosenknospe, an der Spitze ein Rest Abend."""
+    for dx, w, f_ in ((-.34, .55, (.10, .035, .045)), (.34, .55, (.075, .025, .035)), (0, .62, (.16, .05, .045))): m = flaeche([(x+dx*g+np.cos(t_)*w*g*(1-.35*max(0, np.sin(t_))), y-g*.6-np.sin(t_)*g*(1.25 if np.sin(t_) > 0 else .8)) for t_ in np.linspace(0, 6.283, 24)]); z, a = m if m else (np.s_[0:0, 0:0], np.zeros((0, 0, 1), f32)); bild[z] = bild[z]*(1-a)+np.array(f_, f32)*(.7+.9*sst(y, y-g*1.9, yy[z]))[..., None]*a; farbe[z] = farbe[z]*(1-a)+np.array([.5, .12, .08], f32)*a
+    linie([(x-g*.10, y-g*.3), (x+g*.05, y-g*1.0), (x, y-g*1.75)], max(1, g*.10), (.95, .42, .14), .8); linie([(x-g*.7, y-g*.2), (x, y+g*.15), (x+g*.7, y-g*.3)], max(1.2, g*.2), (.05, .07, .045))
+def bogen(x, y, w, h, hell=1.):
+    """Hohes Spitzbogenfenster mit Stäben, dahinter der Abend."""
+    t = np.linspace(0, 1, 9); m = flaeche([(x-w/2, y)]+[(x-w/2*(1-k_**1.9), y-h*.62-h*.38*k_) for k_ in t]+[(x+w/2*(1-k_**1.9), y-h*.62-h*.38*k_) for k_ in t[::-1]]+[(x+w/2, y)])
+    if not m: return
+    z, a = m; q = ((y-yy[z])/h)[..., None]; c = (np.array([1.1, .62, .22], f32)*(1-sst(0, .55, q))+np.array([.95, .34, .12], f32)*sst(0, .55, q)*(1-.55*sst(.55, 1, q)))*hell; n_ = max(2, round(w/20)); stab = np.minimum(np.abs(((xx[z]-x)/w*n_+.5*(n_ % 2 == 0)+.5) % 1-.5)*w/n_*1., np.abs(((y-yy[z])/max(12, h/7)) % 1-.5)*max(12, h/7)*1.6)
+    c = c*(1-.85*sst(1.7, .8, stab))[..., None] if w > 9 else c; bild[z] = bild[z]*(1-a)+c*a; farbe[z] = farbe[z]*(1-a)+c*.7*a; GLUEHEN.append((x, y-h*.45, h*1.0, np.array([1., .46, .14], f32), hell*.8))
+def dornen(pts, dick, knospen=0, dunst=0.):
+    ranke(pts, dick, 0, dunst); P = np.array(pts, f32)
+    for j in range(knospen): t_ = (.18+.74*j/max(1, knospen-1) if knospen > 1 else .5)*(len(P)-1); i_ = min(int(t_), len(P)-2); p_ = P[i_]+(P[i_+1]-P[i_])*(t_-i_); knospe(p_[0], p_[1]-dick*.4, dick*rng.uniform(1.0, 1.35))
+def schlaf():
+    GLUT = np.array([1., .50, .16], f32); STEIN, HECKE = np.array([.46, .36, .38], f32), np.array([.34, .34, .24], f32); grau = (.52, .42, .46)
+    for i, (b, h) in enumerate(((410, 90), (436, 60))): o = b-h*(.5+.5*fbm1(410+i, w=520, o=3)); huegel(o.astype(f32), .74-.16*i, STEIN, .6, .8)
+    # Dorf davor: Dächer, in denen niemand mehr Licht macht
+    for x, h in ((420, 74), (486, 58), (560, 88), (640, 62), (1330, 70), (1404, 92), (1480, 60)): mauer([(x-26, 470), (x-26, 470-h*.55), (x, 470-h), (x+26, 470-h*.55), (x+26, 470)], .42, grau)
+    # Das Schloss in der Mitte, schwarz vor dem Abend
+    for x, w, h, d_, k_ in ((742, 42, 150, 84, -.01), (1118, 44, 170, 92, .02), (800, 56, 236, 124, -.02), (1062, 56, 214, 120, .02), (880, 70, 300, 160, .0), (986, 64, 262, 140, .01)): turmchen(x, 462, w, h, d_, .20, k_, 0)
+    mauer([(700, 500), (706, 384), (1150, 384), (1156, 500)], .14, grau); mauer([(850, 384), (930, 318), (1012, 384)], .14, grau)
+    [bogen(x, 446, 11, 36, .8) for x in (742, 790, 838, 1016, 1064, 1112)]; [bogen(x, y, 7, 15, .7) for x, y in ((880, 246), (986, 268), (800, 300), (1062, 318))]; bogen(930, 446, 34, 72, 1.)
+    for i, (b, amp, du, n, th) in enumerate(((470, 12, .22, 15, 62), (548, 16, .10, 12, 92))):
+        o = b+amp*fbm1(420+i, w=600, o=4); huegel(o.astype(f32), du, HECKE, .9, .8+.15*i)
+        for j in range(n):
+            x = (j+rng.uniform(.1, .9))*W/n; y = o[int(np.clip(x, 0, W-1))]+10
+            if x < 330 or x > 1540: continue
+            if j % 2: s_ = rng.choice([-1, 1]); dornen([(x-s_*th*.9, y+10), (x-s_*th*.4, y-th*.5), (x+s_*th*.3, y-th*.42), (x+s_*th, y+6)], 2.6+1.2*i, 0, du)
+            else: lege(f'dickicht{rng.integers(4)}', x, y, th*rng.uniform(.5, .8), du, 1.2, rng.random() < .5)
+    # Der Festsaal der Fee, davor schlägt die Hecke zusammen
+    turmchen(1634, 640, 60, 330, 150, .06, -.01, 0); turmchen(1846, 640, 62, 370, 160, .06, .01, 0); mauer([(1622, 660), (1630, 372), (1850, 372), (1858, 660)], .04, grau); mauer([(1618, 374), (1738, 232), (1862, 374)], .04, grau)
+    bogen(1738, 588, 84, 188, 1.15); [bogen(x, 578, 30, 128, .95) for x in (1668, 1808)]; bogen(1738, 338, 26, 34, .9); GLUEHEN.append((1738, 500, 250, GLUT, .8))
+    dornen([(1560, 676), (1600, 590), (1646, 540), (1630, 450), (1690, 380)], 8, 2); dornen([(1910, 676), (1880, 590), (1826, 560), (1850, 460), (1796, 396)], 8, 2); dornen([(1600, 668), (1690, 616), (1770, 640), (1880, 600)], 6, 1)
+    see(664, 742, 1120, 520); fremd('karren', 122, 520, 150, .02, 1.3); fremd('feuerstelle', 214, 566, 40, .0, 1.2)
+    for i, (b, amp, th, n) in enumerate(((764, 18, 96, 11), (884, 20, 130, 9), (1004, 18, 170, 7))):
+        o = b+amp*fbm1(430+i, w=700, o=4); huegel(o.astype(f32), .06*(i < 1), HECKE, 1, 1.1+.2*i)
+        for j in range(n):
+            x = (j+rng.uniform(.12, .88))*W/n; y = o[int(np.clip(x, 0, W-1))]+14; h = th*rng.uniform(.6, 1.05); q = (j*3+i) % 5
+            if q in (0, 3): lege(('dickicht0', 'dickicht2', 'dickicht1', 'dickicht3')[(i+j) % 4], x, y, h*.8, 0, 1.2, rng.random() < .5)
+            elif q == 1: s_ = rng.choice([-1, 1]); dornen([(x-s_*h, y+14), (x-s_*h*.4, y-h*.42), (x+s_*h*.4, y-h*.34), (x+s_*h*1.1, y+4)], 4+i*1.6, 1)
+            elif q == 2: lege('pfeiler2', x, y, h*.9, 0)
+            else: lege('stuhl2', x, y, h*.42, 0, 1.2, rng.random() < .5)
+    dornen([(-30, 1100), (70, 970), (30, 850), (140, 740), (70, 650)], 17, 4); dornen([(-20, 1040), (190, 1000), (330, 920), (410, 1010), (580, 1070)], 13, 3); dornen([(1950, 1100), (1850, 960), (1896, 830), (1810, 740), (1860, 660)], 18, 4); dornen([(1940, 1030), (1740, 990), (1600, 920), (1500, 1020), (1320, 1080)], 13, 3); scheine()
+def fremd(*a):
+    """Wie lege, aber mit einem Bild aus dem Wald."""
+    global at, C, S, T, L, HELL, NX, NY
+    alt = at, C, S, T, L, HELL, NX, NY; at = json.load(open(f'{A}/atlas.json'))['umg']; r_ = lambda k: cv2.resize(cv2.imread(f'{A}/umg_{k}.webp'), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
+    C, S, T, L = r_('c')[..., ::-1], np.clip(r_('s')[..., 0]*2-1, 0, 1), r_('t')[..., 0]/.8, r_('l')[..., 0]/.8; NX, NY = r_('x')[..., 0]*2-1, r_('y')[..., 0]*2-1; HELL = np.clip(.5+.5*(SW['licht'][0]*NX+SW['licht'][1]*NY+.30), 0, 1); lege(*a); at, C, S, T, L, HELL, NX, NY = alt
+(schlaf if SCHLAF else schloss if SCHLOSS else stadt if STADT else lebkuchenwald if LEB else hoehle if HOEHLE else moor)()
 # Dort, wo die Felder liegen, ruhiger und dunkler.
 ruhe = np.exp(-((yy-500)/300)**4)*sst(210, 380, xx)*sst(1720, 1560, xx); bild *= (1-.34*ruhe)[..., None]; bild *= (1-.35*sst(880, 1080, yy))[..., None]
 def sichern(n, im, q, sz=None): im = im if sz is None else cv2.resize(im, sz, interpolation=cv2.INTER_AREA); cv2.imwrite(f'{OUT}/{n}.webp', (np.clip(im, 0, 1)**(1/1.12)*255+rng.uniform(-.5, .5, im.shape)+.5).clip(0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
