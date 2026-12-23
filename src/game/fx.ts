@@ -39,9 +39,9 @@ export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
   if (big) { einschlag(st, x, y, pal[1], krit ? .085 : .05 * power); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
   st.shake(big ? 17 * power : 6);
   schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); for (let i = 0; i < 5; i++) schnitt(st, x + rnd(-70, 70), y + rnd(-60, 50), rnd(260, 420), rnd(-1.5, 1.5), pal, .14 + .045 * i, .75); }
-  stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); st.licht(x, y, big ? 700 : 380, pal[1], big ? 1.15 * k : .7, big ? .45 : .25);
-  N.funken(st, x, y, big ? 60 * k : 16, { pal, tempo: [260, big ? 2100 : 900], winkel: [w - .85, w + .85], leben: [.2, big ? .95 : .5], boden: gy, w: big ? 3.4 : 2.4 });
-  if (big) { N.funken(st, x, y, 16, { pal, tempo: [300, 1300], winkel: [w + 2.5, w + 3.7], leben: [.12, .4], boden: gy }); N.druck(st, gx, gy, 400 * k, .6 * k); N.splitter(st, gx, gy - 10, gy, 6 * k, { k: .8 * k, kraft: 1.05 }); if (krit) { risse(st, gx, gy, 170 * k, pal[1], .7); N.glut(st, x, y, 22, { pal, weit: 120, steig: 120 }); } }
+  stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); st.licht(x, y, big ? 700 : 380, pal[1], big ? 1.4 * k : .7, big ? .65 : .25);
+  N.funken(st, x, y, big ? 80 * k : 16, { pal, tempo: [260, big ? 2100 : 900], winkel: [w - .85, w + .85], leben: [.2, big ? .95 : .5], boden: gy, w: big ? 3.4 : 2.4 });
+  if (big) { N.funken(st, x, y, 16, { pal, tempo: [300, 1300], winkel: [w + 2.5, w + 3.7], leben: [.12, .4], boden: gy }); N.druck(st, gx, gy, 400 * k, .6 * k); N.splitter(st, gx, gy - 10, gy, 6 * k, { k: .8 * k, kraft: 1.05 }); N.rauch(st, x, y + 14, { r: 96 * k, weit: 84 * k, n: 3, al: .6, dur: 1.1, steig: 40, zieht: 60 * Math.cos(w), farbe: N.ERDE }); if (krit) { risse(st, gx, gy, 170 * k, pal[1], .7); N.glut(st, x, y, 22, { pal, weit: 120, steig: 120 }); } }
 }
 
 // ---------- Blitz ----------
@@ -70,7 +70,7 @@ export function bluten(st: Stage, a: Actor, menge: number, dir = 1, weit = 1): v
   if (a.sprite === 'ofen') { const [u, v] = a.at(a.size * .5); return st.sparks(u, v, Math.round(6 + 26 * menge), KRUME, { sp: [140, 820], grav: 1500, life: [.3, .9], w: 4 }); }
   if (TROCKEN.has(a.sprite)) { if (menge > .8) { const [u, v] = a.at(a.size * .5); N.funken(st, u, v, 10, { pal: BLUT, tempo: [90, 420], winkel: [-2.6, -.5], boden: a.at(0)[1], w: 2 }); } return; } // was wegfliegt, zeigt wesen.ts
   const [x, y] = a.at(a.size * .5), boden = w2s(a.x, a.y)[1], G = 1500, F = menge, R = (105 + 135 * Math.min(1.7, F)) * (.55 + .45 * weit), T = many(6 + F * 16, () => { const w = rnd(-1.9, .5); return { c: Math.cos(w) * dir, s: Math.sin(w), v: rnd(90, 900) * weit, r: 1.2 + 5 * Math.random() ** 3, f: boden + rnd(-24, 50) }; });
-  if (F > .2) N.spritzer(st, x, y, { r: R, farbe: BLUTROT, dir, boden, rot: rnd(-.25, .2), dur: .52 + .14 * weit }); if (F > .8) N.spritzer(st, x, y - 12, { r: R * .72, farbe: BLUTROT, dir, rot: -.75, dur: .6, delay: .02 });
+  if (F > .2) N.spritzer(st, x, y, { r: R, farbe: BLUTROT, dir, boden, rot: rnd(-.25, .2), dur: .64 + .14 * weit }); if (F > .8) N.spritzer(st, x, y - 12, { r: R * .72, farbe: BLUTROT, dir, rot: -.75, dur: .6, delay: .02 });
   st.run(.95, q => { for (const d of T) { const f = (t: number): [number, number] => { const k = d.v * (1 - Math.exp(-1.5 * t)) / 1.5; return [x + d.c * k, y + d.s * k + G * t * t / 2]; }, p = f(q); if (p[1] > d.f) continue; const u = f(Math.max(0, q - .014)); st.r.front.seg(K.BLOOD, u[0], u[1], p[0], p[1], d.r * 2, d.r + 1, BLUTROT, BLUTROT, BLUTROT, 1); } });
   if (F > .5) N.rauch(st, x + dir * 40, y, { r: 58 + 34 * F, weit: 50, n: 2, al: .5, dur: .7, steig: -10, zieht: dir * 90, farbe: BLUTDUNST });
 }
