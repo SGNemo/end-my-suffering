@@ -1,4 +1,5 @@
 /** Spielt einen Kampf auf der Bühne ab: holt Anstöße aus der Kampflogik und zeigt sie Glied für Glied. */
+import { AUF } from './augenfilm.ts';
 import { Combat } from '../core/combat.ts';
 import type { EnemyState, Impulse, Step } from '../core/combat.ts';
 import { B, CARDS, ENEMIES, TROOPS } from '../core/data.ts';
@@ -73,7 +74,7 @@ export class Fight {
     const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
     if (isNew) { this.newChains++; sfx.neu(); }
     const G = fuse(imp.steps), P = plan(G, rate, this.st.nahBereit()); let t = 0; this.ui.chainStart(G, isNew); let notiert = 0; const notiere = (bis: number) => { while (notiert <= bis) this.ui.chainStep(G[notiert++]!); }; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && !g0.krit && (!!g0.fusion || G.length >= 5);
-    if (wild) { const b = this.st.blick(g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(); await this.sleep(b); } } this.stand.clear();
+    if (wild) { const b = this.st.blick(g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(b * AUF); await this.sleep(b); } } this.stand.clear();
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
       const vor = this.vor = P.treffer[i]! - P.start[i]!; this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
@@ -97,7 +98,7 @@ export class Fight {
     st.after(hit, () => this.main(g));
   }
 
-  private schwung(krit: boolean, hit: number): void { if (krit && this.st.nahNeu) sfx.blick(); if (krit && hit > .4) this.st.after(hit * .55, () => sfx.schwung()); else sfx.schwung(); }
+  private schwung(krit: boolean, hit: number): void { if (krit && this.st.nahNeu) sfx.blick(this.st.nahBlitz); if (krit && hit > .4) this.st.after(hit * this.st.kritLos, () => sfx.schwung()); else sfx.schwung(); }
   /** Sekunden bis zum Einschlag des laufenden Schritts. */ private vor = .35;
   /** Schritte überlappen sich. Ein älterer darf die Werte eines neueren nicht überschreiben. */
   private stand = new Map<string, number>();

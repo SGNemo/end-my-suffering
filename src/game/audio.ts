@@ -77,7 +77,8 @@ export const sfx = {
     else { spiel('machthieb', { g: 1, nass: .26, pause: .08 }); if (id === 'flammenhieb') spiel('feuerstoss', { g: .6, r: 1.25, nass: .25, pause: .08 }); if (id === 'donnerhieb') spiel('blitz', { g: .75, r: 1.1, nass: .3, pause: .08 }); }
   },
   /** Nahaufnahme: gezogene Klinge, dann Stille. */
-  blick: () => { spiel('scherben', { g: .35, r: .55, nass: .5, streu: 0 }); spiel('schwung', { g: .7, r: .6, nass: .4, at: .22 }); },
+  /** auf: Sekunden, bis die Augen aufreißen oder die Klinge blitzt. */
+  blick: (auf = .05) => { spiel('schwung', { g: .7, r: .6, nass: .4, at: Math.max(0, auf - .06) }); spiel('scherben', { g: .35, r: .55, nass: .5, streu: 0, at: auf }); if (auf > .1) spiel('feuerstoss', { g: .4, r: 1.2, nass: .3, streu: 0, at: auf }); },
   feuerstoss: () => spiel('feuerstoss', { g: 1, nass: .28, pause: .08 }),
   strahl: () => spiel('strahl', { g: .8, nass: .25 }),
   heil: (n: number) => spiel('heil', { g: .8, r: step(n) ** .5, pan: -.2, nass: .35, streu: 0, pause: .08 }),

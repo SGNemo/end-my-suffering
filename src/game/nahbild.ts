@@ -2,7 +2,7 @@
  *  Die Figur wird einmal gezeichnet (held3d.szene), danach bewegt sich nur noch das fertige Bild. */
 import type { Held3D } from './held3d.ts';
 import { SZENEN } from './haltung.ts';
-import { augenbild } from './auge.ts';
+import { Augenfilm } from './augenfilm.ts';
 type P2 = [number, number]; type Farbe = readonly [number, number, number];
 const W = 1600, H = 900, clamp = (x: number) => Math.min(1, Math.max(0, x)), aus = (x: number) => 1 - (1 - clamp(x)) ** 3;
 const leinwand = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
@@ -11,10 +11,10 @@ const ART: { mitte: P2; schnitt: number }[] = [{ mitte: [.56, .50], schnitt: -8 
 export const ARTEN = ART.length;
 
 export class Nahbild {
-  private figur = leinwand(); private umriss = leinwand(); private fertig = leinwand(); private augen: P2[] = []; private klinge: P2[] = []; private art = 0; private f: Farbe = [1, .4, .7]; private umkehr = true; private gemalt?: { offen: HTMLCanvasElement; zu: HTMLCanvasElement; ort: P2[] };
-  baue(held: Held3D, art: number, farbe: Farbe, umkehr: boolean): void {
-    this.art = art; this.f = farbe; this.umkehr = umkehr; const s = SZENEN[art];
-    if (!s) { this.gemalt ??= (() => { const offen = leinwand(), zu = leinwand(), ort = augenbild(offen, true, 0); augenbild(zu, true, 1); return { offen, zu, ort }; })(); this.augen = this.gemalt.ort; this.klinge = []; const f = this.figur.getContext('2d')!, u = this.umriss.getContext('2d')!; f.globalCompositeOperation = u.globalCompositeOperation = 'copy'; f.drawImage(this.gemalt.offen, 0, 0); u.drawImage(this.gemalt.zu, 0, 0); f.globalCompositeOperation = u.globalCompositeOperation = 'source-over'; u.fillStyle = 'rgba(5,2,14,.62)'; u.fillRect(0, 0, W, H); return; } // von Hand gemalt: erst geschlossen im Dunkeln, dann schlagen die Augen auf
+  private figur = leinwand(); private umriss = leinwand(); private fertig = leinwand(); private augen: P2[] = []; private klinge: P2[] = []; private art = 0; private f: Farbe = [1, .4, .7]; private umkehr = true; private film?: Augenfilm; private dauer = .5;
+  baue(held: Held3D, art: number, farbe: Farbe, umkehr: boolean, dauer: number): void {
+    this.dauer = dauer; this.art = art; this.f = farbe; this.umkehr = umkehr; const s = SZENEN[art];
+    if (!s) { this.vorbereiten(); this.film!.neu(); return; } // die Augen sind ganz gemalt, siehe augenfilm.ts
     const c = farbe.map(v => Math.round(110 + 145 * v)); held.szene(this.figur, s, c[0]! << 16 | c[1]! << 8 | c[2]!); this.augen = s.augen; this.klinge = s.klinge ?? [];
     const g = this.umriss.getContext('2d')!; g.globalCompositeOperation = 'copy'; g.drawImage(this.figur, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#05030b'; g.fillRect(0, 0, W, H);
     // Schatten von unten und außen, damit Augen und Klinge das Hellste sind
@@ -22,6 +22,8 @@ export class Nahbild {
     // Gesicht im Halbdunkel, nur um die Augen bleibt es hell
     const m = this.fertig.getContext('2d')!, r = 60; m.globalAlpha = 1; m.globalCompositeOperation = 'copy'; m.fillStyle = `rgba(44,4,66,.22)`; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'destination-out'; for (const [a, b] of s.augen) { m.save(); m.translate(a * W, b * H); m.rotate(-.18); m.scale(1, .5); const h = m.createRadialGradient(0, 0, r * .45, 0, 0, r); h.addColorStop(0, '#000'); h.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = h; m.fillRect(-r, -r, 2 * r, 2 * r); m.restore(); } m.globalCompositeOperation = 'source-over'; k.drawImage(this.fertig, 0, 0); k.globalCompositeOperation = 'source-over';
   }
+  /** Malt die Haut der Großaufnahme vorab, damit der erste kritische Hieb nicht stockt. */
+  vorbereiten(): void { this.film ??= new Augenfilm(1280, 720, true); }
   private rgb(a: number, hell = 0): string { return `rgba(${this.f.map(v => Math.round(255 * (v + (1 - v) * hell))).join(',')},${a})`; }
   /** Strahlen vom Rand zur Mitte, spitz, ungleich lang. wurf wechselt etwa vierzehnmal je Sekunde. */
   private strahlen(g: CanvasRenderingContext2D, [x, y]: P2, wurf: number, farbe: string, n: number, nah: number): void {
@@ -41,10 +43,11 @@ export class Nahbild {
     z.save(); z.translate(W / 2, H / 2); z.rotate(w); z.globalAlpha = 1 - p; z.fillStyle = '#fff'; z.fillRect(-L, -4 - 10 * (1 - p), 2 * L, 8 + 20 * (1 - p)); z.restore(); return true;
   }
   private bild(g: CanvasRenderingContext2D, q: number): void {
-    const { mitte: [mx, my] } = ART[this.art]!, x = mx * W, y = my * H, wurf = Math.floor(q * 7), dreh = (.05 - .05 * aus(q / .3)) * (this.art === 1 ? -1 : 1), zoom = q < .16 ? 1 + .04 * q / .16 : 1.04 + (this.art === 1 ? .42 : this.art ? .20 : .06) * aus((q - .16) / .16) + (this.art ? .10 : .07) * clamp((q - .3) / .7);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const figur = (b: HTMLCanvasElement, s: number, a = 1) => { if (this.art === 0) s *= 1.12; g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(dreh); g.scale(s, s); g.drawImage(b, -x, -y); g.restore(); };
+    if (this.art === 0) { g.save(); g.scale(W / 1280, H / 720); this.film!.zeichne(g, q, this.dauer, this.f, this.umkehr); g.restore(); return; }
+    const { mitte: [mx, my] } = ART[this.art]!, x = mx * W, y = my * H, wurf = Math.floor(q * 7), dreh = (.05 - .05 * aus(q / .3)) * (this.art === 1 ? -1 : 1), zoom = q < .16 ? 1 + .04 * q / .16 : 1.04 + (this.art === 1 ? .42 : .20) * aus((q - .16) / .16) + .10 * clamp((q - .3) / .7);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; const figur = (b: HTMLCanvasElement, s: number, a = 1) => { g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(dreh); g.scale(s, s); g.drawImage(b, -x, -y); g.restore(); };
     if (q < .16) { // Umriss vor der Farbe des Treffers
-      g.fillStyle = this.umkehr ? this.rgb(1) : '#0a0614'; g.fillRect(0, 0, W, H); this.strahlen(g, [x, y], wurf, this.umkehr ? '#05030b' : this.rgb(.6), 90, .5); figur(this.umriss, zoom); if (this.art) this.leuchten(g, q, zoom, dreh, x, y); return;
+      g.fillStyle = this.umkehr ? this.rgb(1) : '#0a0614'; g.fillRect(0, 0, W, H); this.strahlen(g, [x, y], wurf, this.umkehr ? '#05030b' : this.rgb(.6), 90, .5); figur(this.umriss, zoom); this.leuchten(g, q, zoom, dreh, x, y); return;
     }
     g.fillStyle = '#030208'; g.fillRect(0, 0, W, H); const v = g.createRadialGradient(x, y, 0, x, y, W * .62); v.addColorStop(0, this.rgb(.42)); v.addColorStop(.6, this.rgb(.12)); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
     this.strahlen(g, [x, y], wurf + 3, this.rgb(.8), 80, .62);
@@ -61,10 +64,9 @@ export class Nahbild {
   }
   /** Aufblitzen der Augen, ein Glanz läuft die Klinge entlang. */
   private leuchten(g: CanvasRenderingContext2D, q: number, zoom: number, dreh: number, x: number, y: number): void {
-    const c = Math.cos(dreh), s = Math.sin(dreh), m = zoom * (this.art ? 1 : 1.12), ort = ([a, b]: P2): P2 => { const u = (a * W - x) * m, v = (b * H - y) * m; return [x + c * u - s * v, y + s * u + c * v]; }; g.globalCompositeOperation = 'lighter';
-    const auge = this.art === 0 ? 1 : this.art === 2 ? .42 : .2, k = q < .16 ? 1 : .75 + .5 * Math.exp(-(((q - .40) / .10) ** 2)), [l, r] = this.augen.map(ort) as [P2, P2], wurf = Math.floor(q * 7);
-    if (!this.art) { for (const [u, v] of [l, r]) { const R = 200 * m, a = .30 + .5 * Math.exp(-(((q - .30) / .10) ** 2)) + .06 * (wurf % 2), h = g.createRadialGradient(u, v + R * .4, 0, u, v, R * 2); h.addColorStop(0, `rgba(255,190,60,${a})`); h.addColorStop(.35, `rgba(255,110,40,${a * .45})`); h.addColorStop(1, 'rgba(255,40,90,0)'); g.fillStyle = h; g.fillRect(u - 2 * R, v - 2 * R, 4 * R, 4 * R); } } // gemalte Augen: nur Schein, keine Bänder über der Iris
-    else [l, r].forEach(([u, v], i) => { const R = 120 * auge, g0 = g.createRadialGradient(u, v, 0, u, v, R * 2.4); g0.addColorStop(0, `rgba(255,196,70,${.16 * k})`); g0.addColorStop(.35, `rgba(255,110,40,${.22 * k})`); g0.addColorStop(1, 'rgba(255,40,90,0)'); g.fillStyle = g0; g.fillRect(u - R * 3, v - R * 3, R * 6, R * 6); this.glut(g, u, v, R * (.7 + .5 * clamp(q / .4)), i ? 1 : -1, wurf, k); });
+    const c = Math.cos(dreh), s = Math.sin(dreh), m = zoom, ort = ([a, b]: P2): P2 => { const u = (a * W - x) * m, v = (b * H - y) * m; return [x + c * u - s * v, y + s * u + c * v]; }; g.globalCompositeOperation = 'lighter';
+    const auge = this.art === 2 ? .42 : .2, k = q < .16 ? 1 : .75 + .5 * Math.exp(-(((q - .40) / .10) ** 2)), [l, r] = this.augen.map(ort) as [P2, P2], wurf = Math.floor(q * 7);
+    [l, r].forEach(([u, v], i) => { const R = 120 * auge, g0 = g.createRadialGradient(u, v, 0, u, v, R * 2.4); g0.addColorStop(0, `rgba(255,196,70,${.16 * k})`); g0.addColorStop(.35, `rgba(255,110,40,${.22 * k})`); g0.addColorStop(1, 'rgba(255,40,90,0)'); g.fillStyle = g0; g.fillRect(u - R * 3, v - R * 3, R * 6, R * 6); this.glut(g, u, v, R * (.7 + .5 * clamp(q / .4)), i ? 1 : -1, wurf, k); });
     const b = Math.exp(-(((q - .40) / .07) ** 2)); if (q < .16 || b > .05) for (const [u, v] of [l, r]) this.stern(g, u, v, 210 * auge, q < .16 ? .8 : b, 'rgba(255,190,60,.55)');
     if (this.klinge.length === 2) { const p = clamp((q - .28) / .5); if (p > 0 && p < 1) { const [a, b] = this.klinge.map(ort) as [P2, P2], u = a[0] + (b[0] - a[0]) * p, v = a[1] + (b[1] - a[1]) * p; this.stern(g, u, v, 260 * Math.sin(Math.PI * p) + 40, .95, this.rgb(.7), .5); } }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
