@@ -36,6 +36,14 @@ test('Gift stapelt sich, tickt und verfliegt, mit Pestbeule nicht', () => {
   const gift = (cards: CardId[]) => { const c = make({ cards, enemies: ['riese'], hp: 9999, maxHp: 9999 }); c.click(); const n: number[] = []; while (n.length < 2) { const i = c.next()!; if (i.steps[0]?.kind === 'gifttakt') n.push(i.steps[0].hits[0]!.gift); } return n; };
   assert.equal(gift(['giftklinge'])[0], 3); assert.equal(gift(['giftklinge', 'pestbeule'])[0], 4);
 });
+test('Feuer brennt drei Takte, wird heißer und geht dann hoch', () => {
+  const lauf = (cards: CardId[]) => { const c = make({ cards, enemies: ['riese'], hp: 9999, maxHp: 9999 }); let n = 0; for (;;) { const i = c.next()!; if (i.steps[0]?.kind !== 'feuertakt') continue; n++; const b = i.steps.find(s => s.by === 'feuerstoss'); if (b) return { n, dmg: b.hits[0]!.dmg, rest: b.hits[0]!.brand }; } };
+  const a = lauf(['fackel']), o = lauf(['fackel', 'oel']), k = lauf(['fackel', 'lunte']);
+  assert.equal(a.n, 3); assert.equal(a.dmg, B.feuerstoss * B.fackel); assert.equal(a.rest, 0); assert.ok(o.dmg > a.dmg); assert.equal(k.n, 1);
+});
+test('Feuerstoß lässt Blutung platzen und springt über', () => {
+  const c = make({ cards: ['klinge', 'fackel', 'kochblut', 'funkenflug'], enemies: ['riese', 'scheuche'], hp: 9999, maxHp: 9999 }); for (;;) { const i = c.next()!; if (i.steps.some(s => s.by === 'feuerstoss')) { const n = names(i); assert.ok(n.includes('kochblut') && n.includes('funkenflug')); break; } }
+});
 test('Neue Glieder lösen in der erwarteten Reihenfolge aus', () => {
   assert.deepEqual(names(make({ cards: ['klinge', 'eiter'] }).click()), ['main', 'klinge', 'eiter']);
   assert.deepEqual(names(make({ cards: ['klingentanz'] }).click()), ['main', 'klingentanz']);
