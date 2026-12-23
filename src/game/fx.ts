@@ -23,6 +23,16 @@ const schnitt = (st: Stage, x: number, y: number, len: number, rot: number, pal:
   st.run(.26, (q, p) => { const l = len * (1 - Math.exp(-q * 55)), w = 46 * dick * (q < .06 ? 1 : 1 - .75 * clamp((q - .06) / .2)); st.r.add.box(K.CUT, x, y, l, w, 1, 1, [clamp((p - .3) / .7), rot * 7], pal[0], pal[1], pal[2], 1.25, rot); }, delay);
 };
 const RUSS: V3 = [.26, .24, .27], BLUTDUNST: V3 = [.34, .03, .04], GIFTDUNST: V3 = [.30, .20, .40];
+/** Der Hieb des Helden geht durch das Ziel hindurch: Er pflügt eine glühende Furche in den Boden, aus der nacheinander Erde, Steine und Funken brechen. k wächst mit dem Build. */
+export function furche(st: Stage, a: Actor, pal: Pal, k = 1): void {
+  const [x, y] = a.at(0), L = 470 * k, n = 6, P: [number, number][] = [[x - 70 * k, y + 16]], sch = rnd(-.05, .07), G = many(27, () => Math.random()), HELL: V3 = [N.ERDE[0] * 1.9, N.ERDE[1] * 1.9, N.ERDE[2] * 1.9];
+  for (let i = 1; i <= 27; i++) P.push([x - 70 * k + (L + 70 * k) * i / 27, y + 16 + sch * L * i / 27 + rnd(-6, 6)]);
+  st.run(.95, q => { const f = 1 - Math.exp(-q * 16); for (let i = 0; i < 27; i++) { const u = i / 27; if (f * 1.02 < u) break; const al = clamp(1.25 - q / (.28 + .62 * G[i]!)) ** 1.5 * (1 - .5 * u); if (al < .02) continue; const w = (13 * (1 - u) + 3) * k * (.3 + .7 * al) * (.6 + .7 * G[(i * 7) % 27]!), A = P[i]!, B = P[i + 1]!; st.r.lines.seg(K.LINE, A[0], A[1], B[0], B[1], w * .5, w * 2.4, ...pal, Math.min(1, al)); } });
+  for (let i = 0; i < n; i++) { const u = (i + .3) / n, X = x - 20 + L * u, Y = y + 16 + sch * L * u, z = k * (1 - .55 * u), d = .012 + .11 * u;
+    N.rauch(st, X, Y - 34 * z, { r: 78 * z, weit: 30, n: 1, al: .95, dur: 1.35 + .3 * u, steig: 74 * z, zieht: 95, farbe: HELL, delay: d }); N.splitter(st, X, Y - 6, Y, 4, { k: .55 + .5 * z, kraft: 1.1 * z + .25, winkel: [-1.9, -.4], delay: d, glut: i < 2 ? pal[1] : undefined });
+    N.funken(st, X, Y - 4, 11 * z, { pal, tempo: [250, 1350], winkel: [-1.75, -.35], leben: [.25, .95], boden: Y, w: 2.8, delay: d }); st.fleck(X, Y, 44 * z, 2, d); }
+  N.staub(st, x + L * .3, y + 14, { r: 300 * k, al: .8, dur: 1.4, farbe: HELL }); N.glut(st, x + L * .3, y - 30, 16 * k, { pal, weit: L * .4, steig: 130, dur: 1.7 });
+}
 /** Risse im Boden, die nachglühen und von außen nach innen verlöschen. */
 const risse = (st: Stage, x: number, y: number, r: number, c: V3, dur: number, delay = 0) => {
   const n = 7, L: { p: [number, number][]; w: number; d: number }[] = [], pal: Pal = [[1, .93, .72], c, schwach(c, .5)];
@@ -33,13 +43,13 @@ const risse = (st: Stage, x: number, y: number, r: number, c: V3, dur: number, d
 const einschlag = (st: Stage, x: number, y: number, c: V3, halt: number) => { if (st.calm || !st.darfBlitzen()) return; st.halt(halt); st.einschlag = { x, y, c, t0: performance.now(), dur: 34 + halt * 700 }; };
 
 // ---------- Hieb ----------
-export interface Hieb { power?: number; big?: boolean; krit?: boolean; pal?: Pal; winkel?: number; }
+export interface Hieb { power?: number; big?: boolean; krit?: boolean; pal?: Pal; winkel?: number; /** Hieb des Helden: bricht durch, 0..1 nach Stärke des Builds */ held?: number; }
 export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
   const { power = 1, big = false, krit = false } = o, pal = krit ? KRIT : o.pal ?? STAHL, [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0), w = o.winkel ?? rnd(-.9, .5), k = big ? Math.min(1.45, .9 + .25 * power) : .55;
   if (big) { einschlag(st, x, y, pal[1], krit ? .085 : .05 * power); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
   st.shake(big ? 17 * power : 6);
   schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); for (let i = 0; i < 5; i++) schnitt(st, x + rnd(-70, 70), y + rnd(-60, 50), rnd(260, 420), rnd(-1.5, 1.5), pal, .14 + .045 * i, .75); }
-  stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); st.licht(x, y, big ? 700 : 380, pal[1], big ? 1.4 * k : .7, big ? .65 : .25);
+  stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); st.licht(x, y, o.held !== undefined ? 1000 : big ? 700 : 380, pal[1], o.held !== undefined ? 1.9 : big ? 1.4 * k : .7, o.held !== undefined ? .95 : big ? .65 : .25); if (o.held !== undefined) furche(st, a, pal, .82 + .42 * o.held + (krit ? .12 : 0));
   N.funken(st, x, y, big ? 80 * k : 16, { pal, tempo: [260, big ? 2100 : 900], winkel: [w - .85, w + .85], leben: [.2, big ? .95 : .5], boden: gy, w: big ? 3.4 : 2.4 });
   if (big) { N.funken(st, x, y, 16, { pal, tempo: [300, 1300], winkel: [w + 2.5, w + 3.7], leben: [.12, .4], boden: gy }); N.druck(st, gx, gy, 400 * k, .6 * k); N.splitter(st, gx, gy - 10, gy, 6 * k, { k: .8 * k, kraft: 1.05 }); N.rauch(st, x, y + 14, { r: 96 * k, weit: 84 * k, n: 3, al: .6, dur: 1.1, steig: 40, zieht: 60 * Math.cos(w), farbe: N.ERDE }); if (krit) { risse(st, gx, gy, 170 * k, pal[1], .7); N.glut(st, x, y, 22, { pal, weit: 120, steig: 120 }); } }
 }
