@@ -348,10 +348,11 @@ export class Stage {
     if (p.wisch && m) { const h = (t: number) => haltung(this.w, m.hieb, t), F = (this.klinge ?? AURA)[1].map(v => Math.round(255 * v)).join(','); c = this.held.wische(p.z0, [h(1.53), h(1.62)], Array.from({ length: 19 }, (_, i) => h(1.49 + .25 * i / 18)), x, y, this.t, S, HB, ['#120a26', `rgb(${F})`, '#ffffff']); }
     else { c = this.held.male(p.z0, x, y, this.lastDt, this.t, S, HB, b); this.glut = this.held.leuchten(); } this.lastDt = 0; this.pics[this.pic] = { x, y, t: this.t }; this.r.heroPic(this.pic, c);
   }
-  private halte = ''; private glut: ReturnType<Held3D['leuchten']> = { augen: [], schneide: [] };
-  /** Was am Helden selbst leuchtet: Augen und Klinge. Der Körper bleibt sonst im Dunkeln. */
+  private halte = ''; private glut: ReturnType<Held3D['leuchten']> = { kerzen: [], augen: [], schneide: [] };
+  /** Was am Helden selbst leuchtet: Kerzen, Augen und Klinge. Der Körper bleibt sonst im Dunkeln. */
   private glimmen(p: Stand, x: number, y: number): void {
-    if (this.heroDown || p.wisch || p.strich) return; const A = this.r.add, k = this.macht, zu = 1 - this.blink * .9, { augen, schneide: s } = this.glut;
+    if (this.heroDown || p.wisch || p.strich) return; const A = this.r.add, k = this.macht, zu = 1 - this.blink * .9, { augen, schneide: s, kerzen } = this.glut;
+    kerzen.forEach(([u, v], i) => { const f = this.calm ? 1 : .86 + .09 * Math.sin(this.t * 11 + i * 2.1) + .05 * Math.sin(this.t * 23 + i * 4.7); A.glow(x + u, y + v - 2, 24 * f, [1, .5, .14], .55 * f, .6); A.glow(x + u, y + v - 2, 5.5, [1, .84, .45], 1.7 * f, .9); });
     for (const [u, v] of augen) { A.glow(x + u, y + v, 13 + 8 * k, [1, .55, .12], (.42 + .3 * k) * zu, .45); A.glow(x + u, y + v, 3.5, [1, .88, .55], 1.1 * zu, .7); }
     if (this.waffe === 'schwert') for (let i = 0; i + 1 < s.length; i++) if (s[i]![2] && s[i + 1]![2]) this.r.lines.seg(K.LINE, x + s[i]![0], y + s[i]![1], x + s[i + 1]![0], y + s[i + 1]![1], .9, 11 + 10 * k, [.92, .86, 1], [.5, .3, 1], [.2, .06, .8], .6 + .35 * k);
   }

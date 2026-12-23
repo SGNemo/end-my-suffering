@@ -9,19 +9,27 @@ vec4 punkt(vec2 p){ vec4 f=texture2D(uF,p); float a=f.a, d=tief(p), k=0.; vec3 n
     k=max(k,smoothstep(.022,.05,max(a1,a2)*2.-(a1+a2)-0.*d)*step(.5,a)*step(abs(a1-a2),59.)); k=max(k,smoothstep(.03,.07,max(max(a1,a2)-d,0.)-abs(a1-a2)*.0)*step(max(a1,a2),40.)*step(d,min(a1,a2)+.03));
     vec3 n1=texture2D(uN,p+o).rgb*2.-1., n2=texture2D(uN,p-o).rgb*2.-1.; if(max(a1,a2)<40.) k=max(k,smoothstep(.75,1.15,distance(n1,n2))*.85); }
   vec2 L=vec2(-.62,.78)*px*dicke*2.6; float aus=1.-texture2D(uF,p+L).a, vorn=smoothstep(.10,.16,tief(p+L)-d); float r=max(aus,vorn*step(tief(p+L),40.));
-  vec3 c=a>.01?f.rgb/a:vec3(0.); float h=dot(c,vec3(.3,.5,.2)); c=mix(c,mix(c*1.35+vec3(.20,.16,.34),vec3(1.),.10),r*(1.-smoothstep(.55,.85,h))); c=mix(c,c*.10+vec3(.018,.012,.04),k); return vec4(c*a,a); }
+  vec3 c=a>.01?f.rgb/a:vec3(0.); float h=dot(c,vec3(.3,.5,.2)); c=mix(c,mix(c*1.35+vec3(.20,.16,.34),vec3(1.),.10),r*(1.-smoothstep(.55,.85,h))); float haut=smoothstep(.10,.15,c.r-c.b)*(1.-smoothstep(.30,.36,c.r-c.b))*step(.6,h); /* auf heller Haut braune statt schwarze Linien, sonst werden Finger zu Klumpen */ c=mix(c,mix(c*.10+vec3(.018,.012,.04),c*vec3(.50,.32,.40),haut),k*(1.-.25*haut)); return vec4(c*a,a); }
 void main(){ vec4 s=vec4(0.); vec2 g=u/px*.03, q=u+wackel*px*vec2(sin(g.y*1.7+wurf*2.4)+.6*sin(g.y*4.1+g.x+wurf*5.),sin(g.x*1.9+wurf*3.1)+.6*sin(g.x*4.7-g.y+wurf*1.3)); for(int i=0;i<4;i++) s+=punkt(q+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*px); gl_FragColor=s*.25; }`;
 
 export class Tusche {
   private farbe?: T.WebGLRenderTarget; private form?: T.WebGLRenderTarget; private nm = new T.MeshNormalMaterial({ side: T.DoubleSide }); private szene = new T.Scene(); private cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mat = new T.ShaderMaterial({ uniforms: { uF: { value: null }, uN: { value: null }, uT: { value: null }, px: { value: new T.Vector2() }, dicke: { value: 1 }, wackel: { value: 0 }, wurf: { value: 0 }, weite: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, blending: T.NoBlending });
+  private loch = new Map<T.Texture, T.Material>();
+  /** Zeichnet nur die Form. Durchsichtige Stellen der Kleidung (oberer Kragenrand, Wimpern) bleiben frei, sonst bekämen sie Linien. Was userData.ohneLinie trägt (Flammen, Gold der Krone), bekommt nie welche. */
+  private formen(r: T.WebGLRenderer, s: T.Scene, c: T.Camera): void {
+    const alt: [T.Mesh, T.Material | T.Material[]][] = [], weg: T.Mesh[] = []; s.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; if (m.userData.ohneLinie) { if (m.visible) { m.visible = false; weg.push(m); } return; } const q = [m.material].flat()[0] as T.Material & { map?: T.Texture }; alt.push([m, m.material]); let n: T.Material = this.nm;
+      if (q.map?.image && (q.alphaTest > 0 || q.transparent)) { const k = this.loch.get(q.map); if (k) n = k; else { const t = q.map; n = new T.MeshNormalMaterial({ side: T.DoubleSide }); n.onBeforeCompile = h => { h.uniforms.loch = { value: t }; h.vertexShader = 'varying vec2 vL;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=uv;'); h.fragmentShader = 'varying vec2 vL;uniform sampler2D loch;\n' + h.fragmentShader.replace('void main() {', 'void main() { if(texture2D(loch,vL).a<.5) discard;'); }; this.loch.set(t, n); } }
+      m.material = n; });
+    r.render(s, c); for (const [m, q] of alt) m.material = q; for (const m of weg) m.visible = true;
+  }
   constructor() { this.szene.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.mat)); }
   /** dicke: Strichstärke in Bildpunkten der fertigen Leinwand. */
   male(r: T.WebGLRenderer, s: T.Scene, c: T.Camera, w: number, h: number, dicke: number, wackel = 0, wurf = 0): void {
     const W = w * FAKTOR, H = h * FAKTOR; if (!this.farbe || this.farbe.width !== W || this.farbe.height !== H) {
       this.farbe?.dispose(); this.form?.dispose(); this.farbe = new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace }); (this.farbe as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true; // Farben so ausgeben wie auf den Bildschirm
       this.form = new T.WebGLRenderTarget(W, H, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(W, H, T.FloatType) }); }
-    r.setRenderTarget(this.farbe); r.clear(); r.render(s, c); s.overrideMaterial = this.nm; r.setRenderTarget(this.form!); r.clear(); r.render(s, c); s.overrideMaterial = null; r.setRenderTarget(null);
+    r.setRenderTarget(this.farbe); r.clear(); r.render(s, c); r.setRenderTarget(this.form!); r.clear(); this.formen(r, s, c); r.setRenderTarget(null);
     const u = this.mat.uniforms; u.uF!.value = this.farbe.texture; u.uN!.value = this.form!.texture; u.uT!.value = this.form!.depthTexture; u.px!.value.set(1 / W, 1 / H); u.dicke!.value = dicke * FAKTOR * .5; u.wackel!.value = wackel * dicke; u.wurf!.value = wurf; const p = c as T.PerspectiveCamera; u.weite!.value.set(p.isPerspectiveCamera ? p.near : 0, p.far); r.render(this.szene, this.cam);
   }
 }
