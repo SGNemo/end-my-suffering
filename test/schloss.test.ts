@@ -36,8 +36,8 @@ test('Sie spiegelt nur Karten, die du hast, und Heilung heilt sie nie über ihr 
   let n = 0; for (let seed = 1; seed < 20; seed++) for (const s of schritte(alle(make({ seed })))) if (s.spiegelt) { n++; assert.ok(STARK.includes(s.spiegelt)); assert.ok(s.kind === 'angriff' || s.kind === 'zurueck'); } assert.ok(n > 5);
 });
 test('Stirbt die Königin, ist der Kampf vorbei', () => { const c = make(); alle(c); assert.equal(c.over, 'sieg'); assert.ok(c.enemies.every(e => e.hp <= 0)); });
-test('Zwei Etappen: nach dem Glöckner neue Karte mit der Königin am Ende, Sieg erst nach ihr', () => {
-  let schloss = 0, voll = 0; for (let k = 0; k < 60; k++) { const m = R.freshMeta(); m.hearth = 4; const l = playRun(m, k * 7919 + 1, { clicks: .8 }); if (l.glocke) { schloss++; assert.equal(m.wins, 1); } if (l.won) { voll++; assert.ok(l.glocke); assert.equal(m.voll, 1); assert.equal(m.best, R.GESAMT); } else assert.ok(!m.voll); }
+test('Etappen: nach dem Glöckner neue Karte mit der Königin am Ende, Sieg erst nach ihr', () => {
+  let schloss = 0, voll = 0; for (let k = 0; k < 60; k++) { const m = R.freshMeta(); m.hearth = 4; const l = playRun(m, k * 7919 + 1, { clicks: .8 }); if (l.glocke) { schloss++; assert.equal(m.wins, 1); } if (l.stage >= 2 * R.STAGES) voll++; if (l.won) { assert.ok(l.glocke); assert.equal(m.voll, 1); assert.equal(m.best, l.stage); } else assert.ok(!m.voll); }
   assert.ok(schloss > 5 && voll > 0 && voll < schloss);
   const r = R.startRun(R.freshMeta(), 5), boss = r.map.find(n => n.kind === 'boss')!; assert.equal(boss.enemies!.at(-1), 'gloeckner');
 });

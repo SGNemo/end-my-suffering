@@ -2,23 +2,24 @@
  *  Dazu die Wischbilder: Schraffur für schnelle Wege und der gemalte Bogen der Waffe. */
 import * as T from 'three';
 const FAKTOR = 2;
-const FS = `precision highp float; varying vec2 u; uniform sampler2D uF,uN,uT; uniform vec2 px; uniform float dicke,wackel,wurf; uniform vec2 weite;
+const FS = `precision highp float; varying vec2 u; uniform vec3 kante;uniform sampler2D uF,uN,uT; uniform vec2 px; uniform float dicke,wackel,wurf; uniform vec2 weite;
 float tief(vec2 p){ float d=texture2D(uT,p).r; return weite.x>0.?(d>=1.?59.9:weite.x*weite.y/(weite.y-d*(weite.y-weite.x))):d*59.9; }
 vec4 punkt(vec2 p){ vec4 f=texture2D(uF,p); float a=f.a, d=tief(p), k=0.; vec3 n=texture2D(uN,p).rgb*2.-1.;
   for(int i=0;i<4;i++){ vec2 o=(i==0?vec2(1.,0.):i==1?vec2(0.,1.):i==2?vec2(.7,.7):vec2(.7,-.7))*px*dicke; float a1=tief(p+o),a2=tief(p-o);
     k=max(k,smoothstep(.022,.05,max(a1,a2)*2.-(a1+a2)-0.*d)*step(.5,a)*step(abs(a1-a2),59.)); k=max(k,smoothstep(.03,.07,max(max(a1,a2)-d,0.)-abs(a1-a2)*.0)*step(max(a1,a2),40.)*step(d,min(a1,a2)+.03));
     vec3 n1=texture2D(uN,p+o).rgb*2.-1., n2=texture2D(uN,p-o).rgb*2.-1.; if(max(a1,a2)<40.) k=max(k,smoothstep(.75,1.15,distance(n1,n2))*.85); }
   vec2 L=vec2(-.62,.78)*px*dicke*2.6; float aus=1.-texture2D(uF,p+L).a, vorn=smoothstep(.10,.16,tief(p+L)-d); float r=max(aus,vorn*step(tief(p+L),40.));
-  vec3 c=a>.01?f.rgb/a:vec3(0.); float h=dot(c,vec3(.3,.5,.2)); c=mix(c,mix(c*1.35+vec3(.20,.16,.34),vec3(1.),.10),r*(1.-smoothstep(.55,.85,h))); float haut=smoothstep(.10,.15,c.r-c.b)*(1.-smoothstep(.30,.36,c.r-c.b))*step(.6,h); /* auf heller Haut braune statt schwarze Linien, sonst werden Finger zu Klumpen */ c=mix(c,mix(c*.10+vec3(.018,.012,.04),c*vec3(.50,.32,.40),haut),k*(1.-.25*haut)); return vec4(c*a,a); }
+  vec3 c=a>.01?f.rgb/a:vec3(0.); float h=dot(c,vec3(.3,.5,.2)); c=mix(c,mix(c*1.35+kante,vec3(1.),.10),r*(1.-smoothstep(.55,.85,h))); float haut=smoothstep(.10,.15,c.r-c.b)*(1.-smoothstep(.30,.36,c.r-c.b))*step(.6,h); /* auf heller Haut braune statt schwarze Linien, sonst werden Finger zu Klumpen */ c=mix(c,mix(c*.10+vec3(.018,.012,.04),c*vec3(.50,.32,.40),haut),k*(1.-.25*haut)); return vec4(c*a,a); }
 void main(){ vec4 s=vec4(0.); vec2 g=u/px*.03, q=u+wackel*px*vec2(sin(g.y*1.7+wurf*2.4)+.6*sin(g.y*4.1+g.x+wurf*5.),sin(g.x*1.9+wurf*3.1)+.6*sin(g.x*4.7-g.y+wurf*1.3)); for(int i=0;i<4;i++) s+=punkt(q+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*px); gl_FragColor=s*.25; }`;
 
 export class Tusche {
   private farbe?: T.WebGLRenderTarget; private form?: T.WebGLRenderTarget; private nm = new T.MeshNormalMaterial({ side: T.DoubleSide }); private szene = new T.Scene(); private cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private mat = new T.ShaderMaterial({ uniforms: { uF: { value: null }, uN: { value: null }, uT: { value: null }, px: { value: new T.Vector2() }, dicke: { value: 1 }, wackel: { value: 0 }, wurf: { value: 0 }, weite: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, blending: T.NoBlending });
+  private mat = new T.ShaderMaterial({ uniforms: { uF: { value: null }, uN: { value: null }, uT: { value: null }, px: { value: new T.Vector2() }, dicke: { value: 1 }, kante: { value: new T.Vector3(.20, .16, .34) }, wackel: { value: 0 }, wurf: { value: 0 }, weite: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, blending: T.NoBlending });
+  /** Farbe des Kantenlichts. */ get kante(): T.Vector3 { return this.mat.uniforms.kante!.value as T.Vector3; }
   private loch = new Map<T.Texture, T.Material>();
-  /** Zeichnet nur die Form. Durchsichtige Stellen der Kleidung (oberer Kragenrand, Wimpern) bleiben frei, sonst bekämen sie Linien. Was userData.ohneLinie trägt (Flammen, Gold der Krone), bekommt nie welche. */
+  /** Zeichnet nur die Form. Durchsichtige Stellen der Kleidung (oberer Kragenrand, Wimpern) bleiben frei, sonst bekämen sie Linien. Was userData.ohneLinie trägt (Flammen, Gold der Krone), bekommt nie welche. userData.form ersetzt die Form, etwa für ausgefranste Säume. */
   private formen(r: T.WebGLRenderer, s: T.Scene, c: T.Camera): void {
-    const alt: [T.Mesh, T.Material | T.Material[]][] = [], weg: T.Mesh[] = []; s.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; if (m.userData.ohneLinie) { if (m.visible) { m.visible = false; weg.push(m); } return; } const q = [m.material].flat()[0] as T.Material & { map?: T.Texture }; alt.push([m, m.material]); let n: T.Material = this.nm;
+    const alt: [T.Mesh, T.Material | T.Material[]][] = [], weg: T.Mesh[] = []; s.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; if (m.userData.ohneLinie) { if (m.visible) { m.visible = false; weg.push(m); } return; } const q = [m.material].flat()[0] as T.Material & { map?: T.Texture }; alt.push([m, m.material]); let n: T.Material = (m.userData.form as T.Material | undefined) ?? this.nm;
       if (q.map?.image && (q.alphaTest > 0 || q.transparent)) { const k = this.loch.get(q.map); if (k) n = k; else { const t = q.map; n = new T.MeshNormalMaterial({ side: T.DoubleSide }); n.onBeforeCompile = h => { h.uniforms.loch = { value: t }; h.vertexShader = 'varying vec2 vL;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=uv;'); h.fragmentShader = 'varying vec2 vL;uniform sampler2D loch;\n' + h.fragmentShader.replace('void main() {', 'void main() { if(texture2D(loch,vL).a<.5) discard;'); }; this.loch.set(t, n); } }
       m.material = n; });
     r.render(s, c); for (const [m, q] of alt) m.material = q; for (const m of weg) m.visible = true;

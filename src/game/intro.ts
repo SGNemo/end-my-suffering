@@ -4,7 +4,7 @@
 export type Ctx = CanvasRenderingContext2D; type P = [number, number]; type RGB = readonly [number, number, number]; type Bild = HTMLImageElement;
 export const W = 1920, H = 1080; const TAU = Math.PI * 2;
 /** Übergang in die Einstellung hinein: harter Schnitt (höchstens einer je Intro), überblenden oder kurz durchs Dunkel. */
-export interface Einstellung { s: number; ein: 'schnitt' | 'weich' | 'dunkel'; /** t: Sekunden seit Beginn, u: 0..1 in dieser Einstellung (beim Überblenden etwas darüber). */ male(g: Ctx, t: number, u: number): void; }
+export interface Einstellung { s: number; ein: 'schnitt' | 'weich' | 'dunkel'; /** t: Sekunden seit Beginn, u: 0..1 in dieser Einstellung (beim Überblenden etwas darüber). */ male(g: Ctx, t: number, u: number): void; /** Klang im Augenblick des Schnitts, nur in der ganzen Fassung. */ ton?: () => void; }
 /** Die letzte Einstellung zeigt den Namen und ist zugleich die Kurzfassung. */
 export interface Intro { id: string; lade(): Promise<Einstellung[]>; }
 export const KURZ_S = 1.15; const WEICH = .20, DUNKEL = .13, HELL = .30, SCHLUSS = .20;
@@ -73,6 +73,6 @@ export function zeichne(g: Ctx, E: Einstellung[], t: number, kurz: boolean): voi
 /** Spielt auf der Leinwand c ab, bis es zu Ende ist oder jemand klickt. uhr: Sekunden, warte: bis zum nächsten Bild. */
 export async function spiele(c: HTMLCanvasElement, intro: Intro, kurz: boolean, uhr: () => number, warte: () => Promise<void>): Promise<void> {
   const [E] = await Promise.all([intro.lade(), document.fonts.load(`138px ${SCHRIFT}`)]), g = c.getContext('2d')!; let weg = false; c.onclick = () => { weg = true; }; zeichne(g, E, 0, kurz); c.hidden = false;
-  try { const t0 = uhr(), ende = dauer(E, kurz); for (let t = 0; t < ende && !weg; t = uhr() - t0) { zeichne(g, E, t, kurz); await warte(); } }
+  try { const t0 = uhr(), ende = dauer(E, kurz); let n = 0, ab = 0; for (let t = 0; t < ende && !weg; t = uhr() - t0) { zeichne(g, E, t, kurz); while (!kurz && n < E.length && t >= ab) { E[n]!.ton?.(); ab += E[n++]!.s; } await warte(); } }
   finally { c.hidden = true; c.onclick = null; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); }
 }

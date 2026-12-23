@@ -26,7 +26,9 @@ export type CardId =
 export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht';
 export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
-  | 'apfel' | 'kerze' | 'ritter' | 'koenigin';
+  | 'apfel' | 'kerze' | 'ritter' | 'koenigin'
+  | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -146,6 +148,19 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   kerze:      { id: 'kerze', name: 'Kerzendiener', hp: 88, dmg: 7, every: 4.8, hinweis: 'Aus Wachs: blutet nur halb, brennt aber lichterloh', bleedRes: .5, fireRes: 1.5 },
   ritter:     { id: 'ritter', name: 'Hohler Ritter', hp: 165, dmg: 14, every: 6.2, hinweis: 'Niemand drin: Blutung und Gift wirken nur halb, Blitze umso mehr', armor: 2, bleedRes: .5, giftRes: .5, boltRes: 1.4 },
   koenigin:   { id: 'koenigin', name: 'Die Spiegelkönigin', hp: 640, dmg: 13, every: 4.6, hinweis: 'Ihr Spiegel schluckt Schaden und wirft deine letzte Karte zurück. Nur lange Ketten machen Risse' },
+  // Dritte Etappe: die stille Stadt
+  pfeifratte: { id: 'pfeifratte', name: 'Pfeifratte', hp: 36, dmg: 4.5, every: 3.9, hinweis: 'Trägt Frack und pfeift falsch. Kommt in Scharen' },
+  waechter:   { id: 'waechter', name: 'Nachtwächter', hp: 120, dmg: 9, every: 5.2, hinweis: 'Schläft im Stehen, seine Laterne nicht: Feuer wirkt nur halb, Blitze umso mehr', fireRes: .5, boltRes: 1.4 },
+  musikanten: { id: 'musikanten', name: 'Die Stadtmusikanten', hp: 190, dmg: 14, every: 6.0, hinweis: 'Vier Tiere, ein Turm: zäh, aber Gift steckt alle an', armor: 2, giftRes: 1.5 },
+  faenger:    { id: 'faenger', name: 'Der Rattenfänger', hp: 560, dmg: 13, every: 4.4, hinweis: 'Sein Lied lockt eine deiner Truppen zu ihm. Eine lange Kette holt sie zurück' },
+  // Ausgeloste Bosse mit eigenen Regeln in chef/.
+  altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
+  dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
+  hexe:       { id: 'hexe', name: 'Die Knusperhexe', hp: 640, dmg: 13, every: 4.6, hinweis: 'Mästet deine Truppen und holt sich die stärkste. Brich den Ofen auf' },
+  rumpel:     { id: 'rumpel', name: 'Rumpelstilzchen', hp: 650, dmg: 16, every: 4.2, hinweis: 'Spinnt deine Zähne zu Gold, das ihn heilt. Kritische Treffer reißen den Faden' },
+  tod:        { id: 'tod', name: 'Gevatter Tod', hp: 760, dmg: 14, every: 5.6, hinweis: 'Löscht ein Lebenslicht nach dem anderen. Triffst du ihn hart genug, geht eins wieder an' },
+  koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },
+  ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
 
 /** Stellschrauben des Kampfs. */
@@ -168,10 +183,24 @@ export const B = {
   glockeEvery: 10, glocke: 14,
   /** Spiegelkönigin: Glieder für einen Riss (doppelt so viele machen zwei), Risse bis zum Bruch, Sekunden ohne Spiegel, Schaden mit und ohne Spiegel, Scherben beim Bruch. */
   spiegel: { kette: 6, risse: 6, offen: 7, zu: .4, auf: 1.5, scherben: 30, heilt: .03, zorn: 1.12 },
+  /** Rattenfänger: Sekunden bis zum ersten Lied, bis zum nächsten, Dauer; Töne, Glieder je Ton; Schaden auf ihn mit Lied und benommen; Sekunden benommen; Angriff der verführten Truppe und ihr Abstand; Zorn je Lied. */
+  lied: { erstes: 5, pause: 7, dauer: 15, toene: 5, kette: 6, zu: .6, auf: 1.5, benommen: 5, verrat: 7, alle: 2.6, zorn: 1.1 },
+  /** Lahmer Wolf: Stiche der Naht, höchstens gerissene je Kette, Sekunden offen; Schaden auf ihn zu und offen; Abstand und Stärke seiner Bisse, solange sie offen ist; Heilung beim Lecken. */
+  wolfchef: { stiche: 14, jeKette: 4, offen: 9, zu: .75, auf: 1.6, schnell: .45, biss: .7, heilt: .03 },
+  /** Irrlicht: Köder, so viele Lichter muss eine Kette treffen, Sekunden entdeckt; Schaden versteckt und entdeckt; Chance des Helden auf das echte Licht mit und ohne Truppen; Zorn je Runde. */
+  irrchef: { koeder: 4, treffer: 3, offen: 5, zu: .42, auf: 1.5, held: .5, allein: .4, zorn: 1.1 },
+  /** Knusperhexe: Sekunden bis zum ersten Füttern, Abstand, Pause nach dem Ofen, Backzeit; Bissen bis zum Ofen; Stärke und Leben je Bissen; Heilung mit und ohne Truppe; Schaden auf sie bei Ofen und benommen. */
+  hexe: { erstes: 3, abstand: 3.5, pause: 6, backzeit: 11, gaenge: 2, stark: .3, leben: 10, heilt: .12, selbst: .07, zorn: 1.15, zu: .7, auf: 1.5, benommen: 5 },
+  /** Rumpelstilzchen: Sekunden bis zum ersten Griff, Spinnzeit, Pause; Anteil der Zähne und mindestens; Heilung mit Stroh, je Zahn, höchstens; Chance auf Krits gegen ihn und wie viele den Faden reißen; Sekunden baff und Schaden dann. */
+  rumpel: { erstes: 4, dauer: 4.5, pause: 3, anteil: .34, mindestens: 3, stroh: .02, jeZahn: .006, hoechstens: .12, krit: .06, faden: 2, baff: 4, auf: 1.5 },
+  /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
+  tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
+  /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. */
+  langweg: { tempo: .62, tod: .55, wucht: 1.21 },
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35, /* Scherbenschloss */ 3.5, 3.8, 4.1, 4.4, 4.7, 5.1, 5.5, 1, 6.0],
-  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75, 2.5, 2.6, 2.7, 2.8, 2.9, 3, 3.1, 1, 4.8],
+  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35, /* Scherbenschloss */ 3.4, 3.65, 3.95, 4.2, 4.5, 4.9, 5.25, 1, 5.5, /* Stille Stadt */ 7.7, 8.2, 8.8, 9.3, 9.9, 10.5, 11.3, 1, 13.7, /* Kerzenhöhle */ 13, 14, 15, 1, 17.2],
+  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75, 2.5, 2.6, 2.7, 2.8, 2.9, 3, 3.1, 1, 4.6, 4.2, 4.45, 4.65, 4.85, 4.95, 5.1, 5.35, 1, 6.05, 5.7, 5.9, 6.1, 1, 6.8],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
@@ -187,6 +216,6 @@ export const HEARTH = [
 
 // ---------- Shop ----------
 /** Zähne je gewonnenem Kampf, nach Etappe. */
-export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8, 0, 12, 7, 7, 8, 8, 8, 9, 9];
+export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8, 0, 12, 7, 7, 8, 8, 8, 9, 9, 0, 14, 9, 9, 9, 10, 10, 10, 11, 0, 16, 11, 12, 12, 0, 0];
 /** Preise im Shop in Zähnen. `besonders` ist der Zuschlag für besondere Gegner, `heilt` der Anteil am Höchstleben. */
 export const LADEN = { karte: { common: 13, rare: 18, epic: 25, legendary: 32, mythic: 40 } as Record<Stufe, number>, heilung: 12, heilt: .3, truppe: 22, besonders: 4 };
