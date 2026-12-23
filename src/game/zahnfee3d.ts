@@ -1,7 +1,8 @@
 /** Die Zahnfee als Boss: auf demselben Grundkörper wie der Held (assets/held.glb), Aussehen nach dem Ganzkörperbild der Person:
- *  groß und schmal, langes glattes schwarzes Haar, enges schwarzes Kleid mit zerrissenem Saum, Zahnkette, zerfetzte Mottenflügel, verzierte Zahnzange als Stab. Dunkel, nur Kanten, Augen und Flügelaugen leuchten magenta. */
+ *  groß und schmal, langes glattes schwarzes Haar, enges schwarzes Kleid mit zerrissenem Saum, Zahnkette, Mottenflügel aus ihrem Bild, verzierte Zahnzange als Stab. Dunkel, nur Kanten und Augen leuchten magenta. */
 import { Held3D } from './held3d.ts';
 import { flach, flaeche } from './faenger3d.ts';
+import { BILD } from './assets.ts';
 import { FEE_AUGEN } from './intro_zahnfee.ts';
 import { bemale, type Tracht } from './prinz.ts';
 import type { Pose, V } from './haltung.ts';
@@ -47,40 +48,30 @@ function zange(): { g: T.Group; backen: T.Group[] } {
   return { g, backen };
 }
 
-/** Bemalung eines Flügels: x von der Wurzel zur Spitze, y von der Vorder- zur Hinterkante. Das Auge ist reines Magenta, der Zeichner lässt es leuchten. */
-function schuppen(seed: number, auge: [number, number, number]): T.CanvasTexture {
-  const G = 768, c = document.createElement('canvas'); c.width = c.height = G; const g = c.getContext('2d')!, f = g.createLinearGradient(0, 0, G, 0); f.addColorStop(0, '#6f6b84'); f.addColorStop(.35, '#a5a0b8'); f.addColorStop(1, '#8a859e'); g.fillStyle = f; g.fillRect(0, 0, G, G);
-  // feine Schuppen und Adern
-  g.lineCap = 'round'; for (let i = 0; i < 520; i++) { const x = zuf(i, seed) * G, y = zuf(i, seed + 1) * G, l = 20 + 60 * zuf(i, seed + 2); g.strokeStyle = zuf(i, 9) > .5 ? 'rgba(205,200,224,.34)' : 'rgba(60,54,78,.34)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * .55, y + l); g.stroke(); }
-  g.strokeStyle = 'rgba(20,16,30,.8)'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(0, G * (.10 + i * .06)); g.quadraticCurveTo(G * .45, G * (.02 + i * .10), G * (1 - i * .05), G * (.05 + i * .125)); g.stroke(); }
-  // schwarze Flecken mit gezackten Rändern
-  const fleck = (x: number, y: number, a: number, b: number, s: number, zack = 1) => { g.beginPath(); for (let i = 0; i < 44; i++) { const w = i / 44 * TAU, r = 1 + zack * (i % 2 ? .20 : -.10) * (.4 + zuf(i, s)); g.lineTo((x + Math.cos(w) * a * r) * G, (y + Math.sin(w) * b * r) * G); } g.closePath(); g.fill(); };
-  g.fillStyle = '#07060c'; for (let i = 0; i < 15; i++) { const x = .22 + .72 * zuf(i, seed + 5), y = .10 + .62 * zuf(i, seed + 6); if (Math.hypot(x - auge[0], y - auge[1]) < auge[2] * 1.9) continue; fleck(x, y, .025 + .040 * zuf(i, seed + 7), .022 + .045 * zuf(i, seed + 8), seed + i); }
-  // dunkler, ausgefranster Saum hinten und an der Spitze
-  g.beginPath(); g.moveTo(0, G); for (let i = 0; i <= 70; i++) g.lineTo(i / 70 * G, G * (.80 - .10 * Math.sin(i / 70 * 9 + seed) - (i % 2 ? .13 * zuf(i, seed + 3) : 0))); g.lineTo(G, G); g.fill(); g.beginPath(); g.moveTo(G, 0); for (let i = 0; i <= 40; i++) g.lineTo(G * (.95 - (i % 2 ? .10 * zuf(i, seed + 4) : 0)), i / 40 * G); g.lineTo(G, G); g.fill();
-  const [ax, ay, r] = auge; g.fillStyle = '#07060c'; fleck(ax, ay, r * 1.7, r * 1.8, seed + 40, .45); g.fillStyle = '#aaa5bd'; fleck(ax, ay, r * 1.34, r * 1.42, seed + 41, .3); g.fillStyle = '#07060c'; fleck(ax, ay, r * 1.14, r * 1.2, seed + 42, .3); g.fillStyle = '#ff00ff'; fleck(ax, ay, r * .84, r * .9, seed + 43, .3); g.fillStyle = '#07060c'; fleck(ax, ay, r * .36, r * .38, seed + 44, 0); g.fillStyle = '#ff00ff'; fleck(ax, ay, r * .20, r * .22, seed + 45, 0);
-  const t = new T.CanvasTexture(c); t.anisotropy = 8; t.flipY = false; return t;
-}
-const fluegelstoff = (m: T.Texture) => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { m: { value: m }, an: { value: .85 }, L: { value: v([-.52, .62, .58]).normalize() } },
-  vertexShader: 'varying vec3 n;varying vec2 u;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: 'varying vec3 n;varying vec2 u;uniform vec3 L;uniform float an;uniform sampler2D m;void main(){vec3 N=normalize(n);if(N.z<0.)N=-N;vec3 c=texture2D(m,u).rgb;float a=smoothstep(.45,.8,c.r-c.g);float d=step(.50,dot(N,L));c*=mix(vec3(.50,.47,.62),vec3(.86),d);c=mix(c,mix(vec3(.16,.02,.15),vec3(1.,.10,.93),an),a);gl_FragColor=vec4(c,1.);}' });
-/** Ein Flügel: vier Punkte je Kante (Seite, Höhe), Wurzel zuerst. */
-function fluegel(s: number, vorn: [number, number][], hinten: [number, number][], seed: number, auge: [number, number, number], tief: number): T.Mesh {
-  const k = (P: [number, number][]) => new T.CubicBezierCurve3(...P.map(([x, y]) => v([s * x, y, 0])) as [T.Vector3, T.Vector3, T.Vector3, T.Vector3]), A = k(vorn), B = k(hinten), N = 72;
-  const O: number[] = [], geo = flaeche(N, 14, (u, w) => { const i = Math.round(u * N), riss = (i % 2 ? .02 : .10 + .16 * zuf(i, seed)) * glatt(.12, .4, u) + (i % 9 === 4 ? .16 * glatt(.2, .5, u) : 0), q = w * (1 - riss), e = u * (1 - .07 * (Math.round(w * 14) % 2) * glatt(.8, 1, u)), P = A.getPoint(e).lerp(B.getPoint(e), q); O.push(e, q); return [P.x, P.y, -tief * Math.sin(e * 1.9) + .05 * q * (1 - e) + .018 * Math.sin(q * 9 + e * 3)]; });
-  geo.setAttribute('uv', new T.Float32BufferAttribute(O, 2)); return new T.Mesh(geo, fluegelstoff(schuppen(seed, auge)));
+/** Flügel aus dem Ganzkörperbild der Person, ausgeschnitten mit tools/art/zahnfee/fluegel.py: Ausschnitt in Bildpunkten [links, rechts, oben, unten]. Rechts hängt derselbe Flügel gespiegelt. */
+const FLUEGEL = { vorn: [-25.5, 335, 424.5, 992], hinten: [136, 304.5, 739.5, 1103] } as const;
+/** Meter je Bildpunkt, Körpermitte und Fußboden im Bild. */
+const JE = .00167, MITTE = 395, BODEN = 1236;
+const fluegelstoff = (m: T.Texture) => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, uniforms: { m: { value: m } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D m;void main(){vec4 c=texture2D(m,u);if(c.a<.04)discard;gl_FragColor=c;}' });
+/** Das Bild als leicht gewölbtes Tuch. Ursprung ist die Wurzel am Schulterblatt, damit der Flügel dort schwingt. */
+function fluegel(s: number, art: keyof typeof FLUEGEL, karte: T.Texture): { m: T.Mesh; ort: V } {
+  const [l, r, o, u] = FLUEGEL[art], X = (MITTE - 330) * JE, Y = (BODEN - (o + 60)) * JE, N = 24, P: number[] = [], U: number[] = [], I: number[] = [];
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = l + (r - l) * i / N, y = o + (u - o) * j / N, a = Math.max(0, (330 - x) / 330); P.push(s * ((MITTE - x) * JE - X), (BODEN - y) * JE - Y, -.14 * Math.sin(a * 1.7) + .016 * Math.sin(a * 11 + j / N * 2)); U.push(i / N, 1 - j / N); if (i < N && j < N) { const k = j * (N + 1) + i; I.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  const m = new T.Mesh(g, fluegelstoff(karte)); m.userData.ohneLinie = true; return { m, ort: [s * X, Y, 0] };
 }
 export type FeeMiene = 'mild' | 'kalt' | 'schmerz';
 const MIENE: Record<FeeMiene, Record<string, number>> = { mild: { relaxed: .55, blink: .08 }, kalt: { relaxed: .25, angry: .55, blink: .10 }, schmerz: { sad: .7, angry: .3, blink: .4 } };
 
 export class Zahnfee3D extends Held3D {
   protected override tracht: Tracht = { jacke: kleid, hose: () => KLEID, haende: p => p.y > 1.52 && Math.abs(p.x) < .09 ? HAUT : [27, 26, 36], haar: HAAR, iris: FEE_AUGEN, augweiss: 0xcfc6de, haut: 0x857aa0, brauen: 0x1a1420, kante: [.62, .05, .50] };
-  miene: FeeMiene = 'mild'; /** 0 offen, 1 geschlossen. */ zange = 0; /** Leuchten der vier Flügelaugen, 0..1: oben rechts, oben links, unten rechts, unten links. */ augen4: [number, number, number, number] = [.85, .85, .85, .85];
+  miene: FeeMiene = 'mild'; /** 0 offen, 1 geschlossen. */ zange = 0;
   private lid = 0; private backen: T.Group[] = []; private schwingen: { m: T.Mesh; s: number; unten: number }[] = []; private saum!: T.Group; private vorX = 0; private schwung = 0;
   /** Beide Enden der Zange in Bildpunkten vom Fußpunkt aus: Dornspitze und Mitte zwischen den Backen. */
   rohr(): [number, number][] { return [-1.52, .47].map(y => this.punkt(this.axt.localToWorld(v([0, y, 0])))); }
   override nimm(): void { const z = zange(); this.backen = z.backen; this.axt.clear(); this.axt.add(z.g); }
-  override async lade(buf: ArrayBuffer): Promise<void> { await super.lade(buf); for (const m of [this.mantel.mesh, this.mantel.innen, this.mantel.rand]) this.scene.remove(m); }
+  private fluegelbild: { vorn: T.Texture; hinten: T.Texture } = {} as never;
+  override async lade(buf: ArrayBuffer): Promise<void> { const L = new T.TextureLoader(); [this.fluegelbild.vorn, this.fluegelbild.hinten] = await Promise.all(['vorn', 'hinten'].map(async n => { const t = await L.loadAsync(BILD['p_fee_fluegel_' + n]!); t.anisotropy = 8; return t; })) as [T.Texture, T.Texture]; await super.lade(buf); for (const m of [this.mantel.mesh, this.mantel.innen, this.mantel.rand]) this.scene.remove(m); }
   protected override schmuck(k: T.Vector3): void {
     this.gesicht(k); this.figur();
     const w = (n: string) => this.welt(n).getWorldPosition(new T.Vector3()), fest = (o: T.Object3D, n: string) => { o.traverse(q => { q.frustumCulled = false; }); this.scene.add(o); o.updateMatrixWorld(true); this.welt(n).attach(o); };
@@ -102,8 +93,7 @@ export class Zahnfee3D extends Held3D {
     R.add(new T.Mesh(flaeche(220, 10, (u, q) => ring(u * TAU + .05, .62 + (f2(u) - .62) * q, -.016)), flach(0xa8267e, 0x3d0f36, '', .30)));
     R.traverse(q => { q.frustumCulled = false; }); this.root.add(R);
     // Flügel sitzen zwischen den Schulterblättern
-    const W = w(brust), y = N.y - .10; const dran = (m: T.Mesh, s: number, unten: number) => { m.position.set(s * .035, y - unten * .20, W.z - .105 - .02 * unten); m.frustumCulled = false; this.schwingen.push({ m, s, unten }); this.scene.add(m); m.updateMatrixWorld(true); this.welt(brust).attach(m); m.userData.ruhe = m.quaternion.clone(); };
-    for (const u of [1, 0]) for (const s of [-1, 1]) dran(u ? fluegel(s, [[0, 0], [.16, -.10], [.44, -.50], [.44, -1.04]], [[0, -.20], [.05, -.40], [.10, -.80], [.24, -1.12]], 21 + s, [.60, .42, .115], .10) : fluegel(s, [[0, .02], [.30, .06], [.80, -.22], [.90, -.80]], [[0, -.36], [.18, -.46], [.40, -.70], [.68, -1.0]], 11 + s, [.60, .40, .135], .16), s, u);
+    const W = w(brust); for (const u of [1, 0]) for (const s of [-1, 1]) { const { m, ort } = fluegel(s, u ? 'hinten' : 'vorn', u ? this.fluegelbild.hinten : this.fluegelbild.vorn); m.scale.setScalar(1.16); m.position.set(ort[0] * 1.16 + s * .012, ort[1] + (u ? .0 : .075), W.z - .085 - .03 * u); m.frustumCulled = false; m.renderOrder = -u; this.schwingen.push({ m, s, unten: u }); this.scene.add(m); m.updateMatrixWorld(true); this.welt(brust).attach(m); m.userData.ruhe = m.quaternion.clone(); }
     this.haar.welle = .10; this.haar.rock = .15;
   }
   /** Schmale Taille, Brust und schmale Schultern: formt das Oberteil des Grundkörpers. */
@@ -128,7 +118,7 @@ export class Zahnfee3D extends Held3D {
     super.setze(p, t); const h = this.bone('hips')!.position, x = this.root.position.x; this.schwung += ((this.vorX - x) * 4 - this.schwung) * .2; this.vorX = x; this.saum.position.set(-h.x, h.y, -h.z); this.saum.rotation.set(.010 * Math.sin(t * 1.3), 0, .015 * Math.sin(t * 1.1) + Math.max(-.25, Math.min(.25, this.schwung)));
     this.backen.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (.16 * this.zange - .02); });
     // Die Flügel atmen langsam, die unteren etwas später
-    this.schwingen.forEach(({ m, s, unten }) => { const a = Math.sin(t * 1.15 - unten * .7); m.quaternion.copy(m.userData.ruhe as T.Quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, s * (.10 + .10 * a), s * (.03 + .035 * a)))); (m.material as T.ShaderMaterial).uniforms.an!.value = this.augen4[unten * 2 + (s < 0 ? 0 : 1)]; });
+    this.schwingen.forEach(({ m, s, unten }) => { const a = Math.sin(t * 1.15 - unten * .7); m.quaternion.copy(m.userData.ruhe as T.Quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, s * (.05 + .07 * a), s * (.012 + .018 * a)))); });
     const e = this.vrm.expressionManager, M = MIENE[this.miene]; for (const n of ['relaxed', 'angry', 'sad', 'ih']) e?.setValue(n, M[n] ?? 0); e?.setValue('blink', Math.max(this.lid, M.blink ?? 0));
   }
 }
