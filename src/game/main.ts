@@ -132,12 +132,12 @@ async function playRun(): Promise<void> {
   await finish(r);
 }
 async function event(r: Run, id: string): Promise<void> {
-  camp(r); musik('nachtbeat'); const e = R.EVENTS.find(x => x.id === id)!, st = STILE[id]!; await orte.show(st.ort); orte.rueck(st.rueck ?? 0); await heldGross([1, 3, 5].map(k => parseInt(st.hex.slice(k, k + 2), 16)) as [number, number, number]);
+  camp(r); musik('nachtbeat'); const e = R.EVENTS.find(x => x.id === id)!, st = STILE[id]!; await orte.show(st.ort); await heldGross([1, 3, 5].map(k => parseInt(st.hex.slice(k, k + 2), 16)) as [number, number, number]);
   const i = await ui.choose({ title: e.titel, sub: e.text, cls: `szene o-${id}`, opts: e.wahl.map(w => ({ html: `<h3>${w.text}</h3><span class="chance"><b>${Math.round(w.chance * 100)} %</b><i><u style="width:${w.chance * 100}%"></u></i></span><p>${w.chance < 1 ? `<em>Klappt es:</em> ${w.win.map(fxText).join(', ')}<br><em>Sonst:</em> ${w.lose.map(fxText).join(', ')}` : w.win.map(fxText).join(', ')}</p>`, col: st.hex })), foot: `Leben ${r.hp} von ${r.maxHp}` });
   const w = e.wahl[i]!, ok = r.rng.chance(w.chance); if (ok) sfx.neu(); else sfx.autsch(); let extra = 0;
   for (const x of ok ? w.win : w.lose) { R.applyEffect(r, x); if (x.t === 'card') extra++; }
   await ui.choose({ title: w.chance < 1 ? ok ? 'Geklappt' : 'Danebengegangen' : 'Erledigt', sub: `${ok ? w.winText : w.loseText}<br><small>${(ok ? w.win : w.lose).map(fxText).join(', ')}</small>`, cls: `szene o-${id} danach ${ok ? 'gut' : 'schlecht'}`, opts: [{ html: '<h3>Weiter</h3>', col: st.hex }], foot: `Leben ${r.hp} von ${r.maxHp}` });
-  gross.weg(); orte.rueck(0); orte.dim = .8; for (; extra > 0; extra--) await cardPick(r, 'Eine zusätzliche Karte'); await cardPick(r); orte.hide();
+  gross.weg(); orte.dim = .8; for (; extra > 0; extra--) await cardPick(r, 'Eine zusätzliche Karte'); await cardPick(r); orte.hide();
 }
 const fxText = (e: R.Effect): string => e.t === 'heal' ? `heilt ${Math.round(e.pct * 100)} % Leben` : e.t === 'hurt' ? `kostet ${Math.round(e.pct * 100)} % Leben` : e.t === 'maxHp' ? `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Höchstleben für diesen Run` : e.t === 'card' ? 'eine zusätzliche Karte' : e.t === 'glut' ? `${e.n} Glut` : e.t === 'troopHeal' ? 'heilt deine Truppen' : 'nichts passiert';
 /** Zeigt den gewählten Helden groß neben dem Ort. Später kommt die Kennung aus dem Run. */
