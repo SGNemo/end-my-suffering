@@ -164,9 +164,10 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
   else if(k==20){ // Bildfolge: q = Blatt, Buch (0 Feuerball, 1 Flamme, 2 Staub), 0 Rauch / 1 Glut, Zufall
     int a=int(vQ.y+.5); vec2 u=vL*vec2(.5,.5)+.5; vec3 n=N(vL*95.+vQ.w*370.+vec2(0.,uT*14.)),n2=N(vL*210.+vQ.w*190.); u+=((n.rg-.5)*.030+(n2.rg-.5)*.012)*(a==1?vec2(.6,1.):vec2(1.)); vec3 b=buch(a,vQ.x,u);
     if(vQ.z>.5){ float e=b.r*b.r*(a==1?1.55*sst(1.,.94,vL.y*.5+.5):1.75); e*=.82+.36*n2.b; c=v2*sst(.015,.42,e)*.85+v1*pow(sst(.14,.95,e),1.25)*1.35+v0*pow(sst(.62,1.45,e),1.6)*1.5; }
-    else { float d=b.g*(a==2?sst(1.,.70,vL.y*.5+.5):1.); d*=sst(0.,.55,d+.55*(n.b-.42)); al=d*vA; if(al<.004) discard; vec3 L=hier(vP),q=v0*(.10+.13*b.b+L*(.14+1.75*b.b*b.b))+v1*b.b*.10; o=vec4(min(q,vec3(1.))*al,al); return; } }
+    else { float d=b.g*(a==2?sst(1.,.70,vL.y*.5+.5)*sst(1.,.80,abs(vL.x)):sst(1.,.50,length(vL)+(n.r-.5)*.35)); d*=sst(0.,.55,d+.55*(n.b-.42)); al=d*vA; if(al<.004) discard; vec3 L=hier(vP),q=v0*(.10+.13*b.b+L*(.14+1.75*b.b*b.b))+v1*b.b*.10; o=vec4(min(q,vec3(1.))*al,al); return; } }
   else if(k==21){ // Flüssigkeit: q = Blatt, Glanz, Spiegelung (±1), Durchlicht
-    vec3 b=buch(3,vQ.x,vL*.5+.5); al=sst(.28,.62,b.b); if(al<.01) discard; vec3 m=vec3((b.rg*2.-1.)*vec2(vQ.z,1.),0.); m.z=sqrt(max(.02,1.-dot(m.xy,m.xy))); vec3 L=hier(vP)+vec3(.16,.17,.21); float h=max(0.,dot(m,normalize(vec3(-.5,-.62,.62)))),g=max(0.,dot(m,normalize(vec3(-.32,-.42,.86))));
+    vec3 b=buch(3,vQ.x,vL*.5+.5); float ps=vQ.x/63.,nr=N(vL*150.+v0.rb*300.+vQ.w*77.).g*.65+N(vL*420.).b*.35,rd=length(vL-vec2(-.52,.32)); // reißt von der Austrittsstelle her auf und zerfällt in Tropfen
+    al=sst(.28,.62,b.b-1.5*sst(.10,-.45,rd-1.75*ps+.35+(nr-.5)*1.5)); if(al<.01) discard; vec3 m=vec3((b.rg*2.-1.)*vec2(vQ.z,1.),0.); m.z=sqrt(max(.02,1.-dot(m.xy,m.xy))); vec3 L=hier(vP)+vec3(.16,.17,.21); float h=max(0.,dot(m,normalize(vec3(-.5,-.62,.62)))),g=max(0.,dot(m,normalize(vec3(-.32,-.42,.86))));
     vec3 q=v0*L*(.22+1.25*h)+v0*vQ.w*(1.-m.z)*.8+(vec3(.5)+v1*.5)*L*vQ.y*(pow(g,26.)*1.5+pow(1.-m.z,3.)*.22); al*=vA; o=vec4(min(q,vec3(1.))*al,al); return; }
   else if(k==22){ // Bruchstück: q = Zufall, Drehung, Glanz, Form (0 kantig, 1 Span, 2 Krume, 3 Fetzen)
     float an=atan(vL.y,vL.x),r=length(vL),f=vQ.w; float ek=f<.5?.8976:f<1.5?1.5708:.6283,w1=N(vec2(floor((an+3.1416)/ek)*83.+vQ.x*50.,vQ.x*31.)).r; float R=f>1.5?.70+.34*(N(vL*34.+vQ.x*60.).g-.5)*(f>2.5?2.2:1.):.60+.42*w1; float d=f>1.5?r/R:r*cos(mod(an+3.1416,ek)-ek*.5)/R; al=(1.-sst(.90,1.02,d))*vA; if(al<.01) discard;

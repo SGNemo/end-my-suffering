@@ -80,8 +80,8 @@ export function splitter(st: Stage, x: number, y: number, boden: number, n: numb
 export interface Guss { r?: number; farbe?: V3; /** 0 matt, 1 nass */ glanz?: number; /** 1 nach rechts, -1 nach links */ dir?: number; dur?: number; /** leuchtet durch (Gelee, Saft, Gift) */ durch?: number; boden?: number; delay?: number; k?: number; rot?: number; }
 /** Flüssigkeit spritzt aus (x, y), zieht Fäden, reißt in Tropfen und hinterlässt nasse Flecken. */
 export function spritzer(st: Stage, x: number, y: number, o: Guss = {}): void {
-  const R = (o.r ?? 190) * (o.k ?? 1), dir = o.dir ?? 1, dur = o.dur ?? .85, f = o.farbe ?? [.52, .012, .03], s = Math.sin(o.rot ?? 0), c = Math.cos(o.rot ?? 0), dx = .52 * R, dy = -.32 * R; // Austritt liegt im Bild links unten
-  st.run(dur, (_, p) => { const a = raum(st, R, R, p * .5) * (1 - klemm((p - .62) / .38)); st.r.front.box(K.NASS, x + dir * (dx * c - dy * s), y + dx * s + dy * c, R, R, dir, 1, [63 * p, o.glanz ?? 1, dir, o.durch ?? .15], f, f, undefined, a, dir * (o.rot ?? 0)); }, o.delay ?? 0);
+  const R = (o.r ?? 190) * (o.k ?? 1), dir = o.dir ?? 1, dur = o.dur ?? .62, f = o.farbe ?? [.40, .008, .02], s = Math.sin(o.rot ?? 0), c = Math.cos(o.rot ?? 0), dx = .52 * R, dy = -.32 * R; // Austritt liegt im Bild links unten
+  st.run(dur, (_, p) => { const a = raum(st, R, R, p * .5) * (1 - klemm((p - .62) / .38)); st.r.front.box(K.NASS, x + dir * (dx * c - dy * s), y + dx * s + dy * c, R, R, dir, 1, [63 * p ** .8, o.glanz ?? 1, dir, o.durch ?? .15], f, f, undefined, a, dir * (o.rot ?? 0)); }, o.delay ?? 0);
   if (o.boden !== undefined) for (let i = 0, n = Math.min(7, Math.ceil(R / 34)); i < n; i++) st.fleck(x + dir * R * rnd(.05, 1.45), o.boden + rnd(-20, 38), R * rnd(.06, .19), 0, (o.delay ?? 0) + dur * rnd(.45, .95), f);
 }
 /** Lichtkegel im Dunst von (x0, y0) nach (x1, y1), am Ende so breit wie `breite`. Je Bild aufrufen. */
