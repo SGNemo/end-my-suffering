@@ -11,11 +11,11 @@ import * as fx from './fx.ts';
 import type { UI } from './ui.ts';
 
 const LOOK: Record<EnemyId, { sprite: string; size: number; scale?: number; shadow?: number; flip?: number; float?: boolean }> = {
-  ratte: { sprite: 'ratte0', size: 1.7, shadow: 42 }, scheuche: { sprite: 'scheuche', size: 2.6, shadow: 40 }, moorkroete: { sprite: 'moorkroete', size: 1.7, shadow: 66 },
-  riese: { sprite: 'riese', size: 4.2, shadow: 92 }, wolfG: { sprite: 'wolf', size: 2.2, scale: 1.45, shadow: 76, flip: -1 }, irrlichtG: { sprite: 'irrlichtG', size: 2.8, shadow: 40, float: true }, gloeckner: { sprite: 'gloeckner', size: 4.4, shadow: 104 },
+  ratte: { sprite: 'ratte', size: 1.7, shadow: 42 }, scheuche: { sprite: 'scheuche', size: 2.6, shadow: 40 }, moorkroete: { sprite: 'moorkroete', size: 1.7, shadow: 66 },
+  riese: { sprite: 'riese', size: 4.2, shadow: 92 }, wolfG: { sprite: 'wolfG', size: 2.2, shadow: 76 }, irrlichtG: { sprite: 'irrlichtG', size: 2.8, shadow: 40, float: true }, gloeckner: { sprite: 'gloeckner', size: 4.4, shadow: 104 },
 };
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
-  egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin0', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
+  egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
 };
 export function placeTroops(st: Stage, troops: { id: TroopId }[]): void {
   troops.forEach((t, i) => { const p = TROOP_POS[i]!; if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; st.actors.set(t.id, a); } });
@@ -41,7 +41,7 @@ export class Fight {
   sleep: (s: number) => Promise<void>; auto: () => boolean;
   constructor(c: Combat, st: Stage, ui: UI, seen: Set<string>, sleep: (s: number) => Promise<void>, auto: () => boolean) {
     this.c = c; this.st = st; this.ui = ui; this.seen = seen; this.sleep = sleep; this.auto = auto; this.all = c.enemies.map(e => e.id); this.mainHp = c.hp;
-    placeTroops(st, c.troops); for (const t of c.troops) this.hp.set(t.id, { hp: t.hp, max: t.maxHp, bleed: 0, gift: 0, brand: 0, zunder: 0, left: true });
+    st.world.setze(this.all.some(e => e === 'moorkroete' || e === 'irrlichtG' || e === 'gloeckner') ? 'moor' : 'wald'); placeTroops(st, c.troops); for (const t of c.troops) this.hp.set(t.id, { hp: t.hp, max: t.maxHp, bleed: 0, gift: 0, brand: 0, zunder: 0, left: true });
     for (const e of c.enemies) this.enter(e, .12 * e.slot);
   }
   private enter(e: EnemyState, delay: number): void {
@@ -87,7 +87,7 @@ export class Fight {
 
   private step(s: Step, rate: number, n: number): void {
     const st = this.st, A = this.actorOf(s), T = s.hits.map(h => st.actor(ek(h.uid))), sp = Math.min(2.1, Math.max(.75, 1 / rate)), irr = s.by === 'irrlicht';
-    if (irr) { const w = st.actor('irrlicht'); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.45, .95, .82], 1.6, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), MIST, 14, .4); }
+    if (irr) { const w = st.actor('irrlicht'); st.act(w, .2, .3); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.45, .95, .82], 1.6, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), MIST, 14, .4); }
     const each = (delay: number, stag: number, f: (a: Actor, k: number) => void) => T.forEach((a, k) => st.after(delay + stag * k, () => { f(a, k); this.apply(s, k); }));
     switch (s.kind) {
       case 'schlag': {
@@ -115,11 +115,11 @@ export class Fight {
         const src = s.by === 'durst' ? [...this.hp].find(([k, b]) => !b.left && st.actors.has(k)) : null; if (src) st.stream(st.actor(src[0]).at(1), () => st.hero.at(1.4), LEAF, 16, .45); st.heal(st.hero, .08); sfx.heil(n);
         st.after(.15, () => { this.main(s); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'herz', col: COL.heilung }, false); }); break;
       }
-      case 'schild': { if (s.actor !== 'main' && s.actor !== null) { const w = A; st.mod(w, .4, (p, _, o) => { o.sq += .12 * Math.sin(p * 6.3); o.hi = 1; }); st.stream(w.at(1), () => st.hero.at(1.4), TEAL, 14, .3); } st.after(.1, () => { this.main(s); st.shieldUp(st.hero); sfx.schild(n); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'schild', col: COL.schild }, false); }); break; }
+      case 'schild': { if (s.actor !== 'main' && s.actor !== null) { const w = A; st.act(w, .16, .3); st.mod(w, .4, (p, _, o) => { o.sq += .12 * Math.sin(p * 6.3); o.hi = 1; }); st.stream(w.at(1), () => st.hero.at(1.4), TEAL, 14, .3); } st.after(.1, () => { this.main(s); st.shieldUp(st.hero); sfx.schild(n); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'schild', col: COL.schild }, false); }); break; }
       case 'ladung': { const p = st.hero.at(1.0); st.flash(p[0] + 30, p[1], 130, [1, .7, .2], 1.3, .35, 1); st.sparks(p[0] + 30, p[1], 14, GOLD, { sp: [60, 420] }); this.main(s); break; }
       case 'scherben': st.shards(irr ? st.actor('irrlicht') : st.hero, T); sfx.scherben(); each(.24, 0, a => st.flinch(a, .8)); break;
       case 'ruf': {
-        const p = A.at(A.size * .7); if (A.sprite === 'gloeckner') { sfx.glocke(); for (let i = 0; i < 3; i++) st.ring(p[0] + 60, p[1], 60, 620, [1, .75, .3], .9, .9, .9, i * .16); st.mod(A, .9, (q, _, o) => { o.rot += .1 * Math.sin(q * 19) * (1 - q); o.hi = 1; }); st.shake(8); } else st.flash(p[0], p[1], 260, [.5, 1, .35], 1.6, .5, 1.6);
+        const p = A.at(A.size * .7); st.act(A, .12, .5, .3); if (A.sprite === 'gloeckner') { sfx.glocke(); for (let i = 0; i < 3; i++) st.ring(p[0] + 60, p[1], 60, 620, [1, .75, .3], .9, .9, .9, i * .16); st.mod(A, .9, (q, _, o) => { o.rot += .1 * Math.sin(q * 19) * (1 - q); o.hi = 1; }); st.shake(8); } else st.flash(p[0], p[1], 260, [.5, 1, .35], 1.6, .5, 1.6);
         if (s.phase) { this.ui.banner('Zweite Phase', 'Jetzt kämpft er selbst. Seine Glocke schwächt Hiebe, Blutung und Gift.'); const x0 = A.x; st.run(1.2, (_, q) => { A.x = x0 - 2.2 * q * q * (3 - 2 * q); }); }
         for (const e of s.spawned ?? []) this.enter(e, .2); break;
       }
