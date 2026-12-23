@@ -1,18 +1,19 @@
 /** Ablauf eines Runs: Etappen, Angebote, Ereignisse, Belohnungen. Ohne Grafik. */
 import { BASE_TROOPS, B, CARDS, LADEN, ZAEHNE, CARD_IDS, CHANCE, HEARTH, MAX_TROOPS, START_CARDS, STUFEN, TROOPS } from './data.ts';
 import type { CardId, Sig, Stufe, TroopId } from './data.ts';
-import { AKTE, BOSS_COL, ETAPPEN, GESAMT, STAGES, buildMap } from './map.ts';
-import type { MapNode, Path } from './map.ts';
+import { BOSSE, BOSS_COL, STAGES, auslosen, buildMap, etappe, felder } from './map.ts';
+import type { ChefId, MapNode, Path } from './map.ts';
 import { Combat } from './combat.ts';
 import type { Setup } from './combat.ts';
 import { Rng } from './rng.ts';
 
-export { AKTE, BOSS_COL, ETAPPEN, GESAMT, STAGES };
-export type { MapNode, Path };
+export { BOSSE, BOSS_COL, STAGES, etappe, felder };
+export type { ChefId, MapNode, Path };
 
 // ---------- Dauerhafter Fortschritt ----------
 export interface Meta { v: 1; glut: number; hearth: number; unlocked: TroopId[]; runs: number; wins: number; best: number; bestChain: number;
-  /** `wins` zählt besiegte Glöckner (schaltet frei), `voll` Runs mit allen Bossen. */ voll?: number; }
+  /** `wins` zählt besiegte Glöckner (schaltet frei), `voll` Runs mit allen Bossen. */ voll?: number;
+  /** Siege über Gevatter Tod. Der erste schaltet den langen Weg frei. */ tod?: number; }
 export const freshMeta = (): Meta => ({ v: 1, glut: 0, hearth: 0, unlocked: [], runs: 0, wins: 0, best: 0, bestChain: 0 });
 export const metaHp = (m: Meta): number => B.mainHp + HEARTH.slice(0, m.hearth).reduce((a, h) => a + h.hp, 0);
 export const metaAxe = (m: Meta): number => HEARTH.slice(0, m.hearth).reduce((a, h) => a + h.axt, 0);
@@ -86,12 +87,28 @@ export interface Run {
   epic: boolean;
   /** Karte, gegangener Weg (Feldnummern). `stage` ist die Spalte. */
   map: MapNode[]; way: number[]; /** Etappe, ab 0. `stage` zählt über alle Etappen weiter. */ akt: number;
+  /** Die Bosse dieses Runs der Reihe nach, einer je Etappe. */ route: ChefId[]; /** Der lange Weg mit allen Bossen. */ lang: boolean;
   /** Währung im Run: Zähne aus Kämpfen, ausgegeben im Shop. */
   zaehne: number;
 }
-export function startRun(m: Meta, seed: number): Run {
-  const hp = metaHp(m), pool = [...BASE_TROOPS, ...m.unlocked];
-  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id)), way: [], akt: 0, zaehne: 0 };
+export interface Startwahl { lang?: boolean; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
+export const langFrei = (m: Meta): boolean => !!m.tod;
+export function startRun(m: Meta, seed: number, o: Startwahl = {}): Run {
+  const route = o.route ?? auslosen(seed, o.lang), hp = metaHp(m), pool = [...BASE_TROOPS, ...m.unlocked];
+  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id), route[0]), way: [], akt: 0, route, lang: !!o.lang, zaehne: 0 };
+}
+/** Der Boss am Ende der laufenden Etappe. */
+export const chef = (r: Run): ChefId => r.route[r.akt]!;
+/** Stationen des ganzen Wegs. */
+export const stationen = (r: Run): number => r.route.reduce((a, c) => a + felder(c), 0);
+/** Zu welcher Station des normalen Wegs die laufende passt. Der lange Weg streckt die ersten drei Etappen über sieben. */
+const passend = (r: Run): number => r.lang ? (chef(r) === 'tod' ? 3 : Math.min(2, Math.floor(r.akt * 3 / Math.max(1, r.route.length - 1)))) * STAGES + r.stage - r.akt * STAGES : r.stage;
+/** Gegnerstärke. Auf dem langen Weg steigt sie je Etappe langsamer, dafür über die normale dritte Etappe hinaus weiter. */
+export function kraft(r: Run): { hp: number; dmg: number } {
+  const s = passend(r), hp = B.tierHp[s]!, dmg = B.tierDmg[s]!; if (!r.lang) return { hp, dmg };
+  const col = r.stage - r.akt * STAGES, tod = chef(r) === 'tod', x = (tod ? r.akt - 1 : r.akt) * B.langweg.tempo, a = Math.min(1, Math.floor(x)), k = x - a, o = tod ? BOSS_COL : col;
+  const f = (l: number[]) => l[a * STAGES + o]! * (l[(a + 1) * STAGES + o]! / l[a * STAGES + o]!) ** k, mehr = (l: number[]) => Math.max(1, f(l) / l[2 * STAGES + o]!), w = B.langweg.wucht ** Math.max(0, r.akt - 2);
+  return tod ? { hp: hp * Math.max(1, mehr(B.tierHp) * B.langweg.tod), dmg: dmg * mehr(B.tierDmg) * w } : { hp: f(B.tierHp), dmg: f(B.tierDmg) * w };
 }
 export const startOffer = (r: Run): CardId[] => r.rng.shuffle(START_CARDS.filter(c => r.open.has(c))).slice(0, 3);
 
@@ -130,7 +147,7 @@ export function paths(r: Run): MapNode[] {
 /** Ein Feld betreten. */
 export function enter(r: Run, n: MapNode): void { r.way.push(n.id); r.stage = r.akt * STAGES + n.col; }
 export function setup(r: Run, p: Path): Setup {
-  return { hp: r.hp, maxHp: r.maxHp, cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt };
+  return { hp: r.hp, maxHp: r.maxHp, cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: kraft(r), zaehne: r.zaehne };
 }
 export const fight = (r: Run, p: Path): Combat => new Combat(setup(r, p));
 
@@ -148,7 +165,7 @@ export function kaufen(r: Run, w: Ware): boolean {
   return true;
 }
 
-const GLUT = [4, 5, 5, 6, 7, 7, 8, 0, 25, 1, 1, 1, 2, 2, 2, 2, 0, 10, 2, 2, 2, 2, 3, 3, 3, 0, 14];
+const GLUT = [4, 5, 5, 6, 7, 7, 8, 0, 25, 1, 1, 1, 2, 2, 2, 2, 0, 10, 2, 2, 2, 2, 3, 3, 3, 0, 14, 3, 3, 3, 0, 20];
 /** Ergebnis eines Kampfs in den Run übernehmen. */
 export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null; joins: TroopId | null } {
   r.longest = Math.max(r.longest, c.longest.length); r.kills += c.enemies.filter(e => e.hp <= 0).length;
@@ -156,7 +173,7 @@ export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; 
   const fell = c.troops.filter(t => t.hp <= 0).map(t => t.id);
   r.troops = c.troops.filter(t => t.hp > 0).map(t => ({ id: t.id, hp: Math.min(t.maxHp, Math.round(t.hp + t.maxHp * .4)) }));
   if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { fell, unlocked: null, joins: null }; }
-  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1)); r.glut += GLUT[r.stage]!; r.zaehne += lohn({ kind: p.kind, col: r.stage });
+  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1)); r.glut += GLUT[passend(r)]!; r.zaehne += lohn({ kind: p.kind, col: passend(r) });
   let unlocked: TroopId | null = null;
   if (p.kind === 'besonders' && p.reward) {
     r.glut += 4;
@@ -165,12 +182,12 @@ export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; 
   // Wer schon dabei ist, wird nur geheilt. Ist die Truppe voll, entscheidet der Spieler (swapTroop).
   let joins: TroopId | null = null; const have = r.troops.find(t => t.id === p.reward);
   if (have) have.hp = TROOPS[have.id].hp; else if (p.reward) { if (r.troops.length < MAX_TROOPS) addTroop(r, p.reward); joins = p.reward; }
-  if (p.kind === 'boss') { if (r.akt === AKTE - 1) { r.done = true; r.won = true; } else weiter(r, m); }
+  if (p.kind === 'boss') { if (r.akt === r.route.length - 1) { r.done = true; r.won = true; } else weiter(r, m); }
   return { fell, unlocked, joins };
 }
 /** Nach einem Boss: neue Etappe mit eigener Karte. Eine Nacht Ruhe gibt es dazu. */
 function weiter(r: Run, m: Meta): void {
-  r.akt++; r.way = []; r.map = buildMap(r.seed, r.pool, m.unlocked, EVENTS.map(e => e.id), r.akt); r.hp = Math.max(r.hp, Math.round(r.maxHp * .8)); for (const t of r.troops) t.hp = TROOPS[t.id].hp;
+  r.akt++; r.way = []; r.map = buildMap(r.seed, r.pool, m.unlocked, EVENTS.map(e => e.id), chef(r), r.akt); r.hp = Math.max(r.hp, Math.round(r.maxHp * .8)); for (const t of r.troops) t.hp = TROOPS[t.id].hp;
 }
 export function swapTroop(r: Run, out: TroopId, id: TroopId): void { r.troops = r.troops.filter(t => t.id !== out); addTroop(r, id); }
 export function applyEffect(r: Run, e: Effect): void {
@@ -185,7 +202,22 @@ export const campHeal = (r: Run): void => { r.hp = Math.min(r.maxHp, Math.round(
 /** Run beenden: Glut gibt es immer, auch nach einer Niederlage. Liefert die neu freigeschalteten Karten. */
 export function finishRun(r: Run, m: Meta): CardId[] {
   const before = new Set(openCards(m));
-  m.runs++; m.glut += r.glut; if (r.akt > 0) m.wins++; if (r.won) m.voll = (m.voll ?? 0) + 1;
-  m.best = Math.max(m.best, r.won ? GESAMT : r.stage); m.bestChain = Math.max(m.bestChain, r.longest);
+  m.runs++; m.glut += r.glut; if (r.akt > 0) m.wins++; if (r.won) { m.voll = (m.voll ?? 0) + 1; if (chef(r) === 'tod') m.tod = (m.tod ?? 0) + 1; }
+  m.best = Math.max(m.best, r.won ? stationen(r) : r.stage); m.bestChain = Math.max(m.bestChain, r.longest);
   return openCards(m).filter(c => !before.has(c));
+}
+
+// ---------- Weiterspielen ----------
+/** Ein angefangener Run als Text. Gespeichert wird immer auf der Karte, zwischen zwei Feldern. */
+export function packe(r: Run): string {
+  return JSON.stringify({ ...r, rng: r.rng.s, seen: [...r.seen], pity: [...r.pity], open: [...r.open] });
+}
+/** Liest einen gespeicherten Run. Passt er nicht mehr zum Spiel (Boss oder Karte gibt es nicht mehr), kommt null. */
+export function entpacke(t: string | undefined): Run | null {
+  if (!t) return null;
+  try {
+    const o = JSON.parse(t) as Omit<Run, 'rng' | 'seen' | 'pity' | 'open'> & { rng: number; seen: string[]; pity: CardId[]; open: CardId[] };
+    if (o.done || !o.route.every(c => c in BOSSE) || !o.cards.every(c => c in CARDS) || !o.troops.every(x => x.id in TROOPS) || !o.map.length) return null;
+    const rng = new Rng(0); rng.s = o.rng; return { ...o, rng, seen: new Set(o.seen), pity: new Set(o.pity), open: new Set(o.open) };
+  } catch { return null; }
 }
