@@ -24,12 +24,12 @@ TOENE = {
         'tuer': (-10, [('tuer1', 0, 0, 2.965, 35, 0, {'teile': [(.66, 1.16), (2.36, 4.5)], 'anlauf': 9}), ('tuer2', 0, 0, 3.055, 35, 0, {'teile': [(.36, .80), (2.36, 4.5)], 'anlauf': 7}), ('tuer4', 0, 0, 2.965, 35, 0, {'teile': [(.74, 1.20), (2.33, 4.4)], 'anlauf': 7})]),
         'absetzen': (-17, [('absetzen2', .08, .80, .098, 60, 0), ('absetzen3', .0, .75, .022, 60, 0), ('absetzen4', .0, .75, .022, 60, 0)]),
     },
-    # Sand ist selbst Rauschen: ohne Entrauschen, nur das Brummen darunter kommt weg. plopp: der trockene Schlag aus lid3, im Spiel höher abgespielt.
+    # Sand ist selbst Rauschen: ohne Entrauschen, nur das Brummen darunter kommt weg.
     'sandmann': {
         'sand': (-20, [('sand1', .9, 3.3, .9, 350, 0), ('sand2', 1.5, 3.2, 1.5, 350, 0), ('sand4', .7, 2.8, .7, 350, 0)]),
         'lid': (-10, [('lid4', .02, .95, .575, 35, 0), ('lid3', .02, .85, .30, 35, 0), ('lid2', .02, .95, .40, 35, 0)]),
         'auge': (-15, [('auge1', 1.45, 2.45, 2.15, 300, 0), ('auge3', 1.45, 2.65, 2.15, 300, 0)]),
-        'plopp': (-14, [('lid3', .295, .43, .31, 60, 0)]),
+        'plopp': (-13, [('plopp2', .008, .30, .022, 90, 0), ('plopp3', .015, .36, .032, 90, 0), ('plopp1', .0, .28, .008, 90, 0)]),
         'sackriss': (-8, [('sack3', .27, 1.14, .30, 70, 0), ('sack1', .33, 1.44, .35, 70, 0), ('sack4', .70, 1.44, .74, 70, 0)]),
     },
 }
