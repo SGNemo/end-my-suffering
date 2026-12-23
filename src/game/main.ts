@@ -5,7 +5,7 @@ import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
 import { musik, musikLaut, musikStand, musikWach } from './musik.ts';
-import { ATLAS, datei, loadImages } from './assets.ts';
+import { ATLAS, BILD, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
 import { Faenger3D } from './faenger3d.ts';
 import { Hexe3D } from './hexe3d.ts';
@@ -13,8 +13,9 @@ import { INTRO_TOD } from './intro_tod.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
-import { INTRO_PRINZ, prinzMenue } from './intro_prinz.ts';
-import { Held3D } from './held3d.ts';
+import { HELDEN, HELD_IDS, heldId, type HeldId } from './helden.ts';
+import type { Held3D } from './held3d.ts';
+import { prinzMenue } from './intro_prinz.ts';
 import { Fight, ORT, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
 import { CARD_ICONS, COL, icon } from './icons.ts';
@@ -30,7 +31,7 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ladeHexe, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean, wer = 'prinz') => vorstellen(wer === 'faenger' ? INTRO_FAENGER : wer === 'tod' ? INTRO_TOD : INTRO_PRINZ, kurz), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ladeHexe, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean, wer = 'prinz') => vorstellen(wer === 'faenger' ? INTRO_FAENGER : wer === 'tod' ? INTRO_TOD : HELDEN[heldId(wer)].intro, kurz), held: nimmHeld, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -112,17 +113,30 @@ async function cardPick(r: Run, title = 'Wähle eine Karte', sub = ''): Promise<
 }
 async function troopPick(r: Run, title: string, sub: string): Promise<void> { const ids = R.troopOffer(r); if (!ids.length) return; const i = await ui.pickTroop(title, sub, ids, tsyn(r)); R.addTroop(r, ids[i]!); placeTroops(stage, r.troops); sfx.karte(); }
 
+// ---------- Heldenauswahl ----------
+const figuren = new Map<HeldId, Promise<Held3D>>();
+/** Figur eines Helden, jede wird höchstens einmal geladen. */
+const figur = (id: HeldId): Promise<Held3D> => { let p = figuren.get(id); if (!p) { p = (async () => { const f = HELDEN[id].figur(); f.waffe = HELDEN[id].waffe; await f.lade(datei('held.glb')); return f; })(); figuren.set(id, p); } return p; };
+async function nimmHeld(id: HeldId): Promise<void> { const f = await figur(id); stage.setzeHeld(f, HELDEN[id]); if (save.set.held !== id) { save.set.held = id; keep(); } }
+/** Vor jedem Run: Wer zieht los? Liefert false, wenn die Person zurück ans Herdfeuer will. */
+async function heldWaehlen(): Promise<boolean> {
+  if (dbg.auto) return true; for (const id of HELD_IDS) void HELDEN[id].intro.lade(); void (async () => { for (const id of HELD_IDS) { await sleep(.3); await figur(id); } })();
+  const i = await ui.choose({ title: 'Wer zieht los?', sub: 'Karten und Truppen sind für alle gleich.', cls: 'cards helden', opts: [...HELD_IDS.map(id => { const h = HELDEN[id]; return { html: `<span class="hbild"><img src="${BILD[h.bild]}" alt=""></span><h3>${h.name}</h3><p>${h.satz}</p>`, col: h.farbe, cls: `card held ${id === save.set.held ? 'zuletzt' : ''}` }; }), { html: 'Zurück', cls: 'btn leise' }] });
+  if (i >= HELD_IDS.length) return false; sfx.karte(); await nimmHeld(HELD_IDS[i]!); return true;
+}
 async function playRun(alt: Run | null = null, lang = false): Promise<void> {
-  if (alt) { run = alt; ui.logLeer(); return weiter(alt); }
-  await vorstellen(INTRO_PRINZ);
+  if (alt) { await nimmHeld(heldId(save.runHeld ?? save.set.held)); run = alt; ui.logLeer(); return weiter(alt); }
+  if (!await heldWaehlen()) return; await vorstellen(HELDEN[heldId(save.set.held)].intro);
   const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0, { lang }); ui.logLeer(); camp(r);
   { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
   await weiter(r);
 }
+/** Der angefangene Run ist vorbei. */
+const vergiss = (): void => { delete save.run; delete save.runHeld; };
 /** Ab der Karte. Hier wird jedes Mal gespeichert, damit man später weiterspielen kann. */
 async function weiter(r: Run): Promise<void> {
   while (!r.done) {
-    save.run = R.packe(r); keep(); camp(r); const p = await showMap(r, { orte, info: nodeHtml, karten: () => deck(r), auto: () => dbg.auto, tick: f => ticks.push(f) }); sfx.karte();
+    save.run = R.packe(r); save.runHeld = save.set.held; keep(); camp(r); const p = await showMap(r, { orte, held: HELDEN[heldId(save.set.held)], info: nodeHtml, karten: () => deck(r), auto: () => dbg.auto, tick: f => ticks.push(f) }); sfx.karte();
     R.enter(r, p);
     if (p.kind === 'ereignis') await event(r, p.event!); else if (p.kind === 'feuer') await fireplace(r); else if (p.kind === 'shop') await shop(r);
     else {
@@ -175,7 +189,7 @@ async function fireplace(r: Run): Promise<void> {
   stage.fire = 1;
 }
 async function finish(r: Run): Promise<void> {
-  delete save.run;  const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
+  vergiss(); const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
   const next = HEARTH[save.meta.hearth], build = `<span class="chips${r.cards.length > 16 ? ' viele' : ''}">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
   dbg.state = 'ende'; musik('walzer'); const B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1);
   await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ${r.won ? 'gut' : ''}`,
@@ -199,11 +213,11 @@ async function home(): Promise<void> {
     const tr = ([...BASE_TROOPS, 'wolf', 'irrlicht'] as TroopId[]).map(t => { const free = !TROOPS[t].unlock || m.unlocked.includes(t); return `<span class="${free ? '' : 'zu'}" title="${TROOPS[t].name}">${bild(t)}<small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
     const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen">${tr}</div>`, opts: [
       ...(alt ? [{ html: `Weiterspielen <small>${R.etappe(R.chef(alt)).name}</small>`, cls: 'btn haupt flach' }] : []),
-      { html: m.runs ? 'Neuer Run' : 'Run starten', cls: `${alt ? 'btn leise' : 'btn haupt'} ${alt && R.langFrei(m) ? 'halb' : ''}` },
+      { html: m.runs || alt ? 'Neuer Run' : 'Run starten', cls: `${alt ? 'btn leise' : 'btn haupt'} ${alt && R.langFrei(m) ? 'halb' : ''}` },
       ...(R.langFrei(m) ? [{ html: alt ? 'Der lange Weg' : 'Der lange Weg <small>alle Bosse, über 30 Minuten</small>', cls: `btn leise ${alt ? 'halb' : ''}` }] : []),
-      { html: `<span class="hf"><b>Herdfeuer</b><span class="stufen">${stufen}</span><span>${next ? `+${next.hp} Leben, +${next.axt} Schwertschaden, dauerhaft` : 'Es brennt so hell es kann.'}</span></span><span class="preis">${icon('glut')}${m.glut}${next ? ` / ${next.cost}` : ''}</span>`, cls: 'btn feuer', off: !next || m.glut < next.cost },
+      { html: `<span class="hf"><b>Herdfeuer</b><span class="stufen">${stufen}</span><span>${next ? `+${next.hp} Leben, +${next.axt} Schaden je Hieb, dauerhaft` : 'Es brennt so hell es kann.'}</span></span><span class="preis">${icon('glut')}${m.glut}${next ? ` / ${next.cost}` : ''}</span>`, cls: 'btn feuer', off: !next || m.glut < next.cost },
       { html: 'Einstellungen', cls: 'btn leise' }],
-      foot: m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
+      foot: alt ? '' : m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
     unlock(); speed(); const was = [...(alt ? ['alt'] : []), 'neu', ...(R.langFrei(m) ? ['lang'] : []), 'herd', 'set'][i];
     if (was !== 'herd' && was !== 'set') { stage.fire = 1; void menue(false); await playRun(was === 'alt' ? alt : null, was === 'lang'); } else if (was === 'herd') { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
   }
@@ -216,7 +230,7 @@ function settings(done: () => void, head = '<h2>Einstellungen</h2>', withGiveUp 
     const b = ev.target as HTMLElement, w = b.closest<HTMLElement>('.wahl');
     if (w && b.dataset.v !== undefined) { const v = b.dataset.v; for (const x of w.children) x.classList.toggle('an', x === b); if (w.dataset.k === 'speed') speed(+v); if (w.dataset.k === 'vol') { s.vol = +v; unlock(); speed(); sfx.karte(); } if (w.dataset.k === 'musik') { s.musik = +v; unlock(); musikLaut(s.musik); } if (w.dataset.k === 'calm') { s.calm = v === 'true'; speed(); } if (w.dataset.k === 'quality') { s.quality = v as typeof s.quality; quality(); } keep(); }
     if (b.classList.contains('voll')) void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { b.textContent = 'Vollbild geht hier nicht'; });
-    if (b.classList.contains('neu')) { if (b.dataset.s) { save.meta = R.freshMeta(); save.set = freshSettings(); keep(); location.reload(); } else { b.dataset.s = '1'; b.textContent = 'Wirklich alles löschen?'; } }
+    if (b.classList.contains('neu')) { if (b.dataset.s) { save.meta = R.freshMeta(); save.set = freshSettings(); vergiss(); keep(); location.reload(); } else { b.dataset.s = '1'; b.textContent = 'Wirklich alles löschen?'; } }
     if (b.classList.contains('auf') && fight) { if (b.dataset.s) { giveUp = true; fight.c.over = 'niederlage'; fight.c.killer = '—'; e.querySelector<HTMLButtonElement>('.zu')!.click(); } else { b.dataset.s = '1'; b.textContent = 'Wirklich aufgeben?'; } }
   });
 }
@@ -242,8 +256,8 @@ addEventListener('resize', fit); fit();
 async function start(): Promise<void> {
   try {
     if ((globalThis as { __FEHLT?: number }).__FEHLT) { dbg.errors.push('spieldaten fehlt'); $('#lade').innerHTML = '<p>Der Ordner „spieldaten“ fehlt. Er muss neben „Spiel starten.html“ liegen. Hol dir am besten den ganzen Ordner neu.</p>'; return; }
-    const imgs = await loadImages(p => { $('#lade i').style.width = `${80 + p * 20}%`; }); const held = new Held3D(); await held.lade(datei('held.glb')); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS, held); speed(); musikLaut(save.set.musik); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
+    const imgs = await loadImages(p => { $('#lade i').style.width = `${80 + p * 20}%`; }); const wer = heldId(save.set.held), held = await figur(wer); await document.fonts.ready;
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS, held); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
   } catch (e) { dbg.errors.push(String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;
