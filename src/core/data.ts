@@ -1,56 +1,117 @@
 /** Alle Inhalte und Zahlen der Demo. Balancing passiert nur hier. */
 
-export type Sig = 'treffer' | 'blutung' | 'blitz' | 'schild' | 'heilung' | 'tod';
+export type Sig = 'treffer' | 'blutung' | 'blitz' | 'schild' | 'heilung' | 'tod' | 'gift' | 'krit' | 'trupp';
+
+/** Seltenheiten, von häufig bis fast nie. Ab Episch verändert jede Karte die Regeln eines ganzen Builds. */
+export type Stufe = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+export const STUFEN: Record<Stufe, { name: string; rang: number; farbe: string }> = {
+  common:    { name: 'Gewöhnlich', rang: 0, farbe: '#a49db0' },
+  rare:      { name: 'Selten', rang: 1, farbe: '#5b9dff' },
+  epic:      { name: 'Episch', rang: 2, farbe: '#b765ff' },
+  legendary: { name: 'Legendär', rang: 3, farbe: '#ff9c2e' },
+  mythic:    { name: 'Mythisch', rang: 4, farbe: '#ff3d5a' },
+};
+/** Eine Karte ist frei, sobald EINE der Bedingungen erfüllt ist. Ohne Bedingung ist sie es ab dem ersten Run. */
+export interface Ab { runs?: number; etappe?: number; siege?: number; }
 
 export type CardId =
   | 'klinge' | 'adern' | 'durst' | 'henker' | 'ansteckung' | 'gewitter' | 'himmel' | 'wunde' | 'groll'
-  | 'funke' | 'rausch' | 'ernte' | 'vergeltung' | 'haut' | 'ueberfluss' | 'funkenpanzer' | 'schwer' | 'scherben';
+  | 'funke' | 'rausch' | 'ernte' | 'vergeltung' | 'haut' | 'ueberfluss' | 'funkenpanzer' | 'schwer' | 'scherben'
+  | 'flink' | 'schleif' | 'auge' | 'fell' | 'trommel' | 'giftklinge' | 'krallen'
+  | 'doppel' | 'schwung' | 'fahrt' | 'gnade' | 'meute' | 'schnitt' | 'donnerauge' | 'eiter' | 'sporen' | 'giftblitz'
+  | 'aderlass' | 'sturmauge' | 'pestbeule' | 'bollwerk' | 'klingentanz' | 'scharfrichter' | 'leitwolf' | 'zehren'
+  | 'crescendo' | 'blutmond' | 'himmelszorn' | 'pestbombe' | 'wirbel' | 'zweites'
+  | 'nachhall' | 'glocke' | 'schwarz';
 export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht';
 export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner';
 
 export interface Card {
-  id: CardId; name: string; wenn: string; dann: string;
+  id: CardId; name: string; stufe: Stufe;
+  /** Leer heißt: wirkt immer. */
+  wenn: string; dann: string;
+  ab?: Ab;
+  /** Build-Unlocker: Welches Kernelement wird stark verstärkt? */
+  staerkt?: string;
   /** Signale, auf die die Karte wartet, und Signale, die sie erzeugt. */
   on: Sig[]; makes: Sig[];
   farbe: Sig;
 }
 
 export const CARDS: Record<CardId, Card> = {
-  klinge:       { id: 'klinge', name: 'Rostige Klinge', wenn: 'ein Treffer sitzt', dann: 'blutet das Ziel', on: ['treffer'], makes: ['blutung'], farbe: 'blutung' },
-  adern:        { id: 'adern', name: 'Offene Adern', wenn: 'ein Blutender erneut blutet', dann: 'gibt es einen Tropfen extra, ohne Obergrenze', on: ['blutung'], makes: ['blutung'], farbe: 'blutung' },
-  durst:        { id: 'durst', name: 'Blutdurst', wenn: 'Blutung Schaden macht', dann: 'heilst du dich', on: ['blutung'], makes: ['heilung'], farbe: 'heilung' },
-  henker:       { id: 'henker', name: 'Henkerschlag', wenn: 'der fünfte Treffer auf ein Ziel sitzt', dann: 'platzt seine ganze Blutung auf einmal', on: ['treffer', 'blutung'], makes: ['blutung', 'tod'], farbe: 'blutung' },
-  ansteckung:   { id: 'ansteckung', name: 'Ansteckung', wenn: 'ein Blutender stirbt', dann: 'springt seine Blutung auf zwei Nachbarn', on: ['blutung', 'tod'], makes: ['blutung'], farbe: 'blutung' },
-  gewitter:     { id: 'gewitter', name: 'Gewitterluft', wenn: 'der dritte Treffer sitzt', dann: 'schlägt ein Blitz ein', on: ['treffer'], makes: ['blitz'], farbe: 'blitz' },
-  himmel:       { id: 'himmel', name: 'Roter Himmel', wenn: 'ein Blutender getroffen wird', dann: 'schlagen Blitze in alle Blutenden ein', on: ['treffer', 'blutung'], makes: ['blitz'], farbe: 'blitz' },
-  wunde:        { id: 'wunde', name: 'Brennende Wunde', wenn: 'ein Blitz trifft', dann: 'blutet das Ziel', on: ['blitz'], makes: ['blutung'], farbe: 'blutung' },
-  groll:        { id: 'groll', name: 'Donnergroll', wenn: 'ein Blitz trifft', dann: 'wird dein nächster Schlag stärker', on: ['blitz'], makes: ['treffer'], farbe: 'blitz' },
-  funke:        { id: 'funke', name: 'Leichenfunke', wenn: 'ein Gegner stirbt', dann: 'trifft ein Blitz den nächsten', on: ['tod'], makes: ['blitz'], farbe: 'blitz' },
-  rausch:       { id: 'rausch', name: 'Blutrausch', wenn: 'ein Gegner stirbt', dann: 'schlägst du sofort noch einmal zu', on: ['tod'], makes: ['treffer'], farbe: 'treffer' },
-  ernte:        { id: 'ernte', name: 'Ernte', wenn: 'ein Gegner stirbt', dann: 'heilst du dich', on: ['tod'], makes: ['heilung'], farbe: 'heilung' },
-  vergeltung:   { id: 'vergeltung', name: 'Vergeltung', wenn: 'du getroffen wirst', dann: 'schlägst du sofort zurück', on: [], makes: ['treffer'], farbe: 'treffer' },
-  haut:         { id: 'haut', name: 'Zähe Haut', wenn: 'du getroffen wirst', dann: 'bekommst du einen kleinen Schild', on: [], makes: ['schild'], farbe: 'schild' },
-  ueberfluss:   { id: 'ueberfluss', name: 'Überfluss', wenn: 'Heilung über volles Leben geht', dann: 'wird sie zum Schild', on: ['heilung'], makes: ['schild'], farbe: 'schild' },
-  funkenpanzer: { id: 'funkenpanzer', name: 'Funkenpanzer', wenn: 'du einen Schild bekommst', dann: 'schlägt ein Blitz ein', on: ['schild'], makes: ['blitz'], farbe: 'blitz' },
-  schwer:       { id: 'schwer', name: 'Schwerer Schild', wenn: 'du mit Schild zuschlägst', dann: 'triffst du um den Schildwert härter', on: ['schild'], makes: ['treffer'], farbe: 'schild' },
-  scherben:     { id: 'scherben', name: 'Scherbenhaut', wenn: 'dein Schild bricht', dann: 'treffen Scherben alle Gegner', on: ['schild'], makes: ['tod'], farbe: 'schild' },
+  klinge:       { id: 'klinge', name: 'Rostige Klinge', stufe: 'common', wenn: 'ein Treffer sitzt', dann: 'blutet das Ziel', on: ['treffer'], makes: ['blutung'], farbe: 'blutung' },
+  adern:        { id: 'adern', name: 'Offene Adern', stufe: 'rare', wenn: 'ein Blutender erneut blutet', dann: 'gibt es einen Tropfen extra, ohne Obergrenze', on: ['blutung'], makes: ['blutung'], farbe: 'blutung' },
+  durst:        { id: 'durst', name: 'Blutdurst', stufe: 'rare', wenn: 'Blutung Schaden macht', dann: 'heilst du dich', on: ['blutung'], makes: ['heilung'], farbe: 'heilung' },
+  henker:       { id: 'henker', name: 'Henkerschlag', stufe: 'rare', wenn: 'der fünfte Treffer auf ein Ziel sitzt', dann: 'platzt seine ganze Blutung auf einmal', on: ['treffer', 'blutung'], makes: ['blutung', 'tod'], farbe: 'blutung' },
+  ansteckung:   { id: 'ansteckung', name: 'Ansteckung', stufe: 'rare', wenn: 'ein Blutender stirbt', dann: 'springt seine Blutung auf zwei Nachbarn', on: ['blutung', 'tod'], makes: ['blutung'], farbe: 'blutung' },
+  gewitter:     { id: 'gewitter', name: 'Gewitterluft', stufe: 'common', wenn: 'der dritte Treffer sitzt', dann: 'schlägt ein Blitz ein', on: ['treffer'], makes: ['blitz'], farbe: 'blitz' },
+  himmel:       { id: 'himmel', name: 'Roter Himmel', stufe: 'rare', wenn: 'ein Blutender getroffen wird', dann: 'schlagen Blitze in alle Blutenden ein', on: ['treffer', 'blutung'], makes: ['blitz'], farbe: 'blitz' },
+  wunde:        { id: 'wunde', name: 'Brennende Wunde', stufe: 'rare', wenn: 'ein Blitz trifft', dann: 'blutet das Ziel', on: ['blitz'], makes: ['blutung'], farbe: 'blutung' },
+  groll:        { id: 'groll', name: 'Donnergroll', stufe: 'rare', wenn: 'ein Blitz trifft', dann: 'wird dein nächster Schlag stärker', on: ['blitz'], makes: ['treffer'], farbe: 'blitz' },
+  funke:        { id: 'funke', name: 'Leichenfunke', stufe: 'common', wenn: 'ein Gegner stirbt', dann: 'trifft ein Blitz den nächsten', on: ['tod'], makes: ['blitz'], farbe: 'blitz' },
+  rausch:       { id: 'rausch', name: 'Blutrausch', stufe: 'common', wenn: 'ein Gegner stirbt', dann: 'schlägst du sofort noch einmal zu', on: ['tod'], makes: ['treffer'], farbe: 'treffer' },
+  ernte:        { id: 'ernte', name: 'Ernte', stufe: 'common', wenn: 'ein Gegner stirbt', dann: 'heilst du dich', on: ['tod'], makes: ['heilung'], farbe: 'heilung' },
+  vergeltung:   { id: 'vergeltung', name: 'Vergeltung', stufe: 'common', wenn: 'du getroffen wirst', dann: 'schlägst du sofort zurück', on: [], makes: ['treffer'], farbe: 'treffer' },
+  haut:         { id: 'haut', name: 'Zähe Haut', stufe: 'common', wenn: 'du getroffen wirst', dann: 'bekommst du einen kleinen Schild', on: [], makes: ['schild'], farbe: 'schild' },
+  ueberfluss:   { id: 'ueberfluss', name: 'Überfluss', stufe: 'rare', wenn: 'Heilung über volles Leben geht', dann: 'wird der Rest doppelt zum Schild', on: ['heilung'], makes: ['schild'], farbe: 'schild' },
+  funkenpanzer: { id: 'funkenpanzer', name: 'Funkenpanzer', stufe: 'rare', wenn: 'du einen Schild bekommst', dann: 'schlägt ein Blitz ein', on: ['schild'], makes: ['blitz'], farbe: 'blitz' },
+  schwer:       { id: 'schwer', name: 'Schwerer Schild', stufe: 'rare', wenn: 'du mit Schild zuschlägst', dann: 'triffst du um den Schildwert härter', on: ['schild'], makes: ['treffer'], farbe: 'schild' },
+  scherben:     { id: 'scherben', name: 'Scherbenhaut', stufe: 'rare', wenn: 'dein Schild bricht', dann: 'treffen Scherben alle Gegner', on: ['schild'], makes: ['tod'], farbe: 'schild' },
+  // Ohne Element: Tempo, Wucht, Truppen
+  flink:        { id: 'flink', name: 'Flinke Hände', stufe: 'common', wenn: '', dann: 'schlägst du ein Drittel schneller zu', on: [], makes: ['treffer'], farbe: 'treffer' },
+  schleif:      { id: 'schleif', name: 'Schleifstein', stufe: 'common', wenn: '', dann: 'macht deine Axt 7 Schaden mehr', on: [], makes: [], farbe: 'treffer' },
+  auge:         { id: 'auge', name: 'Scharfes Auge', stufe: 'common', wenn: '', dann: 'trifft etwa jeder dritte Schlag kritisch, mit doppeltem Schaden', on: [], makes: ['krit'], farbe: 'krit', ab: { runs: 3 } },
+  fell:         { id: 'fell', name: 'Dickes Fell', stufe: 'common', wenn: '', dann: 'tut dir jeder Treffer um 4 weniger weh', on: [], makes: [], farbe: 'schild' },
+  trommel:      { id: 'trommel', name: 'Kriegstrommel', stufe: 'common', wenn: '', dann: 'handeln deine Truppen ein Drittel schneller', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
+  doppel:       { id: 'doppel', name: 'Doppelschlag', stufe: 'rare', wenn: 'dein dritter Schlag sitzt', dann: 'schlägst du sofort noch einmal zu', on: ['treffer'], makes: ['treffer'], farbe: 'treffer' },
+  schwung:      { id: 'schwung', name: 'Weiter Schwung', stufe: 'rare', wenn: '', dann: 'trifft deine Axt den Nachbarn voll und einen dritten halb', on: [], makes: ['treffer'], farbe: 'treffer', ab: { runs: 1 } },
+  fahrt:        { id: 'fahrt', name: 'In Fahrt', stufe: 'rare', wenn: 'du zuschlägst', dann: 'wirst du in diesem Kampf mit jedem Mal schneller', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', ab: { runs: 2 } },
+  gnade:        { id: 'gnade', name: 'Gnadenstoß', stufe: 'rare', wenn: 'ein Treffer den Gegner fast tötet', dann: 'stirbt er sofort', on: ['treffer'], makes: ['tod'], farbe: 'tod', ab: { runs: 2 } },
+  meute:        { id: 'meute', name: 'Meute', stufe: 'rare', wenn: 'dein zweiter Schlag sitzt', dann: 'greift eine Truppe sofort mit an', on: ['treffer', 'trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
+  schnitt:      { id: 'schnitt', name: 'Tiefer Schnitt', stufe: 'rare', wenn: 'ein Schlag kritisch trifft', dann: 'blutet das Ziel dreifach. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blutung', 'krit'], farbe: 'blutung', ab: { runs: 3 } },
+  donnerauge:   { id: 'donnerauge', name: 'Donnerauge', stufe: 'rare', wenn: 'ein Schlag kritisch trifft', dann: 'schlägt ein Blitz ein. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blitz', 'krit'], farbe: 'blitz', ab: { runs: 3 } },
+  // Gift: stapelt sich ohne Grenze, tickt schnell und verfliegt mit jedem Tick
+  giftklinge:   { id: 'giftklinge', name: 'Giftige Klinge', stufe: 'common', wenn: 'ein Treffer sitzt', dann: 'vergiftet er das Ziel', on: ['treffer'], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
+  krallen:      { id: 'krallen', name: 'Krötenhaut', stufe: 'common', wenn: 'du getroffen wirst', dann: 'vergiftet sich der Angreifer an dir', on: [], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
+  eiter:        { id: 'eiter', name: 'Eitrige Wunde', stufe: 'rare', wenn: 'ein Gegner blutet', dann: 'wird er auch vergiftet', on: ['blutung'], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
+  sporen:       { id: 'sporen', name: 'Sporenwolke', stufe: 'rare', wenn: 'ein Vergifteter stirbt', dann: 'springt sein ganzes Gift auf alle anderen', on: ['gift', 'tod'], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
+  giftblitz:    { id: 'giftblitz', name: 'Giftgewitter', stufe: 'rare', wenn: 'ein Blitz einen Vergifteten trifft', dann: 'tickt sein Gift sofort', on: ['blitz', 'gift'], makes: ['gift'], farbe: 'gift', ab: { runs: 2 } },
+  // Episch: Build-Unlocker
+  aderlass:     { id: 'aderlass', name: 'Aderlass', stufe: 'epic', wenn: '', dann: 'tickt deine Blutung doppelt so oft', on: ['blutung'], makes: ['blutung'], farbe: 'blutung', ab: { runs: 2 }, staerkt: 'Blutung' },
+  sturmauge:    { id: 'sturmauge', name: 'Sturmauge', stufe: 'epic', wenn: 'ein Blitz einschlägt', dann: 'springt er auf einen weiteren Gegner. Ist keiner da, trifft er noch einmal', on: ['blitz'], makes: ['blitz'], farbe: 'blitz', ab: { runs: 2 }, staerkt: 'Blitz' },
+  klingentanz:  { id: 'klingentanz', name: 'Klingentanz', stufe: 'epic', wenn: 'du zuschlägst', dann: 'folgt sofort ein zweiter Hieb mit halber Kraft', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', ab: { runs: 2 }, staerkt: 'Schläge' },
+  bollwerk:     { id: 'bollwerk', name: 'Bollwerk', stufe: 'epic', wenn: '', dann: 'bekommst du doppelt so viel Schild und kannst doppelt so viel tragen', on: ['schild'], makes: ['schild'], farbe: 'schild', ab: { runs: 3 }, staerkt: 'Schild' },
+  pestbeule:    { id: 'pestbeule', name: 'Pestbeule', stufe: 'epic', wenn: '', dann: 'verfliegt dein Gift nicht mehr und schadet um die Hälfte mehr', on: ['gift'], makes: ['gift'], farbe: 'gift', ab: { runs: 3 }, staerkt: 'Gift' },
+  scharfrichter:{ id: 'scharfrichter', name: 'Scharfrichter', stufe: 'epic', wenn: '', dann: 'machen kritische Treffer dreifachen Schaden und kommen öfter', on: ['krit'], makes: ['krit'], farbe: 'krit', ab: { runs: 4 }, staerkt: 'Kritische Treffer' },
+  leitwolf:     { id: 'leitwolf', name: 'Leitwolf', stufe: 'epic', wenn: 'eine Truppe angreift', dann: 'greift sofort noch eine Truppe an', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 4 }, staerkt: 'Truppen' },
+  zehren:       { id: 'zehren', name: 'Zehrendes Licht', stufe: 'epic', wenn: 'du dich heilst', dann: 'trifft das Licht den vordersten Gegner doppelt so stark', on: ['heilung'], makes: ['tod'], farbe: 'heilung', ab: { runs: 4 }, staerkt: 'Heilung' },
+  // Legendär
+  crescendo:    { id: 'crescendo', name: 'Crescendo', stufe: 'legendary', wenn: 'deine Kette weiterläuft', dann: 'macht jedes Glied 15 % mehr Schaden als das davor', on: ['treffer'], makes: [], farbe: 'treffer', ab: { etappe: 8, runs: 6 }, staerkt: 'Lange Ketten' },
+  blutmond:     { id: 'blutmond', name: 'Blutmond', stufe: 'legendary', wenn: 'Blutung Schaden macht', dann: 'schlägst du sofort auf einen Blutenden', on: ['blutung'], makes: ['treffer'], farbe: 'blutung', ab: { etappe: 8, runs: 6 }, staerkt: 'Blutung' },
+  himmelszorn:  { id: 'himmelszorn', name: 'Himmelszorn', stufe: 'legendary', wenn: 'der sechste Blitz einschlägt', dann: 'schlagen Blitze in alle Gegner ein', on: ['blitz'], makes: ['blitz'], farbe: 'blitz', ab: { etappe: 8, runs: 6 }, staerkt: 'Blitz' },
+  pestbombe:    { id: 'pestbombe', name: 'Pestbombe', stufe: 'legendary', wenn: 'ein Gegner zehn Gift hat', dann: 'platzt die Hälfte davon und trifft alle', on: ['gift'], makes: ['tod'], farbe: 'gift', ab: { etappe: 8, runs: 6 }, staerkt: 'Gift' },
+  wirbel:       { id: 'wirbel', name: 'Wirbelsturm', stufe: 'legendary', wenn: 'du zum vierten Mal zuschlägst', dann: 'triffst du alle Gegner, immer kritisch', on: ['treffer'], makes: ['treffer', 'krit'], farbe: 'krit', ab: { etappe: 8, runs: 6 }, staerkt: 'Schläge' },
+  zweites:      { id: 'zweites', name: 'Zweites Leben', stufe: 'legendary', wenn: 'du sterben würdest', dann: 'stehst du mit halbem Leben wieder auf. Danach zerbricht die Karte', on: [], makes: ['heilung'], farbe: 'heilung', ab: { etappe: 8, runs: 8 }, staerkt: 'Überleben' },
+  // Mythisch
+  glocke:       { id: 'glocke', name: 'Glocke des Glöckners', stufe: 'mythic', wenn: 'zehn Sekunden um sind', dann: 'läutet sie und trifft alle Gegner', on: [], makes: ['treffer'], farbe: 'treffer', ab: { siege: 1, runs: 25 }, staerkt: 'Jeden Treffer' },
+  nachhall:     { id: 'nachhall', name: 'Endloser Nachhall', stufe: 'mythic', wenn: 'eine Kette läuft', dann: 'darf jedes Glied zweimal auslösen', on: ['treffer'], makes: [], farbe: 'blitz', ab: { siege: 2, runs: 30 }, staerkt: 'Alle Ketten' },
+  schwarz:      { id: 'schwarz', name: 'Schwarzes Herz', stufe: 'mythic', wenn: 'dir Leben fehlt', dann: 'machst du mehr Schaden, kurz vor dem Tod doppelt so viel', on: [], makes: [], farbe: 'tod', ab: { siege: 3, runs: 35 }, staerkt: 'Jeden Schaden' },
 };
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
 /** Karten, die ohne jede andere Karte schon etwas tun. */
-export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut', 'funke', 'rausch'];
+export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut', 'funke', 'rausch', 'giftklinge', 'auge'];
 
 export interface Troop {
   id: TroopId; name: string; selbst: string; kette: string;
   on: Sig[]; makes: Sig[]; hp: number; every: number; unlock?: string; farbe: Sig;
 }
 export const TROOPS: Record<TroopId, Troop> = {
-  egel:       { id: 'egel', name: 'Blutegel', selbst: 'Beißt langsam, das Ziel blutet.', kette: 'Du heilst dich: beißt sofort zu.', on: ['heilung'], makes: ['treffer', 'blutung'], hp: 34, every: 4.6, farbe: 'blutung' },
-  priesterin: { id: 'priesterin', name: 'Sturmpriesterin', selbst: 'Ruft ab und zu einen Blitz.', kette: 'Ein Blitz trifft: schickt einen zweiten hinterher.', on: ['blitz'], makes: ['blitz'], hp: 30, every: 5.6, farbe: 'blitz' },
-  knecht:     { id: 'knecht', name: 'Henkersknecht', selbst: 'Schlägt selten, aber hart.', kette: 'Ein Gegner hat fünf Blutungen: schlägt sofort auf ihn.', on: ['blutung'], makes: ['treffer'], hp: 44, every: 6.2, farbe: 'treffer' },
-  kroete:     { id: 'kroete', name: 'Steinkröte', selbst: 'Fängt jeden dritten Treffer für dich ab. Er zählt trotzdem als Treffer gegen dich.', kette: 'Dein Schild bricht: gibt sofort einen neuen.', on: ['schild'], makes: ['schild'], hp: 90, every: 0, farbe: 'schild' },
-  wolf:       { id: 'wolf', name: 'Lahmer Wolf', selbst: 'Beißt schnell und schwach.', kette: 'Ein Gegner stirbt: springt sofort den nächsten an.', on: ['tod'], makes: ['treffer'], hp: 38, every: 2.9, unlock: 'Besiege den Lahmen Wolf im Wald.', farbe: 'treffer' },
-  irrlicht:   { id: 'irrlicht', name: 'Irrlicht', selbst: 'Wiederholt alle fünf Sekunden die letzte Karte.', kette: 'Ein Gegner stirbt: wiederholt sofort.', on: ['tod'], makes: ['treffer', 'blitz', 'blutung'], hp: 26, every: 5.0, unlock: 'Besiege das Irrlicht im Moor.', farbe: 'heilung' },
+  egel:       { id: 'egel', name: 'Blutegel', selbst: 'Beißt langsam, das Ziel blutet.', kette: 'Du heilst dich: beißt sofort zu.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'blutung'], hp: 34, every: 4.6, farbe: 'blutung' },
+  priesterin: { id: 'priesterin', name: 'Sturmpriesterin', selbst: 'Ruft ab und zu einen Blitz.', kette: 'Ein Blitz trifft: schickt einen zweiten hinterher.', on: ['trupp', 'blitz'], makes: ['trupp', 'blitz'], hp: 30, every: 5.6, farbe: 'blitz' },
+  knecht:     { id: 'knecht', name: 'Henkersknecht', selbst: 'Schlägt selten, aber hart.', kette: 'Ein Gegner hat fünf Blutungen: schlägt sofort auf ihn.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer'], hp: 44, every: 6.2, farbe: 'treffer' },
+  kroete:     { id: 'kroete', name: 'Steinkröte', selbst: 'Fängt jeden dritten Treffer für dich ab. Er zählt trotzdem als Treffer gegen dich.', kette: 'Dein Schild bricht: gibt sofort einen neuen.', on: ['trupp', 'schild'], makes: ['trupp', 'schild'], hp: 90, every: 0, farbe: 'schild' },
+  wolf:       { id: 'wolf', name: 'Lahmer Wolf', selbst: 'Beißt schnell und schwach.', kette: 'Ein Gegner stirbt: springt sofort den nächsten an.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer'], hp: 38, every: 2.9, unlock: 'Besiege den Lahmen Wolf im Wald.', farbe: 'treffer' },
+  irrlicht:   { id: 'irrlicht', name: 'Irrlicht', selbst: 'Wiederholt alle paar Sekunden die letzte Karte.', kette: 'Ein Gegner stirbt: wiederholt sofort.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], hp: 26, every: 4.2, unlock: 'Besiege das Irrlicht im Moor.', farbe: 'heilung' },
 };
 export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];
 export const BASE_TROOPS: TroopId[] = ['egel', 'priesterin', 'knecht', 'kroete'];
@@ -58,7 +119,7 @@ export const MAX_TROOPS = 3;
 
 export interface Enemy {
   id: EnemyId; name: string; hp: number; dmg: number; every: number; hinweis: string;
-  bleedRes?: number; boltRes?: number; armor?: number;
+  bleedRes?: number; giftRes?: number; boltRes?: number; armor?: number;
 }
 export const ENEMIES: Record<EnemyId, Enemy> = {
   ratte:      { id: 'ratte', name: 'Topfdeckelratte', hp: 36, dmg: 4, every: 4.4, hinweis: 'Klein, schnell, kommt nie allein' },
@@ -67,7 +128,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   riese:      { id: 'riese', name: 'Hungriger Riese', hp: 215, dmg: 18, every: 6.8, hinweis: 'Schlägt selten, aber hart' },
   wolfG:      { id: 'wolfG', name: 'Lahmer Wolf', hp: 230, dmg: 9, every: 2.9, hinweis: 'Beißt schnell. Besiegt kommt er mit dir' },
   irrlichtG:  { id: 'irrlichtG', name: 'Irrlicht', hp: 170, dmg: 9, every: 3.6, hinweis: 'Ruft Ratten ins Moor. Besiegt kommt es mit dir' },
-  gloeckner:  { id: 'gloeckner', name: 'Der Glöckner im Moor', hp: 620, dmg: 14, every: 5.0, hinweis: 'Läutet erst eine Meute herbei, dann schützt ihn die Glocke: Hiebe und Blutung wirken schwächer', armor: 2, bleedRes: .75 },
+  gloeckner:  { id: 'gloeckner', name: 'Der Glöckner im Moor', hp: 620, dmg: 14, every: 5.0, hinweis: 'Läutet erst eine Meute herbei, dann schützt ihn die Glocke: Hiebe, Blutung und Gift wirken schwächer', armor: 2, bleedRes: .75, giftRes: .8 },
 };
 
 /** Stellschrauben des Kampfs. */
@@ -75,21 +136,30 @@ export const B = {
   mainHp: 100, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
-  boltDmg: 15, funke: 20, himmel: 8, zorn: 1.05, priestBolt: 8,
-  burstPerStack: 4.5,
-  durst: .2, ernte: 14, grollPer: 11, grollCap: 66,
+  boltDmg: 15, funke: 26, himmel: 8, zorn: 1.05, priestBolt: 10,
+  burstPerStack: 8,
+  durst: .28, ernte: 18, grollPer: 21, grollCap: 90,
   haut: 5, kroeteSchild: 6, shieldCap: 45,
-  scherben: 16, ueberfluss: .9, schwer: .8,
-  egel: 5, knecht: 15, wolf: 6,
+  scherben: 26, ueberfluss: 2, schwer: .8,
+  egel: 5, knecht: 18, wolf: 12,
   troopTarget: .28,
-  maxReactions: 20,
+  flink: .35, schleif: 7, fell: 4, trommel: 1.33, fahrt: .1, fahrtMax: .8, gnade: .14,
+  krit: 2, kritScharf: 3, auge: .34, kritKarte: .1, scharf: .15,
+  giftTick: 2, pest: 1.5, giftDmg: 1, giftCap: 60, giftklinge: 2, krallen: 6, eiter: 2,
+  tanz: .5, sturmauge: .7, zehren: 2, crescendo: .15, blutmond: .7, zornAlle: 6, himmelszorn: 14, pestAb: 10, pestbombe: 5, zweites: .5,
+  glockeEvery: 10, glocke: 14,
+  maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [.85, 1.05, 1.35, 1.65, 2, 1, 1.5], tierDmg: [.95, 1.15, 1.35, 1.5, 1.8, 1, 1.45],
+  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.3, 2.65, 1, 2.3], tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75],
 };
 
-/** Herdfeuer: dauerhaftes Upgrade in drei Stufen. */
+/** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
+export const CHANCE: Record<Stufe, [number, number]> = { common: [68, 34], rare: [30, 40], epic: [6, 20], legendary: [1, 9], mythic: [.3, 4] };
+
+/** Herdfeuer: dauerhaftes Upgrade in vier Stufen. */
 export const HEARTH = [
   { cost: 25, hp: 30, axt: 1 },
-  { cost: 130, hp: 40, axt: 2 },
-  { cost: 480, hp: 60, axt: 4 },
+  { cost: 100, hp: 35, axt: 2 },
+  { cost: 260, hp: 35, axt: 2 },
+  { cost: 520, hp: 50, axt: 3 },
 ];

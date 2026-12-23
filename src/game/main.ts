@@ -1,5 +1,5 @@
 import { Combat } from '../core/combat.ts';
-import { BASE_TROOPS, CARDS, ENEMIES, HEARTH, MAX_TROOPS, TROOPS } from '../core/data.ts';
+import { BASE_TROOPS, CARDS, ENEMIES, CARD_IDS, HEARTH, MAX_TROOPS, STUFEN, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { Path, Run } from '../core/run.ts';
@@ -7,16 +7,16 @@ import { sfx, unlock, volume } from './audio.ts';
 import { ATLAS, loadImages } from './assets.ts';
 import { Fight, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
-import { icon } from './icons.ts';
-import { freshSettings, load, store } from './save.ts';
+import { COL, icon } from './icons.ts';
+import { SPEEDS, freshSettings, load, store } from './save.ts';
 import { Stage } from './stage.ts';
-import { UI, bild, cardHtml, chip, troopHtml } from './ui.ts';
+import { UI, bild, cardHtml, chip, stufeCls, troopHtml } from './ui.ts';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const save = load(), ui = new UI(); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ui, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -24,14 +24,23 @@ ui.auto = () => dbg.auto;
 interface Sleeper { at: number; res: () => void; } let clock = 0, sleepers: Sleeper[] = [];
 const sleep = (s: number): Promise<void> => new Promise(res => sleepers.push({ at: clock + s, res }));
 let prev = 0, slow = 0, frames = 0;
-function loop(ms: number): void {
-  requestAnimationFrame(loop); const real = Math.min(.1, (ms - prev) / 1000); prev = ms; const dt = paused ? 0 : Math.min(.05, real) * (fight ? save.set.speed : 1) * dbg.fast;
-  clock += dt; stage.update(dt); const due = sleepers.filter(s => s.at <= clock); if (due.length) { sleepers = sleepers.filter(s => s.at > clock); for (const s of due) s.res(); }
+async function loop(ms: number): Promise<void> {
+  requestAnimationFrame(t => void loop(t)); const real = Math.min(.1, (ms - prev) / 1000); prev = ms; const dt = paused ? 0 : Math.min(.05, real) * (fight ? fight.skip ? 8 : save.set.speed : 1) * dbg.fast;
+  // Bei hohem Tempo in kleinen Schritten rechnen, sonst verpassen Schläge ihren Treffer und Ketten geraten ins Stocken.
+  const n = Math.max(1, Math.min(12, Math.ceil(dt / .034)));
+  for (let k = 0; k < n; k++) {
+    clock += dt / n; stage.update(dt / n); const due = sleepers.filter(s => s.at <= clock);
+    if (due.length) { sleepers = sleepers.filter(s => s.at > clock); for (const s of due) s.res(); for (let j = 0; j < 8; j++) await null; }
+  }
   stage.draw(); if (fight) ui.frame(fight, stage.ready);
   // Zu langsam? Dann die innere Auflösung senken.
   if (save.set.quality === 'auto' && !document.hidden && !dbg.auto) { frames++; slow += real; if (frames >= 90) { const f = slow / frames; if (f > 1 / 42 && stage.r.quality > .5) { stage.r.quality = Math.max(.5, stage.r.quality - .17); stage.r.resize(); } frames = 0; slow = 0; } }
 }
 function quality(): void { const q = save.set.quality === 'niedrig' ? .55 : 1; if (stage.r.quality !== q) { stage.r.quality = q; stage.r.resize(); } }
+/** Tempo setzen: Anzeige, Lautstärke und Lichtblitze gehen mit, damit schnelles Spulen nicht flackert oder dröhnt. */
+function speed(v = save.set.speed): void {
+  save.set.speed = v; ui.speed(v); stage.calm = save.set.calm || v >= 4; volume(save.set.vol * (v >= 8 ? .35 : v >= 4 ? .6 : 1));
+}
 const keep = () => { saved = store(save); };
 const syn = (r: Run) => (c: CardId) => R.cardSynergy(c, r);
 const tsyn = (r: Run) => (t: TroopId) => R.synergy(TROOPS[t].on, TROOPS[t].makes, r.cards, []).cards;
@@ -39,8 +48,8 @@ function hint(k: string, t: string): void { if (save.set.hints.includes(k)) retu
 
 // ---------- Kampf ----------
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
-  stage.reset(); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1];
-  ui.show('hud', true); ui.route(r.stage, [5]); $('#ort').textContent = p.kind === 'boss' ? 'Der Glöckner im Moor' : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `Etappe ${r.stage + 1} von 7`;
+  stage.reset(); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1];
+  ui.show('hud', true); ui.route(r.stage, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? 'Der Glöckner im Moor' : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `Etappe ${r.stage + 1} von ${R.STAGES}`;
   fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf';
   if (p.kind === 'boss') { sfx.glocke(); ui.banner('Der Glöckner im Moor', 'Erst schickt er seine Meute. Solange sie steht, ist er unantastbar.'); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
@@ -63,22 +72,26 @@ async function playRun(): Promise<void> {
   const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0); camp(r);
   { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
   while (!r.done) {
-    const ps = R.paths(r, save.meta); let p = ps[0]!;
+    const ps = R.paths(r); let p = ps[0]!;
     if (ps.length > 1) {
-      camp(r); const i = await ui.choose({ title: 'Wohin gehst du?', sub: `Etappe ${r.stage + 1} von 7 · Leben ${r.hp} von ${r.maxHp}`, cls: 'wege', opts: ps.map(q => q.kind === 'ereignis'
+      camp(r); const i = await ui.choose({ title: 'Wohin gehst du?', sub: `Etappe ${ps[0]!.col + 1} von ${R.STAGES} · Leben ${r.hp} von ${r.maxHp}`, cls: 'wege', opts: ps.map(q => q.kind === 'ereignis'
         ? { html: `<h3>Ereignis</h3><span class="wuerfel">?</span><p>Etwas Seltsames am Wegrand. Kein Kampf, aber vielleicht ein Würfelwurf. Die Chance siehst du vorher.</p><span class="lohn"><small>Danach</small> eine Karte</span>`, col: '#b48cff' }
         : { html: `<h3>${q.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3>${foeHtml(q.enemies)}<span class="lohn"><small>Lohn</small> eine Karte${q.reward ? ` und ${chip(q.reward)}${q.kind === 'besonders' && !save.meta.unlocked.includes(q.reward) ? '<small>ab jetzt dauerhaft freigeschaltet</small>' : ''}` : ''}</span>`, col: q.kind === 'besonders' ? '#5fe0c8' : '#ff8a3c' }) }); p = ps[i]!; sfx.karte();
     }
+    R.enter(r, p);
     if (p.kind === 'ereignis') await event(r, p.event!); else if (p.kind === 'feuer') await fireplace(r);
     else {
       const before = r.cards.length, c = await battle(r, p), res = R.settle(r, p, c, save.meta), f = fight!; fight = null; if (res.unlocked) keep();
       if (r.done) break; camp(r); void before;
       const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [res.fell.length ? `Gefallen: ${res.fell.map(t => TROOPS[t].name).join(', ')}.` : '', long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
-      if (p.reward) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} kommt mit`, sub: res.unlocked ? 'Kommt sofort mit und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: 'card troop', col: '#5fe0c8' }] }); placeTroops(stage, r.troops); }
+      if (res.joins && p.reward) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} will mitkommen`, sub: res.unlocked ? 'Kommt sofort mit und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: 'card troop', col: '#5fe0c8' }] }); placeTroops(stage, r.troops); }
+      if (res.joins && !r.troops.some(t => t.id === res.joins)) {
+        const j = res.joins, i = await ui.choose({ title: 'Wer macht Platz?', sub: `Mehr als drei passen nicht ans Feuer. ${TROOPS[j].name} wartet auf deine Antwort.`, cls: `cards viele ${r.cards.length > 8 ? 'eng' : ''}`, opts: [...r.troops.map(t => ({ html: `<span class="por">${bild(t.id)}</span><h3>${TROOPS[t.id].name}</h3><p>geht</p>`, cls: 'card klein troop' })), { html: `<span class="por">${bild(j)}</span><h3>Niemand</h3><p>${TROOPS[j].name} zieht weiter</p>`, cls: 'card klein troop', col: '#9fb3d8' }] });
+        const out = r.troops[i]; if (out) { R.swapTroop(r, out.id, j); camp(r); }
+      }
       await cardPick(r, 'Gewonnen. Wähle eine Karte', sub);
       if (r.stage === 1) await troopPick(r, 'Wer kommt mit?', 'Truppen kämpfen von selbst und lösen deine Karten mit aus. Höchstens drei, nur für diesen Run.');
     }
-    r.stage++;
   }
   await finish(r);
 }
@@ -97,16 +110,16 @@ async function fireplace(r: Run): Promise<void> {
     { html: `<h3>Jemanden rufen</h3><span class="reihe">${bild('egel')}${bild('priesterin')}${bild('kroete')}</span><p>${full ? 'Dein Trupp ist schon voll.' : 'Hol eine weitere Truppe dazu.'}</p>`, col: '#6f9dff', off: full },
     { html: `<h3>Karte tauschen</h3>${icon('axt', 'gross')}<p>Leg eine Karte ab und nimm eine neue.</p>`, col: '#ffb45a' }] });
   if (i === 0) { R.campHeal(r); sfx.heil(2); stage.heal(stage.hero); await sleep(.8); } else if (i === 1) await troopPick(r, 'Wer setzt sich ans Feuer?', '');
-  else { const k = await ui.choose({ title: 'Welche Karte legst du ab?', cls: 'cards viele', opts: r.cards.map(c => ({ html: cardHtml(c), cls: 'card klein', col: '#8a8398' })) }); const old = r.cards.splice(k, 1)[0]!; r.pity.add(old); await cardPick(r, 'Wähle die neue Karte'); }
+  else { const k = await ui.choose({ title: 'Welche Karte legst du ab?', cls: 'cards viele', opts: r.cards.map(c => ({ html: cardHtml(c), cls: `card klein ${stufeCls(c)}`, col: '#8a8398' })) }); const old = r.cards.splice(k, 1)[0]!; r.pity.add(old); await cardPick(r, 'Wähle die neue Karte'); }
   stage.fire = 1;
 }
 async function finish(r: Run): Promise<void> {
-  const before = save.meta.glut; R.finishRun(r, save.meta); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
+  const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
   const next = HEARTH[save.meta.hearth], build = `<span class="chips">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
   dbg.state = 'ende';
   await ui.choose({ title: r.won ? 'Der Glöckner schweigt' : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ${r.won ? 'gut' : ''}`,
-    sub: r.won ? 'Seine Glocke liegt im Moor. Eines Tages trägst vielleicht du sie als Waffe. Nicht in dieser Demo.' : r.stage >= 6 ? 'Du standest schon vor dem Glöckner. Mehr Leben vom Herdfeuer hilft hier sehr.' : 'Dein Held bleibt dir erhalten. Truppen und Karten gehörten nur zu diesem Run.',
-    extra: `<div class="werte"><span><b>${Math.min(7, r.stage + (r.won ? 1 : 0))}<small> von 7</small></b>Etappen geschafft</span><span><b>${r.longest}</b>Glieder in der längsten Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut für das Herdfeuer</span></div>${build}`,
+    sub: r.won ? 'Seine Glocke liegt im Moor. Eines Tages trägst vielleicht du sie als Waffe. Nicht in dieser Demo.' : r.stage >= R.BOSS_COL ? 'Du standest schon vor dem Glöckner. Mehr Leben vom Herdfeuer hilft hier sehr.' : 'Dein Held bleibt dir erhalten. Truppen und Karten gehörten nur zu diesem Run.',
+    extra: `<div class="werte"><span><b>${Math.min(R.STAGES, r.stage + (r.won ? 1 : 0))}<small> von ${R.STAGES}</small></b>Etappen geschafft</span><span><b>${r.longest}</b>Glieder in der längsten Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut für das Herdfeuer</span></div>${build}${neu.length ? `<div class="neukarten"><b>${neu.length === 1 ? 'Neue Karte' : `${neu.length} neue Karten`} ab dem nächsten Run</b><span class="chips">${neu.slice(0, 5).map(chip).join('')}${neu.length > 5 ? `<small>und ${neu.length - 5} weitere</small>` : ''}</span></div>` : ''}`,
     foot: next ? `${save.meta.glut >= next.cost ? 'Genug Glut für die nächste Stufe am Herdfeuer.' : `Noch ${next.cost - save.meta.glut} Glut bis zur nächsten Stufe.`}` : '', opts: [{ html: 'Zum Herdfeuer', cls: 'btn' }] });
   void before; run = null;
 }
@@ -121,25 +134,29 @@ async function home(): Promise<void> {
       { html: m.runs ? 'Neuer Run' : 'Run starten', cls: 'btn haupt' },
       { html: `<span class="hf"><b>Herdfeuer</b><span class="stufen">${stufen}</span><span>${next ? `+${next.hp} Leben, +${next.axt} Axtschaden, dauerhaft` : 'Es brennt so hell es kann.'}</span></span><span class="preis">${icon('glut')}${m.glut}${next ? ` / ${next.cost}` : ''}</span>`, cls: 'btn feuer', off: !next || m.glut < next.cost },
       { html: 'Einstellungen', cls: 'btn leise' }],
-      foot: m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
-    unlock(); volume(save.set.vol);
+      foot: m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
+    unlock(); speed();
     if (i === 0) { stage.fire = 1; await playRun(); } else if (i === 1) { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
   }
 }
 function settings(done: () => void, head = '<h2>Einstellungen</h2>', withGiveUp = false): void {
   const s = save.set, row = (n: string, k: string, o: [string, string][], cur: string) => `<div class="zeile"><span>${n}</span><span class="wahl" data-k="${k}">${o.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'an' : ''}">${t}</button>`).join('')}</span></div>`;
-  const e = ui.sheet(`${head}${row('Tempo der Kämpfe', 'speed', [['1', 'Normal'], ['1.5', 'Schneller'], ['2', 'Doppelt']], String(s.speed))}${row('Geräusche', 'vol', [['0', 'Aus'], ['0.3', 'Leise'], ['0.6', 'Normal'], ['1', 'Laut']], String(s.vol))}${row('Lichtblitze', 'calm', [['false', 'Normal'], ['true', 'Weniger']], String(s.calm))}${row('Grafik', 'quality', [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['niedrig', 'Schnell']], s.quality)}<div class="zeile unten"><button class="link-btn voll">Vollbild</button>${withGiveUp ? '<button class="link-btn auf">Run aufgeben</button>' : '<button class="link-btn neu">Fortschritt löschen</button>'}</div>`, done);
+  const e = ui.sheet(`${head}${row('Tempo der Kämpfe', 'speed', SPEEDS.map(v => [String(v), `${v}×`]), String(s.speed))}${row('Geräusche', 'vol', [['0', 'Aus'], ['0.3', 'Leise'], ['0.6', 'Normal'], ['1', 'Laut']], String(s.vol))}${row('Lichtblitze', 'calm', [['false', 'Normal'], ['true', 'Weniger']], String(s.calm))}${row('Grafik', 'quality', [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['niedrig', 'Schnell']], s.quality)}<div class="zeile unten"><button class="link-btn voll">Vollbild</button>${withGiveUp ? '<button class="link-btn auf">Run aufgeben</button>' : '<button class="link-btn neu">Fortschritt löschen</button>'}</div>`, done);
   if (!withGiveUp) e.querySelector('.zu')!.textContent = 'Fertig';
   e.addEventListener('click', ev => {
     const b = ev.target as HTMLElement, w = b.closest<HTMLElement>('.wahl');
-    if (w && b.dataset.v !== undefined) { const v = b.dataset.v; for (const x of w.children) x.classList.toggle('an', x === b); if (w.dataset.k === 'speed') s.speed = +v; if (w.dataset.k === 'vol') { s.vol = +v; unlock(); volume(s.vol); sfx.karte(); } if (w.dataset.k === 'calm') { s.calm = v === 'true'; stage.calm = s.calm; } if (w.dataset.k === 'quality') { s.quality = v as typeof s.quality; quality(); } keep(); }
+    if (w && b.dataset.v !== undefined) { const v = b.dataset.v; for (const x of w.children) x.classList.toggle('an', x === b); if (w.dataset.k === 'speed') speed(+v); if (w.dataset.k === 'vol') { s.vol = +v; unlock(); speed(); sfx.karte(); } if (w.dataset.k === 'calm') { s.calm = v === 'true'; speed(); } if (w.dataset.k === 'quality') { s.quality = v as typeof s.quality; quality(); } keep(); }
     if (b.classList.contains('voll')) void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { b.textContent = 'Vollbild geht hier nicht'; });
     if (b.classList.contains('neu')) { if (b.dataset.s) { save.meta = R.freshMeta(); save.set = freshSettings(); keep(); location.reload(); } else { b.dataset.s = '1'; b.textContent = 'Wirklich alles löschen?'; } }
     if (b.classList.contains('auf') && fight) { if (b.dataset.s) { giveUp = true; fight.c.over = 'niederlage'; fight.c.killer = '—'; e.querySelector<HTMLButtonElement>('.zu')!.click(); } else { b.dataset.s = '1'; b.textContent = 'Wirklich aufgeben?'; } }
   });
 }
+$('#tempo').onclick = e => {
+  const b = (e.target as HTMLElement).closest('button'); if (!b || !fight || paused) return; unlock();
+  if (b.dataset.v) { speed(+b.dataset.v); keep(); } else { fight.skip = true; ui.hint(''); }
+};
 $('#pause').onclick = () => { if (!fight || paused) return; paused = true; settings(() => { paused = false; }, '<h2>Pause</h2>', true); };
-$('#karten').onclick = () => { if (!fight || paused || !run) return; paused = true; const r = run; ui.sheet(`<h2>Deine Karten</h2><div class="liste">${r.cards.map(c => `<div class="card klein" style="--c:#ffb45a">${cardHtml(c, null)}</div>`).join('')}</div>${r.troops.length ? `<div class="tliste">${r.troops.map(t => `<div>${bild(t.id)}<p><b>${TROOPS[t.id].name}</b><br>${TROOPS[t.id].kette}</p></div>`).join('')}</div>` : ''}`, () => { paused = false; }); };
+$('#karten').onclick = () => { if (!fight || paused || !run) return; paused = true; const r = run; ui.sheet(`<h2>Deine Karten</h2><div class="liste ${r.cards.length > 8 ? 'eng' : ''}">${r.cards.map(c => `<div class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c, null)}</div>`).join('')}</div>${r.troops.length ? `<div class="tliste">${r.troops.map(t => `<div>${bild(t.id)}<p><b>${TROOPS[t.id].name}</b><br>${TROOPS[t.id].kette}</p></div>`).join('')}</div>` : ''}`, () => { paused = false; }); };
 
 /** Nur für Tests und Screenshots: ein bestimmter Kampf. */
 async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean }): Promise<void> {
@@ -153,7 +170,7 @@ addEventListener('resize', fit); fit();
 async function start(): Promise<void> {
   try {
     const imgs = await loadImages(p => { $('#lade i').style.width = `${p * 100}%`; }); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS); stage.calm = save.set.calm; quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; loop(t); }); dbg.state = 'herd'; await home();
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS); speed(); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); dbg.state = 'herd'; await home();
   } catch (e) { dbg.errors.push(String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;
