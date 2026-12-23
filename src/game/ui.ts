@@ -28,6 +28,10 @@ export class UI {
   auto: () => boolean = () => false; delay = 60;
   show(k: 'hud', on: boolean): void { $('#' + k).hidden = !on; if (!on) { this.barEls.clear(); this.bars.replaceChildren(); this.chain.replaceChildren(); this.pops.replaceChildren(); } }
 
+  /** Tempo der Einblendungen, passend zum Tempo des Kampfs. */
+  private v = 1;
+  speed(v: number): void { this.v = v; $('#spiel').style.setProperty('--v', String(v)); for (const b of document.querySelectorAll<HTMLElement>('#tempo [data-v]')) { b.classList.toggle('an', b.dataset.v === String(v)); b.setAttribute('aria-pressed', String(b.dataset.v === String(v))); } }
+
   // ---------- Kampf ----------
   frame(f: Fight, ready: boolean): void {
     const seen = new Set<string>();
@@ -42,7 +46,7 @@ export class UI {
     $('#strike').classList.toggle('ready', ready);
   }
   pop(at: [number, number], text: string, l: Label, big: boolean): void {
-    const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 36}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 20)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950);
+    const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 36}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 20)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
   }
   bleedPulse(key: string): void { const e = this.barEls.get(key)?.children[3]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   chainStart(isNew: boolean): void { this.chain.replaceChildren(); this.last = null; this.nChips = 0; $('#chainbox').classList.toggle('neu', isNew); }
@@ -53,8 +57,8 @@ export class UI {
     this.chain.classList.toggle('eng', this.nChips > 5); this.chain.scrollLeft = 1e5;
   }
   mods(ls: Label[]): void { for (const l of ls) { if (this.nChips) this.last?.el.insertAdjacentHTML('beforeend', `<i class="mod" title="${l.name}">${icon(l.icon)}</i>`); } }
-  chainSum(n: number, links: number): void { const e = $('#sum'); e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500, easing: 'ease-out' }); }
-  banner(a: string, b: string): void { const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 }); }
+  chainSum(n: number, links: number): void { const e = $('#sum'); e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500 / this.v ** .5, easing: 'ease-out' }); }
+  banner(a: string, b: string): void { const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); }
   hurt(p: number): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); }
   hint(t: string): void { const e = $('#hint'); e.textContent = t; e.hidden = !t; }
   route(stage: number, fires: number[]): void { $('#route').innerHTML = Array.from({ length: 7 }, (_, i) => `<i class="${i < stage ? 'done' : i === stage ? 'now' : ''} ${i === 6 ? 'boss' : fires.includes(i) ? 'fire' : ''}"></i>`).join(''); }

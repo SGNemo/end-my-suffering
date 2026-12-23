@@ -8,7 +8,7 @@ import { ATLAS, loadImages } from './assets.ts';
 import { Fight, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
 import { icon } from './icons.ts';
-import { freshSettings, load, store } from './save.ts';
+import { SPEEDS, freshSettings, load, store } from './save.ts';
 import { Stage } from './stage.ts';
 import { UI, bild, cardHtml, chip, troopHtml } from './ui.ts';
 
@@ -24,14 +24,23 @@ ui.auto = () => dbg.auto;
 interface Sleeper { at: number; res: () => void; } let clock = 0, sleepers: Sleeper[] = [];
 const sleep = (s: number): Promise<void> => new Promise(res => sleepers.push({ at: clock + s, res }));
 let prev = 0, slow = 0, frames = 0;
-function loop(ms: number): void {
-  requestAnimationFrame(loop); const real = Math.min(.1, (ms - prev) / 1000); prev = ms; const dt = paused ? 0 : Math.min(.05, real) * (fight ? save.set.speed : 1) * dbg.fast;
-  clock += dt; stage.update(dt); const due = sleepers.filter(s => s.at <= clock); if (due.length) { sleepers = sleepers.filter(s => s.at > clock); for (const s of due) s.res(); }
+async function loop(ms: number): Promise<void> {
+  requestAnimationFrame(t => void loop(t)); const real = Math.min(.1, (ms - prev) / 1000); prev = ms; const dt = paused ? 0 : Math.min(.05, real) * (fight ? fight.skip ? 8 : save.set.speed : 1) * dbg.fast;
+  // Bei hohem Tempo in kleinen Schritten rechnen, sonst verpassen Schläge ihren Treffer und Ketten geraten ins Stocken.
+  const n = Math.max(1, Math.min(12, Math.ceil(dt / .034)));
+  for (let k = 0; k < n; k++) {
+    clock += dt / n; stage.update(dt / n); const due = sleepers.filter(s => s.at <= clock);
+    if (due.length) { sleepers = sleepers.filter(s => s.at > clock); for (const s of due) s.res(); for (let j = 0; j < 8; j++) await null; }
+  }
   stage.draw(); if (fight) ui.frame(fight, stage.ready);
   // Zu langsam? Dann die innere Auflösung senken.
   if (save.set.quality === 'auto' && !document.hidden && !dbg.auto) { frames++; slow += real; if (frames >= 90) { const f = slow / frames; if (f > 1 / 42 && stage.r.quality > .5) { stage.r.quality = Math.max(.5, stage.r.quality - .17); stage.r.resize(); } frames = 0; slow = 0; } }
 }
 function quality(): void { const q = save.set.quality === 'niedrig' ? .55 : 1; if (stage.r.quality !== q) { stage.r.quality = q; stage.r.resize(); } }
+/** Tempo setzen: Anzeige, Lautstärke und Lichtblitze gehen mit, damit schnelles Spulen nicht flackert oder dröhnt. */
+function speed(v = save.set.speed): void {
+  save.set.speed = v; ui.speed(v); stage.calm = save.set.calm || v >= 4; volume(save.set.vol * (v >= 8 ? .35 : v >= 4 ? .6 : 1));
+}
 const keep = () => { saved = store(save); };
 const syn = (r: Run) => (c: CardId) => R.cardSynergy(c, r);
 const tsyn = (r: Run) => (t: TroopId) => R.synergy(TROOPS[t].on, TROOPS[t].makes, r.cards, []).cards;
@@ -122,22 +131,26 @@ async function home(): Promise<void> {
       { html: `<span class="hf"><b>Herdfeuer</b><span class="stufen">${stufen}</span><span>${next ? `+${next.hp} Leben, +${next.axt} Axtschaden, dauerhaft` : 'Es brennt so hell es kann.'}</span></span><span class="preis">${icon('glut')}${m.glut}${next ? ` / ${next.cost}` : ''}</span>`, cls: 'btn feuer', off: !next || m.glut < next.cost },
       { html: 'Einstellungen', cls: 'btn leise' }],
       foot: m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
-    unlock(); volume(save.set.vol);
+    unlock(); speed();
     if (i === 0) { stage.fire = 1; await playRun(); } else if (i === 1) { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
   }
 }
 function settings(done: () => void, head = '<h2>Einstellungen</h2>', withGiveUp = false): void {
   const s = save.set, row = (n: string, k: string, o: [string, string][], cur: string) => `<div class="zeile"><span>${n}</span><span class="wahl" data-k="${k}">${o.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'an' : ''}">${t}</button>`).join('')}</span></div>`;
-  const e = ui.sheet(`${head}${row('Tempo der Kämpfe', 'speed', [['1', 'Normal'], ['1.5', 'Schneller'], ['2', 'Doppelt']], String(s.speed))}${row('Geräusche', 'vol', [['0', 'Aus'], ['0.3', 'Leise'], ['0.6', 'Normal'], ['1', 'Laut']], String(s.vol))}${row('Lichtblitze', 'calm', [['false', 'Normal'], ['true', 'Weniger']], String(s.calm))}${row('Grafik', 'quality', [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['niedrig', 'Schnell']], s.quality)}<div class="zeile unten"><button class="link-btn voll">Vollbild</button>${withGiveUp ? '<button class="link-btn auf">Run aufgeben</button>' : '<button class="link-btn neu">Fortschritt löschen</button>'}</div>`, done);
+  const e = ui.sheet(`${head}${row('Tempo der Kämpfe', 'speed', SPEEDS.map(v => [String(v), `${v}×`]), String(s.speed))}${row('Geräusche', 'vol', [['0', 'Aus'], ['0.3', 'Leise'], ['0.6', 'Normal'], ['1', 'Laut']], String(s.vol))}${row('Lichtblitze', 'calm', [['false', 'Normal'], ['true', 'Weniger']], String(s.calm))}${row('Grafik', 'quality', [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['niedrig', 'Schnell']], s.quality)}<div class="zeile unten"><button class="link-btn voll">Vollbild</button>${withGiveUp ? '<button class="link-btn auf">Run aufgeben</button>' : '<button class="link-btn neu">Fortschritt löschen</button>'}</div>`, done);
   if (!withGiveUp) e.querySelector('.zu')!.textContent = 'Fertig';
   e.addEventListener('click', ev => {
     const b = ev.target as HTMLElement, w = b.closest<HTMLElement>('.wahl');
-    if (w && b.dataset.v !== undefined) { const v = b.dataset.v; for (const x of w.children) x.classList.toggle('an', x === b); if (w.dataset.k === 'speed') s.speed = +v; if (w.dataset.k === 'vol') { s.vol = +v; unlock(); volume(s.vol); sfx.karte(); } if (w.dataset.k === 'calm') { s.calm = v === 'true'; stage.calm = s.calm; } if (w.dataset.k === 'quality') { s.quality = v as typeof s.quality; quality(); } keep(); }
+    if (w && b.dataset.v !== undefined) { const v = b.dataset.v; for (const x of w.children) x.classList.toggle('an', x === b); if (w.dataset.k === 'speed') speed(+v); if (w.dataset.k === 'vol') { s.vol = +v; unlock(); speed(); sfx.karte(); } if (w.dataset.k === 'calm') { s.calm = v === 'true'; speed(); } if (w.dataset.k === 'quality') { s.quality = v as typeof s.quality; quality(); } keep(); }
     if (b.classList.contains('voll')) void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { b.textContent = 'Vollbild geht hier nicht'; });
     if (b.classList.contains('neu')) { if (b.dataset.s) { save.meta = R.freshMeta(); save.set = freshSettings(); keep(); location.reload(); } else { b.dataset.s = '1'; b.textContent = 'Wirklich alles löschen?'; } }
     if (b.classList.contains('auf') && fight) { if (b.dataset.s) { giveUp = true; fight.c.over = 'niederlage'; fight.c.killer = '—'; e.querySelector<HTMLButtonElement>('.zu')!.click(); } else { b.dataset.s = '1'; b.textContent = 'Wirklich aufgeben?'; } }
   });
 }
+$('#tempo').onclick = e => {
+  const b = (e.target as HTMLElement).closest('button'); if (!b || !fight || paused) return; unlock();
+  if (b.dataset.v) { speed(+b.dataset.v); keep(); } else { fight.skip = true; ui.hint(''); }
+};
 $('#pause').onclick = () => { if (!fight || paused) return; paused = true; settings(() => { paused = false; }, '<h2>Pause</h2>', true); };
 $('#karten').onclick = () => { if (!fight || paused || !run) return; paused = true; const r = run; ui.sheet(`<h2>Deine Karten</h2><div class="liste">${r.cards.map(c => `<div class="card klein" style="--c:#ffb45a">${cardHtml(c, null)}</div>`).join('')}</div>${r.troops.length ? `<div class="tliste">${r.troops.map(t => `<div>${bild(t.id)}<p><b>${TROOPS[t.id].name}</b><br>${TROOPS[t.id].kette}</p></div>`).join('')}</div>` : ''}`, () => { paused = false; }); };
 
@@ -153,7 +166,7 @@ addEventListener('resize', fit); fit();
 async function start(): Promise<void> {
   try {
     const imgs = await loadImages(p => { $('#lade i').style.width = `${p * 100}%`; }); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS); stage.calm = save.set.calm; quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; loop(t); }); dbg.state = 'herd'; await home();
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS); speed(); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); dbg.state = 'herd'; await home();
   } catch (e) { dbg.errors.push(String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;

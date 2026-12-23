@@ -33,7 +33,7 @@ export function label(by: Source, s?: Step): Label {
 }
 
 export class Fight {
-  c: Combat; st: Stage; ui: UI; seen: Set<string>; all: EnemyId[]; wantClick = false; clicks = 0; newChains = 0;
+  c: Combat; st: Stage; ui: UI; seen: Set<string>; all: EnemyId[]; wantClick = false; skip = false; clicks = 0; newChains = 0;
   hp = new Map<string, { hp: number; max: number; bleed: number; left: boolean }>(); mainHp: number; mainShield = 0; ended = false;
   sleep: (s: number) => Promise<void>; auto: () => boolean;
   constructor(c: Combat, st: Stage, ui: UI, seen: Set<string>, sleep: (s: number) => Promise<void>, auto: () => boolean) {
@@ -51,8 +51,10 @@ export class Fight {
   async play(): Promise<void> {
     const c = this.c; await this.sleep(.9);
     while (!c.over) {
+      if (this.skip) { const i = c.next(); if (!i) break; this.seen.add(signature(i)); continue; }
       const wait = Math.max(0, (c.peek() - c.t) * WAIT); let el = 0;
-      while (el < wait && !(this.wantClick && c.canClickAt(c.t + el / WAIT))) { const d = Math.min(.05, wait - el); await this.sleep(d); el += d; this.st.ready = c.canClickAt(c.t + el / WAIT); }
+      while (el < wait && !this.skip && !(this.wantClick && c.canClickAt(c.t + el / WAIT))) { const d = Math.min(.05, wait - el); await this.sleep(d); el += d; this.st.ready = c.canClickAt(c.t + el / WAIT); }
+      if (this.skip) continue;
       let imp: Impulse | null = null; const at = Math.min(c.peek(), c.t + el / WAIT);
       if (this.wantClick || (this.auto() && Math.random() < .3)) { if (c.canClickAt(at)) { imp = c.click(at); this.clicks++; } this.wantClick = false; }
       imp ??= c.next(); if (!imp) break; this.st.ready = c.canClick(); await this.show(imp);
@@ -64,9 +66,11 @@ export class Fight {
     const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
     this.ui.chainStart(isNew); if (isNew) { this.newChains++; sfx.neu(); }
     for (const s of imp.steps) {
+      if (this.skip) break;
       this.ui.chainStep(label(s.by, s), s); this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
       this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; await this.sleep(lead(s) * rate);
     }
+    if (this.skip) { this.st.dimTo = 0; return; }
     if (long && sum > 0 && (isNew || imp.steps.length >= 6)) this.ui.chainSum(sum, imp.steps.length);
     if (isNew) await this.sleep(.35); this.st.dimTo = 0;
   }
