@@ -1,4 +1,4 @@
-"""Macht aus den gerenderten Orten Bilder in sechs bewusst verschiedenen Stilen und die gestochene Landschaft der Map:
+"""Macht aus den gerenderten Orten Bilder in sechs bewusst verschiedenen Stilen:
 python orte.py <ordner mit renderbildern> <ausgabe> [name,...]. Ergebnis je Ort: ort_<name>.webp und ort_<name>_m.webp (Maske: R flackert, G Nähe, B lebt)."""
 import sys, numpy as np, cv2
 SRC, OUT = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; f32 = np.float32; W, H = 1920, 1080
@@ -136,11 +136,5 @@ def shop():  # Neonröhren in der Nacht, gespiegelt auf nassem Boden
     c = c*(1-.10*(np.abs((yy/3.2) % 1*2-1) > .55))[..., None]; c = 1-np.exp(-np.clip(c, 0, None)*1.25); c = np.clip(c+hx('#05030f'), 0, 1)
     sign = G(((yy < H*.33) & (near_ > .5) & (np.abs(xx-W*.325) < W*.2)).astype(f32), 8); save('shop', c, np.dstack([sign, G(near_, 14), wet]), 86)
 
-def karte():  # Schwarzer Stich, Farbe liegt im Farbbild bereit und erscheint nur im Licht
-    a, n, l, z = load('karte'); L = lum(l)*1.15; q = a**1.05; sh = q*np.array([.20, .17, .34], f32)+np.array([.012, .008, .035], f32); c = mix(sh, q*np.array([.72, .68, .84], f32), sst(.36, .46, L)); c = mix(c, np.clip(q*1.15, 0, 1), sst(.62, .72, L))*(.72+.56*NZ[0])[..., None]
-    e = np.clip(G(edges(a, n, z, .42, .8, .01), .7)*1.2, 0, 1); c = mix(c, hx('#0e0920'), e*.8)
-    nb = G(n, 2)*2-1; h = np.abs((((yy*.94+xx*.34+nb[..., 0]*12-nb[..., 2]*10+NZ[1]*14)/5.4) % 1)*2-1); h2 = np.abs((((yy*.5-xx*.86+nb[..., 0]*10+NZ[1]*14)/6.0) % 1)*2-1); k = L*(.35+.65*lum(a))*1.5
-    eng = np.clip(sst(.62, .30, h+(.5-k)*1.0)*sst(.10, .35, k)*.75+sst(.5, .2, h2)*sst(.45, .8, k)*.5, 0, 1)*(1-e*.7)+e*sst(.15, .6, k)*.55
-    save('karte', c, None, 80); cv2.imwrite(f'{OUT}/ort_karte_l.webp', (np.clip(eng, 0, 1)*255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 72])
-for nme in ('brunnen', 'riesenkind', 'suppe', 'fuchs', 'galgen', 'shop', 'karte'):
+for nme in ('brunnen', 'riesenkind', 'suppe', 'fuchs', 'galgen', 'shop'):
     if not only or nme in only: globals()[nme]()
