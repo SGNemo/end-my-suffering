@@ -1,12 +1,12 @@
 /** Die Karte eines Runs: verzweigte Wege von links nach rechts, alles vorab sichtbar. Ohne Grafik. */
-import { BASE_TROOPS } from './data.ts';
+import { BASE_TROOPS, ERWACHEN } from './data.ts';
 import type { EnemyId, TroopId } from './data.ts';
 import { Rng } from './rng.ts';
 
 export type NodeKind = 'kampf' | 'ereignis' | 'besonders' | 'feuer' | 'shop' | 'boss';
 export interface Path { kind: NodeKind; enemies: EnemyId[]; reward?: TroopId; event?: string; }
 /** Ein Feld. `row` ist die Spur (0 oben bis 3 unten), `next` die Felder, zu denen Wege führen. */
-export interface MapNode extends Path { id: number; col: number; row: number; next: number[]; /** Wie viele Spalten die Karte hat. */ von: number; }
+export interface MapNode extends Path { id: number; col: number; row: number; next: number[]; /** Wie viele Spalten die Karte hat. */ von: number; /** Ein Bossfeld, das wie ein anderes Feld aussehen soll. */ tarnung?: 'shop'; }
 /** So viele Felder hat eine normale Etappe. */
 export const STAGES = 9, ROWS = 4, FIRE_COL = STAGES - 2, BOSS_COL = STAGES - 1;
 
@@ -57,6 +57,8 @@ interface Etappe {
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
   /** Kampf, Figur und Intro sind fertig. Vorher wird er nicht ausgelost. */ bereit?: boolean;
   /** Felder bis zum Boss, ihn eingeschlossen. Sonst neun. */ felder?: number;
+  /** Kommt erst nach so vielen Einkäufen im Shop, über alle Runs. */ einkaeufe?: number;
+  /** Als was sich das Bossfeld auf der Karte ausgibt. */ tarnung?: 'shop';
 }
 /** Alle Bosse mit ihrer Etappe. Der letzte Name in `boss` ist der Boss selbst, davor steht sein Gefolge. */
 export const BOSSE = {
@@ -67,16 +69,17 @@ export const BOSSE = {
   hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: LEBKUCHEN, boss: ['hexe'], bereit: true },
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'], bereit: true },
+  zahnfee:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['zahnfee'], einkaeufe: ERWACHEN, tarnung: 'shop' },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },
 } as const satisfies Partial<Record<EnemyId, Etappe>>;
 export type ChefId = keyof typeof BOSSE;
 export const CHEF_IDS = Object.keys(BOSSE) as ChefId[];
 export const etappe = (c: ChefId): Etappe => BOSSE[c];
 export const felder = (c: ChefId): number => etappe(c).felder ?? STAGES;
-/** Der Weg eines Runs: je Etappe wird ein Boss ausgelost, Gevatter Tod steht am Ende. Der lange Weg nimmt alle. Bosse, die noch nicht fertig sind, fehlen (`alle` nimmt sie zum Testen trotzdem). */
-export function auslosen(seed: number, lang = false, alle = false): ChefId[] {
+/** Der Weg eines Runs: je Etappe wird ein Boss ausgelost, Gevatter Tod steht am Ende. Der lange Weg nimmt alle. Bosse, die noch nicht fertig sind, fehlen, ebenso solche, für die noch Einkäufe fehlen (`alle` nimmt sie zum Testen trotzdem). */
+export function auslosen(seed: number, lang = false, alle = false, einkaeufe = 0): ChefId[] {
   const rng = new Rng(seed ^ 0x3c6ef372);
-  return [0, 1, 2, 3].flatMap(s => { const l = rng.shuffle(CHEF_IDS.filter(c => etappe(c).stufe === s && (alle || etappe(c).bereit))); return lang ? l : l.slice(0, 1); });
+  return [0, 1, 2, 3].flatMap(s => { const l = rng.shuffle(CHEF_IDS.filter(c => etappe(c).stufe === s && (alle || etappe(c).bereit && einkaeufe >= (etappe(c).einkaeufe ?? 0)))); return lang ? l : l.slice(0, 1); });
 }
 
 export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], events: string[], chef: ChefId = 'gloeckner', akt = 0): MapNode[] {
@@ -95,7 +98,7 @@ export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], eve
     }
   }
   const last = nodes.filter(n => n.col === FEUER - 1), mid = 1.5;
-  const fire = at(FEUER, mid), boss = at(L - 1, mid); for (const n of last) n.next = [fire.id]; fire.next = [boss.id]; fire.kind = 'feuer'; boss.kind = 'boss'; boss.enemies = [...E.boss];
+  const fire = at(FEUER, mid), boss = at(L - 1, mid); for (const n of last) n.next = [fire.id]; fire.next = [boss.id]; fire.kind = 'feuer'; boss.kind = 'boss'; boss.enemies = [...E.boss]; if (E.tarnung) boss.tarnung = E.tarnung;
 
   // Felder füllen, Spalte für Spalte. Nach einem besonderen Feld kommt nie dasselbe noch einmal.
   const parents = (n: MapNode) => nodes.filter(p => p.next.includes(n.id)), siblings = (n: MapNode) => parents(n).flatMap(p => p.next.map(i => nodes[i]!)).filter(x => x !== n);

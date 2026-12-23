@@ -44,8 +44,9 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
       pickCard(R.offer(r));
     } else if (p.kind === 'shop') {
       const ws = R.waren(r), w = (x: R.Ware) => x.t === 'heal' ? r.hp / r.maxHp < .5 ? 9 : r.hp / r.maxHp < .75 ? 2 : -9 : x.t === 'troop' ? 4 + tval(x.id) * .5 : val(x.id);
-      for (;;) { const k = ws.filter(x => x.preis <= r.zaehne && w(x) > 0).sort((a, b) => w(b) - w(a))[0]; if (!k) break; R.kaufen(r, k); ws.splice(ws.indexOf(k), 1); if (k.t === 'card') picked.push(k.id); }
+      for (;;) { const k = ws.filter(x => x.preis <= r.zaehne && w(x) > 0).sort((a, b) => w(b) - w(a))[0]; if (!k) break; R.kaufen(r, k, m); ws.splice(ws.indexOf(k), 1); if (k.t === 'card') picked.push(k.id); }
     } else if (p.kind === 'feuer') {
+      const g = R.geschenk(r).sort((a, b) => val(b) - val(a))[0]; if (g) { R.nimmGeschenk(r, g); picked.push(g); }
       if (r.hp / r.maxHp < .6 || (r.troops.length >= 3)) R.campHeal(r); else pickTroop();
     } else {
       const hp0 = r.hp, c = R.fight(r, p), { screen } = playFight(c, r.seen, rng, o.clicks), stage = r.stage;

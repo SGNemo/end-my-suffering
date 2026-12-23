@@ -4,7 +4,7 @@
  * Eigene Schritte: `const ev = c.ev('chef', 'gegner', boss.uid, -1); ev.step.was = 'naht'; ev.step.wert = 3; c.push(ev);`
  */
 import type { TroopId } from '../data.ts';
-import type { Combat, EnemyState, Ev, Step } from '../combat.ts';
+import type { Combat, EnemyState, Ev, Impulse, Step } from '../combat.ts';
 
 export interface Regel {
   /** Zeitpunkt des nächsten eigenen Ereignisses auf der Kampfuhr (`c.t`), sonst unendlich. `tu` läuft dann als eigener Anstoß und muss den Zeitpunkt weiterschieben. */
@@ -13,8 +13,8 @@ export interface Regel {
   angriff?(boss: EnemyState): boolean;
   /** Schaden an irgendeinem Gegner verändern, bevor Rüstung und Runden dazukommen. */
   schaden?(e: EnemyState, dmg: number, step: Step): number;
-  /** Nach jeder Kette mit allen Gliedern, auch einzelnen Schlägen. Liefert true, wenn neue Schritte weitere Reaktionen auslösen sollen. */
-  kette?(schritte: Step[]): boolean;
+  /** Nach jeder Kette mit allen Gliedern, auch einzelnen Schlägen. `cause` sagt, wer sie angestoßen hat. Liefert true, wenn neue Schritte weitere Reaktionen auslösen sollen. */
+  kette?(schritte: Step[], cause: Impulse['cause']): boolean;
   /** Zusätzliche Chance auf kritische Hiebe, solange er kämpft. */ krit?: number;
   /** Wen Held oder Truppe von selbst angreifen. Ohne Antwort der vorderste. */
   ziel?(wer: 'main' | TroopId, frei: EnemyState[]): EnemyState | undefined;
