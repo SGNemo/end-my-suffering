@@ -9,6 +9,7 @@ import { ATLAS, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
+import { HeldGross } from './held_gross.ts';
 import { INTRO_PRINZ, prinzMenue } from './intro_prinz.ts';
 import { Held3D } from './held3d.ts';
 import { Fight, placeTroops } from './fight.ts';
@@ -139,8 +140,11 @@ async function event(r: Run, id: string): Promise<void> {
   orte.dim = .8; for (; extra > 0; extra--) await cardPick(r, 'Eine zusätzliche Karte'); await cardPick(r); orte.hide();
 }
 const fxText = (e: R.Effect): string => e.t === 'heal' ? `heilt ${Math.round(e.pct * 100)} % Leben` : e.t === 'hurt' ? `kostet ${Math.round(e.pct * 100)} % Leben` : e.t === 'maxHp' ? `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Höchstleben für diesen Run` : e.t === 'card' ? 'eine zusätzliche Karte' : e.t === 'glut' ? `${e.n} Glut` : e.t === 'troopHeal' ? 'heilt deine Truppen' : 'nichts passiert';
+/** Zeigt den gewählten Helden groß neben dem Ort. Später kommt die Kennung aus dem Run. */
+const gross = new HeldGross($<HTMLCanvasElement>('#gross'));
+async function heldGross(farbe: readonly [number, number, number], id = 'prinz'): Promise<void> { await gross.zeige(id, farbe); let t = 0; if (!save.set.calm) ticks.push(dt => { gross.tick(t += dt); return gross.an; }); }
 async function shop(r: Run): Promise<void> {
-  camp(r); musik('nachtbeat'); await orte.show('shop'); const ws = R.waren(r); let gekauft = false;
+  camp(r); musik('nachtbeat'); await orte.show('shop'); await heldGross([255, 70, 190]); const ws = R.waren(r); let gekauft = false;
   const zeile = (w: R.Ware): string => {
     const [bld, name, text] = w.t === 'card' ? [icon(CARD_ICONS[w.id][1], 'gross'), CARDS[w.id].name, CARDS[w.id].wenn ? `Wenn ${CARDS[w.id].wenn}, dann ${CARDS[w.id].dann}.` : `Immer ${CARDS[w.id].dann}.`]
       : w.t === 'troop' ? [bild(w.id), TROOPS[w.id].name, TROOPS[w.id].kette] : [icon('herz', 'gross'), 'Zahnfeensirup', `Heilt ${Math.round(LADEN.heilt * 100)} % Leben und alle Truppen ganz.`];
@@ -151,7 +155,7 @@ async function shop(r: Run): Promise<void> {
       opts: [...ws.map(w => ({ html: zeile(w), cls: w.t === 'card' ? stufeCls(w.id) : '', col: w.t === 'card' ? STUFEN[CARDS[w.id].stufe].farbe : w.t === 'heal' ? '#6fe05f' : '#2fe0ff', off: w.preis > r.zaehne })), { html: '<h3>Weitergehen</h3>', cls: 'los', col: '#8a7ab8' }], foot: `<b class="preis">${icon('milchzahn')}${r.zaehne}</b> Leben ${r.hp} von ${r.maxHp}` });
     const w = ws[i]; if (!w) break; R.kaufen(r, w); ws.splice(i, 1); gekauft = true; if (w.t === 'heal') sfx.heil(2); else sfx.karte(); placeTroops(stage, r.troops);
   }
-  orte.hide();
+  gross.weg(); orte.hide();
 }
 async function fireplace(r: Run): Promise<void> {
   camp(r); stage.fire = 1.8; const full = r.troops.length >= MAX_TROOPS || !R.troopOffer(r).length;
