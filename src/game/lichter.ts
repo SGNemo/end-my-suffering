@@ -9,9 +9,10 @@ type G = CanvasRenderingContext2D;
 interface Licht { wen: TroopId | null; an: boolean; k: number; hoch: number; hut: number }
 const ORT = [1010, 782] as const, ABSTAND = 92, DOCHT = 58, S = 2, blatt = (): [HTMLCanvasElement, G] => { const c = document.createElement('canvas'); c.width = HB.w * S; c.height = HB.h * S; const g = c.getContext('2d')!; return [c, g]; };
 /** Kopf im Bild jeder Figur: Mitte als Anteil von Breite und Höhe, Radius als Anteil der Breite. */
-const KOPF: Record<string, [number, number, number]> = { held: [.55, .27, .27], egel: [.72, .30, .33], priesterin: [.68, .33, .25], knecht: [.42, .17, .33], kroete: [.70, .38, .34], wolf: [.80, .42, .25], irrlicht: [.52, .44, .38] };
+const KOPF: Record<string, [number, number, number]> = { held: [.5, .6, .5], egel: [.72, .30, .33], priesterin: [.68, .33, .25], knecht: [.42, .17, .33], kroete: [.70, .38, .34], wolf: [.80, .42, .25], irrlicht: [.52, .44, .38] };
 const bilder = new Map<string, HTMLImageElement>();
-export async function ladeLichter(): Promise<void> { await Promise.all(['held', 'egel', 'priesterin', 'knecht', 'kroete', 'wolf', 'irrlicht'].map(async n => { if (bilder.has(n) || !BILD['p_' + n]) return; const i = new Image(); i.src = BILD['p_' + n]!; await i.decode(); bilder.set(n, i); })); }
+/** heldbild: Auswahlbild des Helden, der gerade spielt. */
+export async function ladeLichter(heldbild: string): Promise<void> { await Promise.all([heldbild, 'egel', 'priesterin', 'knecht', 'kroete', 'wolf', 'irrlicht'].map(async n => { const q = BILD[n === heldbild ? n : 'p_' + n]; if (bilder.has(n) || !q) return; const i = new Image(); i.src = q; await i.decode(); bilder.set(n, i); })); }
 
 export class Lichter {
   reihe: Licht[]; private c: HTMLCanvasElement; private g: G; private stand = ''; private hutDa = false; private st: Stage; private lebt: (t: TroopId) => boolean;
@@ -40,7 +41,7 @@ export class Lichter {
     const g = this.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.c.width, this.c.height); g.lineJoin = 'round';
     this.reihe.forEach((l, i) => { const an = l.k > .5, h = DOCHT * l.hoch - 7, x = HB.x + (i - (this.reihe.length - 1) / 2) * ABSTAND; g.setTransform(S, 0, 0, S, x * S, HB.y * S);
       // Bild im Messingring
-      const R = 29, y = -R - 1; g.save(); g.beginPath(); g.arc(0, y, R, 0, 7); g.fillStyle = an ? '#2b2840' : '#0d0c14'; g.fill(); g.clip(); const b = bilder.get(l.wen ?? 'held'); if (b) { const [kx, ky, kr] = KOPF[l.wen ?? 'held']!, s = R / (kr * b.width); g.filter = an ? 'brightness(1.25)' : 'grayscale(1) brightness(.38)'; g.drawImage(b, -kx * b.width * s, y - ky * b.height * s, b.width * s, b.height * s); g.filter = 'none'; } g.restore();
+      const R = 29, y = -R - 1; g.save(); g.beginPath(); g.arc(0, y, R, 0, 7); g.fillStyle = an ? '#2b2840' : '#0d0c14'; g.fill(); g.clip(); const b = bilder.get(l.wen ?? this.st.wer.bild); if (b) { const [kx, ky, kr] = KOPF[l.wen ?? 'held']!, s = R / (kr * b.width); g.filter = an ? 'brightness(1.25)' : 'grayscale(1) brightness(.38)'; g.drawImage(b, -kx * b.width * s, y - ky * b.height * s, b.width * s, b.height * s); g.filter = 'none'; } g.restore();
       g.lineWidth = 6; g.strokeStyle = '#08070c'; g.beginPath(); g.arc(0, y, R + .5, 0, 7); g.stroke(); g.lineWidth = 2.6; g.strokeStyle = an ? '#c99a4a' : '#4a4656'; g.stroke();
       // Kerze auf einem kleinen Teller, Wachs läuft an den Seiten herab
       const w = 10.5, u = -2 * R - 3; g.lineWidth = 2; g.strokeStyle = '#08070c'; g.fillStyle = an ? '#8a6a34' : '#35323f'; g.beginPath(); g.ellipse(0, u + 1, 18, 4.6, 0, 0, 7); g.fill(); g.stroke();
