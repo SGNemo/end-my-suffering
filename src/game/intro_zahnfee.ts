@@ -8,17 +8,17 @@ import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = readonly [number, number, number]; type Feld = readonly [number, number, number, number];
 const TAU = Math.PI * 2, LICHT: RGB = [255, 30, 235], KERN: RGB = [255, 190, 250], NEBEL: RGB = [134, 74, 158], GRAU: RGB = [120, 112, 146], NACHT: RGB = [4, 2, 9], FARBE: [number, number, number] = [1, .22, .94];
 export const FEE_AUGEN = augenart({ iris: irisAus('#ff1cec', '#6a3cff'), pupille: 'spirale', form: { hoch: 1.5, schraeg: -.10, wimpern: .55, braue: .45 }, haut: { licht: '#aaa0b2', schatten: '#5a5068', tief: '#150f20', glut: '#d23cc4' }, weiss: { oben: '#57507a', unten: '#ded6ee' }, haar: { dunkel: '#050409', bahn: '#0d0f1e', hell: '#262a48', kante: '#ff5cf0' }, frisur: 'straehnen', schimmer: '#a82a9c', licht: ['#ffe2fc', '#ff78f2', '#ff1cdc'] });
-/** Iris in der Nahaufnahme (Mitte, Halbmesser, Seite) und die sichtbaren Flächen. Rechts läuft eine Strähne davor, deshalb zwei. */
+/** Iris in der Nahaufnahme (Mitte, Halbmesser, Seite) und die sichtbaren Flächen. Sie schaut von oben herab, das Unterlid schneidet die Iris. Links läuft eine Strähne daneben. */
 const AUGEN: { x: number; y: number; R: number; s: 1 | -1; m: P[][] }[] = [
-  { x: 338.4, y: 304.2, R: 15.4, s: -1, m: [[[322, 288], [355, 288], [354.6, 315.4], [346, 317.6], [334, 318.2], [322, 317]]] },
-  { x: 533.6, y: 335.2, R: 15.4, s: 1, m: [[[517, 319], [535.6, 319], [539.7, 350.4], [535, 349.6], [521.4, 344.2], [517, 342]], [[539, 319], [550, 319], [550, 352], [543.2, 352]]] }];
-/** Linie vom inneren zum äußeren Augenwinkel, der Kopf ist leicht geneigt. */
-const NEIGUNG = .157;
+  { x: 336.5, y: 311.5, R: 14.6, s: -1, m: [[[309, 302], [322, 295.6], [340, 293], [350, 295], [352, 304], [351.4, 311], [340, 314.4], [325, 316.4], [309, 316.4]]] },
+  { x: 519.5, y: 316, R: 14.6, s: 1, m: [[[491, 309], [505, 301], [520, 298.6], [535, 301.6], [543, 311], [545, 326], [530, 323.6], [515, 318.8], [500, 313.4]]] }];
+/** Linie vom inneren zum äußeren Augenwinkel. */
+const NEIGUNG = .06;
 const AUGEN_GANZ: { x: number; y: number; s: 1 | -1; m: P[] }[] = [
   { x: 374.6, y: 201.6, s: -1, m: [[366.8, 201], [371, 200.2], [380.4, 200.2], [380.2, 204.6], [375, 206.4], [370.2, 207.4]] },
   { x: 417, y: 186, s: 1, m: [[410.4, 188.2], [415, 183.8], [423, 181.7], [422, 187], [417.6, 190.4], [412.4, 191.6]] }];
 /** Augen auf den Flügeln: x, y, Breite, Höhe. In dieser Reihenfolge gehen sie an. */
-const FLUEGEL: Feld[] = [[68, 340, 86, 112], [662, 330, 70, 114], [76, 526, 64, 136], [710, 564, 50, 108]];
+const FLUEGEL: Feld[] = [[74, 366, 82, 96], [646, 348, 70, 102], [82, 540, 54, 118], [696, 564, 54, 102]];
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })!]; };
 /** Nur das Magenta innerhalb der Felder. k: Stärke je Feld. */
 function leuchtet(b: HTMLImageElement, F: Feld[]): (g: Ctx, L: Lage, k: (i: number) => number) => void {
@@ -51,10 +51,10 @@ async function baue(): Promise<Einstellung[]> {
   return [
     { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 280 * z, unten = H / 2 + 280 * z; so.clearRect(0, 0, 1920, 560); film.zeichne(so, .34 + .28 * Math.min(1, u), 1.6, FARBE, false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 560 * z); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
       for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 70); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 70), W, 70); } rand(g, .5, NACHT); staub(g, t, 7, 5, an * .5); } },
-    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(384, 965, W / 2, H / 2, 2.58 - .06 * u), [X, Y] = L.p(318, 950), k = 1 - sanft(0, .7, u); male(g, nah, L);
+    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(384, 965, W / 2, H / 2, 2.58 - .06 * u), [X, Y] = L.p(410, 946), k = 1 - sanft(0, .7, u); male(g, nah, L);
       // Der eine Akzent: Licht springt auf den Zahn und klingt ab
       schein(g, X, Y, 430, LICHT, .10 + .34 * k); schein(g, X, Y, 210, [244, 236, 255], .10 + .42 * k); rand(g, .72, NACHT); dunst(g, t, H * .62, H * .58, .42, 60); staub(g, t, 12, 11); } },
-    { s: 1.05, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 3.35 - .83 * u, L = lage(436 - 52 * u, 322 + 78 * u, W / 2, H / 2, s); male(g, nah, L);
+    { s: 1.05, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 3.35 - .83 * u, L = lage(427 - 43 * u, 326 + 100 * u, W / 2, H / 2, s); male(g, nah, L);
       fluegel(g, L, i => { const an = sanft(.22 + i * .13, .34 + i * .13, q); return an * (.85 + .15 * Math.sin(t * 4.2 + i)) + .5 * an * (1 - sanft(.34 + i * .13, .62 + i * .13, q)); }); augen(g, L, t); rand(g, .5, NACHT); dunst(g, t, H * .74, H * .46, .4, 50); staub(g, t, 18, 17); } },
     { s: 1.45, ein: 'dunkel', male(g, t, u) { const z = 1.34 - .03 * u, L = lage(768, 58, W + 6, 0, z), k = puls(t); himmel(g, GANZ_H); links(g, ganz, L);
       const [zx, zy] = L.p(180, 175); schein(g, zx, zy, 250, LICHT, .16 + .05 * Math.sin(t * 3));
