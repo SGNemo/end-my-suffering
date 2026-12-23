@@ -8,12 +8,13 @@ import { WAIT, flott, plan, signature, tempo } from '../core/pace.ts';
 import { fuse } from '../core/fusion.ts';
 import type { Glied } from '../core/fusion.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
+import * as GEF from './gefaehrten.ts';
 import { sfx } from './audio.ts';
 import { COL } from './icons.ts';
 import { gliedLabel } from './log.ts';
 import * as FAENGER from './chef/faenger.ts';
 import * as KOENIGIN from './chef/koenigin.ts';
-import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
+import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
 import { WESEN, anlauf, trifft, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
@@ -36,7 +37,7 @@ const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; fl
   egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
 };
 export function placeTroops(st: Stage, troops: { id: TroopId }[]): void {
-  troops.forEach((t, i) => { const p = TROOP_POS[i]!; if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; st.actors.set(t.id, a); } });
+  troops.forEach((t, i) => { const p = TROOP_POS[i]!; if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; if (GEF.istNeu(t.id)) a.geht = 1e9; /* bleibt ohnmächtig liegen */ st.actors.set(t.id, a); } });
 }
 /** Wo der Spiegel der Königin steht. */
 const SPIEGEL: [number, number] = [7.2, 2.2], GLAS: typeof GOLD = [[.95, .99, 1], [.50, .78, 1], [.24, .22, .85]];
@@ -64,7 +65,6 @@ export class Fight {
     if (this.all.includes('koenigin')) { const a = new Actor({ key: 'spiegel', sprite: 'spiegel', x: SPIEGEL[0], y: SPIEGEL[1], left: false, size: 3.8, shadow: 70 }); a.fest = 'spiegel_0'; a.born = st.t; st.actors.set('spiegel', a); }
     this.bild?.aufbau?.(this);
   }
-  /** Stand der Ladung je Gefährte, 0 bis 1. */ ladung = new Map<string, number>();
   /** Darstellung des Bosses aus `chef/`. */ bild: Chefbild | null;
   enter(e: EnemyState, delay: number): void {
     const [x, y] = place(e.slot, e.id, this.all), l = LOOK[e.id], a = new Actor({ key: ek(e.uid), x, y, left: false, ...l, sprite: e.id === 'ratte' ? `ratte${e.uid % 3}` : l.sprite });
@@ -110,10 +110,11 @@ export class Fight {
     if (isNew) await this.sleep(.35); this.st.dimTo = 0;
   }
 
-  /** Ladung und passive Fähigkeiten eines Glieds: Wer gewirkt hat, leuchtet auf. */
+  /** Ladung und passive Fähigkeiten eines Glieds: Der Funke fliegt von dort los, wo das Glied einschlägt. */
   private gefaehrten(s: Step): void {
-    const st = this.st; if (s.ladung) st.after(this.vor, () => { for (const [k, v] of Object.entries(s.ladung!)) this.ladung.set(k, v); });
-    for (const k of s.passiv ?? []) { const w = st.actors.get(k); if (w) st.mod(w, .5, (_, __, o) => { o.hi = 1; }, this.vor); }
+    const st = this.st, z = s.hits[0], von = z ? st.actors.get(ek(z.uid)) : undefined;
+    if (s.ladung) st.after(this.vor, () => { for (const [k, v] of Object.entries(s.ladung!)) { const w = st.actors.get(k); if (w) GEF.laden(st, w, v, (von ?? st.hero).at(1.3)); } });
+    for (const k of s.passiv ?? []) { const w = st.actors.get(k); if (w) st.after(this.vor, () => GEF.passiv(st, w)); }
   }
   /** Eine Fusion ist ein einziger Angriff mit eigenem Bild und Ton. Schaden und Werte sind die Summe ihrer Teile. */
   private fusion(g: Glied, rate: number): void {
@@ -144,7 +145,7 @@ export class Fight {
 
   private step(s: Step, rate: number, n: number): void {
     const st = this.st, A = this.actorOf(s), T = s.hits.map(h => st.actor(ek(h.uid))), sp = flott(rate), irr = s.by === 'irrlicht';
-    if (irr) { const w = st.actor('irrlicht'); st.act(w, .2, .3); wirkt(st, w); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.45, .95, .82], 1.6, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), MIST, 14, .4); }
+    if (irr) { const w = st.actor('irrlicht'); st.act(w, .2, .3); wirkt(st, w); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.40, 1, .45], 1.2, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), LEAF, 14, .4); }
     const vor = this.vor; this.gefaehrten(s);
     const each = (delay: number, stag: number, f: (a: Actor, k: number) => void) => T.forEach((a, k) => st.after(delay + stag * k, () => { f(a, k); this.apply(s, k); }));
     if (s.daneben) { this.insLeere(s, A, sp); return; }
@@ -186,10 +187,8 @@ export class Fight {
       case 'gifttakt': each(.05, .03, (a, k) => fx.giftTakt(st, a, s.hits[k]!.gift)); sfx.giftTakt(); break;
       case 'seuche': fx.seuche(st, A); sfx.seuche(); each(.14, .04, a => { st.flinch(a, 1); fx.vergiften(st, a); }); break;
       case 'gnade': { const hit = st.strike(T[0]!, sp, this.vor, fx.KRIT); sfx.schwung(); st.after(Math.max(0, hit - .03), () => st.slash(T[0]!, true, fx.KRIT, st.hieb % 3)); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: [.95, -.85, .12, 1.1, -.85][st.hieb]! }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
-      // Platzhalter: Das eigene Bild je Gefährte kommt aus `gefaehrten.ts`.
-      case 'gross': { st.act(A, vor, .4); const p = A.at(1.2); this.ui.pop(A.at(A.size + .9), GEFAEHRTEN[s.by as TroopId].aktiv.name, { name: '', icon: '', col: COL[TROOPS[s.by as TroopId].farbe] }, true); st.after(vor, () => { if (st.darfBlitzen()) st.flash(p[0], p[1], 260, [1, .9, .7], 1.4, .4, 1.6); sfx.neu(); });
-        each(vor, .06, a => { if (s.by === 'egel') fx.platzen(st, a); else fx.treffer(st, a, { big: true, power: 1.3 }); st.flinch(a, 1.7); }); break; }
-      case 'strahl': fx.strahl(st, s.actor === 'kroete' ? A : st.hero, T[0]!, .08); each(.10, 0, a => st.flinch(a, .8)); sfx.strahl(); break;
+      case 'gross': { const id = s.by as TroopId, T_ = TROOPS[id]; this.ui.pop(A.at(A.size + .9), GEFAEHRTEN[id].aktiv.name, { name: '', icon: '', col: COL[T_.farbe] }, true); sfx.neu(); GEF.moment(st, A, T, vor, (a, k) => { st.flinch(a, k ? 1.4 : 1.8); this.apply(s, k); }); break; }
+      case 'strahl': if (s.actor === 'kroete') st.act(A, .1, .35); fx.strahl(st, s.actor === 'kroete' ? A : st.hero, T[0]!, .08); each(.10, 0, a => st.flinch(a, .8)); sfx.strahl(); break;
       case 'welle': { const p = st.hero.at(2.4); sfx.glocke(); fx.welle(st, p[0], p[1]); each(.3, .05, a => { fx.treffer(st, a); st.flinch(a, 1); }); break; }
       case 'feuer': { const sprung = typeof s.actor === 'number'; if (sprung) for (const a of T) st.stream(A.at(1), () => a.at(1), fx.FEUER, 16, .3); each(sprung ? .2 : .04, .04, (a, k) => { fx.brand(st, a, s.hits[k]!.brand, T.length); this.ui.bleedPulse(a.key, 'feuer'); }); st.after(sprung ? .2 : .04, () => sfx.feuer(n)); break; }
       case 'feuertakt': each(.05, .03, (a, k) => fx.brandTakt(st, a, s.hits[k]!.brand)); sfx.feuerTakt(); break;
@@ -236,7 +235,7 @@ export class Fight {
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     st.after(hit, () => {
       const [x, y] = tgt.at(tgt.size * .5), om = s.onMain; sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(big ? 14 : 7); st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, big ? 34 : 16, om?.blocked ? TEAL : GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); st.flinch(tgt, big ? 1.1 : .6); }
-      if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; if (s.troop.dmg) this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.troop.hp <= 0) { st.die(tgt, .1); this.ui.banner(`${TROOPS[s.troop.id].name} ist ohnmächtig`, 'Wieder dabei ab dem nächsten Lagerfeuer.'); } }
+      if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; if (s.troop.dmg) this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.troop.hp <= 0) { st.die(tgt, .1); if (tgt.geht) st.after(.1, () => GEF.ohnmacht(st, tgt)); this.ui.banner(`${TROOPS[s.troop.id].name} ist ohnmächtig`, 'Wieder dabei ab dem nächsten Lagerfeuer.'); } }
       if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } fx.heldTreffer(st, Math.min(1, om.dmg / this.c.maxHp * 5 + (big ? .35 : 0)), !om.dmg); if (om.dmg) this.ui.hurt(om.dmg / this.c.maxHp); }
       this.main(s); if (this.mainHp <= 0) { st.heroAlive = false; st.run(.6, (_, p) => { st.heroDown = Math.max(st.heroDown, p); }); st.dimTo = 1; }
     });
@@ -246,7 +245,7 @@ export class Fight {
   bars(): { key: string; x: number; y: number; w: number; p: number; sh: number; bleed: number; gift: number; brand: number; zunder: number; left: boolean; boss: boolean }[] {
     const out = [], st = this.st, h = w2s(-5, -.3);
     out.push({ key: 'main', x: h[0], y: h[1] + 40, w: 150, p: this.mainHp / this.mainMax, sh: this.mainShield / this.c.shieldCap(), bleed: 0, gift: 0, brand: 0, zunder: 0, left: true, boss: false });
-    for (const [k, b] of this.hp) { const a = st.actors.get(k); if (!a || !a.al || b.hp <= 0) continue; const L = this.bild?.leiste?.(a); if (L === null) continue; const [x, y] = L?.p ?? w2s(a.x, a.y), chef = a.sprite === this.bild?.look.sprite, big = chef || a.size > 3; out.push({ key: k, x, y: L ? y : y + (big ? 34 : 20), w: L ? L.w : big ? 190 : b.left ? 84 : 96, p: b.hp / b.max, sh: this.ladung.get(k) ?? 0, bleed: b.bleed, gift: b.gift, brand: b.brand, zunder: b.zunder, left: b.left, boss: !!L || a.sprite === 'gloeckner' || a.sprite === 'koenigin' || a.sprite === 'faenger' || chef }); }
+    for (const [k, b] of this.hp) { const a = st.actors.get(k); if (!a || !a.al || b.hp <= 0) continue; const L = this.bild?.leiste?.(a); if (L === null) continue; const [x, y] = L?.p ?? w2s(a.x, a.y), chef = a.sprite === this.bild?.look.sprite, big = chef || a.size > 3; out.push({ key: k, x, y: L ? y : y + (big ? 34 : 20), w: L ? L.w : big ? 190 : b.left ? 84 : 96, p: b.hp / b.max, sh: 0, bleed: b.bleed, gift: b.gift, brand: b.brand, zunder: b.zunder, left: b.left, boss: !!L || a.sprite === 'gloeckner' || a.sprite === 'koenigin' || a.sprite === 'faenger' || chef }); }
     return out;
   }
 }

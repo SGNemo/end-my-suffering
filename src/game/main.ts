@@ -7,7 +7,7 @@ import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
 import { auftakt, bossMusik, danach, kampfMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
-import { alles, brauche, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
+import { alles, brauche, ereignisBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
 import { Faenger3D } from './faenger3d.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
@@ -18,11 +18,14 @@ import { HELDEN, HELD_IDS, heldId, type HeldEintrag, type HeldId } from './helde
 import { figurenLeinwand, raeumeFiguren, type Held3D } from './held3d.ts';
 import { prinzMenue } from './intro_prinz.ts';
 import { wirf } from './muenze.ts';
+import { ladeGefaehrten } from './gefaehrten.ts';
 import { Fight, ORT, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
 import { CARD_ICONS, COL, icon } from './icons.ts';
-import { STILE, showMap } from './mapview.ts';
+import { showMap } from './mapview.ts';
 import { Orte } from './orte.ts';
+import { Szenen } from './szenen.ts';
+import { antwort, antwortHtml, fest, liste } from './kurztext.ts';
 import { CHEFBILD } from './chef/index.ts';
 import { CHEFTEXT, ORTTEXT, bilanz } from './chef/texte.ts';
 import { SPEEDS, freshSettings, load, store } from './save.ts';
@@ -33,10 +36,12 @@ import type { RelikId } from '../core/relikte.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
-const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
+const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')), szenen = new Szenen($('#screens')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, karte: (id: CardId, plus?: 'ist' | 'wird') => `<div class="card klein ${stufeCls(id)}">${cardHtml(id, null, false, plus)}</div>`, natur, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, { ...run!.map.find(n => n.col === 2)!, enemies: [], event: id }), hinterhalt: () => hinterhalt(run!, { ...run!.map.find(n => n.col === 2)!, enemies: [] }), shop: () => shop(run!), feuer: () => fireplace(run!), deck: () => deck(run!), alles, intro: async (kurz: boolean, wer = 'prinz') => { await alles(); await vorstellen(wer === 'faenger' ? INTRO_FAENGER : CHEFBILD[wer === 'wolf' ? 'altwolf' : wer]?.intro ?? HELDEN[heldId(wer)].intro, kurz); }, held: nimmHeld, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+/** Ein Run für Bilder und Tests ohne Vorlauf. */
+const probe = (): Run => { const r = R.startRun(save.meta, 5, {}); r.zaehne = 34; return r; };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, karte: (id: CardId, plus?: 'ist' | 'wird') => `<div class="card klein ${stufeCls(id)}">${cardHtml(id, null, false, plus)}</div>`, natur, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run ??= probe(), { ...run!.map.find(n => n.col === 2)!, enemies: [], event: id }), hinterhalt: () => hinterhalt(run ??= probe(), { ...run!.map.find(n => n.col === 2)!, enemies: [] }), shop: () => shop(run!), feuer: () => fireplace(run!), deck: () => deck(run!), alles, intro: async (kurz: boolean, wer = 'prinz') => { await alles(); await vorstellen(wer === 'faenger' ? INTRO_FAENGER : CHEFBILD[wer === 'wolf' ? 'altwolf' : wer]?.intro ?? HELDEN[heldId(wer)].intro, kurz); }, held: nimmHeld, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -55,7 +60,7 @@ async function loop(ms: number): Promise<void> {
     if (due.length) { sleepers = sleepers.filter(s => s.at > clock); for (const s of due) s.res(); for (let j = 0; j < 8; j++) await null; }
   }
   if (ticks.length && !paused) ticks = ticks.filter(f => f(Math.min(.05, real) * dbg.fast));
-  if (orte.on) orte.draw(paused ? 0 : Math.min(.05, real), stage.r.quality); else if (!menueAn) stage.draw(); if (fight) ui.frame(fight, stage.ready);
+  if (szenen.an) szenen.takt(paused ? 0 : Math.min(.05, real)); else if (orte.on) orte.draw(paused ? 0 : Math.min(.05, real), stage.r.quality); else if (!menueAn) stage.draw(); if (fight) ui.frame(fight, stage.ready);
   // Zu langsam? Dann die innere Auflösung senken.
   if (save.set.quality === 'auto' && !document.hidden && !dbg.auto) { frames++; slow += real; if (frames >= 90 || slow >= 2.5) { const f = slow / frames; if (f > 1 / 42 && stage.r.quality > (lahm ? .34 : .5)) { stage.r.quality = Math.max(lahm ? .34 : .5, stage.r.quality - .17); stage.r.resize(); } frames = 0; slow = 0; } }
 }
@@ -127,7 +132,7 @@ function nodeHtml(n: MapNode): string {
   return `<div><h3>${n.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3><p>${foes(n.enemies).map(([id, k]) => `${k > 1 ? `${k} × ` : ''}${ENEMIES[id].name}`).join(', ')}</p></div><span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Lohn</small> eine Karte, ${run ? R.verdienst(run, n, run.akt) : R.lohn(n)} Zähne${n.kind === 'besonders' || run && R.paktGilt(run, n) ? ', eine verbesserte Karte' : ''}${run && R.paktGilt(run, n) ? ' (Herausforderung, stärkere Gegner)' : ''}${n.reward ? ` und ${chip(n.reward)}` : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`;
 }
 let letzte = -1;
-function camp(r: Run): void { musik('walzer'); stage.reset(); const c = R.chef(r); danach(kampfMusik(R.etappe(c).ort)); if (r.stage - r.akt * R.STAGES >= R.felder(c) - 2) vorladen(bossMusik(c)); const ort = ORT[R.etappe(c).ort]; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); const n = r.route[r.akt + 1]; raeume(n ? [c, n] : [c]); for (const [k, b] of Object.entries(CHEFBILD)) if (k !== c) { b?.intro?.frei(); b?.raeume?.(); } if (c !== 'faenger') INTRO_FAENGER.frei(); if (letzte !== r.akt) { letzte = r.akt; raeumeFiguren(stage.held); } void vorrat(c).then(async () => { await (c === 'faenger' ? Promise.all([ladeFaenger(), INTRO_FAENGER.lade()]) : Promise.all([CHEFBILD[c]?.lade?.(stage), CHEFBILD[c]?.intro?.lade()])); if (n && R.chef(r) === c) await vorrat(n); }).catch(() => {}); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, R.wach(r)); ui.show('hud', false); dbg.state = 'wahl'; }
+function camp(r: Run): void { musik('walzer'); stage.reset(); const c = R.chef(r); danach(kampfMusik(R.etappe(c).ort)); if (r.stage - r.akt * R.STAGES >= R.felder(c) - 2) vorladen(bossMusik(c)); const ort = ORT[R.etappe(c).ort]; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); const n = r.route[r.akt + 1]; raeume(n ? [c, n] : [c]); for (const [k, b] of Object.entries(CHEFBILD)) if (k !== c) { b?.intro?.frei(); b?.raeume?.(); } if (c !== 'faenger') INTRO_FAENGER.frei(); if (letzte !== r.akt) { letzte = r.akt; raeumeFiguren(stage.held); } void vorrat(c).then(() => ereignisBilder(false)).then(async () => { await (c === 'faenger' ? Promise.all([ladeFaenger(), INTRO_FAENGER.lade()]) : Promise.all([CHEFBILD[c]?.lade?.(stage), CHEFBILD[c]?.intro?.lade()])); if (n && R.chef(r) === c) await vorrat(n); }).catch(() => {}); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, R.wach(r)); ui.show('hud', false); dbg.state = 'wahl'; }
 /** Ob eine Karte schon verbessert ist, für `cardHtml`. */
 const ist = (r: Run, c: CardId) => !!r.besser?.includes(c) && 'ist' as const;
 async function reliktPick(r: Run, title = 'Wähle ein Relikt', boss = false): Promise<void> {
@@ -213,35 +218,23 @@ async function kampf(r: Run, p: R.Path, beute: R.Effect[] = []): Promise<void> {
 }
 /** Hinter dem Fragezeichen steckt kein Ereignis. */
 async function hinterhalt(r: Run, n: MapNode): Promise<void> {
-  camp(r); sfx.autsch(); const p = R.ereignisKampf(r, n), l = R.HINTERHALT.saetze;
-  await ui.choose({ title: R.HINTERHALT.titel, sub: l[(r.seed + r.stage) % l.length]!, cls: 'ergebnis', extra: `<span class="mini">${foes(p.enemies).map(([e]) => bild(e)).join('')}</span>`, opts: [{ html: 'Kämpfen', cls: 'btn' }], foot: `Danach: eine Karte, ${R.verdienst(r, { kind: 'kampf', col: n.col }, r.akt)} Zähne und ${R.HINTERHALT.beute.map(fxText).join(', ')}.` });
-  await kampf(r, p, R.HINTERHALT.beute);
+  camp(r); sfx.autsch(); const p = R.ereignisKampf(r, n), l = R.HINTERHALT.saetze; await szene(r, 'hinterhalt'); szenen.risse(foes(p.enemies).map(([e]) => bild(e)));
+  await schirm('hinterhalt', { title: R.HINTERHALT.titel, sub: l[(r.seed + r.stage) % l.length]!, opts: [{ html: `<h3>Kämpfen</h3><p>Danach ${R.verdienst(r, { kind: 'kampf', col: n.col }, r.akt)} Zähne, eine Karte und ${liste(R.HINTERHALT.beute)}</p>`, cls: 'los' }], foot: stand(r) });
+  szenen.weg(); await kampf(r, p, R.HINTERHALT.beute);
 }
+/** Öffnet den Schauplatz eines Ereignisses. Wie er aussieht: `szenen.ts` und `web/szenen.css`. */
+async function szene(r: Run, id: string): Promise<void> { await gleich(ereignisBilder(true)); await szenen.auf(id, { leben: r.hp, hoechst: r.maxHp, held: wer().name, id: heldId(save.set.held), ruhig: save.set.calm }, stage.r.quality); orte.hide(); }
+function schirm(id: string, o: { title: string; sub: string; opts: Parameters<UI['choose']>[0]['opts']; foot: string; extra?: string }, danach = ''): Promise<number> { const p = ui.choose({ ...o, cls: `szene s-${id} ${danach}` }), s = $('#screens').lastElementChild as HTMLElement; szenen.steht(s); return p; }
 async function event(r: Run, n: MapNode): Promise<void> {
-  const id = n.event!; camp(r); musik('ereignis'); const e = R.EVENTS.find(x => x.id === id)!, st = STILE[id]!; await orte.show(st.ort); await heldGross([1, 3, 5].map(k => parseInt(st.hex.slice(k, k + 2), 16)) as [number, number, number]);
-  const antwort = (w: R.Choice): string => {
-    const k = R.chance(r, w), zu = R.fehlt(r, w), preis = w.preis ? `<em>Kostet:</em> ${w.preis} Zähne<br>` : '';
-    return `<span class="kopf"><h3>${w.text}</h3>${w.chance < 1 ? `<b>${Math.round(k * 100)} %</b>` : ''}</span><p>${preis}${w.chance < 1 ? `<em>Klappt es:</em> ${fxListe(w.win)}<br><em>Sonst:</em> ${fxListe(w.lose)}${R.gibtNochKarte(w.lose) && !R.gibtNochKarte(w.win) ? ', aber eine normale Karte' : ''}${k > w.chance ? `<br><em>Dein Glück:</em> ${Math.round((k - w.chance) * 100)} % mehr Chance` : ''}` : fxListe(w.win)}${R.gibtNochKarte(w.win) ? '<br><em>Danach:</em> eine normale Karte' : ''}${zu ? `<br><em>${zu}</em>` : ''}</p>`;
-  };
-  const i = await ui.choose({ title: e.titel, sub: e.text, cls: `buehne o-${id}`, opts: e.wahl.map(w => ({ html: antwort(w), col: st.hex, off: !!R.fehlt(r, w), cls: R.fehlt(r, w) ? 'teuer' : '' })), foot: stand(r) });
-  const w = e.wahl[i]!, ok = r.rng.chance(R.chance(r, w)), folgen = ok ? w.win : w.lose; r.zaehne -= w.preis ?? 0; gross.leuchte(); if (ok) sfx.neu(); else sfx.autsch();
+  const id = n.event!; camp(r); musik('ereignis'); const e = R.EVENTS.find(x => x.id === id)!; await szene(r, id);
+  const i = await schirm(id, { title: e.titel, sub: e.text, opts: e.wahl.map(w => ({ html: antwortHtml(antwort(r, w)), off: !!R.fehlt(r, w) })), foot: stand(r) });
+  const w = e.wahl[i]!, ok = r.rng.chance(R.chance(r, w)), folgen = ok ? w.win : w.lose; r.zaehne -= w.preis ?? 0; if (ok) sfx.neu(); else sfx.autsch(); szenen.ergebnis(i, ok);
   for (const x of folgen) R.applyEffect(r, x);
-  await ui.choose({ title: w.chance < 1 ? ok ? 'Geklappt' : 'Danebengegangen' : 'Erledigt', sub: `${ok ? w.winText : w.loseText}<br><small>${fxListe(folgen)}</small>`, cls: `buehne o-${id} danach ${ok ? 'gut' : 'schlecht'}`, opts: [{ html: 'Weiter', cls: 'los', col: st.hex }], foot: stand(r) });
-  gross.weg(); orte.dim = .8; const duell = folgen.find(x => x.t === 'kampf'); if (duell?.t === 'kampf') { orte.hide(); return kampf(r, R.ereignisKampf(r, n), duell.beute); }
-  for (const x of folgen) await einloesen(r, x); if (R.gibtNochKarte(folgen)) await cardPick(r); orte.hide();
+  const was = liste(folgen.filter(x => x.t !== 'nothing'));
+  await schirm(id, { title: e.titel, sub: '', opts: [{ html: '<h3>Weiter</h3>', cls: 'los' }], foot: stand(r), extra: `<div class="sag">${ok ? w.winText : w.loseText}${was ? `<small>${fest(was.charAt(0).toUpperCase() + was.slice(1))}</small>` : ''}</div>` }, `danach ${ok ? 'gut' : 'schlecht'}`);
+  const duell = folgen.find(x => x.t === 'kampf'); szenen.leise(); if (duell?.t === 'kampf') { szenen.weg(); return kampf(r, R.ereignisKampf(r, n), duell.beute); }
+  for (const x of folgen) await einloesen(r, x); if (R.gibtNochKarte(folgen)) await cardPick(r); szenen.weg();
 }
-const fxText = (e: R.Effect): string => {
-  switch (e.t) {
-    case 'heal': return `heilt ${Math.round(e.pct * 100)} % Leben`; case 'hurt': return `kostet ${Math.round(e.pct * 100)} % Leben`;
-    case 'maxHp': return `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Höchstleben für diesen Run`; case 'zaehne': return `${e.n} Zähne`; case 'troopHeal': return 'heilt deine Gefährten';
-    case 'card': return e.ab ? `eine zusätzliche Karte, möglichst ${STUFEN[e.ab === 1 ? 'rare' : 'epic'].name} oder besser` : 'eine zusätzliche Karte';
-    case 'tausch': return 'eine deiner Karten gegen eine seltenere'; case 'weg': return 'du gibst eine Karte her'; case 'truppe': return 'jemand schließt sich dir an'; case 'truppeWeg': return 'ein Gefährte bleibt zurück';
-    case 'pakt': return `der nächste Kampf ist schwerer (${Math.round((B.pakt.hp - 1) * 100)} % mehr Leben, ${Math.round((B.pakt.dmg - 1) * 100)} % mehr Schaden), gibt aber doppelt Zähne und verbessert eine Karte. Bosse zählen nicht`; case 'besser': return 'eine deiner Karten wird besser'; case 'relikt': return 'ein Relikt, eins aus dreien'; case 'nothing': return 'nichts passiert';
-    case 'wunsch': return 'du nennst eine Art, etwa Feuer oder Blut, und wählst aus drei Karten davon'; case 'zaehneMal': return e.k > 1 ? 'verdoppelt deine Zähne' : 'die Hälfte deiner Zähne ist weg'; case 'blick': return `deine nächsten ${e.n} Kartenwahlen zeigen fünf Karten`;
-    case 'zurueck': return 'volles Leben, aber deine zuletzt genommene Karte ist weg'; case 'kampf': return `du kämpfst sofort${e.beute.length ? `. Beute: ${e.beute.map(fxText).join(', ')}` : ''}, dazu Zähne und eine Karte wie nach jedem Kampf`;
-  }
-};
-const fxListe = (l: R.Effect[]): string => l.map(fxText).join(', ');
 /** Leben und Zähne oben rechts, in Shop und Ereignissen gleich. */
 const stand = (r: Run): string => `<span>${icon('herz')}${r.hp} von ${r.maxHp}</span><span>${icon('milchzahn')}${r.zaehne}</span>`;
 /** Zeigt den gewählten Helden groß im Bild des Orts. */
@@ -357,7 +350,7 @@ async function start(): Promise<void> {
   try {
     if ((globalThis as { __FEHLT?: number }).__FEHLT) { dbg.errors.push('spieldaten fehlt'); $('#lade').innerHTML = '<p>Der Ordner „spieldaten“ fehlt. Er muss neben „Spiel starten.html“ liegen. Hol dir am besten den ganzen Ordner neu.</p>'; return; }
     const imgs = await loadImages(p => { $('#lade i').style.width = `${80 + p * 20}%`; }); const wer = heldId(save.set.held), held = await figur(wer); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); for (const c of [r.canvas, figurenLeinwand()]) c.addEventListener('webglcontextlost', () => { dbg.errors.push('Grafik verloren'); panne('Die Grafik ist ausgefallen', 'Meist war der Grafikspeicher voll. Dein Run ist gespeichert, nach dem Neuladen kommst du mit „Weiterspielen“ zurück auf die Karte.'); }); lahm = r.ohneKarte(); nachschub(r, () => !fight); stage = new Stage(r, ATLAS, held); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); if (location.hash === '#alles') await alles(); await r.bereit(); await new Promise(gut => setTimeout(gut)); stage.update(0); stage.draw(); /* einmal zeichnen, solange der Ladebalken steht, sonst stockt es beim ersten Klick */ $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); for (const c of [r.canvas, figurenLeinwand()]) c.addEventListener('webglcontextlost', () => { dbg.errors.push('Grafik verloren'); panne('Die Grafik ist ausgefallen', 'Meist war der Grafikspeicher voll. Dein Run ist gespeichert, nach dem Neuladen kommst du mit „Weiterspielen“ zurück auf die Karte.'); }); lahm = r.ohneKarte(); nachschub(r, () => !fight); stage = new Stage(r, ATLAS, held); await ladeGefaehrten(stage).catch(e => { dbg.errors.push(String(e)); }); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); if (location.hash === '#alles') await alles(); await r.bereit(); await new Promise(gut => setTimeout(gut)); stage.update(0); stage.draw(); /* einmal zeichnen, solange der Ladebalken steht, sonst stockt es beim ersten Klick */ $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
   } catch (e) { dbg.errors.push(String(e)); if (!$('#lade')) panne('Da ist etwas schiefgegangen', 'Dein Run ist seit der letzten Karte gespeichert. Lade das Spiel neu und mach dort weiter.', String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;

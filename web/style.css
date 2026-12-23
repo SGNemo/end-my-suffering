@@ -114,7 +114,7 @@ em{font-style:normal;color:#ffc98a}
 /* Bühne: ein festes Gerüst für Shop und Ereignisse. Links der Held, rechts der Ort, unten Gespräch und Auswahl. Je Ort wechselt nur die Lichtfarbe --l. */
 .buehne{--l:#ffcf80;color:#ece4d6}
 .buehne:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#040309 25%,#040309d8 36%,#04030940 56%,transparent 74%);-webkit-mask:linear-gradient(90deg,#0003 300px,#000 660px);mask:linear-gradient(90deg,#0003 300px,#000 660px)}
-.o-brunnen{--l:#ffd884}.o-riesenkind{--l:#d8c39a}.o-suppe{--l:#a6e85a}.o-fuchs{--l:#ff9a3a}.o-galgen{--l:#b09aff}.o-shop{--l:#ff60be}.o-schuster{--l:#e0774a}.o-grab{--l:#a9c4ea}.o-wiege{--l:#d99aa6}.o-ritter{--l:#7fa3c9}.o-markt{--l:#9a6cff}.o-beichte{--l:#e8a050}.o-karren{--l:#c3cf62}.o-kerze{--l:#fff0d2}.o-hochzeit{--l:#c2435a}.o-uhrmacher{--l:#d8b25a}
+.o-shop{--l:#ff60be}
 .buehne.weiter{animation:none}.buehne header{position:static;max-width:none;text-align:left}
 .buehne h2{position:absolute;left:90px;bottom:66px;width:500px;font-size:46px;font-weight:500;line-height:1.05;letter-spacing:.5px;text-shadow:0 0 18px #000,0 0 6px #000}
 .buehne header p{position:absolute;left:640px;right:90px;bottom:396px;margin:0;font-size:40px;line-height:1.22;color:#ece4d6;text-shadow:0 0 16px #000,0 0 6px #000}.buehne:has(.los) header p{right:400px}.buehne header small{display:block;font-size:27px;margin-bottom:8px;color:var(--l)}
@@ -126,7 +126,7 @@ em{font-style:normal;color:#ffc98a}
 .buehne svg{width:64px;height:64px;overflow:visible}.buehne svg *{fill:none!important;stroke:#ece4d6!important;stroke-width:1.6!important;opacity:1!important}.buehne .kopf img{height:92px;max-width:130px;object-fit:contain;filter:saturate(.5)}
 .buehne .kopf b{display:flex;gap:8px;align-items:center;font:400 38px/1 Grenze,serif}.buehne .kopf b svg{width:30px;height:30px}
 .buehne .opt h3{font-family:Grenze,serif;font-size:32px;font-weight:400;line-height:1.05;margin-top:14px}.buehne .opt p{font-size:24px;line-height:1.22;color:#b9afa9;margin-top:7px}.buehne .opt small{position:absolute;right:26px;top:18px;font-size:21px}
-.buehne:not(.o-shop) .kopf{align-items:center}.buehne .kopf h3{font-size:40px;margin:0}.buehne:not(.o-shop) .kopf b{font-size:60px;white-space:nowrap}.buehne:not(.o-shop) .opt p{font-size:28px;line-height:1.4;margin-top:18px}.buehne em{font-style:normal;color:#ece4d6}
+.buehne .kopf h3{font-size:40px;margin:0}.buehne em{font-style:normal;color:#ece4d6}
 .buehne .opt:disabled{opacity:.36}.buehne .leer{opacity:.25}
 .buehne .opt.los{position:absolute;right:0;bottom:334px;height:84px;padding:0 0 0 40px;border:0;flex-direction:row;align-items:center;font-size:32px;text-shadow:0 0 12px #000}.buehne .los:after{content:"→";margin-left:14px;color:var(--l);transition:translate .18s}.buehne .los:before{display:none}.buehne .los:hover:after{translate:8px 0}
 .buehne footer{position:absolute;right:90px;top:52px;display:flex;gap:38px;font-size:30px;color:#cfc6ba}.buehne footer span{display:flex;gap:10px;align-items:center}.buehne footer svg{width:30px;height:30px}.buehne footer svg *{stroke-width:2!important}
@@ -143,7 +143,7 @@ em{font-style:normal;color:#ffc98a}
 .haken{color:#ff7d8c!important;font-style:normal}.card .plus,.card p.plus{color:#ffd884;font-style:normal}.blatt .reihe-relikte{display:flex;flex-wrap:wrap;gap:12px 30px;max-width:1500px}.reihe-relikte p{display:flex;gap:14px;align-items:center;width:700px;font-size:24px;line-height:1.2}.reihe-relikte svg{flex:none;width:44px;height:44px}
 .o-shop:has(.opt:nth-child(6)) .opts{display:grid;grid-template-columns:repeat(5,1fr);height:460px}.o-shop:has(.opt:nth-child(6)) .opt{height:230px;padding:10px 16px 0;border-bottom:1px solid #ece4d61f}.o-shop:has(.opt:nth-child(6)) .kopf{height:48px}.o-shop:has(.opt:nth-child(6)) .kopf svg{width:42px;height:42px}.o-shop:has(.opt:nth-child(6)) .kopf img{height:64px}.o-shop:has(.opt:nth-child(6)) .kopf b{font-size:30px}.o-shop:has(.opt:nth-child(6)) .kopf b svg{width:24px;height:24px}
 .o-shop:has(.opt:nth-child(6)) h3{font-size:26px;margin-top:6px}.o-shop:has(.opt:nth-child(6)) .opt p{font-size:19px;line-height:1.15;margin-top:3px}.o-shop:has(.opt:nth-child(6)) .opt small{left:74px;right:auto;top:26px;font-size:18px}.o-shop:has(.opt:nth-child(6)) header p{bottom:584px}.o-shop:has(.opt:nth-child(6)) .opt.los{height:84px;bottom:522px;padding:0 0 0 40px;border:0}
-.buehne:not(.o-shop) .opts:has(.opt:nth-child(4)) .kopf h3{font-size:32px}.buehne:not(.o-shop) .opts:has(.opt:nth-child(4)) p{font-size:24px;line-height:1.25}.buehne:not(.o-shop) .opts:has(.opt:nth-child(4)) .kopf b{font-size:44px}
+
 .relikte .stufe{background:#ffd884;color:#0b0813}
 
 /* Vier oder fünf Karten zur Wahl: schmaler, damit alle auf den Bildschirm passen */

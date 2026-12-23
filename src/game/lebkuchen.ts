@@ -2,6 +2,7 @@
  *  Die Figur entsteht aus dem Umriss des Opfers (Atlas oder gezeichneter Held), deshalb stimmt sie auch bei neuen Truppen und Helden. */
 import * as N from './natur.ts';
 import { ATLAS, BILD } from './assets.ts';
+import { gefaehrtBild } from './gefaehrten.ts';
 import { HB } from './gl.ts';
 import { KRUME, ZUCKER } from './ofen.ts';
 import { K } from './shaders.ts';
@@ -51,6 +52,7 @@ function brechen(ganz: HTMLCanvasElement): HTMLCanvasElement[] {
 const fertig = new Map<string, HTMLCanvasElement[]>(); let umriss: HTMLImageElement | null = null, farbe: HTMLImageElement | null = null;
 /** Umriss einer Truppe aus dem Atlas: Weiß auf Schwarz wird zu Deckkraft. */
 function ausAtlas(sprite: string): [HTMLCanvasElement, HTMLCanvasElement] | null {
+  const neu = gefaehrtBild(sprite); if (neu) return [einpassen(neu.bild, 0, 0, neu.bild.width, neu.bild.height, false), einpassen(neu.bild, 0, 0, neu.bild.width, neu.bild.height, false)];
   const F = ATLAS.fig!, f = F.f[`${sprite}_r0`]; if (!f || !umriss || !farbe) return null; const [x, y, b, h] = f, k = umriss.width / F.w, m = farbe.width / F.w, c = leer(Math.round(b * k), Math.round(h * k)), g = c.getContext('2d')!; g.drawImage(umriss, x * k, y * k, b * k, h * k, 0, 0, c.width, c.height);
   const d = g.getImageData(0, 0, c.width, c.height); for (let i = 0; i < d.data.length; i += 4) d.data[i + 3] = d.data[i]!; g.putImageData(d, 0, 0); return [einpassen(c, 0, 0, c.width, c.height, false), einpassen(farbe, x * m, y * m, b * m, h * m, false)];
 }
