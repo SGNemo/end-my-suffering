@@ -172,7 +172,7 @@ export function anlauf(st: Stage, a: Actor, ziel: Actor, hit: number, sp: number
 export function zucken(st: Stage, a: Actor, k: number): boolean {
   const w = WESEN[a.sprite]; if (!w) return false; const d = a.left ? -1 : 1, L = 1 - w.schwer, dur = .5 + .6 * L;
   if (k >= .5) { const [x, y] = a.at(a.size * .5); w.ab(st, x, y, a.at(0)[1], d, Math.min(1.4, .45 + .5 * k)); }
-  st.mod(a, dur, (p, q, o) => { const aus = 1 - p; o.x += d * (.34 + .62 * L) * k * Math.exp(-q * 5.5) * Math.min(1, q * 40); o.rot += d * (.10 + .26 * L) * k * Math.exp(-q * (9 - 5 * L)) * Math.cos(q * (30 - 14 * L)) * aus; o.sq -= .08 * k * w.schwer * Math.exp(-q * 12) * Math.cos(q * 34); if (q < .05 && !st.calm) o.wh = .38; });
+  st.mod(a, dur, (p, q, o) => { const aus = 1 - p; o.x += d * (.34 + .62 * L) * k * Math.exp(-q * 5.5) * Math.min(1, q * 40); o.rot += d * (.10 + .26 * L) * k * Math.exp(-q * (9 - 5 * L)) * Math.cos(q * (30 - 14 * L)) * aus; o.sq -= .08 * k * w.schwer * Math.exp(-q * 12) * Math.cos(q * 34); if (q < .05 && !st.calm) o.wh = .12; });
   return true;
 }
 /** Der eigene Angriff trifft. false, wenn die Figur keinen Eintrag hat. */
