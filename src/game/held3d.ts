@@ -15,7 +15,7 @@ const aus = (d: T.Vector3, p: T.Vector3, d0: V, p0: V) => basis(d, p).multiply(b
 export class Held3D {
   scene = new T.Scene(); root = new T.Group(); vrm!: VRM; cam: T.OrthographicCamera | T.PerspectiveCamera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); r: T.WebGLRenderer; axt = new T.Group(); mantel!: Mantel; haar!: Haar; private kerzen: T.Vector3[] = []; private krone!: T.Group;
   private W = new Map<string, T.Quaternion>(); private X = new Map<string, T.Vector3>(); licht = new T.DirectionalLight(0xffffff, 3);
-  leinwand: HTMLCanvasElement; private basis = new T.Vector3(); private w = 0; private hh = 0; get boden() { return this.basis.y; }
+  leinwand: HTMLCanvasElement; protected basis = new T.Vector3(); private w = 0; private hh = 0; get boden() { return this.basis.y; }
   constructor(c = document.createElement('canvas')) { this.leinwand = c; this.r = new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }); this.r.setClearColor(0, 0); this.licht.position.set(-1.9, 2.4, 1.7); this.scene.add(this.licht, new T.AmbientLight(0xb9b4ff, .55), this.root); }
   async lade(buf: ArrayBuffer) {
     const l = new GLTFLoader(); l.register(p => new VRMLoaderPlugin(p)); l.register(p => { p.textureLoader = new T.TextureLoader(); return { name: 'bilder' }; }); // Bilder als <img> laden: Im Demo-Link ist fetch gesperrt, sonst bleibt der Held weiß.

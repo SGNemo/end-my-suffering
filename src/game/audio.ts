@@ -106,6 +106,14 @@ export const sfx = {
   /** Der Lahme Wolf: noch stumm, die Aufnahmen kommen vom Auftraggeber aus einer Ton-KI. Knurren (Intro beim Schnitt auf die Naht, schwerer Biss), Heulen bei offener Naht, reißender Stich, Lecken. */
   knurrt: (_g = 1) => {}, heult: () => {}, naht: () => {}, leckt: () => {},
   wolfsbiss: () => spiel('biss', { g: 1, r: .7, nass: .2, pan: -.1 }),
+  // Rumpelstilzchen: noch stumm, die Geräusche liefert der Auftraggeber aus einer Ton-KI. Die Aufrufe sitzen schon an der richtigen Stelle.
+  /** Faden schnellt vor, trifft nach `hit` Sekunden. */ peitsche: (_hit: number) => {},
+  /** Gespannter Faden wird gezupft (Intro). */ zupf: () => {},
+  /** Er angelt sich `n` Zähne, 0: keine da. */ klau: (_n: number) => {},
+  /** `n` Zähne landen wieder beim Helden. */ zaehne: (_n: number) => {},
+  /** Das Rad surrt los (Intro und Kampf). */ spinnen: () => {},
+  /** Der Goldfaden reißt. */ fadenriss: () => {},
+  /** Gold fertig gesponnen, er heilt sich. */ gold: () => {},
   riss: () => spiel('scherben', { g: .4, r: 1.5, nass: .15 }),
   bruch: () => { spiel('scherben', { g: 1.15, r: .7, nass: .45 }); spiel('scherben', { g: .7, r: 1.1, nass: .3, at: .09 }); spiel('hieb', { g: .8, r: .7 }); },
   spiegel: () => { spiel('scherben', { g: .3, r: .42, nass: .6 }); [0, 3, 6, 10].forEach((k, i) => tone(784 * 2 ** (k / 12), 790 * 2 ** (k / 12), .5, .035, 'sine', i * .07)); },

@@ -48,7 +48,7 @@ function stelle(a: Actor, gross: boolean, st: Stage): void { const von = weite(a
 
 function maler(st: Stage): Selbstmaler {
   const S = Math.max(.9, 1.5 * st.r.quality), augen = augenpaar(), blatt = () => { const c = document.createElement('canvas'); c.width = Math.round(HB.w * S); c.height = Math.round(HB.h * S); return c; }, C = blatt(), nr = [-1, -1, -1];
-  const neu = (platz: number, b: number, f: (g: Ctx) => void) => { if (nr[platz] === b) return; nr[platz] = b; const g = C.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, C.width, C.height); g.setTransform(S, 0, 0, S, 0, 0); f(g); st.r.heroPic(HB.n + 3 + platz, C); };
+  const neu = (platz: number, b: number, f: (g: Ctx) => void) => { if (nr[platz] === b) return; nr[platz] = b; const g = C.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, C.width, C.height); g.setTransform(S, 0, 0, S, 0, 0); f(g); st.r.heroPic(HB.n + 15 + platz, C); };
   return (a, x, y, sy, o, die, born) => {
     const t = st.t, w = weite(a, t), c = a.clip, q = c ? t - c.t0 : 0, schlag = c?.n === 'a' ? clamp(q / c.hit) * (1 - clamp((q - c.hit - c.hold) / c.back)) : 0, zuckt = c?.n === 't' && q < c.hit + c.back, tot = a.dead ? clamp((t - a.dead) / .9) : 0, matt = !!a.dead || zuckt, offen = t < a.benommen;
     const b = Math.floor(t * 12), var_ = Math.floor(a.phase * 3) % 2, k = born * (1 - tot), wild = Math.max(schlag, offen ? .25 : 0);
@@ -58,7 +58,7 @@ function maler(st: Stage): Selbstmaler {
     st.r.lights.push({ x: X, y: mitte, r: 210 + 330 * w, s: (.55 + .45 * w + .4 * schlag) * k * fl, c: FARBE }); st.r.add.glow(X, mitte, (300 * m + 20) * fl, FARBE, (.20 + .2 * schlag) * k * (1 - .35 * w), .5);
     // Widerschein auf dem nassen Boden, zieht mit
     st.r.add.glow(X + 5 * Math.sin(t * 3 + a.phase), sy + 6, (60 + 150 * w) * fl, FARBE, .26 * k, .2);
-    const bild = (platz: number, bx: number, by: number, bz: number, s: number, al: number, flip: number) => st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + platz), x: bx, y: by, z: bz, rot: o.rot, sq: o.sq * (1 + .7 * tot), scale: s, flip, al, hi: 1, wh: o.wh * .7, die: 0, tint: o.tint, rim: [.02, .55, .48], left: false, ghost: 0 });
+    const bild = (platz: number, bx: number, by: number, bz: number, s: number, al: number, flip: number) => st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 15 + platz), x: bx, y: by, z: bz, rot: o.rot, sq: o.sq * (1 + .7 * tot), scale: s, flip, al, hi: 1, wh: o.wh * .7, die: 0, tint: o.tint, rim: [.02, .55, .48], left: false, ghost: 0 });
     // Kleine Flammen kreisen um die große, vorn und hinten
     if (w > .4 && !a.dead) { neu(0, b, g => flamme(g, b / 12, 0, false)); for (let i = 0; i < 5; i++) { const u = t * .9 + i * 1.257, v = Math.sin(u), p = (.15 + .035 * v) * w; bild(0, X + Math.cos(u) * 158 * w, mitte + 8 + (v > 0 ? 112 : 58) * v + 179 * p + 10 * Math.sin(t * 2.3 + i * 2), sy + 30 * v, p, a.al * k * (.8 + .2 * v), i % 2 ? 1 : -1); } }
     bild(w > .35 ? 2 : var_, X, Y, sy, m, a.al * born * (1 - tot ** 2), w > .35 || a.phase % 1 < .5 ? 1 : -1);
