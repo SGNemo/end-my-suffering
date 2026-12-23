@@ -70,12 +70,6 @@ export class Zahnfee3D extends Held3D {
   /** Beide Enden der Zange in Bildpunkten vom Fußpunkt aus: Dornspitze und Mitte zwischen den Backen. */
   rohr(): [number, number][] { return [-1.52, .47].map(y => this.punkt(this.axt.localToWorld(v([0, y, 0])))); }
   override nimm(): void { const z = zange(); this.backen = z.backen; this.axt.clear(); this.axt.add(z.g); }
-  /** Nur der Kopf der Zange, liegend mit dem Maul nach links, in `n` Stufen von offen bis zu. Die Mitte des Mauls liegt auf dem Fußpunkt des Ausschnitts, der Stab läuft nach rechts aus. */
-  zangenbilder(n: number, S: number, a: Parameters<Held3D['male']>[6], f: (i: number, c: HTMLCanvasElement) => void): void {
-    this.male(Z_POSEN.ruhe, 0, 0, 1 / 60, 0, S, a, 0); const z = zange(), G = new T.Group(); z.g.scale.setScalar(3.4); z.g.position.set(3.4 * .43, 0, 0); z.g.rotation.z = Math.PI / 2; G.add(z.g); G.position.copy(this.basis); G.traverse(q => { q.frustumCulled = false; }); const weg = this.scene.children.filter(o => o.visible && !(o as T.Light).isLight); for (const o of weg) o.visible = false; this.scene.add(G);
-    for (let i = 0; i < n; i++) { z.backen.forEach((b, k) => { b.rotation.z = (k ? -1 : 1) * (-.34 + .56 * i / Math.max(1, n - 1)); }); G.updateMatrixWorld(true); this.bild(Math.max(1, S * .8)); f(i, this.leinwand); }
-    this.scene.remove(G); for (const o of weg) o.visible = true;
-  }
   /** 0 hängend, 1 aufgespannt. */ spannung = 0;
   /** Mitte zwischen den Backen und Halsansatz in Bildpunkten vom Fußpunkt aus. */
   orte(): { maul: [number, number]; hals: [number, number] } { return { maul: this.rohr()[1]!, hals: this.knochen('neck') }; }
