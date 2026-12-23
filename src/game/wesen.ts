@@ -66,7 +66,7 @@ const WACHS: V3 = [.92, .82, .60], GELEE: V3 = [.80, .07, .25], SAFT: V3 = [.55,
 const KLEINE: Record<string, Wesen> = {
   ratte0: ratte(true), ratte1: ratte(true), ratte2: ratte(true), pfeifratte: ratte(false),
   moorkroete: { ...kroete(MOOR), hit: .38 }, kroete: { ...kroete([.10, .22, .24]), hit: .38 },
-  irrlichtG: { ...licht(() => LEAF), hit: .36, schuss: [() => LEAF, 1.5] }, irrlicht: { ...licht(() => TEAL), hit: .3 },
+  irrlichtG: { ...licht(() => LEAF), hit: .36, schuss: [() => LEAF, 1.5] }, irrlicht: { ...licht(() => LEAF), hit: .3 },
   // Der Apfel rollt: jeder Satz zurück ist ein Überschlag
   apfel: { gang: 'satz', hit: .28, schwer: .1, liegt: .4, heim: { n: 2, weg: .7, hoch: .8, um: false, salto: 0, staub: .3 },
     ab: (st, x, y, b, dir, k) => { spritzer(st, x, y, { r: 95 * k, dir, farbe: SAFT, boden: b, durch: .5 }); splitter(st, x, y, b, 6 * k, { stoff: 'krume', farbe: [[.45, .36, .18], [.96, .88, .62]], r: [4, 9], winkel: seite(dir) }); },
@@ -204,5 +204,5 @@ export function atmen(st: Stage, a: Actor, x: number, y: number, dt: number): vo
 export function wirkt(st: Stage, a: Actor): void {
   const [x, y] = a.at(0);
   if (a.sprite === 'kroete') st.after(.16, () => { staub(st, x, y, { r: 170, al: .75, dur: .9, farbe: SAND }); for (const d of [-1, 1]) spritzer(st, x, y - 12, { r: 120, dir: d, farbe: [.10, .32, .34], glanz: 1, boden: y }); schein(st, x, y - 40, 420, TEAL[1], 1.3, .7); st.shake(3); });
-  if (a.sprite === 'irrlicht') { const [u, v] = a.at(1.6); glut(st, u, v, 14, { pal: TEAL, weit: 50, steig: 80, dur: 1.1 }); funken(st, u, v, 12, { pal: TEAL, boden: y, k: .7 }); }
+  if (a.sprite === 'irrlicht') { const [u, v] = a.at(1.6); glut(st, u, v, 14, { pal: LEAF, weit: 50, steig: 80, dur: 1.1 }); funken(st, u, v, 12, { pal: LEAF, boden: y, k: .7 }); }
 }
