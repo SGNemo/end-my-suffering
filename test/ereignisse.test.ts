@@ -32,7 +32,7 @@ test('Pakt: nächster Kampf schwerer, doppelt Zähne, Bosse zählen nicht', () =
   const c = R.fight(r, p); c.over = 'sieg'; assert.equal(R.settle(r, p, c, reif()).relikt, true); assert.equal(r.zaehne, 2 * R.lohn({ kind: 'kampf', col: 0 })); assert.ok(!r.pakt);
 });
 test('Der Shop hat mehr Auswahl und behält alles, was man nicht kauft', () => {
-  const r = start(), w = R.waren(r); assert.equal(w.filter(x => x.t === 'card').length, LADEN.karten); for (const t of ['heal', 'troop', 'tausch', 'besser', 'relikt']) assert.ok(w.some(x => x.t === t), t);
+  const r = start(), w = R.waren(r); assert.equal(w.filter(x => x.t === 'card').length, LADEN.karten); for (const t of ['heal', 'troop', 'tausch', 'besser']) assert.ok(w.some(x => x.t === t), t);
   r.zaehne = 100; const m = reif(), t = w.find(x => x.t === 'tausch')!; const hp = r.hp; assert.ok(R.kaufen(r, t, m)); assert.equal(r.zaehne, 100 - LADEN.tausch); assert.equal(r.hp, hp);
 });
 
@@ -56,4 +56,22 @@ test('Relikte ändern Regeln: Kerzenstummel, Sargnagel, Strohpuppe, Maske, Kinde
 test('Reliktwahl: nichts doppelt, höchstens ein Haken, nur Passendes, und Speichern behält alles', () => {
   for (let s = 1; s < 60; s++) { const r = start(reif(), s); R.nimmRelikt(r, 'uhr'); const l = R.reliktOffer(r); assert.equal(l.length, 3); assert.ok(!l.includes('uhr')); assert.ok(l.filter(x => RELIKTE[x].haken).length <= 1); assert.ok(!l.includes('zunder') || r.cards.includes('brandaxt') || r.cards.includes('fackel')); }
   const r = start(), max = r.maxHp; R.nimmRelikt(r, 'herz'); assert.equal(r.maxHp, Math.round(max * 2 / 3)); R.verbessere(r, 'haut'); const z = R.entpacke(R.packe(r))!; assert.deepEqual(z.relikte, ['herz']); assert.deepEqual(z.besser, ['haut']);
+});
+
+test('Jedes Ereignis belohnt anders: keine zwei haben dieselben Antworten', () => {
+  const art = R.EVENTS.map(e => e.wahl.map(w => w.win.map(x => x.t === 'kampf' ? `kampf+${x.beute.map(b => b.t)}` : x.t).join('+')).sort().join(' | ')); assert.equal(new Set(art).size, art.length, art.join('\n'));
+  // Was nur ein einziges Ereignis kann.
+  const wo = (t: string) => R.EVENTS.filter(e => e.wahl.some(w => [...w.win, ...w.lose].some(x => x.t === t))).map(e => e.id);
+  for (const [t, id] of [['wunsch', 'brunnen'], ['zaehneMal', 'fuchs'], ['blick', 'galgen'], ['zurueck', 'uhrmacher'], ['truppeWeg', 'wiege'], ['pakt', 'kerze']] as const) assert.deepEqual(wo(t), [id], t);
+});
+test('Rätselfelder: höchstens ein Hinterhalt je Karte, aber oft genug einer', () => {
+  let n = 0; for (let s = 0; s < 200; s++) { const h = start(reif(), s).map.filter(x => x.kind === 'ereignis' && !x.event); assert.ok(h.length <= 1); for (const x of h) assert.ok(x.raetsel && x.enemies.length); n += h.length; } assert.ok(n > 100 && n < 180, `${n}`);
+});
+test('Neue Wirkungen: Wunsch, fünf Karten, Uhr zurück, doppelte Zähne, Kampf im Ereignis', () => {
+  const r = start(); for (const f of R.wuensche(r)) { const l = R.wunschOffer(r, f); assert.equal(l.length, 3); assert.ok(l.every(c => CARDS[c].farbe === f && !r.cards.includes(c))); }
+  R.applyEffect(r, { t: 'blick', n: 2 }); assert.deepEqual([5, 5, 3], [R.offer(r).length, R.offer(r).length, R.offer(r).length]);
+  r.zaehne = 11; R.applyEffect(r, { t: 'zaehneMal', k: 2 }); assert.equal(r.zaehne, 22);
+  r.hp = 5; r.cards.push('klinge'); R.applyEffect(r, { t: 'zurueck' }); assert.equal(r.hp, r.maxHp); assert.ok(!r.cards.includes('klinge'));
+  for (const n of r.map.filter(x => x.kind === 'ereignis')) { const p = R.ereignisKampf(r, n); assert.equal(p.kind, 'kampf'); assert.ok(p.enemies.length); }
+  assert.ok(!R.gibtNochKarte([{ t: 'kampf', beute: [] }]) && R.gibtNochKarte([{ t: 'heal', pct: .1 }]));
 });

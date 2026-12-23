@@ -219,12 +219,12 @@ export const B = {
   blaubart: { riegel: 5, jeKette: 2, rost: 8, zu: .6, auf: 1.5, ohne: 1.2, schutzlos: 4, schnell: .85, zorn: 1.15, schatten: 14 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
-  /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen Karten und Relikten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */
-  langweg: { tempo: .62, tod: .9, wucht: 1.2, eile: 1.24 },
+  /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */
+  langweg: { tempo: .62, tod: .36, wucht: 1.2, eile: 1.085 },
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35, /* zweite Etappe */ 3.81, 4.09, 4.42, 4.7, 5.04, 5.49, 5.88, 1, 6.16, /* dritte Etappe */ 8.85, 9.43, 10.12, 10.7, 11.38, 12.07, 12.99, 1, 15.75, /* Kerzenhöhle */ 14.95, 16.1, 17.25, 1, 19.78],
-  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75, /* zweite Etappe */ 2.48, 2.59, 2.7, 2.75, 2.86, 2.97, 3.08, 1, 4.57, /* dritte Etappe */ 4.14, 4.37, 4.59, 4.82, 4.87, 5.04, 5.26, 1, 5.94, /* Kerzenhöhle */ 5.6, 5.82, 6.05, 1, 7.62],
+  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.45, /* zweite Etappe */ 3.4, 3.65, 3.95, 4.2, 4.5, 4.9, 5.25, 1, 5.5, /* dritte Etappe */ 7.7, 8.2, 8.8, 9.3, 9.9, 10.5, 11.3, 1, 13.7, /* Kerzenhöhle */ 13, 14, 15, 1, 17.2],
+  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.8, 2.25, 2.35, 2.45, 2.5, 2.6, 2.7, 2.8, 1, 4.15, 3.7, 3.9, 4.1, 4.3, 4.35, 4.5, 4.7, 1, 5.3, 5, 5.2, 5.4, 1, 6.8],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */

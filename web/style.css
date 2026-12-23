@@ -147,3 +147,6 @@ em{font-style:normal;color:#ffc98a}
 .o-shop:has(.opt:nth-child(6)) h3{font-size:26px;margin-top:6px}.o-shop:has(.opt:nth-child(6)) .opt p{font-size:19px;line-height:1.15;margin-top:3px}.o-shop:has(.opt:nth-child(6)) .opt small{left:74px;right:auto;top:26px;font-size:18px}.o-shop:has(.opt:nth-child(6)) header p{bottom:584px}.o-shop:has(.opt:nth-child(6)) .opt.los{height:84px;bottom:522px;padding:0 0 0 40px;border:0}
 .buehne:not(.o-shop) .opts:has(.opt:nth-child(4)) .kopf h3{font-size:32px}.buehne:not(.o-shop) .opts:has(.opt:nth-child(4)) p{font-size:24px;line-height:1.25}.buehne:not(.o-shop) .opts:has(.opt:nth-child(4)) .kopf b{font-size:44px}
 .relikte .stufe{background:#ffd884;color:#0b0813}
+
+/* Vier oder fünf Karten zur Wahl: schmaler, damit alle auf den Bildschirm passen */
+.cards:not(.viele):not(.helden) .opts:has(.card:nth-child(4)){gap:24px}.cards:not(.viele):not(.helden) .opts:has(.card:nth-child(4)) .card{width:350px;padding:44px 22px 26px}.cards:not(.viele):not(.helden) .opts:has(.card:nth-child(4)) .card h3{font-size:44px}.cards:not(.viele):not(.helden) .opts:has(.card:nth-child(4)) .card>p{font-size:28px}

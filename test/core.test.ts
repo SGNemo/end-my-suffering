@@ -109,7 +109,7 @@ test('Map: jedes Feld führt zum Boss, Wege kreuzen sich nie, Gabelungen sind da
       assert.ok(reach.has(n.id)); assert.ok(n.col === BOSS_COL ? n.next.length === 0 : n.next.length >= 1); if (n.next.length > 1) forks++;
       for (const i of n.next) { assert.equal(m[i]!.col, n.col + 1); reach.add(i); if (n.kind !== 'kampf') assert.notEqual(m[i]!.kind, n.kind); }
       for (const o of m) if (o !== n && o.col === n.col && n.col < BOSS_COL - 2) for (const i of n.next) for (const j of o.next) assert.ok((o.row - n.row) * (m[j]!.row - m[i]!.row) >= 0, `Kreuzung ${s}`);
-      if (n.kind === 'ereignis') assert.ok(n.event); if (n.kind === 'kampf' || n.kind === 'boss') assert.ok(n.enemies.length);
+      if (n.kind === 'ereignis') assert.ok(n.event ? !n.enemies.length : n.raetsel && n.enemies.length); if (n.kind === 'kampf' || n.kind === 'boss') assert.ok(n.enemies.length);
     }
     assert.ok(m.filter(n => n.kind === 'ereignis').length >= 2); assert.equal(m.filter(n => n.kind === 'besonders').length, 2, `besonders ${s}`);
   }
@@ -140,7 +140,7 @@ test('Blitz und Feuer auf dasselbe Ziel laufen als Roter Blitz', () => {
 test('Shop: auf jeder Map, bezahlt wird mit Zähnen aus Kämpfen, jede Ware nur mit genug Zähnen', async () => {
   const { buildMap } = await import('../src/core/map.ts');
   for (let s = 0; s < 400; s++) assert.ok(buildMap(s, ['egel', 'priesterin', 'knecht', 'kroete'], [], ['a', 'b', 'c', 'd', 'e']).some(n => n.kind === 'shop'), `Map ${s}`);
-  const m = R.freshMeta(), r = R.startRun(m, 3), ws = R.waren(r); assert.deepEqual(ws.map(w => w.t), ['card', 'card', 'card', 'card', 'relikt', 'relikt', 'heal', 'troop']);
+  const m = R.freshMeta(), r = R.startRun(m, 3), ws = R.waren(r); assert.deepEqual(ws.map(w => w.t), ['card', 'card', 'card', 'card', 'heal', 'troop']);
   assert.equal(R.kaufen(r, ws[0]!, m), false); assert.equal(r.cards.length, 0); r.zaehne = 200; r.hp = 10;
-  for (const w of ws) assert.ok(R.kaufen(r, w, m)); assert.equal(r.zaehne, 200 - ws.reduce((a, w) => a + w.preis, 0)); assert.equal(r.cards.length, 4); assert.equal(r.troops.length, 1); assert.ok(r.hp > 10); assert.equal(r.relikte!.length, 2); assert.equal(m.einkaeufe, 8);
+  for (const w of ws) assert.ok(R.kaufen(r, w, m)); assert.equal(r.zaehne, 200 - ws.reduce((a, w) => a + w.preis, 0)); assert.equal(r.cards.length, 4); assert.equal(r.troops.length, 1); assert.ok(r.hp > 10); assert.equal(r.relikte, undefined); assert.equal(m.einkaeufe, 6);
 });
