@@ -55,7 +55,7 @@ export class Renderer {
   kul: number[][] = [[], [], [], []]; ort: 'wald' | 'moor' = 'wald'; stoss: [number, number, number, number][] = [];
   private kvao: WebGLVertexArrayObject; private kvbo: WebGLBuffer;
   img = new Batch(); front = new Batch(); add = new Batch(); lines = new Batch();
-  dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: [number, number, number, number] = [0, 0, 0, 0]; impactC: V3 = [1, 1, 1]; /** Bild zerschnitten: Punkt, Winkel, Versatz in Bildpunkten. */ schnitt: [number, number, number, number] = [0, 0, 0, 0]; /** Strahlen vom Bildrand zur Mitte: Stärke, Zufall. */ fokus: [number, number] = [0, 0]; waves: [number, number, number, number][] = []; ab = 0; fade = 1; dark = 0;
+  dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: [number, number, number, number] = [0, 0, 0, 0]; impactC: V3 = [1, 1, 1]; /** Bild zerschnitten: höchstens zweimal, je Punkt, Winkel, Versatz in Bildpunkten. */ schnitt: [number, number, number, number][] = []; waves: [number, number, number, number][] = []; ab = 0; fade = 1; dark = 0;
   private tex: Record<string, WebGLTexture> = {}; private atlas: Record<string, Atlas>;
   private pr: Record<string, Prog>; private vbo: WebGLBuffer; private vao: WebGLVertexArrayObject; private empty: WebGLVertexArrayObject;
   private heroTex: WebGLTexture[] = []; private t: Record<string, Target> = {}; private half: boolean;
@@ -141,7 +141,7 @@ export class Renderer {
     gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, a.length / 13);
   }
   private nebel(y0: number, y1: number, v: number, k: number): void { const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, k); const gl = this.gl, t = this.t.img!, h = t.h / 1080; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((1080 - y1) * h), t.w, Math.ceil((y1 - y0) * h) + 1); this.full(t); gl.disable(gl.SCISSOR_TEST); }
-  begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.schnitt = [0, 0, 0, 0]; this.fokus = [0, 0]; this.waves = []; this.ab = 0; }
+  begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.schnitt = []; this.waves = []; this.ab = 0; }
   end(): void {
     const gl = this.gl; gl.disable(gl.BLEND);
     let u = this.use('licht', []); gl.uniform1i(u.uMode!, 0); this.full(this.t.la!); gl.uniform1i(u.uMode!, 1); this.full(this.t.lb!);
@@ -152,7 +152,7 @@ export class Renderer {
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // Kulissen zaehlen im Impact-Frame nicht als Figur
     this.kulisse(0); this.nebel(60, 420, 16, .95); this.kulisse(1); this.nebel(170, 520, 22, .80); this.kulisse(2);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.batch(this.img);
-    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); for (const s of sp) this.sprite(s, 0); this.batch(this.front); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); if (!this.fokus[0]) { this.nebel(560, 1010, -26, .42); this.kulisse(3); } gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); for (const s of sp) this.sprite(s, 0); this.batch(this.front); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.nebel(560, 1010, -26, .42); this.kulisse(3); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const ad = this.t.add!; gl.bindFramebuffer(gl.FRAMEBUFFER, ad.fb); gl.viewport(0, 0, ad.w, ad.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); this.batch(this.lines); gl.blendEquation(gl.FUNC_ADD); this.batch(this.add);
     for (const s of sp) if (!s.ghost) this.sprite(s, 1);
@@ -162,6 +162,6 @@ export class Renderer {
       u = this.use('blur', [['uC', b.tex]]); gl.uniform2f(u.uDir!, 1 / b.w, 0); this.full(c); u = this.use('blur', [['uC', c.tex]]); gl.uniform2f(u.uDir!, 0, 1 / b.h); this.full(b); src = b;
     }
     u = this.use('post', [['uI', this.t.img!.tex], ['uA', ad.tex], ['uB1', this.t.b0!.tex], ['uB2', this.t.b1!.tex], ['uB3', this.t.b2!.tex], ['uR', 'rauschen']]);
-    gl.uniform4f(u.uCam!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform3f(u.uCam2!, this.cam.dx, this.cam.dy, 0); gl.uniform4fv(u.uImpact!, this.impact); gl.uniform3fv(u.uImpC!, this.impactC); gl.uniform4fv(u.uSchnitt!, this.schnitt); gl.uniform2fv(u.uFokus!, this.fokus); gl.uniform1f(u.uAb!, this.ab); gl.uniform4fv(u.uWave!, [0, 1, 2, 3].flatMap(i => this.waves[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uFade!, this.fade); gl.uniform1f(u.uDark!, this.dark); this.full(null);
+    gl.uniform4f(u.uCam!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform3f(u.uCam2!, this.cam.dx, this.cam.dy, 0); gl.uniform4fv(u.uImpact!, this.impact); gl.uniform3fv(u.uImpC!, this.impactC); gl.uniform4fv(u.uSchnitt!, [0, 1].flatMap(i => this.schnitt[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uAb!, this.ab); gl.uniform4fv(u.uWave!, [0, 1, 2, 3].flatMap(i => this.waves[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uFade!, this.fade); gl.uniform1f(u.uDark!, this.dark); this.full(null);
   }
 }

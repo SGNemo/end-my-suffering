@@ -26,8 +26,8 @@ if (process.env.MACHT) await p.evaluate(m => { window.__spiel.stage.macht = m; }
 await p.evaluate(id => { const f = window.__spiel.fight, st = window.__spiel.stage, e = f.c.enemies, H = i => ({ uid: e[i].uid, dmg: 34, hp: 20, bleed: 0, gift: /pest/.test(id) ? 6 : 0, brand: /rot|flamm|feuer/.test(id) ? 4 : 0, zunder: 2, dead: false }), basis = { i: 0, parent: -1, amount: 34, by: 'main', kind: 'blitz', actor: null, mods: [], main: { hp: 150, shield: 0, charge: 0 } };
   if (id === 'blick') { st.macht = 1; st.blick([[1, 1, 1], [.66, .44, 1], [.26, .07, .95]]); }
   if (/^hieb\d$/.test(id)) { const w = st.waehle; st.waehle = () => +id[4]; f.vor = .46; f.step({ ...basis, kind: 'schlag', actor: 'main', hits: [H(0)] }, 1, 0); st.waehle = w; }
-  // normaler Hieb, danach ein kritischer
-  if (/^(krit|vergleich)hieb$/.test(id)) { const los = () => { f.vor = .95; f.step({ ...basis, i: 9, krit: true, amount: 68, kind: 'schlag', actor: 'main', hits: [{ ...H(0), dmg: 68 }] }, 1, 0); }; if (id === 'krithieb') los(); else { const w = st.waehle; st.waehle = () => 0; f.vor = .46; f.step({ ...basis, kind: 'schlag', actor: 'main', hits: [H(0)] }, 1, 0); st.waehle = w; st.after(2.6, los); } }
+  // kritische Hiebe: krit0 quer, krit1 von oben, krit2 viele Schnitte
+  if (/^krit\d$/.test(id)) { const z = Math.random; st.kritArt = +id[4] + 2; Math.random = () => 0; f.vor = .84; try { f.step({ ...basis, krit: true, amount: 68, kind: 'schlag', actor: 'main', hits: [{ ...H(0), dmg: 68 }] }, 1, 0); } finally { Math.random = z; } }
   if (/^(roterblitz|pestblitz|flammenhieb|donnerhieb|blutfeuer|pestfeuer|blitzsturm|hiebserie)$/.test(id)) { const axt = /hieb/.test(id); f.vor = axt ? .46 : .06; const q = { ...basis, hits: [H(0), H(1)] }; f.fusion({ ...q, fusion: id, parts: [{ ...q, kind: axt ? 'schlag' : 'blitz', actor: axt ? 'main' : null }] }, 1); } }, szene);
 const start = await p.evaluate(() => performance.now() / 1000);
 for (let i = 0; i < +dur * +fps; i++) { await p.evaluate(ms => window.__tick(ms), step); writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 92 })); }

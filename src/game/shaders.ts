@@ -145,10 +145,10 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
 
 export const FS_BLUR = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v).rgb*.196; for(int i=1;i<=4;i++){ float f=float(i)*1.5; float w=i==1?.175:i==2?.121:i==3?.066:.028; c+=(texture(uC,v+uDir*f).rgb+texture(uC,v-uDir*f).rgb)*w; } o=vec4(c,1.); }`;
 export const FS_COPY = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v+uDir).rgb+texture(uC,v-uDir).rgb+texture(uC,v+vec2(uDir.x,-uDir.y)).rgb+texture(uC,v+vec2(-uDir.x,uDir.y)).rgb; o=vec4(min(c*.25,vec3(4.)),1.); }`;
-export const FS_POST = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uI,uA,uB1,uB2,uB3,uR; uniform vec4 uCam; uniform vec3 uCam2; uniform vec4 uImpact; uniform vec3 uImpC; uniform vec4 uSchnitt; uniform vec2 uFokus; uniform vec4 uWave[4]; uniform float uFade,uDark,uAb;
-void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.),S=p; float riss=0.; if(uSchnitt.w>.05){ vec2 e=vec2(cos(uSchnitt.z),sin(uSchnitt.z)),n=vec2(-e.y,e.x); float h=dot(p-uSchnitt.xy,n),g=uSchnitt.w*.13; riss=(1.-sst(g*.75,g,abs(h)))*clamp(g*.4-.3,0.,1.); p-=sign(h)*(e*uSchnitt.w+n*g); }
+export const FS_POST = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uI,uA,uB1,uB2,uB3,uR; uniform vec4 uCam; uniform vec3 uCam2; uniform vec4 uImpact; uniform vec3 uImpC; uniform vec4 uSchnitt[2]; uniform vec4 uWave[4]; uniform float uFade,uDark,uAb;
+void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); float riss=0.; for(int i=0;i<2;i++) if(uSchnitt[i].w>.05){ vec2 e=vec2(cos(uSchnitt[i].z),sin(uSchnitt[i].z)),n=vec2(-e.y,e.x); float h=dot(p-uSchnitt[i].xy,n),g=uSchnitt[i].w*.13; riss=max(riss,(1.-sst(g*.75,g,abs(h)))*clamp(g*.4-.3,0.,1.)); p-=sign(h)*(e*uSchnitt[i].w+n*g); }
   p=(p-uCam.xy-uCam2.xy)/uCam.z+uCam.xy; vec2 q=vec2(p.x/1920.,1.-p.y/1080.); for(int i=0;i<4;i++) if(uWave[i].w>0.){ vec2 d=p-uWave[i].xy; d.y*=1.25; float r=length(d)+.01,x=(r-uWave[i].z)/70.; float f=exp(-x*x)*uWave[i].w; q-=vec2(d.x,-d.y/1.25)/r*f*vec2(1./1920.,1./1080.); }
-  float aus=uSchnitt.w>.05&&(q.x<0.||q.x>1.||q.y<0.||q.y>1.)?0.:1.; q=clamp(q,vec2(.0005),vec2(.9995));
+  float aus=uSchnitt[0].w>.05&&(q.x<0.||q.x>1.||q.y<0.||q.y>1.)?0.:1.; q=clamp(q,vec2(.0005),vec2(.9995));
   vec4 I=texture(uI,q); vec3 A=texture(uA,q).rgb; if(uAb>.0005){ vec2 s=(q-.5)*uAb; A.r=max(A.r*.6,texture(uA,q+s).r); A.b=max(A.b*.6,texture(uA,q-s).b); I.r=mix(I.r,texture(uI,q+s).r,.8); I.b=mix(I.b,texture(uI,q-s).b,.8); } vec3 a=A+texture(uB1,q).rgb*.22+texture(uB2,q).rgb*.16+texture(uB3,q).rgb*.10;
   vec3 c=1.-(1.-clamp(I.rgb,0.,1.))*exp(-a*1.15);
   if(uImpact.z>0.){ // Einschlagbild: Tusche auf Papier, dann umgekehrt in der Farbe des Elements. Der Held bleibt farbig.
@@ -158,6 +158,5 @@ void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.),S=p; float riss=0.; if(uS
     if(uImpact.z<1.5){ x=mix(papier,tinte,max(strich*(1.-kern),0.)); x=mix(x,tinte,fig); x=mix(x,papier,clamp(m*.9-.5,0.,1.)*(1.-fig)); }
     else { x=mix(tinte,uImpC,strich); x=mix(x,papier,max(kern,sst(.70,.78,n+.30*g))); x=mix(x,tinte,fig*.92); x=mix(x,mix(uImpC,papier,.75),clamp(m-.35,0.,1.)); }
     c=mix(x,min(I.rgb*1.1,vec3(1.)),held); }
-  if(uFokus.x>0.){ vec2 d=(S-vec2(900.,560.))*vec2(1.,1.35); float r=length(d),an=atan(d.y,d.x)/6.2832,n=texture(uR,vec2(an*2048.+uFokus.y*300.,uFokus.y*90.+r*.004)/1024.).b,l=sst(.60,.67,n+.30*clamp((r-560.)/640.,0.,1.)-.13)*sst(480.,800.,r),fig=1.-min(1.,abs(I.a-.5)*4.); l*=1.-fig; c*=mix(0.,1.12,fig); c=mix(c,mix(uImpC,vec3(1.),.35),l*uFokus.x); }
   c=mix(c*aus,mix(uImpC,vec3(1.),.8),riss);
   o=vec4(c*uFade*(1.-uDark),1.); }`;
