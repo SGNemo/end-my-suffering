@@ -65,7 +65,7 @@ const falten = (X: number, y: number): RGB => { const x = Math.abs(X);
 const fetzen = (r: number, n: number, lang: number, m: T.Material, seed: number) => new T.Mesh(flaeche(n * 6, 5, (u, w) => { const a = u * Math.PI * 2, z = Math.abs((u * n) % 1 - .5) * 2, l = lang * (.45 + .55 * (1 - z ** 1.4) * (.3 + .7 * Math.abs(Math.sin(Math.floor(u * n) * 2.7 + seed)))); return [Math.cos(a) * r * (1 + .10 * w), -l * w, Math.sin(a) * r * (1 + .10 * w)]; }), m);
 
 /** Spinnrad nach dem Bild der Person: Speichen mit gedrechselten Griffen über die Felge hinaus, drei Beine. Ursprung in der Nabe, `gold` ist die Spule, die sich füllt. */
-const NABE = .60, FELGE = .40;
+const NABE = .60, FELGE = .40; /** Von einer Speiche zur nächsten. */ export const TEILUNG = Math.PI / 5;
 function spinnrad(): { g: T.Group; dreh: T.Group; gold: T.Mesh } {
   const g = new T.Group(), dreh = new T.Group(), H = flach(0x7a5526, 0x36230f), K = flach(0x9a6e34, 0x4a3216), D_ = flach(0x4c351a, 0x20150a), stab = (o: T.Object3D, a: V, b: V, r0: number, r1: number, m: T.Material) => { const A = v(a), B = v(b), z = new T.Mesh(new T.CylinderGeometry(r1, r0, A.distanceTo(B), 10), m); z.position.copy(A).lerp(B, .5); z.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); o.add(z); };
   dreh.add(new T.Mesh(new T.TorusGeometry(FELGE, .026, 8, 48), H)); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = (r: number): V => [c * r, s * r, 0]; stab(dreh, q(.03), q(FELGE), .009, .012, K); stab(dreh, q(FELGE), q(FELGE + .10), .015, .009, K); const k = new T.Mesh(new T.SphereGeometry(.017, 10, 8), K); k.position.set(...q(FELGE + .10)); dreh.add(k); }
@@ -112,7 +112,12 @@ export class Rumpel3D extends Held3D {
     super.setze(p, t); const R = this.rad; R.g.visible = this.mitRad; R.g.position.copy(this.basis).add(v([-.98, NABE, -.10])); R.g.rotation.y = 24 * D; R.dreh.rotation.z = this.winkel; R.gold.scale.set(.062 + .13 * this.voll, .062 + .13 * this.voll, .035 + .05 * this.voll); R.gold.visible = this.voll > .01;
     this.root.updateMatrixWorld(true); R.g.updateMatrixWorld(true); const h = (s: string) => this.welt(s + 'IndexProximal').getWorldPosition(new T.Vector3()), a = h('right'), b = h('left'), c = a.clone().lerp(b, .5); c.y -= Math.max(0, .5 - a.distanceTo(b)) * .22 + .012 * Math.sin(t * 2.3);
     const e = this.vrm.expressionManager; for (const [n, w] of [['relaxed', this.gerissen ? 0 : .2], ['angry', this.gerissen ? .1 : .6], ['sad', this.gerissen ? .8 : 0], ['blink', Math.max(this.lid, .22)]] as const) e?.setValue(n, w);
-    const punkte = this.spinnt && this.mitRad ? [R.g.localToWorld(v([0, .10 + .02 * Math.sin(t * 9), .06])), a.clone().add(v([-.12, .015 * Math.sin(t * 17), .02])), a, c, b] : [a, c, b]; this.faden.visible = !this.gerissen; this.faden.geometry.dispose(); this.faden.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(punkte), 28, .0045, 5);
+    const punkte = this.spinnt && !this.mitRad ? [a.clone().add(v([-.02, 0, .02])), a, c, b] : this.spinnt ? [R.g.localToWorld(v([0, .10 + .02 * Math.sin(t * 9), .06])), a.clone().add(v([-.12, .015 * Math.sin(t * 17), .02])), a, c, b] : [a, c, b]; this.faden.visible = !this.gerissen; this.faden.geometry.dispose(); this.faden.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(punkte), 28, .0045, 5);
+  }
+  /** Nur das Rad, um `winkel` gedreht. Weil es zehn gleiche Speichen hat, reichen wenige Bilder für eine ganze Drehung. */
+  radbilder(n: number, S: number, a: Parameters<Held3D['male']>[6], f: (i: number, c: HTMLCanvasElement) => void): void {
+    this.mitRad = true; this.voll = 0; this.winkel = 0; this.male(R_POSEN.ruhe, 0, 0, 1 / 60, 0, S, a, 0); const weg = this.scene.children.filter(o => o !== this.rad.g && o.visible && !(o as T.Light).isLight); for (const o of weg) o.visible = false;
+    for (let i = 0; i < n; i++) { this.rad.dreh.rotation.z = i / n * TEILUNG; this.rad.g.updateMatrixWorld(true); this.bild(Math.max(1, S * .8)); f(i, this.leinwand); } for (const o of weg) o.visible = true; this.mitRad = false;
   }
   /** Nabe des Rads und rechte Hand in Bildpunkten vom Fußpunkt aus, dort setzt das Licht an. */
   orte(): { nabe: [number, number]; hand: [number, number] } { return { nabe: this.punkt(this.rad.g.localToWorld(v([0, 0, .08]))), hand: this.punkt(this.welt('rightIndexProximal').getWorldPosition(new T.Vector3())) }; }
