@@ -3,7 +3,7 @@
 Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheidet. Konzept und Entscheidungen: https://claude.ai/artifact/SYhs4tWDDkcjJnBCGE84yb
 
 ## Aufbau
-- `src/core/` Regeln ohne Grafik. `data.ts` enthält alle Karten, Truppen, Gegner und Zahlen (Balancing nur dort), `combat.ts` Kampf und Ketten, `map.ts` verzweigte Map (Felder und Wege), `run.ts` Angebote, Ereignisse, Fortschritt, `pace.ts` wie lange Schritte auf dem Bildschirm dauern.
+- `src/core/` Regeln ohne Grafik. `data.ts` enthält alle Karten, Truppen, Gegner und Zahlen (Balancing nur dort), `combat.ts` Kampf und Ketten, `map.ts` verzweigte Map (Felder und Wege), `run.ts` Angebote, Ereignisse, Fortschritt, `pace.ts` wie lange Schritte auf dem Bildschirm dauern, `fusion.ts` welche Schritte zusammen gezeigt werden.
 - `src/game/` Darstellung. `fight.ts` spielt Schritte aus `combat.ts` ab, `stage.ts` Figuren und Effekte, `gl.ts`/`shaders.ts` Zeichner, `ui.ts` HTML-Anzeige, `main.ts` Ablauf, `mapview.ts` Map mit Wegen und Feldern, `orte.ts` Zeichner für Map-Landschaft und Ereignisorte.
 - Held: `anime.ts` zeichnet ihn jedes Bild neu als Anime-Figur (keine Textur). Haltungen, Hiebe und die Idle-Haltung hängen an der Waffe: neue Waffe = neuer Eintrag in `WAFFEN` (Muster: `axt`). Ansehen: `node tools/held.mjs bild.png bogen|ruhe|kopf|gross`.
 - Effekte: `fx.ts` (Einschlagbild, Schnitt, Blitz, Blut, Gift, Feuer), Zustände an der Figur in `anhaltend`. Höchstens drei Einschlagbilder je Sekunde (`darfBlitzen` in `stage.ts`), das nicht umgehen.
@@ -14,7 +14,7 @@ Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheid
 - Kampfplatz: `src/game/world.ts` ordnet Wald und Moor an (Wind, Krähen, Augen, Glühwürmchen, Laterne), `World.setze` wählt den Ort. Bilder dazu: `umgebung.py`, gebaut mit `python3 umbau.py ../../../assets`.
 - Texturen je Atlas: `_c` Farbe, `_s` Umriss, `_t` Schwelle der Stichlinien, `_l` Licht, `_x`/`_y` Relief. Ohne Licht zeigt der Zeichner nur Linien, mit Licht Farbe.
 - Bilder an festen Spielzeiten: `node tools/pruef.mjs <ordner> <auflösung> <von> <bis> <schritt> <gegner,…> <truppen,…> <karten,…> [etappe]`, mit `SCHWACH=gegner|truppen` sterben Figuren am ersten Treffer.
-- `assets/` fertige Texturen. Ereignisorte und Map-Landschaft: `quellen/orte.py` rendert, `tools/art/orte.py` legt den Stil darüber. Jedes Ereignis hat absichtlich einen eigenen Stil (Sternkarte, Wachskreide, Comic, 8-Bit, Buntglas), der nur im Ereignis selbst zu sehen ist (Bild und Tafeln). Die Map bleibt einheitlich schwarzer Stich mit denselben Zeichen für jede Feldart, dort keine Stilbrüche. Neues Ereignis: Text in `run.ts`, Eintrag in `STILE` (`mapview.ts`), Stil in `orte.ts` und `.o-<id>` in `style.css`.
+- `assets/` fertige Texturen. Ereignisorte und Map-Landschaft: `quellen/orte.py` rendert, `tools/art/orte.py` legt den Stil darüber. Jedes Ereignis hat absichtlich einen eigenen Stil (Sternkarte, Wachskreide, Comic, 8-Bit, Buntglas), der nur im Ereignis selbst zu sehen ist (Bild und Tafeln). Die Map bleibt einheitlich schwarzer Stich mit denselben Zeichen für jede Feldart, dort keine Stilbrüche. Der Shop (Nachtkiosk der Zahnfee, Neonröhren) läuft genauso, Waren und Kauf in `run.ts` (`waren`, `kaufen`), Preise und Zähne je Kampf in `data.ts` (`LADEN`, `ZAEHNE`). Neues Ereignis: Text in `run.ts`, Eintrag in `STILE` (`mapview.ts`), Stil in `orte.ts` und `.o-<id>` in `style.css`.
 
 ## Regeln
 - Die Darstellung liest nur, was in den Schritten steht (Werte nach dem Schritt), nie den schon weitergerechneten Kampfzustand.
@@ -23,6 +23,7 @@ Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheid
 - Bedienung nur mit Klicks und großen Flächen, nie Zeitdruck.
 - Karten: `stufe` ist die Seltenheit, `ab` die Freischaltung (eine Bedingung genügt), `staerkt` nur bei Episch und höher. Leeres `wenn` heißt „wirkt immer". Kommt eine Karte dazu, braucht sie ein Zeichen in `icons.ts` und einen Platz in `combat.ts`.
 - Jedes Glied läuft über `once`/`fresh`+`mark`, damit keine Kette endlos wird. Diese Sperre nie umgehen.
+- Fusionen (`fusion.ts`) fassen nur die Anzeige zusammen, `combat.ts` weiß nichts davon. Schaden und Wirkungen sind immer die Summe der Teile, deshalb bleibt die Siegkurve gleich. Neue Fusion: Eintrag in `FUSIONEN` und in `FUSION_BILD` (`fight.ts`), nur wenige und klar erkennbare Paare.
 
 ## Branches und Ausgabe
 - `main` ist der aktuelle, spielbare Stand. Neue Arbeit auf eigenem Branch, Pull Request gegen `main`.

@@ -1,5 +1,5 @@
 import { Combat } from '../core/combat.ts';
-import { BASE_TROOPS, CARDS, ENEMIES, CARD_IDS, HEARTH, MAX_TROOPS, STUFEN, TROOPS } from '../core/data.ts';
+import { BASE_TROOPS, CARDS, ENEMIES, CARD_IDS, HEARTH, LADEN, MAX_TROOPS, STUFEN, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
@@ -7,7 +7,7 @@ import { sfx, unlock, volume } from './audio.ts';
 import { ATLAS, loadImages } from './assets.ts';
 import { Fight, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
-import { COL, icon } from './icons.ts';
+import { CARD_ICONS, COL, icon } from './icons.ts';
 import { STILE, showMap } from './mapview.ts';
 import { Orte } from './orte.ts';
 import { SPEEDS, freshSettings, load, store } from './save.ts';
@@ -18,7 +18,7 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ui, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ui, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -69,9 +69,10 @@ const foes = (e: EnemyId[]) => { const n = new Map<EnemyId, number>(); for (cons
 function nodeHtml(n: MapNode): string {
   const ev = n.event && R.EVENTS.find(e => e.id === n.event), neu = n.kind === 'besonders' && n.reward && !save.meta.unlocked.includes(n.reward);
   if (ev) return `<div><h3>${ev.titel}</h3><p>Ein Ereignis ohne Kampf. Die Chance siehst du, bevor du dich entscheidest.</p></div><span class="lohn"><small>Danach</small> eine Karte</span>`;
+  if (n.kind === 'shop') return `<div><h3>Shop der Zahnfee</h3><p>Tausche Zähne aus Kämpfen gegen Karten, Heilung oder eine Truppe. Du hast ${run?.zaehne ?? 0}.</p></div>`;
   if (n.kind === 'feuer') return `<div><h3>Lagerfeuer</h3><p>Ausruhen, jemanden dazurufen oder eine Karte tauschen.</p></div>`;
   if (n.kind === 'boss') return `<div><h3>Der Glöckner im Moor</h3><p>Hier endet jeder Weg. Erst schickt er seine Meute, dann kommt er selbst.</p></div><span class="mini">${bild('gloeckner')}</span>`;
-  return `<div><h3>${n.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3><p>${foes(n.enemies).map(([id, k]) => `${k > 1 ? `${k} × ` : ''}${ENEMIES[id].name}`).join(', ')}</p></div><span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Lohn</small> eine Karte${n.reward ? ` und ${chip(n.reward)}` : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`;
+  return `<div><h3>${n.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3><p>${foes(n.enemies).map(([id, k]) => `${k > 1 ? `${k} × ` : ''}${ENEMIES[id].name}`).join(', ')}</p></div><span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Lohn</small> eine Karte, ${R.lohn(n)} Zähne${n.reward ? ` und ${chip(n.reward)}` : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`;
 }
 function camp(r: Run): void { stage.reset(); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
 async function cardPick(r: Run, title = 'Wähle eine Karte', sub = ''): Promise<void> {
@@ -85,11 +86,11 @@ async function playRun(): Promise<void> {
   while (!r.done) {
     camp(r); const p = await showMap(r, { orte, info: nodeHtml, karten: () => deck(r), auto: () => dbg.auto, tick: f => ticks.push(f) }); sfx.karte();
     R.enter(r, p);
-    if (p.kind === 'ereignis') await event(r, p.event!); else if (p.kind === 'feuer') await fireplace(r);
+    if (p.kind === 'ereignis') await event(r, p.event!); else if (p.kind === 'feuer') await fireplace(r); else if (p.kind === 'shop') await shop(r);
     else {
-      const c = await battle(r, p), res = R.settle(r, p, c, save.meta), f = fight!; fight = null; if (res.unlocked) keep();
+      const vorher = r.zaehne, c = await battle(r, p), res = R.settle(r, p, c, save.meta), f = fight!; fight = null; if (res.unlocked) keep();
       if (r.done) break; camp(r);
-      const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [res.fell.length ? `Gefallen: ${res.fell.map(t => TROOPS[t].name).join(', ')}.` : '', long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
+      const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [`+${r.zaehne - vorher} Zähne.`, res.fell.length ? `Gefallen: ${res.fell.map(t => TROOPS[t].name).join(', ')}.` : '', long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
       if (res.joins && p.reward) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} will mitkommen`, sub: res.unlocked ? 'Kommt sofort mit und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: 'card troop', col: '#5fe0c8' }] }); placeTroops(stage, r.troops); }
       if (res.joins && !r.troops.some(t => t.id === res.joins)) {
         const j = res.joins, i = await ui.choose({ title: 'Wer macht Platz?', sub: `Mehr als drei passen nicht ans Feuer. ${TROOPS[j].name} wartet auf deine Antwort.`, cls: `cards viele ${r.cards.length > 8 ? 'eng' : ''}`, opts: [...r.troops.map(t => ({ html: `<span class="por">${bild(t.id)}</span><h3>${TROOPS[t.id].name}</h3><p>geht</p>`, cls: 'card klein troop' })), { html: `<span class="por">${bild(j)}</span><h3>Niemand</h3><p>${TROOPS[j].name} zieht weiter</p>`, cls: 'card klein troop', col: '#9fb3d8' }] });
@@ -110,6 +111,20 @@ async function event(r: Run, id: string): Promise<void> {
   orte.dim = .8; for (; extra > 0; extra--) await cardPick(r, 'Eine zusätzliche Karte'); await cardPick(r); orte.hide();
 }
 const fxText = (e: R.Effect): string => e.t === 'heal' ? `heilt ${Math.round(e.pct * 100)} % Leben` : e.t === 'hurt' ? `kostet ${Math.round(e.pct * 100)} % Leben` : e.t === 'maxHp' ? `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Höchstleben für diesen Run` : e.t === 'card' ? 'eine zusätzliche Karte' : e.t === 'glut' ? `${e.n} Glut` : e.t === 'troopHeal' ? 'heilt deine Truppen' : 'nichts passiert';
+async function shop(r: Run): Promise<void> {
+  camp(r); await orte.show('shop'); const ws = R.waren(r); let gekauft = false;
+  const zeile = (w: R.Ware): string => {
+    const [bld, name, text] = w.t === 'card' ? [icon(CARD_ICONS[w.id][1], 'gross'), CARDS[w.id].name, CARDS[w.id].wenn ? `Wenn ${CARDS[w.id].wenn}, dann ${CARDS[w.id].dann}.` : `Immer ${CARDS[w.id].dann}.`]
+      : w.t === 'troop' ? [bild(w.id), TROOPS[w.id].name, TROOPS[w.id].kette] : [icon('herz', 'gross'), 'Zahnfeensirup', `Heilt ${Math.round(LADEN.heilt * 100)} % Leben und alle Truppen ganz.`];
+    return `<span class="ware">${bld}</span><span class="was"><h3>${name}</h3><p>${text}</p></span><b class="preis">${icon('milchzahn')}${w.preis}</b>`;
+  };
+  for (;;) {
+    const i = await ui.choose({ title: 'Nachtkiosk der Zahnfee', sub: gekauft ? '„Beehren Sie uns wieder. Mit mehr Zähnen.“' : ws.some(w => w.preis <= r.zaehne) ? '„Fremde Zähne nehme ich auch. Ich frage nicht.“' : '„Ansehen kostet nichts. Alles andere schon.“', cls: `szene o-shop ${gekauft ? 'weiter' : ''}`,
+      opts: [...ws.map(w => ({ html: zeile(w), cls: w.t === 'card' ? stufeCls(w.id) : '', col: w.t === 'card' ? STUFEN[CARDS[w.id].stufe].farbe : w.t === 'heal' ? '#6fe05f' : '#2fe0ff', off: w.preis > r.zaehne })), { html: '<h3>Weitergehen</h3>', cls: 'los', col: '#8a7ab8' }], foot: `<b class="preis">${icon('milchzahn')}${r.zaehne}</b> Leben ${r.hp} von ${r.maxHp}` });
+    const w = ws[i]; if (!w) break; R.kaufen(r, w); ws.splice(i, 1); gekauft = true; if (w.t === 'heal') sfx.heil(2); else sfx.karte(); placeTroops(stage, r.troops);
+  }
+  orte.hide();
+}
 async function fireplace(r: Run): Promise<void> {
   camp(r); stage.fire = 1.8; const full = r.troops.length >= MAX_TROOPS || !R.troopOffer(r).length;
   const i = await ui.choose({ title: 'Lagerfeuer', sub: `${r.stage === R.BOSS_COL - 1 ? 'Morgen wartet der Glöckner. ' : 'Kurz durchatmen. '}Leben ${r.hp} von ${r.maxHp}`, cls: 'wege', opts: [

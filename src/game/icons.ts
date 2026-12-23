@@ -22,6 +22,7 @@ const P: Record<string, string> = {
   tempo: '<path d="M6 10 22 24 6 38V28l5-4-5-4ZM24 10l18 14-18 14V28l5-4-5-4Z" fill="#f0b27a"/>',
   glocke: '<path d="M24 5c9 0 12 8 12 17 0 6 3 9 5 12H7c2-3 5-6 5-12 0-9 3-17 12-17Z" fill="#d79a3c"/><circle cx="24" cy="39" r="4.5" fill="#ffe0a0"/><path d="M17 14c1-3 3-4 5-4" stroke="#fff0c8" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
   kette: '<path d="M18 17h-5a7 7 0 0 0 0 14h5M30 17h5a7 7 0 0 1 0 14h-5M16 24h16" fill="none" stroke="#ffd98a" stroke-width="5" stroke-linecap="round"/>',
+  milchzahn: '<path d="M15 7c4-1 6 2 9 2s5-3 9-2c8 2 7 13 3 19-2 5-1 16-5 16s-2-12-7-12-3 12-7 12-3-11-5-16C8 20 7 9 15 7Z" fill="#fff4e2"/><path d="M15 13c-2 3-1 6 0 8" fill="none" stroke="#c9b79a" stroke-width="2.6" stroke-linecap="round"/>',
   herzdunkel: '<path d="M24 42C8 31 5 23 7 16c3-8 13-8 17 0 4-8 14-8 17 0 2 7-1 15-17 26Z" fill="#2a1230" stroke="#ff3d5a" stroke-width="3"/><path d="m24 14-4 8 7 4-4 9" fill="none" stroke="#ff3d5a" stroke-width="2.6"/>',
   glut: '<path d="M25 3c2 9 13 14 13 27a14 14 0 0 1-28 0c0-7 5-10 7-16 3 3 4 5 4 8 4-5 5-12 4-19Z" fill="#ff7a2a"/><path d="M24 24c4 5 6 8 6 12a6 6 0 0 1-12 0c0-4 4-6 6-12Z" fill="#ffe08a"/>',
 };

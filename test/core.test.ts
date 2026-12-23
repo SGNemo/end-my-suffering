@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Combat } from '../src/core/combat.ts';
-import type { Impulse, Setup } from '../src/core/combat.ts';
+import type { Impulse, Setup, Step } from '../src/core/combat.ts';
+import { FUSIONEN, fuse } from '../src/core/fusion.ts';
 import { B, CARDS, CARD_IDS, TROOP_IDS, TROOPS } from '../src/core/data.ts';
 import type { CardId } from '../src/core/data.ts';
 import * as R from '../src/core/run.ts';
@@ -113,4 +114,33 @@ test('Map: jedes Feld führt zum Boss, Wege kreuzen sich nie, Gabelungen sind da
     assert.ok(m.filter(n => n.kind === 'ereignis').length >= 2); assert.equal(m.filter(n => n.kind === 'besonders').length, 2, `besonders ${s}`);
   }
   assert.ok(forks > 400 * 3, `Gabelungen ${forks / 400}`);
+});
+test('Fusionen zeigen dieselbe Kette: kein Schritt, kein Schaden und keine Wirkung geht verloren', () => {
+  const arten = new Set<string>(), stand = (steps: Step[]) => { const m = new Map<number, number[]>(); for (const s of steps) for (const h of s.hits) { const o = m.get(h.uid); m.set(h.uid, [(o?.[0] ?? 0) + h.dmg, h.hp, h.bleed, h.gift, h.brand, h.zunder, o?.[6] || +h.dead]); } return [...m].sort((a, b) => a[0] - b[0]); };
+  for (let k = 0; k < 400; k++) {
+    const r = new Rng(k), c = make({ cards: CARD_IDS.filter(() => r.chance(.2)), troops: TROOP_IDS.filter(() => r.chance(.4)).slice(0, 3).map(id => ({ id, hp: 60 })), enemies: k % 2 ? ['ratte', 'ratte', 'ratte'] : ['riese', 'scheuche'], tier: 4, seed: k, hp: 300, maxHp: 300 });
+    for (let n = 0; n < 100 && !c.over; n++) {
+      const i = c.next(); if (!i) break; if (!i.steps.length) continue; const vorher = JSON.stringify(i.steps), g = fuse(i.steps), teile = g.flatMap(s => s.parts ?? [s]);
+      assert.equal(JSON.stringify(i.steps), vorher); assert.equal(teile.length, i.steps.length); assert.equal(new Set(teile).size, i.steps.length);
+      assert.deepEqual(stand(g), stand(i.steps)); assert.deepEqual(g.at(-1)!.main, i.steps.at(-1)!.main);
+      const da = new Set([-1]), tot = new Set<number>();
+      for (const s of g) {
+        const p = s.parts ?? [s]; for (const x of p) da.add(x.i); assert.ok(p.every(x => da.has(x.parent)), 'Folge vor ihrer Ursache');
+        for (const h of s.hits) { assert.ok(!(h.dmg && tot.has(h.uid)), 'Treffer nach dem Tod'); if (h.dead) tot.add(h.uid); } if (s.fusion) arten.add(s.fusion);
+      }
+    }
+  }
+  assert.deepEqual([...arten].sort(), FUSIONEN.map(f => f.id).sort());
+});
+test('Blitz und Feuer auf dasselbe Ziel laufen als Roter Blitz', () => {
+  const c = make({ cards: ['gewitter', 'blitzbrand'], enemies: ['riese'], hp: 9999, maxHp: 9999 });
+  for (;;) { const i = c.next()!, f = fuse(i.steps).find(s => s.fusion === 'roterblitz'); if (f) { assert.ok(f.hits[0]!.brand > 0 && f.hits[0]!.dmg > 0); assert.deepEqual(f.parts!.map(s => s.kind), ['blitz', 'feuer']); break; } }
+});
+
+test('Shop: auf jeder Map, bezahlt wird mit Zähnen aus Kämpfen, jede Ware nur mit genug Zähnen', async () => {
+  const { buildMap } = await import('../src/core/map.ts');
+  for (let s = 0; s < 400; s++) assert.ok(buildMap(s, ['egel', 'priesterin', 'knecht', 'kroete'], [], ['a', 'b', 'c', 'd', 'e']).some(n => n.kind === 'shop'), `Map ${s}`);
+  const r = R.startRun(R.freshMeta(), 3), ws = R.waren(r); assert.deepEqual(ws.map(w => w.t), ['card', 'card', 'heal', 'troop']);
+  assert.equal(R.kaufen(r, ws[0]!), false); assert.equal(r.cards.length, 0); r.zaehne = 100; r.hp = 10;
+  for (const w of ws) assert.ok(R.kaufen(r, w)); assert.equal(r.zaehne, 100 - ws.reduce((a, w) => a + w.preis, 0)); assert.equal(r.cards.length, 2); assert.equal(r.troops.length, 1); assert.ok(r.hp > 10);
 });

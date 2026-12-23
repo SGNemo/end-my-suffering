@@ -8,22 +8,23 @@ import type { Licht, Ort, Orte } from './orte.ts';
 
 type P = [number, number]; type Ctx = CanvasRenderingContext2D;
 const START: P = [150, 506], WARM = [1, .62, .26] as const, TINTE = '#060509', BEIN = '#d9d1c3', GOLD = '#ffc46a', GLUT = '#ff9a3a';
-/** Ort und Farbe jedes Ereignisses. Gilt nur im Ereignis, nicht auf der Map. */
+/** Ort und Farbe jedes Ereignisses und des Shops. Gilt nur im Ereignis, nicht auf der Map. */
 export const STILE: Record<string, { ort: Ort; hex: string }> = {
-  brunnen: { ort: 'brunnen', hex: '#ffd884' }, riesenkind: { ort: 'riesenkind', hex: '#ff9ac0' }, suppe: { ort: 'suppe', hex: '#9aff4a' }, fuchs: { ort: 'fuchs', hex: '#ff9a3a' }, galgen: { ort: 'galgen', hex: '#b09aff' },
+  brunnen: { ort: 'brunnen', hex: '#ffd884' }, riesenkind: { ort: 'riesenkind', hex: '#ff9ac0' }, suppe: { ort: 'suppe', hex: '#9aff4a' }, fuchs: { ort: 'fuchs', hex: '#ff9a3a' }, galgen: { ort: 'galgen', hex: '#b09aff' }, shop: { ort: 'shop', hex: '#ff5ac0' },
 };
-export const NAME: Record<NodeKind, string> = { kampf: 'Kampf', besonders: 'Besonderer Gegner', ereignis: 'Ereignis', feuer: 'Lagerfeuer', boss: 'Boss' };
-const RAD: Record<NodeKind, number> = { kampf: 40, besonders: 46, ereignis: 46, feuer: 44, boss: 92 };
+export const NAME: Record<NodeKind, string> = { kampf: 'Kampf', besonders: 'Besonderer Gegner', ereignis: 'Ereignis', shop: 'Shop', feuer: 'Lagerfeuer', boss: 'Boss' };
+const RAD: Record<NodeKind, number> = { kampf: 40, besonders: 46, ereignis: 46, shop: 41, feuer: 44, boss: 92 };
 /** Felder liegen auf festen Linien, damit jeder Weg auf einen Blick zu verfolgen ist. */
 export const pos = (n: MapNode): P => n.kind === 'boss' ? [1738, 506] : [344 + n.col * 166, 506 + (n.row - 1.5) * 164];
 
 const imgs = new Map<string, HTMLImageElement>();
 async function img(n: string): Promise<HTMLImageElement> { let i = imgs.get(n); if (!i) { i = new Image(); i.src = BILD[n]!; imgs.set(n, i); } await i.decode().catch(() => {}); return i; }
 
-/** Umriss eines Felds: Kampf rund, Ereignis Raute, besonderer Gegner gezackt, Feuer und Boss rund. */
+/** Umriss eines Felds: Kampf rund, Ereignis Raute, besonderer Gegner gezackt, Shop eckig, Feuer und Boss rund. */
 function shape(g: Ctx, k: NodeKind, R: number): void {
   g.beginPath();
   if (k === 'ereignis') { const q = R * 1.16; g.moveTo(0, -q); g.lineTo(q, 0); g.lineTo(0, q); g.lineTo(-q, 0); }
+  else if (k === 'shop') g.roundRect(-R, -R, R * 2, R * 2, 9);
   else if (k === 'besonders') for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, q = i % 2 ? R * .93 : R * 1.22; g.lineTo(Math.sin(a) * q, -Math.cos(a) * q); }
   else g.arc(0, 0, R, 0, 7);
   g.closePath();
@@ -39,6 +40,7 @@ function mark(g: Ctx, k: NodeKind, c: string): void {
     g.beginPath(); g.arc(0, -3, 19, Math.PI * .85, Math.PI * 2.15); g.lineTo(11, 13); g.lineTo(11, 24); g.lineTo(-11, 24); g.lineTo(-11, 13); g.fill();
     g.fillStyle = TINTE; for (const s of [1, -1]) { g.beginPath(); g.ellipse(s * 8, -1, 5.4, 6, s * .3, 0, 7); g.fill(); } g.beginPath(); g.moveTo(0, 6); g.lineTo(3.4, 13); g.lineTo(-3.4, 13); g.fill(); for (const x of [-5.5, 0, 5.5]) g.fillRect(x - .9, 17, 1.8, 8);
   } else if (k === 'ereignis') { g.font = "700 64px 'Grenze Gotisch',Georgia,serif"; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('?', 0, 20); }
+  else if (k === 'shop') { g.beginPath(); g.moveTo(-15, -27); g.quadraticCurveTo(-7, -29, 0, -24); g.quadraticCurveTo(7, -29, 15, -27); g.bezierCurveTo(28, -23, 24, -4, 18, 5); g.bezierCurveTo(16, 14, 16, 28, 10, 28); g.bezierCurveTo(4, 28, 7, 8, 0, 8); g.bezierCurveTo(-7, 8, -4, 28, -10, 28); g.bezierCurveTo(-16, 28, -16, 14, -18, 5); g.bezierCurveTo(-24, -4, -28, -23, -15, -27); g.fill(); g.strokeStyle = TINTE; g.lineWidth = 3; g.beginPath(); g.moveTo(-14, -17); g.quadraticCurveTo(-18, -10, -14, -4); g.stroke(); }
   else if (k === 'feuer') {
     g.beginPath(); g.moveTo(2, -31); g.bezierCurveTo(5, -15, 24, -8, 18, 9); g.quadraticCurveTo(12, 19, 0, 19); g.quadraticCurveTo(-13, 19, -18, 8); g.bezierCurveTo(-22, -5, -9, -9, -9, -18); g.quadraticCurveTo(-3, -14, -2, -9); g.quadraticCurveTo(5, -18, 2, -31); g.fill();
     g.fillStyle = TINTE; g.beginPath(); g.moveTo(1, -5); g.bezierCurveTo(3, 2, 11, 5, 8, 12); g.quadraticCurveTo(0, 20, -8, 12); g.bezierCurveTo(-10, 5, -1, 3, 1, -5); g.fill(); g.strokeStyle = BEIN; g.lineWidth = 5; g.beginPath(); g.moveTo(-22, 27); g.lineTo(22, 21); g.moveTo(22, 27); g.lineTo(-22, 21); g.stroke();
@@ -69,7 +71,7 @@ function way(g: Ctx, a: P, b: P, ra: number, rb: number, look: 'gold' | 'hell' |
 /** Zeichenerklärung, mit denselben Zeichen wie auf der Map. */
 function legende(): HTMLElement {
   const d = document.createElement('div'); d.className = 'legende';
-  for (const k of ['kampf', 'besonders', 'ereignis', 'feuer'] as const) { const s = document.createElement('span'), c = document.createElement('canvas'); c.width = c.height = 144; const g = c.getContext('2d')!; g.scale(2, 2); field(g, { kind: k }, [36, 36], 1, false, false, 27); s.append(c, NAME[k]); d.append(s); } return d;
+  for (const k of ['kampf', 'besonders', 'feuer', 'ereignis', 'shop'] as const) { const s = document.createElement('span'), c = document.createElement('canvas'); c.width = c.height = 144; const g = c.getContext('2d')!; g.scale(2, 2); field(g, { kind: k }, [36, 36], 1, false, false, 27); s.append(c, NAME[k]); d.append(s); } return d;
 }
 
 export interface MapUi { orte: Orte; info: (n: MapNode) => string; karten: () => void; auto: () => boolean; tick: (f: (dt: number) => boolean) => void; }
@@ -78,7 +80,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   const el = document.createElement('div'); el.className = 'screen map'; const at = run.way.at(-1), now: P = at === undefined ? START : pos(run.map[at]!), open = paths(run), openIds = new Set(open.map(n => n.id)), done = new Set(run.way);
   /** Alle Felder, die von hier aus noch zu erreichen sind. */
   const after = (from: MapNode[]) => { const s = new Set<number>(), go = (n: MapNode) => { if (s.has(n.id)) return; s.add(n.id); n.next.forEach(i => go(run.map[i]!)); }; from.forEach(go); return s; }, reach = after(open);
-  el.innerHTML = `<header><h2>${at === undefined ? 'Wo gehst du los?' : 'Wohin gehst du?'}</h2><p>Etappe ${open[0]!.col + 1} von 9 · Leben ${run.hp} von ${run.maxHp}</p></header><canvas width="1920" height="1080"></canvas><div class="felder"></div><img class="ich" src="${BILD.p_held}" alt=""><button class="ecke deck">Karten</button><div class="tafel"></div>`;
+  el.innerHTML = `<header><h2>${at === undefined ? 'Wo gehst du los?' : 'Wohin gehst du?'}</h2><p>Etappe ${open[0]!.col + 1} von 9 · Leben ${run.hp} von ${run.maxHp} · ${run.zaehne} ${run.zaehne === 1 ? 'Zahn' : 'Zähne'}</p></header><canvas width="1920" height="1080"></canvas><div class="felder"></div><img class="ich" src="${BILD.p_held}" alt=""><button class="ecke deck">Karten</button><div class="tafel"></div>`;
   const g = el.querySelector('canvas')!.getContext('2d')!, box = el.querySelector('.felder')!, ich = el.querySelector<HTMLElement>('.ich')!, tafel = el.querySelector('.tafel')!, knopf = new Map<number, HTMLElement>();
   const put = (p: P) => { ich.style.transform = `translate(${p[0]}px,${p[1]}px)`; }; put(now); el.querySelector<HTMLButtonElement>('.deck')!.onclick = o.karten;
   const edges = [...run.map.filter(n => n.col === 0).map(n => ({ from: -1, n })), ...run.map.flatMap(f => f.next.map(i => ({ from: f.id, n: run.map[i]! })))], here = at ?? -1;

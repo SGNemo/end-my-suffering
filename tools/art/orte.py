@@ -1,4 +1,4 @@
-"""Macht aus den gerenderten Orten Bilder in fünf bewusst verschiedenen Stilen und die gestochene Landschaft der Map:
+"""Macht aus den gerenderten Orten Bilder in sechs bewusst verschiedenen Stilen und die gestochene Landschaft der Map:
 python orte.py <ordner mit renderbildern> <ausgabe> [name,...]. Ergebnis je Ort: ort_<name>.webp und ort_<name>_m.webp (Maske: R flackert, G Nähe, B lebt)."""
 import sys, numpy as np, cv2
 SRC, OUT = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; f32 = np.float32; W, H = 1920, 1080
@@ -21,7 +21,7 @@ def sat(c, k): l = lum(c)[..., None]; return np.clip(l+(c-l)*k, 0, 1)
 def save(n, c, m, q=84):
     cv2.imwrite(f'{OUT}/ort_{n}.webp', (np.clip(c, 0, 1)*255+.5).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
     if m is not None: cv2.imwrite(f'{OUT}/ort_{n}_m.webp', cv2.resize((np.clip(m, 0, 1)*255).astype(np.uint8)[..., ::-1], (640, 360), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80])
-WELT = dict(brunnen=('#2a3560', .25), riesenkind=('#3a3f78', .4), suppe=('#3a1a4a', .35), fuchs=('#1a2a4a', .35), galgen=('#5a4a8a', .5))
+WELT = dict(brunnen=('#2a3560', .25), riesenkind=('#3a3f78', .4), suppe=('#3a1a4a', .35), fuchs=('#1a2a4a', .35), galgen=('#5a4a8a', .5), shop=('#0a0a1e', .3))
 def load(n):
     a, no, l, z = (rd(n, k) for k in 'anlz'); md = lambda v, k: cv2.medianBlur((v*255).astype(np.uint8), k).astype(f32)/255; z = md(z[..., 0], 5)
     if n in WELT:  # Himmel steht im Tiefenbild nicht drin: an der Farbe des leeren Hintergrunds erkennen
@@ -122,11 +122,25 @@ def galgen():  # Buntglas mit Bleiruten, von hinten beleuchtet
     # Spitzbogenfenster als Rahmen
     glow = G(c*(moon*1.0+.12)[..., None], 40); c = 1-(1-np.clip(c, 0, 1))*np.exp(-glow*1.1); save('galgen', c, np.dstack([G(np.maximum(moon*.7, near(a, '#ff7a3a', .15)), 10), 1-np.clip((z-.2)/.4, 0, 1), 1-lead]), 80)
 
+def shop():  # Neonröhren in der Nacht, gespiegelt auf nassem Boden
+    a, n, l, z = load('shop'); mx = a.max(2, keepdims=True); hue = np.clip(a/np.maximum(mx, .02), 0, 1); hue = mix(lum(hue)[..., None], hue, 1.7).clip(0, 1); near_ = 1-sst(.30, .36, z)
+    # Röhren: Umrisse, eingefärbt in der hellsten Farbe daneben
+    e = edges(a, n*0, np.minimum(z, .6), .75, 9, .02); e = np.maximum(e, edges(a*0, n, np.minimum(z, .3), .6, 1.5, .9)*.7*near_); core = np.clip(G(e, .8)*1.5, 0, 1); k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)); bri = cv2.dilate(hue*sst(.08, .5, mx), k); bri = np.clip(mix(lum(bri)[..., None], bri, 1.35), 0, 1)
+    amp = near_*.95+.05; amp = np.maximum(amp, (1-near_)*(z < .9)*.42); tube = core*amp
+    L = lum(l); fig_ = np.clip(1-np.hypot((xx-W*.335)/(W*.13), (yy-H*.63)/(H*.2)), 0, 1)**.5; c = a*(.05+(.30+.75*fig_)[..., None]*(L**1.7)[..., None])*mix(hx('#5a6aff'), np.ones(3, f32), near_)*(.5+.5*near_[..., None]); lamp = near(a, '#fff2ff', .14)*near_
+    c += lamp[..., None]*hx('#ff9ae0')*.30; c = c*(1-tube[..., None]*.9)+bri*tube[..., None]*1.15+(np.clip(G(e, .6)*2.1-1.1, 0, 1)*amp)[..., None]*.55
+    em = bri*tube[..., None]; glow = G(em, 7)*.75+G(em, 26)*.95+G(em, 90)*1.1; c = c+glow
+    # Nasser Boden: Spiegelbild ab der Standlinie
+    y0 = 1022*0+int(H*.965); base = np.clip((z < .30)*(yy < y0), 0, 1); line = sst(H*.79, H*.93, yy)*(np.abs(a-hx('#101024')).max(2) < .06); q = np.clip(2*H*.955-yy, 0, H-1)
+    wob = (NZ[3]-.5)*22+np.sin(yy*.55)*3; ref = cv2.remap(c, (xx+wob).astype(f32), (q-(yy-H*.80)*.6).clip(0, H-1).astype(f32), cv2.INTER_LINEAR); ref = cv2.GaussianBlur(ref, (0, 0), sigmaX=2, sigmaY=13); wet = G(line.astype(f32), 1.5)*(.35+.65*sst(.35, .6, NZ[1])); c = c+ref*wet[..., None]*.62
+    c = c*(1-.10*(np.abs((yy/3.2) % 1*2-1) > .55))[..., None]; c = 1-np.exp(-np.clip(c, 0, None)*1.25); c = np.clip(c+hx('#05030f'), 0, 1)
+    sign = G(((yy < H*.33) & (near_ > .5) & (np.abs(xx-W*.325) < W*.2)).astype(f32), 8); save('shop', c, np.dstack([sign, G(near_, 14), wet]), 86)
+
 def karte():  # Schwarzer Stich, Farbe liegt im Farbbild bereit und erscheint nur im Licht
     a, n, l, z = load('karte'); L = lum(l)*1.15; q = a**1.05; sh = q*np.array([.20, .17, .34], f32)+np.array([.012, .008, .035], f32); c = mix(sh, q*np.array([.72, .68, .84], f32), sst(.36, .46, L)); c = mix(c, np.clip(q*1.15, 0, 1), sst(.62, .72, L))*(.72+.56*NZ[0])[..., None]
     e = np.clip(G(edges(a, n, z, .42, .8, .01), .7)*1.2, 0, 1); c = mix(c, hx('#0e0920'), e*.8)
     nb = G(n, 2)*2-1; h = np.abs((((yy*.94+xx*.34+nb[..., 0]*12-nb[..., 2]*10+NZ[1]*14)/5.4) % 1)*2-1); h2 = np.abs((((yy*.5-xx*.86+nb[..., 0]*10+NZ[1]*14)/6.0) % 1)*2-1); k = L*(.35+.65*lum(a))*1.5
     eng = np.clip(sst(.62, .30, h+(.5-k)*1.0)*sst(.10, .35, k)*.75+sst(.5, .2, h2)*sst(.45, .8, k)*.5, 0, 1)*(1-e*.7)+e*sst(.15, .6, k)*.55
     save('karte', c, None, 80); cv2.imwrite(f'{OUT}/ort_karte_l.webp', (np.clip(eng, 0, 1)*255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 72])
-for nme in ('brunnen', 'riesenkind', 'suppe', 'fuchs', 'galgen', 'karte'):
+for nme in ('brunnen', 'riesenkind', 'suppe', 'fuchs', 'galgen', 'shop', 'karte'):
     if not only or nme in only: globals()[nme]()
