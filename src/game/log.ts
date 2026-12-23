@@ -14,7 +14,7 @@ const FUSION_BILD: Record<FusionId, [string, string, string]> = {
 };
 export const gliedLabel = (g: Glied): Label => { if (g.kind === 'bruch') return { name: 'Spiegel bricht', icon: 'scherben', col: '#a9dcff' }; if (g.kind === 'ton') return { name: 'Ton verstummt', icon: 'getroffen', col: '#4fe69a' }; if (g.kind === 'befreit') return { name: 'Lied gebrochen', icon: 'getroffen', col: '#4fe69a' }; if (g.kind === 'riss') return { name: `Riss ${g.risse}`, icon: 'scherben', col: '#7fb4dc' }; if (!g.fusion) return label(g.by); const [a, b, col] = FUSION_BILD[g.fusion]; return { name: FUSION[g.fusion].name, icon: a, zwei: b, col }; };
 export function label(by: Source): Label {
-  if (by === 'main') return { name: 'Schwert', icon: 'axt', col: COL.treffer }; if (by === 'takt') return { name: 'Blutung', icon: 'tropfen', col: COL.blutung };
+  if (by === 'main') return { name: 'Hieb', icon: 'axt', col: COL.treffer }; if (by === 'takt') return { name: 'Blutung', icon: 'tropfen', col: COL.blutung };
   if (by === 'gifttakt') return { name: 'Gift', icon: 'gift', col: COL.gift };
   if (by === 'feuertakt') return { name: 'Feuer', icon: 'feuer', col: COL.feuer }; if (by === 'feuerstoss') return { name: 'Feuerstoß', icon: 'feuer', col: COL.feuer };
   if (by === 'gegner') return { name: 'Getroffen', icon: 'getroffen', col: '#b9672f' };
