@@ -37,7 +37,7 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, natur, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, { ...run!.map.find(n => n.col === 2)!, enemies: [], event: id }), hinterhalt: () => hinterhalt(run!, { ...run!.map.find(n => n.col === 2)!, enemies: [] }), shop: () => shop(run!), alles, auftreten: async (c: EnemyId) => { await alles(); await auftreten(c); }, intro: async (kurz: boolean, wer = 'prinz') => { await alles(); await vorstellen(wer === 'faenger' ? INTRO_FAENGER : CHEFBILD[wer === 'wolf' ? 'altwolf' : wer]?.intro ?? HELDEN[heldId(wer)].intro, kurz); }, held: nimmHeld, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, natur, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, { ...run!.map.find(n => n.col === 2)!, enemies: [], event: id }), hinterhalt: () => hinterhalt(run!, { ...run!.map.find(n => n.col === 2)!, enemies: [] }), shop: () => shop(run!), feuer: () => fireplace(run!), deck: () => deck(run!), alles, auftreten: async (c: EnemyId) => { await alles(); await auftreten(c); }, intro: async (kurz: boolean, wer = 'prinz') => { await alles(); await vorstellen(wer === 'faenger' ? INTRO_FAENGER : CHEFBILD[wer === 'wolf' ? 'altwolf' : wer]?.intro ?? HELDEN[heldId(wer)].intro, kurz); }, held: nimmHeld, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -147,7 +147,7 @@ async function reliktPick(r: Run, title = 'Wähle ein Relikt', boss = false): Pr
 /** Eine Fähigkeit eines Gefährten ausbauen. Gezeigt wird, was sich ändert. */
 async function ausbauen(r: Run, title = 'Wer wird stärker?'): Promise<void> {
   const l = R.ausbaubar(r); if (!l.length) return;
-  const i = await ui.choose({ title, sub: 'Jede Fähigkeit deiner Gefährten lässt sich einmal ausbauen.', cls: 'cards viele', opts: l.map(({ id, art }) => { const g = GEFAEHRTEN[id]; return { html: `<span class="por">${bild(id)}</span><h3>${art === 'aktiv' ? g.aktiv.name : TROOPS[id].name}</h3><p><small>${art === 'aktiv' ? `${TROOPS[id].name}, großer Moment` : 'Wirkt immer'}</small>${g[art].plus}</p>`, col: COL[TROOPS[id].farbe], cls: 'card klein troop' }; }) });
+  const i = await ui.choose({ title, sub: 'Jede Fähigkeit deiner Gefährten lässt sich einmal ausbauen.', cls: 'cards viele', opts: l.map(({ id, art }) => { const g = GEFAEHRTEN[id]; return { html: `<span class="por">${bild(id)}</span><h3>${art === 'aktiv' ? g.aktiv.name : TROOPS[id].name}</h3><p><small>${art === 'aktiv' ? `${TROOPS[id].name}, großer Moment` : 'Wirkt immer'}</small><br>${g[art].plus}</p>`, col: COL[TROOPS[id].farbe], cls: 'card klein troop' }; }) });
   const x = l[i]!; R.ausbauen(r, x.id, x.art); sfx.karte();
 }
 async function verbessern(r: Run, title = 'Welche Karte wird besser?'): Promise<void> {
@@ -189,7 +189,7 @@ async function playRun(alt: Run | null = null, lang = false): Promise<void> {
   if (!await heldWaehlen()) return; await vorstellen(HELDEN[heldId(save.set.held)].intro);
   const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0, { lang, glueck: !!wer().glueck }); ui.logLeer(); camp(r);
   { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
-  await troopPick(r, 'Wer zieht mit dir?', 'Ein Gefährte kommt, wenn deine Kette ihn ruft. Unterwegs triffst du weitere, höchstens drei ziehen mit.');
+  await troopPick(r, 'Wer zieht mit dir?', 'Ein Gefährte kommt, wenn deine Kette ihn ruft. Unterwegs triffst du weitere, höchstens drei.');
   await weiter(r);
 }
 /** Der angefangene Run ist vorbei. */
@@ -288,7 +288,7 @@ async function fireplace(r: Run): Promise<void> {
   camp(r); stage.fire = 1.8; const gabe = R.geschenk(r); if (gabe.length) { sfx.neu(); const k = await ui.pickCard('Unter deinem Kissen', 'Drei Karten in Seidenpapier. „Nichts für ungut. Deine Zahnfee.“ Nimm eine.', gabe, syn(r)); R.nimmGeschenk(r, gabe[k]!); sfx.karte(); }
   const auf = R.wecken(r); placeTroops(stage, R.wach(r)); const full = r.troops.length >= MAX_TROOPS || !R.troopOffer(r).length;
   const i = await ui.choose({ title: 'Lagerfeuer', sub: `${r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 2 && !R.etappe(R.chef(r)).tarnung ? `Morgen wartet ${CHEFTEXT[R.chef(r)].kurz}. ` : 'Kurz durchatmen. '}${auf.length ? `Wieder wach: ${auf.map(t => TROOPS[t].name).join(', ')}. ` : ''}Leben ${r.hp} von ${r.maxHp}`, cls: 'wege', opts: [
-    { html: `<h3>Ausruhen</h3>${icon('herz', 'gross')}<p>Heilt die Hälfte deines Lebens. Deine Gefährten sind hier ohnehin sicher.</p>`, col: '#6fe05f' },
+    { html: `<h3>Ausruhen</h3>${icon('herz', 'gross')}<p>Heilt die Hälfte deines Lebens. </p>`, col: '#6fe05f' },
     { html: `<h3>Jemanden rufen</h3><span class="reihe">${bild('egel')}${bild('priesterin')}${bild('kroete')}</span><p>${full ? 'Mehr als drei ziehen nicht mit.' : 'Hol einen weiteren Gefährten dazu.'}</p>`, col: '#6f9dff', off: full },
     { html: `<h3>Karte tauschen</h3>${icon('axt', 'gross')}<p>Leg eine Karte ab und nimm eine neue.</p>`, col: '#ffb45a' },
     { html: `<h3>Karte verbessern</h3>${icon('krit', 'gross')}<p>${R.verbesserbar(r).length ? 'Eine deiner Karten wird deutlich stärker. Jede geht nur einmal.' : 'Alle deine Karten sind schon verbessert.'}</p>`, col: '#ffd884', off: !R.verbesserbar(r).length },

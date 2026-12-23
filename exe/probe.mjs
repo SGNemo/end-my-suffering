@@ -35,6 +35,7 @@ try {
   await menue(); await bild('1-menue');
   await druecke('.opt', 'Run starten'); await bis('Heldenauswahl', titel('Wer zieht los')); await warte(1500); await bild('2-held');
   await druecke('.opt.held, .held'); await bis('Erste Karte', `(document.querySelector('#auftritt:not([hidden])')?.click(), ${titel('Womit beginnt')})`); await warte(1500); await bild('3-karte');
+  await druecke('.opt.card, .card'); await bis('Erster Gefährte', titel('Wer zieht mit')); await warte(1500);
   await druecke('.opt.card, .card'); await bis('Map', `!!window.__spiel.save.run && !document.querySelector('.screen:not(.weg) .card')`); await warte(4000); await bild('4-map');
   await js('setTimeout(() => location.reload(), 50), 1'); await warte(1500); await menue(); await bild('5-menue-mit-run');
   await druecke('.opt', 'Weiterspielen'); await bis('Map nach dem Weiterspielen', `!!window.__spiel.run && !document.querySelector('.screen:not(.weg) .btn.haupt')`); await warte(6000); await bild('6-weiter');

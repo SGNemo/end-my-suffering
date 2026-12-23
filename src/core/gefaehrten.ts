@@ -23,14 +23,14 @@ export const G = {
 };
 const p = (x: number) => Math.round(x * 100), aktiv = 'Lädt sich um ein Drittel schneller auf.';
 export const GEFAEHRTEN: Record<TroopId, Gefaehrte> = {
-  egel: { regel: 'fingerhut', passiv: { text: `Gegner können ${G.blutung} statt 5 Blutungen haben.`, plus: `Gegner können sogar ${G.blutungPlus} Blutungen haben.` },
+  egel: { regel: 'fingerhut', passiv: { text: `Gegner können ${G.blutung} statt fünf Blutungen haben.`, plus: `Gegner können sogar ${G.blutungPlus} Blutungen haben.` },
     aktiv: { name: 'Aderlass', text: `Lässt alle Blutungen platzen und heilt dich um ${p(G.heilt)} % des Schadens.`, laedt: 'Blutungen', voll: 11, plus: aktiv } },
   priesterin: { regel: 'gabel', passiv: { text: `Jeder ${G.blitz}. Blitz trifft dreifach.`, plus: `Jeder ${G.blitzPlus}. Blitz trifft dreifach.` },
     aktiv: { name: 'Strafgericht', text: 'Ein Gewitter trifft alle. Je länger deine Kette war, desto stärker.', laedt: 'Blitze', voll: 8, plus: aktiv } },
   knecht: { regel: 'nagel', passiv: { text: 'Dein erster Hieb auf jeden Gegner trifft kritisch.', plus: 'Deine ersten zwei Hiebe auf jeden Gegner treffen kritisch.' },
     aktiv: { name: 'Kopf ab', text: 'Köpft den schwächsten Gegner. Bosse trifft er nur sehr hart.', laedt: 'deine Hiebe', voll: 9, plus: aktiv } },
   kroete: { regel: 'puppe', passiv: { text: 'Die ersten zwei Angriffe auf dich in jedem Kampf prallen ab.', plus: 'Die ersten vier Angriffe auf dich in jedem Kampf prallen ab.' },
-    aktiv: { name: 'Großes Maul', text: `Schluckt die nächsten ${G.schluckt} Angriffe und spuckt jeden sofort zurück.`, laedt: 'Treffer gegen dich', voll: 5, plus: aktiv } },
+    aktiv: { name: 'Großes Maul', text: `Schluckt die nächsten drei Angriffe und spuckt jeden sofort zurück.`, laedt: 'Treffer gegen dich', voll: 5, plus: aktiv } },
   wolf: { regel: 'stummel', passiv: { text: 'Überschüssiger Schaden springt auf den nächsten Gegner.', plus: 'Überschüssiger Schaden springt weiter und wird dabei um 60 % stärker.' },
     aktiv: { name: 'Geheul', text: 'Alle Gefährten greifen sofort an.', laedt: 'Angriffe deiner Gefährten', voll: 10, plus: aktiv } },
   irrlicht: { regel: 'spiegel', passiv: { text: 'In deiner ersten Kette jedes Kampfs darf jedes Glied einmal öfter auslösen.', plus: 'Das gilt für deine ersten drei Ketten.' },
