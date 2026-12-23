@@ -43,7 +43,7 @@ const place = (slot: number, id: EnemyId, all: EnemyId[]): [number, number] => {
   const eigen = all.map(e => CHEFBILD[e]).find(Boolean)?.platz?.(id, slot); if (eigen) return eigen;
   if (all.includes('faenger')) return id === 'faenger' ? [9.2, .8] : ([[3.9, 1.0], [4.6, -2.9], [6.2, 2.8], [8.4, -3.0]] as const)[slot] as [number, number] ?? ENEMY_POS[slot]!;
   if (all.includes('koenigin')) return id === 'koenigin' ? [9.7, .7] : ([[4.4, .5], [5.6, -2.7], [3.9, 2.7], [8.3, -2.9]] as const)[slot] as [number, number] ?? ENEMY_POS[slot]!;
-  if (id === 'gloeckner') return [9.9, .9]; if (all.includes('gloeckner') && slot === 3) return [8.3, -1.9]; if (all.includes('gloeckner') && slot === 1) return [5.6, 2.7]; if (id === 'riese') return [6.6, .4]; if (all.includes('riese') && slot === 1) return [4.5, -2.7]; if (id === 'wolfG') return [5.4, -.3]; if (id === 'irrlichtG') return [7.2, .3];
+  if (id === 'gloeckner') return [7.2, 1.0]; if (all.includes('gloeckner') && slot === 3) return [8.3, -1.9]; if (all.includes('gloeckner') && slot === 1) return [5.6, 2.7]; if (id === 'riese') return [6.6, .4]; if (all.includes('riese') && slot === 1) return [4.5, -2.7]; if (id === 'wolfG') return [5.4, -.3]; if (id === 'irrlichtG') return [7.2, .3];
   return ENEMY_POS[slot]!;
 };
 const ek = (uid: number) => 'e' + uid;
