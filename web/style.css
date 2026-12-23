@@ -14,6 +14,7 @@ em{font-style:normal;color:#ffc98a}
 
 #lade{position:absolute;inset:0;display:grid;place-content:center;gap:28px;font-size:40px;text-align:center;background:#020203}
 #lade span{width:520px;height:8px;background:#1c1626;border-radius:4px;margin:auto}#lade i{display:block;height:100%;width:0;background:#ff9a3c;border-radius:4px}#lade small{font-size:22px;color:#998fa8}
+#warte{position:absolute;inset:0;display:grid;place-content:center;margin:0;font-size:40px;color:#d8cfe6;background:#020203d0;z-index:60}
 
 #strike{position:absolute;inset:0;width:100%;height:100%;cursor:default}#strike.ready{cursor:pointer}#strike:focus-visible{outline-offset:-8px}
 #hurt{position:absolute;inset:0;opacity:0;pointer-events:none;box-shadow:inset 0 0 220px 40px #b3160c}

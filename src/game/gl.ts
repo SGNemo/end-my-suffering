@@ -74,12 +74,7 @@ export class Renderer {
       world: this.prog(S.VS_FULL, S.FS_WORLD), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
       blur: this.prog(S.VS_FULL, S.FS_BLUR), copy: this.prog(S.VS_FULL, S.FS_COPY), post: this.prog(S.VS_FULL, S.FS_POST),
     };
-    for (const [k, im] of Object.entries(images)) {
-      const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      if (/_[stlxyg]$/.test(k)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); const w = k === 'rauschen' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
-    }
+    for (const [k, im] of Object.entries(images)) this.lege(k, im);
     // Danach zwei für den Doppelgänger, eins für die Bossfigur und zwölf feste Bilder für bewegte Teile eines Bosses (Spinnrad), dann drei für die Lichter des Irrlichts und zuletzt zwei für die Lebenslichter des Todes, fünfzehn für die Zahnfee, zum Schluss fünfzehn für die echten Gegenstände (dinge.ts, Glocke), die jeder Boss vor seinem Kampf neu belegt. Danach fünf für Blaubart (Türrahmen, Schatten, Schlüsselloch) und fünf für die Augen im Sack des Sandmanns. Sonst: Kein Boss teilt feste Bilder mit einem anderen, sie werden nur einmal geladen
     this.heroTex = Array.from({ length: HB.n + 60 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
     this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
@@ -88,6 +83,13 @@ export class Renderer {
     this.kvao = gl.createVertexArray()!; this.kvbo = gl.createBuffer()!; gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); o = 0;
     [2, 4, 2, 2, 3].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 52, o * 4); gl.vertexAttribDivisor(i, 1); o += n; });
     this.target('la', 240, 135, true); this.target('lb', 240, 135, true); this.target('ls', 320, 180, true); this.resize();
+  }
+  /** Legt ein Bild in den Bildspeicher, beim Start oder später (nachschub.ts). */
+  lege(k: string, im: TexImageSource): void {
+    const gl = this.gl, t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    if (/_[stlxyg]$/.test(k)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); const w = k === 'rauschen' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
   }
   private prog(vs: string, fs: string): Prog {
     const gl = this.gl, p = gl.createProgram()!;
@@ -113,7 +115,7 @@ export class Renderer {
   }
   private use(k: string, tex: [string, string | WebGLTexture][]): Prog['u'] {
     const gl = this.gl, p = this.pr[k]!; gl.useProgram(p.p);
-    tex.forEach(([u, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, typeof t === 'string' ? this.tex[t]! : t); gl.uniform1i(p.u[u]!, i); });
+    tex.forEach(([u, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, typeof t === 'string' ? this.tex[t] ?? null : t); gl.uniform1i(p.u[u]!, i); });
     if (p.u.uNL) { // uLH: Höhe über dem Boden, dort liegen Lichtpfütze und Spiegelung
       const L = this.lights.slice().sort((a, b) => +!!b.fest - +!!a.fest || b.s - a.s).slice(0, MAX_LIGHTS); gl.uniform1i(p.u.uNL, L.length);
       if (L.length) { gl.uniform4fv(p.u.uL!, L.flatMap(l => [l.x, l.y, l.r, l.s])); gl.uniform3fv(p.u.uLC!, L.flatMap(l => [...l.c])); if (p.u.uLH) gl.uniform1fv(p.u.uLH, L.map(l => l.h ?? 70)); }
