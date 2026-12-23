@@ -284,8 +284,8 @@ export class Stage {
     this.after(.24, () => { for (const p of T) { this.flash(p[0], p[1], 130, [.3, .95, .9], 1.5, .25, 1); this.sparks(p[0], p[1], 16, TEAL, { sp: [150, 800] }); } this.shake(9); });
   }
   /** Truppe springt ein Ziel an und kehrt zurück. */
-  lunge(a: Actor, to: Actor, hit: number, back = .32, high = 1.3): void {
-    this.act(a, hit, back); const gap = (to.left ? 1 : -1) * (.9 + to.size * .28), tx = to.x + gap - a.x, ty = to.y - a.y - .05;
+  lunge(a: Actor, to: Actor, hit: number, back = .32, high = 1.3, vorn = 0): void {
+    this.act(a, hit, back); const gap = (to.left ? 1 : -1) * (.9 + to.size * .28 + vorn), tx = to.x + gap - a.x, ty = to.y - a.y - .05;
     this.mod(a, hit + back + .1, (_, q, o) => { const out = q < hit, p = out ? ease(clamp(q / hit)) ** 1.3 : 1 - ease(clamp((q - hit - .1) / back)); o.x += tx * p; o.y += ty * p; o.z += high * 4 * p * (1 - p) * (out ? 1 : .6); o.rot += (a.left ? 1 : -1) * (out ? .09 * Math.sin(p * 3.1) : -.03 * p); o.hi = 1; });
   }
   /** Das Bild reißt entlang schräger Linien auf, wenn der Spiegel bricht. */
