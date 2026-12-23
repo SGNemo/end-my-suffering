@@ -6,8 +6,9 @@ import { Rng } from './rng.ts';
 export type NodeKind = 'kampf' | 'ereignis' | 'besonders' | 'feuer' | 'shop' | 'boss';
 export interface Path { kind: NodeKind; enemies: EnemyId[]; reward?: TroopId; event?: string; }
 /** Ein Feld. `row` ist die Spur (0 oben bis 3 unten), `next` die Felder, zu denen Wege führen. */
-export interface MapNode extends Path { id: number; col: number; row: number; next: number[]; }
-export const STAGES = 9, AKTE = 3, GESAMT = STAGES * AKTE, ROWS = 4, FIRE_COL = STAGES - 2, BOSS_COL = STAGES - 1;
+export interface MapNode extends Path { id: number; col: number; row: number; next: number[]; /** Wie viele Spalten die Karte hat. */ von: number; }
+/** So viele Felder hat eine normale Etappe. */
+export const STAGES = 9, ROWS = 4, FIRE_COL = STAGES - 2, BOSS_COL = STAGES - 1;
 
 const FIGHTS: EnemyId[][][] = [
   [['ratte', 'ratte'], ['scheuche'], ['ratte', 'ratte']],
@@ -35,30 +36,58 @@ const STADT: EnemyId[][][] = [
   [['musikanten', 'waechter'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['musikanten', 'pfeifratte', 'pfeifratte']],
   [['musikanten', 'musikanten'], ['musikanten', 'waechter', 'pfeifratte'], ['waechter', 'waechter', 'waechter']],
 ];
-/** Je Etappe: Kämpfe, Boss mit Gefolge. */
-export const ETAPPEN = [
-  { name: 'Wald und Moor', fights: FIGHTS, boss: BOSS, chef: 'gloeckner' },
-  { name: 'Das Scherbenschloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], chef: 'koenigin' },
-  { name: 'Die stille Stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], chef: 'faenger' },
-] as const satisfies readonly { name: string; fights: EnemyId[][][]; boss: EnemyId[]; chef: EnemyId }[];
+/** Vierte Etappe: die Kerzenhöhle, nur drei Kämpfe lang. */
+const HOEHLE: EnemyId[][][] = [
+  [['kerze', 'kerze', 'kerze'], ['waechter', 'kerze', 'kerze']],
+  [['ritter', 'kerze', 'kerze'], ['waechter', 'waechter', 'kerze']],
+  [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
+];
+/** Schauplatz im Kampf und auf der Karte. */
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle';
+interface Etappe {
+  /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
+  name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
+  /** Kampf, Figur und Intro sind fertig. Vorher wird er nicht ausgelost. */ bereit?: boolean;
+  /** Felder bis zum Boss, ihn eingeschlossen. Sonst neun. */ felder?: number;
+}
+/** Alle Bosse mit ihrer Etappe. Der letzte Name in `boss` ist der Boss selbst, davor steht sein Gefolge. */
+export const BOSSE = {
+  gloeckner:   { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: BOSS, bereit: true },
+  altwolf:     { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['altwolf'] },
+  dasirrlicht: { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['dasirrlicht'] },
+  koenigin:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], bereit: true },
+  hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: SCHLOSS, boss: ['hexe'] },
+  faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
+  rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'] },
+  tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5 },
+} as const satisfies Partial<Record<EnemyId, Etappe>>;
+export type ChefId = keyof typeof BOSSE;
+export const CHEF_IDS = Object.keys(BOSSE) as ChefId[];
+export const etappe = (c: ChefId): Etappe => BOSSE[c];
+export const felder = (c: ChefId): number => etappe(c).felder ?? STAGES;
+/** Der Weg eines Runs: je Etappe wird ein Boss ausgelost, Gevatter Tod steht am Ende. Der lange Weg nimmt alle. Bosse, die noch nicht fertig sind, fehlen (`alle` nimmt sie zum Testen trotzdem). */
+export function auslosen(seed: number, lang = false, alle = false): ChefId[] {
+  const rng = new Rng(seed ^ 0x3c6ef372);
+  return [0, 1, 2, 3].flatMap(s => { const l = rng.shuffle(CHEF_IDS.filter(c => etappe(c).stufe === s && (alle || etappe(c).bereit))); return lang ? l : l.slice(0, 1); });
+}
 
-export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], events: string[], akt = 0): MapNode[] {
-  const E = ETAPPEN[akt]!, rng = new Rng(seed ^ 0x51ed270b ^ akt * 0x2f6e2b1), nodes: MapNode[] = [], grid = new Map<string, MapNode>();
+export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], events: string[], chef: ChefId = 'gloeckner', akt = 0): MapNode[] {
+  const E = etappe(chef), L = felder(chef), FEUER = L - 2, kurz = L < STAGES, rng = new Rng(seed ^ 0x51ed270b ^ akt * 0x2f6e2b1), nodes: MapNode[] = [], grid = new Map<string, MapNode>();
   const at = (col: number, row: number): MapNode => {
-    let n = grid.get(`${col},${row}`); if (!n) { n = { id: nodes.length, col, row, next: [], kind: 'kampf', enemies: [] }; nodes.push(n); grid.set(`${col},${row}`, n); } return n;
+    let n = grid.get(`${col},${row}`); if (!n) { n = { id: nodes.length, col, row, next: [], von: L, kind: 'kampf', enemies: [] }; nodes.push(n); grid.set(`${col},${row}`, n); } return n;
   };
   // Vier Wanderer laufen los und hinterlassen Wege. Wege kreuzen sich nie, sie treffen sich nur auf Feldern.
   const starts = rng.shuffle([0, 1, 2, 3]).slice(0, 3); starts.push(rng.pick(starts));
   for (const s of starts) {
     let row = s;
-    for (let col = 0; col < FIRE_COL - 1; col++) {
+    for (let col = 0; col < FEUER - 1; col++) {
       const from = at(col, row), ok = [-1, 0, 1].map(d => row + d).filter(t => t >= 0 && t < ROWS && !(t !== row && grid.get(`${col},${t}`)?.next.some(i => nodes[i]!.row === row)));
       const fresh = ok.filter(t => !from.next.some(i => nodes[i]!.row === t)), to = at(col + 1, rng.pick(fresh.length ? fresh : ok));
       if (!from.next.includes(to.id)) from.next.push(to.id); row = to.row;
     }
   }
-  const last = nodes.filter(n => n.col === FIRE_COL - 1), mid = 1.5;
-  const fire = at(FIRE_COL, mid), boss = at(BOSS_COL, mid); for (const n of last) n.next = [fire.id]; fire.next = [boss.id]; fire.kind = 'feuer'; boss.kind = 'boss'; boss.enemies = [...E.boss];
+  const last = nodes.filter(n => n.col === FEUER - 1), mid = 1.5;
+  const fire = at(FEUER, mid), boss = at(L - 1, mid); for (const n of last) n.next = [fire.id]; fire.next = [boss.id]; fire.kind = 'feuer'; boss.kind = 'boss'; boss.enemies = [...E.boss];
 
   // Felder füllen, Spalte für Spalte. Nach einem besonderen Feld kommt nie dasselbe noch einmal.
   const parents = (n: MapNode) => nodes.filter(p => p.next.includes(n.id)), siblings = (n: MapNode) => parents(n).flatMap(p => p.next.map(i => nodes[i]!)).filter(x => x !== n);
@@ -69,15 +98,15 @@ export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], eve
     const n = c.find(x => !siblings(x).some(y => y.kind === k)) ?? c[0]!; n.kind = k; set?.(n); return true;
   };
   const special = rng.shuffle(['wolf', 'irrlicht'] as TroopId[]).sort((a, b) => +unlocked.includes(a) - +unlocked.includes(b));
-  if (!akt) special.forEach(t => put('besonders', 3, 5, n => { n.reward = t; n.enemies = t === 'wolf' ? ['wolfG', 'ratte'] : ['ratte', 'irrlichtG']; }));
-  put('shop', 3, 4); put('shop', 5, FIRE_COL - 1);
-  const ev = rng.shuffle(events), inner = nodes.filter(n => n.col >= 2 && n.col < FIRE_COL).length; let e = 0;
-  put('ereignis', 2, 2, n => { n.event = ev[e++ % ev.length]!; });
-  while (e < Math.min(ev.length, Math.round(inner * .36)) && put('ereignis', 2, FIRE_COL - 1, n => { n.event = ev[e++ % ev.length]!; }));
-  put('feuer', 4, 5);
-  for (const n of nodes) if (n.kind === 'kampf') n.enemies = rng.pick<EnemyId[]>(E.fights[GROUP[n.col]!]!);
+  if (!E.stufe) special.forEach(t => put('besonders', 3, 5, n => { n.reward = t; n.enemies = t === 'wolf' ? ['wolfG', 'ratte'] : ['ratte', 'irrlichtG']; }));
+  if (kurz) { put('shop', FEUER - 1, FEUER - 1); put('ereignis', 1, 1, n => { n.event = rng.pick(events); }); } else { put('shop', 3, 4); put('shop', 5, FEUER - 1); }
+  const ev = rng.shuffle(events), inner = nodes.filter(n => n.col >= 2 && n.col < FEUER).length; let e = 0;
+  if (!kurz) { put('ereignis', 2, 2, n => { n.event = ev[e++ % ev.length]!; });
+  while (e < Math.min(ev.length, Math.round(inner * .36)) && put('ereignis', 2, FEUER - 1, n => { n.event = ev[e++ % ev.length]!; }));
+  put('feuer', 4, 5); }
+  for (const n of nodes) if (n.kind === 'kampf') n.enemies = rng.pick<EnemyId[]>(E.fights[kurz ? n.col : GROUP[n.col]!]!);
   // In manchen Kämpfen wartet ein Gefährte, den man vorher schon sieht.
   const troops = rng.shuffle(pool.filter(t => BASE_TROOPS.includes(t)));
-  for (const n of rng.shuffle(nodes.filter(x => x.kind === 'kampf' && x.col >= 3 && x.col < FIRE_COL)).slice(0, 2)) { const t = troops.pop(); if (t) n.reward = t; }
+  for (const n of rng.shuffle(nodes.filter(x => x.kind === 'kampf' && x.col >= (kurz ? 1 : 3) && x.col < FEUER)).slice(0, 2)) { const t = troops.pop(); if (t) n.reward = t; }
   return nodes;
 }

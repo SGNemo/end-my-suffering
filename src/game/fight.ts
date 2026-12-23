@@ -13,12 +13,17 @@ import { gliedLabel } from './log.ts';
 import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
 import type { UI } from './ui.ts';
+import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
+import type { Chefbild, Look } from './chef/art.ts';
+import type { Schauplatz } from '../core/map.ts';
+import type { Ort } from './world.ts';
 
-const LOOK: Record<EnemyId, { sprite: string; size: number; scale?: number; shadow?: number; flip?: number; float?: boolean }> = {
+const LOOK: Record<EnemyId, Look> = {
   ratte: { sprite: 'ratte', size: 1.7, shadow: 42 }, scheuche: { sprite: 'scheuche', size: 2.6, shadow: 40 }, moorkroete: { sprite: 'moorkroete', size: 1.7, shadow: 66 },
   riese: { sprite: 'riese', size: 4.2, shadow: 92 }, wolfG: { sprite: 'wolfG', size: 2.2, shadow: 76 }, irrlichtG: { sprite: 'irrlichtG', size: 2.8, shadow: 40, float: true }, gloeckner: { sprite: 'gloeckner', size: 4.4, shadow: 104 },
   apfel: { sprite: 'apfel', size: 1.4, shadow: 44 }, kerze: { sprite: 'kerze', size: 2.4, shadow: 42 }, ritter: { sprite: 'ritter', size: 2.9, shadow: 58 }, koenigin: { sprite: 'koenigin', size: 3.9, shadow: 112 },
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.4, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
+  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, ...DINGE,
 };
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
   egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
@@ -29,9 +34,12 @@ export function placeTroops(st: Stage, troops: { id: TroopId }[]): void {
 /** Wo der Spiegel der Königin steht. */
 const SPIEGEL: [number, number] = [7.2, 2.2], GLAS: typeof GOLD = [[.95, .99, 1], [.50, .78, 1], [.24, .22, .85]];
 const SCHLOSS: EnemyId[] = ['apfel', 'kerze', 'ritter', 'koenigin'], STADT: EnemyId[] = ['pfeifratte', 'waechter', 'musikanten', 'faenger'];
+/** Kulisse je Schauplatz. Lebkuchenwald und Kerzenhöhle leihen sich ihre noch. */
+export const ORT: Record<Schauplatz, Ort> = { wald: 'wald', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'wald', hoehle: 'schloss' };
 /** Hierhin läuft eine Truppe, die dem Lied folgt. */
 const DRUEBEN: [number, number] = [6.4, -.9];
 const place = (slot: number, id: EnemyId, all: EnemyId[]): [number, number] => {
+  const eigen = all.map(e => CHEFBILD[e]).find(Boolean)?.platz?.(id, slot); if (eigen) return eigen;
   if (all.includes('faenger')) return id === 'faenger' ? [9.2, .8] : ([[3.9, 1.0], [4.6, -2.9], [6.2, 2.8], [8.4, -3.0]] as const)[slot] as [number, number] ?? ENEMY_POS[slot]!;
   if (all.includes('koenigin')) return id === 'koenigin' ? [9.7, .7] : ([[4.4, .5], [5.6, -2.7], [3.9, 2.7], [8.3, -2.9]] as const)[slot] as [number, number] ?? ENEMY_POS[slot]!;
   if (id === 'gloeckner') return [9.9, .9]; if (all.includes('gloeckner') && slot === 3) return [8.3, -1.9]; if (all.includes('gloeckner') && slot === 1) return [5.6, 2.7]; if (id === 'riese') return [6.6, .4]; if (all.includes('riese') && slot === 1) return [4.5, -2.7]; if (id === 'wolfG') return [5.4, -.3]; if (id === 'irrlichtG') return [7.2, .3];
@@ -42,13 +50,15 @@ export class Fight {
   c: Combat; st: Stage; ui: UI; seen: Set<string>; all: EnemyId[]; wantClick = false; skip = false; clicks = 0; newChains = 0;
   hp = new Map<string, { hp: number; max: number; bleed: number; gift: number; brand: number; zunder: number; left: boolean }>(); mainHp: number; mainShield = 0; ended = false;
   sleep: (s: number) => Promise<void>; auto: () => boolean;
-  constructor(c: Combat, st: Stage, ui: UI, seen: Set<string>, sleep: (s: number) => Promise<void>, auto: () => boolean) {
+  constructor(c: Combat, st: Stage, ui: UI, seen: Set<string>, sleep: (s: number) => Promise<void>, auto: () => boolean, ort?: Schauplatz) {
     this.c = c; this.st = st; this.ui = ui; this.seen = seen; this.sleep = sleep; this.auto = auto; this.all = c.enemies.map(e => e.id); this.mainHp = c.hp;
-    st.world.setze(this.all.some(e => STADT.includes(e)) ? 'stadt' : this.all.some(e => SCHLOSS.includes(e)) ? 'schloss' : this.all.some(e => e === 'moorkroete' || e === 'irrlichtG' || e === 'gloeckner') ? 'moor' : 'wald'); placeTroops(st, c.troops); for (const t of c.troops) this.hp.set(t.id, { hp: t.hp, max: t.maxHp, bleed: 0, gift: 0, brand: 0, zunder: 0, left: true });
+    this.bild = this.all.map(e => CHEFBILD[e]).find(Boolean) ?? null; st.world.setze(ort && ort !== 'wald' ? ORT[ort] : this.all.some(e => STADT.includes(e)) ? 'stadt' : this.all.some(e => SCHLOSS.includes(e)) ? 'schloss' : this.all.some(e => e === 'moorkroete' || e === 'irrlichtG' || e === 'dasirrlicht' || e === 'gloeckner') ? 'moor' : 'wald'); placeTroops(st, c.troops); for (const t of c.troops) this.hp.set(t.id, { hp: t.hp, max: t.maxHp, bleed: 0, gift: 0, brand: 0, zunder: 0, left: true });
     for (const e of c.enemies) this.enter(e, .12 * e.slot);
     if (this.all.includes('koenigin')) { const a = new Actor({ key: 'spiegel', sprite: 'spiegel', x: SPIEGEL[0], y: SPIEGEL[1], left: false, size: 3.8, shadow: 70 }); a.fest = 'spiegel_0'; a.born = st.t; st.actors.set('spiegel', a); }
+    this.bild?.aufbau?.(this);
   }
-  private enter(e: EnemyState, delay: number): void {
+  /** Darstellung des Bosses aus `chef/`. */ bild: Chefbild | null;
+  enter(e: EnemyState, delay: number): void {
     const [x, y] = place(e.slot, e.id, this.all), l = LOOK[e.id], a = new Actor({ key: ek(e.uid), x, y, left: false, ...l, sprite: e.id === 'ratte' ? `ratte${e.uid % 3}` : l.sprite });
     a.born = this.st.t + delay; this.st.actors.set(a.key, a); this.st.mod(a, .5, (p, _, o) => { o.x += 2.4 * (1 - p) ** 3; }, delay); this.hp.set(a.key, { hp: e.hp, max: e.maxHp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, left: false });
   }
@@ -183,6 +193,10 @@ export class Fight {
       case 'befreit': { const w = st.actor(s.gelockt!), p = A.at(2.2); st.after(this.vor, () => { A.spielt = 0; A.benommen = st.t + B.lied.benommen * WAIT; A.clip = null; this.heim(s.gelockt!, .1); if (st.darfBlitzen()) st.flash(p[0], p[1], 280, LIED[1], 1.4, .35, 1.8); st.zerreissen(p[0], p[1], LIED[1]); st.halt(.12); st.stoss(.045, p[0], p[1]); st.welle(p[0], p[1], 620, 12, .5); st.sparks(p[0], p[1], 50, LIED, { sp: [200, 1200] }); st.flinch(A, 2); st.after(1, () => st.heal(w, .3)); st.shake(13); sfx.befreit(); this.ui.banner('Das Lied ist gebrochen', `${TROOPS[s.gelockt!].name} ist wieder bei dir. Der Rattenfänger ist benommen, jetzt trifft alles härter.`); }); break; }
       case 'verklungen': this.heim(s.gelockt!, .1); st.noten(A.at(2.4), () => [A.at(2.4)[0], A.at(2.4)[1] - 260], 4, 1.1, LIED); break;
       case 'angriff': this.attack(s, A, sp); break;
+      case 'chef': {
+        for (const e of s.spawned ?? []) this.enter(e, 0); for (const u of s.fort ?? []) { const a = st.actors.get(ek(u)); if (a) { st.die(a, this.vor); this.hp.delete(a.key); } }
+        this.bild?.schritt?.(this, s, A, this.vor); each(this.vor, .04, a => { if (s.amount) st.flinch(a, .8); }); st.after(this.vor, () => this.main(s)); break;
+      }
     }
     if (!['schlag', 'heilung', 'schild', 'ladung', 'angriff'].includes(s.kind) && s.by !== 'gegner') this.main(s);
   }
