@@ -9,6 +9,8 @@ import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
 import { F_POSEN } from './faenger3d.ts';
 import type { Faenger3D } from './faenger3d.ts';
+import { H_POSEN } from './hexe3d.ts';
+import type { Hexe3D } from './hexe3d.ts';
 import { anhaltend } from './fx.ts';
 import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
 import { World } from './world.ts';
@@ -346,6 +348,18 @@ export class Stage {
     const L: V3 = [.18, .82, .38], k = (1 - die) * born; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale, flip: 1, al: a.al * born, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .25 : .75 + (spielt ? .35 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), gruen: true });
   }
+  /** Knusperhexe, wird erst vor ihrem Kampf geladen. */ hexe: Hexe3D | null = null; private hBlatt = -1; private hGlut: [number, number][] = []; private hStock: [number, number][] = [];
+  /** Zeichnet die Knusperhexe live, alle 1/12 Sekunde ein neues Blatt. Sie bleibt dunkel, nur Umriss und Augen glühen rosa. */
+  private drawHexe(a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
+    const F = this.hexe; if (!F) return; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.5 * this.r.quality), b = Math.floor(t * 12) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0);
+    if (b !== this.hBlatt) { this.hBlatt = b; const w = Math.sin(t * 1.5), R = H_POSEN.ruhe, P = matt ? H_POSEN.matt : schlag ? H_POSEN.zeig : zuckt ? H_POSEN.zuck : { ...R, cr: [R.cr[0], R.cr[1] + 1.8 * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0] + 3 * Math.sin(t * .7), R.kr[1], R.kr[2] + 2 * Math.sin(t * .9)] as typeof R.kr };
+      F.miene = matt || zuckt ? 'schmerz' : schlag ? 'wut' : 'mild'; this.r.heroPic(HB.n + 2, F.male(P, x, y, 1 / 12, t, S, HB, (t + 1.3) % 5.3 < .09 ? 1 : 0)); this.hGlut = F.leuchten().augen; this.hStock = F.rohr(); }
+    const k = (1 - die) * born, L: V3 = [1, .30, .62], puls = this.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
+    if (!a.dead && this.hStock.length) { const [p, q] = this.hStock as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.1, 10, [1, .80, .88], [1, .22, .50], [.40, .02, .20], schlag ? .7 : .28); }
+    if (!a.dead && !matt) for (const [u, v] of this.hGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 13, [1, .16, .56], .62 * puls, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 3.6, [1, .82, .94], 1.5 * puls, .7); }
+    this.r.lights.push({ x, y: y - 110, r: 400, s: .34 * k, c: L }); this.r.add.glow(x, y + 4, 170, L, .16 * k, .16);
+    this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale, flip: 1, al: a.al * born, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .25 : .75 + (this.calm ? 0 : .05 * Math.sin(t * 3)), rosa: true });
+  }
   /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
   note(x: number, y: number, s: number, c: Pal, amp: number, rot = 0): void {
     const A = this.r.add, u = Math.cos(rot), v = Math.sin(rot), q = (a: number, b: number): [number, number] => [x + (a * u - b * v) * s, y + (a * v + b * u) * s], h0 = q(.42, 0), h1 = q(.42, -2.3), f = q(1.25, -1.5), g = q(1.05, -.95);
@@ -362,11 +376,12 @@ export class Stage {
   private drawActor(a: Actor): void {
     const t = this.t, o = this.pose(a), fall = a.dead ? t - a.dead : 0, die = fall > FALL ? clamp((fall - FALL) / ZERFALL, .01) : 0; if (fall > FALL + ZERFALL + .03) return; if (a.clip && clipOver(a.clip, t)) a.clip = null;
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .006 * br; if (a.float) o.z += .16 * br;
-    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const boss = a.sprite === 'faenger', f = boss ? '' : a.fest || frameOf(a.sprite, t, a.phase, a.clip, a.dead);
+    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const hexe = a.sprite === 'hexe', boss = hexe || a.sprite === 'faenger', f = boss ? '' : a.fest || frameOf(a.sprite, t, a.phase, a.clip, a.dead);
     if (a.schein) { const c = a.schein, k = (1 - die) * (.85 + .15 * Math.sin(t * 5)); this.r.lights.push({ x, y: y - a.size * 30, r: 380, s: .75 * k, c }); this.r.add.glow(x, y - a.size * 28, a.size * 58, c, .34 * k, 1.1); }
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
     if (!a.dead && (a.bleed || a.gift || a.brand)) anhaltend(this, a, x, y, this.adt);
     if (a.toene && !a.dead) for (let i = 0; i < a.toene; i++) { const w = t * 1.5 + i * 6.283 / Math.max(3, a.toene), k = .72 + .28 * Math.sin(w); this.note(x + 62 * Math.cos(w), y - a.size * 58 - 34 + 15 * Math.sin(w), 9 * (.8 + .3 * k), LIED, .55 + .45 * k); }
+    if (hexe) return this.drawHexe(a, x, y, sy, o, die, born);
     if (boss) return this.drawFaenger(a, x, y, sy, o, die, born);
     if (a.key === 'irrlicht' || a.sprite === 'irrlichtG') { const g = a.sprite === 'irrlichtG'; const c: V3 = g ? [.55, 1, .35] : [.35, .95, .85]; this.r.lights.push({ x, y: y - 60, r: 280, s: .4 * (1 - die), c }); this.r.add.glow(x, y - 70, 120, c, .38 * (1 - die)); }
     if (a.sprite === 'kerze' && !a.dead) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }

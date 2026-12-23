@@ -1,8 +1,9 @@
 /** Die Knusperhexe: 1 Augen glimmen auf (unsere gemalten Augen in Rosa, alt und schwer), 2 harter Schnitt auf die Hand mit dem Lebkuchenmann, 3 langsam nach außen, 4 Häuschen mit Namen.
  *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). Fenster und Ofen pulsieren als eigene Ebene, gerechnet aus der Vorlage. */
 import { BILD } from './assets.ts';
-import { augenart, irisAus, malIris } from './auge.ts';
+import { malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
+import { HEXE_AUGEN } from './hexe3d.ts';
 import { H, W, breit, glut, ladeBild, lage, name, nebel, rand, sanft, schein, seite } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = readonly [number, number, number]; type Feld = readonly [number, number, number, number];
@@ -16,7 +17,6 @@ const NEIGUNG = -.54;
 const AUGEN_GANZ = [[365.6, 515, -1], [409.4, 514.4, 1]] as const;
 /** Leuchtende Flächen der Vorlagen: x, y, Breite, Höhe. */
 const FENSTER_NAH: Feld[] = [[536, 505, 180, 160], [225, 640, 140, 165]], FENSTER: Feld[] = [[184, 405, 418, 432]], OFEN: Feld[] = [[168, 934, 94, 126], [504, 934, 108, 126]];
-export const HEXE_AUGEN = augenart({ iris: irisAus('#ff3fa6', '#9a4dff'), pupille: 'oval', falten: 1, form: { hoch: 1.12, schraeg: -.42, wimpern: .3, braue: .38 }, haut: { licht: '#c08d98', schatten: '#5b414c', tief: '#1e1220', glut: '#ff5a9c' }, weiss: { oben: '#5a3450', unten: '#ffd9ea' }, haar: { dunkel: '#2c2833', bahn: '#5d5866', hell: '#a39cab', kante: '#ff9cc8' }, frisur: 'keine', schimmer: '#c23a78', licht: ['#ffe6f4', '#ff86c6', '#ff2f8e'] });
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })!]; };
 /** Nur die leuchtenden Bildpunkte innerhalb der Felder, damit das Pulsieren nie auf der Figur liegt. */
 function leuchtet(b: HTMLImageElement, F: Feld[]): (g: Ctx, L: Lage, k: number) => void {
