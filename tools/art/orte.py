@@ -1,6 +1,7 @@
 """Macht aus den gerenderten Orten Bilder in sechs bewusst verschiedenen Stilen:
 python orte.py <ordner mit renderbildern> <ausgabe> [name,...]. Ergebnis je Ort: ort_<name>.webp und ort_<name>_m.webp (Maske: R flackert, G Nähe, B lebt)."""
 import sys, numpy as np, cv2
+from schatten import schatten, hell_aus_form
 SRC, OUT = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; f32 = np.float32; W, H = 1920, 1080
 sst = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); G = lambda im, s: cv2.GaussianBlur(im, (0, 0), s)
 yy, xx = np.mgrid[0:H, 0:W].astype(f32); rng = np.random.default_rng(4)
@@ -19,14 +20,21 @@ def edges(a, n, z, ka=.5, kn=.7, kz=.02):
     g = np.abs(G(z, 1)-G(z, 3.2)); return np.maximum(e, sst(.008, .02, g)*(kz < .5))
 def sat(c, k): l = lum(c)[..., None]; return np.clip(l+(c-l)*k, 0, 1)
 def save(n, c, m, q=84):
-    cv2.imwrite(f'{OUT}/ort_{n}.webp', (np.clip(c, 0, 1)*255+.5).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
+    cv2.imwrite(f'{OUT}/ort_{n}.webp', ((np.clip(c, 0, 1) if c.shape[0] < H else gleich(c, STAERKE.get(n, 1.)))*255+.5).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
     if m is not None: cv2.imwrite(f'{OUT}/ort_{n}_m.webp', cv2.resize((np.clip(m, 0, 1)*255).astype(np.uint8)[..., ::-1], (640, 360), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80])
 WELT = dict(brunnen=('#2a3560', .25), riesenkind=('#3a3f78', .4), suppe=('#3a1a4a', .35), fuchs=('#1a2a4a', .35), galgen=('#5a4a8a', .5), shop=('#0a0a1e', .3))
 def load(n):
     a, no, l, z = (rd(n, k) for k in 'anlz'); md = lambda v, k: cv2.medianBlur((v*255).astype(np.uint8), k).astype(f32)/255; z = md(z[..., 0], 5)
     if n in WELT:  # Himmel steht im Tiefenbild nicht drin: an der Farbe des leeren Hintergrunds erkennen
         h, k = WELT[n]; c = hx(h); c = np.where(c > .04045, ((c+.055)/1.055)**2.4, c/12.92)*k; c = np.where(c > .0031308, 1.055*c**(1/2.4)-.055, c*12.92); z = np.where(np.abs(a-c).max(2) < .012, 1, z).astype(f32)
+    N = np.dstack([no[..., 0], no[..., 2], 1-no[..., 1]])*2-1; h = np.where(np.linalg.norm(N, axis=2) > 1.35, .66, np.minimum(hell_aus_form(N), .66)); fern = np.hypot((xx-660)/1150, (yy-610)/690)  # vom Geschehen weg fällt alles in denselben schwarzen Rand
+    FORM[:] = [cv2.GaussianBlur(h.astype(f32), (0, 0), 1.4), sst(.50, 1.15, fern)]
     return a, md(no, 5), l, z
+FORM = []
+def gleich(c, k=1., m=1.):
+    """Die gemeinsame Schattierung des Spiels. Was selbst leuchtet, bleibt hell. m: Maß der Striche."""
+    c = np.clip(c, 0, 1); licht = sst(.72, .95, G(c.max(2), 2))[..., None]; return mix(c, mix(schatten(c, FORM[0], m), schatten(c, np.clip(FORM[0]-.45, 0, 1), m), FORM[1]).astype(f32), np.maximum(k, FORM[1][..., None])*(1-licht))
+STAERKE = dict(galgen=.8, shop=.85)
 def warp(im, dx, dy): return cv2.remap(im, xx+dx.astype(f32), yy+dy.astype(f32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 NZ = [fbm(i, b) for i, b in enumerate((1.5, 1.9, 1.0, .55))]
 
@@ -102,7 +110,7 @@ def suppe():  # Comicdruck mit Rasterpunkten
 
 def fuchs():  # 8-Bit, 320 x 180
     a, n, l, z = load('fuchs'); em = np.maximum(near(a, '#fff27a', .15), near(a, '#ffb347', .12)); c = np.clip(sat(a, 1.15)*(l*1.55+.05)+em[..., None]*a, 0, 1); far = sst(.27, .36, z); c = mix(c, c*np.array([.5, .75, 1.1], f32)*.75, far)
-    w, h = 320, 180; s = cv2.resize(c, (w, h), interpolation=cv2.INTER_AREA); e = cv2.resize(edges(a*0, n*0, np.minimum(z, .5), .6, 1.1, .014), (w, h), interpolation=cv2.INTER_AREA); f = cv2.resize(far, (w, h), interpolation=cv2.INTER_AREA); s = mix(s, s*.22, sst(.3, .55, e)*(1-f))
+    w, h = 320, 180; s = cv2.resize(gleich(c, 1, 3), (w, h), interpolation=cv2.INTER_AREA); e = cv2.resize(edges(a*0, n*0, np.minimum(z, .5), .6, 1.1, .014), (w, h), interpolation=cv2.INTER_AREA); f = cv2.resize(far, (w, h), interpolation=cv2.INTER_AREA); s = mix(s, s*.22, sst(.3, .55, e)*(1-f))
     s = np.clip((s-.02)*1.12, 0, 1)**.92; B = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], f32)/16-.47; s = np.clip(s+np.tile(B, (h//4, w//4))[..., None]*.055, 0, 1)
     X = s.reshape(-1, 3).astype(f32); cv2.setRNGSeed(3); w8 = np.vstack([X, X[(X.max(1)-X.min(1)) > .4].repeat(2, 0)]); _, _, P = cv2.kmeans(w8, 40, None, (3, 40, 1e-4), 2, cv2.KMEANS_PP_CENTERS); i = np.argmin(((X[:, None]-P[None])**2).sum(2), 1); s = P[i].reshape(h, w, 3)
     m = np.dstack([np.clip(G(em, 16)*1.8, 0, 1), 1-np.clip((z-.2)/.3, 0, 1), 1-far]); save('fuchs', s, m, 101)
