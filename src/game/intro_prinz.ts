@@ -34,6 +34,6 @@ async function baue(): Promise<{ intro: Einstellung[]; menue: (g: Ctx, t: number
   ] };
 }
 let fertig: ReturnType<typeof baue> | undefined; const hol = () => fertig ??= baue();
-export const INTRO_PRINZ: Intro = { id: 'prinz', lade: async () => (await hol()).intro };
+export const INTRO_PRINZ: Intro = { id: 'prinz', lade: async () => (await hol()).intro, frei: () => { /* steht auch im Hauptmenü */ } };
 /** Der Held groß im Hauptmenü, zeichnet die ganze Fläche. */
 export const prinzMenue = async (): Promise<(g: Ctx, t: number) => void> => (await hol()).menue;
