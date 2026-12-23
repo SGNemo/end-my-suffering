@@ -4,7 +4,7 @@ export interface Clip { n: 'a' | 't'; t0: number; hit: number; back: number; hol
 const RUHE = 10, TOD = 6, AT = [.12, .24, .36, .47, .6, .73, .87], EINSCHLAG = .6;
 /** So lange faellt eine Figur, bevor sie zu Glut zerfaellt. */
 export const FALL = .42, ZERFALL = .62;
-const RUNDE: Record<string, number> = { riese: 2.6, gloeckner: 2.6, wolfG: 1.9, moorkroete: 2.2, kroete: 2.4, scheuche: 2.3, knecht: 2.0, egel: 1.5, priesterin: 2.2, irrlicht: 1.6, irrlichtG: 1.7, koenigin: 3.0, ritter: 2.5, kerze: 2.1, apfel: 1.2, pfeifratte: 1.1, waechter: 3.4, musikanten: 2.4 };
+const RUNDE: Record<string, number> = { riese: 2.6, gloeckner: 2.6, wolfG: 1.9, moorkroete: 2.2, kroete: 2.4, scheuche: 2.3, knecht: 2.0, egel: 1.5, priesterin: 2.2, irrlicht: 1.6, irrlichtG: 1.7, koenigin: 3.0, ritter: 2.5, kerze: 2.1, apfel: 1.2, pfeifratte: 1.1, waechter: 3.4, musikanten: 2.4, lebmann: .9, gummi: 1.8, nussknacker: 2.2 };
 export function frameOf(sprite: string, t: number, phase: number, clip: Clip | null, dead: number): string {
   if (dead) return `${sprite}_d${Math.min(TOD - 1, Math.floor((t - dead) / FALL * TOD))}`;
   if (clip) {

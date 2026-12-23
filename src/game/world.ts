@@ -1,10 +1,11 @@
 /** Kampfplatz: Wald, Moor, Scherbenschloss und stille Stadt. Baeume im Wind, Gras, Nebel, Augen im Dunkeln, Kraehen, pendelnde Laternen. Bleibt schwarz, bis Licht faellt. */
 import { KULISSEN } from './gl.ts';
+import FLAMMEN from './flammen.json' with { type: 'json' };
 import { SCHATTENWERTE } from './schatten.ts';
 import type { Atlas, Renderer, V3 } from './gl.ts';
 import { K } from './shaders.ts';
 
-export type Ort = 'wald' | 'moor' | 'schloss' | 'stadt';
+export type Ort = 'wald' | 'moor' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle';
 /** Anordnung hinter und vor den Figuren. f Bild, x/y Ort auf dem Boden, s Groesse, w Wind, d Helligkeit. */
 interface Ding { f: string; x: number; y: number; s: number; flip: number; w: number; d: number; }
 type W2S = (x: number, y: number, z?: number) => [number, number];
@@ -41,7 +42,34 @@ function markt(): Ding[][] {
   L[3]!.push(D('fass0', -13.6, -9.3, 1.35, 1, 0, .8), D('kisten0', 13.8, -9.2, 1.35, 1, 0, .8), D('gras1', -5.2, -9.4, 1.3, 1, 8, .8), D('gras1', 3.6, -9.6, 1.4, -1, 8, .8), D('fass1', 8.8, -10.2, 1.3, 1, 0, .8));
   for (const l of L) l.sort((a, b) => b.y - a.y); return L;
 }
+/** Lebkuchenwald: das Knusperhaus hinten rechts, Zuckerstangen zwischen den Tannen, Kekszaun, Lebkuchenmänner als Grabsteine. */
+function naschwald(): Ding[][] {
+  const R = wuerfel(53), r = (a: number, b: number) => a + (b - a) * R(), L: Ding[][] = [[], [], [], []], pick = (a: string[]) => a[Math.floor(R() * a.length)]!, F = () => R() < .5 ? 1 : -1;
+  for (let i = 0; i < 13; i++) L[0]!.push(D(i % 3 ? pick(['guss0', 'guss1']) : pick(['baum0', 'baum2']), -15.5 + 2.58 * i + r(-.5, .5), r(12, 15.5), r(.74, .92), F(), i % 3 ? 7 : 9, .42));
+  for (const [f, x, y, s, k] of [['guss0', -14.6, 10, .95, 1], ['stange1', -11.4, 9.4, .95, 1], ['guss1', -8.3, 10.2, .9, -1], ['stange0', -4.4, 10.1, .8, 1], ['guss1', -1.4, 11, .8, 1], ['stange1', 1.6, 10.6, .82, -1], ['guss0', 4.0, 10.6, .86, -1], ['guss1', 13.9, 10.4, .92, 1]] as const) L[1]!.push(D(f, x, y, s, k, f.startsWith('stange') ? 2 : 8, .72));
+  L[1]!.push(D('haus', 9.6, 7.9, .84, 1, 0, .92));
+  L[2]!.push(D('stange2', 14.3, 5.4, 1, 1, 2), D('baum3', -14.8, 6.8, 1, 1, 8), D('karren', -11.2, 5.5), D('feuerstelle', -10.2, 2.6), D('pfahl', -6.6, 5.3), D('zaun0', 1.4, 7.5, 1), D('zaun1', 4.1, 7.2, 1), D('grab0', -3.3, 7.2, .95), D('grab1', -1.6, 6.8, .9, -1), D('lutscher0', 6.2, 6.3, .95), D('lutscher1', 13.0, 5.9, 1), D('tropfen0', 11.4, 5.2, 1.1), D('tropfen1', -8.0, 7.2, 1));
+  for (let i = 0; i < 40; i++) {
+    let x = r(-15, 15), y = r(-6.2, 9); if (!frei(x, y)) { if (Math.abs(x) < 11) continue; } if (Math.abs(x + 10.6) < 3.2 && y > 1.2 && y < 5.6) y = r(6.4, 8); if (x > 6 && x < 13 && y > 5) continue;
+    const f = i % 6 === 0 ? pick(['tropfen0', 'tropfen1']) : i % 11 === 3 && y > 4.5 ? pick(['lutscher0', 'lutscher1']) : i % 9 === 4 ? 'farn0' : i % 13 === 5 ? 'stein1' : pick(['gras0', 'gras3', 'gras3']); L[2]!.push(D(f, x, y, r(.75, 1.05), F(), f.startsWith('gras') ? 15 : f === 'farn0' ? 6 : f.startsWith('lut') ? 3 : 0, .9));
+  }
+  for (let i = 0; i < 16; i++) { const x = -15 + i * 1.95 + r(-.5, .5), f = i % 5 === 2 ? pick(['tropfen0', 'tropfen1']) : i % 7 === 5 ? 'farn0' : pick(['gras0', 'gras3']); L[3]!.push(D(f, x, r(-9.6, -7.4), r(1.1, 1.4), F(), f.startsWith('trop') ? 0 : 16, .8)); }
+  L[3]!.push(D('stange0', -14.7, -7.8, .72, 1, 2, .8), D('guss1', 14.9, -7.8, .76, -1, 9, .8));
+  for (const l of L) l.sort((a, b) => b.y - a.y); return L;
+}
+/** Kerzenhöhle: Tropfsteinsäulen, Felsabsätze voller Lebenslichter, hinten Terrassen bis ins Dunkel. Keine Pflanzen, kein Wind, nichts bewegt sich außer den Flammen. */
+function kerzenhoehle(): Ding[][] {
+  const R = wuerfel(61), r = (a: number, b: number) => a + (b - a) * R(), L: Ding[][] = [[], [], [], []], pick = (a: string[]) => a[Math.floor(R() * a.length)]!, F = () => R() < .5 ? 1 : -1;
+  L[0]!.push(D('gewoelbe', -7.6, 14.2, .92, 1, 0, .5), D('gewoelbe', 2.2, 14.6, 1, -1, 0, .5), D('gewoelbe', 11.8, 14.2, .94, 1, 0, .5), D('terrasse0', -8.4, 12, .9, 1, 0, .6), D('terrasse1', 1.4, 12.6, .92, 1, 0, .55), D('terrasse0', 11.2, 12, .9, -1, 0, .6));
+  L[1]!.push(D('saeule0', -14.0, 9.2, .98, 1, 0, .8), D('saeule1', -4.8, 10.2, .86, 1, 0, .72), D('saeule1', 5.6, 10.4, .84, -1, 0, .72), D('saeule0', 13.6, 9.0, 1, -1, 0, .8), D('decke0', -9.4, 8.6, .95, 1, 0, .75), D('decke1', .4, 9.6, .9, 1, 0, .7), D('decke0', 9.6, 8.8, .95, -1, 0, .75), D('sims1', -10.4, 9.0, .9, 1, 0, .85), D('sims2', -.6, 9.6, .85, 1, 0, .8), D('sims1', 9.4, 9.2, .92, -1, 0, .85));
+  L[2]!.push(D('sims0', -14.2, 5.6, 1.05), D('feuerstelle', -10.2, 2.6), D('stalagmit0', -6.9, 7.2, 1), D('sims2', 6.8, 7.4, .92, -1), D('stalagmit1', 2.9, 7.6, .95), D('sims0', 13.6, 5.2, 1.08, -1), D('stalagmit0', 11.2, 6.9, .9, -1), D('kerzen2', -8.0, 5.6, 1), D('kerzen0', -3.6, 6.9, .9), D('kerzen1', 9.7, 5.7, 1), D('kerzen3', -14.6, 1.6, 1), D('kerzen0', 14.6, 1.8, 1, -1));
+  for (let i = 0; i < 18; i++) { const x = r(-14.5, 14.5), oben = i % 2 > 0, y = oben ? r(4.9, 7.6) : r(-6.3, -5.0); if (oben && x < -8 && y < 6.6) continue; L[2]!.push(D(i % 3 ? pick(['brocken0', 'brocken1']) : pick(['kerzen1', 'kerzen3']), x, y, r(.6, .95), F())); }
+  L[3]!.push(D('kerzen2', -13.6, -8.6, 1.5, 1, 0, .85), D('brocken0', -10.4, -9.4, 1.5, 1, 0, .8), D('kerzen3', -7.4, -9.8, 1.4, 1, 0, .8), D('brocken1', 5.4, -9.9, 1.4, 1, 0, .8), D('kerzen1', 9.6, -9.6, 1.45, 1, 0, .85), D('kerzen0', 13.6, -8.7, 1.6, -1, 0, .85));
+  for (const l of L) l.sort((a, b) => b.y - a.y); return L;
+}
+const FLAMMENFARBE: V3[] = [[1, .62, .24], [.60, .34, 1], [.26, .50, 1], [1, .22, .20], [.24, .86, .36]];
 function bauen(ort: Ort): Ding[][] {
+  if (ort === 'lebkuchen') return naschwald(); if (ort === 'hoehle') return kerzenhoehle();
   if (ort === 'schloss') return saal(); if (ort === 'stadt') return markt();
   const R = wuerfel(ort === 'wald' ? 7 : 23), r = (a: number, b: number) => a + (b - a) * R(), L: Ding[][] = [[], [], [], []], moor = ort === 'moor', baeume = ['baum0', 'baum1', 'baum2', 'baum3'], tannen = ['tanne0', 'tanne1', 'tanne2'];
   const pick = (a: string[]) => a[Math.floor(R() * a.length)]!;
@@ -68,11 +96,11 @@ function bauen(ort: Ort): Ding[][] {
 export class World {
   ort: Ort = 'wald'; private lay: Record<Ort, Ding[][]>; private kr: Kraehe[] = []; private augen: Auge[] = []; private atl: Record<string, Atlas>; private get at(): Atlas['f'] { return this.atl[KULISSEN[this.ort]]!.f; } private p: W2S; stoss: [number, number, number, number][] = []; private blatt: { x: number; y: number; v: number; s: number; c: V3 }[];
   constructor(at: Record<string, Atlas>, p: W2S) {
-    this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt') }; this.setze('wald'); const R = wuerfel(3);
+    this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt'), lebkuchen: bauen('lebkuchen'), hoehle: bauen('hoehle') }; this.setze('wald'); const R = wuerfel(3);
     this.blatt = Array.from({ length: 13 }, () => ({ x: R() * 2100, y: R() * 1000, v: 26 + 34 * R(), s: R() * 6.28, c: ([[.30, .20, .14], [.24, .16, .18], [.27, .25, .15]] as V3[])[Math.floor(R() * 3)]! }));
   }
   setze(o: Ort): void {
-    this.ort = o; this.kr = (o === 'stadt' ? [[6.3, 7.3, 2.72, -1], [13.6, 5.0, 2.62, -1], [-6.05, 5.3, 2.5, 1]] : o === 'schloss' ? [[6.7, 7.0, 2.75, -1], [-13.6, 4.8, 3.0, 1], [-6.0, 8.6, .95, 1]] : o === 'wald' ? [[8.5, 6.8, 1.24, -1], [4.95, 7.0, 1.0, -1], [-6.05, 5.3, 2.5, 1]] : [[5.2, 6.6, 1.24, -1], [10.9, 6.2, 2.65, -1], [-6.05, 5.3, 2.5, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
+    this.ort = o; this.kr = (o === 'hoehle' ? [] as number[][] : o === 'lebkuchen' ? [[1.0, 7.5, .98, -1], [9.6, 7.65, 4.24, 1], [-6.05, 5.3, 2.5, 1]] : o === 'stadt' ? [[6.3, 7.3, 2.72, -1], [13.6, 5.0, 2.62, -1], [-6.05, 5.3, 2.5, 1]] : o === 'schloss' ? [[6.7, 7.0, 2.75, -1], [-13.6, 4.8, 3.0, 1], [-6.0, 8.6, .95, 1]] : o === 'wald' ? [[8.5, 6.8, 1.24, -1], [4.95, 7.0, 1.0, -1], [-6.05, 5.3, 2.5, 1]] : [[5.2, 6.6, 1.24, -1], [10.9, 6.2, 2.65, -1], [-6.05, 5.3, 2.5, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
     const R = wuerfel(o === 'wald' ? 5 : 11); this.augen = Array.from({ length: 6 }, (_, i) => ({ x: 420 + 250 * i + 90 * R(), y: 150 + 90 * R(), g: .8 + .5 * R(), o: R() * 20, c: i % 3 ? [1, .62, .16] : [.62, 1, .30], zu: -99 }));
   }
   /** Druckwelle: Gras und Zweige weichen aus, Kraehen fliegen auf, Augen schliessen sich. */
@@ -101,6 +129,29 @@ export class World {
     // Funken des Lieds, wenige
     for (let i = 0; i < 10; i++) { const h = Math.max(0, Math.sin(t * .5 + i * 2.3)) ** 2 * k; if (h < .03) continue; const x = 560 + 137 * i + 50 * Math.sin(t * .21 + i * 1.7), y = 210 + (i * 97) % 260 - 14 * Math.sin(t * .3 + i); r.add.glow(x, y, 11, LIED, .5 * h); r.add.glow(x, y, 2.6, [.8, 1, .88], 1.1 * h); }
   }
+  /** Knusperhaus: Das rosa Fenster ist die einzige Wärme im Wald, und sie ist nicht freundlich gemeint. */
+  private naschLicht(r: Renderer, t: number, dim: number): void {
+    const k = 1 - .45 * dim, ROSA: V3 = [1, .26, .52], TIEF: V3 = [.80, .16, .40], h = (.92 + .05 * Math.sin(t * 1.3) + .03 * Math.sin(t * 7.1)) * k, [u, v] = this.p(9.6, 7.8, 1.47), [, w] = this.p(9.6, 6.9, 0);
+    r.lights.push({ x: u, y: v + 120, r: 520, s: .52 * h, c: ROSA, fest: true }); for (const s of [-1, 1]) r.add.glow(u + s * 42, v, 78, ROSA, .30 * h, .8); r.add.glow(u, v + 10, 220, TIEF, .15 * h, .7); r.add.glow(u, w + 14, 300, TIEF, .16 * h, .22);
+    // Rauch aus dem Schornstein, rosa von unten
+    const [cx, cy] = this.p(10.57, 8.9, 4.7); for (let i = 0; i < 5; i++) { const q = (t * .11 + i / 5) % 1; r.add.glow(cx + 40 * q * q + 9 * Math.sin(t * .6 + i * 2), cy - 130 * q, 16 + 44 * q, TIEF, .10 * k * Math.sin(Math.PI * q), .8); }
+  }
+  /** Jede Flamme der Kerzenhöhle, an ihrer Stelle aus flammen.json. Kein Pulsieren: Jede flackert nur für sich. */
+  private hoehlenLicht(r: Renderer, t: number, dim: number): void {
+    const k = 1 - .4 * dim;
+    // Was hinter den Säulen liegt, leuchtet nicht durch sie hindurch.
+    const davor = this.lay.hoehle[1]!.filter(d => /saeule|sims/.test(d.f)).map(d => { const f = this.at[d.f]!, [x, y] = this.p(d.x, d.y); return [x, f[2] * d.s * (d.f[1] === 'a' ? .33 : .46), y - f[3] * d.s * .9] as const; });
+    this.lay.hoehle.forEach((ebene, e) => { for (const d of ebene) {
+      const fl = (FLAMMEN as unknown as Record<string, [number, number, number, number][]>)[d.f]; if (!fl) continue; const [x, y] = this.p(d.x, d.y), nah = e > 1; let sx = 0, sy = 0;
+      fl.forEach(([dx, dy, h, c], i) => {
+        const o = i * 1.7 + d.x * 3.1, f = .86 + .09 * Math.sin(t * 9 + o) + .05 * Math.sin(t * 23 + o * 2), u = x + dx * d.s * d.flip + 1.2 * d.s * Math.sin(t * 2.3 + o), v = y + dy * d.s, g = Math.max(5, h * d.s), C = FLAMMENFARBE[c]!; sx += u; sy += v; if (!e && davor.some(([a, b, oben]) => Math.abs(u - a) < b && v > oben)) return;
+        r.add.glow(u, v, g * .62, [C[0] * .5 + .5, C[1] * .5 + .5, C[2] * .5 + .5], .75 * f * k * d.d, 1.35); r.add.glow(u, v, g * (nah ? 2.3 : 2.0), C, .26 * f * k * d.d);
+      });
+      if (nah) r.lights.push({ x: sx / fl.length, y: sy / fl.length + 24, r: 230 * d.s, s: (.30 + .02 * Math.sin(t * 8 + d.x)) * k, c: [1, .66, .36] });
+    } });
+    // Der ferne Lichterteppich hebt die Terrassen ein wenig aus dem Schwarz
+    for (const x of [300, 960, 1640]) r.lights.push({ x, y: 190, r: 420, s: .34 * k, c: [1, .64, .38], fest: true });
+  }
   /** Fuellt die vier Tiefenebenen und die kleinen Lichter fuer dieses Bild. */
   draw(r: Renderer, t: number, dim: number, blitz: number): void {
     r.ort = this.ort; const L = this.lay[this.ort]; if (blitz > 1.6) for (const a of this.augen) a.zu = t;
@@ -108,8 +159,8 @@ export class World {
     r.stoss = this.stoss.filter(s => t - s[2] < 1.6).map(s => [s[0], s[1], t - s[2], s[3]]);
     const put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d = 1) => { const f = this.at[name]!; r.kul[n]!.push(x, y, f[0], f[1], f[2], f[3], f[4], f[5], s * flip, s, 0, rot, d); };
     // Mond: kaltes Gegenlicht über den Gegnern, Gegenstück zum warmen Lager
-    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' ? [.60, .58, 1] : this.ort === 'stadt' ? [.36, .74, .60] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .13, M[1] * .13, M[2] * .13]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .62 * (1 - .5 * dim), c: M, fest: true });
-    const schloss = this.ort === 'schloss', stadt = this.ort === 'stadt'; if (stadt) this.stadtLicht(r, t, dim); if (schloss) this.saalLicht(r, t, dim, put); else {
+    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' ? [.60, .58, 1] : this.ort === 'stadt' ? [.36, .74, .60] : this.ort === 'lebkuchen' ? [.62, .58, .92] : this.ort === 'hoehle' ? [.50, .54, .72] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .13, M[1] * .13, M[2] * .13]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .62 * (1 - .5 * dim), c: M, fest: true });
+    const schloss = this.ort === 'schloss', stadt = this.ort === 'stadt'; const hoehle = this.ort === 'hoehle'; if (hoehle) { this.hoehlenLicht(r, t, dim); r.mond = [.012, .013, .018]; } if (this.ort === 'lebkuchen') this.naschLicht(r, t, dim); if (stadt) this.stadtLicht(r, t, dim); if (hoehle) { /* nur Flammen */ } else if (schloss) this.saalLicht(r, t, dim, put); else {
     // Laterne am Pfahl im Lager
     const sw = .13 * Math.sin(t * 1.7) + .06 * Math.sin(t * 2.9 + 1) + this.stoss.reduce((a, s) => a + s[3] * .22 * Math.exp(-(t - s[2]) * 1.6) * Math.sin((t - s[2]) * 9), 0), [lx, ly] = this.p(-5.92, 5.3, 2.36), fl = 1 + .06 * Math.sin(t * 13) + .04 * Math.sin(t * 31); put(2, 'laterne', lx, ly, 1.15, 1, sw);
     const gx = lx - Math.sin(sw) * 30, gy = ly + Math.cos(sw) * 30; r.lights.push({ x: gx, y: gy, r: 300, s: .62 * fl * (1 - .4 * dim), c: [1, .62, .24] }); r.add.glow(gx, gy, 58, [1, .58, .2], .55 * fl); }
@@ -121,10 +172,10 @@ export class World {
     }
     // Augen im Wald, im Schloss Staub im Kerzenlicht und Rosenblätter
     if (schloss) { for (let i = 0; i < 16; i++) { const h = .5 + .5 * Math.sin(t * .6 + i * 2.1); r.add.glow(90 + 118 * i + 60 * Math.sin(t * .11 + i), 190 + (i * 137) % 620 + 40 * Math.sin(t * .17 + i * 1.3), 3.2, [1, .8, .5], .5 * h); } }
-    else if (!stadt) for (const a of this.augen) { const off = t - a.zu < 2.6 ? 0 : 1, zy = (t + a.o) % 19, da = Math.min(1, Math.max(0, Math.min(zy - 2, 11 - zy) * 1.5)), bl = Math.abs((t * .9 + a.o) % 4.3 - 2) < .07 ? .1 : 1, k = da * off * (1 - .6 * dim); if (k < .02) continue; const dx = 3 * Math.sin(t * .5 + a.o); for (const s of [-1, 1]) { r.add.box(K.GLOW, a.x + dx + s * 8 * a.g, a.y, 7 * a.g, 5 * a.g * bl, 1, 1, [], a.c, undefined, undefined, 1.25 * k); r.add.glow(a.x + dx + s * 8 * a.g, a.y, 20 * a.g, a.c, .13 * k); } }
+    else if (!stadt && !hoehle) for (const a of this.augen) { const off = t - a.zu < 2.6 ? 0 : 1, zy = (t + a.o) % 19, da = Math.min(1, Math.max(0, Math.min(zy - 2, 11 - zy) * 1.5)), bl = Math.abs((t * .9 + a.o) % 4.3 - 2) < .07 ? .1 : 1, k = da * off * (1 - .6 * dim); if (k < .02) continue; const dx = 3 * Math.sin(t * .5 + a.o); for (const s of [-1, 1]) { r.add.box(K.GLOW, a.x + dx + s * 8 * a.g, a.y, 7 * a.g, 5 * a.g * bl, 1, 1, [], a.c, undefined, undefined, 1.25 * k); r.add.glow(a.x + dx + s * 8 * a.g, a.y, 20 * a.g, a.c, .13 * k); } }
     // Glühwuermchen, wenige, nur hinten und am Rand
-    for (let i = 0; i < 9 && !schloss && !stadt; i++) { const h = Math.max(0, Math.sin(t * (.7 + .07 * i) + i * 2.3)) ** 2; if (h < .03) continue; const x = 130 + 215 * i + 70 * Math.sin(t * .23 + i * 1.7), y = (i % 3 === 0 ? 820 : 300) + 45 * Math.sin(t * .31 + i * 2.9); r.add.glow(x, y, 15, [.62, 1, .34], .75 * h); r.add.glow(x, y, 4, [.95, 1, .8], 1.4 * h); }
+    for (let i = 0; i < 9 && !schloss && !stadt && !hoehle; i++) { const h = Math.max(0, Math.sin(t * (.7 + .07 * i) + i * 2.3)) ** 2; if (h < .03) continue; const x = 130 + 215 * i + 70 * Math.sin(t * .23 + i * 1.7), y = (i % 3 === 0 ? 820 : 300) + 45 * Math.sin(t * .31 + i * 2.9); r.add.glow(x, y, 15, [.62, 1, .34], .75 * h); r.add.glow(x, y, 4, [.95, 1, .8], 1.4 * h); }
     // Laub im Wind
-    for (const b of this.blatt) { const x = (b.x + t * b.v * 1.5 + 34 * Math.sin(t * .8 + b.s)) % 2060 - 70, y = (b.y + t * b.v) % 1140 - 30, a = t * 1.8 + b.s, l = 5 + 3 * Math.abs(Math.sin(a * 1.3)); r.front.seg(K.SHARD, x - l * Math.cos(a), y - l * .6 * Math.sin(a), x + l * Math.cos(a), y + l * .6 * Math.sin(a), 5, 4, schloss ? ROSE : b.c, schloss ? ROSE : b.c, schloss ? ROSE : b.c, .75 * (1 - .5 * dim)); }
+    if (!hoehle) for (const b of this.blatt) { const x = (b.x + t * b.v * 1.5 + 34 * Math.sin(t * .8 + b.s)) % 2060 - 70, y = (b.y + t * b.v) % 1140 - 30, a = t * 1.8 + b.s, l = 5 + 3 * Math.abs(Math.sin(a * 1.3)); r.front.seg(K.SHARD, x - l * Math.cos(a), y - l * .6 * Math.sin(a), x + l * Math.cos(a), y + l * .6 * Math.sin(a), 5, 4, schloss ? ROSE : b.c, schloss ? ROSE : b.c, schloss ? ROSE : b.c, .75 * (1 - .5 * dim)); }
   }
 }
