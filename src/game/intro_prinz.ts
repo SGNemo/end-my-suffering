@@ -14,7 +14,7 @@ const AUGEN_GANZ = [[361, 201, -1], [413, 196, 1]] as const;
 const ART = augenart({ haut: { licht: '#a58792', schatten: '#5d4557', tief: '#1c1226', glut: '#d8643c' }, haar: { dunkel: '#120a22', bahn: '#24153f', hell: '#4c3480', kante: '#e6b4c4' }, schimmer: '#9a4a5c' });
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; };
 
-async function baue(): Promise<Einstellung[]> {
+async function baue(): Promise<{ intro: Einstellung[]; menue: (g: Ctx, t: number) => void }> {
   const [nah, ganz] = await Promise.all([ladeBild(BILD['p_intro_prinz_nah']!), ladeBild(BILD['p_intro_prinz_ganz']!)]), film = new Augenfilm(1920, 400, false, ART), faden = new Augenfilm(64, 64, true, ART), [streif, so] = blatt(1920, 400);
   // Die Flammen der Vorlage noch einmal, mit weichem Rand, damit sie sich darüber bewegen können
   const flammen = (b: HTMLImageElement, F: readonly (readonly [number, number, number, number])[]) => { const T = F.map(([x, y, w, h]) => { const o = Math.max(0, y - h), hh = y - o, [c, q] = blatt(w * 2, hh); q.drawImage(b, x - w, o, w * 2, hh, 0, 0, w * 2, hh); q.globalCompositeOperation = 'destination-in'; const v = q.createRadialGradient(w, hh * .55, 2, w, hh * .55, Math.max(w, hh * .5)); v.addColorStop(.4, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = v; q.fillRect(0, 0, w * 2, hh); return c; });
@@ -24,7 +24,11 @@ async function baue(): Promise<Einstellung[]> {
   const RI = 60, [iris, ig] = blatt(RI * 3, RI * 3); ig.translate(RI * 1.5, RI * 1.5); malIris(ig, RI, 'alles', ART); { const v = ig.createLinearGradient(0, -RI, 0, RI * .5); v.addColorStop(0, 'rgba(18,3,20,.75)'); v.addColorStop(.6, 'rgba(18,3,20,.22)'); v.addColorStop(1, 'rgba(18,3,20,0)'); ig.fillStyle = v; ig.beginPath(); ig.arc(0, 0, RI, 0, TAU); ig.fill(); ig.fillStyle = '#fff'; for (const [x, y, r] of [[-.36, .10, .13], [.42, .44, .10]] as const) { ig.beginPath(); ig.ellipse(x * RI, y * RI, r * RI, r * 1.25 * RI, .3, 0, TAU); ig.fill(); } }
   const faeden = (g: Ctx, X: number, Y: number, s: 1 | -1, R: number, t: number, k: number) => { g.save(); faden.faeden(g, { zu: 0, x: 0, y: 0, pup: 1, dreh: 0 }, t, 1, k, [1, .6, .25], 0, 56, [{ x: X, y: Y, s, R }]); g.restore(); };
   const augen = (g: Ctx, L: Lage, t: number) => { for (const a of AUGEN) { const [X, Y] = L.p(a.x, a.y), R = a.R * L.s, k = puls(t); g.save(); g.beginPath(); for (const [x, y] of a.m) g.lineTo(...L.p(x, y)); g.closePath(); g.clip(); g.drawImage(iris, X - R * 1.5, Y - R * 1.5, R * 3, R * 3); g.restore(); schein(g, X, Y + R * .2, R * 3.2, LICHT, .42 * k); schein(g, X, Y + R * .3, R * 1.1, KERN, .38 * k, .7); faeden(g, X, Y, a.s, R * 1.15, t, .85 * k); } };
-  return [
+  // Hauptmenü: dieselbe Nahaufnahme links, rechts bleibt Platz für die Knöpfe. Das ruhende Bild wird einmal gerechnet
+  let ruhend: HTMLCanvasElement | undefined; const ML = lage(384, 0, 478, -6, .96);
+  const menue = (g: Ctx, t: number) => { if (!ruhend) { const [c, o] = blatt(W, H); seiten(o, nah, ML, 85); breit(o, nah, ML, 85); const v = o.createLinearGradient(0, 0, W, 0); v.addColorStop(.42, 'rgba(3,4,8,0)'); v.addColorStop(.60, 'rgba(3,4,8,.93)'); o.fillStyle = v; o.fillRect(0, 0, W, H); const u = o.createLinearGradient(0, H * .70, 0, H); u.addColorStop(0, 'rgba(3,4,8,0)'); u.addColorStop(1, 'rgba(3,4,8,.9)'); o.fillStyle = u; o.fillRect(0, 0, W, H); ruhend = c; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(ruhend, 0, 0); feuerNah(g, ML, t, .9); augen(g, ML, t); nebel(g, t, H * .62, H * .55, .30, 26); glut(g, t * .7, 16, 6, 31); };
+  return { menue, intro: [
     { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 200 * z, unten = H / 2 + 200 * z; so.clearRect(0, 0, 1920, 400); film.zeichne(so, .34 + .40 * Math.min(1, u), 1.6, [1, .6, .25], false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 400 * z); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
       for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 90); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 90), W, 90); } rand(g, .85); nebel(g, t, H * .4, H * .4, .14 * an, 60); glut(g, t, 9, 5, 5, an * .7); } },
     { s: .6, ein: 'schnitt', male(g, t, u) { const L = lage(384, 212, W / 2, H / 2, 2.58 - .05 * u); male(g, nah, L); feuerNah(g, L, t, 1); rand(g, .6); nebel(g, t, H * .62, H * .6, .30, 70); glut(g, t, 22, 8, 11); } },
@@ -32,7 +36,9 @@ async function baue(): Promise<Einstellung[]> {
     { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = 1.34 + .045 * u, L = lage(384, 0, W * .665, 16, z), k = puls(t); seiten(g, ganz, L, 150); breit(g, ganz, L, 150); const v = g.createLinearGradient(0, 14, 0, 36); v.addColorStop(0, '#020306'); v.addColorStop(1, 'rgba(2,3,6,0)'); g.fillStyle = v; g.fillRect(0, 0, W, 36); feuerGanz(g, L, t, .9);
       for (const [x, y, s] of AUGEN_GANZ) { const [X, Y] = L.p(x, y), R = 9 * z; schein(g, X, Y, R * 3.4, LICHT, .5 * k); schein(g, X, Y, R * 1.1, KERN, .5 * k, .75); faeden(g, X, Y, s, R * 1.2, t, .8 * k); }
       seite(g); rand(g, .35); nebel(g, t, H * .60, H * .62, .34, 50); glut(g, t, 24, 7, 23); name(g, 'Der', 'Kerzenprinz', sanft(.10, .42, u)); } },
-  ];
+  ] };
 }
-let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_PRINZ: Intro = { id: 'prinz', lade: () => fertig ??= baue() };
+let fertig: ReturnType<typeof baue> | undefined; const hol = () => fertig ??= baue();
+export const INTRO_PRINZ: Intro = { id: 'prinz', lade: async () => (await hol()).intro };
+/** Der Held groß im Hauptmenü, zeichnet die ganze Fläche. */
+export const prinzMenue = async (): Promise<(g: Ctx, t: number) => void> => (await hol()).menue;
