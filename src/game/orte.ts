@@ -1,9 +1,9 @@
 /** Bilder hinter Map und Ereignissen: ein eigener kleiner Zeichner. Jeder Ort hat seinen eigenen Stil und lebt ein wenig. */
 import { BILD } from './assets.ts';
 
-export type Ort = 'karte' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen' | 'shop';
+export type Ort = 'karte' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'shop';
 export interface Licht { x: number; y: number; r: number; s: number; c: readonly [number, number, number]; }
-const STIL: Record<Ort, number> = { karte: 0, schloss: 0, stadt: 0, lebkuchen: 0, hoehle: 0, schlaf: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5, shop: 6 }, MAX = 40;
+const STIL: Record<Ort, number> = { karte: 0, schloss: 0, stadt: 0, lebkuchen: 0, hoehle: 0, schlaf: 0, shop: 6 }, MAX = 40;
 
 const VS = `#version 300 es
 out vec2 v0; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v0=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
@@ -23,21 +23,11 @@ void main(){ v=v0; if(uS==6) v=vec2(.635,.347)+(v-vec2(.845,.28))/1.1; /* Theke 
       float h=clamp(1.-abs(x)/max(w,.02),0.,1.); h=clamp(h*(1.35-z.y*.55)-n2*z.y*.95,0.,1.); c=mix(c,vec3(0.),h*.35); c+=(vec3(1.,.30,.045)*h*1.5+vec3(1.,.72,.30)*pow(h,2.2)*1.9)*uW[i].w; } }
     float vg=sst(1.35,.45,length((v-.5)*vec2(1.6,1.75))); c*=.35+.65*vg; }
   else { vec4 m0=texture(uM,v); vec2 par=uP*(m0.g-.45)*.0065*(1.-uCalm), q=v+par;
-    if(uS==2){ float f=floor(T*5.); q+=(vec2(vn(px*.02+f*7.),vn(px*.02+f*7.+90.))-.5)*.0016*(1.-uCalm); q.y+=(q.y-.86)*m0.b*.012*sin(T*1.15); }
-    if(uS==3){ q.x+=sin(px.y*.03+T*3.)*.0012*m0.b; }
-    if(uS==4){ T=floor(T*8.)/8.; q=(floor(v*vec2(320.,180.))+.5)/vec2(320.,180.); }
     c=texture(uC,q).rgb; vec3 m=texture(uM,q).rgb; float fl=.5+.5*(sin(T*9.1)*.4+sin(T*14.7+1.)*.35+sin(T*5.3+2.)*.25);
-    if(uS==1){ c+=m.b*c*(1.1*sin(T*1.7+h1(floor(px/36.))*40.))*(1.-uCalm*.7)*.9; c+=vec3(.10,.42,.62)*m.r*.32*(.5+.5*sin(px.x*.05+sin(px.y*.09+T*1.3)*2.+T*1.8));
-      for(int i=0;i<3;i++){ float s=float(i)*37.+3.,per=7.+s*.05,u=fract(T/per+s*.13); vec2 a=vec2(300.+500.*h1(vec2(s,floor(T/per+s*.13))),40.),d=px-a-vec2(900.,260.)*u*2.2; d=vec2(dot(d,normalize(vec2(900.,260.))),dot(d,normalize(vec2(-260.,900.)))); c+=vec3(1.,.9,.6)*exp(-abs(d.y)*.9)*sst(-170.,0.,d.x)*sst(5.,0.,d.x)*sst(0.,.05,u)*sst(.4,.2,u)*float(i==0); } }
-    else if(uS==2){ c*=1.+m.r*.35*sin(T*2.1); float nb=fb(vec2(px.x*.0022-T*.03,px.y*.006+T*.006)); c+=vec3(.10,.105,.12)*sst(.45,.85,nb)*sst(520.,900.,px.y)*(1.-uCalm*.5); }
-    else if(uS==3){ c*=1.+m.r*.28*(fl-.5)*(1.-uCalm*.6); vec2 g=vec2((px.x-930.)/190.,(770.-px.y)/560.); float wd=.55+.5*g.y,s=fb(vec2(g.x*1.5/wd+sin(g.y*4.-T)*.25,g.y*2.6-T*.55))*sst(1.,.2,abs(g.x)/wd)*sst(-.02,.12,g.y)*sst(1.05,.35,g.y); vec2 r=mat2(.7071,.7071,-.7071,.7071)*px/13.; float dt=length(fract(r)-.5); c=mix(c,vec3(.20,.46,.12),sst(.03,-.03,dt-.66*sqrt(max(0.,s-.20)))*.75);
-      for(int i=0;i<5;i++){ float n=float(i),u=fract(T*(.5+.13*n)+n*.37); vec2 p=vec2(830.+n*48.+16.*sin(n*9.),(792.-70.*u)); float d=length(px-p)/(6.+5.*fract(n*.61)); c=mix(c,vec3(.03,.0,.05),sst(1.25,1.1,d)*sst(1.,.9,u)); c=mix(c,vec3(.55,.86,.28),sst(1.,.85,d)*sst(1.,.9,u)); } }
-    else if(uS==4){ c*=1.+m.r*.45*(fl-.4)*(1.-uCalm*.6); vec2 g=floor(v*vec2(320.,180.)); for(int i=0;i<4;i++){ float n=float(i); vec2 p=vec2(90.+n*38.+10.*sin(T*.5+n*2.),70.+30.*sin(n*5.)+9.*cos(T*.7+n)); float on=step(.25,sin(T*1.3+n*2.4)); if(length(g-floor(p))<.8) c=mix(c,vec3(.80,.50,.20),on); else if(length(g-floor(p))<2.3) c+=vec3(.14,.07,.02)*on; } }
-    else if(uS==6){ // Bild des Auftraggebers: bleibt, wie es ist. Darüber nur Licht der Röhre, Nebel und Nieseln.
+    if(uS==6){ // Bild des Auftraggebers: bleibt, wie es ist. Darüber nur Licht der Röhre, Nebel und Nieseln.
       float z=step(.86,vn(vec2(T*1.1,9.)))*step(.45,h1(vec2(floor(T*13.),3.)))*(1.-uCalm); c*=mix(1.15,(1.75+.07*sin(T*2.1))*(1.-.45*z),m.r); c+=c*m.g*.35*(1.-z)+vec3(1.,.24,.78)*sst(520.,0.,length((px-vec2(1219.,375.))*vec2(.62,1.)))*.11*(1.-.6*z);
       float n=fb(px*vec2(.0022,.0055)+vec2(T*.055,-T*.012)); c+=vec3(.16,.21,.30)*sst(.42,.95,n)*sst(420.,900.,px.y)*.55; c+=vec3(.75,.16,.58)*sst(.45,.95,n)*sst(620.,60.,length((px-vec2(1200.,900.))*vec2(1.,1.4)))*.22*uNeon;
       for(int i=0;i<2;i++){ float k=float(i); vec2 g=vec2(px.x*(.030+.014*k)+px.y*.0035,px.y*.0028+T*(-2.2-.5*k)); vec2 id=floor(g); float h=h1(id+k*17.); float d=abs(fract(g.x)-.2-.6*h)*(33.-k*8.); float y=fract(g.y); c+=vec3(.45,.5,.8)*sst(1.,.2,d)*sst(0.,.1,y)*sst(.42,.1,y)*step(.74,h)*.07*(1.-uCalm*.7); } }
-    else { float n=fb(px*.0045+vec2(T*.10,-T*.05)),n2=vn(px*.012-T*.2); c*=mix(1.,.62+.85*n,m.b); c*=1.+m.r*.22*sin(T*.9)+.10*(n2-.5); vec2 d=px-vec2(827.,377.); float an=atan(d.y,d.x),ry=sst(.45,.8,vn(vec2(an*7.+T*.05,T*.13)))*sst(1500.,120.,length(d)); c+=vec3(1.,.70,.32)*ry*.06; vec2 s=vec2(px.x*.012+sin(px.y*.004+T*.2),px.y*.012-T*.10); float dd=length(fract(s)-.5),hh=h1(floor(s)); c+=vec3(1.,.85,.55)*sst(.05,.0,dd)*step(.86,hh)*ry*2.; }
     if(uS==6) c*=sst(0.,.10,v.x)*(.45+.55*sst(1.12,.90,v0.x)); else c*=sst(.02,.16,v.x)*sst(1.02,.80,v0.x)*(.30+.70*sst(1.5,.55,length((v-vec2(.40,.45))*vec2(1.6,1.5)))); }
   if(uS==6) c=mix(vec3(dot(c,vec3(.3,.59,.11)))*vec3(.05,.06,.10),c,uNeon); c*=1.-uDim; o=vec4(c*uA,1.); }`;
 
@@ -53,7 +43,7 @@ export class Orte {
   get on(): boolean { return this.ort !== null; }
   private async load(n: string): Promise<void> {
     if (this.tex.has(n) || !this.gl) return; const im = new Image(); im.src = BILD[n]!; await im.decode(); const gl = this.gl, t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-    const f = n === 'ort_fuchs' ? gl.NEAREST : gl.LINEAR; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); this.tex.set(n, t);
+    const f = gl.LINEAR; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); this.tex.set(n, t);
   }
   /** Wechselt weich zu einem Ort. */
   async show(o: Ort): Promise<void> { this.next = o; await Promise.all([this.load('ort_' + o), this.load(`ort_${o}_${STIL[o] ? 'm' : 'l'}`)]); if (this.next !== o) return; this.ort = o; this.a = 0; this.dim = this.dimNow = 0; this.canvas.hidden = false; }
