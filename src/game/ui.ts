@@ -95,9 +95,9 @@ export class UI {
   /** Zeigt große Flächen und wartet auf einen Klick. Liefert die Nummer. */
   choose(o: { title: string; sub?: string; cls: string; opts: Opt[]; foot?: string; extra?: string }): Promise<number> {
     return new Promise(res => {
-      const s = el(`screen ${o.cls}`, `<header><h2>${o.title}</h2>${o.sub ? `<p>${o.sub}</p>` : ''}</header>${o.extra ?? ''}<div class="opts"></div>${o.foot ? `<footer>${o.foot}</footer>` : ''}`), box = s.querySelector('.opts')!; let done = false;
+      const s = el(`screen ${o.cls}`, `<header><h2>${o.title}</h2>${o.sub ? `<p>${o.sub}</p>` : ''}</header>${o.extra ?? ''}<div class="opts"></div>${o.foot ? `<footer>${o.foot}</footer>` : ''}`), box = s.querySelector('.opts')!, auf = performance.now(); let done = false;
       const pick = (i: number) => { if (done) return; done = true; s.classList.add('weg'); box.children[i]?.classList.add('gewaehlt'); setTimeout(() => s.remove(), 260); setTimeout(() => res(i), 200); };
-      o.opts.forEach((x, i) => { const b = el(`opt ${x.cls ?? ''}`, x.html, 'button') as HTMLButtonElement; b.style.setProperty('--c', x.col ?? '#ffb45a'); b.style.setProperty('--i', String(i)); b.disabled = !!x.off; b.onclick = () => pick(i); box.append(b); });
+      o.opts.forEach((x, i) => { const b = el(`opt ${x.cls ?? ''}`, x.html, 'button') as HTMLButtonElement; b.style.setProperty('--c', x.col ?? '#ffb45a'); b.style.setProperty('--i', String(i)); b.disabled = !!x.off; b.onclick = () => { if (performance.now() - auf > 400) pick(i); }; box.append(b); }); // Sperre: ein Doppelklick beim Überspringen wählt nichts aus
       $('#screens').append(s); if (this.auto()) { const ok = o.opts.map((x, i) => x.off ? -1 : i).filter(i => i >= 0); setTimeout(() => pick(ok[Math.floor(Math.random() * ok.length)] ?? 0), this.delay); }
     });
   }
