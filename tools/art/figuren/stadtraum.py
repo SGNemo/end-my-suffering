@@ -103,8 +103,8 @@ def boden_stadt(seed):
             x = -15.2+.485*(i+.5*(r % 2)); y = y0+.42*abs(math.sin(x*.62+.4))+R.normal(0, .02)
             if y > 10.6 or R.random() < .015: continue
             rinne = abs(y+5.0-.25*math.sin(x*.5)) < .2; c = hexc(('#6b6678', '#5d5a6e', '#746c78')[R.integers(3)])*R.uniform(.72, 1.05)*(.6 if rinne else 1); m.ball((x+R.normal(0, .015), y, -.07-(.05 if rinne else 0)+R.normal(0, .010)), (.232*R.uniform(.9, 1.04), .160*R.uniform(.92, 1.04), .135), c, 'root', seg=9, rot=(0, 0, R.normal(0, 7)))
-    for cx, cy, a_, b_ in ((-3.4, 5.4, 1.7, .55), (7.4, -5.8, 2.6, .8), (-8.4, -5.8, 2.0, .7), (4.6, 2.6, 1.0, .34), (11.6, 3.0, 1.5, .5)):
-        w = np.linspace(0, 6.283, 60, endpoint=False); ph = R.uniform(0, 6, 3); r = 1+.15*np.sin(3*w+ph[0])+.09*np.sin(5*w+ph[1])+.05*np.sin(9*w+ph[2]); P = np.stack([cx+a_*r*np.cos(w), cy+b_*r*np.sin(w), 0*w+.055], 1); P = np.vstack([[cx, cy, .055], P]); m.add(P, [(0, 1+k, 1+(k+1) % 60) for k in range(60)], '#1a2432', 'root', np.zeros(61), 2)
+    for cx, cy, a_, b_ in ((-3.4, 5.4, 1.7, .55), (7.4, -5.8, 2.6, .8), (-8.4, -5.8, 2.0, .7), (11.6, 3.0, 1.5, .5)):
+        w = np.linspace(0, 6.283, 60, endpoint=False); ph = R.uniform(0, 6, 3); r = 1+.15*np.sin(3*w+ph[0])+.09*np.sin(5*w+ph[1])+.05*np.sin(9*w+ph[2]); P = np.stack([cx+a_*r*np.cos(w), cy+b_*r*np.sin(w), 0*w+.055], 1); P = np.vstack([[cx, cy, .055], P]); m.add(P, [(0, 1+k, 1+(k+1) % 60) for k in range(60)], '#0a1512', 'root', np.zeros(61), 2)
     for k in range(5):  # Pfotenspuren zum Rattenfaenger
         y, x = R.uniform(-3.4, 2.6), -14.
         while x < 14: x += .42; y += R.normal(0, .06); s = .07 if int(x/.42) % 2 else -.07; [m.ball((x+dx, y+s+dy, .072), (.030, .022, .006), '#1b1822', 'root', seg=6) for dx, dy in ((0, 0), (.05, .035), (.06, 0), (.05, -.035))]
