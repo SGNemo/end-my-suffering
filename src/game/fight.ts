@@ -76,8 +76,8 @@ export class Fight {
   private async show(imp: Impulse): Promise<void> {
     const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
     this.ui.chainStart(isNew); if (isNew) { this.newChains++; sfx.neu(); }
-    const G = fuse(imp.steps), P = plan(G, rate); let t = 0; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && (g0.krit || !!g0.fusion || G.length >= 5);
-    if (wild) { const b = this.st.blick(g0.krit ? fx.KRIT : g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(); await this.sleep(b); } } this.stand.clear();
+    const G = fuse(imp.steps), P = plan(G, rate); let t = 0; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && !g0.krit && (!!g0.fusion || G.length >= 5);
+    if (wild) { const b = this.st.blick(g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(); await this.sleep(b); } } this.stand.clear();
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
       const vor = this.vor = P.treffer[i]! - P.start[i]!; this.st.after(vor, () => { this.ui.chainStep(gliedLabel(s), s); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
@@ -92,7 +92,7 @@ export class Fight {
   /** Eine Fusion ist ein einziger Angriff mit eigenem Bild und Ton. Schaden und Werte sind die Summe ihrer Teile. */
   private fusion(g: Glied, rate: number): void {
     const st = this.st, id = g.fusion!, hieb = g.parts!.find(p => p.kind === 'schlag' && p.actor === 'main'), T = g.hits.map(h => st.actor(ek(h.uid))), hit = this.vor, t0 = T[0]!;
-    if (hieb) { if (hieb.mods.length) this.ui.mods(hieb.mods.map(m => label(m))); st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1); sfx.schwung(); }
+    if (hieb) { if (hieb.mods.length) this.ui.mods(hieb.mods.map(m => label(m))); st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1, !!hieb.krit); this.schwung(!!hieb.krit, hit); }
     const w = st.actors.get('priesterin'); if (w && g.parts!.some(p => p.by === 'priesterin')) st.priestCharge(w, .5);
     T.forEach((a, k) => st.after(hit + .045 * k, () => {
       if (hieb && id !== 'hiebserie') { fx.treffer(st, a, { big: !k, power: 1.3, pal: id === 'flammenhieb' ? fx.FEUER : fx.DONNER, krit: !!hieb.krit }); fx.bluten(st, a, k ? .4 : .9); }
@@ -101,6 +101,7 @@ export class Fight {
     st.after(hit, () => this.main(g));
   }
 
+  private schwung(krit: boolean, hit: number): void { if (krit && hit > .3) { sfx.blick(); this.st.after(hit * .6, () => sfx.schwung()); } else sfx.schwung(); }
   /** Sekunden bis zum Einschlag des laufenden Schritts. */ private vor = .35;
   /** Schritte überlappen sich. Ein älterer darf die Werte eines neueren nicht überschreiben. */
   private stand = new Map<string, number>();
@@ -120,9 +121,9 @@ export class Fight {
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {
-          if (s.mods.length) this.ui.mods(s.mods.map(m => label(m))); const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null); sfx.schwung();
+          if (s.mods.length) this.ui.mods(s.mods.map(m => label(m))); const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); this.schwung(!!s.krit, hit);
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12, 1.1, -.85][st.hieb]!, viele = T.length > 3;
-          if (s.krit || st.macht > .45) st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
+          if (!s.krit && st.macht > .45) st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
           each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w }); sfx.hieb(true, !!s.krit); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
         } else { const hit = .3 / sp; st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
