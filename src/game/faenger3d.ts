@@ -26,7 +26,7 @@ const flach = (hell: number, dunkel: number, zusatz = '', schwelle = .5) => new 
 export const F_AUGEN = augenart({ iris: irisAus('#b4f01e', '#0f5a3c'), pupille: 'ringe', form: { hoch: .80, schraeg: .42, wimpern: 1.1, braue: .75 }, haut: { licht: '#f3d9d2', schatten: '#5b4c78', tief: '#241c3c', glut: '#b4f01e' }, haar: { dunkel: '#6a6c92', bahn: '#c9cbe0', hell: '#ffffff', kante: '#15121f' }, frisur: 'straehnen', licht: ['#ffffff', '#d8ff6a', '#6fc21a'] });
 
 export type Gesicht = 'grins' | 'zu' | 'wut' | 'schmerz';
-/** Zeichnet sein Gesicht im Shonen-Stil: Hutschatten als schwarze Fläche, leuchtende Augen, dicke Brauen, breites Grinsen. 1024 Punkte sind 18 cm. */
+/** Zeichnet sein Gesicht (alter Entwurf, wird ersetzt): Hutschatten als schwarze Fläche, leuchtende Augen, dicke Brauen, breites Grinsen. 1024 Punkte sind 18 cm. */
 function gesicht(art: Gesicht): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d')!, T0 = '#0d0a18', weg = (f: string, ...P: [number, number][]) => { g.beginPath(); P.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fillStyle = f; g.fill(); };
   // Hutschatten mit gezackter Kante
