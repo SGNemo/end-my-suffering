@@ -12,7 +12,7 @@ import { COL } from './icons.ts';
 import { gliedLabel } from './log.ts';
 import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
-import { WESEN, anlauf } from './wesen.ts';
+import { WESEN, anlauf, trifft } from './wesen.ts';
 import type { UI } from './ui.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
 import type { Chefbild, Look } from './chef/art.ts';
@@ -144,7 +144,7 @@ export class Fight {
         } else { const hit = .3 / sp; st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
       }
-      case 'biss': { const hit = .22 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .28 / sp, A.key === 'egel' ? 1.9 : 1.1); each(hit, 0, a => { st.slash(a, false, A.key === 'egel' ? RED : GOLD); fx.treffer(st, a, { pal: A.key === 'egel' ? fx.BLUT : GOLD }); sfx.biss(); st.flinch(a, .8); fx.bluten(st, a, .35, 1, .7); }); break; }
+      case 'biss': { const hit = .22 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .28 / sp, A.key === 'egel' ? 1.9 : 1.1); each(hit, 0, a => { if (!trifft(st, A, a)) { st.slash(a, false, A.key === 'egel' ? RED : GOLD); fx.treffer(st, a, { pal: A.key === 'egel' ? fx.BLUT : GOLD }); fx.bluten(st, a, .35, 1, .7); } sfx.biss(); st.flinch(a, .8); }); break; }
       case 'blitz': {
         if (s.by === 'priesterin') { st.priestCharge(A, .55 + .1 * T.length); st.arc(() => st.priestTip(A), T, .1, .3); T.forEach((a, k) => fx.funkenschlag(st, a, .13 + .1 * k)); each(.13, .1, a => { st.flinch(a, .5); }); T.forEach((_, k) => st.after(.13 + .1 * k, () => sfx.arc(n + k))); }
         else { const stag = Math.min(.14, .1 * Math.max(1, rate)); T.forEach((a, k) => fx.himmel(st, a, .06 + stag * k, undefined, k === 0)); each(.06, stag, a => { st.flinch(a, .7); }); T.forEach((_, k) => st.after(.06 + stag * k, () => sfx.blitz(n + k))); }
@@ -211,7 +211,7 @@ export class Fight {
     if (A.sprite === 'gloeckner') { const p = A.at(3); sfx.glocke(); st.ring(p[0], p[1], 40, 1100, [1, .72, .3], .7, .8, 1.2); } else if (A.sprite === 'faenger') { A.spielt = 0; const p = A.at(2.1); sfx.pfiff(); st.noten([p[0] - 90, p[1]], () => tgt.at(1.4), 6, hit + .2, LIED, 0, 40); st.ring(p[0] - 90, p[1], 20, 300, LIED[1], .4, .9, 1); } else if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far) st.stream(A.at(1.5), () => tgt.at(1.3), A.sprite === 'licht' ? TEAL : LEAF, 18, hit + .12);
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     st.after(hit, () => {
-      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain; sfx.autsch(); st.shake(big ? 14 : 7); st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, big ? 34 : 16, om?.blocked ? TEAL : GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); st.flinch(tgt, big ? 1.1 : .6);
+      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain; sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(big ? 14 : 7); st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, big ? 34 : 16, om?.blocked ? TEAL : GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); st.flinch(tgt, big ? 1.1 : .6); }
       if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.troop.hp <= 0) { st.die(tgt, .1); this.ui.banner(`${TROOPS[s.troop.id].name} fällt`, 'Dieses Glied fehlt jetzt in deiner Kette.'); } }
       if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } if (om.dmg) { fx.bluten(st, st.hero, big ? .6 : .2, -1, .7); this.ui.hurt(om.dmg / this.c.maxHp); } }
       this.main(s); if (this.mainHp <= 0) { st.heroAlive = false; st.run(.6, (_, p) => { st.heroDown = Math.max(st.heroDown, p); }); st.dimTo = 1; }
