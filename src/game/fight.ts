@@ -36,7 +36,7 @@ export function placeTroops(st: Stage, troops: { id: TroopId }[]): void {
 const SPIEGEL: [number, number] = [7.2, 2.2], GLAS: typeof GOLD = [[.95, .99, 1], [.50, .78, 1], [.24, .22, .85]];
 const SCHLOSS: EnemyId[] = ['apfel', 'kerze', 'ritter', 'koenigin'], STADT: EnemyId[] = ['pfeifratte', 'waechter', 'musikanten', 'faenger'];
 /** Kulisse je Schauplatz. Lebkuchenwald und Kerzenhöhle leihen sich ihre noch. */
-export const ORT: Record<Schauplatz, Ort> = { wald: 'wald', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle' };
+export const ORT: Record<Schauplatz, Ort> = { wald: 'wald', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', dach: 'dach' };
 /** Hierhin läuft eine Truppe, die dem Lied folgt. */
 const DRUEBEN: [number, number] = [6.4, -.9];
 const place = (slot: number, id: EnemyId, all: EnemyId[]): [number, number] => {

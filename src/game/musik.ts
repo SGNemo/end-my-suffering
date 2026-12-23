@@ -31,7 +31,7 @@ export type Stueck = keyof typeof STUECKE;
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
 export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
 /** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine (Wald, Höhle). */
-export const kampfMusik = (ort: string): Stueck => `kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf';
+export const kampfMusik = (ort: string): Stueck => ort === 'dach' ? 'kampf_schloss' : `kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf';
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */
 const RAND = .25;
 interface Lauf { n: Stueck; q: AudioBufferSourceNode; g: GainNode; seit: number; von: number; }
