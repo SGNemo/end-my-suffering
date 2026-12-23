@@ -2,7 +2,7 @@
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
 import { datei } from '../assets.ts';
-import { sfx } from '../audio.ts';
+import { sfx, toeneLaden } from '../audio.ts';
 import { Blaubart3D, B_POSEN, schlagPose } from '../blaubart3d.ts';
 import { HB } from '../gl.ts';
 import { INTRO_BLAUBART } from '../intro_blaubart.ts';
@@ -117,15 +117,15 @@ function tuerAuf(st: Stage, i: number): void {
 
 export const BLAUBART_BILD: Chefbild = {
   look: { sprite: 'blaubart', size: 4.1, scale: 1.24, shadow: 92 }, platz: id => id === 'blaubart' ? [7.5, .3] : undefined, intro: INTRO_BLAUBART,
-  lade: st => laedt ??= (async () => { const f = new Blaubart3D(); await f.lade(datei('held.glb')); schatten(st); figur = f; st.maler.set('blaubart', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
-  aufbau() { blatt = -1; },
-  schlag(f, A, ziel, hit) { f.st.act(A, hit, ZUR, HALT); sfx.schluessel(hit); schluesselloch(f.st, A, ziel, hit); },
+  lade: st => { toeneLaden('blaubart'); return laedt ??= (async () => { const f = new Blaubart3D(); await f.lade(datei('held.glb')); schatten(st); figur = f; st.maler.set('blaubart', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(); },
+  aufbau() { toeneLaden('blaubart'); blatt = -1; },
+  schlag(f, A, ziel, hit) { f.st.act(A, hit, ZUR, HALT); sfx.schluessel(hit / f.st.tempo); schluesselloch(f.st, A, ziel, hit); },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), i = (s.tuer ?? 1) - 1, T = st.world.tueren;
     if (s.was === 'tuerzu') { A.benommen = 0; T.forEach((q, j) => { if (j >= i) q.riegel = s.von ?? 5; q.licht = j <= i ? 1 : .3; }); }
     if (s.was === 'riegel') st.after(vor, () => { const p = riegelAuf(st, i, s.wert!); sfx.riegel(); f.ui.pop([p[0] - 20, p[1] - 26], s.wert ? `noch ${s.wert}` : 'frei', { name: '', icon: '', col: '#a9bcff' }, false); });
     if (s.was === 'tuer') st.after(vor, () => {
-      tuerAuf(st, i); sfx.tuer(i + 1); st.flinch(A, i === 2 ? 1.2 : .8); st.shake(i === 2 ? 12 : 8); st.halt(.08);
+      tuerAuf(st, i); sfx.tuer(i + 1, 1.06 / st.tempo + (st.tempo < 2.5 ? .08 : 0)); st.flinch(A, i === 2 ? 1.2 : .8); st.shake(i === 2 ? 12 : 8); st.halt(.08);
       if (i === 2) { S.zorn = st.t + .5; st.after(.5, () => { const [x, y] = A.at(2); st.welle(x, y, 520, 10, .5); st.licht(x, y, 700, [.12, .24, 1], 1.7, .9); for (const d of [-1, 1]) staub(st, x + d * 70, A.at(0)[1], { r: 110, al: .5, zieht: d * 40 }); }); f.ui.banner('Hinter der dritten Tür ist nichts', 'Er verliert die Beherrschung und seinen Schutz.'); }
       else { S.offen[i] = st.t; A.clip = null; A.benommen = st.t + B.blaubart.schutzlos * WAIT; f.ui.banner(`Tür ${ZAHL[i]} ist offen`, 'Eine seiner früheren Frauen steht im Rahmen. Einmal je Kette schlägt sie für dich zu.'); }
     });
