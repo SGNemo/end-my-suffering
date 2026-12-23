@@ -1,4 +1,4 @@
-"""Orte der Ereignisse und die Landschaft der Map: python orte.py <name|all> [vorschau]. Je Ort: _a Farbe, _n Normalen, _l farbiges Licht, _z Tiefe."""
+"""Orte der Ereignisse: python orte.py <name|all> [vorschau]. Je Ort: _a Farbe, _n Normalen, _l farbiges Licht, _z Tiefe."""
 import sys,math,os; import lib2 as lib; from lib2 import *
 which=sys.argv[1]; PRE=len(sys.argv)>2; os.makedirs('orte',exist_ok=True)
 s=reset(); lib.STYLE='plain'; s.view_settings.view_transform='Standard'; s.view_settings.look='None'; R=random.Random(5)
@@ -202,51 +202,4 @@ def shop():  # Nachtkiosk der Zahnfee
     grass(90,(-11,14),(-1,5),['#2a3a8a','#3a2a8a'],(.2,.5),lambda x,y:abs(x)>3.8)
     shoot('shop',(2.4,-15.5,4.4),(2.7,0,4.15),33)
 
-def karte():
-    """Die ganze Reise von oben: links der Karren, rechts der Glockenturm im Moor."""
-    world('#7a88b8',.3); light('SUN',(-7,-4,9),2.4,'#ffffff',.04,(0,0,0)); ground('#3c6a58',-.1)
-    def H(x,y): return 0
-    # Moor rechts: Wasser und Inseln
-    def blob(cx,cy,rx,ry,col,z,n=48,j=.07): plate([(cx+rx*(1+R.uniform(-j,j))*math.cos(2*math.pi*i/n),cy+ry*(1+R.uniform(-j,j))*math.sin(2*math.pi*i/n)) for i in range(n)],.01,mat(col),None,(0,0,z),(-90,0,0),bev=0)
-    for cx,cy,rx,ry in((25,2,11,9),(16,-7,7,3.6),(17,9,6,3.4),(31,-9,9,5)): blob(cx,cy,rx,ry,'#4a6a4a',-.07); blob(cx,cy,rx*.93,ry*.9,'#2f6a78',-.05)
-    for i in range(34):
-        x,y=R.uniform(12,36),R.uniform(-13,12); blob(x,y,R.uniform(.7,2.0),R.uniform(.4,1.0),'#5f7a4c',-.03,24)
-        if i%2: gnarl((x,y,0),R.uniform(1.8,3.0),R.choice((-1,1)),'#4a3f58')
-    # Fluss durch die Mitte
-    pts=[(1,26),(2.5,16),(.5,9),(3,3),(1.2,-4),(4,-11),(2,-20),(4,-34)]; tube([(x,y,-.25) for x,y in pts],[.9,.9,1.0,.85,1.0,1.1,1.3,1.5],mat('#2f6a88'))
-    for x,y in((1.9,6.0),(2.0,-1.0),(2.6,-8.0)):
-        q=fig((x,y,.35),8); [plate([(-.14,-.55),(.14,-.55),(.14,.55),(-.14,.55)],.07,mat('#9a6a44'),q,(-1.5+.3*k,0,.25*math.sin(math.pi*k/10)),(-90,0,0)) for k in range(11)]
-    # Berge oben
-    for i in range(26):
-        x=-44+3.6*i+R.uniform(-1,1); y=R.uniform(19,27); h=R.uniform(3,6); lathe([(h*.75,0),(h*.5,h*.3),(h*.34,h*.6),(h*.1,h*.9),(0,h)],mat(R.choice(['#6a6488','#7a7298','#5a5678'])),None,(x,y,-.1),(0,R.uniform(-5,5),R.uniform(0,90)),seg=9); lathe([(h*.2,h*.8),(h*.09,h*.94),(0,h*1.03)],mat('#dfe4f4'),None,(x,y,-.1),seg=9)
-    c=['#2b6a66','#24595c','#347a6c','#1f4d55','#3f8a70']
-    for i in range(1900):
-        x,y=R.uniform(-44,14),R.uniform(-27,18)
-        d=min(math.hypot(x-a,(y-b_)) for a,b_ in((-28,0),(-6,-9)))
-        if x>9 and R.random()<(x-9)/5: continue
-        if abs(x-(1.8+1.0*math.sin(y*.42)))<2.0: continue
-        dens=.5+.5*math.sin(x*.33+1.3*math.sin(y*.31))*math.cos(y*.37+.5*x*.2)
-        if d<3.6 or R.random()>dens*1.25: continue
-        fir((x,y,-.05),R.uniform(1.5,2.7),R.choice(c),3)
-    # Lager links
-    q=fig((-29.3,2.2,0),0,1.5); tube([(-1.3,0,.75),(1.3,0,.75)],.35,mat('#8a5a34'),q); lathe([(1.0,-1.25),(1.05,0),(1.0,1.25)],mat('#e0cfa0'),q,(0,0,1.35),(0,90,0))
-    for x in(-.8,.8): lathe([(.5,-.07),(.5,.07)],mat('#5a3820'),q,(x,-.95,.5),(90,0,0))
-    for a in range(9): t=a*.7; sph((-27.6+.8*math.cos(t),-.9+.8*math.sin(t),.05),.22,mat('#8f8394'),seg=8)
-    lathe([(.4,0),(.32,.5),(0,1.5)],mat('#ffb04a'),None,(-27.6,-.9,.1),seg=10)
-    # Häuser, Gräber, Steinkreis, Pilze
-    for x,y,r in((-17,-9.5,12),(-15,-10.6,-20),(-13.2,-9.2,30)):
-        q=fig((x,y,0),r,1.0); plate([(-.9,0),(.9,0),(.9,1.2),(0,2.3),(-.9,1.2)],1.6,mat('#b8a888'),q); [plate([(-1.1,-.0),(1.1,0),(1.1,1.6),(-1.1,1.6)],.1,mat('#8a4a3a'),q,(sg*.5,0,1.75),(-90,0,0)) and None for sg in()]
-        for sg in(-1,1): tube([(sg*1.05,-1.0,1.0),(0,-1.0,2.4)],.14,mat('#9a5040'),q); tube([(sg*1.05,1.0,1.0),(0,1.0,2.4)],.14,mat('#9a5040'),q)
-        lathe([(1.5,0),(.05,1.5)],mat('#9a5040'),q,(0,0,1.15),(0,0,45),seg=4)
-    for i in range(9): a=i*.7; plate([(-.3,0),(.3,0),(.24,1.5),(-.2,1.4)],.3,mat('#8a90aa'),None,(-9+1.9*math.cos(a),9+1.3*math.sin(a),0),(0,R.uniform(-8,8),R.uniform(-30,30)))
-    for i in range(12): plate([(-.25,0),(.25,0),(.25,.6),(0,.85),(-.25,.6)],.14,mat('#8a90aa'),None,(9.5+R.uniform(-2.4,2.4),11+R.uniform(-1.3,1.3),0),(0,R.uniform(-12,12),0))
-    for i in range(16): shroom((R.uniform(4,14),R.uniform(-14,-10),0),R.uniform(.7,1.5),False,'#d0506a')
-    # Glockenturm
-    q=fig((28.8,2.6,0),18,1.5); blob(28.8,2.0,5.2,2.8,'#6a7a58',.0)
-    lathe([(1.7,0),(1.45,1.0),(1.35,4.6)],mat('#8a86a0'),q,seg=8); lathe([(1.55,4.6),(1.6,4.9),(1.3,4.95)],mat('#a8a4bc'),q,seg=8)
-    for a in range(4): t=.78+a*1.57; tube([(1.15*math.cos(t),1.15*math.sin(t),4.9),(1.15*math.cos(t),1.15*math.sin(t),6.9)],.17,mat('#8a86a0'),q)
-    lathe([(.75,0),(.6,.4),(.45,.8),(0,.95)],mat('#e0a03a'),q,(0,0,5.4)); lathe([(1.75,6.85),(1.0,7.8),(.0,10.0)],mat('#5a3a5a'),q,seg=8); plate([(-.35,0),(.35,0),(.35,.8),(0,1.15),(-.35,.8)],.2,mat('#ffb84a'),q,(0,-1.42,2.4)); 
-    grass(800,(-38,36),(-26,17),['#4a8a70','#5a9a7c','#3a7560'],(.2,.45))
-    shoot('karte',(.5,-52,46),(.5,-.8,0),36)
-
-for n in(['brunnen','riesenkind','suppe','fuchs','galgen','shop','karte'] if which=='all' else which.split(',')): clear(); globals()[n]()
+for n in(['brunnen','riesenkind','suppe','fuchs','galgen','shop'] if which=='all' else which.split(',')): clear(); globals()[n]()

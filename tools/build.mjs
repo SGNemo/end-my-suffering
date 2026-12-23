@@ -1,17 +1,24 @@
-/** Baut alles in eine einzige HTML-Datei: dist/index.html. Mit --serve zusätzlich ein kleiner Server. */
+/** Baut das Spiel nach dist/: index.html mit Programm und Schrift, daneben spieldaten/ mit allen großen Dateien aus assets/.
+ *  Jede Datei wird ein kleines Skript mit eingebetteten Daten, denn nur Skripte lassen sich ohne Server (Doppelklick) und im Demo-Link nachladen.
+ *  Eine neue Datei in assets/ (webp, glb, mp3, ogg, wav) ist ohne weiteres Zutun dabei. Mit --serve zusätzlich ein kleiner Server. */
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-const root = new URL('..', import.meta.url).pathname, b64 = f => readFileSync(root + 'assets/' + f).toString('base64');
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+const root = new URL('..', import.meta.url).pathname, b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 60_000, MB = n => (n / 1e6).toFixed(1) + ' MB';
 export async function make() {
-  const bilder = Object.fromEntries(readdirSync(root + 'assets').filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), 'data:image/webp;base64,' + b64(f)]));
-  const r = await build({ entryPoints: [root + 'src/game/main.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, legalComments: 'none', define: { __BILDER__: 'globalThis.__B', __HELD__: 'globalThis.__H' } });
+  const namen = readdirSync(root + 'assets').filter(f => /\.(webp|glb|mp3|ogg|wav)$/.test(f)).sort(), teile = new Map();
+  for (const f of namen) { const teil = statSync(root + 'assets/' + f).size < KLEIN ? 'klein.js' : f.replaceAll('.', '_') + '.js'; teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]="${b64(f)}";\n`); }
+  const ziel = root + 'dist/spieldaten/'; rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true }); let summe = 0;
+  for (const [t, inhalt] of teile) { writeFileSync(ziel + t, inhalt); summe += inhalt.length; }
+  const r = await build({ entryPoints: [root + 'src/game/main.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, legalComments: 'none', define: { __DATEIEN__: 'globalThis.__D' } });
   const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const css = `@font-face{font-family:Pixel;src:url(data:font/ttf;base64,${b64('pixel.ttf')})}@font-face{font-family:'Grenze Gotisch';src:url(data:font/ttf;base64,${b64('gg.ttf')});font-weight:100 900}@font-face{font-family:Grenze;src:url(data:font/ttf;base64,${b64('gr.ttf')});font-weight:100 900}\n` + readFileSync(root + 'web/style.css', 'utf8');
-  const html = readFileSync(root + 'web/index.html', 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => `globalThis.__B=${JSON.stringify(bilder)};globalThis.__H="${b64('held.glb')}";\n${js}`);
-  const lizenz = `\n<!--\n${readFileSync(root + 'LIZENZEN.md', 'utf8').replaceAll('--', '')}\n-->\n`; mkdirSync(root + 'dist', { recursive: true }); writeFileSync(root + 'dist/index.html', html + lizenz); console.log('dist/index.html', (html.length / 1e6).toFixed(1), 'MB');
+  const lader = `<script>globalThis.__D={};globalThis.__N=0;function __L(){document.querySelector('#lade i').style.width=++__N/${teile.size}*80+'%'}function __F(){globalThis.__FEHLT=1}</script>\n` + [...teile.keys()].map(t => `<script src="spieldaten/${t}" onload="__L()" onerror="__F()"></script>`).join('\n');
+  const html = readFileSync(root + 'web/index.html', 'utf8').replace('/*CSS*/', () => css).replace('<!--DATEN-->', () => lader).replace('/*JS*/', () => js);
+  const lizenz = `\n<!--\n${readFileSync(root + 'LIZENZEN.md', 'utf8').replaceAll('--', '')}\n-->\n`; writeFileSync(root + 'dist/index.html', html + lizenz);
+  console.log('dist/index.html', MB(html.length), '+ spieldaten', MB(summe), `in ${teile.size} Dateien`);
 }
 await make();
 // Spielbare Datei ganz oben im Ordner, für den Doppelklick.
-if (process.argv.includes('--release')) writeFileSync(root + 'Spiel starten.html', readFileSync(root + 'dist/index.html'));
-if (process.argv.includes('--serve')) createServer(async (q, s) => { await make(); s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(readFileSync(root + 'dist/index.html')); }).listen(5173, () => console.log('http://localhost:5173'));
+if (process.argv.includes('--release')) { writeFileSync(root + 'Spiel starten.html', readFileSync(root + 'dist/index.html')); rmSync(root + 'spieldaten', { recursive: true, force: true }); cpSync(root + 'dist/spieldaten', root + 'spieldaten', { recursive: true }); }
+if (process.argv.includes('--serve')) createServer(async (q, s) => { const d = /^\/spieldaten\/[\w-]+\.js$/.exec(q.url); if (d) { const f = root + 'dist' + d[0]; if (!existsSync(f)) { s.statusCode = 404; return s.end(); } s.setHeader('content-type', 'text/javascript'); return s.end(readFileSync(f)); } await make(); s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(readFileSync(root + 'dist/index.html')); }).listen(5173, () => console.log('http://localhost:5173'));

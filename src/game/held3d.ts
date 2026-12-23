@@ -1,5 +1,7 @@
 /** Der Held als 3D-Anime-Figur: lädt das Modell, formt es um, stellt es in eine Haltung und zeichnet es in eine eigene Leinwand. */
 import { BLICK, MITTE, PPM, WAFFEN, klinge, type Pose, type V, type WaffenId } from './haltung.ts';
+import { iris } from './auge.ts';
+import type { Szene } from './haltung.ts';
 import { Tusche, bogen, schraffur } from './tusche.ts';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -33,7 +35,7 @@ export class Held3D {
         else if (/HAIR/.test(nm)) { done.add(i); b.copy(p).sub(kopf); b.y -= .1; const L = b.length(), k = clamp((L - .1) / .1); const st = Math.sin(Math.atan2(b.x, b.z) * 9) * .5 + .5; p.addScaledVector(b.normalize(), k * .03 * st); p.y += k * .014; }
         else continue; p.applyMatrix4(inv); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true;
       for (const q of mt) { const M = q as unknown as { shadeColorFactor?: T.Color; parametricRimColorFactor?: T.Color; parametricRimFresnelPowerFactor?: number; parametricRimLiftFactor?: number; rimLightingMixFactor?: number; shadingToonyFactor?: number; shadingShiftFactor?: number; emissive?: T.Color; emissiveMap?: T.Texture; map?: T.Texture; outlineColorFactor?: T.Color; outlineWidthFactor?: number; name: string };
-        if (!M.shadeColorFactor) continue; const haut = /SKIN/.test(M.name), haar = /HAIR/.test(M.name); M.shadingToonyFactor = .96; M.shadingShiftFactor = haut ? -.12 : -.02; if (/_EYE|FaceMouth|Brow|Eyel/.test(M.name)) { M.shadeColorFactor.set(0xffffff); if (/Iris/.test(M.name)) { M.emissive!.set(0xffffff); M.emissiveMap = M.map; } continue; }
+        if (!M.shadeColorFactor) continue; const haut = /SKIN/.test(M.name), haar = /HAIR/.test(M.name); M.shadingToonyFactor = .96; M.shadingShiftFactor = haut ? -.12 : -.02; if (/_EYE|FaceMouth|Brow|Eyel/.test(M.name)) { M.shadeColorFactor.set(0xffffff); const C = (M as unknown as { color: T.Color }).color; if (/Iris/.test(M.name)) { const alt = M.map!, t = new T.CanvasTexture(iris()); t.flipY = alt.flipY; t.colorSpace = alt.colorSpace; t.channel = alt.channel; t.anisotropy = 8; M.map = t; (M as unknown as { shadeMultiplyTexture: T.Texture }).shadeMultiplyTexture = t; C.set(0); M.shadeColorFactor.set(0); M.emissive!.set(0xffffff); M.emissiveMap = t; } else if (/Highlight/.test(M.name)) (M as unknown as T.Material).visible = false; else if (/Eyeline|Eyelash|Brow/.test(M.name)) { C.set(0x3a2030); M.shadeColorFactor.set(0x3a2030); } else if (/EyeWhite/.test(M.name)) { C.set(0xd8cdea); M.shadeColorFactor.set(0xb79fd0); } continue; }
         const F = M as unknown as { color: T.Color; shadeMultiplyTexture: T.Texture | null; matcapTexture: T.Texture | null }; M.shadingToonyFactor = 1; F.matcapTexture = null; if (haut) M.shadeColorFactor.set(0x9a62a8); if (haar) { M.map = undefined; F.shadeMultiplyTexture = null; F.color.set(0x5230b4); M.shadeColorFactor.set(0x200f54); M.shadingShiftFactor = -.42; } if (/CLOTH/.test(M.name)) { F.color.setRGB(2.3, 2.1, 2.5); M.shadeColorFactor.setRGB(.85, .72, 1.25); M.shadingShiftFactor = -.3; } M.parametricRimColorFactor!.set(0); M.parametricRimLiftFactor = 0; M.rimLightingMixFactor = 0; M.outlineColorFactor?.set(0x080414); } });
     this.stacheln(kopf);
   }
@@ -96,6 +98,15 @@ export class Held3D {
     this.setze(p, 0); this.vrm.expressionManager?.setValue('blink', zu); this.vrm.update(0); this.root.updateMatrixWorld(true); this.licht.position.set(this.basis.x + 2.6, this.basis.y + 2.4, 1.1); this.licht.intensity = 2.7; a.intensity = .75; a.color.set(farbe);
     const k = this.welt('head').getWorldPosition(new T.Vector3()), c = this.cam as T.OrthographicCamera, b = .128, h = b * H / W; c.left = -b; c.right = b; c.top = h; c.bottom = -h; c.position.set(k.x + .012, k.y + .044, k.z + 10); c.rotation.set(0, 0, 0); c.updateProjectionMatrix();
     this.r.setSize(W, H, false); this.w = 0; this.bild(5); const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0); this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
+  }
+  private weit = new T.PerspectiveCamera(60, 16 / 9, .06, 20);
+  /** Ein Bild mit Weitwinkel für die Nahaufnahmen vor kritischen Hieben. Danach muss male() den Mantel neu fallen lassen. */
+  szene(ziel: HTMLCanvasElement, s: Szene, farbe: number): void {
+    const W = ziel.width, H = ziel.height, L = this.licht.position.clone(), I = this.licht.intensity, a = this.scene.children.find(o => (o as T.AmbientLight).isAmbientLight) as T.AmbientLight, A = a.intensity, F = a.color.clone(), alt = this.cam, B = this.basis.clone(); this.basis.set(0, 0, 0);
+    this.mantel.init = false; this.setze(s.p, 0); this.vrm.expressionManager?.setValue('blink', s.zu); this.vrm.expressionManager?.setValue('angry', 1); for (let i = 0; i < 26; i++) this.schritt(1 / 60, s.wind ?? 6); this.licht.position.set(...(s.licht ?? [2.6, 2.4, 1.6])); this.licht.intensity = 2.7; a.intensity = .42; a.color.set(farbe);
+    const c = this.weit; c.fov = s.fov; c.aspect = W / H; c.up.set(Math.sin(s.roll * D), Math.cos(s.roll * D), 0); c.position.set(...s.von); c.lookAt(v(s.nach)); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.cam = c;
+    this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.w = 0; const d = this.dehn; this.dehn = 1; this.bild(s.dicke ?? 4); this.dehn = d; const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0);
+    this.cam = alt; this.vrm.expressionManager?.setValue('angry', 0); this.basis.copy(B); this.mantel.init = false; this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
   }
   /** Kopfmitte im Bild, bezogen auf den Fußpunkt. */
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
