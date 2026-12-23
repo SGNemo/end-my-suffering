@@ -14,7 +14,8 @@ export class Held3D {
   leinwand: HTMLCanvasElement; private basis = new T.Vector3(); private w = 0; private hh = 0; get boden() { return this.basis.y; }
   constructor(c = document.createElement('canvas')) { this.leinwand = c; this.r = new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }); this.r.setClearColor(0, 0); this.licht.position.set(1.6, 2.2, 1.9); this.scene.add(this.licht, new T.AmbientLight(0xb9b4ff, .55), this.root); }
   async lade(buf: ArrayBuffer) {
-    const l = new GLTFLoader(); l.register(p => new VRMLoaderPlugin(p)); const g = await l.parseAsync(buf, ''); this.vrm = g.userData.vrm; const s = this.vrm.scene; s.rotation.y = Math.PI; this.root.add(s); s.traverse(o => { o.frustumCulled = false; });
+    const l = new GLTFLoader(); l.register(p => new VRMLoaderPlugin(p)); l.register(p => { p.textureLoader = new T.TextureLoader(); return { name: 'bilder' }; }); // Bilder als <img> laden: Im Demo-Link ist fetch gesperrt, sonst bleibt der Held weiß.
+    const g = await l.parseAsync(buf, ''); this.vrm = g.userData.vrm; const s = this.vrm.scene; s.rotation.y = Math.PI; this.root.add(s); s.traverse(o => { o.frustumCulled = false; });
     this.form(); this.root.add(this.axt); this.axt.add(axt()); this.mantel = new Mantel(); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand, this.mantel.gurt);
   }
   /** Macht aus dem Grundmodell unsere Figur: schmale Ärmel und Hose, stachliges Haar, glühende Augen. */
