@@ -34,7 +34,9 @@ jobs:
         working-directory: exe
       - run: npm run exe -- -c.extraMetadata.version=$FASSUNG
         working-directory: exe
-      - name: Installieren und bis zur Map spielen
+      - name: Installieren und bis in den ersten Kampf spielen
+        env:
+          GRAFIK: d3d11-warp
         run: |
           powershell -Command "Start-Process -Wait -FilePath dist-exe/End-My-Suffering.exe -ArgumentList '/S'"
           node exe/probe.mjs "$(find "$(cygpath -u "$LOCALAPPDATA")/Programs" -name "End My Suffering.exe" | head -1 | xargs -d "\n" cygpath -w)" probe
