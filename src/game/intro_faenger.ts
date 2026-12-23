@@ -1,6 +1,7 @@
 /** Der Rattenfänger: 1 Augen glimmen auf (unsere gemalten Augen in seinem Grün), 2 harter Schnitt auf Grinsen und Flöte, 3 langsam nach außen, 4 Gasse mit Namen.
  *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). */
 import { BILD } from './assets.ts';
+import { sfx } from './audio.ts';
 import { augenart, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
 import { F_AUGEN } from './faenger3d.ts';
@@ -30,7 +31,7 @@ async function baue(): Promise<Einstellung[]> {
     { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 200 * z, unten = H / 2 + 200 * z; so.clearRect(0, 0, 1920, 400); film.zeichne(so, .34 + .40 * Math.min(1, u), 1.6, FARBE, false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 400 * z); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
       g.save(); g.beginPath(); g.rect(0, oben, W, unten - oben); g.clip(); dunst(g, t, H * .42, H * .34, .22 * an, 60); g.restore();
       for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 90); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 90), W, 90); } rand(g, .85, NACHT); funken(g, t, 7, 5, an * .5); } },
-    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(330, 868, W / 2, H / 2, 1.52 - .03 * u); g.drawImage(fern, -186, 0); breit(g, nah, L, 210);
+    { s: .75, ein: 'schnitt', ton: sfx.floete, male(g, t, u) { const L = lage(330, 868, W / 2, H / 2, 1.52 - .03 * u); g.drawImage(fern, -186, 0); breit(g, nah, L, 210);
       // Ein Lichtpunkt läuft einmal die Flöte hinunter
       const q = sanft(0, .62, u), [a, b] = FLOETE, [X, Y] = L.p(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q), k = Math.sin(Math.PI * Math.min(1, .12 + q * .88)); g.save(); g.translate(X, Y); g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); g.scale(4.2, 1); schein(g, 0, 0, 46, [190, 255, 225], k, .9); g.restore(); schein(g, X, Y, 330, [90, 240, 160], .5 * k);
       rand(g, .6, NACHT); dunst(g, t, H * .56, H * .62, .55, 70); funken(g, t, 14, 11); } },

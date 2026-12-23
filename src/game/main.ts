@@ -13,6 +13,7 @@ import type { Intro } from './intro.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
 import { HELDEN, HELD_IDS, heldId, type HeldId } from './helden.ts';
 import type { Held3D } from './held3d.ts';
+import { prinzMenue } from './intro_prinz.ts';
 import { Fight, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
 import { CARD_ICONS, COL, icon } from './icons.ts';
@@ -45,7 +46,7 @@ async function loop(ms: number): Promise<void> {
     if (due.length) { sleepers = sleepers.filter(s => s.at > clock); for (const s of due) s.res(); for (let j = 0; j < 8; j++) await null; }
   }
   if (ticks.length && !paused) ticks = ticks.filter(f => f(Math.min(.05, real) * dbg.fast));
-  if (orte.on) orte.draw(paused ? 0 : Math.min(.05, real), stage.r.quality); else stage.draw(); if (fight) ui.frame(fight, stage.ready);
+  if (orte.on) orte.draw(paused ? 0 : Math.min(.05, real), stage.r.quality); else if (!menueAn) stage.draw(); if (fight) ui.frame(fight, stage.ready);
   // Zu langsam? Dann die innere Auflösung senken.
   if (save.set.quality === 'auto' && !document.hidden && !dbg.auto) { frames++; slow += real; if (frames >= 90) { const f = slow / frames; if (f > 1 / 42 && stage.r.quality > .5) { stage.r.quality = Math.max(.5, stage.r.quality - .17); stage.r.resize(); } frames = 0; slow = 0; } }
 }
@@ -85,8 +86,8 @@ async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1]; const chef = R.ETAPPEN[r.akt]!.chef, B_ = BOSS[chef]!;
   if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); ui.show('hud', true); ui.route(r.stage % R.STAGES, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${R.ETAPPEN[r.akt]!.name}: ${r.stage % R.STAGES + 1} von ${R.STAGES}`;
-  ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf'; musik(p.kind === 'boss' ? 'boss' : 'kampf');
-  if (p.kind === 'boss') { if (chef === 'gloeckner') sfx.glocke(); else await auftreten(chef); ui.banner(B_.name, B_.auftritt); }
+  ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf'; if (chef !== 'faenger' || p.kind !== 'boss') musik(p.kind === 'boss' ? 'boss' : 'kampf'); // Beim Rattenfänger setzt sie erst nach dem Intro ein, dort klingt nur seine Flöte
+  if (p.kind === 'boss') { if (chef === 'gloeckner') sfx.glocke(); else if (chef === 'faenger') { await vorstellen(INTRO_FAENGER); musik('boss'); } else await auftreten(chef); ui.banner(B_.name, B_.auftritt); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
   else if (r.stage === 1) hint('kette', 'Unten links steht, was du austeilst und was dabei was ausgelöst hat. Rechts steht, was du einsteckst. Ein Klick darauf zeigt das ganze Log.'); else if (p.kind === 'boss' && B_.tipp) { const f = fight; hint(chef, B_.tipp); void sleep(7 * save.set.speed).then(() => { if (fight === f) ui.hint(''); }); } else ui.hint('');
   giveUp = false; await fight.play(); ui.hint(''); if (c.over === 'sieg') { sfx.karte(); await sleep(.4); } else { sfx.aus(); await sleep(1.4); }
@@ -106,7 +107,7 @@ function nodeHtml(n: MapNode): string {
   if (n.kind === 'boss') return `<div><h3>${BOSS[R.ETAPPEN[run?.akt ?? 0]!.chef]!.name}</h3><p>${BOSS[R.ETAPPEN[run?.akt ?? 0]!.chef]!.weg}</p></div><span class="mini">${bild(R.ETAPPEN[run?.akt ?? 0]!.chef)}</span>`;
   return `<div><h3>${n.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3><p>${foes(n.enemies).map(([id, k]) => `${k > 1 ? `${k} × ` : ''}${ENEMIES[id].name}`).join(', ')}</p></div><span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Lohn</small> eine Karte, ${R.lohn(n, run?.akt)} Zähne${n.reward ? ` und ${chip(n.reward)}` : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`;
 }
-function camp(r: Run): void { musik('walzer'); stage.reset(); const ort = (['wald', 'schloss', 'stadt'] as const)[r.akt]!; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); if (r.akt === 2) void ladeFaenger(); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
+function camp(r: Run): void { musik('walzer'); stage.reset(); const ort = (['wald', 'schloss', 'stadt'] as const)[r.akt]!; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); if (r.akt === 2) { void ladeFaenger(); void INTRO_FAENGER.lade(); } stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
 async function cardPick(r: Run, title = 'Wähle eine Karte', sub = ''): Promise<void> {
   const ids = R.offer(r); if (!ids.length) return; const i = await ui.pickCard(title, sub || `Karte ${r.cards.length + 1}`, ids, syn(r)); r.cards.push(ids[i]!); sfx.karte();
 }
@@ -182,7 +183,7 @@ async function fireplace(r: Run): Promise<void> {
 }
 async function finish(r: Run): Promise<void> {
   const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
-  const next = HEARTH[save.meta.hearth], build = `<span class="chips">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
+  const next = HEARTH[save.meta.hearth], build = `<span class="chips${r.cards.length > 16 ? ' viele' : ''}">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
   dbg.state = 'ende'; musik('walzer');
   await ui.choose({ title: r.won ? 'Das Lied ist aus' : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ${r.won ? 'gut' : ''}`,
     sub: r.won ? 'Glöckner, Spiegelkönigin und Rattenfänger sind besiegt. In der Stadt gehen die Fenster auf, eins nach dem anderen, und jemand beschwert sich über den Lärm.' : r.stage === R.GESAMT - 1 ? 'Du standest schon vor dem Rattenfänger. Lange Ketten bringen sein Lied zum Verstummen.' : r.akt === 2 ? 'Glöckner und Spiegelkönigin sind besiegt. In der stillen Stadt spielt noch jemand Flöte.' : r.stage === 2 * R.STAGES - 1 ? 'Du standest schon vor der Spiegelkönigin. Lange Ketten zerbrechen ihren Spiegel.' : r.akt ? 'Der Glöckner ist besiegt, das zählt als Sieg. Das Scherbenschloss wartet auf den nächsten Versuch.' : r.stage >= R.BOSS_COL ? 'Du standest schon vor dem Glöckner. Mehr Leben vom Herdfeuer hilft hier sehr.' : 'Dein Held bleibt dir erhalten. Truppen und Karten gehörten nur zu diesem Run.',
@@ -192,9 +193,15 @@ async function finish(r: Run): Promise<void> {
 }
 
 // ---------- Herdfeuer ----------
+/** Der Held groß hinter dem Hauptmenü, lebt weiter, solange es offen ist. Im ruhigen Modus steht das Bild. */
+let menueAn = false;
+async function menue(an: boolean): Promise<void> {
+  const c = $<HTMLCanvasElement>('#menue'); if (!an) { menueAn = false; c.hidden = true; return; } if (menueAn) return;
+  const g = c.getContext('2d')!, male = await prinzMenue(); let t = 0; male(g, t); menueAn = true; c.hidden = false; ticks.push(dt => { if (!menueAn) return false; if (!save.set.calm) male(g, t += dt); return true; });
+}
 async function home(): Promise<void> {
   for (;;) {
-    const m = save.meta; stage.reset(); if (stage.world.ort === 'schloss') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); dbg.state = 'herd'; musik('walzer'); const next = HEARTH[m.hearth];
+    const m = save.meta; stage.reset(); if (stage.world.ort === 'schloss' || stage.world.ort === 'stadt') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); await menue(true); dbg.state = 'herd'; musik('walzer'); const next = HEARTH[m.hearth];
     const stufen = HEARTH.map((h, i) => `<i class="${i < m.hearth ? 'an' : ''}">${icon('glut')}</i>`).join('');
     const tr = ([...BASE_TROOPS, 'wolf', 'irrlicht'] as TroopId[]).map(t => { const free = !TROOPS[t].unlock || m.unlocked.includes(t); return `<span class="${free ? '' : 'zu'}" title="${TROOPS[t].name}">${bild(t)}<small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
     const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen">${tr}</div>`, opts: [
@@ -203,7 +210,7 @@ async function home(): Promise<void> {
       { html: 'Einstellungen', cls: 'btn leise' }],
       foot: m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
     unlock(); speed();
-    if (i === 0) { stage.fire = 1; await playRun(); } else if (i === 1) { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
+    if (i === 0) { stage.fire = 1; void menue(false); await playRun(); } else if (i === 1) { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
   }
 }
 function settings(done: () => void, head = '<h2>Einstellungen</h2>', withGiveUp = false): void {
@@ -230,7 +237,7 @@ $('#karten').onclick = () => { if (fight && run) deck(run); };
 
 /** Nur für Tests und Screenshots: ein bestimmter Kampf. */
 async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean }): Promise<void> {
-  $('#screens').replaceChildren(); const r = run = R.startRun(save.meta, 5); r.stage = o.tier; r.akt = Math.floor(o.tier / R.STAGES); r.cards = o.cards; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150;
+  $('#screens').replaceChildren(); void menue(false); const r = run = R.startRun(save.meta, 5); r.stage = o.tier; r.akt = Math.floor(o.tier / R.STAGES); r.cards = o.cards; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150;
   await battle(r, { kind: o.boss ? 'boss' : 'kampf', enemies: o.enemies }); dbg.state = 'fertig';
 }
 
@@ -241,7 +248,7 @@ async function start(): Promise<void> {
   try {
     if ((globalThis as { __FEHLT?: number }).__FEHLT) { dbg.errors.push('spieldaten fehlt'); $('#lade').innerHTML = '<p>Der Ordner „spieldaten“ fehlt. Er muss neben „Spiel starten.html“ liegen. Hol dir am besten den ganzen Ordner neu.</p>'; return; }
     const imgs = await loadImages(p => { $('#lade i').style.width = `${80 + p * 20}%`; }); const wer = heldId(save.set.held), held = await figur(wer); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS, held); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); dbg.state = 'herd'; await home();
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS, held); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
   } catch (e) { dbg.errors.push(String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;
