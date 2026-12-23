@@ -1,0 +1,186 @@
+/** Die Gefährten hinter dem Helden: Bilder des Auftraggebers als bewegliche Netze (`tools/art/gefaehrten/bauen.py`), nie nachgezeichnet.
+ *  Aufladung zeigt sich an der Figur selbst: `ladung` 0..1 lässt ihre leuchtenden Stellen nacheinander angehen. Der große Moment steht in `moment()`. */
+import egel from './gefaehrten/egel.json' with { type: 'json' }; import priesterin from './gefaehrten/priesterin.json' with { type: 'json' }; import knecht from './gefaehrten/knecht.json' with { type: 'json' }; import kroete from './gefaehrten/kroete.json' with { type: 'json' }; import irrlicht from './gefaehrten/irrlicht.json' with { type: 'json' };
+import type { TroopId } from '../core/data.ts';
+import { BILD } from './assets.ts';
+import * as blitz from './blitz.ts';
+import * as fx from './fx.ts';
+import { HB } from './gl.ts';
+import type { V3 } from './gl.ts';
+import * as N from './natur.ts';
+import { ICE, RED, clamp, w2s } from './stage.ts';
+import type { Actor, Pal, Pose, Stage } from './stage.ts';
+import { WESEN } from './wesen.ts';
+
+type P = [number, number]; type M = [number, number, number, number, number, number];
+/** Je Knochen: Drehung in Grad (plus: im Uhrzeigersinn), Versatz in Bildpunkten der Vorlage, Größe. Größe erbt sich nicht. */
+type Stellung = Record<string, [rot: number, dx?: number, dy?: number, s?: number]>;
+interface Netz { w: number; h: number; null: number[]; teile: number; fuss: number[]; knochen: Record<string, unknown[]>; lagen: { v: number[]; t: number[]; b: number[]; g: number[] }[] }
+const GRAD = Math.PI / 180, stufe = (a: number, b: number, x: number): number => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+/** Was die Figur gerade tut: ausholen, zuschlagen, getroffen, bewusstlos, in der Luft, großer Moment (jeweils 0..1). */
+interface Lage { t: number; holt: number; los: number; au: number; aus: number; luft: number; moment: number; lad: number }
+
+interface Art { netz: Netz; /** Spielbildpunkte je Bildpunkt der Vorlage. */ m: number; farbe: V3; hell: V3; /** Wo Licht sitzt: Knochen, Ort in der Vorlage, Größe. */ licht: [string, number, number, number][]; pose: (l: Lage) => Stellung }
+const misch = (l: Lage, S: Record<'holt' | 'los' | 'au' | 'aus' | 'moment', Stellung>, ruhe: Stellung): Stellung => {
+  const o: Record<string, [number, number, number, number]> = {}, dazu = (q: Stellung, k: number) => { if (k) for (const n in q) { const [r, x = 0, y = 0, s = 1] = q[n]!, z = o[n] ??= [0, 0, 0, 1]; z[0] += r * k; z[1] += x * k; z[2] += y * k; z[3] *= 1 + (s - 1) * k; } };
+  dazu(ruhe, 1 - l.aus); for (const n of ['holt', 'los', 'au', 'aus', 'moment'] as const) dazu(S[n], l[n]); return o;
+};
+const ARTEN: Record<string, Art> = {
+  // Steht aus dem Liegen auf wie eine Schlange, holt nach hinten aus und schnellt vor. Der Bauch füllt sich von unten mit Blut.
+  egel: { netz: egel as unknown as Netz, m: .205, farbe: [1, .07, .05], hell: [1, .45, .38], licht: [['k6', 930, 520, 60], ['k5', 860, 620, 46]],
+    pose: l => misch(l, {
+      holt: { k6: [-9], k7: [-14], k8: [-15], k9: [-10], k10: [16], k11: [14] }, los: { k5: [6], k6: [20, 10], k7: [26], k8: [24], k9: [6], k10: [-26], k11: [-24], k12: [-14, 0, 0, 1.12], k13: [0, 0, 0, 1.25] },
+      au: { k6: [-10], k7: [-12], k8: [-10], k10: [18], k12: [12] }, aus: { k5: [14], k6: [44], k7: [36], k8: [14], k9: [-12], k10: [-38], k11: [-30], k12: [-6] }, moment: { k6: [-7], k7: [-10], k9: [8], k10: [-16], k11: [-20], k13: [0, 0, 0, 1.3] },
+    }, { ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`k${i + 6}`, [2.6 * Math.sin(l.t * 1.5 - i * .55) + (i > 4 ? 2 * Math.sin(l.t * .7) : 0)]])), k5: [0, 0, 0, 1 + .13 * l.lad + .02 * Math.sin(l.t * 2.4)], k6: [2.2 * Math.sin(l.t * 1.5), 0, 0, 1 + .16 * l.lad + .025 * Math.sin(l.t * 2.4 - .8)], k7: [2.4 * Math.sin(l.t * 1.5 - .5), 0, 0, 1 + .10 * l.lad * l.lad] }) },
+  // Kaum Bewegung, nur Schleier, Schirm und Schleppe. Am Schirm leuchtet eine Rippe nach der anderen.
+  priesterin: { netz: priesterin as unknown as Netz, m: .335, farbe: [.22, .55, 1], hell: [.75, .93, 1], licht: [['schirm', 608, 123, 60], ['schirm', 541, 230, 34]],
+    pose: l => misch(l, {
+      holt: { rumpf: [-4, -4, 6], schirm: [-11], kopf: [5], arm: [6] }, los: { rumpf: [5, 6, 0], schirm: [15, 4, -16], kopf: [-3], arm: [-34], hand: [-18] },
+      au: { rumpf: [-9, -8, 5], kopf: [-7], schirm: [-9], arm: [14], haar: [18] }, aus: { rock: [0, 0, 262, 1.2], rumpf: [15, 10, 322], kopf: [20], schirm: [8, 0, 20], arm: [-30], haar: [-14] }, moment: { rumpf: [-5, 0, -6], kopf: [-9], schirm: [12, 0, -26], arm: [-52], hand: [-20], haar: [26], zug: [-10] },
+    }, { rumpf: [.8 * Math.sin(l.t * .9), 0, 1.6 * Math.sin(l.t * 1.6)], kopf: [1.4 * Math.sin(l.t * .9 - .6)], schirm: [1.8 * Math.sin(l.t * .75 + 1)], haar: [6 * Math.sin(l.t * 1.3)], zug: [3 * Math.sin(l.t * .8)], arm: [1.2 * Math.sin(l.t * .9 - 1)] }) },
+  // Reißt das Beil über den Kopf und lässt es fallen. Die Schneide glüht von unten nach oben auf.
+  knecht: { netz: knecht as unknown as Netz, m: .355, farbe: [1, .16, .50], hell: [1, .74, .86], licht: [['beil', 860, 640, 60], ['kopf', 675, 105, 16]],
+    pose: l => misch(l, {
+      holt: { rumpf: [-9, -8, 6], kopf: [5], unterarm: [-112], beil: [-88], mantel: [8], schoss: [-6] }, los: { rumpf: [17, 14, 12], kopf: [-8], unterarm: [-8], beil: [-58], mantel: [-16], schoss: [10] },
+      au: { rumpf: [-10, -9, 4], kopf: [-9], unterarm: [-10], beil: [-6], mantel: [10] }, aus: { bein: [0, 0, 100], rumpf: [20, 0, 178], kopf: [24], unterarm: [-32, 0, -10], beil: [8], mantel: [-6, 0, -86], schoss: [0, 0, -86] }, moment: { rumpf: [-6], unterarm: [-20], beil: [-10] },
+    }, { rumpf: [.8 * Math.sin(l.t * 1.5), 0, 2.4 * Math.sin(l.t * 1.5)], kopf: [1.6 * Math.sin(l.t * .8)], mantel: [2.2 * Math.sin(l.t * 1.1)], schoss: [2 * Math.sin(l.t * 1.1 - .7)], unterarm: [-.8 * Math.sin(l.t * 1.5)] }) },
+  // Atmet wie ein Berg, das Maul klappt auf. Die Risse gehen vom Rücken zum Kopf an.
+  kroete: { netz: kroete as unknown as Netz, m: .215, farbe: [.12, .95, .80], hell: [.75, 1, .94], licht: [['kopf', 957, 188, 26], ['rumpf', 610, 330, 90], ['kiefer', 960, 340, 50]],
+    pose: l => misch(l, {
+      holt: { rumpf: [3, -10, 34], kopf: [7, -6, 10], kiefer: [2] }, los: { rumpf: [-6, 14, -22], kopf: [-15, 6, -10], kiefer: [27, 0, 6] },
+      au: { rumpf: [-3, -14, 16], kopf: [-8], kiefer: [8] }, aus: { rumpf: [2, 0, 84], kopf: [11, 4, 44], kiefer: [4], arm: [6, 0, 20], knie: [0, -10, 40] }, moment: { rumpf: [-4, 0, -8], kopf: [-22, -4, -14], kiefer: [40, -4, 8] },
+    }, { rumpf: [.5 * Math.sin(l.t * 1.1), 0, 5 * Math.sin(l.t * 1.1), 1 + .012 * Math.sin(l.t * 1.1)], kopf: [1.3 * Math.sin(l.t * 1.1 - .7)], kiefer: [1.2 + 1.2 * Math.sin(l.t * 2.2)] }) },
+  // Schwebende Grablaterne, die Kette schwingt nach. Glied für Glied wird die Kette grün.
+  irrlicht: { netz: irrlicht as unknown as Netz, m: .275, farbe: [.25, 1, .34], hell: [.82, 1, .72], licht: [['flamme', 672, 380, 70], ['g3', 824, 400, 26]],
+    pose: l => { const w = (i: number) => Math.sin(l.t * 1.7 - i * .6), z = l.holt * 16 - l.los * 26 + l.au * 14; return misch(l, {
+      holt: { ring: [16] }, los: { ring: [-22], flamme: [0, 0, -8, 1.3] }, au: { ring: [20], flamme: [0, 0, 0, .7] }, aus: { ring: [-74, -260, 415], g0: [78], g1: [20], g2: [66], g3: [-8], g5: [10], flamme: [0, 0, 0, .3] }, moment: { flamme: [0, 0, -26, 1.55] },
+    }, { ring: [3.4 * Math.sin(l.t * 1.7)], flamme: [2 * Math.sin(l.t * 6.1), 0, 0, .86 + .22 * l.lad + .05 * Math.sin(l.t * 11) + .04 * Math.sin(l.t * 17)], ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`g${i}`, [(i ? 2.4 : 1) * w(i + 1) - z * .35 * Math.min(1, i * .4) - (i ? 0 : 3.4 * Math.sin(l.t * 1.7))]])) }); } },
+};
+const mal = (a: M, b: M): M => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+const auf = (m: M, x: number, y: number): P => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+
+// ---------- Zeichner: eine Leinwand für alle ----------
+let gl: WebGL2RenderingContext, leinwand: HTMLCanvasElement, prog: WebGLProgram; const U: Record<string, WebGLUniformLocation | null> = {};
+const VS = '#version 300 es\nin vec2 a,b; out vec2 v; void main(){ v=b; gl_Position=vec4(a,0.,1.); }', FS = `#version 300 es
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D c,m; uniform vec3 f; uniform vec4 q; /* Ladung, Leben, Zeit, nur Licht */ uniform vec2 l;
+void main(){ vec2 u=v; float w=texture(m,v).b; u+=w*vec2(sin(v.y*46.+q.z*8.)*.012,sin(v.x*38.+q.z*6.3)*.006); vec2 z=vec2(u.x,(u.y+l.x)/l.y); vec4 C=texture(c,z,-.7), D=texture(c,z,1.6); C.rgb=clamp(C.rgb+.75*(C.rgb-D.rgb/max(D.a,.05)*C.a),0.,C.a); // klein gezeichnet bleiben die Tuschelinien sonst nicht stehen
+  vec3 k=texture(m,u).rgb;
+  float an=q.y*smoothstep(k.g-.035,k.g+.012,q.x+.02), front=an*exp(-max(0.,q.x-k.g)*9.)*step(.03,k.g)*step(.01,q.x); // die Stelle, die gerade angeht, ist am hellsten
+  if(q.w<.5){ C.rgb=mix(C.rgb,C.rgb*C.rgb*2.6/max(C.a,.05),.55); o=vec4(C.rgb*(1.-.80*k.r*(1.-an)),C.a); return; } float s=clamp(k.r*(.85+.6*front)*an,0.,1.)*C.a; vec3 r=C.a>.01?C.rgb/C.a:vec3(0.); o=vec4(max(r*1.5,f*.75)*s,s); }`;
+function vorbereiten(): void {
+  leinwand = document.createElement('canvas'); gl = leinwand.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true })!; const sh = (a: number, s: string) => { const x = gl.createShader(a)!; gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('Gefährten: ' + gl.getShaderInfoLog(x)); return x; };
+  prog = gl.createProgram()!; gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(prog, 0, 'a'); gl.bindAttribLocation(prog, 1, 'b'); gl.linkProgram(prog); gl.useProgram(prog); for (const n of ['c', 'm', 'f', 'q', 'l']) U[n] = gl.getUniformLocation(prog, n); gl.uniform1i(U.c!, 0); gl.uniform1i(U.m!, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+}
+const bild = async (n: string): Promise<HTMLImageElement> => { const i = new Image(); i.src = BILD[n]!; await i.decode(); return i; };
+function textur(i: HTMLImageElement, pm: boolean): WebGLTexture { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pm); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; }
+class Figur {
+  private c: WebGLTexture; private l: WebGLTexture; private lagen: { vao: WebGLVertexArrayObject; ort: WebGLBuffer; pos: Float32Array; n: number }[]; private X: Record<string, M> = {};
+  readonly art: Art; readonly farbe: HTMLImageElement;
+  constructor(art: Art, farbe: HTMLImageElement, licht: HTMLImageElement) {
+    this.art = art; this.farbe = farbe;
+    const Z = art.netz; this.c = textur(farbe, true); this.l = textur(licht, false);
+    this.lagen = Z.lagen.map(L => { const vao = gl.createVertexArray()!, ort = gl.createBuffer()!, pos = new Float32Array(L.v.length); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ort); gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(L.v.map((q, i) => q / (i % 2 ? Z.h : Z.w))), gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(L.t), gl.STATIC_DRAW); return { vao, ort, pos, n: L.t.length }; });
+  }
+  /** Bildpunkt der Vorlage, vom Fuß aus in Spielbildpunkten, so wie die Figur gerade steht. */
+  ort(k: string, x: number, y: number): P { const Z = this.art.netz, [u, v] = auf(this.X[k] ?? [1, 0, 0, 1, 0, 0], x - Z.null[0]!, y - Z.null[1]!); return [(u - Z.fuss[0]!) * this.art.m, (v - Z.fuss[1]!) * this.art.m]; }
+  /** Zeichnet Figur und Licht in ihre beiden Plätze. */
+  male(l: Lage, S: number, lege: (licht: boolean, c: HTMLCanvasElement) => void): void {
+    const Z = this.art.netz, st = this.art.pose(l), erbe: Record<string, M> = {}, W = Math.round(HB.w * S), H = Math.round(HB.h * S), m = this.art.m; if (leinwand.width !== W || leinwand.height !== H) { leinwand.width = W; leinwand.height = H; }
+    for (const [n, [von, ax, ay, bx, by]] of Object.entries(Z.knochen) as [string, [string, number, number, number, number]][]) {
+      const [r = 0, dx = 0, dy = 0, s = 1] = st[n] ?? [], c = Math.cos(r * GRAD), z = Math.sin(r * GRAD); let q: M = [c, z, -z, c, ax + dx - c * ax + z * ay, ay + dy - z * ax - c * ay]; if (von) q = mal(erbe[von]!, q); erbe[n] = q; const mx = (ax + bx) / 2, my = (ay + by) / 2; this.X[n] = s === 1 ? q : mal(q, [s, 0, 0, s, mx * (1 - s), my * (1 - s)]);
+    }
+    const K = Object.keys(Z.knochen).map(n => this.X[n]!), kx = 2 * m / HB.w, ky = -2 * m / HB.h, ox = 2 * HB.x / HB.w - 1 - Z.fuss[0]! * kx, oy = 1 - 2 * HB.y / HB.h - Z.fuss[1]! * ky;
+    Z.lagen.forEach((L, i) => { const p = this.lagen[i]!; for (let j = 0, n = L.v.length / 2; j < n; j++) { const x = L.v[j * 2]!, y = L.v[j * 2 + 1]!; let u = 0, v = 0; for (let w = j * 4; w < j * 4 + 4; w++) { const g = L.g[w]! / 100; if (!g) continue; const q = K[L.b[w]!]!; u += g * (q[0] * x + q[2] * y + q[4]); v += g * (q[1] * x + q[3] * y + q[5]); } p.pos[j * 2] = u * kx + ox; p.pos[j * 2 + 1] = v * ky + oy; } gl.bindBuffer(gl.ARRAY_BUFFER, p.ort); gl.bufferSubData(gl.ARRAY_BUFFER, 0, p.pos); });
+    gl.viewport(0, 0, W, H); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.l); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.c); gl.uniform3fv(U.f!, [...this.art.farbe]);
+    for (const licht of [false, true]) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.q!, l.lad, 1 - l.aus, l.t % 100, licht ? 1 : 0); this.lagen.forEach((p, i) => { gl.uniform2f(U.l!, i, Z.teile); gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_SHORT, 0); }); lege(licht, leinwand); }
+  }
+}
+const figuren = new Map<string, Figur>();
+/** Kleiner Gegner mit demselben Aussehen. */ const GLEICH: Record<string, string> = { irrlichtG: 'irrlicht' };
+
+// ---------- Im Kampf ----------
+interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number }
+const stand = new WeakMap<Actor, Stand>(); let naechster = 0;
+const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0 }); return s; };
+const artVon = (a: Actor): Figur | undefined => figuren.get(GLEICH[a.sprite] ?? a.sprite);
+/** Die leuchtende Stelle auf dem Schirm. */
+const herz = (a: Actor, i = 0): P => { const F = artVon(a), s = stand.get(a); if (!F || !s) return a.at(a.size * .6); const [k, x, y] = F.art.licht[i]!, p = F.ort(k, x, y); return [s.ort[0] + p[0] * s.flip * a.scale, s.ort[1] + p[1] * a.scale]; };
+
+function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
+  const F = artVon(a)!, s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, flip = a.flip * (o.dreh ?? 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)); s.ort = [x, y]; s.flip = flip; s.zuletzt = t;
+  if (a.dead && !s.tot) { s.tot = true; s.moment = null; s.ziel = 0; } if (!a.dead) s.tot = false;
+  if (!a.left) s.ziel = s.ladung = .5; else { const d = s.ziel - s.ladung; s.ladung += d * Math.min(1, dt * (d > 0 ? 9 : 5)); if (Math.abs(d) < .003) s.ladung = s.ziel; }
+  let holt = 0, los = 0, au = 0, mo = 0; if (c?.n === 'a' && !a.dead) { const q = t - c.t0, u = q / c.hit; holt = stufe(0, .5, u) * (1 - stufe(.68, 1, u)); los = stufe(.7, 1, u) * (1 - stufe(c.hit + c.hold + c.back * .3, c.hit + c.hold + c.back, q)); }
+  if (c?.n === 't' && !a.dead) { const q = t - c.t0; au = stufe(-.02, .05, q) * (1 - stufe(.12, .42, q)); }
+  if (s.moment) { const q = t - s.moment.t0; if (q > s.moment.dauer) s.moment = null; else mo = stufe(s.moment.hit * .6, s.moment.hit, q) * (1 - stufe(s.moment.dauer - .35, s.moment.dauer, q)); }
+  const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : 0, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung };
+  // In Ruhe zwölf Blätter je Sekunde wie beim Helden, in schnellen Bewegungen doppelt so viele. Bewusstlose werden nicht mehr neu gemalt.
+  const still = a.dead && t - a.dead > .9, b = still ? -2 : Math.floor(t * (c || a.dead || mo ? 24 : 12)) * 2 + (c ? 1 : 0); if (b !== s.blatt) { s.blatt = b; F.male(l, Math.max(.6, 1.6 * st.r.quality), (licht, bild) => st.r.heroPic(s.platz + (licht ? 1 : 0), bild)); }
+  const k = born * a.al * (1 - aus) * (tot ? 0 : 1), voll = s.ladung > .985 ? 1 : 0, puls = st.calm ? 1 : 1 + (.05 + .13 * voll) * Math.sin(t * (voll ? 6.5 : 2.6) + a.phase), glut = (.16 + .62 * s.ladung + .35 * voll + 1.1 * mo) * puls;
+  if (k > .02) { A.licht.forEach(([n, u, v, r], i) => { const p = F.ort(n, u, v), X = x + p[0] * flip * m, Y = y + p[1] * m; st.r.add.glow(X, Y, r * (1 + .6 * mo) * m, A.farbe, (i ? .05 : .09) * glut * k, .9); if (!i) st.r.lights.push({ x: X, y: Y, r: 170 + 130 * s.ladung + 300 * mo, s: Math.min(1.5, .20 * glut + .05) * k, c: A.farbe, h: Math.max(20, sy - Y) }); }); }
+  const farbig = [0, 1, 2].flatMap(i => [.36, .10, .50].map(q => q * A.farbe[i]!)), al = a.al * born * (tot ? 1 - aus : 1), gemein = { atlas: 'hero' as const, x, y, rot: o.rot * (a.dead ? .25 : .75), sq: o.sq, scale: m, flip, wh: o.wh, die: 0, tint: o.tint, rim: A.farbe.map(q => q * (.10 + .10 * voll + .5 * mo)) as unknown as V3, left: false };
+  st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + .4 * mo) * puls * (1 - aus), auraM: farbig });
+  if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .8 * k * puls), aura: 0 });
+}
+/** Lädt alle fünf und meldet sie auf der Bühne an. Bis dahin (und für den Wolfswelpen) stehen die alten Bilder da. */
+export async function ladeGefaehrten(st: Stage): Promise<void> {
+  const B = await Promise.all(Object.keys(ARTEN).map(async n => [n, await bild('p_gef_' + n), await bild(`p_gef_${n}_l`)] as const)); if (!gl) vorbereiten(); for (const [n, c, l] of B) if (!figuren.has(n)) figuren.set(n, new Figur(ARTEN[n]!, c, l));
+  for (const n of [...Object.keys(ARTEN), ...Object.keys(GLEICH)]) st.maler.set(n, (a, x, y, sy, o, die, born) => zeichne(st, a, x, y, sy, o, born * (a.left ? 1 : 1 - die)));
+  const alt = st.priestTip.bind(st); st.priestTip = a => a.sprite === 'priesterin' && stand.has(a) ? herz(a) : alt(a);
+}
+/** Hat diese Figur ihr neues Bild schon? */ export const istNeu = (sprite: string): boolean => figuren.has(sprite);
+/** Ruhebild als Leinwand, für Umrisse (Lebkuchen, Röntgen), dazu Größe und Fußpunkt in Spielbildpunkten. */
+export function gefaehrtBild(id: string): { bild: HTMLCanvasElement; b: number; h: number; ax: number; ay: number } | null {
+  const F = figuren.get(id); if (!F) return null; const { netz: Z, m } = F.art, c = document.createElement('canvas'), h = F.farbe.height / Z.teile; c.width = F.farbe.width; c.height = h; const g = c.getContext('2d')!; for (let i = 0; i < Z.teile; i++) g.drawImage(F.farbe, 0, i * h, c.width, h, 0, 0, c.width, h);
+  return { bild: c, b: Z.w * m, h: Z.h * m, ax: Z.fuss[0]! * m, ay: Z.fuss[1]! * m };
+}
+
+/** Neuer Ladestand. Ein Funke fliegt vom auslösenden Glied zur Figur, dann geht dort das nächste Stück an. */
+export function laden(st: Stage, a: Actor, wert: number, von: P): void {
+  if (a.dead) return; const s = vonAct(a), auf_ = wert > s.ziel + .001; if (!auf_) { s.ziel = wert; return; } const F = artVon(a), pal: Pal = F ? [F.art.hell, F.art.farbe, F.art.farbe] : [[1, 1, 1], [.80, .88, 1], [.40, .46, .62]], voll = wert >= .999 && s.ziel < .999; s.ziel = wert;
+  if (st.tempo < 3.5) { st.stream(von, () => herz(a), pal, voll ? 10 : 4, .28); if (voll) st.after(.28, () => { const [x, y] = herz(a); st.licht(x, y, 420, pal[1], 1.3, .7); N.glut(st, x, y, 12, { pal, weit: 40, steig: 70, dur: 1.1 }); }); }
+}
+/** Eine passive Fähigkeit hat gewirkt: Die Figur glimmt kurz, mehr nicht. */
+export function passiv(st: Stage, a: Actor): void { const F = artVon(a), c: V3 = F?.art.farbe ?? [.80, .88, 1]; st.mod(a, .5, (p, _, o) => { o.hi = Math.max(o.hi, 1 - p); }); const [x, y] = herz(a); st.licht(x, y, 260, c, .8, .45); }
+/** Fällt in Ohnmacht: sinkt zusammen, sein Licht geht aus, er bleibt bis zum Ende des Kampfs liegen. */
+export function ohnmacht(st: Stage, a: Actor): void { const [x, y] = a.at(0); WESEN[a.sprite]?.stirbt(st, x, y, .45); N.staub(st, x, y, { r: 130, al: .5, dur: 1, delay: .4 }); }
+
+/** Der große Moment: Es wird dunkel, er tritt vor den Helden, ein starkes Licht, zurück. `vor`: Sekunden bis zum Einschlag. */
+export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe: (a: Actor, k: number) => void): void {
+  const id = a.sprite as TroopId, s = vonAct(a), F = artVon(a), farbe: V3 = F?.art.farbe ?? [.80, .88, 1], hell: V3 = F?.art.hell ?? [1, 1, 1], pal: Pal = [hell, farbe, farbe.map(v => v * .4) as unknown as V3], ganz = st.tempo < 3.5, dauer = vor + .85; s.moment = { t0: st.t, hit: vor, dauer }; s.ziel = 1; const leise = () => void st.darfBlitzen(); // ein starkes Licht reicht: kein Einschlagbild über den ganzen Schirm
+  if (ganz) { st.dimTo = .9; st.after(vor + .02, () => { st.dimTo = .9; }); st.after(vor + .5, () => { st.dimTo = 0; }); }
+  const licht = (x: number, y: number, r = 1000, k = 1.7, d = .8) => st.licht(x, y, r, farbe, k, d);
+  if (id === 'knecht' && ziele[0]) {
+    // Springt über das halbe Feld, das Beil fällt von oben
+    const z = ziele[0], tx = z.x - 1.5 - z.size * .22 - a.x, ty = z.y - .1 - a.y; st.act(a, vor, .35, .26);
+    st.mod(a, dauer + .15, (_, q, o) => { const hin = q < vor ? stufe(vor * .3, vor, q) : 1 - stufe(vor + .38, dauer + .12, q), u = q < vor ? stufe(vor * .3, vor, q) : stufe(vor + .38, dauer + .12, q); o.x += tx * hin; o.y += ty * hin; o.z += (q < vor ? 3.4 : 1.3) * 4 * u * (1 - u); if (q >= vor) o.sq -= .16 * Math.exp(-(q - vor) * 11) * Math.cos((q - vor) * 24); o.hi = 1; });
+    st.after(vor, () => { const [x, y] = z.at(z.size * .55), b = z.at(0)[1]; leise(); treffe(z, 0); fx.treffer(st, z, { big: true, power: 1.7, krit: true, pal, winkel: 1.35 }); fx.bluten(st, z, 1.5, 1, 1.2); st.slash(z, true, pal, 1); N.druck(st, x, b, 620, 1); N.splitter(st, x, b - 8, b, 22, { stoff: 'stein', kraft: 1, r: [4, 13] }); licht(x, y, 1100, 2, .9); st.halt(.11); st.stoss(.06, x, y); st.shake(16); });
+    return;
+  }
+  st.act(a, vor, .35, .35);
+  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = 1; }); }
+  const nun = (): P => herz(a);
+  if (id === 'egel') {
+    // Alle Wunden brechen auf, das Blut fliegt in seinen Bauch
+    ziele.forEach((z, k) => st.after(vor + .06 * k, () => { leise(); fx.platzen(st, z); fx.bluten(st, z, 1.1, -1, 1.3); treffe(z, k); const [x, y] = z.at(z.size * .5); st.stream([x, y], nun, RED, 22, .5); st.stream([x, y - 30], nun, RED, 14, .6, .08); }));
+    st.after(vor, () => { const [x, y] = nun(); licht(x, y, 900, 1.5, 1); st.shake(9); }); st.after(vor + .6, () => { const [x, y] = nun(); N.spritzer(st, x, y, { r: 110, farbe: [.5, .01, .03], glanz: 1 }); st.licht(x, y, 520, farbe, 1.4, .5); });
+  } else if (id === 'priesterin') {
+    // Ihr Schirm zieht das Gewitter an, dann schlägt es überall ein
+    st.run(vor, (q, p) => { const [x, y] = nun(); st.r.add.glow(x, y, 130 * p, farbe, 1.2 * p, .8); st.r.lights.push({ x, y, r: 700 * p, s: 1.3 * p, c: farbe }); void q; });
+    st.after(vor, () => { const [x, y] = nun(); st.arc(() => nun(), ziele, .05, .35); if (st.darfBlitzen()) st.flash(x, y, 240, farbe, 1.2, .35, 1.4); st.shake(14); });
+    ziele.forEach((z, k) => { const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; blitz.entladung(st, x, y, b, vor + .05 + .05 * k, ICE, k % 2 ? 'boden' : blitz.naechste(), k ? 1.1 : 1.5); st.after(vor + .05 + .05 * k, () => { treffe(z, k); fx.funkenschlag(st, z, 0); N.rauch(st, x, b - 20, { r: 70, n: 3, weit: 60, al: .5, farbe: [.40, .46, .60], steig: 60, dur: 1.4 }); if (!k) licht(x, y, 1300, 2, .7); }); });
+  } else if (id === 'kroete') {
+    // Reißt das Maul auf und saugt den Dunst des Felds ein
+    st.after(vor * .5, () => { for (let i = 0; i < 5; i++) { const w = -.5 + i * .25; st.stream([nun()[0] + 420 * Math.cos(w), nun()[1] + 60 + 260 * Math.sin(w)], () => herz(a, 2), pal, 9, .5, .05 * i); } });
+    st.run(dauer - .2, (q) => { const [x, y] = herz(a, 2), k = stufe(vor * .6, vor, q) * (1 - stufe(dauer - .5, dauer - .2, q)); N.kegel(st, x, y, x + 520, y + 30, 330, farbe, .55 * k, .2); });
+    st.after(vor, () => { const [x, y] = herz(a, 2), b = a.at(0)[1]; licht(x, y, 1000, 1.7, 1); N.druck(st, x, b, 520, .8); N.splitter(st, x, b - 8, b, 16, { stoff: 'stein', kraft: .8, r: [4, 12] }); st.shake(12); });
+  } else if (id === 'irrlicht') {
+    // Die Flamme sprengt das Glas und springt auf den Helden über
+    st.after(vor, () => { const [x, y] = nun(); if (st.darfBlitzen()) st.flash(x, y, 260, farbe, 1.2, .4, 1.4); N.funken(st, x, y, 26, { pal, k: .9 }); st.stream([x, y], () => st.hero.at(1.6), pal, 26, .45); licht(x, y, 1100, 1.8, 1); st.shake(8); st.after(.42, () => { const [u, v] = st.hero.at(1.5); st.licht(u, v, 620, farbe, 1.5, .6); N.glut(st, u, v, 18, { pal, weit: 60, steig: 110, dur: 1.2 }); }); });
+    st.run(dauer - .15, q => { const [x, y] = nun(), k = stufe(vor * .8, vor, q) * (1 - stufe(dauer - .5, dauer - .15, q)); if (k > .02) N.feuer(st, x, y + 40, 250 * k, { breite: 74 * k, pal, amp: .9 * k, saat: .37 }); });
+  } else {
+    // Wolfswelpe: heult, und alle hören es
+    st.after(vor, () => { const [x, y] = ganz ? w2s(-2.6, -1.2, a.size) : a.at(a.size); st.ring(x, y, 30, 620, farbe, .8, .8, .8); st.ring(x, y, 30, 460, farbe, .8, .8, .6, .16); st.welle(x, y, 760, 14, .7); licht(x, y, 1000, 1.6, 1); N.rauch(st, x + 40, y - 10, { r: 40, n: 4, weit: 26, al: .55, farbe: [.70, .78, .92], steig: 50, zieht: 70, dur: 1.5, sanft: true }); st.shake(7); });
+  }
+}
