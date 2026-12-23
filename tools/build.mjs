@@ -4,17 +4,17 @@
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-const root = new URL('..', import.meta.url).pathname, b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 60_000, MB = n => (n / 1e6).toFixed(1) + ' MB';
+const root = new URL('..', import.meta.url).pathname, b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 60_000, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
 export async function make() {
   const namen = readdirSync(root + 'assets').filter(f => /\.(webp|glb|mp3|ogg|wav)$/.test(f)).sort(), teile = new Map();
-  for (const f of namen) { const teil = statSync(root + 'assets/' + f).size < KLEIN ? 'klein.js' : f.replaceAll('.', '_') + '.js'; teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]="${b64(f)}";\n`); }
+  for (const f of namen) { const teil = statSync(root + 'assets/' + f).size < KLEIN && !SPAETER.test(f) ? 'klein.js' : f.replaceAll('.', '_') + '.js'; teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]="${b64(f)}";\n`); }
   const ziel = root + 'dist/spieldaten/'; rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true }); let summe = 0;
   for (const [t, inhalt] of teile) { writeFileSync(ziel + t, inhalt); summe += inhalt.length; }
   const r = await build({ entryPoints: [root + 'src/game/main.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, legalComments: 'none', define: { __DATEIEN__: 'globalThis.__D' } });
   const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const css = `@font-face{font-family:Pixel;src:url(data:font/ttf;base64,${b64('pixel.ttf')})}@font-face{font-family:'Grenze Gotisch';src:url(data:font/ttf;base64,${b64('gg.ttf')});font-weight:100 900}@font-face{font-family:Grenze;src:url(data:font/ttf;base64,${b64('gr.ttf')});font-weight:100 900}\n` + readFileSync(root + 'web/style.css', 'utf8');
-  // Musik lädt das Spiel erst, wenn sie gebraucht wird (nachladen in assets.ts), alles andere beim Start
-  const sofort = [...teile.keys()].filter(t => !t.startsWith('musik_')), spaeter = [...teile].reduce((n, [t, i]) => n + (t.startsWith('musik_') ? i.length : 0), 0);
+  // Musik und Aufnahmen lädt das Spiel erst, wenn sie gebraucht wird (nachladen in assets.ts), alles andere beim Start
+  const sofort = [...teile.keys()].filter(t => !SPAETER.test(t)), spaeter = [...teile].reduce((n, [t, i]) => n + (SPAETER.test(t) ? i.length : 0), 0);
   const lader = `<script>globalThis.__D={};globalThis.__N=0;function __L(){document.querySelector('#lade i').style.width=++__N/${sofort.length}*80+'%'}function __F(){globalThis.__FEHLT=1}</script>\n` + sofort.map(t => `<script src="spieldaten/${t}" onload="__L()" onerror="__F()"></script>`).join('\n');
   const html = readFileSync(root + 'web/index.html', 'utf8').replace('/*CSS*/', () => css).replace('<!--DATEN-->', () => lader).replace('/*JS*/', () => js);
   const lizenz = `\n<!--\n${readFileSync(root + 'LIZENZEN.md', 'utf8').replaceAll('--', '')}\n-->\n`; writeFileSync(root + 'dist/index.html', html + lizenz);

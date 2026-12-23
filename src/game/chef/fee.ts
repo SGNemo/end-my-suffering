@@ -4,7 +4,7 @@ import { B, CARDS } from '../../core/data.ts';
 import type { CardId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
 import { BILD, datei } from '../assets.ts';
-import { sfx } from '../audio.ts';
+import { sfx, toeneLaden } from '../audio.ts';
 import { DF_POSEN, Fee3D } from '../fee3d.ts';
 import { HB } from '../gl.ts';
 import { INTRO_FEE } from '../intro_fee.ts';
@@ -64,7 +64,7 @@ function rose(st: Stage, z: Actor, hit: number): void {
     z.al = q < hit + zu * .7 ? alt * (1 - .96 * weich(klemm((f - 9.5) / 3))) : alt; // in der geschlossenen Knospe ist auch sein Leuchten weg
     knospe(st, f, x, y + 6, m * (1 - .10 * d), klemm(q / .1), 1 + .12 * d); st.r.lights.push({ x: x + 40 * m, y: y - 60 * m, r: 460, s: .75 * auf, c: ABEND });
   });
-  st.after(hit + zu - .02, () => { z.al = alt; const [x, y] = z.at(0); blaetterfall(st, x, y, 390 * m, 250 * m, 46, klemm(m, .7, 1.3)); N.staub(st, x, y, { r: 230 * m, al: .55, farbe: STAUB, k: m }); N.splitter(st, x, y - 170 * m, y, 14, { stoff: 'holz', r: [4, 13], kraft: .8, k: m }); st.licht(x, y - 150 * m, 640, ABEND, .9, .6); });
+  st.after(hit + zu - .02, () => { sfx.blaetter(); z.al = alt; const [x, y] = z.at(0); blaetterfall(st, x, y, 390 * m, 250 * m, 46, klemm(m, .7, 1.3)); N.staub(st, x, y, { r: 230 * m, al: .55, farbe: STAUB, k: m }); N.splitter(st, x, y - 170 * m, y, 14, { stoff: 'holz', r: [4, 13], kraft: .8, k: m }); st.licht(x, y - 150 * m, 640, ABEND, .9, .6); });
 }
 
 // ---------- Figur ----------
@@ -94,13 +94,13 @@ function decke(st: Stage, wert: number, ihr: boolean, d = 0): void {
 }
 export const DREIZEHN_BILD: Chefbild = {
   look: { sprite: 'fee', size: 4.4, scale: 1.1, shadow: 110 }, platz: id => id === 'fee' ? [9.0, 1.2] : undefined, intro: INTRO_FEE,
-  lade: st => laedt ??= (async () => { const f = new Fee3D(); await f.lade(datei('held.glb')); f.nimm(); await dinge(st); figur = f; st.maler.set('fee', (a, x, y, sy, o, _die, born) => male(st, a, x, y, sy, o, born)); })(),
-  aufbau(f) { blatt = -1; stufe = [-1, -1]; f.st.world.gedeck = { du: [], sie: [], leer: -9 }; for (const a of f.st.actors.values()) if (a.sprite === 'fee') a.geht = 4; for (const c of f.c.cards) void karte(c); },
-  schlag(f, A, ziel, hit) { f.st.act(A, hit, .5, .35); sfx.ranken(hit); rose(f.st, ziel, hit); },
+  lade: st => { toeneLaden('fee'); return laedt ??= (async () => { const f = new Fee3D(); await f.lade(datei('held.glb')); f.nimm(); await dinge(st); figur = f; st.maler.set('fee', (a, x, y, sy, o, _die, born) => male(st, a, x, y, sy, o, born)); })(); },
+  aufbau(f) { toeneLaden('fee'); blatt = -1; stufe = [-1, -1]; f.st.world.gedeck = { du: [], sie: [], leer: -9 }; for (const a of f.st.actors.values()) if (a.sprite === 'fee') a.geht = 4; for (const c of f.c.cards) void karte(c); },
+  schlag(f, A, ziel, hit) { f.st.act(A, hit, .5, .35); sfx.ranken(hit / f.st.tempo); rose(f.st, ziel, hit); },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), w = s.wert ?? 0;
     if (s.was === 'teller' || s.was === 'gedeck') st.after(vor, () => {
-      const ihr = s.was === 'gedeck', G = st.world.gedeck, vorher = G.leer > 0 ? 0 : G.du.length + G.sie.length; decke(st, w, ihr); const n = Math.max(1, w - vorher), i = ihr ? 13 - G.sie.length : G.du.length - 1, p = st.world.teller(klemm(i, 0, 12)); sfx.teller(ihr);
+      const ihr = s.was === 'gedeck', G = st.world.gedeck, vorher = G.leer > 0 ? 0 : G.du.length + G.sie.length; decke(st, w, ihr); const n = Math.max(1, w - vorher), i = ihr ? 13 - G.sie.length : G.du.length - 1, p = st.world.teller(klemm(i, 0, 12)); for (let k = 0; k < Math.min(ihr ? n : 1, 4); k++) sfx.teller(ihr, k * .09 / st.tempo);
       N.funken(st, p[0], p[1] - 10, 4 + 2 * n, { pal: GLUT, boden: p[1], tempo: [50, 260], k: .5 }); st.licht(p[0], p[1], 300, ihr ? TIEF : ABEND, .5, .5);
       if (w >= B.fee.teller - 4 && w < B.fee.teller) f.ui.pop([p[0], p[1] - 46], w === 12 ? 'noch einer' : `noch ${B.fee.teller - w}`, { name: '', icon: '', col: ihr ? '#e0643a' : '#ffb163' }, false);
       if (w >= B.fee.teller) { sfx.dreizehnter(); st.licht(p[0], p[1] - 20, 900, ABEND, 1.3, 1.2); st.welle(p[0], p[1], 520, 7, .7); N.glut(st, p[0], p[1] - 14, 16, { pal: GLUT, steig: 130 }); }
@@ -112,7 +112,7 @@ export const DREIZEHN_BILD: Chefbild = {
         // Die Karte steigt aus der Brust, Dornen schließen sich darum, dann steht sie auf der Tafel
         st.run(vor + .55 + zur, q => { const a = brust(st.hero), oben: P2 = [a[0] + 240, a[1] - 40], g = weich(klemm(q / (vor * .72))), n = S.karten.findIndex(k => k.platz === platz), e = stelle(Math.max(0, n), S.karten.length), k = weich(klemm((q - vor - .55) / zur)), v = mix(mix(a, oben, g), e, k), zu = klemm((q - vor * .7) / (vor * .3)); zeige(st, platz, [v[0], v[1] - 70 * Math.sin(k * Math.PI)], (.3 + 1.6 * g) * (1 - k) + KM * k, .05 * k * (n % 2 ? 1 : -1), 1.2e4, klemm(q / .15), zu, 1 - zu); st.r.lights.push({ x: v[0], y: v[1], r: 420, s: .5, c: ABEND }); });
         st.dimTo = Math.max(st.dimTo, .45); st.after(vor + .5, () => { st.dimTo = 0; });
-        st.after(vor, () => { sfx.schlaeft(); const a = brust(st.hero), p: P2 = [a[0] + 240, a[1] - 40], b = st.hero.at(0)[1]; st.welle(p[0], p[1], 340, 6, .5); N.splitter(st, p[0], p[1], b, 9, { stoff: 'holz', r: [3, 9], kraft: .6 }); N.staub(st, p[0], p[1] + 60, { r: 120, al: .4, farbe: STAUB, k: .7 }); st.licht(p[0], p[1], 620, TIEF, 1, .7); });
+        sfx.schlaeft(vor / st.tempo); st.after(vor, () => { const a = brust(st.hero), p: P2 = [a[0] + 240, a[1] - 40], b = st.hero.at(0)[1]; st.welle(p[0], p[1], 340, 6, .5); N.splitter(st, p[0], p[1], b, 9, { stoff: 'holz', r: [3, 9], kraft: .6 }); N.staub(st, p[0], p[1] + 60, { r: 120, al: .4, farbe: STAUB, k: .7 }); st.licht(p[0], p[1], 620, TIEF, 1, .7); });
         f.ui.banner(`„${CARDS[id].name}“ schläft ein`, 'Deck den nächsten dreizehnten Teller, dann wacht sie auf.');
       } else { st.after(vor, () => { const [x, y] = A.at(2.4); st.licht(x, y, 900, TIEF, 1.4, 1.1); N.glut(st, x, y + 60, 30, { pal: GLUT, steig: 160 }); st.shake(5); }); f.ui.banner('Der Fluch macht sie zorniger', 'Es schlafen schon genug Karten, dafür schlägt sie jetzt härter zu.'); }
     }

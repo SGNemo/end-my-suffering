@@ -1,7 +1,10 @@
 /**
- * Spielt die Geräusche ab. Kampfklänge kommen fertig berechnet aus klang.ts (keine Aufnahmen, keine fremden Dateien),
+ * Spielt die Geräusche ab. Die älteren Kampfklänge kommen fertig berechnet aus klang.ts, neue aus der Ton-KI des Auftraggebers (aufnahmen.ts),
  * die paar Töne der Bedienung entstehen direkt hier.
  */
+import { nachladen } from './assets.ts';
+import { AUFNAHMEN, fassungen } from './aufnahmen.ts';
+import type { Blatt } from './aufnahmen.ts';
 import { KLANG, SR, baue, raum } from './klang.ts';
 let ctx: AudioContext | null = null, out: GainNode, hall: GainNode, noise: AudioBuffer; let vol = .6;
 const roh = new Map<string, Float32Array[]>(), fertig = new Map<string, AudioBuffer[]>(), zuletzt = new Map<string, number>(), dran = new Map<string, number>(), klingt = new Map<string, GainNode>();
@@ -16,8 +19,15 @@ const plan = Object.entries(KLANG).flatMap(([n, k]) => Array.from({ length: k.n 
 function naechster(): void { const p = plan.shift(); if (!p) return; const [n, i] = p, l = roh.get(n) ?? []; l.push(baue(n, i)); roh.set(n, l); setTimeout(naechster, 12); }
 if (typeof window !== 'undefined') setTimeout(naechster, 300);
 function puffer(n: string): AudioBuffer | null {
+  const F = fassungen(n); if (F) { const f = fertig.get(n); if (!f) return null; const i = ((dran.get(n) ?? -1) + 1) % f.length; dran.set(n, i); return f[i]!; }
   if (!roh.has(n)) roh.set(n, [baue(n, 0)]); const l = roh.get(n)!, f = fertig.get(n) ?? []; fertig.set(n, f); if (!ctx) return null;
   let i = (dran.get(n) ?? -1) + 1; if (i >= l.length) i = 0; dran.set(n, i); if (!f[i]) { const b = ctx.createBuffer(1, l[i]!.length, SR); b.getChannelData(0).set(l[i]!); f[i] = b; } return f[i]!;
+}
+const blaetter = new Set<Blatt>();
+/** Lädt die Geräusche eines Bosses nach. Vor dem ersten Klick und beim zweiten Mal geschieht nichts, bis dahin bleiben sie stumm. */
+export function toeneLaden(b: Blatt): void {
+  const c = ctx; if (!c || blaetter.has(b)) return; blaetter.add(b);
+  nachladen(`ton_${b}.mp3`).then(d => c.decodeAudioData(d)).then(g => { const x = g.getChannelData(0); for (const n of Object.keys(AUFNAHMEN[b])) fertig.set(`${b}.${n}`, fassungen(`${b}.${n}`)!.map(([ab, lang]) => { const i = Math.round(ab * g.sampleRate), k = c.createBuffer(1, Math.round(lang * g.sampleRate), g.sampleRate); k.getChannelData(0).set(x.subarray(i, i + k.length)); return k; })); }).catch(() => blaetter.delete(b));
 }
 export function unlock(): void {
   if (ctx) { void ctx.resume().catch(() => {}); return; }
@@ -28,18 +38,19 @@ export function unlock(): void {
   } catch { ctx = null; }
 }
 export function volume(v: number): void { vol = v; if (ctx) out.gain.value = v; }
-/** g Lautstärke, r Tonhöhe, pan links/rechts, nass Hallanteil, pause kleinster Abstand zum gleichen Klang in Sekunden */
-type Art = { g?: number; r?: number; pan?: number; nass?: number; pause?: number; at?: number; streu?: number };
+/** g Lautstärke, r Tonhöhe, pan links/rechts, nass Hallanteil, schlag so viele Sekunden bis zum Einschlag (nur Aufnahmen: der Anlauf davor wird passend gekürzt), pause kleinster Abstand zum gleichen Klang in Sekunden */
+type Art = { schlag?: number; g?: number; r?: number; pan?: number; nass?: number; pause?: number; at?: number; streu?: number };
 function spiel(n: string, a: Art = {}): void {
+  const F = fassungen(n), vor = F?.[((dran.get(n) ?? -1) + 1) % F.length]![2] ?? 0, ab = a.schlag === undefined ? 0 : Math.max(0, vor - a.schlag); if (a.schlag !== undefined) a = { ...a, at: Math.max(0, a.schlag - vor) };
   // tools/film.mjs schreibt mit, was wann erklingt, und mischt daraus die Tonspur
-  const ton = (globalThis as { __ton?: object[] }).__ton; if (ton) { const t = performance.now() / 1000 + (a.at ?? 0), her = t - (zuletzt.get(n) ?? -9), pause = a.pause ?? .05; if (her < pause) return; zuletzt.set(n, t); const i = ((dran.get(n) ?? -1) + 1) % KLANG[n]!.n; dran.set(n, i); ton.push({ n, i, t, g: (a.g ?? 1) * (.45 + .55 * Math.min(1, her / (pause * 5))), r: a.r ?? 1, pan: a.pan ?? .15, nass: a.nass ?? .12 }); return; }
+  const ton = (globalThis as { __ton?: object[] }).__ton; if (ton) { const t = performance.now() / 1000 + (a.at ?? 0), her = t - (zuletzt.get(n) ?? -9), pause = a.pause ?? .05; if (her < pause) return; zuletzt.set(n, t); const i = ((dran.get(n) ?? -1) + 1) % (F?.length ?? KLANG[n]!.n); dran.set(n, i); ton.push({ n, i, t, ab, g: (a.g ?? 1) * (.45 + .55 * Math.min(1, her / (pause * 5))), r: a.r ?? 1, pan: a.pan ?? .15, nass: a.nass ?? .12 }); return; }
   if (!ctx || !vol || ctx.state !== 'running') return; const t = ctx.currentTime + (a.at ?? 0), her = t - (zuletzt.get(n) ?? -9), pause = a.pause ?? .05; if (her < pause || stimmen > 26) return;
   const b = puffer(n); if (!b) return; zuletzt.set(n, t); for (const f of lauscher) f(a.g ?? 1);
   // Der gleiche Klang löst sich selbst ab: langer Nachhall stapelt sich bei schnellem Tempo nicht
   klingt.get(n)?.gain.setTargetAtTime(0, t + .02, .07);
   // Dicht aufeinander folgende gleiche Klänge werden leiser, damit schnelles Tempo nicht lärmt
   const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), st = a.streu ?? .04; s.buffer = b; s.playbackRate.value = (a.r ?? 1) * (1 + (Math.random() * 2 - 1) * st); g.gain.value = (a.g ?? 1) * (.45 + .55 * Math.min(1, her / (pause * 5))); p.pan.value = a.pan ?? .15;
-  s.connect(g); g.connect(p); p.connect(out); const h = ctx.createGain(); h.gain.value = a.nass ?? .12; p.connect(h); h.connect(hall); klingt.set(n, g); stimmen++; s.onended = () => { stimmen--; if (klingt.get(n) === g) klingt.delete(n); s.disconnect(); g.disconnect(); p.disconnect(); h.disconnect(); }; s.start(t);
+  s.connect(g); g.connect(p); p.connect(out); const h = ctx.createGain(); h.gain.value = a.nass ?? .12; p.connect(h); h.connect(hall); klingt.set(n, g); stimmen++; s.onended = () => { stimmen--; if (klingt.get(n) === g) klingt.delete(n); s.disconnect(); g.disconnect(); p.disconnect(); h.disconnect(); }; s.start(t, ab);
 }
 function hiss(dur: number, f0: number, f1: number, g: number, type: BiquadFilterType = 'lowpass', q = .8, at = 0): void {
   if (!ctx || !vol) return; const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain();
@@ -117,7 +128,7 @@ export const sfx = {
   /** Gespannter Faden wird gezupft (Intro). */ zupf: () => {},
   /** Blaubart: Schwerer Schlüssel dreht sich in der Luft, rastet nach `at` Sekunden ein. */ schluessel: (_at: number) => {}, /** Riegel springt auf. */ riegel: () => {}, /** Schwere Tür öffnet sich, bei 3 ist dahinter nichts. */ tuer: (_n: number) => {}, /** Schlüssel wird auf Stein abgesetzt. */ absetzen: () => {},
   /** Zahnfee: Große Zange schnellt vor und schnappt nach `at` Sekunden zu. */ zange: (_at: number) => {}, /** Karte hängt am Halsband, Zähne klappern. */ halsband: () => {}, /** Ein Zahn springt vom Halsband, krit: gleich zwei. */ locker: (_krit: boolean) => {}, /** Halsband reißt, Zähne prasseln. */ perlen: () => {},
-  /** Dreizehnte Fee, ebenso stumm: Teller wird abgestellt (deiner oder ihrer). */ teller: (_ihrer: boolean) => {}, /** Der dreizehnte Teller, tiefer Nachhall. */ dreizehnter: () => {}, /** Ranken wachsen, nach `at` Sekunden ziehen sie sich zu. */ ranken: (_at: number) => {}, /** Karte schläft ein. */ schlaeft: () => {}, /** Karten wachen auf. */ wacht: () => {},
+  /** Dreizehnte Fee, Aufnahmen aus der Ton-KI (Blatt fee): Teller wird abgestellt (deiner oder ihrer). */ teller: (ihrer: boolean, at = 0) => spiel(ihrer ? 'fee.ihrTeller' : 'fee.teller', { g: ihrer ? .75 : .6, r: ihrer ? .94 : 1.04, at, pan: ihrer ? .3 : .05, nass: .22, streu: .05, pause: .05 }), /** Der dreizehnte Teller, tiefer Nachhall. */ dreizehnter: () => spiel('fee.dreizehnter', { g: .9, pan: .1, nass: .3, streu: 0, pause: .5 }), /** Ranken wachsen, nach `at` Sekunden ziehen sie sich zu. */ ranken: (at: number) => spiel('fee.ranken', { g: .8, schlag: at, pan: -.3, nass: .16, streu: .03, pause: .2 }), /** Knospe zerfällt, Blätter rieseln. */ blaetter: () => spiel('fee.blaetter', { g: .6, pan: -.25, nass: .2, pause: .3 }), /** Karte schläft ein. */ schlaeft: (at = 0) => spiel('fee.schlaeft', { g: .8, schlag: at, pan: -.1, nass: .25, pause: .4 }), /** Karten wachen auf. */ wacht: () => spiel('fee.wacht', { g: .85, pan: .05, nass: .2, pause: .3 }),
   /** Er angelt sich `n` Zähne, 0: keine da. */ klau: (_n: number) => {},
   /** `n` Zähne landen wieder beim Helden. */ zaehne: (_n: number) => {},
   /** Das Rad surrt los (Intro und Kampf). */ spinnen: () => {},
