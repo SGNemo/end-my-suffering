@@ -7,6 +7,10 @@ THEMA3 = 'A4:1 D5:1 F5:1 | E5:.5 D5:1.5 Bb4:1 | Bb4:1 D5:1 G5:1 | E5:2 C#5:1 | A
 OBEN = 'D5:1.5 E5:.5 F5:2 | D5:1.5 F5:.5 Bb5:2 | A5:3 G5:.5 F5:.5 | G5:2 E5:2 | D5:1.5 G5:.5 Bb5:2 | A5:2 F5:2 | E5:2 C#5:2 | A5:4'
 # Zweite Stimme zu OBEN, meist Terzen und Sexten darunter
 UNTEN = 'A4:1.5 C5:.5 D5:2 | Bb4:1.5 D5:.5 F5:2 | F5:3 E5:.5 C5:.5 | E5:2 C5:2 | Bb4:1.5 D5:.5 G5:2 | F5:2 D5:2 | C#5:2 A4:2 | C#5:4'
+# Gitarrensolo über MOLL
+SOLO = 'D5:.5 F5:.5 A5:.5 D6!:1 C6:.5 A5:.5 F5:.5 | Bb5!:1 A5:.5 F5:.5 D5:.5 F5:.5 Bb4:1 | G4:.25 Bb4:.25 D5:.25 G5:.25 Bb5!:1 A5:.5 G5:.5 F5:.5 D5:.5 | E5!:1.5 C#5:.5 A4:.5 C#5:.5 E5:.5 G5:.5 | A5:.25 F5:.25 D5:.25 F5:.25 A5:.25 F5:.25 D5:.25 F5:.25 A5:.25 D6:.25 A5:.25 F5:.25 D6!:1 | C6!:1 A5:.5 F5:.5 C6:.25 A5:.25 F5:.25 A5:.25 C6:1 | Bb5:.5 G5:.5 D5:.5 G5:.5 A5:.5 E5:.5 C#5:.5 E5:.5 | D5:.5 F5:.5 A5:.5 D6!:2.5'
+# Kurze Rufe der Sologitarre über dem Riff
+RUFE = 'D5!:1.5 F5:.5 -:2 | -:2 G5:.5 F5:.5 D5:1 | A5!:1.5 G5:.5 -:2 | -:1 F5:.25 G5:.25 A5:.5 C6:.5 A5:1.5'
 NACH = 4.  # Sekunden Ausklang
 
 def walzer():
@@ -97,6 +101,10 @@ class Band:
                 p = tiefgit(b)
                 if art == 'weit':
                     for a, d in (((0, 1.5), (1.5, 1.5), (3, 1)) if l == 4 else ((0, 1), (1, 1))): s.griff(t + a, d * .95, p)
+                elif art == 'galopp':
+                    for q in range(int(l * 2)):
+                        if q in (0, 3, 6): s.griff(t + q / 2, .46, p, 108)
+                        else: s.stopp(t + q / 2, p); s.stopp(t + q / 2 + .25, p, 72, .15)
                 else:
                     for q in range(int(l * 2)):
                         if q in (0, 3, 6): s.griff(t + q / 2, .46, p, 104)
@@ -111,60 +119,61 @@ class Band:
                 if chor: s.chor += [(t, l * .98, x + 12, chor) for x in a[1:]]
     def schlagzeug(s, t0, n, art, wirbel=True, becken=True):
         for i in range(n):
-            t = t0 + i * 4; ende = wirbel and i == n - 1; K, N, B = {'rock': ([0, 1.5, 2, 2.75], [1, 3], 42), 'voll': ([0, .5, 1.5, 2, 2.5, 3.5], [1, 3], 51), 'halb': ([0, 2.75, 3.5], [2], 51), 'doppel': ([q / 4 for q in range(16)], [1, 3], 51), 'lauf': ([0, 1, 2, 3], [], 42)}[art]
+            t = t0 + i * 4; ende = wirbel and i == n - 1; K, N, B = {'rock': ([0, 1.5, 2, 2.75], [1, 3], 42), 'voll': ([0, .5, 1.5, 2, 2.5, 3.5], [1, 3], 51), 'halb': ([0, 2.75, 3.5], [2], 51), 'doppel': ([q / 4 for q in range(16)], [1, 3], 51), 'schnell': ([0, 1, 1.5, 2, 3, 3.5], [.5, 1.5, 2.5, 3.5], 51), 'wut': ([q / 2 for q in range(8)], [q / 2 + .25 for q in range(8)], 57)}[art]
             s.kit += [(t + q, .3, 36, 118 if q == int(q) else 98) for q in K if not (ende and q >= 2)] + [(t + q, .3, 38, 122) for q in N if not (ende and q >= 2)]
             s.kit += [(t + q / 2, .3, B, 92 if q % 2 == 0 else 70) for q in range(8 if not ende else 4)]
-            if art == 'voll' and not ende: s.kit += [(t + q, .5, 57, 70) for q in (0, 2)]
+            if art in ('voll', 'schnell') and not ende: s.kit += [(t + q, .5, 57, 70) for q in (0, 2)]
             if becken and i % 4 == 0: s.kit.append((t, 2, 49, 112))
             if ende: s.kit += [(t + 2 + q / 4, .2, [38, 38, 48, 48, 45, 45, 41, 41][q], 100 + 3 * q) for q in range(8)] + [(t + 2, .3, 36, 110), (t + 3, .3, 36, 110)]
-    def spuren(s, solo, solo2, horn, oben, extra=(), chor=.5, tempo=176):
-        L = [Spur('git_l', 0, 28, s.pm, .72, -.78, .05, mensch=.004), Spur('git_r', 0, 28, [(t, d, p, v - 3) for t, d, p, v in s.pm], .72, .78, .05, mensch=.007), Spur('akk_l', 0, 27, s.offen, 1.0, -.75, .08, mensch=.004), Spur('akk_r', 0, 25, s.offen, 1.0, .75, .08, mensch=.007),
-             Spur('bass', 0, 34, s.bass, .85, 0, 0, 35, 2600, .004), Spur('kit', 128, 16, s.kit, 1.25, 0, .10, 34, mensch=.003), Spur('celli', 40, 48, s.ost, .42, .25, .22, 90, vor=.05), Spur('cellizupf', 40, 45, s.ost, .28, .25, .2, 90, vor=.015),
-             Spur('geigenzupf', 20, 45, s.gei, .26, -.4, .3, 250, vor=.01), Spur('geigen', 20, 48, [(t, .45, p, v) for t, _, p, v in s.gei if t * 2 % 1 == 0], .28, -.38, .3, 250, vor=.06), Spur('chor', 0, 52, s.chor, chor, 0, .45, 220, vor=.07), Spur('taiko', 0, 116, s.tai, .6, 0, .3, 38),
-             Spur('solo', 0, 29, solo, 1.1, .12, .22, regler={1: 30}), Spur('solo2', 0, 29, solo2, .72, -.3, .22, regler={1: 26}, mensch=.009), Spur('hoerner', 0, 60, horn, .85, -.12, .3, vor=.02), Spur('posaunen', 0, 57, horn, .45, .18, .28), Spur('oben', 20, 49, oben, .8, -.2, .35, vor=.10)] + list(extra)
+    def spuren(s, solo, solo2, horn, oben, extra=(), chor=.38, orch=1.):
+        L = [Spur('git_l', 0, 28, s.pm, .95, -.8, .05, mensch=.004), Spur('git_r', 0, 28, [(t, d, p, v - 3) for t, d, p, v in s.pm], .95, .8, .05, mensch=.007), Spur('akk_l', 0, 27, s.offen, 1.35, -.8, .08, mensch=.004), Spur('akk_r', 0, 25, s.offen, 1.35, .8, .08, mensch=.007),
+             Spur('bass', 0, 34, s.bass, .95, 0, 0, 35, 2600, .004), Spur('kit', 128, 16, s.kit, 1.45, 0, .10, 34, mensch=.003), Spur('celli', 40, 48, s.ost, .30 * orch, .25, .22, 90, vor=.05), Spur('cellizupf', 40, 45, s.ost, .22 * orch, .25, .2, 90, vor=.015),
+             Spur('geigenzupf', 20, 45, s.gei, .20 * orch, -.4, .3, 250, vor=.01), Spur('geigen', 20, 48, [(t, .45, p, v) for t, _, p, v in s.gei if t * 2 % 1 == 0], .20 * orch, -.38, .3, 250, vor=.06), Spur('chor', 0, 52, s.chor, chor, 0, .45, 220, vor=.07), Spur('taiko', 0, 116, s.tai, .6, 0, .3, 38),
+             Spur('solo', 0, 29, solo, 1.35, .1, .22, regler={1: 30}), Spur('solo2', 0, 29, solo2, .95, -.3, .22, regler={1: 26}, mensch=.009), Spur('hoerner', 0, 60, horn, .60 * orch, -.12, .3, vor=.02), Spur('posaunen', 0, 57, horn, .32 * orch, .18, .28), Spur('oben', 20, 49, oben, .55 * orch, -.2, .35, vor=.10)] + list(extra)
         return [x for x in L if x.noten]
 def _ton(bpm):
     def f(k, a):
-        if k[:3] in ('git', 'akk'): a = verstaerker(a, 9 if k[0] == 'g' else 7, 4300 if k[-1] == 'l' else 4600)
+        if k[:3] in ('git', 'akk'): a = verstaerker(a, 13 if k[0] == 'g' else 10, 4300 if k[-1] == 'l' else 4600)
         elif k[:4] == 'solo': a = echo(verstaerker(a, 6, 5200), 60 / bpm * .75, .26)
-        elif k == 'bass': e = np.sqrt((a ** 2).mean()); a = a + np.tanh(a / e * 1.5) * e * .5
+        elif k == 'bass': e = np.sqrt((a ** 2).mean()); a = a + np.tanh(a / e * 2.5) * e * .8
         elif k == 'kit': e = np.abs(a).max(); a = np.tanh(a / e * 3) * e / 2 + .25 * filt(a, 3000)
         return a
     return f
 RIFF = [[(2, .5, 'F2'), (3, .5, 'G2'), (3.5, .5, 'F2')], [(2, 1, 'C3'), (3, 1, 'Bb2')], [(2, .5, 'F2'), (3, .5, 'G2'), (3.5, .5, 'G#2')], [(2, 1, 'G2'), (3, 1, 'F2')]]
 RIFF_AUS = RIFF[:3] + [[(0, 1.5, 'Bb2'), (1.5, 1.5, 'C3'), (3, 1, 'A2')]]
 def kampf():
-    """Kämpfe: schneller Rock über dem Thema, Orchester dahinter."""
+    """Kämpfe: schneller Rock über dem Thema. Immer Melodie, keine leise Stelle, Orchester nur dahinter."""
     bpm, T = 176, 32; b = Band(); s, s2, h, o = [], [], [], []
-    b.riff(0, RIFF + RIFF_AUS); b.schlagzeug(0, 8, 'rock')
-    b.akkorde(T, MOLL, 'treib'); b.streicher(T, MOLL); b.schlagzeug(T, 8, 'rock'); h += lied(THEMA4, T, 108, -1, 1)
-    b.akkorde(2 * T, HELD, 'weit'); b.streicher(2 * T, HELD, 84); b.schlagzeug(2 * T, 8, 'voll'); s += lied(OBEN, 2 * T, 108); s2 += lied(UNTEN, 2 * T, 100); o += lied(OBEN, 2 * T, 100)
-    b.riff(3 * T, RIFF + RIFF_AUS); b.schlagzeug(3 * T, 8, 'rock')
-    # Leise Insel: Spieluhr über halbem Tempo, danach baut es sich wieder auf
-    U = 4 * T; b.streicher(U, MOLL, 60, 0); b.tai += [(U + i * 4 + q, .8, p, v) for i in range(8) for q, p, v in ((0, 45, 110), (1.5, 45, 84), (3, 45, 98), (3.5, 52, 78))]; b.bass += [(U + i * 4, 3.8, ton(x[1] if x else 'G1') + (0 if not x or ton(x[1]) >= 28 else 12), 84) for i, x in enumerate(MOLL)]; uhr = lied(THEMA4, U, 92, 1)
-    b.kit += [(U + i, .3, 42, 52) for i in range(32)] + [(U + 28 + q / 4, .2, 38, 50 + q * 4) for q in range(16)] + [(U, 2, 49, 90)]
-    b.akkorde(5 * T, MOLL, 'treib'); b.streicher(5 * T, MOLL, 70); b.schlagzeug(5 * T, 8, 'rock'); s += lied(THEMA4, 5 * T, 108, 0); h += lied(THEMA4, 5 * T, 84, -1, 1)
-    b.akkorde(6 * T, HELD, 'weit'); b.streicher(6 * T, HELD, 92); b.schlagzeug(6 * T, 8, 'voll'); h += lied(OBEN, 6 * T, 108, -1); s += lied(OBEN, 6 * T, 104); s2 += lied(UNTEN, 6 * T, 98); o += lied(OBEN, 6 * T, 108)
-    S = b.spuren(s, s2, h, o, [Spur('spieluhr', 0, 10, uhr, .95, .1, .55)]); lang = 7 * T * 60 / bpm
-    m, st = mischen(S, bpm, lang + NACH, 0, 1.6, 5500, _ton(bpm)); return np.tanh(m * 1.1) / 1.1, st, S, bpm, lang, [i * T * 60 / bpm for i in (0, 1, 3, 5)]
+    def refrain(U, art, v): b.akkorde(U, HELD, 'weit'); b.streicher(U, HELD, v); b.schlagzeug(U, 8, art); s.extend(lied(OBEN, U, 110)); s2.extend(lied(UNTEN, U, 102)); o.extend(lied(OBEN, U, 100))
+    b.akkorde(0, MOLL, 'treib'); b.streicher(0, MOLL); b.schlagzeug(0, 8, 'rock'); h += lied(THEMA4, 0, 108, -1, 1); s += lied(THEMA4, 0, 100, -1)
+    refrain(T, 'voll', 84)
+    b.riff(2 * T, RIFF); b.schlagzeug(2 * T, 4, 'rock'); s += lied(RUFE, 2 * T, 108)
+    U = 2 * T + 16; b.akkorde(U, MOLL, 'galopp'); b.schlagzeug(U, 8, 'voll'); s += lied(SOLO, U, 112)
+    U += T; b.akkorde(U, MOLL, 'galopp'); b.streicher(U, MOLL); b.schlagzeug(U, 8, 'schnell'); s += lied(THEMA4, U, 110); s2 += lied(THEMA4, U, 100, -1); h += lied(THEMA4, U, 90, -1, 1)
+    U += T; refrain(U, 'schnell', 90); h += lied(OBEN, U, 100, -1)
+    U += T; b.riff(U, RIFF_AUS); b.schlagzeug(U, 4, 'voll'); s += lied(RUFE, U, 110); s2 += lied(RUFE, U, 96, -1); U += 16
+    S = b.spuren(s, s2, h, o, orch=1.4); lang = U * 60 / bpm; m, st = mischen(S, bpm, lang + NACH, 0, 1.4, 5500, _ton(bpm)); return np.tanh(m * 1.25) / 1.25, st, S, bpm, lang, [i * 60 / bpm for i in (0, T, 3.5 * T)]
 def boss():
-    """Bosse: noch schneller, Orgel, Glocke, Chor, Doppelbass."""
-    bpm, T = 188, 32; b = Band(); s, s2, h, o = [], [], [], []
+    """Bosse: Orgel, Glocke, Chor, Doppelbass. Steigert sich bis zum Refrain, der am Ende einen Ganzton höher wiederkommt."""
+    bpm, T = 196, 32; b = Band(); s, s2, h, o, org, stoss = [], [], [], [], [], []
     R = [[(0, 1, 'D2'), (2, .5, 'Eb2'), (3, 1, 'D2')], [(2, .5, 'F2'), (2.5, .5, 'Eb2'), (3, 1, 'D2')], [(0, 1, 'D2'), (2, .5, 'Eb2'), (3, 1, 'G2')], [(1, 1, 'G#2'), (2, 1, 'G2'), (3, 1, 'Eb2')]]; R2 = R[:3] + [[(0, 1.5, 'Bb2'), (1.5, 1.5, 'A2'), (3, 1, 'C#3')]]
-    ORG = [('D3 A3 D4 F4', 'D2'), ('Eb3 G3 Bb3 Eb4', 'Eb2'), ('D3 A3 D4 F4', 'D2'), ('C#3 G3 Bb3 E4', 'A1')] * 2; org = []
+    ORG = [('D3 A3 D4 F4', 'D2'), ('Eb3 G3 Bb3 Eb4', 'Eb2'), ('D3 A3 D4 F4', 'D2'), ('C#3 G3 Bb3 E4', 'A1')] * 2
     def orgel(t0, H, v=80):
         for i, x in enumerate(H):
             for t, l, c in ([(t0 + i * 4, 4, x)] if x else [(t0 + i * 4, 2, ('D3 G3 Bb3 D4', 'G1')), (t0 + i * 4 + 2, 2, ('C#3 A3 C#4 E4', 'A1'))]): org.extend((t, l * .97, p, v) for p in akk(c[0]) + [ton(c[1])])
-    glo = [(i * 16, 8, ton('D4'), 112) for i in range(0, 14)]
-    b.riff(0, R + R2); b.schlagzeug(0, 8, 'rock')
-    orgel(T, ORG); b.akkorde(T, ORG, 'treib'); b.streicher(T, ORG, 84); b.schlagzeug(T, 8, 'doppel')
-    b.akkorde(2 * T, MOLL, 'treib'); b.streicher(2 * T, MOLL, 80); b.schlagzeug(2 * T, 8, 'voll'); h += lied(THEMA4, 2 * T, 112, -1, 1); s += lied(THEMA4, 2 * T, 104)
-    b.riff(3 * T, R + R2); b.schlagzeug(3 * T, 8, 'doppel')
-    U = 4 * T; orgel(U, MOLL, 88); b.akkorde(U, MOLL, 'weit'); b.chor += [(t, d, p, 90) for t, d, p, _ in lied(THEMA4, U, 90, 0, 1)]; b.schlagzeug(U, 8, 'halb'); b.tai += [(U + i * 4 + q, .8, 45, v) for i in range(8) for q, v in ((0, 118), (1.5, 90), (3, 104))]
-    orgel(5 * T, HELD, 76); b.akkorde(5 * T, HELD, 'weit'); b.streicher(5 * T, HELD, 94); b.schlagzeug(5 * T, 8, 'doppel'); s += lied(OBEN, 5 * T, 110); s2 += lied(UNTEN, 5 * T, 100); h += lied(OBEN, 5 * T, 110, -1); o += lied(OBEN, 5 * T, 110)
-    glo = [g for g in glo if g[0] < 6 * T]
-    S = b.spuren(s, s2, h, o, [Spur('orgel', 0, 19, org, .5, 0, .4, 45), Spur('glocke', 0, 14, glo, .55, .2, .6)], .62); lang = 6 * T * 60 / bpm
-    m, st = mischen(S, bpm, lang + NACH, 0, 2.2, 5000, _ton(bpm)); return np.tanh(m * 1.1) / 1.1, st, S, bpm, lang, [0]
+    def blech(t0, F): stoss.extend((t0 + i * 4 + a, d * .8, ton(p) + k, 116) for i, x in enumerate(F) for a, d, p in x for k in (12, 19, 24))
+    def refrain(U, art): orgel(U, HELD, 80); b.akkorde(U, HELD, 'weit'); b.streicher(U, HELD, 98); b.schlagzeug(U, 8, art); s.extend(lied(OBEN, U, 112)); s2.extend(lied(UNTEN, U, 104)); h.extend(lied(OBEN, U, 110, -1)); o.extend(lied(OBEN, U, 110))
+    b.riff(0, R + R2); b.schlagzeug(0, 8, 'rock'); blech(16, R2)
+    orgel(T, ORG); b.akkorde(T, ORG, 'galopp'); b.streicher(T, ORG, 90); b.schlagzeug(T, 8, 'doppel')
+    b.akkorde(2 * T, MOLL, 'galopp'); b.streicher(2 * T, MOLL, 84); b.schlagzeug(2 * T, 8, 'schnell'); h += lied(THEMA4, 2 * T, 112, -1, 1); s += lied(THEMA4, 2 * T, 108); s2 += lied(THEMA4, 2 * T, 100, -1)
+    U = 3 * T; orgel(U, MOLL, 92); b.akkorde(U, MOLL, 'weit'); b.chor += [(t, d, p, 96) for t, d, p, _ in lied(THEMA4, U, 90, 0, 1)]; b.schlagzeug(U, 8, 'halb'); b.tai += [(U + i * 4 + q, .8, 45, v) for i in range(8) for q, v in ((0, 118), (1.5, 90), (3, 104))]
+    b.riff(4 * T, R + R2); b.schlagzeug(4 * T, 8, 'wut'); blech(4 * T, R + R2)
+    b.akkorde(5 * T, MOLL, 'galopp'); b.streicher(5 * T, MOLL, 84); b.schlagzeug(5 * T, 8, 'doppel'); s += lied(SOLO, 5 * T, 114); s2 += lied(SOLO, 5 * T, 98, -1)
+    refrain(6 * T, 'doppel'); refrain(7 * T, 'wut'); b.tai += [(7 * T + i * 4 + q, .8, 45, v) for i in range(8) for q, v in ((0, 118), (1, 90), (2, 110), (3, 90), (3.5, 100))]
+    for L in (b.pm, b.offen, b.bass, b.ost, b.gei, b.chor, s, s2, h, o, org): L[:] = [(t, d, p + 2 * (t >= 7 * T - .01), v) for t, d, p, v in L]
+    glo = [(i * 16, 8, ton('D4') + 2 * (i >= 14), 112) for i in range(16)]
+    S = b.spuren(s, s2, h, o, [Spur('orgel', 0, 19, org, .55, 0, .4, 45), Spur('glocke', 0, 14, glo, .55, .2, .6), Spur('blech', 0, 61, stoss, .7, 0, .25, 90, vor=.03)], .62, 1.3); lang = 8 * T * 60 / bpm
+    m, st = mischen(S, bpm, lang + NACH, 0, 2.0, 5000, _ton(bpm)); return np.tanh(m * 1.25) / 1.25, st, S, bpm, lang, [0]
 
 ALLE = dict(walzer=walzer, nachtbeat=nachtbeat, kampf=kampf, boss=boss)
 if __name__ == '__main__':
