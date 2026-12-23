@@ -2,7 +2,7 @@
 import { K } from './shaders.ts';
 import { weg } from './blitz.ts';
 import { HB, Renderer } from './gl.ts';
-import { WAFFEN, haltung, klinge, mische, ruhe } from './haltung.ts';
+import { WAFFEN, haltung, klinge, mische, ruhe, wuchtig } from './haltung.ts';
 import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
 import { anhaltend } from './fx.ts';
@@ -24,7 +24,7 @@ export const GOLD: Pal = [[1, .95, .80], [1, .62, .16], [.95, .22, .05]], ICE: P
 /** Eigene Farbe des Helden: Aura und Schweif der Axt. */
 const BLICK_S = .85;
 /** Ein gezeichnetes Blatt des Helden. */
-interface Stand { z0: Haltung; x: number; y: number; z: number; blatt: number; /** Schraffierter Weg von/nach. */ strich?: [{ x: number; y: number }, { x: number; y: number }]; /** Wischbild. */ wisch?: boolean; nah?: number; }
+interface Stand { z0: Haltung; x: number; y: number; z: number; blatt: number; /** Schraffierter Weg von/nach. */ strich?: [{ x: number; y: number }, { x: number; y: number }]; /** Wischbild. */ wisch?: boolean; /** Bildgröße, Stauchung und Länge der Klinge für überzeichnete Blätter. */ gross?: number; sq?: number; dehn?: number; }
 export const AURA: Pal = [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]];
 export const FIRE = w2s(-10.2, 2.6, .35);
 
@@ -95,39 +95,46 @@ export class Stage {
   private waehle(): number { const n = this.macht > .6 ? 5 : this.macht > .28 ? 4 : 3, i = Math.floor(Math.random() * (n - 1)); return i >= this.hieb % n ? i + 1 : i; }
   /** Startet einen Hieb. Liefert die Sekunden bis zum Einschlag. */
   strike(target: Actor, speed: number, hit: number, pal: Pal | null = null, hieb = -1): number { this.klinge = pal;
-    const tx = target.x - 2.35 - (target.size > 3 ? .7 : 0), ty = target.y, away = this.move && this.t - this.move.t0 < this.move.leave + .15 ? { x: this.hero.x, y: this.hero.y } : null;
+    const tx = target.x - 2.35 - (target.size > 3 ? .7 : 0), ty = target.y, away = this.move && (this.t - this.move.t0 < this.move.leave + .15 || this.hero.x > HERO.x + 1.2) ? { x: this.hero.x, y: this.hero.y } : null;
     const from = away ? 1.36 : 1.13, v = (1.74 - from) / hit;
-    this.move = { t0: this.t, from, tx, ty, hit, leave: hit + .42 / speed, speed: v, chainFrom: away, back: .62 / Math.max(1, speed * .8), hieb: this.hieb = hieb < 0 ? this.waehle() : hieb };
-    if (!away) this.dust(HERO.x, HERO.y, (1.3 - from) / v);
+    this.move = { t0: this.t, from, tx, ty, hit, leave: hit + .42 / speed, speed: v, chainFrom: away, back: .92 / Math.max(1, speed * .8), hieb: this.hieb = hieb < 0 ? this.waehle() : hieb };
+    if (!away) this.dust(HERO.x, HERO.y, hit * .44); const mv = this.move, b = mv.leave + mv.back * .1; this.after(b, () => { if (this.move === mv) this.dust(tx, ty, 0); }); for (const [p, w] of [[.38, .9], [.46, .5], [.53, .2]] as const) this.after(mv.leave + mv.back * p, () => { if (this.move === mv) this.dust(HERO.x + w, HERO.y, 0); });
     // Aufladen der Klinge
     this.run(hit * .55, (q, p) => { const [x, y] = w2s(this.hero.x, this.hero.y, 1.0); this.r.add.glow(x - 30, y + 40, 110, [.5, .3, 1], .7 * p); });
     return hit;
   }
   /** Welche Waffe der Held trägt. Haltung, Hiebe und Aussehen stehen in haltung.ts. */
-  waffe: WaffenId = 'axt'; private get w() { return WAFFEN[this.waffe]; } private ruht = 0; private kunst = 5;
+  waffe: WaffenId = 'schwert'; private get w() { return WAFFEN[this.waffe]; } private ruht = 0; private kunst = 5;
   /** Ruhe: Atmen und Wind, nach ein paar ruhigen Sekunden ein Kunststück mit der Waffe. */
   private ruhe(): Haltung {
     if (this.move) { this.ruht = this.t; this.kunst = 4.5; } const q = this.t - this.ruht - this.kunst, L = this.w.kunst[this.w.kunst.length - 1]![0]; if (q > L) this.kunst += L + rnd(6, 10); return ruhe(this.w, this.t, q > 0 && q < L && this.heroAlive ? q : -1);
   }
   private heroPose(): Stand {
-    const m = this.move; if (m) { const p = (this.t - m.t0 - m.leave) / m.back; this.ruht = this.t; this.kunst = 4.5; if (p >= 1) { this.move = null; if (p < 1.5) this.dust(HERO.x, HERO.y, 0); } }
+    const m = this.move; if (m) { const p = (this.t - m.t0 - m.leave) / m.back; this.ruht = this.t; this.kunst = 4.5; if (p >= 1) this.move = null; }
     return (this.move && this.blattZeit(this.move, this.t - this.move.t0)) ?? { z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, blatt: Math.floor(this.t * 8) };
   }
   /** Der Hieb als Folge gezeichneter Blätter statt fließender Bewegung: geduckt halten, Strich quer übers Feld, Pose halten, Wischbild, Einschlag halten. */
+  /** Überzeichneter Stil: größere Posen, gestreckte Klinge, raue Linien, härtere Sprünge zwischen den Blättern. */
+  extrem = false;
   private blattZeit(m: HeroMove, q: number): Stand {
-    const u = q / m.hit, da = { x: m.tx, y: m.ty }, von = m.chainFrom ?? HERO, zu = (tq: number, blatt: number, o: Partial<Stand> = {}): Stand => ({ z0: haltung(this.w, m.hieb, tq), ...da, z: 0, blatt, ...o });
-    const hoch = [1.15, .12, .12, 1.2, .3][m.hieb] ?? .3;
+    const X = this.extrem, u = q / m.hit, da = { x: m.tx, y: m.ty }, von = m.chainFrom ?? HERO, auf = (f: number) => ({ x: m.tx + (HERO.x - m.tx) * f, y: m.ty + (HERO.y - m.ty) * f }), P = (z: Haltung) => X ? wuchtig(z) : z;
+    const zu = (tq: number, blatt: number, o: Partial<Stand> = {}): Stand => ({ z0: P(haltung(this.w, m.hieb, tq)), ...da, z: 0, blatt, ...o }), hoch = ([1.15, .05, .12, 1.2, .3][m.hieb] ?? .3) * (X ? 1.35 : 1);
     if (q < m.hit) {
-      if (m.chainFrom) return u < .3 ? zu(1.34, 1, { ...von }) : u < .74 ? zu(1.5, 2, { z: hoch * .6 }) : zu(1.74, 3, { wisch: true });
-      return u < .42 ? zu(u < .14 ? 1.2 : 1.13, u < .14 ? 1 : 2, { ...von }) : u < .57 ? zu(1.36, 3, { strich: [von, da], x: von.x + (m.tx - von.x) * .82, y: von.y + (m.ty - von.y) * .82, z: hoch * .7 }) : u < .88 ? zu(u < .72 ? 1.47 : 1.5, u < .72 ? 4 : 5, { z: hoch * (u < .72 ? .94 : 1) }) : zu(1.74, 6, { wisch: true });
+      if (m.chainFrom) return u < .3 ? zu(1.36, 1, { ...von }) : u < .74 ? zu(1.5, 2, { z: hoch * .6, gross: X ? 1.12 : 1 }) : zu(1.74, 3, { wisch: true, gross: X ? 1.2 : 1 });
+      const los = X ? .46 : .42, an = X ? .56 : .57, w = X ? .84 : .88;
+      return u < los ? zu(u < .14 ? 1.2 : 1.13, u < .14 ? 1 : 2, { ...von, gross: X && u >= .14 ? 1.08 : 1 }) : u < an ? zu(1.36, 3, { strich: [von, da], x: von.x + (m.tx - von.x) * .82, y: von.y + (m.ty - von.y) * .82, z: hoch * .7, sq: X ? .82 : 1 })
+        : u < w ? zu(u < .72 && !X ? 1.47 : 1.5, u < .72 ? 4 : 5, { z: hoch * (u < .72 ? .94 : 1), gross: X ? (u < .72 ? 1.5 : 1.62) : 1 }) : zu(1.74, 6, { wisch: true, gross: X ? 1.55 : 1 });
     }
-    const n = q - m.hit; if (q < m.leave) return n < .05 ? zu(1.76, 7, { nah: 1 }) : n < .13 ? zu(1.90, 8) : n < .26 ? zu(1.86, 9) : n < .34 ? zu(1.97, 10) : zu(2.1, 11);
-    const p = (q - m.leave) / m.back; return p < .13 ? zu(2.62, 12, { strich: [da, HERO], x: m.tx + (HERO.x - m.tx) * .85, y: m.ty + (HERO.y - m.ty) * .85, z: .3 }) : zu(p < .42 ? 2.88 : p < .6 ? 2.96 : p < .8 ? 3.05 : 3.16, p < .42 ? 13 : p < .6 ? 14 : p < .8 ? 15 : 16, HERO);
+    const n = q - m.hit; if (q < m.leave) return X ? (n < .17 ? zu(1.76, 7, { dehn: 1.3, gross: 1.5 }) : n < .30 ? zu(1.92, 8, { gross: 1.25 }) : zu(1.97, 9, { gross: 1.1 })) : n < .05 ? zu(1.76, 7) : n < .13 ? zu(1.90, 8) : n < .26 ? zu(1.86, 9) : n < .34 ? zu(1.97, 10) : zu(2.1, 11);
+    // Rückweg: abstoßen, Luft, Luft, tiefe Landung, rutschen, aufrichten, Klinge ausschlagen
+    const p = (q - m.leave) / m.back, R = this.w.zurueck, r = (i: number, blatt: number, o: Partial<Stand>): Stand => ({ z0: P(R[i]!), ...HERO, z: 0, blatt, ...o }), h = X ? 1.3 : 1;
+    return p < .10 ? r(0, 12, da) : p < .19 ? r(1, 13, { ...auf(.30), z: 1.25 * h, strich: [da, auf(.30)], gross: X ? 1.1 : 1 }) : p < .30 ? r(1, 14, { ...auf(.56), z: 1.55 * h, gross: X ? 1.12 : 1 }) : p < .38 ? r(2, 15, { ...auf(.82), z: .85 * h })
+      : p < .46 ? r(3, 16, { ...auf(.93), gross: X ? 1.12 : 1 }) : p < .53 ? r(3, 17, auf(.97)) : p < .66 ? r(3, 18, HERO) : p < .76 ? r(4, 19, HERO) : p < .93 ? r(5, 20, HERO) : { ...r(5, 21, HERO), z0: mische(R[5]!, this.w.ruhe, .6) };
   }
   /** Lichtspur, die genau dem Weg der Klinge folgt. Mit dem Build wird sie größer und mehrfarbig. */
   private schweif(): void {
     const m = this.move; if (!m) return; const q = this.t - m.t0, nach = q - m.hit, vor = m.hit * .12; if (nach > .2 || nach < -vor) return; const N = 26, P: [[number, number], [number, number]][] = [], k = this.macht;
-    const kopf = Math.min(1.80, 1.5 + .24 * (nach + vor) / vor), ab = 1.48 + (kopf - 1.48) * clamp((nach - .03) / .17); const [x, y] = w2s(m.tx, m.ty); for (let i = 0; i <= N; i++) { const [u, v] = klinge(haltung(this.w, m.hieb, ab + (kopf - ab) * i / N)); P.push([[x + u[0], y + u[1]], [x + v[0], y + v[1]]]); }
+    const kopf = Math.min(1.80, 1.5 + .24 * (nach + vor) / vor), ab = 1.48 + (kopf - 1.48) * clamp((nach - .03) / .17); const [x, y] = w2s(m.tx, m.ty), G = this.extrem ? 1.5 : 1; for (let i = 0; i <= N; i++) { const [u, v] = klinge(haltung(this.w, m.hieb, ab + (kopf - ab) * i / N), this.w); P.push([[x + u[0] * G, y + u[1] * G], [x + v[0] * G, y + v[1] * G]]); }
     if (P.length < 4) return; const al = nach > 0 ? Math.max(0, 1 - nach / .2) : 1, weit = (f: number, g: number): typeof P => P.map(([a, b]) => [[a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g]]), A = this.r.add;
     A.band(K.SPUR, weit(-.5 - .5 * k, 1.02 + .3 * k), [m.t0 % 50], ...(this.klinge ?? AURA), 1.15 * al);
     if (k > .22) A.band(K.SPUR, weit(-.2, 1.5 + .9 * k), [m.t0 % 50 + 7, 1], [1, 1, 1], this.klinge?.[1] ?? [.42, .5, 1], this.klinge?.[2] ?? [.10, .14, .9], .9 * al);
@@ -251,7 +258,7 @@ export class Stage {
   // ---------- Bild ----------
   update(dt: number): void { this.adt += dt; this.t += dt; this.lastDt += dt; if (this.t > this.nextBlink) { this.blink = 1; this.nextBlink = this.t + rnd(2, 5.5); } this.blink = Math.max(0, this.blink - dt * 7); const k = 1 - Math.exp(-dt * 9); this.dimNow += (this.dimTo - this.dimNow) * k; this.veilNow += (this.veil - this.veilNow) * (1 - Math.exp(-dt * 6)); this.fx = this.fx.filter(f => this.t - f.t0 < f.dur || (f.dur <= .001 && this.t - f.t0 < .2)); }
   draw(): void {
-    const r = this.r, t = this.t; r.begin(t); r.dim = this.dimNow; r.tint = this.stageTint; r.dark = this.veilNow;
+    const r = this.r, t = this.t; r.begin(t); r.dim = this.dimNow; if (this.extrem && this.move) { const u = (t - this.move.t0) / this.move.hit; if (u > .46 && u < 1) r.dim = 1; } r.tint = this.stageTint; r.dark = this.veilNow;
     // Lagerfeuer
     const fl = 1 + .10 * Math.sin(t * 17) + .06 * Math.sin(t * 29 + 1); r.lights.push({ x: FIRE[0], y: FIRE[1] - 20, r: 560 + 120 * (this.fire - 1), s: .95 * fl * (1 - .35 * this.dimNow) * this.fire, c: [1, .46, .14] });
     const fh = 85 * (1 + .25 * (this.fire - 1)); this.fireQuad(FIRE[0], FIRE[1] + 20, 60 * (.8 + .2 * this.fire), fh);
@@ -291,15 +298,18 @@ export class Stage {
   private blatt = ''; /** Neu gezeichnet wird nur, wenn ein neues Blatt dran ist. Dazwischen steht das Bild, gehaltene Posen bekommen alle 1/8 Sekunde ein neues Blatt für Haar und Mantel. */
   private malen(p: Stand, x: number, y: number): void {
     const s = `${this.move?.t0 ?? 0}|${p.blatt}|${Math.floor(this.t * 12)}`; const halte = p.blatt + '|' + (this.move?.t0 ?? 0), neu = halte !== this.halte; if (!neu && (s === this.blatt || this.t - this.pics[this.pic]!.t < .12)) return; this.blatt = s; this.halte = halte;
-    this.pic = (this.pic + 1) % HB.n; const S = Math.max(.6, 1.5 * this.r.quality), b = this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement;
-    if (p.wisch && m) { const h = (t: number) => haltung(this.w, m.hieb, t), F = (this.klinge ?? AURA)[1].map(v => Math.round(255 * v)).join(','); c = this.held.wische(p.z0, [h(1.53), h(1.62)], Array.from({ length: 19 }, (_, i) => h(1.49 + .25 * i / 18)), x, y, this.t, S, HB, ['#120a26', `rgb(${F})`, '#ffffff']); }
+    this.pic = (this.pic + 1) % HB.n; const X = this.extrem, S = Math.max(.6, 1.5 * this.r.quality), b = this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement; this.held.dehn = p.dehn ?? (p.wisch && X ? 1.3 : 1); this.held.wackel = X ? 1.1 : 0;
+    if (p.wisch && m) { const h = (t: number) => haltung(this.w, m.hieb, t), F = (this.klinge ?? AURA)[1].map(v => Math.round(255 * v)).join(','); c = this.held.wische(p.z0, X ? [h(1.51), h(1.56), h(1.62), h(1.68)] : [h(1.53), h(1.62)], Array.from({ length: 19 }, (_, i) => h(1.49 + .25 * i / 18)), x, y, this.t, S, HB, ['#120a26', `rgb(${F})`, '#ffffff'], X); }
     else c = this.held.male(p.z0, x, y, this.lastDt, this.t, S, HB, b); this.lastDt = 0; this.pics[this.pic] = { x, y, t: this.t }; this.r.heroPic(this.pic, c);
   }
   private halte = '';
   private drawHero(): void {
     const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z; const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y);
     this.malen(p, x, y); this.aura(sx, y); this.schweif();
-    this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * o.z), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot - 1.35 * ease(this.heroDown), sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: [.5, .32, 1], left: true };
+    this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * o.z), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot - 1.35 * ease(this.heroDown), sq: o.sq * (p.sq ?? 1), scale: p.gross ?? 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: [.5, .32, 1], left: true };
+    if (p.strich && this.extrem) { // Tempostriche entlang des Wegs, ungleich lang und dick, laufen spitz aus
+      const [A, B] = p.strich, [ax, ay] = w2s(A.x, A.y, 1), [bx, by] = w2s(B.x, B.y, 1 + p.z), l = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / l, uy = (by - ay) / l;
+      for (let i = 0; i < 18; i++) { const f = (n: number) => Math.abs(Math.sin(i * n + p.blatt * 5.1) * 43.7) % 1, quer = (f(12.9) - .5) * 330, s0 = (f(7.3) * 1.5 - .35) * l, L = (.25 + .6 * f(3.7)) * l, w = .8 + 4.5 * f(5.9) ** 3; for (let j = 0; j < 4; j++) { const a0 = s0 + L * j / 4, a1 = s0 + L * (j + 1) / 4; this.r.lines.seg(K.LINE, ax + ux * a0 - uy * quer, ay + uy * a0 + ux * quer, ax + ux * a1 - uy * quer, ay + uy * a1 + ux * quer, w * (j + 1) / 4, 3, [1, 1, 1], [.8, .72, 1], [.3, .2, .8], .28 + .14 * j); } } }
     if (p.strich) { const [A, B] = p.strich, n = 5; for (let i = 0; i < n; i++) { const f = i / n, [gx, gy] = w2s(A.x + (B.x - A.x) * f, A.y + (B.y - A.y) * f, p.z * f); this.r.sprites.push({ ...base, x: gx, y: gy, z: sy - 9 + i, ghost: 1.12 + .6 * f, al: 1 }); } }
     this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0 });
     if (this.shield > 0 && !this.heroDown) { const k = clamp(.45 + this.shield / 45), [cx, cy] = w2s(o.x, o.y, o.z + 1.35); this.r.add.box(K.DOME, cx, cy, 132, 150, 1.15, 1.15, [], TEAL[0], TEAL[1], TEAL[2], .75 * k); this.r.lights.push({ x: cx + 30, y: cy, r: 300, s: .45 * k, c: [.15, .85, .8] }); }

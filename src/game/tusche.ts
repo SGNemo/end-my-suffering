@@ -2,7 +2,7 @@
  *  Dazu die Wischbilder: Schraffur für schnelle Wege und der gemalte Bogen der Waffe. */
 import * as T from 'three';
 const FAKTOR = 2;
-const FS = `precision highp float; varying vec2 u; uniform sampler2D uF,uN,uT; uniform vec2 px; uniform float dicke;
+const FS = `precision highp float; varying vec2 u; uniform sampler2D uF,uN,uT; uniform vec2 px; uniform float dicke,wackel,wurf;
 float tief(vec2 p){ return texture2D(uT,p).r*59.9; }
 vec4 punkt(vec2 p){ vec4 f=texture2D(uF,p); float a=f.a, d=tief(p), k=0.; vec3 n=texture2D(uN,p).rgb*2.-1.;
   for(int i=0;i<4;i++){ vec2 o=(i==0?vec2(1.,0.):i==1?vec2(0.,1.):i==2?vec2(.7,.7):vec2(.7,-.7))*px*dicke; float a1=tief(p+o),a2=tief(p-o);
@@ -10,19 +10,19 @@ vec4 punkt(vec2 p){ vec4 f=texture2D(uF,p); float a=f.a, d=tief(p), k=0.; vec3 n
     vec3 n1=texture2D(uN,p+o).rgb*2.-1., n2=texture2D(uN,p-o).rgb*2.-1.; if(max(a1,a2)<40.) k=max(k,smoothstep(.75,1.15,distance(n1,n2))*.85); }
   vec2 L=vec2(.62,.78)*px*dicke*2.6; float aus=1.-texture2D(uF,p+L).a, vorn=smoothstep(.10,.16,tief(p+L)-d); float r=max(aus,vorn*step(tief(p+L),40.));
   vec3 c=a>.01?f.rgb/a:vec3(0.); float h=dot(c,vec3(.3,.5,.2)); c=mix(c,mix(c*1.35+vec3(.20,.16,.34),vec3(1.),.10),r*(1.-smoothstep(.55,.85,h))); c=mix(c,c*.10+vec3(.018,.012,.04),k); return vec4(c*a,a); }
-void main(){ vec4 s=vec4(0.); for(int i=0;i<4;i++) s+=punkt(u+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*px); gl_FragColor=s*.25; }`;
+void main(){ vec4 s=vec4(0.); vec2 g=u/px*.03, q=u+wackel*px*vec2(sin(g.y*1.7+wurf*2.4)+.6*sin(g.y*4.1+g.x+wurf*5.),sin(g.x*1.9+wurf*3.1)+.6*sin(g.x*4.7-g.y+wurf*1.3)); for(int i=0;i<4;i++) s+=punkt(q+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*px); gl_FragColor=s*.25; }`;
 
 export class Tusche {
   private farbe?: T.WebGLRenderTarget; private form?: T.WebGLRenderTarget; private nm = new T.MeshNormalMaterial({ side: T.DoubleSide }); private szene = new T.Scene(); private cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private mat = new T.ShaderMaterial({ uniforms: { uF: { value: null }, uN: { value: null }, uT: { value: null }, px: { value: new T.Vector2() }, dicke: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, blending: T.NoBlending });
+  private mat = new T.ShaderMaterial({ uniforms: { uF: { value: null }, uN: { value: null }, uT: { value: null }, px: { value: new T.Vector2() }, dicke: { value: 1 }, wackel: { value: 0 }, wurf: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, blending: T.NoBlending });
   constructor() { this.szene.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.mat)); }
   /** dicke: Strichstärke in Bildpunkten der fertigen Leinwand. */
-  male(r: T.WebGLRenderer, s: T.Scene, c: T.Camera, w: number, h: number, dicke: number): void {
+  male(r: T.WebGLRenderer, s: T.Scene, c: T.Camera, w: number, h: number, dicke: number, wackel = 0, wurf = 0): void {
     const W = w * FAKTOR, H = h * FAKTOR; if (!this.farbe || this.farbe.width !== W || this.farbe.height !== H) {
       this.farbe?.dispose(); this.form?.dispose(); this.farbe = new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace }); (this.farbe as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true; // Farben so ausgeben wie auf den Bildschirm
       this.form = new T.WebGLRenderTarget(W, H, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(W, H, T.FloatType) }); }
     r.setRenderTarget(this.farbe); r.clear(); r.render(s, c); s.overrideMaterial = this.nm; r.setRenderTarget(this.form!); r.clear(); r.render(s, c); s.overrideMaterial = null; r.setRenderTarget(null);
-    const u = this.mat.uniforms; u.uF!.value = this.farbe.texture; u.uN!.value = this.form!.texture; u.uT!.value = this.form!.depthTexture; u.px!.value.set(1 / W, 1 / H); u.dicke!.value = dicke * FAKTOR * .5; r.render(this.szene, this.cam);
+    const u = this.mat.uniforms; u.uF!.value = this.farbe.texture; u.uN!.value = this.form!.texture; u.uT!.value = this.form!.depthTexture; u.px!.value.set(1 / W, 1 / H); u.dicke!.value = dicke * FAKTOR * .5; u.wackel!.value = wackel * dicke; u.wurf!.value = wurf; r.render(this.szene, this.cam);
   }
 }
 
@@ -35,7 +35,10 @@ export function schraffur(w: number, h: number, S: number, dicht: number, wurf: 
   masken.set(key, c); return c;
 }
 /** Gemalter Bogen der Waffe: flache Fläche mit heller Kante, läuft nach hinten spitz aus. P: von alt nach neu, je [innen, außen]. */
-export function bogen(g: CanvasRenderingContext2D, P: [[number, number], [number, number]][], farben: [string, string, string]): void {
+export function bogen(g: CanvasRenderingContext2D, P: [[number, number], [number, number]][], farben: [string, string, string], wild = false): void {
   const n = P.length - 1; if (n < 2) return; const zug = (a: number, b: number, f: string) => { g.beginPath(); P.forEach(([i, o], k) => { const t = Math.pow(k / n, .6), m = b - (b - a) * t; g[k ? 'lineTo' : 'moveTo'](i[0] + (o[0] - i[0]) * m, i[1] + (o[1] - i[1]) * m); }); for (let k = n; k >= 0; k--) { const [i, o] = P[k]!; g.lineTo(i[0] + (o[0] - i[0]) * b, i[1] + (o[1] - i[1]) * b); } g.closePath(); g.fillStyle = f; g.fill(); };
+  const strich = (m: number, a: number, e: number, d: number, f: string) => { const rand = (r: (k: number) => number, k: number): [number, number] => { const [i, o] = P[k]!, q = r(k); return [i[0] + (o[0] - i[0]) * q, i[1] + (o[1] - i[1]) * q]; }, w = (k: number) => d * Math.sin(Math.PI * (k - a) / Math.max(1, e - a)); g.beginPath(); for (let k = a; k <= e; k++) g[k === a ? 'moveTo' : 'lineTo'](...rand(q => m + w(q), k)); for (let k = e; k >= a; k--) g.lineTo(...rand(q => m - w(q), k)); g.closePath(); g.fillStyle = f; g.fill(); };
   zug(-.35, 1.06, farben[0]); zug(.25, 1.03, farben[1]); zug(.80, 1.0, farben[2]);
+  // Trockener Pinsel: Fasern neben dem Strich
+  if (wild) { const z = (k: number) => Math.abs(Math.sin(k * 91.7 + 2.1) * 437.5) % 1; for (let k = 0; k < 11; k++) { const m = 1.07 + .5 * z(k), a = Math.floor(n * .55 * z(k + 20)), e = n - Math.floor(n * .3 * z(k + 40)); strich(m, a, e, .012 + .05 * z(k + 60), farben[k % 4 === 1 ? 2 : 1]); } for (let k = 0; k < 4; k++) strich(-.5 - .5 * z(k + 80), Math.floor(n * .5 * z(k + 7)), n, .05, farben[0]); }
 }

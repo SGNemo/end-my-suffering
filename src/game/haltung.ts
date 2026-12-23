@@ -8,7 +8,7 @@ export interface Pose {
 const RUHE: Pose = { x: 0, y: 48, h: [.035, -.03, 0], hr: [-16, -2, 4], cr: [-4, -6, -5], kr: [-26, 6, -8], fr: [-.13, 0, -.06], frr: [-42, 0, 0], fl: [.14, 0, .13], flr: [14, 0, 0], g: [-.13, 1.2, .3], az: -6, el: 152, ro: 0, l: [.2, .93, .06], lf: 1, sep: .3, er: [-.75, -.7, .1], elb: [.8, 0, -.7], faust: .5, wut: .15 };
 const p = (o: Partial<Pose>): Pose => ({ ...RUHE, y: 74, hr: [0, 0, 0], cr: [0, 0, 0], kr: [-14, 0, 0], h: [0, -.05, 0], lf: 0, sep: .34, er: [-.8, -.7, -.2], elb: [.7, -.8, 0], faust: 1, wut: 1, az: 0, ...o });
 export type Key = [number, Pose];
-export interface Waffe { ruhe: Pose; /** Kunststück in der Ruhe, Sekunden ab Beginn. */ kunst: Key[]; hiebe: Key[][]; ende: Key[]; }
+export interface Waffe { ruhe: Pose; /** Kunststück in der Ruhe, Sekunden ab Beginn. */ kunst: Key[]; hiebe: Key[][]; ende: Key[]; spur: [[number, number], [number, number]]; zurueck: Pose[]; }
 /** Zeitachse aller Hiebe: 1.13 Anlauf, 1.30 Absprung, 1.74 Einschlag, 2.40 Rücksprung, 3.15 Stand. */
 const HIEBE: Key[][] = [
   [ // von oben, aus dem Sprung
@@ -60,7 +60,41 @@ const ENDE: Key[] = [
 const r = (o: Partial<Pose>): Pose => ({ ...RUHE, ...o });
 /** Axt hochwerfen, einmal kreisen lassen, wieder auf die Schulter. */
 const KUNST: Key[] = [[0, RUHE], [.25, r({ h: [.02, -.07, 0], g: [-.2, 1.1, .34], el: 140 })], [.55, r({ h: [.03, -.01, 0], kr: [-8, -4, -4], cr: [-14, -8, -3], g: [-.3, 1.24, .42], el: 40, er: [-.9, -.6, -.2] })], [.80, r({ kr: [-10, 0, -4], cr: [-16, -6, -3], g: [-.36, 1.2, .4], el: -90, er: [-.9, -.5, -.2] })], [1.02, r({ kr: [-12, 0, -4], cr: [-14, -6, -3], g: [-.36, 1.24, .38], el: -220, er: [-.9, -.5, -.2] })], [1.30, r({ kr: [-18, -4, -6], cr: [-8, -8, -4], g: [-.24, 1.42, .34], el: -300 + 100 })], [1.50, r({ h: [.03, -.06, 0], kr: [-26, 8, -8], g: [-.13, 1.17, .3], el: -208 })], [1.9, r({ el: -208 })]];
-export const WAFFEN = { axt: { ruhe: RUHE, kunst: KUNST, hiebe: HIEBE, ende: ENDE } satisfies Waffe };
+// ---------- Schwert ----------
+/** Ruhe: das Schwert liegt quer hinter dem Nacken, beide Hände lässig darüber. */
+const S_RUHE: Pose = { ...RUHE, y: 40, h: [.045, -.03, 0], hr: [-14, -4, 5], cr: [-2, -8, -5], kr: [-22, 8, -9], g: [-.42, 1.45, -.10], az: 92, el: 5, ro: 180, l: [.40, 1.47, -.08], lf: 1, er: [-.5, -1, -.2], elb: [.5, -1, -.2], faust: .7 };
+const s = (o: Partial<Pose>): Pose => p({ sep: -.13, ...o }), S_AX = (K: Key[], tiefer = .08): Key[] => K.map(([t, q]) => [t, { ...q, sep: -.13, h: [q.h[0], q.h[1] - (t > 1.7 || t < 1.2 ? tiefer : 0), q.h[2]] }]);
+const S_HIEBE: Key[][] = [
+  [ // Fallhieb: tief geduckt, hoch in die Luft, senkrecht durch
+    [1.13, s({ h: [0, -.42, -.10], hr: [-34, 22, 0], cr: [-52, 40, 0], kr: [-8, -8, 0], g: [-.22, .80, -.12], el: 188, az: -8, fr: [-.18, 0, -.52], frr: [-40, 30, 0], fl: [.16, 0, .40] })],
+    [1.36, s({ h: [0, -.20, .10], hr: [-30, 38, 0], cr: [-44, 56, 0], kr: [-8, -20, 0], g: [-.30, .98, -.22], el: 184, fr: [-.14, .22, -.62], frr: [0, 70, 0], fl: [.13, .12, .42], flr: [0, -5, 0] })],
+    [1.50, s({ h: [0, .08, 0], hr: [-16, -14, 0], cr: [-20, -34, 0], kr: [-14, 24, 0], g: [-.10, 1.84, -.10], el: 208, fr: [-.13, .46, -.48], frr: [0, 85, 0], fl: [.13, .56, .22], flr: [0, 25, 0], elb: [.8, .2, .6], er: [-.8, .2, .6] })],
+    [1.62, s({ h: [0, -.05, .05], hr: [-6, 12, 0], cr: [-4, 10, 0], g: [-.08, 1.74, .36], el: 112, fr: [-.13, .22, -.5], frr: [0, 60, 0], fl: [.12, .2, .4], flr: [0, -10, 0] })],
+    [1.74, s({ h: [0, -.46, .14], hr: [12, 32, 0], cr: [18, 58, 0], kr: [4, -4, 0], g: [-.04, .86, .76], el: 4, fr: [-.17, 0, -.86], frr: [-25, 52, 0], fl: [.14, 0, .60] })],
+    [1.90, s({ h: [0, -.52, .14], hr: [16, 36, 0], cr: [24, 66, 0], kr: [4, -10, 0], g: [0, .50, .64], el: -22, fr: [-.17, 0, -.86], frr: [-25, 54, 0], fl: [.14, 0, .60] })],
+    [2.28, s({ h: [0, -.48, .12], hr: [14, 32, 0], cr: [22, 58, 0], kr: [0, -6, 0], g: [0, .54, .64], el: -24, fr: [-.17, 0, -.84], frr: [-25, 50, 0], fl: [.14, 0, .58], wut: .6 })]],
+  [ // Ziehhieb: Klinge an der linken Hüfte, eine Hand, steigt schräg nach oben durch
+    [1.13, s({ h: [0, -.46, -.04], hr: [28, 20, 0], cr: [54, 38, 0], kr: [-22, -12, 0], g: [.20, .84, .08], el: 186, az: 14, ro: 180, lf: 1, l: [.24, .82, -.10], er: [-.6, -.4, .8], fr: [-.16, 0, .42], frr: [0, 0, 0], fl: [.17, 0, -.56], flr: [40, 34, 0] })],
+    [1.36, s({ h: [0, -.36, .10], hr: [28, 34, 0], cr: [54, 54, 0], kr: [-22, -20, 0], g: [.20, .84, .08], el: 188, az: 14, ro: 180, lf: 1, l: [.24, .82, -.10], er: [-.6, -.4, .8], fr: [-.15, .08, .52], frr: [0, -10, 0], fl: [.16, .14, -.62], flr: [20, 66, 0] })],
+    [1.50, s({ h: [0, -.44, .06], hr: [34, 24, 0], cr: [64, 42, 0], kr: [-26, -14, 0], g: [.22, .80, .10], el: 192, az: 14, ro: 180, lf: 1, l: [.26, .82, -.10], er: [-.6, -.4, .8], fr: [-.16, 0, .50], frr: [0, 0, 0], fl: [.17, 0, -.66], flr: [40, 44, 0] })],
+    [1.62, s({ h: [0, -.40, .12], hr: [8, 20, 0], cr: [14, 28, 0], kr: [-10, -8, 0], g: [-.02, .74, .50], el: 288, ro: 180, lf: 1, l: [.36, .92, -.20], fr: [-.16, 0, .54], frr: [0, 0, 0], fl: [.17, 0, -.68], flr: [40, 46, 0] })],
+    [1.74, s({ h: [0, -.32, .18], hr: [-14, 12, 0], cr: [-32, 8, 0], kr: [0, 0, 0], g: [-.22, 1.18, .66], el: 376, ro: 180, lf: 1, l: [.42, 1.02, -.34], fr: [-.16, 0, .56], frr: [0, 0, 0], fl: [.17, 0, -.70], flr: [40, 48, 0] })],
+    [1.90, s({ h: [0, -.24, .16], hr: [-30, 0, 0], cr: [-60, -10, 0], kr: [-2, 6, 0], g: [-.40, 1.66, .10], el: 432, ro: 180, lf: 1, l: [.34, 1.00, -.28], fr: [-.16, 0, .54], frr: [0, 0, 0], fl: [.17, 0, -.68], flr: [40, 44, 0] })],
+    [2.28, s({ h: [0, -.22, .14], hr: [-28, 0, 0], cr: [-56, -8, 0], kr: [-4, 6, 0], g: [-.42, 1.62, .06], el: 440, ro: 180, lf: 1, l: [.34, .98, -.24], fr: [-.16, 0, .52], frr: [0, 0, 0], fl: [.17, 0, -.64], flr: [40, 40, 0], wut: .5 })]],
+  S_AX(HIEBE[2]!).map(([t, q]): Key => [t, { ...q, ro: 50 }]), S_AX(HIEBE[3]!), S_AX(HIEBE[4]!)];
+/** Rückweg: abstoßen, zwei Blätter in der Luft, tiefe Landung mit Hand am Boden, aufrichten, Klinge ausschlagen. */
+const S_ZURUECK: Pose[] = [
+  s({ h: [0, -.44, -.10], hr: [-8, 24, 0], cr: [-6, 40, 0], kr: [0, -14, 0], g: [-.10, .72, .50], el: -14, fr: [-.17, 0, -.50], frr: [-30, 40, 0], fl: [.15, 0, .46], flr: [0, 0, 0] }),
+  s({ x: -14, h: [0, .02, -.10], hr: [-20, -14, 0], cr: [-30, -4, 0], kr: [-8, 4, 0], g: [-.36, .96, .36], el: -34, lf: 1, l: [.46, 1.26, .26], fr: [-.14, .52, .06], frr: [0, 40, 0], fl: [.14, .30, .56], flr: [0, -24, 0] }),
+  s({ x: -4, h: [0, .02, -.05], hr: [-26, 6, 0], cr: [-46, 14, 0], kr: [-6, -8, 0], g: [-.52, 1.06, -.12], el: 206, lf: 1, l: [.46, 1.16, .34], fr: [-.15, .34, -.34], frr: [0, 50, 0], fl: [.14, .36, .40], flr: [0, -10, 0] }),
+  s({ h: [0, -.62, -.12], hr: [-26, 34, 0], cr: [-40, 52, 0], kr: [-4, -34, 0], g: [-.52, .84, -.40], el: 166, lf: 1, l: [.20, .08, .40], elb: [.8, .2, -.2], faust: .2, fr: [-.22, 0, -.36], frr: [-50, 30, 0], fl: [.22, 0, .52] }),
+  s({ h: [0, -.34, -.08], hr: [-24, 14, 0], cr: [-40, 20, 0], kr: [-8, -10, 0], g: [-.46, .98, .20], el: 60, az: -30, lf: 1, l: [.32, .84, .20], fr: [-.18, 0, -.30], frr: [-46, 10, 0], fl: [.17, 0, .36] }),
+  s({ y: 58, h: [.02, -.08, 0], hr: [-22, 0, 2], cr: [-34, -4, 0], kr: [-14, 4, -4], g: [-.56, .98, .20], el: -40, az: -40, lf: 1, l: [.26, .84, .02], elb: [.8, 0, -.6], fr: [-.15, 0, -.14], frr: [-44, 0, 0], fl: [.15, 0, .20], flr: [10, 0, 0], faust: .5, wut: .4 })];
+const S_KUNST: Key[] = [[0, S_RUHE], [.45, { ...S_RUHE, cr: [-20, -2, 0], g: [-.46, 1.20, .22], az: 20, el: 80, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [.75, { ...S_RUHE, cr: [-20, -2, 0], g: [-.46, 1.12, .30], az: 0, el: -100, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [1.05, { ...S_RUHE, cr: [-20, -2, 0], g: [-.46, 1.16, .28], az: 0, el: -280, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [1.6, { ...S_RUHE, cr: [-24, -4, 0], g: [-.52, 1.00, .22], az: -30, el: -390, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [2.3, { ...S_RUHE, el: S_RUHE.el - 360 }]];
+/** Überzeichnet eine Haltung: mehr Neigung, weiterer Stand, tiefere Hüfte. */
+export function wuchtig(p: Pose, k = 1): Pose { const f = 1 + .28 * k, V3 = (a: V, s = f): V => [a[0] * s, a[1] * s, a[2] * s]; return { ...p, h: [p.h[0], p.h[1] < -.1 ? p.h[1] * (1 + .16 * k) : p.h[1], p.h[2] * f], hr: V3(p.hr, 1 + .14 * k), cr: V3(p.cr, 1 + .16 * k), fr: [p.fr[0], p.fr[1], p.fr[2] * f], fl: [p.fl[0], p.fl[1], p.fl[2] * f] }; }
+/** spur: wo die Lichtspur an der Waffe ansetzt, je [Höhe am Stiel, Richtung Schneide], innen und außen. */
+export const WAFFEN = { axt: { ruhe: RUHE, kunst: KUNST, hiebe: HIEBE, ende: ENDE, spur: [[.72, .08], [.88, .36]], zurueck: S_ZURUECK }, schwert: { ruhe: S_RUHE, kunst: S_KUNST, hiebe: S_HIEBE, ende: ENDE, spur: [[.92, .02], [1.30, .02]], zurueck: S_ZURUECK } } satisfies Record<string, Waffe>;
 export type WaffenId = keyof typeof WAFFEN;
 
 const F = Object.keys(RUHE) as (keyof Pose)[], flach = (z: Pose): number[] => F.flatMap(k => z[k] as number | V), rund = (a: number[]): Pose => { let i = 0; const o: Record<string, unknown> = {}; for (const k of F) o[k] = Array.isArray(RUHE[k]) ? [a[i++], a[i++], a[i++]] : a[i++]; return o as unknown as Pose; };
@@ -86,8 +120,8 @@ export function ruhe(w: Waffe, t: number, kunst = -1): Pose {
 /** Bildpunkte je Meter, Blick leicht von oben, Drehpunkt für den Überschlag. */
 export const PPM = 124, BLICK = 7 * Math.PI / 180, MITTE = .98;
 /** Wo der Fuß und die Schneide der Klinge im Bild sind, bezogen auf den Fußpunkt des Helden. Rechnet nur, zeichnet nichts. */
-export function klinge(p: Pose): [[number, number], [number, number]] {
+export function klinge(p: Pose, w: Waffe): [[number, number], [number, number]] {
   const D = Math.PI / 180, e = p.el * D, a = p.az * D, r = p.ro * D, s: V = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], b0: V = [Math.sin(a) * Math.sin(e), -Math.cos(e), Math.cos(a) * Math.sin(e)], q: V = [s[1] * b0[2] - s[2] * b0[1], s[2] * b0[0] - s[0] * b0[2], s[0] * b0[1] - s[1] * b0[0]];
   const ort = (l: number, w: number): [number, number] => { const [x, y0, z0] = [0, 1, 2].map(i => p.g[i]! + s[i]! * l + (b0[i]! * Math.cos(r) + q[i]! * Math.sin(r)) * w) as V, u = p.x * D, y = MITTE + (y0 - MITTE) * Math.cos(u) - z0 * Math.sin(u), z = (y0 - MITTE) * Math.sin(u) + z0 * Math.cos(u), c = p.y * D, X = x * Math.cos(c) + z * Math.sin(c), Z = -x * Math.sin(c) + z * Math.cos(c); return [X * PPM, -(y * Math.cos(BLICK) - Z * Math.sin(BLICK)) * PPM]; };
-  return [ort(.72, .08), ort(.88, .36)];
+  return [ort(...w.spur[0]), ort(...w.spur[1])];
 }

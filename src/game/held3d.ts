@@ -1,5 +1,5 @@
 /** Der Held als 3D-Anime-Figur: lädt das Modell, formt es um, stellt es in eine Haltung und zeichnet es in eine eigene Leinwand. */
-import { BLICK, MITTE, PPM, WAFFEN, klinge, type Pose, type V } from './haltung.ts';
+import { BLICK, MITTE, PPM, WAFFEN, klinge, type Pose, type V, type WaffenId } from './haltung.ts';
 import { Tusche, bogen, schraffur } from './tusche.ts';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -17,8 +17,9 @@ export class Held3D {
   async lade(buf: ArrayBuffer) {
     const l = new GLTFLoader(); l.register(p => new VRMLoaderPlugin(p)); l.register(p => { p.textureLoader = new T.TextureLoader(); return { name: 'bilder' }; }); // Bilder als <img> laden: Im Demo-Link ist fetch gesperrt, sonst bleibt der Held weiß.
     const g = await l.parseAsync(buf, ''); this.vrm = g.userData.vrm; const s = this.vrm.scene; s.rotation.y = Math.PI; this.root.add(s); s.traverse(o => { o.frustumCulled = false; });
-    this.form(); this.root.add(this.axt); this.axt.add(axt()); this.mantel = new Mantel(); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand, this.mantel.gurt);
+    this.form(); this.root.add(this.axt); this.nimm(this.waffe); this.mantel = new Mantel(); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand, this.mantel.gurt);
   }
+  waffe: WaffenId = 'schwert'; nimm(w: WaffenId): void { this.waffe = w; this.axt.clear(); this.axt.add(w === 'axt' ? axt() : schwert()); }
   /** Macht aus dem Grundmodell unsere Figur: schmale Ärmel und Hose, stachliges Haar, glühende Augen. */
   private form() {
     const s = this.vrm.scene; s.updateMatrixWorld(true); const roh = (n: string) => this.vrm.humanoid.getRawBoneNode(n as 'hips')!.getWorldPosition(new T.Vector3());
@@ -33,7 +34,7 @@ export class Held3D {
         else continue; p.applyMatrix4(inv); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true;
       for (const q of mt) { const M = q as unknown as { shadeColorFactor?: T.Color; parametricRimColorFactor?: T.Color; parametricRimFresnelPowerFactor?: number; parametricRimLiftFactor?: number; rimLightingMixFactor?: number; shadingToonyFactor?: number; shadingShiftFactor?: number; emissive?: T.Color; emissiveMap?: T.Texture; map?: T.Texture; outlineColorFactor?: T.Color; outlineWidthFactor?: number; name: string };
         if (!M.shadeColorFactor) continue; const haut = /SKIN/.test(M.name), haar = /HAIR/.test(M.name); M.shadingToonyFactor = .96; M.shadingShiftFactor = haut ? -.12 : -.02; if (/_EYE|FaceMouth|Brow|Eyel/.test(M.name)) { M.shadeColorFactor.set(0xffffff); if (/Iris/.test(M.name)) { M.emissive!.set(0xffffff); M.emissiveMap = M.map; } continue; }
-        const F = M as unknown as { color: T.Color; shadeMultiplyTexture: T.Texture | null; matcapTexture: T.Texture | null }; M.shadingToonyFactor = 1; F.matcapTexture = null; if (haut) M.shadeColorFactor.set(0x9a62a8); if (haar) { M.map = undefined; F.shadeMultiplyTexture = null; F.color.set(0x4a34cc); M.shadeColorFactor.set(0x1a1050); M.shadingShiftFactor = -.42; } if (/CLOTH/.test(M.name)) { F.color.setRGB(2.3, 2.1, 2.5); M.shadeColorFactor.setRGB(.85, .72, 1.25); M.shadingShiftFactor = -.3; } M.parametricRimColorFactor!.set(0); M.parametricRimLiftFactor = 0; M.rimLightingMixFactor = 0; M.outlineColorFactor?.set(0x080414); } });
+        const F = M as unknown as { color: T.Color; shadeMultiplyTexture: T.Texture | null; matcapTexture: T.Texture | null }; M.shadingToonyFactor = 1; F.matcapTexture = null; if (haut) M.shadeColorFactor.set(0x9a62a8); if (haar) { M.map = undefined; F.shadeMultiplyTexture = null; F.color.set(0x5230b4); M.shadeColorFactor.set(0x200f54); M.shadingShiftFactor = -.42; } if (/CLOTH/.test(M.name)) { F.color.setRGB(2.3, 2.1, 2.5); M.shadeColorFactor.setRGB(.85, .72, 1.25); M.shadingShiftFactor = -.3; } M.parametricRimColorFactor!.set(0); M.parametricRimLiftFactor = 0; M.rimLightingMixFactor = 0; M.outlineColorFactor?.set(0x080414); } });
     this.stacheln(kopf);
   }
   private done = new Map<T.BufferAttribute, Set<number>>();
@@ -82,6 +83,7 @@ export class Held3D {
   private finger(s: 'left' | 'right', k: number) { const z = s === 'left' ? -1 : 1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((g, i) => { const b = this.bone(s + f + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, 0, -1), z * k * [68, 82, 50][i] * D); });
     for (const [g, a] of [['Metacarpal', 18], ['Proximal', 34], ['Distal', 40]] as const) { const b = this.bone(s + 'Thumb' + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, -1, 0), -z * k * a * D); } }
   /** Zeichnet die Figur so, dass ihr Fußpunkt im Ausschnitt bei (fx, fy) liegt. x, y: Ort im Spielbild, davon wehen Haare und Mantel. */
+  /** dehnt die Waffe für Wischbild und Einschlag. */ dehn = 1; /** Unruhe der Linien, 0 = sauber. */ wackel = 0; private wurf = 0;
   male(p: Pose, x: number, y: number, dt: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, blink: number): HTMLCanvasElement {
     const W = Math.round(a.w * S), H = Math.round(a.h * S); if (W !== this.w || H !== this.hh) { this.w = W; this.hh = H; this.r.setPixelRatio(1); this.r.setSize(W, H, false); }
     const nx = x / PPM, ny = -y / PPM, dx = nx - this.basis.x, dy = ny - this.basis.y; if (Math.hypot(dx, dy) > 6) this.mantel.init = false;
@@ -99,13 +101,13 @@ export class Held3D {
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   schritt(dt: number, wind = 0) { this.vrm.update(dt); this.root.updateMatrixWorld(true); this.mantel.schritt(this, dt, wind); }
   private tusche = new Tusche();
-  bild(dicke = 1) { const q = this.r.getSize(new T.Vector2()); this.tusche.male(this.r, this.scene, this.cam, q.x, q.y, dicke); }
+  bild(dicke = 1) { const q = this.r.getSize(new T.Vector2()); this.axt.scale.set(1, this.dehn, 1); this.tusche.male(this.r, this.scene, this.cam, q.x, q.y, dicke, this.wackel, this.wurf++ % 97); }
   private blatt = document.createElement('canvas');
   /** Wischbild: frühere Haltungen als Schraffur, der Weg der Waffe als gemalter Bogen, darüber die Figur. */
-  wische(p: Pose, alt: Pose[], weg: Pose[], x: number, y: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, farben: [string, string, string]): HTMLCanvasElement {
+  wische(p: Pose, alt: Pose[], weg: Pose[], x: number, y: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, farben: [string, string, string], wild = false): HTMLCanvasElement {
     const c = this.blatt, W = Math.round(a.w * S), H = Math.round(a.h * S); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d')!; g.clearRect(0, 0, W, H);
     alt.forEach((q, i) => { g.drawImage(this.male(q, x, y, 1 / 60, t, S, a, 0), 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(schraffur(W, H, S, .5 + .5 * i / alt.length, i), 0, 0); g.globalCompositeOperation = 'source-over'; });
-    const ort = ([u, v]: [number, number]): [number, number] => [(a.x + u) * S, (a.y + v) * S]; bogen(g, weg.map(q => { const [i, o] = klinge(q); return [ort(i), ort(o)]; }), farben);
+    const ort = ([u, v]: [number, number]): [number, number] => [(a.x + u) * S, (a.y + v) * S]; bogen(g, weg.map(q => { const [i, o] = klinge(q, WAFFEN[this.waffe]); return [ort(i), ort(o)]; }), farben, wild);
     g.drawImage(this.male(p, x, y, 1 / 60, t, S, a, 0), 0, 0); return c;
   }
   welt(n: string) { return this.vrm.humanoid.getRawBoneNode(n as 'hips')!; }
@@ -142,6 +144,15 @@ class Mantel {
   /** Wird die Figur versetzt, geht der Mantel großteils mit, sonst schlägt er bei schnellen Sprüngen über den Kopf. */
   mit(x: number, y: number): void { for (const q of [this.p, this.o]) for (const p of q) { p.x += x; p.y += y; } }
   private t = 0;
+}
+/** Schwert: lange, leicht gebogene Klinge, dunkler Rücken, helle Schneide. y entlang der Klinge (0 = rechte Hand), x zur Schneide. */
+function schwert() {
+  const g = new T.Group(), M = (c: number, e = 0, k = 1) => new T.MeshToonMaterial({ color: c, emissive: e, emissiveIntensity: k }), teil = (P: [number, number][], d: number, m: T.Material) => { const s = new T.Shape(); P.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); const o = new T.Mesh(new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }), m); o.position.z = -d / 2; g.add(o); };
+  const N = 33, L = 1.24, bieg = (t: number) => -.075 * t * t, rand = (x: number, t: number) => bieg(t) - .034 + (x + .034) * (t > .88 ? Math.sqrt(Math.max(0, 1 - ((t - .88) / .12) ** 2)) : 1), zug = (a: number, b: number): [number, number][] => { const P: [number, number][] = []; for (let i = 0; i <= N; i++) P.push([rand(a, i / N), .09 + L * i / N]); for (let i = N; i >= 0; i--) P.push([rand(b, i / N), .09 + L * i / N]); return P; };
+  teil(zug(-.034, .012), .022, M(0x3b3270)); teil(zug(.010, .040), .012, M(0xffffff, 0xc9b4ff, 1)); 
+  const st = new T.Mesh(new T.CylinderGeometry(.019, .021, .34, 10), M(0x1b1430)); st.position.y = -.10; g.add(st); for (let i = 0; i < 4; i++) { const r = new T.Mesh(new T.CylinderGeometry(.0225, .0225, .014, 10), M(0x7a4fd0)); r.position.y = -.02 - i * .062; g.add(r); }
+  const kn = new T.Mesh(new T.CylinderGeometry(.027, .024, .045, 10), M(0xffc94a, 0x7a4a00)); kn.position.y = -.285; g.add(kn);
+  teil([[-.085, .105], [-.05, .072], [.05, .072], [.11, .125], [.06, .100], [-.04, .098]], .035, M(0xffc94a, 0x7a4a00)); return g;
 }
 /** Axt: y entlang des Stiels (0 = rechte Hand), x zur Schneide. */
 function axt() {

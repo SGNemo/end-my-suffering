@@ -1,7 +1,7 @@
 /** Handgezeichnete Zeichen für Signale und Karten. */
 import type { CardId, Sig, TroopId } from '../core/data.ts';
 const P: Record<string, string> = {
-  axt: '<path d="M29 10 33 13 15 41 11 38Z" fill="#8a5a34"/><path d="M24 7c8-5 17-2 20 4-1 7-6 13-13 14-1-5-5-8-11-9 1-4 2-7 4-9Z" fill="#dfe7f2"/><path d="M44 11c-1 7-6 13-13 14" fill="none" stroke="#fff" stroke-width="2"/>',
+  axt: '<path d="M40 5 43 8 21 33 15 28Z" fill="#dfe7f2"/><path d="M43 8 21 33 18 30.500Z" fill="#9fb0c8"/><path d="M10 25 23 38 20 41 7 28Z" fill="#e0a83c"/><path d="M13 33 15 35 8 43 5 40Z" fill="#5a3f8a"/>',
   tropfen: '<path d="M24 4c7 11 13 17 13 26a13 13 0 0 1-26 0C11 21 17 15 24 4Z" fill="#e3202c"/><path d="M17 30c0 5 3 8 7 9" fill="none" stroke="#ffc4b8" stroke-width="3" stroke-linecap="round"/>',
   blitz: '<path d="M28 3 10 27h11l-4 18 21-27H26Z" fill="#ffc533"/><path d="M28 3 26 18h12" fill="none" stroke="#fff3c4" stroke-width="2"/>',
   herz: '<path d="M24 42C8 31 5 23 7 16c3-8 13-8 17 0 4-8 14-8 17 0 2 7-1 15-17 26Z" fill="#5fd65a"/><path d="M13 17c1-3 3-4 5-4" fill="none" stroke="#eaffdd" stroke-width="3" stroke-linecap="round"/>',

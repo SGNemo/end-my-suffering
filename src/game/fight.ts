@@ -35,7 +35,7 @@ const FUSION_BILD: Record<FusionId, [string, string, string]> = {
 };
 const gliedLabel = (g: Glied): Label => { if (!g.fusion) return label(g.by, g); const [a, b, col] = FUSION_BILD[g.fusion]; return { name: FUSION[g.fusion].name, icon: a, zwei: b, col }; };
 export function label(by: Source, s?: Step): Label {
-  if (by === 'main') return { name: 'Axt', icon: 'axt', col: COL.treffer }; if (by === 'takt') return { name: 'Blutung', icon: 'tropfen', col: COL.blutung };
+  if (by === 'main') return { name: 'Schwert', icon: 'axt', col: COL.treffer }; if (by === 'takt') return { name: 'Blutung', icon: 'tropfen', col: COL.blutung };
   if (by === 'gifttakt') return { name: 'Gift', icon: 'gift', col: COL.gift };
   if (by === 'feuertakt') return { name: 'Feuer', icon: 'feuer', col: COL.feuer }; if (by === 'feuerstoss') return { name: 'Feuerstoß', icon: 'feuer', col: COL.feuer };
   if (by === 'gegner') return s?.kind === 'ruf' ? { name: s.phase ? 'Zweite Phase' : 'Verstärkung', icon: 'schaedel', col: COL.tod } : s?.troop && !s.onMain ? { name: `Treffer: ${TROOPS[s.troop.id].name}`, icon: 'getroffen', col: '#b9672f' } : { name: s?.onMain?.guarded ? 'Abgefangen' : 'Du wirst getroffen', icon: 'getroffen', col: '#b9672f' };
