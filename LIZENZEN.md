@@ -2,8 +2,7 @@
 
 - **Grundfigur des Helden** (`assets/held.glb`): AvatarSample_C vom VRoid Project (pixiv), aus dem npm-Paket `@v-idol/vidol-agent-sample-c` 1.0.0. Laut den in der Datei eingetragenen Bedingungen dürfen alle sie nutzen, verändern, weitergeben und kommerziell verwenden, ohne Namensnennung. Farben, Augen, Mantel, Haarstacheln, Axt und Bewegungen sind eigene Arbeit.
 - **Nachthimmel der Map** (in `assets/ort_karte.webp`): „Kloppenheim 07 (Pure Sky)“ von Poly Haven, CC0, frei für jede Nutzung.
-- **Instrumente der Musik** (`assets/musik_walzer.mp3`, `assets/musik_nachtbeat.mp3`): Klänge aus dem SoundFont MuseScore_General (MIT, Teile CC0 oder gemeinfrei), Nutzung in verkauften Spielen erlaubt, Lizenztext unten. Komposition, Mischung und Verstärker sind eigene Arbeit.
-- **Kampf- und Bossmusik** (`assets/musik_kampf.mp3`, `assets/musik_boss.mp3`): vom Auftraggeber mit einer Musik-KI erzeugt, laut Herkunftsangabe in den Dateien von Google. Ob der benutzte Tarif den Verkauf erlaubt, ist vor einer Veröffentlichung noch zu klären. Schnitt und Schleife sind eigene Arbeit.
+- **Musik** (`assets/musik_*.mp3`): vom Auftraggeber mit einer Musik-KI erzeugt, laut Herkunftsangabe in den Dateien von Google. Ob der benutzte Tarif den Verkauf erlaubt, ist vor einer Veröffentlichung noch zu klären. Schnitt und Schleifen sind eigene Arbeit. Die älteren, selbst komponierten Stücke (`tools/musik/stuecke.py`) sind nicht mehr im Spiel; sie nutzen das SoundFont MuseScore_General (MIT, Teile CC0 oder gemeinfrei), Lizenztext unten.
 - **three.js** (MIT) und **@pixiv/three-vrm** (MIT), Lizenztexte unten.
 
 ## three.js

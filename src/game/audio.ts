@@ -84,11 +84,12 @@ export const sfx = {
   heil: (n: number) => spiel('heil', { g: .8, r: step(n) ** .5, pan: -.2, nass: .35, streu: 0, pause: .08 }),
   schild: (n: number) => spiel('schild', { g: .8, r: step(n) ** .5, pan: -.2, nass: .25, streu: 0 }),
   scherben: () => spiel('scherben', { g: .9, nass: .2 }),
+  // Gevatter Tod: Töne kommen vom Auftraggeber (Ton-KI). Bis dahin bleiben diese zwei Stellen still.
+  /** Das Hütchen sinkt auf die Flamme: kurzes Zischen, dann leises Messing. g: Lautstärke (Hieb leiser, Intro lauter), at: Sekunden bis zum Ton. */
+  loeschen: (_g = 1, _at = 0): void => {},
+  /** Ein Docht fängt Feuer: weiches Aufflackern, darüber ein feiner Glaston, der mit n (0..5) höher wird. */
+  zuenden: (_n: number): void => {},
   /** Seine Flöte: das Lockmotiv, eine kleine Tonfolge, die am Ende offen bleibt. */
-  /** Das Hütchen sinkt auf die Flamme: kurzes Zischen, leises Messing. */
-  loeschen: (g = 1, at = 0) => spiel('loeschen', { g: .8 * g, at, nass: .35 }),
-  /** Ein Docht fängt Feuer, n hebt den Glaston darüber. */
-  zuenden: (n: number) => { spiel('zuenden', { g: .7, r: step(n) ** .3, nass: .3, pause: .05 }); },
   lied: () => { [0, 3, 7, 10, 8, 7, 3, 2].forEach((k, i) => spiel('floete', { g: .42, r: 2 ** (k / 12), at: i * .17, nass: .4, streu: 0, pause: .05 })); },
   /** Ein einzelner Ton, im Intro auf den Schnitt. */
   floete: () => spiel('floete', { g: .8, nass: .5, streu: 0 }),
