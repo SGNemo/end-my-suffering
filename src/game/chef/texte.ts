@@ -28,9 +28,9 @@ export const ORTTEXT: Record<Schauplatz, { text: string; los: string }> = {
   schloss: { text: 'Hinter dem Moor steht ein Schloss aus Scherben. In allen Fenstern brennt Licht, und in jedem Spiegel steht schon jemand, der so aussieht wie du.', los: 'Ins Scherbenschloss' },
   lebkuchen: { text: 'Es riecht nach Zimt. Die Bäume sind mit Zuckerguss geflickt, und jemand hat dir einen Teller hingestellt.', los: 'In den Lebkuchenwald' },
   stadt: { text: 'Der Weg endet in einer Stadt. Es ist Markttag, aber niemand steht auf dem Markt. Hinter einem Fenster zählt jemand leise mit.', los: 'In die stille Stadt' },
+  schlaf: { text: 'Am Ende der Straße steht ein Schloss, in dem seit hundert Jahren Abend ist. Alle schlafen, nur die Dornen nicht. Drinnen ist für dreizehn gedeckt.', los: 'Ins schlafende Schloss' },
   hoehle: { text: 'Unter der Stadt liegt eine Höhle voller Kerzen, für jeden Menschen eine. Deine brennt gleich am Eingang.', los: 'In die Kerzenhöhle' },
   dach: { text: 'Über dem Scherbenschloss liegt eine Treppe, die nur nachts da ist. Von den Dächern sieht man, wie ein Fenster nach dem anderen dunkel wird.', los: 'Auf die Dächer' },
-  schlaf: { text: 'Hinter den Dornen steht ein Schloss, in dem alle schlafen. Der Tisch ist gedeckt, und die Suppe ist noch warm.', los: 'Ins schlafende Schloss' },
 };
 const SCHLUSS: Partial<Record<ChefId, string>> = {
   tod: 'Er hält dir die Tür auf und nickt. Man sieht sich, sagt er. Es klingt fast höflich.',

@@ -25,6 +25,8 @@ const schein = (st: Stage, x: number, y: number, r: number, c: V3, s: number, du
 /** Figuren ohne Blut: ein Biss reißt nur ihren Stoff heraus. */ export const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlichtG', 'irrlicht', 'ofen', 'spiegel', 'licht']);
 /** Tritt oder Landung: Staubkranz, bei Schweren mit Erdbrocken und Beben. */
 const tritt = (st: Stage, x: number, y: number, k: number, delay: number): void => { st.after(delay, () => { staub(st, x, y, { r: 210, k, al: .8, dur: 1, farbe: SAND }); if (k > .45) schein(st, x, y - 30, 300 * k + 80, [.72, .74, .86], .7 * k, .6); if (k > .6) splitter(st, x, y - 4, y, 5, { k, stoff: 'stein', kraft: .5, r: [4, 11], liegt: .5 }); }); };
+/** Trockene Dornenranken brechen und fliegen weg. */
+const ranken = (st: Stage, x: number, y: number, b: number, dir: number, k: number): void => { splitter(st, x, y, b, 9 * k, { stoff: 'holz', r: [3, 10], kraft: .75, winkel: dir > 0 ? [-1.5, .1] : [-3.2, -1.6], liegt: .9 }); staub(st, x, b, { r: 110, al: .35, farbe: SAND, k: .7 }); };
 const wolf: Omit<Wesen, 'hit' | 'schwer'> = { gang: 'satz', liegt: .7, atem: [2.6, 46, 58],
   ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'fetzen', farbe: FELL, r: [4, 10], kraft: .7, winkel: dir > 0 ? [-1.3, .1] : [-3.2, -1.8], liegt: .6 }); },
   trifft: (st, x, y, b, dir, trocken) => { if (!trocken) spritzer(st, x, y, { r: 170, dir, boden: b }); splitter(st, x, y, b, 5, { stoff: 'fetzen', r: [4, 10], kraft: .7, liegt: .5 }); staub(st, x - dir * 50, b, { r: 190, al: .8, dur: 1, farbe: SAND }); schein(st, x, y, 529, [1, .46, .28], 1.71, 0.8); st.shake(6); },
@@ -108,6 +110,14 @@ export const WESEN: Record<string, Wesen> = {
   ...KLEINE,
   wolf: { ...wolf, hit: .26, schwer: .45 },
   wolfG: { ...wolf, hit: .28, schwer: .5 },
+  // Schlafendes Schloss: Sie schlagen im Schlaf zu, getroffen brechen die Dornen, die sie halten
+  wachhund: { ...wolf, hit: .30, schwer: .6, atem: [3.4, 60, 66], ab: (st, x, y, b, dir, k) => { wolf.ab(st, x, y, b, dir, k * .6); ranken(st, x, y, b, dir, k); } },
+  kuechenjunge: { gang: 'taumel', hit: .34, schwer: .3, heim: { salto: undefined, hoch: .5 }, liegt: .9, ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k),
+    trifft: (st, x, y, b) => { funken(st, x, y, 12, { pal: BLECH, boden: b, tempo: [160, 700], k: .8 }); staub(st, x, b, { r: 160, al: .6, dur: .9, farbe: SAND }); schein(st, x, y, 470, WARM, 1.5, .7); st.shake(5); },
+    stirbt: (st, x, b, f) => { ranken(st, x, b - 80, b, 1, 1); st.after(f, () => { staub(st, x, b, { r: 170, al: .6, farbe: SAND }); schein(st, x, b - 40, 400, WARM, .9, .9); }); } },
+  koch: { gang: 'wucht', hit: .46, schwer: .85, hoch: .5, heim: { hoch: .6, weg: 1.3 }, liegt: 1.0, atem: [4.2, 40, 150], ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k * 1.3),
+    trifft: (st, x, y, b) => { druck(st, x, b, 330, .9, SAND); staub(st, x, b, { r: 250, al: .8, dur: 1.1, farbe: SAND }); schein(st, x, y, 600, WARM, 1.8, .85); st.shake(11); },
+    stirbt: (st, x, b, f) => { ranken(st, x, b - 130, b, 1, 1.6); st.after(f, () => { druck(st, x, b, 380, 1, SAND); staub(st, x, b, { r: 300, al: .8, farbe: SAND }); schein(st, x, b - 60, 560, WARM, 1.2, 1.1); st.shake(12); }); } },
 };
 
 /** So kommt eine Figur zurück: `n` Sätze in `weg` Sekunden, `hoch` hoch. */
