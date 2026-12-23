@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Combat } from '../src/core/combat.ts';
+import type { Impulse, Setup } from '../src/core/combat.ts';
+import { TROOPS, TROOP_IDS } from '../src/core/data.ts';
+import type { TroopId } from '../src/core/data.ts';
+import { GEFAEHRTEN } from '../src/core/gefaehrten.ts';
+import * as R from '../src/core/run.ts';
+
+const kampf = (ids: TroopId[], o: Partial<Setup> = {}) => new Combat({ hp: 99999, maxHp: 99999, cards: ['klinge', 'gewitter', 'haut'], troops: ids.map(id => ({ id, hp: 9999 })), enemies: ['riese', 'riese', 'riese'], tier: 5, seed: 3, kraft: { hp: 200, dmg: .1 }, ...o });
+const lauf = (c: Combat, t: number, f: (i: Impulse) => void) => { while (c.t < t && !c.over) { const i = c.next(); if (!i) break; f(i); } };
+
+test('Kein Gefährte handelt nach der Uhr, jeder hat seinen großen Moment am Ende einer eigenen Kette', () => {
+  for (const id of TROOP_IDS) {
+    const c = kampf([id, id === 'wolf' ? 'knecht' : 'wolf']); let gross = 0;
+    lauf(c, 240, i => {
+      if (!i.steps.length) return; assert.ok(i.steps[0]!.by === 'gegner' || !(i.steps[0]!.by in TROOPS));
+      const g = i.steps.filter(s => s.kind === 'gross'); assert.ok(g.length <= 1); if (!g[0]) return;
+      assert.notEqual(i.steps[0]!.by, 'gegner'); assert.equal(g[0].ladung![g[0].by as TroopId], 0); if (g[0].by === id) gross++;
+      for (const s of i.steps) for (const v of Object.values(s.ladung ?? {})) assert.ok(v >= 0 && v <= 1);
+    });
+    assert.ok(gross >= 2, id);
+  }
+});
+test('Großes Maul: drei Angriffe tun nicht weh und kommen sofort zurück', () => {
+  const c = kampf(['kroete']); c.troops[0]!.ladung = 99; let an = false, weg = 0;
+  lauf(c, 60, i => { if (an && weg < 3 && i.steps[0]!.onMain) { weg++; assert.equal(i.steps[0]!.onMain!.dmg, 0); assert.ok(i.steps.some(s => s.by === 'kroete' && s.kind === 'strahl' && s.hits[0]!.dmg > 0)); } if (i.steps.some(s => s.kind === 'gross')) an = true; });
+  assert.equal(weg, 3);
+});
+test('Kopf ab: tötet normale Gegner, Bosse nur hart getroffen', () => {
+  for (const boss of [false, true]) {
+    const c = kampf(['knecht'], { cards: [], enemies: [boss ? 'altwolf' : 'riese'], boss }); c.troops[0]!.ladung = 99; let s; while (!s) s = c.next()!.steps.find(x => x.kind === 'gross'); assert.equal(s.hits[0]!.dead, !boss);
+  }
+});
+test('Ohnmacht: fehlt im Kampf, behält den Ausbau, wacht am Lagerfeuer auf', () => {
+  const r = R.startRun(R.freshMeta(), 7); r.cards = ['klinge']; R.addTroop(r, 'egel'); R.addTroop(r, 'knecht'); assert.equal(R.ausbaubar(r).length, 4);
+  R.ausbauen(r, 'egel', 'passiv'); assert.equal(R.ausbaubar(r).length, 3);
+  const p = R.paths(r).find(n => n.kind === 'kampf')!; R.enter(r, p); const c = R.fight(r, p); c.troops[0]!.hp = 0; c.over = 'sieg'; const m = R.freshMeta();
+  assert.deepEqual(R.settle(r, p, c, m).fell, ['egel']); assert.deepEqual(R.wach(r).filter(t => t.id === 'egel'), []);
+  assert.ok(r.troops.find(t => t.id === 'egel')!.passiv); R.applyEffect(r, { t: 'troopHeal' }); assert.equal(r.troops[0]!.hp, 0);
+  assert.ok(!R.fight(r, p).troops.some(t => t.id === 'egel')); assert.deepEqual(R.wecken(r), ['egel']); assert.equal(r.troops[0]!.hp, TROOPS.egel.hp);
+  assert.ok(R.fight(r, p).troops.find(t => t.id === 'egel')!.passiv);
+});
+test('Jeder Gefährte hat eine eigene Regel und einen eigenen großen Moment', () => {
+  assert.equal(new Set(TROOP_IDS.map(id => GEFAEHRTEN[id].regel)).size, TROOP_IDS.length); assert.equal(new Set(TROOP_IDS.map(id => GEFAEHRTEN[id].aktiv.name)).size, TROOP_IDS.length);
+});

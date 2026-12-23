@@ -44,7 +44,7 @@ export const EVENTS: GameEvent[] = [
   { id: 'suppe', titel: 'Suppe bei der Hexe', text: '„Iss, Kind. Ist fast nichts Lebendiges mehr drin.“ Der Löffel rührt sich von selbst.', wahl: [
     { text: 'Den Teller leeren', chance: .7, win: [{ t: 'maxHp', n: 20 }], lose: [{ t: 'maxHp', n: -10 }], winText: 'Etwas in dir wächst. Du fragst nicht, was.', loseText: 'Etwas darin hat zurückgegessen.' },
     { text: 'Eine Karte in den Topf werfen', chance: 1, win: [{ t: 'hurt', pct: .1 }, { t: 'tausch' }], lose: [], winText: 'Sie fischt etwas anderes heraus. Du verbrennst dir die Finger daran.', loseText: '' },
-    { text: 'Höflich nippen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'heal', pct: .08 }], lose: [], winText: 'Deine Truppe leert den Rest. Niemand spricht dabei.', loseText: '' } ] },
+    { text: 'Höflich nippen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'heal', pct: .08 }], lose: [], winText: 'Deine Gefährten leeren den Rest. Niemand spricht dabei.', loseText: '' } ] },
   { id: 'fuchs', titel: 'Der Fuchs mit den Karten', text: '„Eine Runde? Ich betrüge nie. Also, selten. Also, nicht oft genug.“', wahl: [
     { text: 'Um eine Karte spielen', chance: .6, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .18 }], winText: 'Er schiebt dir eine zusätzliche Karte hin. Seine Augen lächeln nicht mit.', loseText: 'Er gewinnt. Der Einsatz war offenbar ein Stück von dir.' },
     { text: 'Hoch setzen', preis: 10, chance: .45, win: [{ t: 'card', ab: 2 }], lose: [{ t: 'nothing' }], winText: 'Du deckst auf. Zum ersten Mal hört er auf zu lächeln.', loseText: 'Er deckt auf. Es sind fünf Asse, und er zeigt sie gern.' },

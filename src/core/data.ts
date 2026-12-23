@@ -66,12 +66,12 @@ export const CARDS: Record<CardId, Card> = {
   schleif:      { id: 'schleif', name: 'Schleifstein', stufe: 'common', wenn: '', dann: 'machen deine Hiebe 7 Schaden mehr', on: [], makes: [], farbe: 'treffer' },
   auge:         { id: 'auge', name: 'Scharfes Auge', stufe: 'common', wenn: '', dann: 'trifft etwa jeder dritte Schlag kritisch, mit doppeltem Schaden', on: [], makes: ['krit'], farbe: 'krit', ab: { runs: 3 } },
   fell:         { id: 'fell', name: 'Dickes Fell', stufe: 'common', wenn: '', dann: 'tut dir jeder Treffer um 4 weniger weh', on: [], makes: [], farbe: 'schild' },
-  trommel:      { id: 'trommel', name: 'Kriegstrommel', stufe: 'common', wenn: '', dann: 'handeln deine Truppen ein Drittel schneller', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
+  trommel:      { id: 'trommel', name: 'Kriegstrommel', stufe: 'common', wenn: '', dann: 'laden sich deine Gefährten ein Drittel schneller auf', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
   doppel:       { id: 'doppel', name: 'Doppelschlag', stufe: 'rare', wenn: 'dein dritter Schlag sitzt', dann: 'schlägst du sofort noch einmal zu', on: ['treffer'], makes: ['treffer'], farbe: 'treffer' },
   schwung:      { id: 'schwung', name: 'Weiter Schwung', stufe: 'rare', wenn: '', dann: 'trifft dein Hieb den Nachbarn voll und einen dritten halb', on: [], makes: ['treffer'], farbe: 'treffer', ab: { runs: 1 } },
   fahrt:        { id: 'fahrt', name: 'In Fahrt', stufe: 'rare', wenn: 'du zuschlägst', dann: 'wirst du in diesem Kampf mit jedem Mal schneller', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', ab: { runs: 2 } },
   gnade:        { id: 'gnade', name: 'Gnadenstoß', stufe: 'rare', wenn: 'ein Treffer den Gegner fast tötet', dann: 'stirbt er sofort', on: ['treffer'], makes: ['tod'], farbe: 'tod', ab: { runs: 2 } },
-  meute:        { id: 'meute', name: 'Meute', stufe: 'rare', wenn: 'dein zweiter Schlag sitzt', dann: 'greift eine Truppe sofort mit an', on: ['treffer', 'trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
+  meute:        { id: 'meute', name: 'Meute', stufe: 'rare', wenn: 'dein zweiter Schlag sitzt', dann: 'greift ein Gefährte sofort mit an', on: ['treffer', 'trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
   schnitt:      { id: 'schnitt', name: 'Tiefer Schnitt', stufe: 'rare', wenn: 'ein Schlag kritisch trifft', dann: 'blutet das Ziel dreifach. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blutung', 'krit'], farbe: 'blutung', ab: { runs: 3 } },
   donnerauge:   { id: 'donnerauge', name: 'Donnerauge', stufe: 'rare', wenn: 'ein Schlag kritisch trifft', dann: 'schlägt ein Blitz ein. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blitz', 'krit'], farbe: 'blitz', ab: { runs: 3 } },
   // Gift: stapelt sich ohne Grenze, tickt schnell und verfliegt mit jedem Tick
@@ -96,7 +96,7 @@ export const CARDS: Record<CardId, Card> = {
   bollwerk:     { id: 'bollwerk', name: 'Bollwerk', stufe: 'epic', wenn: '', dann: 'bekommst du doppelt so viel Schild und kannst doppelt so viel tragen', on: ['schild'], makes: ['schild'], farbe: 'schild', ab: { runs: 3 }, staerkt: 'Schild' },
   pestbeule:    { id: 'pestbeule', name: 'Pestbeule', stufe: 'epic', wenn: '', dann: 'verfliegt dein Gift nicht mehr und schadet um die Hälfte mehr', on: ['gift'], makes: ['gift'], farbe: 'gift', ab: { runs: 3 }, staerkt: 'Gift' },
   scharfrichter:{ id: 'scharfrichter', name: 'Scharfrichter', stufe: 'epic', wenn: '', dann: 'machen kritische Treffer dreifachen Schaden und kommen öfter', on: ['krit'], makes: ['krit'], farbe: 'krit', ab: { runs: 4 }, staerkt: 'Kritische Treffer' },
-  leitwolf:     { id: 'leitwolf', name: 'Leitwolf', stufe: 'epic', wenn: 'eine Truppe angreift', dann: 'greift sofort noch eine Truppe an', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 4 }, staerkt: 'Truppen' },
+  leitwolf:     { id: 'leitwolf', name: 'Leitwolf', stufe: 'epic', wenn: 'ein Gefährte angreift', dann: 'greift sofort noch einer an', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 4 }, staerkt: 'Gefährten' },
   zehren:       { id: 'zehren', name: 'Zehrendes Licht', stufe: 'epic', wenn: 'du dich heilst', dann: 'trifft das Licht den vordersten Gegner doppelt so stark', on: ['heilung'], makes: ['tod'], farbe: 'heilung', ab: { runs: 4 }, staerkt: 'Heilung' },
   // Legendär
   phoenix:      { id: 'phoenix', name: 'Phönix', stufe: 'legendary', wenn: 'ein Feuerstoß losgeht', dann: 'heilst du dich und schlägst sofort zu', on: ['feuer'], makes: ['heilung', 'treffer'], farbe: 'feuer', ab: { etappe: 8, runs: 6 }, staerkt: 'Feuer' },
@@ -116,16 +116,16 @@ export const CARD_IDS = Object.keys(CARDS) as CardId[];
 export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut', 'funke', 'rausch', 'giftklinge', 'auge', 'brandaxt', 'fackel'];
 
 export interface Troop {
-  id: TroopId; name: string; selbst: string; kette: string;
-  on: Sig[]; makes: Sig[]; hp: number; every: number; unlock?: string; farbe: Sig;
+  id: TroopId; name: string; /** Was er tut und wann er kommt. */ ruf: string;
+  on: Sig[]; makes: Sig[]; hp: number; /** Kommt bei jedem wievielten eigenen Schlag, 0: greift nicht an. */ every: number; unlock?: string; farbe: Sig;
 }
 export const TROOPS: Record<TroopId, Troop> = {
-  egel:       { id: 'egel', name: 'Blutegel', selbst: 'Beißt langsam, das Ziel blutet.', kette: 'Du heilst dich: beißt sofort zu.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'blutung'], hp: 34, every: 4.6, farbe: 'blutung' },
-  priesterin: { id: 'priesterin', name: 'Sturmpriesterin', selbst: 'Ruft ab und zu einen Blitz.', kette: 'Ein Blitz trifft: schickt einen zweiten hinterher.', on: ['trupp', 'blitz'], makes: ['trupp', 'blitz'], hp: 30, every: 5.6, farbe: 'blitz' },
-  knecht:     { id: 'knecht', name: 'Henkersknecht', selbst: 'Schlägt selten, aber hart.', kette: 'Ein Gegner hat fünf Blutungen: schlägt sofort auf ihn.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer'], hp: 44, every: 6.2, farbe: 'treffer' },
-  kroete:     { id: 'kroete', name: 'Steinkröte', selbst: 'Fängt jeden dritten Treffer für dich ab. Er zählt trotzdem als Treffer gegen dich.', kette: 'Dein Schild bricht: gibt sofort einen neuen.', on: ['trupp', 'schild'], makes: ['trupp', 'schild'], hp: 90, every: 0, farbe: 'schild' },
-  wolf:       { id: 'wolf', name: 'Wolfswelpe', selbst: 'Beißt schnell und schwach.', kette: 'Ein Gegner stirbt: springt sofort den nächsten an.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer'], hp: 38, every: 2.9, unlock: 'Besiege den Wolfswelpen im Wald.', farbe: 'treffer' },
-  irrlicht:   { id: 'irrlicht', name: 'Moorfunke', selbst: 'Wiederholt alle paar Sekunden die letzte Karte.', kette: 'Ein Gegner stirbt: wiederholt sofort.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], hp: 26, every: 4.2, unlock: 'Besiege den Moorfunken im Moor.', farbe: 'heilung' },
+  egel:       { id: 'egel', name: 'Blutegel', ruf: 'Beißt bei jedem zweiten deiner Schläge und wenn du dich heilst. Das Ziel blutet.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'blutung'], hp: 40, every: 2, farbe: 'blutung' },
+  priesterin: { id: 'priesterin', name: 'Sturmpriesterin', ruf: 'Ruft bei jedem dritten deiner Schläge einen Blitz und schickt jedem deiner Blitze einen hinterher.', on: ['trupp', 'blitz'], makes: ['trupp', 'blitz'], hp: 40, every: 3, farbe: 'blitz' },
+  knecht:     { id: 'knecht', name: 'Henkersknecht', ruf: 'Schlägt bei jedem dritten deiner Schläge hart zu und immer, wenn ein Gegner fünf Blutungen hat.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer'], hp: 44, every: 3, farbe: 'treffer' },
+  kroete:     { id: 'kroete', name: 'Steinkröte', ruf: 'Gibt dir sofort einen neuen Schild, wenn deiner bricht.', on: ['trupp', 'schild'], makes: ['trupp', 'schild'], hp: 70, every: 0, farbe: 'schild' },
+  wolf:       { id: 'wolf', name: 'Wolfswelpe', ruf: 'Beißt bei jedem zweiten deiner Schläge. Stirbt ein Gegner, springt er sofort den nächsten an.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer'], hp: 38, every: 2, unlock: 'Besiege den Wolfswelpen im Wald.', farbe: 'treffer' },
+  irrlicht:   { id: 'irrlicht', name: 'Moorfunke', ruf: 'Wiederholt deine letzte Karte, bei jedem dritten deiner Schläge und wenn ein Gegner stirbt.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], hp: 34, every: 3, unlock: 'Besiege den Moorfunken im Moor.', farbe: 'heilung' },
 };
 export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];
 export const BASE_TROOPS: TroopId[] = ['egel', 'priesterin', 'knecht', 'kroete'];
@@ -156,7 +156,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   pfeifratte: { id: 'pfeifratte', name: 'Pfeifratte', hp: 36, dmg: 4.5, every: 3.9, hinweis: 'Trägt Frack und pfeift falsch. Kommt in Scharen' },
   waechter:   { id: 'waechter', name: 'Nachtwächter', hp: 120, dmg: 9, every: 5.2, hinweis: 'Schläft im Stehen, seine Laterne nicht: Feuer wirkt nur halb, Blitze umso mehr', fireRes: .5, boltRes: 1.4 },
   musikanten: { id: 'musikanten', name: 'Die Stadtmusikanten', hp: 190, dmg: 14, every: 6.0, hinweis: 'Vier Tiere, ein Turm: zäh, aber Gift steckt alle an', armor: 2, giftRes: 1.5 },
-  faenger:    { id: 'faenger', name: 'Der Rattenfänger', hp: 560, dmg: 13, every: 4.4, hinweis: 'Sein Lied lockt eine deiner Truppen zu ihm. Eine lange Kette holt sie zurück' },
+  faenger:    { id: 'faenger', name: 'Der Rattenfänger', hp: 560, dmg: 13, every: 4.4, hinweis: 'Sein Lied lockt einen deiner Gefährten zu ihm. Eine lange Kette holt sie zurück' },
   // Dritte Etappe, anderer Weg: das schlafende Schloss
   kuechenjunge: { id: 'kuechenjunge', name: 'Küchenjunge', hp: 36, dmg: 4.5, every: 3.9, hinweis: 'Schläft im Stehen. Die Dornen auf ihm brennen gut', fireRes: 1.4 },
   wachhund:   { id: 'wachhund', name: 'Schlafender Wachhund', hp: 112, dmg: 8, every: 4.6, hinweis: 'Knurrt im Traum: Blitze wirken nur halb, dafür blutet er stark', boltRes: .5, bleedRes: 1.4 },
@@ -164,14 +164,14 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
-  hexe:       { id: 'hexe', name: 'Die Knusperhexe', hp: 575, dmg: 13, every: 4.6, hinweis: 'Mästet deine Truppen und holt sich die stärkste. Brich den Ofen auf' },
+  hexe:       { id: 'hexe', name: 'Die Knusperhexe', hp: 575, dmg: 13, every: 4.6, hinweis: 'Mästet deine Gefährten und holt sich den stärksten. Brich den Ofen auf' },
   rumpel:     { id: 'rumpel', name: 'Rumpelstilzchen', hp: 650, dmg: 16, every: 4.2, hinweis: 'Spinnt deine Zähne zu Gold, das ihn heilt. Kritische Treffer reißen den Faden' },
   tod:        { id: 'tod', name: 'Gevatter Tod', hp: 960, dmg: 15.5, every: 5.6, hinweis: 'Löscht ein Lebenslicht nach dem anderen. Triffst du ihn hart genug, geht eins wieder an' },
   zahnfee:    { id: 'zahnfee', name: 'Die Zahnfee', hp: 630, dmg: 14, every: 4.4, hinweis: 'Zieht dir Karten und trägt sie als Halsband. Deine Hiebe, vor allem Klicks, reißen es ab' },
   sandmann:   { id: 'sandmann', name: 'Der Sandmann', hp: 620, dmg: 13, every: 4.6, hinweis: 'Stiehlt Augen: Wem eins fehlt, der trifft nur jedes zweite Mal. Starke Ketten reißen seinen Sack auf' },
   fee:        { id: 'fee', name: 'Die Dreizehnte Fee', hp: 680, dmg: 11, every: 3.2, hinweis: 'Jede deiner Ketten deckt einen Teller, ihre Angriffe auch. Wer den dreizehnten deckt, bestimmt, wen der Fluch trifft' },
-  blaubart:   { id: 'blaubart', name: 'Blaubart', hp: 680, dmg: 14.4, every: 5.0, hinweis: 'Drei Türen schützen ihn. Jede deiner Karten und Truppen öffnet je Tür nur einen Riegel' },
-  koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },
+  blaubart:   { id: 'blaubart', name: 'Blaubart', hp: 680, dmg: 14.4, every: 5.0, hinweis: 'Drei Türen schützen ihn. Jede deiner Karten und jeder Gefährte öffnet je Tür nur einen Riegel' },
+  koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Gefährten an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
 
@@ -179,13 +179,13 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
 export const B = {
   /** Pakt aus einem Ereignis: so viel stärker ist der nächste Kampf. */
   pakt: { hp: 1.35, dmg: 1.25 },
-  mainHp: 100, mainDmg: 9, cleave: .5, mainEvery: 3.0,
+  mainHp: 92, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
   boltDmg: 15, funke: 26, himmel: 8, zorn: 1.05, priestBolt: 10,
   burstPerStack: 8,
   durst: .28, ernte: 18, grollPer: 21, grollCap: 90,
-  haut: 5, kroeteSchild: 6, shieldCap: 45,
+  haut: 5, kroeteSchild: 4, shieldCap: 45,
   scherben: 26, ueberfluss: 2, schwer: .8,
   egel: 5, knecht: 18, wolf: 12,
   troopTarget: .28,
@@ -220,11 +220,11 @@ export const B = {
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */
-  langweg: { tempo: .62, tod: .36, wucht: 1.2, eile: 1.085 },
+  langweg: { tempo: .62, tod: .21, wucht: 1.14, eile: 1.075 },
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.45, /* zweite Etappe */ 3.4, 3.65, 3.95, 4.2, 4.5, 4.9, 5.25, 1, 5.5, /* dritte Etappe */ 7.7, 8.2, 8.8, 9.3, 9.9, 10.5, 11.3, 1, 13.7, /* Kerzenhöhle */ 13, 14, 15, 1, 17.2],
-  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.8, 2.25, 2.35, 2.45, 2.5, 2.6, 2.7, 2.8, 1, 4.15, 3.7, 3.9, 4.1, 4.3, 4.35, 4.5, 4.7, 1, 5.3, 5, 5.2, 5.4, 1, 6.8],
+  tierHp: [1.11, 1.41, 1.84, 2.15, 2.46, 2.95, 3.38, 1, 3.01, /* zweite Etappe */ 4.6, 4.94, 5.35, 5.68, 6.08, 6.62, 7.1, 1, 7.44, /* dritte Etappe */ 10.41, 11.09, 11.9, 12.57, 13.38, 14.2, 15.28, 1, 18.52, /* Kerzenhöhle */ 17.58, 18.93, 20.28, 1, 23.25],
+  tierDmg: [1.19, 1.49, 1.73, 1.9, 2.14, 2.32, 2.5, 1, 2.14, 2.74, 2.86, 2.98, 3.04, 3.16, 3.29, 3.41, 1, 5.05, 4.5, 4.74, 4.99, 5.23, 5.29, 5.47, 5.72, 1, 6.45, 6.08, 6.32, 6.57, 1, 8.28],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
@@ -232,10 +232,10 @@ export const CHANCE: Record<Stufe, [number, number]> = { common: [68, 34], rare:
 
 /** Herdfeuer: dauerhaftes Upgrade in vier Stufen. */
 export const HEARTH = [
-  { cost: 25, hp: 30, axt: 1 },
-  { cost: 100, hp: 35, axt: 2 },
-  { cost: 260, hp: 35, axt: 2 },
-  { cost: 520, hp: 50, axt: 3 },
+  { cost: 25, hp: 38, axt: 1 },
+  { cost: 85, hp: 40, axt: 2 },
+  { cost: 210, hp: 45, axt: 3 },
+  { cost: 520, hp: 60, axt: 4 },
 ];
 
 // ---------- Shop ----------
