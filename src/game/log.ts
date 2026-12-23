@@ -59,7 +59,7 @@ export class Buch {
   }
   private gegner(k: Kampf, g: Step): Zeile {
     const o = g.onMain, t = g.troop, wer = typeof g.actor === 'number' && this.namen.has(g.actor) ? ENEMIES[this.namen.get(g.actor)!].name : 'Gegner', wen = t ? TROOPS[t.id].name : 'dich';
-    const karte = g.spiegelt && CARDS[g.spiegelt].name, text = g.kind === 'spiegel' ? 'Der Spiegel ist wieder ganz' : g.kind === 'zurueck' ? `Sie spiegelt ${karte}` : karte ? `Dein Spiegelbild trifft ${wen} mit ${karte}` : g.kind === 'ruf' ? g.phase ? 'Zweite Phase' : 'Verstärkung kommt' : o?.guarded ? `${wer}: ${wen} fängt ab` : `${wer} trifft ${wen}`, tot = t && t.hp <= 0 ? `${wen} fällt` : '', d = (o?.dmg ?? 0) + (t?.dmg ?? 0);
+    const karte = g.spiegelt && CARDS[g.spiegelt].name, text = g.kind === 'spiegel' ? 'Der Spiegel ist wieder ganz' : g.kind === 'zurueck' ? `Sie spiegelt ${karte}` : karte ? `Spiegelbild trifft ${wen}` : g.kind === 'ruf' ? g.phase ? 'Zweite Phase' : 'Verstärkung kommt' : o?.guarded ? `${wer}: ${wen} fängt ab` : `${wer} trifft ${wen}`, tot = t && t.hp <= 0 ? `${wen} fällt` : '', d = (o?.dmg ?? 0) + (t?.dmg ?? 0);
     k.ein += d; const letzte = k.zeilen.filter(x => x.seite === 'ein').at(-1); let z = letzte;
     if (z && z.key === text && !z.tot && g.kind !== 'ruf') z.mal++; else k.zeilen.push(z = { seite: 'ein', key: text, mal: 1, neu: false, links: [], an: -1, dmg: 0, heal: 0, schild: 0, text, block: 0, tot: '' });
     z.dmg += d; z.block += o?.blocked ?? 0; z.tot = tot; return z;
