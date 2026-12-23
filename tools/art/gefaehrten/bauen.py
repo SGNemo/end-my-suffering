@@ -119,7 +119,8 @@ def baue(n, ordner):
     for f, al, _ in L:
         rand = cv2.erode((a > .9).astype('u1'), scheibe(2)); hell = np.clip((f.max(2).astype('f') - 80) / 60, 0, 1) * (1 - rand) * (n in ('priesterin', 'irrlicht')); f = f * (1 - .6 * hell[..., None]); teile.append(np.dstack([klein(f.astype('f')), klein(np.clip(al, 0, 1).astype('f')) * 255]))
     cv2.imwrite(R + f'assets/p_gef_{n}.webp', np.vstack(teile).clip(0, 255).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 90])
-    m, o, z = leuchten(n, b, a); m = m * np.clip(a * 1.2, 0, 1); o = cv2.dilate(np.where(m > .03, o, 0).astype('f'), scheibe(2)); q = lambda v: cv2.resize(klein(v.astype('f')), (B_ // 1, H_ // 1)) * 255
+    m, o, z = leuchten(n, b, a); m = m * np.clip(a * 1.2, 0, 1); o = np.where(m > .03, o, 0).astype('f'); d = cv2.dilate(o, scheibe(14)); o = np.where(m > .03, o, d)  # auch der Hof um die Stelle weiß, wann er angeht
+    q = lambda v: cv2.resize(klein(v.astype('f')), (B_ // 1, H_ // 1)) * 255
     cv2.imwrite(R + f'assets/p_gef_{n}_l.webp', np.dstack([q(z), q(o), q(m)]).clip(0, 255).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 88])
     N = [netz(n, al, e, 14 if s > .8 else 20) for _, al, e in L]
     json.dump(dict(w=x1 - x0, h=y1 - y0, null=[x0, y0], teile=len(L), fuss=[C['fuss'][0] - x0, C['fuss'][1] - y0], knochen={k: [e, ax - x0, ay - y0, bx - x0, by - y0] for k, (e, ax, ay, bx, by) in C['knochen'].items()}, lagen=N), open(R + f'src/game/gefaehrten/{n}.json', 'w'), separators=(',', ':'))

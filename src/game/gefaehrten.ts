@@ -27,7 +27,7 @@ const misch = (l: Lage, S: Record<'holt' | 'los' | 'au' | 'aus' | 'moment', Stel
 };
 const ARTEN: Record<string, Art> = {
   // Steht aus dem Liegen auf wie eine Schlange, holt nach hinten aus und schnellt vor. Der Bauch füllt sich von unten mit Blut.
-  egel: { netz: egel as unknown as Netz, m: .205, farbe: [1, .07, .05], hell: [1, .45, .38], licht: [['k6', 930, 520, 60], ['k5', 860, 620, 46]],
+  egel: { netz: egel as unknown as Netz, m: .205, farbe: [.92, .02, .02], hell: [1, .10, .07], licht: [['k6', 930, 520, 60], ['k5', 860, 620, 46]],
     pose: l => misch(l, {
       holt: { k6: [-9], k7: [-14], k8: [-15], k9: [-10], k10: [16], k11: [14] }, los: { k5: [6], k6: [20, 10], k7: [26], k8: [24], k9: [6], k10: [-26], k11: [-24], k12: [-14, 0, 0, 1.12], k13: [0, 0, 0, 1.25] },
       au: { k6: [-10], k7: [-12], k8: [-10], k10: [18], k12: [12] }, aus: { k5: [14], k6: [44], k7: [36], k8: [14], k9: [-12], k10: [-38], k11: [-30], k12: [-6] }, moment: { k6: [-7], k7: [-10], k9: [8], k10: [-16], k11: [-20], k13: [0, 0, 0, 1.3] },
@@ -66,7 +66,8 @@ precision highp float; in vec2 v; out vec4 o; uniform sampler2D c,m; uniform vec
 void main(){ vec2 u=v; float w=texture(m,v).b; u+=w*vec2(sin(v.y*46.+q.z*8.)*.012,sin(v.x*38.+q.z*6.3)*.006); vec2 z=vec2(u.x,(u.y+l.x)/l.y); vec4 C=texture(c,z,-.7), D=texture(c,z,1.6); C.rgb=clamp(C.rgb+.75*(C.rgb-D.rgb/max(D.a,.05)*C.a),0.,C.a); // klein gezeichnet bleiben die Tuschelinien sonst nicht stehen
   vec3 k=texture(m,u).rgb;
   float an=q.y*smoothstep(k.g-.035,k.g+.012,q.x+.02), front=an*exp(-max(0.,q.x-k.g)*9.)*step(.03,k.g)*step(.01,q.x); // die Stelle, die gerade angeht, ist am hellsten
-  if(q.w<.5){ C.rgb=mix(C.rgb,C.rgb*C.rgb*2.6/max(C.a,.05),.55); o=vec4(C.rgb*(1.-.80*k.r*(1.-an)),C.a); return; } float s=clamp(k.r*(.85+.6*front)*an,0.,1.)*C.a; vec3 r=C.a>.01?C.rgb/C.a:vec3(0.); o=vec4(max(r*1.5,f*.75)*s,s); }`;
+  if(q.w<.5){ C.rgb=mix(C.rgb,C.rgb*C.rgb*2.6/max(C.a,.05),.55); o=vec4(C.rgb*(1.-.94*min(1.,k.r*1.5)*(1.-an)),C.a); return; } float hof=texture(m,u,2.6).r+texture(m,u,3.8).r, s=clamp((k.r*1.3+hof*.85)*(.9+.6*front)*an,0.,1.)*C.a; // Kern und weicher Hof
+  vec3 r=C.a>.01?C.rgb/C.a:vec3(0.); o=vec4(max(r*1.6,f*(.75+.6*k.r))*s,s); }`;
 function vorbereiten(): void {
   leinwand = document.createElement('canvas'); gl = leinwand.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true })!; const sh = (a: number, s: string) => { const x = gl.createShader(a)!; gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('Gefährten: ' + gl.getShaderInfoLog(x)); return x; };
   prog = gl.createProgram()!; gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(prog, 0, 'a'); gl.bindAttribLocation(prog, 1, 'b'); gl.linkProgram(prog); gl.useProgram(prog); for (const n of ['c', 'm', 'f', 'q', 'l']) U[n] = gl.getUniformLocation(prog, n); gl.uniform1i(U.c!, 0); gl.uniform1i(U.m!, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -121,7 +122,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   if (k > .02) { A.licht.forEach(([n, u, v, r], i) => { const p = F.ort(n, u, v), X = x + p[0] * flip * m, Y = y + p[1] * m; st.r.add.glow(X, Y, r * (1 + .6 * mo) * m, A.farbe, (i ? .05 : .09) * glut * k, .9); if (!i) st.r.lights.push({ x: X, y: Y, r: 170 + 130 * s.ladung + 300 * mo, s: Math.min(1.5, .20 * glut + .05) * k, c: A.farbe, h: Math.max(20, sy - Y) }); }); }
   const farbig = [0, 1, 2].flatMap(i => [.36, .10, .50].map(q => q * A.farbe[i]!)), al = a.al * born * (tot ? 1 - aus : 1), gemein = { atlas: 'hero' as const, x, y, rot: o.rot * (a.dead ? .25 : .75), sq: o.sq, scale: m, flip, wh: o.wh, die: 0, tint: o.tint, rim: A.farbe.map(q => q * (.10 + .10 * voll + .5 * mo)) as unknown as V3, left: false };
   st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + .4 * mo) * puls * (1 - aus), auraM: farbig });
-  if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .8 * k * puls), aura: 0 });
+  if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0 });
 }
 /** Lädt alle fünf und meldet sie auf der Bühne an. Bis dahin (und für den Wolfswelpen) stehen die alten Bilder da. */
 export async function ladeGefaehrten(st: Stage): Promise<void> {
