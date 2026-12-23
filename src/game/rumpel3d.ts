@@ -72,7 +72,7 @@ export class Rumpel3D extends Held3D {
       for (let i = 0; i < ix.count; i++) { const j = ix.getX(i), k = id + '/' + j; if (fertig.has(k)) continue; fertig.add(k); p.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); f(p); p.applyMatrix4(inv); P.setXYZ(j, p.x, p.y, p.z); } P.needsUpdate = true; });
   }
   /** Nimmt Dreiecke weg, deren Ecken alle weg() erfüllen, sonst zeichnet die Tusche ihre Umrisse mit. */
-  private schneide(name: RegExp, weg: (p: T.Vector3) => boolean): void { const p = new T.Vector3(); this.vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh || !name.test([m.material].flat()[0]!.name)) return; const P = m.geometry.getAttribute('position'), I = m.geometry.index!; for (let i = 0; i < I.count; i += 3) if ([0, 1, 2].every(k => weg(p.fromBufferAttribute(P, I.getX(i + k)).applyMatrix4(m.matrixWorld)))) { const a = I.getX(i); I.setX(i + 1, a); I.setX(i + 2, a); } I.needsUpdate = true; }); }
+  private schere(name: RegExp, weg: (p: T.Vector3) => boolean): void { const p = new T.Vector3(); this.vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh || !name.test([m.material].flat()[0]!.name)) return; const P = m.geometry.getAttribute('position'), I = m.geometry.index!; for (let i = 0; i < I.count; i += 3) if ([0, 1, 2].every(k => weg(p.fromBufferAttribute(P, I.getX(i + k)).applyMatrix4(m.matrixWorld)))) { const a = I.getX(i); I.setX(i + 1, a); I.setX(i + 2, a); } I.needsUpdate = true; }); }
   protected override schmuck(k: T.Vector3): void {
     const B = (n: string) => this.welt(n), s0 = this.scene, an = (o: T.Object3D, n: string) => { o.traverse(q => { q.frustumCulled = false; }); s0.add(o); o.updateMatrixWorld(true); B(n).attach(o); }, ort = (n: string) => B(n).getWorldPosition(new T.Vector3());
     // Gesicht: lange Nase, spitzes Kinn, hohle Wangen
@@ -85,7 +85,7 @@ export class Rumpel3D extends Held3D {
     for (const [n, s] of [['left', 1], ['right', -1]] as const) { const o = ohr(s); o.position.set(k.x + s * .070, k.y + .078, k.z - .008); o.rotation.set(0, s * 14 * D, s * 22 * D); o.scale.setScalar(.85); an(o, 'head');
       const f = ort(n + 'Foot'), F = fuss(s); F.position.copy(f); an(F, n + 'Foot'); an(glied(ort(n + 'LowerLeg'), f, [[-.10, .050], [0, .046], [.05, .047], [.16, .040], [.32, .051], [.5, .044], [.75, .029], [.94, .030], [1.02, .033]]), n + 'LowerLeg');
       an(glied(ort(n + 'LowerArm'), ort(n + 'Hand'), [[-.12, .036], [0, .036], [.06, .034], [.25, .036], [.6, .026], [.9, .022], [1.04, .026]]), n + 'LowerArm'); }
-    this.schneide(/Tops/, p => Math.abs(p.x) > .40); this.schneide(/Bottoms/, p => p.y < .54); const T1 = flach(0x2c3038, 0x14161c), H = fetzen(1, 9, .15, T1, 3), h = ort('hips'); H.scale.set(.122, 1, .096); H.position.set(h.x, h.y + .11, h.z + .004); an(H, 'hips');
+    this.schere(/Tops/, p => Math.abs(p.x) > .40); this.schere(/Bottoms/, p => p.y < .54); const T1 = flach(0x2c3038, 0x14161c), H = fetzen(1, 9, .15, T1, 3), h = ort('hips'); H.scale.set(.122, 1, .096); H.position.set(h.x, h.y + .11, h.z + .004); an(H, 'hips');
     // Lange Arme, kurze Beine, großer Kopf
     for (const q of ['left', 'right']) for (const [n, f] of [['UpperArm', .86], ['Hand', 1.14], ['LowerLeg', .92], ['Foot', .88]] as const) for (const b of [B(q + n), this.bone(q + n)!]) b.position.multiplyScalar(f); B('head').scale.setScalar(1.20);
   }
