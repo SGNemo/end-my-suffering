@@ -62,6 +62,8 @@ def lebkuchen(alt, l):
     K = frei(fall('rock_ground'), 420, 6); d = K[..., :3].mean(2); K[..., :3] = a*(.45+.55*d/d.mean())[..., None]; K = relief(K, cv2.GaussianBlur(a.mean(2), (0, 0), 1.2), 4.); K[..., 6] = 1; o = B*(1-keks[..., None])+K*keks[..., None]; return o, .35
 def hoehle(alt, l):
     F = ton(frei(fall('rock_face_03'), 900, 3), (1., .98, 1.), .3, .62); a = cv2.GaussianBlur(alt, (0, 0), 1.2).mean(2); r = np.clip(a/(cv2.GaussianBlur(a, (0, 0), 30)+1e-4), .35, 1.5); F[..., :3] *= (r**.8)[..., None]; return relief(F, np.clip(r, .4, 1.2), .5), .45
+def schlaf(alt, l):
+    S = ton(frei(fall('dark_rock'), 640, 4), (1.02, .95, 1.0), .4, 1.1); a = cv2.GaussianBlur(alt, (0, 0), .8); g = a.mean(2); d = S[..., :3].mean(2); S[..., :3] = a*np.clip(.45+.55*d/d.mean(), .35, 2.1)[..., None]*1.05; S[..., 3:5] *= .55; return relief(S, cv2.GaussianBlur(g, (0, 0), 1.2), 1.3), .62
 def dach(alt, l):
     """Schiefer aus dem Foto, in Flecken nass und bemoost."""
     F = ton(lege(fall('grey_roof_tiles_02'), 760, 60, 40), (.86, .95, 1.12), .35, 1.); F[..., :3] *= (.5+.9*rausch(6, (260, 1), (90, .6), (24, .4)))[..., None]; return F, .7
@@ -78,4 +80,4 @@ def bau(ort, aus):
 if __name__ == '__main__':
     if sys.argv[1] == 'holen': holen(sys.argv[2]); sys.exit()
     Q, aus = sys.argv[1:3]
-    for o in (sys.argv[3].split(',') if len(sys.argv) > 3 else 'wald moor schloss stadt lebkuchen hoehle dach'.split()): bau(o, aus)
+    for o in (sys.argv[3].split(',') if len(sys.argv) > 3 else 'wald moor schloss stadt lebkuchen hoehle schlaf dach'.split()): bau(o, aus)

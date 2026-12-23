@@ -5,17 +5,18 @@ import { build } from 'esbuild';
 import { createServer } from 'node:http';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { paketVon } from '../src/game/pakete.ts';
-const root = new URL('..', import.meta.url).pathname, b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 60_000, MB = n => (n / 1e6).toFixed(1) + ' MB';
+const root = new URL('..', import.meta.url).pathname, b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 60_000, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
 export async function make() {
   const namen = readdirSync(root + 'assets').filter(f => /\.(webp|glb|mp3|ogg|wav)$/.test(f)).sort(), teile = new Map(), pakete = {};
-  for (const f of namen) { const p = paketVon(f), teil = statSync(root + 'assets/' + f).size < KLEIN ? (p ? `klein_${p}.js` : 'klein.js') : f.replaceAll('.', '_') + '.js'; if (p) (pakete[p] ??= new Set()).add(teil); teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]="${b64(f)}";\n`); }
+  for (const f of namen) { const p = paketVon(f), teil = statSync(root + 'assets/' + f).size < KLEIN && !SPAETER.test(f) ? (p ? `klein_${p}.js` : 'klein.js') : f.replaceAll('.', '_') + '.js'; if (p) (pakete[p] ??= new Set()).add(teil); teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]="${b64(f)}";
+`); }
   const ziel = root + 'dist/spieldaten/'; rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true }); let summe = 0;
   for (const [t, inhalt] of teile) { writeFileSync(ziel + t, inhalt); summe += inhalt.length; }
   const r = await build({ entryPoints: [root + 'src/game/main.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, legalComments: 'none', define: { __DATEIEN__: 'globalThis.__D' } });
   const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const css = `@font-face{font-family:Pixel;src:url(data:font/ttf;base64,${b64('pixel.ttf')})}@font-face{font-family:'Grenze Gotisch';src:url(data:font/ttf;base64,${b64('gg.ttf')});font-weight:100 900}@font-face{font-family:Grenze;src:url(data:font/ttf;base64,${b64('gr.ttf')});font-weight:100 900}\n` + readFileSync(root + 'web/style.css', 'utf8');
-  // Musik und die Bilder späterer Etappen (pakete.ts) lädt das Spiel erst, wenn sie gebraucht werden, alles andere beim Start
-  const spaet = new Set([...teile.keys()].filter(t => t.startsWith('musik_')).concat(...Object.values(pakete).map(p => [...p]))), sofort = [...teile.keys()].filter(t => !spaet.has(t)), spaeter = [...spaet].reduce((n, t) => n + teile.get(t).length, 0);
+  // Musik, Aufnahmen und die Bilder späterer Etappen (pakete.ts) lädt das Spiel erst, wenn sie gebraucht werden, alles andere beim Start
+  const spaet = new Set([...teile.keys()].filter(t => SPAETER.test(t)).concat(...Object.values(pakete).map(p => [...p]))), sofort = [...teile.keys()].filter(t => !spaet.has(t)), spaeter = [...spaet].reduce((n, t) => n + teile.get(t).length, 0);
   const lader = `<script>globalThis.__D={};globalThis.__P=${JSON.stringify(Object.fromEntries(Object.entries(pakete).map(([p, t]) => [p, [...t]])))};globalThis.__N=0;function __L(){document.querySelector('#lade i').style.width=++__N/${sofort.length}*80+'%'}function __F(){globalThis.__FEHLT=1}</script>\n` + sofort.map(t => `<script src="spieldaten/${t}" onload="__L()" onerror="__F()"></script>`).join('\n');
   const html = readFileSync(root + 'web/index.html', 'utf8').replace('/*CSS*/', () => css).replace('<!--DATEN-->', () => lader).replace('/*JS*/', () => js);
   const lizenz = `\n<!--\n${readFileSync(root + 'LIZENZEN.md', 'utf8').replaceAll('--', '')}\n-->\n`; writeFileSync(root + 'dist/index.html', html + lizenz);
