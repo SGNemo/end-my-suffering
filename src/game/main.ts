@@ -8,6 +8,8 @@ import { musik, musikLaut, musikStand, musikWach } from './musik.ts';
 import { ATLAS, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
 import { Faenger3D } from './faenger3d.ts';
+import * as ofen from './ofen.ts';
+import { Hexe3D } from './hexe3d.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
@@ -28,7 +30,7 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean, wer = 'prinz') => vorstellen(wer === 'faenger' ? INTRO_FAENGER : INTRO_PRINZ, kurz), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ladeHexe, ofen, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean, wer = 'prinz') => vorstellen(wer === 'faenger' ? INTRO_FAENGER : INTRO_PRINZ, kurz), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -65,6 +67,8 @@ function hint(k: string, t: string): void { if (save.set.hints.includes(k)) retu
 const auftritt = new Auftritt();
 /** Der Rattenfänger braucht eine eigene Figur. Sie wird geladen, sobald die Stadt betreten wird. */
 let faengerLaedt: Promise<void> | null = null;
+/** Knusperhexe: Modell steht bereit, ihr Kampf ist noch nicht gebaut. */
+async function ladeHexe(): Promise<void> { const h = new Hexe3D(); await h.lade(datei('held.glb')); stage.hexe = h; }
 const ladeFaenger = (): Promise<void> => faengerLaedt ??= (async () => { const f = new Faenger3D(); await f.lade(datei('held.glb')); stage.faenger = f; })();
 /** Großer Auftritt vor dem Bosskampf. Ein Klick überspringt ihn, bei hohem Tempo entfällt er. */
 async function auftreten(chef: EnemyId): Promise<void> {

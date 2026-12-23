@@ -19,7 +19,7 @@ export const F_POSEN = {
 } satisfies Record<string, Pose>;
 
 /** Zwei Töne nach dem Licht. zusatz: GLSL, das c ändert (u = uv, d = 1 im Licht). */
-const flach = (hell: number, dunkel: number, zusatz = '', schwelle = .5) => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { L: { value: v([-.52, .62, .58]).normalize() }, a: { value: new T.Color(hell).convertLinearToSRGB() }, b: { value: new T.Color(dunkel).convertLinearToSRGB() } },
+export const flach = (hell: number, dunkel: number, zusatz = '', schwelle = .5) => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { L: { value: v([-.52, .62, .58]).normalize() }, a: { value: new T.Color(hell).convertLinearToSRGB() }, b: { value: new T.Color(dunkel).convertLinearToSRGB() } },
   vertexShader: 'varying vec3 n;varying vec2 u;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `varying vec3 n;varying vec2 u;uniform vec3 L,a,b;void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;float d=step(${schwelle.toFixed(2)},dot(N,L));vec3 c=mix(b,a,d);${zusatz}gl_FragColor=vec4(c,1.);}` });
 
@@ -34,7 +34,7 @@ const rock = (p: T.Vector3): RGB => { const x = Math.abs(p.x), y = p.y; if (p.z 
 const HAAR = { licht: 0xa9b6b6, schatten: 0x4c5b5c, lang: [[-60, .024, .30, .3], [61, .024, .33, .3], [-74, .030, .36, 1.2], [75, .030, .34, 1.4], [-90, .044, .42, 1.8], [91, .044, .46, 1.9], [-108, .052, .44, 2.0], [109, .052, .50, 2.2], [-122, .024, .34, 3.2], [123, .022, .40, 3.6], [-134, .058, .48, 1.6], [135, .058, .54, 1.9], [-156, .060, .50, .8], [157, .060, .52, .9]] as [number, number, number, number][] };
 
 /** Fläche aus Ringen: f(Winkel 0..1, Höhe 0..1) liefert den Ort. */
-const flaeche = (n: number, m: number, f: (u: number, w: number) => V) => { const P: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { P.push(...f(i / n, j / m)); U.push(i / n, j / m); if (i < n && j < m) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
+export const flaeche = (n: number, m: number, f: (u: number, w: number) => V) => { const P: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { P.push(...f(i / n, j / m)); U.push(i / n, j / m); if (i < n && j < m) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
 /** Breiter Filzhut: weite Krempe, links tief, rechts hochgeschlagen, eingedrückte Krone, Band und eine große Feder. */
 function hut(): T.Group {
   const G = new T.Group(), TAU = Math.PI * 2, F: [number, number] = [0x24292b, 0x0b0e10];
