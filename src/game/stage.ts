@@ -183,8 +183,7 @@ export class Stage {
   /** Aura um den Helden, wächst mit dem Build. */
   private aura(x: number, y: number): void {
     const k = this.macht, w = this.move ? 1.25 : 1; if (this.heroDown) return; this.r.add.glow(x, y + 4, 150 + 90 * k, [.34, .16, 1], (.14 + .26 * k) * w, .16); this.r.lights.push({ x, y: y - 90, r: 330 + 260 * k, s: .12 + .22 * k, c: [.45, .3, 1] });
-    if (k > .1) for (let i = 0; i < 2 + (k > .5 ? 1 : 0); i++) { const h = (150 + 190 * k) * (1 - .16 * i), b = this.r.add, n0 = b.n; b.box(K.LOHE, x + (i - 1) * 22, y - h * .5 + 12, 86 + 40 * k, h * .5, 1, .5, [i * 5.3 + 2], [.86, .8, 1], i === 1 && k > .5 ? [.1, .6, 1] : [.45, .2, 1], [.16, .03, .7], (.05 + .13 * k) * (this.move ? .3 : 1)); for (let j = n0; j < b.n; j++) { const o = j * 19 + 3; b.a[o] = .5 - b.a[o]!; } }
-    const n = Math.floor(3 + 11 * k); for (let i = 0; i < n; i++) { const z = this.t * (.35 + .07 * (i % 4)) + i * .618, f = z % 1, sd = Math.floor(z) * 7.3 + i * 3.1, px = x + 95 * Math.sin(sd) + 12 * Math.sin(this.t * 2 + i), py = y - 240 * f; this.r.lines.seg(K.LINE, px, py, px, py - 9 - 14 * k, 1.6 * (1 - f) + .4, 9, [1, .95, 1], i % 3 ? [.6, .36, 1] : [1, .74, .3], [.3, .1, .9], .85 * Math.sin(Math.PI * f)); }
+    const n = Math.floor(3 + 7 * k); for (let i = 0; i < n; i++) { const z = this.t * (.35 + .07 * (i % 4)) + i * .618, f = z % 1, sd = Math.floor(z) * 7.3 + i * 3.1, px = x + 80 * Math.sin(sd) + 14 * Math.sin(this.t * 2 + i), py = y - 60 - 230 * f; this.r.lines.seg(K.LINE, px, py, px + 2 * Math.sin(i), py - 3 - 3 * k, 1.3 * (1 - f) + .4, 7, [1, .95, 1], [.6, .36, 1], [.3, .1, .9], .8 * Math.sin(Math.PI * f)); } // Funken im Rauch
   }
 
   // ---------- Effekte ----------
@@ -362,7 +361,7 @@ export class Stage {
     this.aura(sx, y); this.schweif();
     this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * o.z), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot - 1.35 * ease(this.heroDown), sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: [.5, .32, 1], left: true };
     if (p.strich) { const [A, B] = p.strich, n = 5; for (let i = 0; i < n; i++) { const f = i / n, [gx, gy] = w2s(A.x + (B.x - A.x) * f, A.y + (B.y - A.y) * f, p.z * f); this.r.sprites.push({ ...base, x: gx, y: gy, z: sy - 9 + i, ghost: 1.12 + .6 * f, al: 1 }); } }
-    this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0 }); this.glimmen(p, x, y);
+    this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0, aura: this.heroDown ? 0 : (.55 + .65 * this.macht) * (p.wisch ? .5 : 1) * (1 + (this.calm ? 0 : .06 * Math.sin(this.t * 3.1))) }); this.glimmen(p, x, y);
     if (this.shield > 0 && !this.heroDown) { const k = clamp(.45 + this.shield / 45), [cx, cy] = w2s(o.x, o.y, o.z + 1.35); this.r.add.box(K.DOME, cx, cy, 132, 150, 1.15, 1.15, [], TEAL[0], TEAL[1], TEAL[2], .75 * k); this.r.lights.push({ x: cx + 30, y: cy, r: 300, s: .45 * k, c: [.15, .85, .8] }); }
     if (this.charge > 0) { const [cx, cy] = w2s(o.x + .55, o.y, o.z + .35), k = clamp(this.charge / 40, .25); this.r.add.glow(cx, cy, 90 + 50 * k, [1, .7, .2], .9 * k); if (Math.random() < .3 + k * .5) { const an = rnd(0, 6.28), l = rnd(30, 80); this.bolt([[cx, cy], [cx + l * Math.cos(an), cy + l * Math.sin(an)]], GOLD, .7, 1.8, .22, 0); } }
     if (this.ready && !this.move) { const k = .5 + .5 * Math.sin(this.t * 3); this.r.add.box(K.RING, sx, sy, 100, 42, 1.2, 1.2, [.06], [1, .72, .3], undefined, undefined, .35 + .35 * k); }
