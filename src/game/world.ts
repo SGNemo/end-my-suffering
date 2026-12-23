@@ -5,7 +5,7 @@ import { SCHATTENWERTE } from './schatten.ts';
 import type { Atlas, Renderer, V3 } from './gl.ts';
 import { K } from './shaders.ts';
 
-export type Ort = 'wald' | 'moor' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'dach' | 'gang';
+export type Ort = 'wald' | 'moor' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'gang' | 'dach';
 /** Anordnung hinter und vor den Figuren. f Bild, x/y Ort auf dem Boden, s Groesse, w Wind, d Helligkeit. */
 interface Ding { f: string; x: number; y: number; s: number; flip: number; w: number; d: number; }
 type W2S = (x: number, y: number, z?: number) => [number, number];
@@ -67,17 +67,6 @@ function kerzenhoehle(): Ding[][] {
   L[3]!.push(D('kerzen2', -13.6, -8.6, 1.5, 1, 0, .85), D('brocken0', -10.4, -9.4, 1.5, 1, 0, .8), D('kerzen3', -7.4, -9.8, 1.4, 1, 0, .8), D('brocken1', 5.4, -9.9, 1.4, 1, 0, .8), D('kerzen1', 9.6, -9.6, 1.45, 1, 0, .85), D('kerzen0', 13.6, -8.7, 1.6, -1, 0, .85));
   for (const l of L) l.sort((a, b) => b.y - a.y); return L;
 }
-/** Dächer des Scherbenschlosses: hinten Türme und Mondsichel, davor First und Zinnen, am Rand Gauben, Schornsteine und Wasserspeier. Keine Spiegel, alles schläft. */
-function daecher(): Ding[][] {
-  const R = wuerfel(71), r = (a: number, b: number) => a + (b - a) * R(), L: Ding[][] = [[], [], [], []];
-  L[0]!.push(D('turm2', -13.6, 10.6, .50, 1, 0, .8), D('turm1', -10.6, 11.0, .44, 1, 0, .7), D('turm0', -8.0, 10.7, .47, 1, 0, .75), D('turm0', .9, 10.8, .46, -1, 0, .75), D('turm1', 2.9, 11.2, .40, 1, 0, .65), D('turm2', 8.3, 10.7, .46, -1, 0, .75), D('turm1', 11.4, 11.0, .46, -1, 0, .7), D('turm0', 16.0, 10.6, .50, 1, 0, .75), D('first1', -11.6, 9.9, .8, 1, 0, .6), D('first1', 6.0, 10.0, .85, -1, 0, .6));
-  [-12.9, -9.6, -3.0, .3, 6.9, 10.2].forEach((x, i) => L[1]!.push(D(i % 3 === 1 ? 'zinne1' : 'zinne0', x, 9.3, 1, i % 2 ? -1 : 1, 0, .82)));
-  L[1]!.push(D('giebel0', -6.3, 9.1, 1.06, 1, 0, .85), D('giebel1', 3.6, 9.2, 1.04, -1, 0, .85), D('giebel0', 13.7, 9.0, 1.1, -1, 0, .85), D('speier1', -15.2, 8.4, 1.05, 1, 0, .9));
-  L[2]!.push(D('schornstein0', -13.6, 5.6, 1.12), D('feuerstelle', -10.2, 2.6), D('haken', -6.6, 5.3), D('speier0', -2.0, 7.4, .95, -1), D('schornstein1', 6.6, 7.6, 1), D('schornstein0', 14.4, 5.0, 1.12, -1), D('fahne', 11.0, 7.0, 1.05), D('speier0', 14.9, 1.4, 1.02));
-  for (let i = 0; i < 13; i++) { const x = r(-14.5, 14.5), y = i % 2 ? r(5.6, 8) : r(-6.4, -5.2); if (Math.abs(x + 10.2) < 2.4 && y < 6.6 && y > 0) continue; L[2]!.push(D(i % 3 ? 'bruch1' : 'bruch0', x, y, r(.7, 1.05), R() < .5 ? 1 : -1, 0, .9)); }
-  L[3]!.push(D('schornstein1', -14.4, -10.4, 1.2, 1, 0, .8), D('bruch0', -8.6, -8.6, 1.4, 1, 0, .8), D('bruch1', 7.4, -8.8, 1.4, 1, 0, .8), D('speier1', 14.6, -9.4, 1.25, 1, 0, .8));
-  for (const l of L) l.sort((a, b) => b.y - a.y); return L;
-}
 /** Die drei Türen im Gang: `riegel` sind alle Riegel, `los` die Zeitpunkte, zu denen einer aufsprang, `auf` der Türflügel (0 zu, 1 offen), `licht` der Schein unter dem Spalt. */
 export interface Tuer { riegel: number; los: number[]; auf: number; licht: number; }
 export const TUER_X = [1.7, 6.94, 12.18] as const, TUER_Y = 6.7;
@@ -90,6 +79,17 @@ function gang(): Ding[][] {
   [-14.02, -8.78, -3.54].forEach((x, i) => L[0]!.push(D(`wand${i % 2}`, x, TUER_Y, 1, 1, 0, .8))); TUER_X.forEach((x, i) => L[0]!.push(D(`tuerwand${i % 2}`, x, TUER_Y, 1, 1, 0, .85)));
   L[2]!.push(D('saeule1', -13.6, 4.8, 1.05), D('feuerstelle', -10.2, 2.6), D('kandelaber', -6.5, 5.3, 1.05)); L[3]!.push(D('saeule0', -15.4, -8.8, 1.1, 1, 0, .6), D('saeule0', 15.4, -8.8, 1.1, -1, 0, .6));
   return L;
+}
+/** Dächer des Scherbenschlosses: hinten Türme und Mondsichel, davor First und Zinnen, am Rand Gauben, Schornsteine und Wasserspeier. Keine Spiegel, alles schläft. */
+function daecher(): Ding[][] {
+  const R = wuerfel(71), r = (a: number, b: number) => a + (b - a) * R(), L: Ding[][] = [[], [], [], []];
+  L[0]!.push(D('turm2', -13.6, 10.6, .50, 1, 0, .8), D('turm1', -10.6, 11.0, .44, 1, 0, .7), D('turm0', -8.0, 10.7, .47, 1, 0, .75), D('turm0', .9, 10.8, .46, -1, 0, .75), D('turm1', 2.9, 11.2, .40, 1, 0, .65), D('turm2', 8.3, 10.7, .46, -1, 0, .75), D('turm1', 11.4, 11.0, .46, -1, 0, .7), D('turm0', 16.0, 10.6, .50, 1, 0, .75), D('first1', -11.6, 9.9, .8, 1, 0, .6), D('first1', 6.0, 10.0, .85, -1, 0, .6));
+  [-12.9, -9.6, -3.0, .3, 6.9, 10.2].forEach((x, i) => L[1]!.push(D(i % 3 === 1 ? 'zinne1' : 'zinne0', x, 9.3, 1, i % 2 ? -1 : 1, 0, .82)));
+  L[1]!.push(D('giebel0', -6.3, 9.1, 1.06, 1, 0, .85), D('giebel1', 3.6, 9.2, 1.04, -1, 0, .85), D('giebel0', 13.7, 9.0, 1.1, -1, 0, .85), D('speier1', -15.2, 8.4, 1.05, 1, 0, .9));
+  L[2]!.push(D('schornstein0', -13.6, 5.6, 1.12), D('feuerstelle', -10.2, 2.6), D('haken', -6.6, 5.3), D('speier0', -2.0, 7.4, .95, -1), D('schornstein1', 6.6, 7.6, 1), D('schornstein0', 14.4, 5.0, 1.12, -1), D('fahne', 11.0, 7.0, 1.05), D('speier0', 14.9, 1.4, 1.02));
+  for (let i = 0; i < 13; i++) { const x = r(-14.5, 14.5), y = i % 2 ? r(5.6, 8) : r(-6.4, -5.2); if (Math.abs(x + 10.2) < 2.4 && y < 6.6 && y > 0) continue; L[2]!.push(D(i % 3 ? 'bruch1' : 'bruch0', x, y, r(.7, 1.05), R() < .5 ? 1 : -1, 0, .9)); }
+  L[3]!.push(D('schornstein1', -14.4, -10.4, 1.2, 1, 0, .8), D('bruch0', -8.6, -8.6, 1.4, 1, 0, .8), D('bruch1', 7.4, -8.8, 1.4, 1, 0, .8), D('speier1', 14.6, -9.4, 1.25, 1, 0, .8));
+  for (const l of L) l.sort((a, b) => b.y - a.y); return L;
 }
 const FLAMMENFARBE: V3[] = [[1, .62, .24], [.60, .34, 1], [.26, .50, 1], [1, .22, .20], [.24, .86, .36]];
 function bauen(ort: Ort): Ding[][] {
@@ -120,14 +120,14 @@ function bauen(ort: Ort): Ding[][] {
 export class World {
   ort: Ort = 'wald'; private lay: Record<Ort, Ding[][]>; private kr: Kraehe[] = []; private augen: Auge[] = []; private atl: Record<string, Atlas>; private get at(): Atlas['f'] { return this.atl[KULISSEN[this.ort]]!.f; } private p: W2S; stoss: [number, number, number, number][] = []; private blatt: { x: number; y: number; v: number; s: number; c: V3 }[];
   constructor(at: Record<string, Atlas>, p: W2S) {
-    this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt'), lebkuchen: bauen('lebkuchen'), hoehle: bauen('hoehle'), dach: bauen('dach'), gang: bauen('gang') }; this.setze('wald'); const R = wuerfel(3);
+    this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt'), lebkuchen: bauen('lebkuchen'), hoehle: bauen('hoehle'), gang: bauen('gang'), dach: bauen('dach') }; this.setze('wald'); const R = wuerfel(3);
     this.blatt = Array.from({ length: 13 }, () => ({ x: R() * 2100, y: R() * 1000, v: 26 + 34 * R(), s: R() * 6.28, c: ([[.30, .20, .14], [.24, .16, .18], [.27, .25, .15]] as V3[])[Math.floor(R() * 3)]! }));
   }
   /** Nur im Gang: Stand der drei Türen, `chef/blaubart.ts` stellt sie ein. */
   tueren: Tuer[] = [];
   setze(o: Ort): void {
-    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' ? [] as number[][] : o === 'dach' ? [[-6.3, 9.1, 3.0, 1], [6.6, 7.6, 2.05, -1], [-6.05, 5.3, 2.5, 1]] : o === 'lebkuchen' ? [[1.0, 7.5, .98, -1], [9.6, 7.65, 4.24, 1], [-6.05, 5.3, 2.5, 1]] : o === 'stadt' ? [[6.3, 7.3, 2.72, -1], [13.6, 5.0, 2.62, -1], [-6.05, 5.3, 2.5, 1]] : o === 'schloss' ? [[6.7, 7.0, 2.75, -1], [-13.6, 4.8, 3.0, 1], [-6.0, 8.6, .95, 1]] : o === 'wald' ? [[8.5, 6.8, 1.24, -1], [4.95, 7.0, 1.0, -1], [-6.05, 5.3, 2.5, 1]] : [[5.2, 6.6, 1.24, -1], [10.9, 6.2, 2.65, -1], [-6.05, 5.3, 2.5, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
     this.tueren = o === 'gang' ? TUER_X.map(() => ({ riegel: 5, los: [], auf: 0, licht: .35 })) : [];
+    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' ? [] as number[][] : o === 'dach' ? [[-6.3, 9.1, 3.0, 1], [6.6, 7.6, 2.05, -1], [-6.05, 5.3, 2.5, 1]] : o === 'lebkuchen' ? [[1.0, 7.5, .98, -1], [9.6, 7.65, 4.24, 1], [-6.05, 5.3, 2.5, 1]] : o === 'stadt' ? [[6.3, 7.3, 2.72, -1], [13.6, 5.0, 2.62, -1], [-6.05, 5.3, 2.5, 1]] : o === 'schloss' ? [[6.7, 7.0, 2.75, -1], [-13.6, 4.8, 3.0, 1], [-6.0, 8.6, .95, 1]] : o === 'wald' ? [[8.5, 6.8, 1.24, -1], [4.95, 7.0, 1.0, -1], [-6.05, 5.3, 2.5, 1]] : [[5.2, 6.6, 1.24, -1], [10.9, 6.2, 2.65, -1], [-6.05, 5.3, 2.5, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
     const R = wuerfel(o === 'wald' ? 5 : 11); this.augen = Array.from({ length: 6 }, (_, i) => ({ x: 420 + 250 * i + 90 * R(), y: 150 + 90 * R(), g: .8 + .5 * R(), o: R() * 20, c: i % 3 ? [1, .62, .16] : [.62, 1, .30], zu: -99 }));
   }
   /** Druckwelle: Gras und Zweige weichen aus, Kraehen fliegen auf, Augen schliessen sich. */
@@ -227,6 +227,6 @@ export class World {
     // Glühwuermchen, wenige, nur hinten und am Rand
     for (let i = 0; i < 9 && !schloss && !stadt && !hoehle && !dach; i++) { const h = Math.max(0, Math.sin(t * (.7 + .07 * i) + i * 2.3)) ** 2; if (h < .03) continue; const x = 130 + 215 * i + 70 * Math.sin(t * .23 + i * 1.7), y = (i % 3 === 0 ? 820 : 300) + 45 * Math.sin(t * .31 + i * 2.9); r.add.glow(x, y, 15, [.62, 1, .34], .75 * h); r.add.glow(x, y, 4, [.95, 1, .8], 1.4 * h); }
     // Laub im Wind
-    if (!hoehle && !dach && this.ort !== 'gang') for (const b of this.blatt) { const x = (b.x + t * b.v * 1.5 + 34 * Math.sin(t * .8 + b.s)) % 2060 - 70, y = (b.y + t * b.v) % 1140 - 30, a = t * 1.8 + b.s, l = 5 + 3 * Math.abs(Math.sin(a * 1.3)); r.front.seg(K.SHARD, x - l * Math.cos(a), y - l * .6 * Math.sin(a), x + l * Math.cos(a), y + l * .6 * Math.sin(a), 5, 4, schloss ? ROSE : b.c, schloss ? ROSE : b.c, schloss ? ROSE : b.c, .75 * (1 - .5 * dim)); }
+    if (!hoehle && this.ort !== 'gang' && !dach) for (const b of this.blatt) { const x = (b.x + t * b.v * 1.5 + 34 * Math.sin(t * .8 + b.s)) % 2060 - 70, y = (b.y + t * b.v) % 1140 - 30, a = t * 1.8 + b.s, l = 5 + 3 * Math.abs(Math.sin(a * 1.3)); r.front.seg(K.SHARD, x - l * Math.cos(a), y - l * .6 * Math.sin(a), x + l * Math.cos(a), y + l * .6 * Math.sin(a), 5, 4, schloss ? ROSE : b.c, schloss ? ROSE : b.c, schloss ? ROSE : b.c, .75 * (1 - .5 * dim)); }
   }
 }
