@@ -15,3 +15,7 @@ test('Einschläge und Anfänge bleiben in der Reihenfolge der Kette', () => {
   for (let i = 1; i < p.start.length; i++) { assert.ok(p.start[i]! >= p.start[i - 1]!); assert.ok(p.treffer[i]! >= p.treffer[i - 1]!); }
   assert.ok(p.ende > p.treffer.at(-1)!);
 });
+test('Ein kritischer Hieb am Anfang holt länger aus, mitten in der Kette nicht', () => {
+  const k = { ...g('schlag', 'main'), krit: true } as Glied, vor = (G: Glied[], i: number) => { const p = plan(G, 1); return p.treffer[i]! - p.start[i]!; };
+  assert.ok(vor([k], 0) > vor([g('schlag', 'main')], 0) + .3); assert.ok(vor([g('schlag', 'main'), k], 1) < .3); assert.ok(plan([k], 1.5).treffer[0]! <= .95);
+});
