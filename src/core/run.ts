@@ -208,16 +208,18 @@ export function finishRun(r: Run, m: Meta): CardId[] {
 }
 
 // ---------- Weiterspielen ----------
+/** Hochzählen, wenn sich `Run` ändert: Gespeicherte Runs aus älteren Fassungen fallen dann weg, statt den Start zu stören. */
+const RUN_FASSUNG = 1;
 /** Ein angefangener Run als Text. Gespeichert wird immer auf der Karte, zwischen zwei Feldern. */
 export function packe(r: Run): string {
-  return JSON.stringify({ ...r, rng: r.rng.s, seen: [...r.seen], pity: [...r.pity], open: [...r.open] });
+  return JSON.stringify({ ...r, fassung: RUN_FASSUNG, rng: r.rng.s, seen: [...r.seen], pity: [...r.pity], open: [...r.open] });
 }
 /** Liest einen gespeicherten Run. Passt er nicht mehr zum Spiel (Boss oder Karte gibt es nicht mehr), kommt null. */
 export function entpacke(t: string | undefined): Run | null {
   if (!t) return null;
   try {
-    const o = JSON.parse(t) as Omit<Run, 'rng' | 'seen' | 'pity' | 'open'> & { rng: number; seen: string[]; pity: CardId[]; open: CardId[] };
-    if (o.done || !o.route.every(c => c in BOSSE) || !o.cards.every(c => c in CARDS) || !o.troops.every(x => x.id in TROOPS) || !o.map.length) return null;
+    const { fassung, ...o } = JSON.parse(t) as Omit<Run, 'rng' | 'seen' | 'pity' | 'open'> & { fassung: number; rng: number; seen: string[]; pity: CardId[]; open: CardId[] };
+    if (fassung !== RUN_FASSUNG || o.done || !o.route.every(c => c in BOSSE) || !o.cards.every(c => c in CARDS) || !o.troops.every(x => x.id in TROOPS) || !o.map.length) return null;
     const rng = new Rng(0); rng.s = o.rng; return { ...o, rng, seen: new Set(o.seen), pity: new Set(o.pity), open: new Set(o.open) };
   } catch { return null; }
 }

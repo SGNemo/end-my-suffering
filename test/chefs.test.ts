@@ -51,5 +51,5 @@ test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den l
 });
 test('Ein gespeicherter Run geht genauso weiter', () => {
   const r = R.startRun(R.freshMeta(), 77); r.cards.push(R.startOffer(r)[0]!); R.enter(r, R.paths(r)[0]!); const a = R.entpacke(R.packe(r))!; assert.deepEqual(R.paths(a), R.paths(r)); assert.deepEqual(R.offer(a), R.offer(r)); assert.equal(a.rng.next(), r.rng.next()); assert.equal(R.packe(a), R.packe(r));
-  assert.equal(R.entpacke('kaputt'), null); assert.equal(R.entpacke(undefined), null);
+  assert.equal(R.entpacke('kaputt'), null); { const { fassung: _, ...alt } = JSON.parse(R.packe(r)); assert.equal(R.entpacke(JSON.stringify(alt)), null); } assert.equal(R.entpacke(undefined), null);
 });
