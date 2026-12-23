@@ -44,6 +44,14 @@ const STADT: EnemyId[][][] = [
   [['musikanten', 'waechter'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['musikanten', 'pfeifratte', 'pfeifratte']],
   [['musikanten', 'musikanten'], ['musikanten', 'waechter', 'pfeifratte'], ['waechter', 'waechter', 'waechter']],
 ];
+/** Dritte Etappe, anderer Weg: das schlafende Schloss. Gleiche Stärken wie in der Stadt. */
+const DORNEN: EnemyId[][][] = [
+  [['kuechenjunge', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge'], ['wachhund', 'kuechenjunge'], ['wachhund', 'kuechenjunge', 'kuechenjunge']],
+  [['koch'], ['wachhund', 'wachhund'], ['wachhund', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge']],
+  [['koch', 'kuechenjunge'], ['wachhund', 'wachhund', 'kuechenjunge'], ['kuechenjunge', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge']],
+  [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kuechenjunge', 'kuechenjunge'], ['koch', 'kuechenjunge', 'kuechenjunge']],
+  [['koch', 'koch'], ['koch', 'wachhund', 'kuechenjunge'], ['wachhund', 'wachhund', 'wachhund']],
+];
 /** Vierte Etappe: die Kerzenhöhle, nur drei Kämpfe lang. */
 const HOEHLE: EnemyId[][][] = [
   [['kerze', 'kerze', 'kerze'], ['waechter', 'kerze', 'kerze']],
@@ -51,7 +59,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle';
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -68,9 +76,11 @@ export const BOSSE = {
   koenigin:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], bereit: true },
   hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: LEBKUCHEN, boss: ['hexe'], bereit: true },
   sandmann:    { stufe: 1, name: 'Dächer des Scherbenschlosses', ort: 'schloss', fights: SCHLOSS, boss: ['sandmann'] },
+  blaubart:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['blaubart'] },
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'], bereit: true },
   zahnfee:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['zahnfee'], einkaeufe: ERWACHEN, tarnung: 'shop', bereit: true },
+  fee:         { stufe: 2, name: 'Das schlafende Schloss', ort: 'schlaf', fights: DORNEN, boss: ['fee'] },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },
 } as const satisfies Partial<Record<EnemyId, Etappe>>;
 export type ChefId = keyof typeof BOSSE;
