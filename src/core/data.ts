@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -164,6 +164,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   rumpel:     { id: 'rumpel', name: 'Rumpelstilzchen', hp: 650, dmg: 16, every: 4.2, hinweis: 'Spinnt deine Zähne zu Gold, das ihn heilt. Kritische Treffer reißen den Faden' },
   tod:        { id: 'tod', name: 'Gevatter Tod', hp: 960, dmg: 15.5, every: 5.6, hinweis: 'Löscht ein Lebenslicht nach dem anderen. Triffst du ihn hart genug, geht eins wieder an' },
   zahnfee:    { id: 'zahnfee', name: 'Die Zahnfee', hp: 630, dmg: 14, every: 4.4, hinweis: 'Zieht dir Karten und trägt sie als Halsband. Deine Hiebe, vor allem Klicks, reißen es ab' },
+  sandmann:   { id: 'sandmann', name: 'Der Sandmann', hp: 620, dmg: 13, every: 4.6, hinweis: 'Stiehlt Augen: Wem eins fehlt, der trifft nur jedes zweite Mal. Starke Ketten reißen seinen Sack auf' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -202,6 +203,8 @@ export const B = {
   rumpel: { erstes: 4, dauer: 4.5, pause: 3, anteil: .34, mindestens: 3, stroh: .02, jeZahn: .006, hoechstens: .12, krit: .06, faden: 2, baff: 4, auf: 1.5 },
   /** Zahnfee: Karten am Halsband (höchstens, und nie mehr als ein Drittel), Sekunden bis zur ersten Zange, Abstand, Pause nach dem Riss; Halt des Halsbands, so viel nehmen Hieb und Klick; Schaden auf sie mit Halsband und baff, Sekunden baff, Zorn je Karte. */
   zahnfee: { karten: 3, erstes: 3, abstand: 4, pause: 1.5, halt: 5, hieb: 1, klick: 2, zu: .75, auf: 1.5, baff: 4, zorn: 1.06 },
+  /** Sandmann: Sekunden bis zum ersten Auge, Abstand, so lange bleibt eins im Sack; Anteil seines Lebens, den eine Kette für den Riss braucht; sein Angriff wächst je Auge; Sekunden geblendet, Schaden auf ihn dann, Pause danach. */
+  sandmann: { erstes: 3, abstand: 4, bleibt: 14, riss: .04, stark: .12, blind: 4, auf: 1.5, pause: 2 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. */

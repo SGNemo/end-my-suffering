@@ -16,6 +16,8 @@ export interface Regel {
   /** Nach jeder Kette mit allen Gliedern, auch einzelnen Schlägen. `cause` sagt, wer sie angestoßen hat. Liefert true, wenn neue Schritte weitere Reaktionen auslösen sollen. */
   kette?(schritte: Step[], cause: Impulse['cause']): boolean;
   /** Zusätzliche Chance auf kritische Hiebe, solange er kämpft. */ krit?: number;
+  /** Geht dieser eigene Schlag von Held oder Truppe daneben? Wird je Schlag genau einmal gefragt, Glieder aus Ketten fragen nicht. */
+  daneben?(wer: 'main' | TroopId): boolean;
   /** Wen Held oder Truppe von selbst angreifen. Ohne Antwort der vorderste. */
   ziel?(wer: 'main' | TroopId, frei: EnemyState[]): EnemyState | undefined;
 }
