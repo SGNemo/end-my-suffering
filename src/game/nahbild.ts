@@ -3,6 +3,8 @@
 import type { Held3D } from './held3d.ts';
 import { SZENEN } from './haltung.ts';
 import { Augenfilm } from './augenfilm.ts';
+import type { Augenart } from './auge.ts';
+import type { Schein } from './helden.ts';
 type P2 = [number, number]; type Farbe = readonly [number, number, number];
 const W = 1600, H = 900, clamp = (x: number) => Math.min(1, Math.max(0, x)), aus = (x: number) => 1 - (1 - clamp(x)) ** 3;
 const leinwand = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
@@ -12,10 +14,12 @@ export const ARTEN = ART.length;
 
 export class Nahbild {
   private figur = leinwand(); private umriss = leinwand(); private fertig = leinwand(); private augen: P2[] = []; private klinge: P2[] = []; private art = 0; private f: Farbe = [1, .4, .7]; private umkehr = true; private film?: Augenfilm; private dauer = .5;
+  private iris: Augenart; private schein: Schein;
+  constructor(augen: Augenart, schein: Schein) { this.iris = augen; this.schein = schein; }
   baue(held: Held3D, art: number, farbe: Farbe, umkehr: boolean, dauer: number): void {
     this.dauer = dauer; this.art = art; this.f = farbe; this.umkehr = umkehr; const s = SZENEN[art];
     if (!s) { this.vorbereiten(); this.film!.neu(); return; } // die Augen sind ganz gemalt, siehe augenfilm.ts
-    const c = farbe.map(v => Math.round(110 + 145 * v)); held.szene(this.figur, s, c[0]! << 16 | c[1]! << 8 | c[2]!); this.augen = s.augen; this.klinge = s.klinge ?? [];
+    const c = farbe.map(v => Math.round(110 + 145 * v)); held.szene(this.figur, s, c[0]! << 16 | c[1]! << 8 | c[2]!); this.augen = s.augen; this.klinge = held.blank ? s.klinge ?? [] : [];
     const g = this.umriss.getContext('2d')!; g.globalCompositeOperation = 'copy'; g.drawImage(this.figur, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#05030b'; g.fillRect(0, 0, W, H);
     // Schatten von unten und außen, damit Augen und Klinge das Hellste sind
     const k = this.figur.getContext('2d')!, v = k.createLinearGradient(0, H * .5, 0, H); v.addColorStop(0, 'rgba(6,3,16,0)'); v.addColorStop(1, 'rgba(6,3,16,.72)'); k.globalCompositeOperation = 'source-atop'; k.fillStyle = v; k.fillRect(0, 0, W, H);
@@ -23,7 +27,7 @@ export class Nahbild {
     const m = this.fertig.getContext('2d')!, r = 60; m.globalAlpha = 1; m.globalCompositeOperation = 'copy'; m.fillStyle = `rgba(44,4,66,.22)`; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'destination-out'; for (const [a, b] of s.augen) { m.save(); m.translate(a * W, b * H); m.rotate(-.18); m.scale(1, .5); const h = m.createRadialGradient(0, 0, r * .45, 0, 0, r); h.addColorStop(0, '#000'); h.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = h; m.fillRect(-r, -r, 2 * r, 2 * r); m.restore(); } m.globalCompositeOperation = 'source-over'; k.drawImage(this.fertig, 0, 0); k.globalCompositeOperation = 'source-over';
   }
   /** Malt die Haut der Großaufnahme vorab, damit der erste kritische Hieb nicht stockt. */
-  vorbereiten(): void { this.film ??= new Augenfilm(1280, 720, true); }
+  vorbereiten(): void { this.film ??= new Augenfilm(1280, 720, true, this.iris); }
   private rgb(a: number, hell = 0): string { return `rgba(${this.f.map(v => Math.round(255 * (v + (1 - v) * hell))).join(',')},${a})`; }
   /** Strahlen vom Rand zur Mitte, spitz, ungleich lang. wurf wechselt etwa vierzehnmal je Sekunde. */
   private strahlen(g: CanvasRenderingContext2D, [x, y]: P2, wurf: number, farbe: string, n: number, nah: number): void {
@@ -57,7 +61,7 @@ export class Nahbild {
   /** Das Leuchten zieht wie Rauch vom Auge nach außen und oben: gezeichnete Bänder, die mit jedem Blatt anders wehen. */
   private glut(g: CanvasRenderingContext2D, x: number, y: number, R: number, seite: number, wurf: number, k: number): void {
     const z = (i: number) => Math.abs(Math.sin(i * 57.3 + wurf * 31.1 + seite) * 43758.5) % 1;
-    for (const [l, d, o, f] of [[4.6, .46, 0, `rgba(255,54,110,${.42 * k})`], [3.7, .30, .06, `rgba(255,140,30,${.62 * k})`], [2.7, .13, .02, `rgba(255,240,180,${.9 * k})`], [2.4, .10, -.42, `rgba(255,150,60,${.5 * k})`]] as const) {
+    for (const [l, d, o, f] of [[4.6, .46, 0, `rgba(${this.schein.rauch[0]},${.42 * k})`], [3.7, .30, .06, `rgba(${this.schein.rauch[1]},${.62 * k})`], [2.7, .13, .02, `rgba(${this.schein.rauch[2]},${.9 * k})`], [2.4, .10, -.42, `rgba(${this.schein.rauch[3]},${.5 * k})`]] as const) {
       const L = l * R * (.85 + .3 * z(l)), h = -L * (.30 + .12 * z(l + 1)), w = R * .5 * (z(l + 2) - .5), X = x + seite * R * .62, Y = y + (o - .12) * R; g.fillStyle = f; g.beginPath(); g.moveTo(X, Y + d * R);
       g.bezierCurveTo(X + seite * L * .35, Y + d * R + w * .3, X + seite * L * .6, Y + h * .35 + w, X + seite * L, Y + h); g.bezierCurveTo(X + seite * L * .55, Y + h * .45 + w - d * R * .9, X + seite * L * .3, Y - d * R * 1.1, X, Y - d * R); g.quadraticCurveTo(X - seite * R * .3, Y, X, Y + d * R); g.fill();
     }
@@ -66,8 +70,8 @@ export class Nahbild {
   private leuchten(g: CanvasRenderingContext2D, q: number, zoom: number, dreh: number, x: number, y: number): void {
     const c = Math.cos(dreh), s = Math.sin(dreh), m = zoom, ort = ([a, b]: P2): P2 => { const u = (a * W - x) * m, v = (b * H - y) * m; return [x + c * u - s * v, y + s * u + c * v]; }; g.globalCompositeOperation = 'lighter';
     const auge = this.art === 2 ? .42 : .2, k = q < .16 ? 1 : .75 + .5 * Math.exp(-(((q - .40) / .10) ** 2)), [l, r] = this.augen.map(ort) as [P2, P2], wurf = Math.floor(q * 7);
-    [l, r].forEach(([u, v], i) => { const R = 120 * auge, g0 = g.createRadialGradient(u, v, 0, u, v, R * 2.4); g0.addColorStop(0, `rgba(255,196,70,${.16 * k})`); g0.addColorStop(.35, `rgba(255,110,40,${.22 * k})`); g0.addColorStop(1, 'rgba(255,40,90,0)'); g.fillStyle = g0; g.fillRect(u - R * 3, v - R * 3, R * 6, R * 6); this.glut(g, u, v, R * (.7 + .5 * clamp(q / .4)), i ? 1 : -1, wurf, k); });
-    const b = Math.exp(-(((q - .40) / .07) ** 2)); if (q < .16 || b > .05) for (const [u, v] of [l, r]) this.stern(g, u, v, 210 * auge, q < .16 ? .8 : b, 'rgba(255,190,60,.55)');
+    [l, r].forEach(([u, v], i) => { const R = 120 * auge, g0 = g.createRadialGradient(u, v, 0, u, v, R * 2.4); g0.addColorStop(0, `rgba(${this.schein.hof[0]},${.16 * k})`); g0.addColorStop(.35, `rgba(${this.schein.hof[1]},${.22 * k})`); g0.addColorStop(1, `rgba(${this.schein.hof[2]},0)`); g.fillStyle = g0; g.fillRect(u - R * 3, v - R * 3, R * 6, R * 6); this.glut(g, u, v, R * (.7 + .5 * clamp(q / .4)), i ? 1 : -1, wurf, k); });
+    const b = Math.exp(-(((q - .40) / .07) ** 2)); if (q < .16 || b > .05) for (const [u, v] of [l, r]) this.stern(g, u, v, 210 * auge, q < .16 ? .8 : b, `rgba(${this.schein.hof[3]},.55)`);
     if (this.klinge.length === 2) { const p = clamp((q - .28) / .5); if (p > 0 && p < 1) { const [a, b] = this.klinge.map(ort) as [P2, P2], u = a[0] + (b[0] - a[0]) * p, v = a[1] + (b[1] - a[1]) * p; this.stern(g, u, v, 260 * Math.sin(Math.PI * p) + 40, .95, this.rgb(.7), .5); } }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   }
