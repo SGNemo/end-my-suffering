@@ -16,13 +16,26 @@ const P: Record<string, string> = {
   zahn: '<path d="M6 12c10-6 26-6 36 0l-5 9-4-5-3 14-4-14h-4l-4 14-3-14-4 5Z" fill="#fff3d6"/>',
   egel: '<path d="M7 34c0-13 9-18 17-18 5 0 6-8 13-8 5 0 7 7 3 12-5 6-6 20-18 21C13 42 7 40 7 34Z" fill="#e0525e"/><circle cx="37" cy="13" r="3" fill="#15111c"/>',
   kroete: '<path d="M6 36c0-13 7-20 16-20 1-5 10-7 12 0 7 2 10 8 9 13-1 4-5 5-9 5l3 6H12Z" fill="#9aa0b0"/><circle cx="29" cy="16" r="4" fill="#15111c"/>',
+  gift: '<path d="M24 5c8 10 14 17 14 25a14 14 0 0 1-28 0C10 22 16 15 24 5Z" fill="#a24bff"/><circle cx="19" cy="29" r="3.4" fill="#170a26"/><circle cx="29" cy="29" r="3.4" fill="#170a26"/><path d="M20 37h8" stroke="#170a26" stroke-width="2.6"/><path d="M16 23c1-4 3-6 5-8" fill="none" stroke="#e9ccff" stroke-width="2.6" stroke-linecap="round"/>',
+  krit: '<path d="M24 2l4 16 16 6-16 6-4 16-4-16-16-6 16-6Z" fill="#ff6fae"/><circle cx="24" cy="24" r="5" fill="#fff"/>',
+  tempo: '<path d="M6 10 22 24 6 38V28l5-4-5-4ZM24 10l18 14-18 14V28l5-4-5-4Z" fill="#f0b27a"/>',
+  glocke: '<path d="M24 5c9 0 12 8 12 17 0 6 3 9 5 12H7c2-3 5-6 5-12 0-9 3-17 12-17Z" fill="#d79a3c"/><circle cx="24" cy="39" r="4.5" fill="#ffe0a0"/><path d="M17 14c1-3 3-4 5-4" stroke="#fff0c8" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
+  kette: '<path d="M18 17h-5a7 7 0 0 0 0 14h5M30 17h5a7 7 0 0 1 0 14h-5M16 24h16" fill="none" stroke="#ffd98a" stroke-width="5" stroke-linecap="round"/>',
+  herzdunkel: '<path d="M24 42C8 31 5 23 7 16c3-8 13-8 17 0 4-8 14-8 17 0 2 7-1 15-17 26Z" fill="#2a1230" stroke="#ff3d5a" stroke-width="3"/><path d="m24 14-4 8 7 4-4 9" fill="none" stroke="#ff3d5a" stroke-width="2.6"/>',
   glut: '<path d="M25 3c2 9 13 14 13 27a14 14 0 0 1-28 0c0-7 5-10 7-16 3 3 4 5 4 8 4-5 5-12 4-19Z" fill="#ff7a2a"/><path d="M24 24c4 5 6 8 6 12a6 6 0 0 1-12 0c0-4 4-6 6-12Z" fill="#ffe08a"/>',
 };
 export const icon = (k: string, cls = ''): string => `<svg class="i ${cls}" viewBox="0 0 48 48" aria-hidden="true">${P[k] ?? ''}</svg>`;
+/** Auslöser und Folge. Ohne Auslöser wirkt die Karte immer und zeigt nur ein Zeichen. */
 export const CARD_ICONS: Record<CardId, [string, string, string?, string?]> = {
   klinge: ['axt', 'tropfen'], adern: ['tropfen', 'tropfen', '', '+1'], durst: ['tropfen', 'herz'], henker: ['axt', 'tropfen', '5', '!'], ansteckung: ['schaedel', 'tropfen', '', '×2'], gewitter: ['axt', 'blitz', '3'],
   himmel: ['tropfen', 'blitz', '', 'alle'], wunde: ['blitz', 'tropfen'], groll: ['blitz', 'axt', '', '+'], funke: ['schaedel', 'blitz'], rausch: ['schaedel', 'axt'], ernte: ['schaedel', 'herz'], vergeltung: ['getroffen', 'axt'],
   haut: ['getroffen', 'schild'], ueberfluss: ['herz', 'schild'], funkenpanzer: ['schild', 'blitz'], schwer: ['schild', 'axt', '', '+'], scherben: ['bruch', 'scherben', '', 'alle'],
+  flink: ['', 'tempo'], schleif: ['', 'axt', '', '+'], auge: ['', 'krit'], fell: ['', 'schild'], trommel: ['', 'zahn', '', '+'],
+  doppel: ['axt', 'axt', '3', '×2'], schwung: ['', 'axt', '', '×3'], fahrt: ['axt', 'tempo', '', '+'], gnade: ['axt', 'schaedel'], meute: ['axt', 'zahn', '2'], schnitt: ['krit', 'tropfen', '', '×3'], donnerauge: ['krit', 'blitz'],
+  giftklinge: ['axt', 'gift'], krallen: ['getroffen', 'gift'], eiter: ['tropfen', 'gift'], sporen: ['schaedel', 'gift', '', 'alle'], giftblitz: ['blitz', 'gift', '', '!'],
+  aderlass: ['', 'tropfen', '', '×2'], sturmauge: ['blitz', 'blitz', '', '+1'], klingentanz: ['axt', 'axt', '', '+1'], bollwerk: ['', 'schild', '', '×2'], pestbeule: ['', 'gift', '', '∞'], scharfrichter: ['', 'krit', '', '×3'], leitwolf: ['zahn', 'zahn', '', '+1'], zehren: ['herz', 'getroffen'],
+  crescendo: ['kette', 'axt', '', '+'], blutmond: ['tropfen', 'axt'], himmelszorn: ['blitz', 'blitz', '6', 'alle'], pestbombe: ['gift', 'gift', '10', 'alle'], wirbel: ['axt', 'krit', '4', 'alle'], zweites: ['schaedel', 'herz', '', '1×'],
+  glocke: ['', 'glocke', '', 'alle'], nachhall: ['kette', 'kette', '', '×2'], schwarz: ['', 'herzdunkel'],
 };
 export const TROOP_ICON: Record<TroopId, string> = { egel: 'egel', priesterin: 'schirm', knecht: 'beil', kroete: 'kroete', wolf: 'zahn', irrlicht: 'irr' };
-export const COL: Record<Sig, string> = { treffer: '#e8813a', blutung: '#e3202c', blitz: '#ffc533', schild: '#1fd0c0', heilung: '#6fe05f', tod: '#cfc7b4' };
+export const COL: Record<Sig, string> = { treffer: '#e8813a', blutung: '#e3202c', blitz: '#ffc533', schild: '#1fd0c0', heilung: '#6fe05f', tod: '#cfc7b4', gift: '#b06bff', krit: '#ff6fae', trupp: '#f0c48a' };

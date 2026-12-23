@@ -11,5 +11,7 @@ Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheid
 ## Regeln
 - Die Darstellung liest nur, was in den Schritten steht (Werte nach dem Schritt), nie den schon weitergerechneten Kampfzustand.
 - Nach Änderungen an Zahlen: `npm run sim` und `npm run sim:builds`. Ziel für Siege nach 0/5/20/50 Runs: unter 5, etwa 15, 45, 70 %.
-- Look: alles schwarz und gestochen, Farbe kommt nur mit dem Licht. Bildschirm ruhig halten, Ketten nacheinander zeigen. Blutung rot, Blitz gelb, Priesterin blau, Schild türkis, Heilung grün.
+- Look: alles schwarz und gestochen, Farbe kommt nur mit dem Licht. Bildschirm ruhig halten, Ketten nacheinander zeigen. Blutung rot, Blitz gelb, Priesterin blau, Schild türkis, Heilung grün, Gift violett, kritische Treffer rosa.
 - Bedienung nur mit Klicks und großen Flächen, nie Zeitdruck.
+- Karten: `stufe` ist die Seltenheit, `ab` die Freischaltung (eine Bedingung genügt), `staerkt` nur bei Episch und höher. Leeres `wenn` heißt „wirkt immer". Kommt eine Karte dazu, braucht sie ein Zeichen in `icons.ts` und einen Platz in `combat.ts`.
+- Jedes Glied läuft über `once`/`fresh`+`mark`, damit keine Kette endlos wird. Diese Sperre nie umgehen.
