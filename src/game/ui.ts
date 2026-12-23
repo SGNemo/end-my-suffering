@@ -25,7 +25,7 @@ export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] 
 const RELIK_ICON: Record<RelikId, string> = { uhr: 'tempo', stummel: 'feuer', schuh: 'zahn', fingerhut: 'tropfen', zahnrad: 'tempo', spiegel: 'scherben', pfeife: 'zahn', nagel: 'krit', puppe: 'schild', flakon: 'gift', zunder: 'feuer', gabel: 'blitz', beutel: 'milchzahn', laterne: 'glut', blatt: 'kette', wuerfel: 'krit', herz: 'herz', maske: 'schaedel', kranz: 'herzdunkel', augen: 'krit', blei: 'axt' };
 export const reliktIcon = (id: RelikId): string => icon(RELIK_ICON[id]);
 export const reliktText = (id: RelikId): string => { const x = RELIKTE[id]; return `${x.text}${x.haken ? ` <em class="haken">${x.haken}</em>` : ''}`; };
-export const reliktHtml = (id: RelikId): string => `<span class="glow"></span><span class="stufe">Relikt</span><span class="flow"><span class="sig">${reliktIcon(id)}</span></span><h3>${RELIKTE[id].name}</h3><p>${RELIKTE[id].text}</p>${RELIKTE[id].haken ? `<p class="haken">${RELIKTE[id].haken}</p>` : ''}`;
+export const reliktHtml = (id: RelikId): string => `<span class="glow"></span><span class="stufe">Relikt</span><span class="flow"><span class="sig">${reliktIcon(id)}</span></span><h3>${RELIKTE[id].name}</h3><p>${RELIKTE[id].text.replaceAll(" %", "&nbsp;%")}</p>${RELIKTE[id].haken ? `<p class="haken">${RELIKTE[id].haken}</p>` : ''}`;
 /** Kleine Reihe der getragenen Relikte, der Text erscheint beim Darüberfahren. */
 export const reliktReihe = (l: RelikId[]): string => l.map(id => `<span class="relikt${RELIKTE[id].haken ? ' stark' : ''}">${reliktIcon(id)}<span><b>${RELIKTE[id].name}</b>${reliktText(id)}</span></span>`).join('');
 export function troopHtml(id: TroopId, syn?: CardId[]): string {
