@@ -34,7 +34,7 @@ function saal(): Ding[][] {
 /** Marktplatz bei Nacht: Häuserzeile mit Stadttor, Brunnen, verlassener Stand, Wimpel vom Fest. Die Mitte bleibt frei. */
 function markt(): Ding[][] {
   const R = wuerfel(41), r = (a: number, b: number) => a + (b - a) * R(), L: Ding[][] = [[], [], [], []], pick = (a: string[]) => a[Math.floor(R() * a.length)]!;
-  ([['haus2', -12.9, .96], ['haus0', -8.0, .94], ['haus1', -3.9, .92], ['tor', 1.0, .98], ['haus3', 5.8, .94], ['haus0', 10.3, .98], ['haus2', 15.0, .96]] as const).forEach(([f, x, s], i) => L[0]!.push(D(f, x, 10.0 + (f === 'tor' ? .5 : .25 * Math.sin(i * 2.3)), s, 1, 0, .85)));
+  ([['haus2', -12.9, .96], ['haus0', -8.0, .94], ['haus1', -3.7, .92], ['haus3', -.9, .66], ['haus1', 3.0, .66], ['haus3', 5.9, .94], ['haus0', 10.3, .98], ['haus2', 15.0, .96]] as const).forEach(([f, x, s], i) => L[0]!.push(D(f, x, s < .7 ? 12.6 : 10.0 + .25 * Math.sin(i * 2.3), s, 1, 0, .85)));
   L[1]!.push(D('laternenpfahl', -5.7, 8.7, 1.0, 1, 0, .9), D('laternenpfahl', 7.7, 8.9, 1.0, -1, 0, .9), D('fass0', -11.1, 8.5, 1), D('kisten0', 12.3, 8.6, 1.05), D('wimpel0', -5.6, 9.0, 1.05, 1, 7, .9), D('wimpel1', 7.4, 9.2, 1.05, -1, 7, .9));
   L[2]!.push(D('stand', 12.9, 5.2, 1.12, -1), D('brunnen', 7.2, 7.4, .95), D('karren', -13.4, 5.6, 1), D('fass1', -14.2, 1.2, 1), D('feuerstelle', -10.2, 2.6), D('pfahl', -6.2, 5.3, 1), D('kisten0', -3.0, 7.9, .8, -1), D('fass1', 14.8, 1.4, .95));
   for (let i = 0; i < 13; i++) { const x = r(-14.5, 14.5), oben = i % 2 > 0, y = oben ? r(6.4, 8.6) : r(-6.3, -5.1); if (oben && x > 4 && x < 10) continue; L[2]!.push(D(pick(['gras1', 'gras3', 'gras3', 'stein1']), x, y, r(.6, .85), R() < .5 ? 1 : -1, 7)); }

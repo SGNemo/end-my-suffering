@@ -1,9 +1,15 @@
 """Kulissen und Boden der stillen Stadt: Fachwerkhaeuser, Stadttor mit Uhr, Brunnen, Marktstand, Faesser, Wimpel. Alles schlaeft, nur hinter wenigen Fenstern glimmt das Gruen des Lieds."""
 from umgebung import *
-HO, PU, DA, ST2, LI, WA = '#4e3a30', '#8f8a94', '#3d3a52', '#6f6c7c', '#38dc88', '#2fae76'
+HO, PU, DA, ST2, LI, WA = '#2c2624', '#94a89f', '#2c3040', '#666c74', '#2fa870', '#5fb884'
 def fensterchen(m, x, z, w, h, y, licht, R):
     """Sprossenfenster mit Laeden. licht: None dunkel, sonst Farbe."""
     m.plate([(-w, -h), (w, -h), (w, h), (-w, h)], .05, licht or '#10101a', 'root', (x, y-.02, z), (0, 0, -90), m=2 if licht else 1)
+    if licht:  # Butzenscheiben, jede anders hell, unten waermer als oben
+        nx, nz = (3 if w > .3 else 2), 4
+        for i in range(nx):
+            for k in range(nz): cx, cz, bx, bz = -w+(2*i+1)*w/nx, -h+(2*k+1)*h/nz, w/nx, h/nz; m.plate([(cx-bx, cz-bz), (cx+bx, cz-bz), (cx+bx, cz+bz), (cx-bx, cz+bz)], .02, hexc(licht)*(R.uniform(.55, 1)*(1.1-.5*k/(nz-1)) if R.random() > .1 else .12), 'root', (x, y-.05, z), (0, 0, -90), m=2)
+        for i in range(1, nx): m.tube([(x-w+2*w*i/nx, y-.075, z-h), (x-w+2*w*i/nx, y-.075, z+h)], .016, HO, 'root', seg=4, n=3)
+        for k in range(1, nz): m.tube([(x-w, y-.075, z-h+2*h*k/nz), (x+w, y-.075, z-h+2*h*k/nz)], .016, HO, 'root', seg=4, n=3)
     for a, b in (((-w, -h), (w, -h)), ((-w, h), (w, h)), ((-w, -h), (-w, h)), ((w, -h), (w, h)), ((0, -h), (0, h)), ((-w, .1*h), (w, .1*h))): m.tube([(x+a[0]*1.04, y-.06, z+a[1]*1.04), (x+b[0]*1.04, y-.06, z+b[1]*1.04)], .035, HO, 'root', seg=5, n=3)
     m.quader((x, y-.12, z-h-.07), (w*1.25, .11, .045), HO, 'root', rau=.01)
     for s in (-1, 1):
@@ -86,7 +92,7 @@ def laternenpfahl():
 def wimpel(seed):
     """Wimpelkette vom Fest, zu dem niemand mehr kam. Haengt zwischen den Haeusern, Mitte im Ursprung."""
     m = M0(seed); R = m.rng; f = lambda t: V((t-.5)*7.4, 0, -.95*math.sin(math.pi*t)+.3*(t-.5)); m.tube([f(t) for t in np.linspace(0, 1, 15)], .016, '#8a7a60', 'root', n=60, seg=4)
-    for i in range(13): t = (i+.7)/14; p = f(t); b, h = .20, .46+.05*(i % 2); s = R.uniform(-.06, .06); m.add(np.array([p+V(-b, 0, 0), p+V(b, 0, 0), p+V(s, -.05, -h)]), [(0, 2, 1)], ('#7a3340', '#b9ae9c', '#3f5a86', '#6f8f2c')[i % 4], 'root', np.array([0, .1, .4]), pid=None)
+    for i in range(13): t = (i+.7)/14; p = f(t); b, h = .20, .46+.05*(i % 2); s = R.uniform(-.06, .06); m.add(np.array([p+V(-b, 0, 0), p+V(b, 0, 0), p+V(s, -.05, -h)]), [(0, 2, 1)], ('#26332f', '#3d4a45', '#20282e', '#33403a')[i % 4], 'root', np.array([0, .1, .4]), pid=None)
     return m
 def boden_stadt(seed):
     """Kopfsteinpflaster in Boegen, Rinne in der Mitte, Pfuetzen, Rattenspuren, die alle in eine Richtung laufen."""
@@ -104,5 +110,5 @@ def boden_stadt(seed):
         while x < 14: x += .42; y += R.normal(0, .06); s = .07 if int(x/.42) % 2 else -.07; [m.ball((x+dx, y+s+dy, .072), (.030, .022, .006), '#1b1822', 'root', seg=6) for dx, dy in ((0, 0), (.05, .035), (.06, 0), (.05, -.035))]
     for _ in range(120): x, y, a, s = R.uniform(-15, 15), R.uniform(-13, 10), R.uniform(0, 6.28), R.uniform(.05, .10); c, q = math.cos(a)*s, math.sin(a)*s; m.add(np.array([(x-c, y-q, .08), (x-q*.4, y+c*.4, .10), (x+c, y+q, .08), (x+q*.4, y-c*.4, .10)]), [(0, 1, 2), (0, 2, 3)], hexc('#8a7a4a')*R.uniform(.6, 1.2), 'root', np.array([0, .03, 0, .03]))
     return m
-DINGE = {'haus0': lambda: haus(1, 2.1, 'O'), 'haus1': lambda: haus(2, 1.75, 'u', .9, True), 'haus2': lambda: haus(3, 2.4, 'lU', -.7), 'haus3': lambda: haus(6, 1.9, 'r', .4, True), 'tor': tor, 'brunnen': brunnen, 'stand': stand, 'fass0': lambda: fass(1), 'fass1': lambda: fass(3, 2), 'kisten0': lambda: kisten(1), 'laternenpfahl': laternenpfahl, 'wimpel0': lambda: wimpel(1), 'wimpel1': lambda: wimpel(4),
+DINGE = {'haus0': lambda: haus(1, 2.1, 'Ol'), 'haus1': lambda: haus(2, 1.75, 'ur', .9, True), 'haus2': lambda: haus(3, 2.4, 'lU', -.7), 'haus3': lambda: haus(6, 1.9, 'Oru', .4, True), 'tor': tor, 'brunnen': brunnen, 'stand': stand, 'fass0': lambda: fass(1), 'fass1': lambda: fass(3, 2), 'kisten0': lambda: kisten(1), 'laternenpfahl': laternenpfahl, 'wimpel0': lambda: wimpel(1), 'wimpel1': lambda: wimpel(4),
          **{k: SACHEN[k] for k in ('karren', 'laterne', 'pfahl', 'gras1', 'gras3', 'feuerstelle', 'stein1', *(f'kraehe{i}' for i in range(6)))}}
