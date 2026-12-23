@@ -5,11 +5,12 @@ import type { Chefart } from './art.ts';
 import { HEXE } from './hexe.ts';
 import { IRRLICHT } from './irrlicht.ts';
 import { RUMPEL } from './rumpel.ts';
+import { SANDMANN } from './sandmann.ts';
 import { TOD } from './tod.ts';
 import { WOLF } from './wolf.ts';
 import { ZAHNFEE } from './zahnfee.ts';
 
-export const CHEFS: Partial<Record<EnemyId, Chefart>> = { altwolf: WOLF, dasirrlicht: IRRLICHT, hexe: HEXE, rumpel: RUMPEL, tod: TOD, zahnfee: ZAHNFEE };
+export const CHEFS: Partial<Record<EnemyId, Chefart>> = { altwolf: WOLF, dasirrlicht: IRRLICHT, hexe: HEXE, rumpel: RUMPEL, tod: TOD, zahnfee: ZAHNFEE, sandmann: SANDMANN };
 /** Eigene Schritte aller Bosse, für Takt und Leiste. */
 const alle = Object.values(CHEFS);
 export const chefTakt = (was: string | undefined): readonly [number, number] => alle.map(c => c.takt?.[was!]).find(Boolean) ?? [.9, .3];
