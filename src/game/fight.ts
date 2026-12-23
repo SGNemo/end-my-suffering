@@ -13,6 +13,7 @@ import { gliedLabel } from './log.ts';
 import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
 import type { UI } from './ui.ts';
+import { stangenhieb } from './ofen.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
 import type { Chefbild, Look } from './chef/art.ts';
 import type { Schauplatz } from '../core/map.ts';
@@ -204,7 +205,7 @@ export class Fight {
   private attack(s: Step, A: Actor, sp: number): void {
     const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (big ? .36 : .26) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'gloeckner' || A.sprite === 'faenger';
     if (karte) { const m = st.actor('spiegel'), c = this.kartenfarbe(karte), p = m.at(2.1); st.act(A, hit * .5, .4); st.flash(p[0], p[1], 230, c, 1.5, .5, 1.6); st.ring(p[0], p[1], 120, 24, c, .3, 1.3, .9); st.doppel(m, tgt, hit, c); sfx.spiegel(); st.after(hit * .75, () => sfx.schwung()); this.ui.pop(m.at(4.4), CARDS[karte].name, { name: '', icon: 'getroffen', col: COL[CARDS[karte].farbe] }, false); }
-    else if (far || A.sprite === 'koenigin') st.jab(A, hit, .5); else if (big) { st.lunge(A, tgt, hit, .4 / sp, .5); } else st.lunge(A, tgt, hit, .32 / sp, .8);
+    else if (A.sprite === 'hexe') stangenhieb(st, A, tgt, hit); else if (far || A.sprite === 'koenigin') st.jab(A, hit, .5); else if (big) { st.lunge(A, tgt, hit, .4 / sp, .5); } else st.lunge(A, tgt, hit, .32 / sp, .8);
     if (A.sprite === 'gloeckner') { const p = A.at(3); sfx.glocke(); st.ring(p[0], p[1], 40, 1100, [1, .72, .3], .7, .8, 1.2); } else if (A.sprite === 'faenger') { A.spielt = 0; const p = A.at(2.1); sfx.pfiff(); st.noten([p[0] - 90, p[1]], () => tgt.at(1.4), 6, hit + .2, LIED, 0, 40); st.ring(p[0] - 90, p[1], 20, 300, LIED[1], .4, .9, 1); } else if (far) st.stream(A.at(1.5), () => tgt.at(1.3), LEAF, 18, hit + .12);
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     st.after(hit, () => {
@@ -219,7 +220,7 @@ export class Fight {
   bars(): { key: string; x: number; y: number; w: number; p: number; sh: number; bleed: number; gift: number; brand: number; zunder: number; left: boolean; boss: boolean }[] {
     const out = [], st = this.st, h = w2s(-5, -.3);
     out.push({ key: 'main', x: h[0], y: h[1] + 40, w: 150, p: this.mainHp / this.c.maxHp, sh: this.mainShield / this.c.shieldCap(), bleed: 0, gift: 0, brand: 0, zunder: 0, left: true, boss: false });
-    for (const [k, b] of this.hp) { const a = st.actors.get(k); if (!a || b.hp <= 0) continue; const [x, y] = w2s(a.x, a.y), big = a.size > 3; out.push({ key: k, x, y: y + (big ? 34 : 20), w: big ? 190 : b.left ? 84 : 96, p: b.hp / b.max, sh: 0, bleed: b.bleed, gift: b.gift, brand: b.brand, zunder: b.zunder, left: b.left, boss: a.sprite === 'gloeckner' || a.sprite === 'koenigin' || a.sprite === 'faenger' }); }
+    for (const [k, b] of this.hp) { const a = st.actors.get(k); if (!a || !a.al || b.hp <= 0) continue; const [x, y] = w2s(a.x, a.y), big = a.size > 3; out.push({ key: k, x, y: y + (big ? 34 : 20), w: big ? 190 : b.left ? 84 : 96, p: b.hp / b.max, sh: 0, bleed: b.bleed, gift: b.gift, brand: b.brand, zunder: b.zunder, left: b.left, boss: a.sprite === 'gloeckner' || a.sprite === 'koenigin' || a.sprite === 'faenger' || a.sprite === 'hexe' }); }
     return out;
   }
 }
