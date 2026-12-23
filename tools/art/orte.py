@@ -89,5 +89,5 @@ def shop():  # Neon im Regen: dunkle Bude, wenige Röhren, Spiegelung
     rand = cv2.dilate(sat(b, 1.6), np.ones((5, 5)))*e[..., None]*(1-em)[..., None]; c = c*(1-e*.45)[..., None]+rand*.85*(1-fern)[..., None]; zahn = em*(yy < 230)*(np.abs(xx-750) < 160); kern = em[..., None]*np.where((zahn > .1)[..., None], hx('#ff7ac8'), sat(b, 1.7)); c += G(kern, 6)*.45+G(kern, 24)*.6+G(kern, 95)*1.3
     c = c+(G(NZ[1], 6)*fern*.05*np.exp(-((xx-750)/700)**2))[..., None]*hx('#7a5aff'); c = c*(1-.07*(np.abs((yy/3.2) % 1*2-1) > .55))[..., None]; nass = sst(1000, 1070, yy)*.6; c = 1-np.exp(-np.clip(c, 0, None)*1.2); save('shop', c, np.dstack([G(zahn, 10).clip(0, 1)*2, nah(z), nass]), 86, .35, np.clip(G(em, 2)*2, 0, 1))
 
-for nme in ('brunnen', 'riesenkind', 'suppe', 'fuchs', 'galgen', 'shop'):
+for nme in ('brunnen', 'riesenkind', 'suppe', 'fuchs', 'galgen'):  # der Shop ist ein Bild des Auftraggebers
     if not only or nme in only: globals()[nme]()

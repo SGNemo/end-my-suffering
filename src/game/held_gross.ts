@@ -21,7 +21,7 @@ export const GROSS: Record<string, Grossbild> = {
   grab: { bild: 'p_intro_grab_nah', lage: lage(0, 0, -60, -40, 1.02), art: ART_GRAB, licht: [30, 130, 255], kern: [150, 225, 255], glut: 0, flammen: [], augen: AUGEN_GRAB.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
   russ: { bild: 'p_intro_russ_nah', lage: lage(0, 0, -50, -10, 1.02), art: ART_RUSS, licht: [160, 80, 255], kern: [235, 190, 255], glut: 0, flammen: [], augen: AUGEN_RUSS },
   zahnfee: { bild: 'p_gross_zahnfee', gegen: true, faeden: 0, glanz: .3, lage: lage(400, 0, 470, -10, .92), art: ZAHNFEE_AUGEN, licht: [255, 60, 190], kern: [255, 190, 240], glut: 0, flammen: [],
-    augen: [{ x: 331.5, y: 334, R: 16.3, s: -1, m: [[316.4, 332], [347.2, 332], [346.8, 341], [344.8, 346.8], [336, 350.3], [326.5, 350.3], [319.3, 342.6]] }, { x: 464.7, y: 308, R: 15, s: 1, m: [[450.1, 309.6], [478.9, 302.5], [478.9, 310.5], [474.1, 319.4], [464.7, 323], [455.8, 320.6]] }] },
+    augen: [{ x: 315.3, y: 353, R: 20.5, s: -1, m: [[294.6, 354], [300.5, 350.5], [317.1, 347.5], [334.3, 349.3], [336, 354.6], [333.7, 364], [324.2, 371.2], [314.7, 373], [305.3, 370.6], [297, 362.9]] }, { x: 465.9, y: 314.5, R: 20.5, s: 1, m: [[444.5, 318.2], [448.7, 314.6], [465.3, 308.7], [485.4, 306.3], [487.2, 311], [486, 321.7], [479.5, 330.6], [466.4, 334.7], [454.6, 332.4], [446.3, 325.9]] }] },
 };
 const verlauf = (g: Ctx, x0: number, y0: number, x1: number, y1: number, stufen: [number, number][], f = '0,0,0'): CanvasGradient => { const v = g.createLinearGradient(x0, y0, x1, y1); for (const [o, a] of stufen) v.addColorStop(o, `rgba(${f},${a})`); return v; };
 export class HeldGross {
@@ -32,7 +32,7 @@ export class HeldGross {
     const G = GROSS[id], nr = ++this.nr; if (!G) return; const b = await ladeBild(BILD[G.bild]!); if (nr !== this.nr) return;
     const g = this.c.getContext('2d')!, A = new AugenImBild(G.art, G.licht, G.kern), F = flammen(b, G.flammen), f = farbe.join(','), L = G.lage, R = L.x + b.width * L.s; // rechter Rand seines Bilds
     // Alles, was sich nicht bewegt, wird einmal gerechnet: Rand und Licht des Orts
-    const rechts = G.gegen ? verlauf(g, L.x, 0, R, 0, [[0, 0], [.16, .35], [.30, 1], [.80, 1], [.92, .35], [1, 0]]) : verlauf(g, R - 330, 0, R, 0, [[0, 1], [.5, .72], [1, 0]]), unten = verlauf(g, 0, 0, 0, H, [[0, 1], [.60, 1], [.86, .5], [1, .22]]), licht = g.createRadialGradient(720, 420, 40, 720, 420, 560); licht.addColorStop(0, `rgba(${f},.42)`); licht.addColorStop(1, `rgba(${f},0)`);
+    const rechts = G.gegen ? verlauf(g, L.x, 0, R, 0, [[0, 0], [.10, .45], [.20, 1], [.84, 1], [.93, .5], [1, 0]]) : verlauf(g, R - 330, 0, R, 0, [[0, 1], [.5, .72], [1, 0]]), unten = verlauf(g, 0, 0, 0, H, [[0, 1], [.60, 1], [.86, .5], [1, .22]]), licht = g.createRadialGradient(720, 420, 40, 720, 420, 560); licht.addColorStop(0, `rgba(${f},.42)`); licht.addColorStop(1, `rgba(${f},0)`);
     this.zuletzt = 0; this.glanz = ruhig ? 1 : 0; this.auf = 0; this.blick = ruhig ? [0, 0] : [-.3, .3];
     this.maler = t => { const dt = Math.max(0, Math.min(.1, t - this.zuletzt)); this.zuletzt = t; if (!ruhig) { const w = 1 - Math.exp(-dt * 7); this.blick[0] += (this.ziel[0] - this.blick[0]) * w; this.blick[1] += (this.ziel[1] - this.blick[1]) * w; this.glanz = Math.min(1, this.glanz + dt * 1.6); this.auf = Math.max(0, this.auf - dt * 1.5); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, B, H); male(g, b, L); F(g, L, t, .9);
