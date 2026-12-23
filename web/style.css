@@ -128,5 +128,4 @@ em{font-style:normal;color:#ffc98a}
 /* Nahaufnahme der Augen vor sehr starken Hieben */
 #blick{position:absolute;left:-60px;right:-60px;top:300px;height:380px;overflow:hidden;pointer-events:none;transform:rotate(-3.5deg) scaleY(var(--h,0));background:linear-gradient(90deg,#05030c,rgba(var(--c),.30) 55%,#05030c);border:solid rgb(var(--c));border-width:5px 0;box-shadow:0 0 70px rgba(var(--c),.55),0 0 0 2000px rgba(3,2,8,.62);z-index:3}
 #nah{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}#nah[hidden],#auftritt[hidden]{display:none}#auftritt{position:absolute;inset:0;width:100%;height:100%;z-index:6;cursor:pointer}
-#blick canvas{position:absolute;inset:0;width:100%;height:100%;transform:scale(var(--z,1))}#blick canvas+canvas{opacity:var(--auf,0)}
-#blick i{position:absolute;top:0;bottom:0;width:240px;left:calc(var(--glanz,0)*130% - 260px);background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-24deg)}
+#blick canvas{position:absolute;inset:0;width:100%;height:100%}
