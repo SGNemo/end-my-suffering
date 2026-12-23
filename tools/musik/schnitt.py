@@ -1,26 +1,49 @@
 """Schneidet fertige Stücke (aus einer Musik-KI) zu nahtlosen Schleifen: python3 schnitt.py <stück|alle> <quellordner> <ausgabe>. Braucht ffmpeg und numpy.
-Quellen: Projektordner toene/musik/neu/. Zeiten in Sekunden der Quelle. Das Stück beginnt bei `start`, bei `naht` springt es unhörbar zu `ziel` zurück.
-`naht` und `ziel` liegen beide auf einer Taktgrenze (Tempo und Anschläge messen). Ausgegeben werden ab und lang für STUECKE in src/game/musik.ts.
-blende: beide Stellen klingen gleich, kurz überblenden. ausklang: der Schluss verklingt, während es bei `ziel` weitergeht."""
+Quellen: Projektordner toene/musik/neu/. Zeiten in Sekunden der Quelle, immer auf Taktgrenzen (Tempo und Anschläge messen).
+teile: diese Abschnitte bleiben, alles dazwischen fällt weg (leise und schleppende Stellen, damit ein Kampf nie durchhängt). Am Ende springt das Stück unhörbar zu `ziel` zurück.
+blende: beide Stellen klingen gleich oder beginnen mit einem Schlag, kurz überblenden. ausklang: der Schluss verklingt, während es bei `ziel` weitergeht. schneller: Tempo und Tonhöhe zusammen.
+Ausgegeben werden ab und lang für STUECKE in src/game/musik.ts. AUFTAKT sind die kurzen Klänge zu den Intros der Helden, ihr Schlag liegt bei 1,05 s auf dem harten Schnitt."""
 import re, subprocess, sys
 import numpy as np
-SR, RAND, LUFS, KBIT = 44100, .25, -16.4, 128
+SR, RAND, LUFS, KBIT, SCHLAG, VOR = 44100, .25, -16.4, 128, 1.05, .012   # VOR: so weit vor der Eins wird geschnitten, damit kein Anschlag gekappt wird
 STUECKE = {
-    'walzer': dict(datei='Nocturne_Puppet.wav', art='ausklang', start=0, naht=135.865, ziel=.2, laut=-16.5),   # 138/min im Dreivierteltakt, 104 Takte
-    'nachtbeat': dict(datei='Night_Shop.wav', art='blende', start=0, naht=131.70, ziel=14.635, laut=-16.4),   # 82/min, 40 Takte
-    'kampf': dict(datei='Shattered_Porcelain_Knight.mp3', art='blende', start=0, naht=168.86, ziel=21.66),   # 150/min, 92 Takte
-    'boss': dict(datei='Requiem_for_the_Unfallen.mp3', art='ausklang', start=0, naht=145.6, ziel=0),   # 150/min, 91 Takte
-    'koenigin': dict(datei='Shattered_Reflection.wav', art='ausklang', start=9.645, naht=197.557, ziel=15.151),   # 175/min, 133 Takte; vor dem Einsatz der Band bleiben vier Takte
-    'faenger': dict(datei='Pipe_of_Bones.wav', art='ausklang', start=21.25, naht=199.55, ziel=21.25),   # 184/min; die Flöte allein vor der Band ist gekürzt
+    'walzer': dict(datei='Nocturne_Puppet.wav', art='ausklang', teile=[(0, 135.865)], ziel=.2, laut=-16.5),   # 138/min im Dreivierteltakt, 104 Takte
+    'nachtbeat': dict(datei='Night_Shop.wav', art='blende', teile=[(0, 131.70)], ziel=14.635, laut=-16.4),   # 82/min, 40 Takte
+    'kampf': dict(datei='Shattered_Porcelain_Knight.mp3', art='blende', teile=[(0, 168.86)], ziel=21.66),   # 150/min, 92 Takte
+    'boss': dict(datei='Requiem_for_the_Unfallen.mp3', art='ausklang', teile=[(6.4, 76.8), (89.6, 115.2), (118.4, 145.6)], ziel=6.4, schneller=2 ** (1 / 12)),   # 150/min, durch schneller 159/min
+    'koenigin': dict(datei='Shattered_Reflection.wav', art='ausklang', teile=[(9.665, 49.438), (64.524, 109.782), (131.726, 197.556)], ziel=15.151),   # 175/min; vor dem Einsatz der Band bleiben vier Takte
+    'faenger': dict(datei='Pipe_of_Bones.wav', art='ausklang', teile=[(26.734, 42.386), (52.821, 94.56), (115.43, 198.908)], ziel=52.821),   # 184/min; vier Takte Flöte allein
+    'altwolf': dict(datei='Gaunt_King.flac', art='ausklang', teile=[(0, 4.172), (13.172, 28.172), (64.172, 160.172)], ziel=64.172),   # 160/min
+    'dasirrlicht': dict(datei='Cold_Flame.flac', art='blende', teile=[(0, 25.604), (38.404, 51.204), (102.404, 115.204), (128.004, 192.004)], ziel=38.404),   # 150/min
+    'hexe': dict(datei='Hags_Hearth.flac', art='ausklang', teile=[(0, 6.003), (36.003, 60.003), (84.003, 132.003), (156.003, 204.003)], ziel=36.003),   # 160/min
+    'rumpel': dict(datei='Faustian_Wheel.flac', art='blende', teile=[(0, 5.408), (16.075, 112.075)], ziel=16.075),   # 180/min
+    'tod': dict(datei='Patient_Shadow.flac', art='ausklang', teile=[(0, 157.714)], ziel=6.857, laut=-17.5),   # 70/min, mit Absicht ruhig
 }
-def lies(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float)
-def laut(f): return float(re.findall(r'I:\s+(-[\d.]+) LUFS', subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', f, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr)[-1])
+AUFTAKT = {   # schlag: wo er in der Quelle liegt, ende: Länge, aus: Ausblenden
+    'prinz': dict(datei='Crown_of_Flame.flac', schlag=7.93, ende=5.3, aus=1.3),
+    'russ': dict(datei='Lucky_Shadow.flac', schlag=4.19, ende=6.5, aus=2.5),
+    'grab': dict(datei='Weary_Gravedigger.flac', schlag=9.17, ende=6.5, aus=2.5),
+    'schneid': dict(datei='The_Tailor.flac', schlag=5.37, ende=6.5, aus=2.5),
+}
+def lies(f, schneller=1): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '2', '-af', f'aresample={SR},asetrate={round(SR * schneller)},aresample={SR}', '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float)
+def laut(y): return float(re.findall(r'I:\s+(-[\d.]+) LUFS', subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'], input=y.astype(np.float32).tobytes(), capture_output=True).stderr.decode())[-1])
+def schreib(y, ziel):
+    y = np.concatenate([np.zeros((round(RAND * SR), 2)), y]); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{KBIT}k', '-map_metadata', '-1', ziel], input=y.astype(np.float32).tobytes(), check=True)
 def baue(n, quellen, ordner):
-    s = STUECKE[n]; q = f"{quellen}/{s['datei']}"; x = lies(q); blende = s['art'] == 'blende'; v, N, Z = (round(s[k] * SR) for k in ('start', 'naht', 'ziel')); L = N - Z
-    # ab liegt hinter der Naht: nach 0,1 s Blende, sonst nach vier Sekunden Ausklang
-    A = Z + round((.1 if blende else 4) * SR); E = A + L + round((RAND + .1) * SR); y = np.zeros((E, 2)); y[:min(E, len(x))] = x[:E]; z = np.zeros_like(y); z[L:] = x[:E - L]
-    if blende: w = np.clip((np.arange(E) - N) / (.03 * SR), 0, 1)[:, None]; y = y * np.cos(w * np.pi / 2) ** 2 + z * np.sin(w * np.pi / 2) ** 2
-    else: z[:N] = 0; z[N:N + 220] *= np.linspace(0, 1, 220)[:, None]; y += z
-    y = y[v:] * 10 ** ((s.get('laut', LUFS) - laut(q)) / 20); a = A - v; print(f"{n}: ab: {a / SR:.6f}, lang: {L / SR:.6f}, Spitze {np.abs(y).max():.2f}, Naht {np.abs(y[a:a + 2000] - y[a + L:a + L + 2000]).max():.4f}")
-    y = np.concatenate([np.zeros((round(RAND * SR), 2)), y]); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{KBIT}k', '-map_metadata', '-1', f'{ordner}/musik_{n}.mp3'], input=y.astype(np.float32).tobytes(), check=True)
-for n in STUECKE if sys.argv[1] == 'alle' else [sys.argv[1]]: baue(n, *sys.argv[2:4])
+    s = STUECKE[n]; f = s.get('schneller', 1); x = lies(f"{quellen}/{s['datei']}", f); blende = s['art'] == 'blende'; t = lambda v: max(0, round((v / f - VOR) * SR)); teile = [(t(a), t(b)) for a, b in s['teile']]; K = round(.01 * SR)
+    # Abschnitte aneinander, die Blende von 10 ms endet genau auf der Eins; hinter dem letzten läuft die Quelle weiter
+    y = x[teile[0][0]:teile[0][1]].copy(); Z = 0; ziel = t(s['ziel']); r = np.sin(np.linspace(0, np.pi / 2, K))[:, None] ** 2
+    for i, (a, b) in enumerate(teile):
+        if i: y[-K:] = y[-K:] * (1 - r) + x[a - K:a] * r
+        if a <= ziel < b: Z = (len(y) if i else 0) + ziel - a
+        if i: y = np.concatenate([y, x[a:b]])
+    L = len(y) - Z; N = len(y); roh = y; A = Z + round((.1 if blende else 4) * SR); E = A + L + round((RAND + .1) * SR)
+    rest = x[teile[-1][1]:teile[-1][1] + E - N]; y = np.zeros((E, 2)); y[:N] = roh; y[N:N + len(rest)] = rest; z = np.zeros_like(y); z[N:] = roh[Z:Z + E - N]
+    if blende: w = np.clip((np.arange(E) - N) / (.03 * SR), 0, 1)[:, None]; z[N - K:N] = 0; y = y * np.cos(w * np.pi / 2) ** 2 + z * np.sin(w * np.pi / 2) ** 2
+    else: z[N:N + 220] *= np.linspace(0, 1, 220)[:, None]; y[A + L:] = 0; y += z
+    y *= 10 ** ((s.get('laut', LUFS) - laut(roh)) / 20); print(f"  {n}: {{ ab: {A / SR:.6f}, lang: {L / SR:.6f} }},   Spitze {np.abs(y).max():.2f}, Naht {np.abs(y[A:A + 2000] - y[A + L:A + L + 2000]).max():.4f}", flush=True); schreib(y, f'{ordner}/musik_{n}.mp3')
+def auftakt(n, quellen, ordner):
+    s = AUFTAKT[n]; x = lies(f"{quellen}/{s['datei']}"); a = round((s['schlag'] - SCHLAG) * SR); y = x[a:a + round(s['ende'] * SR)].copy(); e = round(.03 * SR); y[:e] *= np.linspace(0, 1, e)[:, None]; k = round(s['aus'] * SR); y[-k:] *= np.cos(np.linspace(0, np.pi / 2, k))[:, None] ** 2
+    y *= min(10 ** ((-15 - laut(y)) / 20), .97 / np.abs(y).max()); print(f'  Auftakt {n}: Spitze {np.abs(y).max():.2f}', flush=True); schreib(y, f'{ordner}/musik_auftakt_{n}.mp3')
+if __name__ == '__main__':
+    for n in [*STUECKE, *AUFTAKT] if sys.argv[1] == 'alle' else [sys.argv[1]]: (baue if n in STUECKE else auftakt)(n, *sys.argv[2:4])

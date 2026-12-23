@@ -4,7 +4,7 @@ import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
-import { bossMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
+import { auftakt, bossMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
 import { Faenger3D } from './faenger3d.ts';
@@ -80,7 +80,8 @@ async function auftreten(chef: EnemyId): Promise<void> {
 }
 /** Intro einer Figur: beim ersten Mal ganz, danach und im ruhigen Modus nur die Kurzfassung. Bei hohem Tempo entfällt es, ein Klick überspringt es. */
 async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.includes(intro.id)): Promise<void> {
-  if (save.set.speed >= 4 || dbg.auto) return; await spiele($<HTMLCanvasElement>('#auftritt'), intro, kurz, () => performance.now() / 1000, () => sleep(1 / 60));
+  if (save.set.speed >= 4 || dbg.auto) return; const klang = await auftakt(intro.id); let aus: (() => void) | undefined;
+  if (await spiele($<HTMLCanvasElement>('#auftritt'), intro, kurz, () => performance.now() / 1000, () => sleep(1 / 60), () => { aus = klang?.(kurz); })) aus?.();
   if (!save.set.intros.includes(intro.id)) { save.set.intros.push(intro.id); keep(); }
 }
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
@@ -120,7 +121,7 @@ const figur = (id: HeldId): Promise<Held3D> => { let p = figuren.get(id); if (!p
 async function nimmHeld(id: HeldId): Promise<void> { const f = await figur(id); stage.setzeHeld(f, HELDEN[id]); if (save.set.held !== id) { save.set.held = id; keep(); } }
 /** Vor jedem Run: Wer zieht los? Liefert false, wenn die Person zurück ans Herdfeuer will. */
 async function heldWaehlen(): Promise<boolean> {
-  if (dbg.auto) return true; for (const id of HELD_IDS) void HELDEN[id].intro.lade(); void (async () => { for (const id of HELD_IDS) { await sleep(.3); await figur(id); } })();
+  if (dbg.auto) return true; for (const id of HELD_IDS) { void HELDEN[id].intro.lade(); void auftakt(HELDEN[id].intro.id); } void (async () => { for (const id of HELD_IDS) { await sleep(.3); await figur(id); } })();
   const i = await ui.choose({ title: 'Wer zieht los?', sub: 'Karten und Truppen sind für alle gleich.', cls: 'cards helden', opts: [...HELD_IDS.map(id => { const h = HELDEN[id]; return { html: `<span class="hbild"><img src="${BILD[h.bild]}" alt=""></span><h3>${h.name}</h3><p>${h.satz}</p>`, col: h.farbe, cls: `card held ${id === save.set.held ? 'zuletzt' : ''}` }; }), { html: 'Zurück', cls: 'btn leise' }] });
   if (i >= HELD_IDS.length) return false; sfx.karte(); await nimmHeld(HELD_IDS[i]!); return true;
 }
