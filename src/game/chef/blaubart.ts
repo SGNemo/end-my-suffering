@@ -64,7 +64,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   if (!a.dead) { for (const [u, v] of s.augen) { st.r.add.glow(x + u * m, y + v * m, 10 + 6 * zorn, [.10, .22, 1], (matt ? .3 : .6 + .5 * zorn) * puls * born, .5); st.r.add.glow(x + u * m, y + v * m, 2.6, [.70, .82, 1], (matt ? .5 : 1.2) * puls * born, .7); }
     s.bart.forEach(([u, v], i) => st.r.add.glow(x + u * m, y + v * m, 17, [.05, .12, 1], (.26 + .30 * zorn) * born * (st.calm ? 1 : .8 + .2 * Math.sin(t * 1.6 - i * 1.2)))); st.r.add.glow(x + s.stein[0] * m, y + s.stein[1] * m, 13, [.10, .20, 1], .45 * born); }
   st.r.lights.push({ x, y: y - 130, r: 400, s: (.40 + .25 * zorn) * k, c: L });
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot * .3, sq: a.dead ? o.sq : 1, scale: m, flip: 1, al: a.al * born, hi: Math.max(o.hi, .62), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .42 + .5 * zorn + (st.calm ? 0 : .04 * Math.sin(t * 2.2)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot * .3, sq: a.dead ? o.sq : 1, scale: m, flip: 1, al: a.al * born, hi: Math.max(o.hi, .62), wh: o.wh * .3, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .42 + .5 * zorn + (st.calm ? 0 : .04 * Math.sin(t * 2.2)), auraM: AURA });
   frauen(st, s);
 }
 /** Die Schatten stehen in ihren Rahmen, solange der Kampf läuft. */
@@ -80,10 +80,10 @@ function frauen(st: Stage, s: Stand): void {
 const brust = (z: Actor): P2 => z.at(z.size * .58);
 /** Das Opfer wird zum schwarzen Umriss, darin geht das Schlüsselloch auf, sobald der Schlüssel sich dreht. Danach schließt es sich, das Opfer steht noch da. */
 function schluesselloch(st: Stage, A: Actor, z: Actor, hit: number): void {
-  const auf = hit * .54, da = hit * .82, dauer = .55, m = klemm(z.size * z.scale * .36, .72, 1.2), g = (q: number) => q < hit ? weich(klemm((q - auf) / (da - auf))) : 1 - weich(klemm((q - hit - .22) / .3));
+  const auf = hit * .4, da = hit * .85, dauer = .82, m = klemm(z.size * z.scale * .36, .72, 1.2), g = (q: number) => q < hit ? weich(klemm((q - auf) / (da - auf))) : 1 - weich(klemm((q - hit - .52) / .28));
   st.mod(z, hit + dauer, (_, q, o) => { const k = g(q); o.tint = [.006, .012, .07, Math.max(o.tint[3], .96 * k)]; });
   st.run(hit + dauer, q => {
-    const k = g(q); if (k < .02) return; const [bx, y] = brust(z), x = bx - (z === st.hero ? 34 * klemm((q - hit) / .06) : 0), s = ort(A, von(A).spitze), n = klemm((q - da) / .12), zu = q < hit ? .55 : 1, by = z.at(0)[1], f = st.calm ? 1 : .94 + .06 * Math.sin(q * 70);
+    const k = g(q); if (k < .02) return; const [bx, y] = brust(z), x = bx + (z === st.hero ? 26 * klemm((q - hit) / .2) : 0), s = ort(A, von(A).spitze), n = klemm((q - da) / .12), zu = q < hit ? .55 : 1, by = z.at(0)[1], f = st.calm ? 1 : .94 + .06 * Math.sin(q * 70);
     bild(st, LOCH, [x, y], 1.2e4, { m: m * (.35 + .65 * k), al: klemm(k * 1.6), wh: .35 * k, sq: .8 + .2 * k });
     st.r.add.glow(x, y, 120 * m, BLAU[1], .55 * k * zu * f); st.r.add.glow(x, y - 8, 30 * m, [.8, .88, 1], .9 * k * zu);
     // Der schmale Strahl bricht nach vorn durch und fällt schräg auf den Boden
