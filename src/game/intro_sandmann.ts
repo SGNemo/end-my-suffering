@@ -1,7 +1,7 @@
-/** Der Sandmann: 1 erst öffnet sich das trübe Auge, dann glimmt das andere eisblau auf und Sand rinnt heraus, 2 harter Schnitt auf Mund und Hand, Sand rieselt aus dem Ärmel, 3 langsam nach außen, 4 ganze Figur auf dem Dach, die Augen im Sack gehen nacheinander auf, Name.
+/** Der Sandmann: 1 erst öffnet sich das trübe Auge, dann glimmt das andere in der Augenfarbe des Helden auf, der gerade gegen ihn kämpft, und Sand rinnt heraus, 2 harter Schnitt auf Mund und Hand, Sand rieselt aus dem Ärmel, 3 langsam nach außen, 4 ganze Figur auf dem Dach, die Augen im Sack gehen nacheinander auf, Name.
  *  Beide Bilder stammen von der Person und bleiben unverändert, unsere sind nur die Augen (Orte in Bildpunkten der Vorlage), der Sand und das Licht. */
 import { BILD } from './assets.ts';
-import { Augenbild, RUHIG, augenart, irisAus, malIris } from './auge.ts';
+import { Augenbild, HELD, RUHIG, augenart, irisAus, malIris } from './auge.ts';
 import type { Augenart } from './auge.ts';
 import { H, W, ladeBild, lage, name, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
@@ -10,10 +10,14 @@ const TAU = Math.PI * 2, NACHT: RGB = [3, 6, 11], DUNST: RGB = [120, 140, 158], 
 const rgb = (h: string): [number, number, number] => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
 /** Sein Gesicht: aschgrau, kahl, keine Brauen. */
 const GESICHT = { falten: .35, form: { hoch: 1.05, schraeg: -.18, wimpern: .1, braue: 0 }, haut: { licht: '#8b959d', schatten: '#434d56', tief: '#0b1016', glut: '#76828c' }, weiss: { oben: '#252b32', unten: '#c6ced4' }, haar: { dunkel: '#0b0b10', bahn: '#1b1c26', hell: '#3a3c4c', kante: '#8a8ca0' }, frisur: 'keine', schimmer: '#5a6670' } as const;
-/** Sein eigenes Auge: trüb, leuchtet nie. */
+/** Sein eigenes Auge: weißlich trüb, leuchtet nie. */
 export const SAND_TRUEB = augenart({ ...GESICHT, iris: irisAus('#8f918c', '#6c7680'), pupille: 'oval', licht: ['#8a8c88', '#565a5c', '#2c3034'] });
-/** Das andere leuchtet eisblau, heller und kälter als beim Totengräber. */
-export const SAND_BLAU = augenart({ ...GESICHT, iris: irisAus('#58b2f6', '#a8c8ff'), pupille: 'oval', licht: ['#eef8ff', '#8fceff', '#3f8fe0'] });
+/** Das andere sieht aus wie das des Helden, der vor ihm steht. */
+export const sandAuge = (art: Augenart): Augenart => augenart({ ...GESICHT, iris: art.iris, pupille: art.pupille, licht: art.licht });
+let gegner: Augenart = HELD;
+/** Beim Wählen des Helden: wessen Auge er trägt, im Intro und im Kampf. */
+export const sandHeld = (art: Augenart): void => { gegner = art; };
+export const sandGegner = (): Augenart => gegner;
 
 const AUGEN: { x: number; y: number; R: number; trueb: boolean; m: P[] }[] = [
   { x: 318.6, y: 398.2, R: 17.4, trueb: true, m: [[273.5, 390.5], [300, 398.6], [321, 404], [335, 408], [345, 413.4], [351.4, 418.6], [340, 421], [325, 423.8], [310, 423], [298, 417], [285, 405], [277, 396]] },
@@ -31,7 +35,7 @@ const zug = (g: Ctx, L: Lage, m: P[]): void => { g.beginPath(); m.forEach(([x, y
 /** Fertige Iris, oben im Schatten des Lids. trueb: milchiger Schleier, kein Glanz. */
 function irisbild(art: Augenart, trueb: boolean): HTMLCanvasElement {
   const R = 60, [c, g] = blatt(R * 3, R * 3); g.translate(R * 1.5, R * 1.5); malIris(g, R, 'alles', art); const kreis = (f: string | CanvasGradient) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); };
-  if (trueb) { const m = g.createRadialGradient(0, R * .1, 0, 0, 0, R); m.addColorStop(0, 'rgba(176,184,186,.62)'); m.addColorStop(.6, 'rgba(150,158,162,.46)'); m.addColorStop(1, 'rgba(40,46,52,.5)'); kreis(m); }
+  if (trueb) { const m = g.createRadialGradient(0, R * .1, 0, 0, 0, R); m.addColorStop(0, 'rgba(222,228,228,.74)'); m.addColorStop(.6, 'rgba(192,200,202,.58)'); m.addColorStop(1, 'rgba(40,46,52,.5)'); kreis(m); }
   const v = g.createLinearGradient(0, -R, 0, R * .35); v.addColorStop(0, 'rgba(4,6,12,.62)'); v.addColorStop(1, 'rgba(4,6,12,0)'); kreis(v);
   if (!trueb) { g.fillStyle = '#fff'; for (const [x, y, r] of [[-.42, .06, .12], [.42, .46, .08]] as const) { g.beginPath(); g.ellipse(x * R, y * R, r * R, r * 1.25 * R, .3, 0, TAU); g.fill(); } }
   g.strokeStyle = 'rgba(6,8,12,.9)'; g.lineWidth = R * .09; g.beginPath(); g.arc(0, 0, R * .98, 0, TAU); g.stroke(); return c;
@@ -62,20 +66,21 @@ function verliert(g: Ctx, b: CanvasImageSource, L: Lage, l: number, r: number): 
   const v = o.createLinearGradient(L.x, 0, L.x + w, 0); for (let i = 0; i <= 12; i++) { const k = i / 12, a = `rgba(0,0,0,${sanft(0, 1, k)})`; if (l) v.addColorStop(l * k / 768, a); if (r) v.addColorStop(1 - r * k / 768, a); } if (!l) v.addColorStop(0, '#000'); if (!r) v.addColorStop(1, '#000'); o.globalCompositeOperation = 'destination-in'; o.fillStyle = v; o.fillRect(0, 0, W, H); g.drawImage(c, 0, 0);
 }
 
-async function baue(): Promise<Einstellung[]> {
-  const [nah, ganz] = await Promise.all([ladeBild(BILD['p_intro_sandmann_nah']!), ladeBild(BILD['p_intro_sandmann_ganz']!)]), [KERN, LICHT, TIEF] = SAND_BLAU.licht.map(rgb) as unknown as [RGB, RGB, RGB];
-  const links = new Augenbild(1920, 560, false, SAND_TRUEB), rechts = new Augenbild(1920, 560, false, SAND_BLAU), [tb, to] = blatt(1920, 560), [streif, so] = blatt(1920, 560);
-  const TI = irisbild(SAND_TRUEB, true), LI = irisbild(SAND_BLAU, false), sack = IM_SACK.map(([, , , , f]) => irisbild(augenart({ iris: irisAus(f) }), false)), puls = (t: number) => .85 + .15 * Math.sin(t * 3.6);
+async function baue(art: Augenart): Promise<Einstellung[]> {
+  const sein = sandAuge(art);
+  const [nah, ganz] = await Promise.all([ladeBild(BILD['p_intro_sandmann_nah']!), ladeBild(BILD['p_intro_sandmann_ganz']!)]), [KERN, LICHT, TIEF] = sein.licht.map(rgb) as unknown as [RGB, RGB, RGB];
+  const links = new Augenbild(1920, 560, false, SAND_TRUEB), rechts = new Augenbild(1920, 560, false, sein), [tb, to] = blatt(1920, 560), [streif, so] = blatt(1920, 560);
+  const TI = irisbild(SAND_TRUEB, true), LI = irisbild(sein, false), sack = IM_SACK.map(([, , , , f]) => irisbild(augenart({ iris: irisAus(f) }), false)), puls = (t: number) => .85 + .15 * Math.sin(t * 3.6);
   const augen = (g: Ctx, L: Lage, A: typeof AUGEN, t: number, k = 1) => { for (const a of A) { const [X, Y] = L.p(a.x, a.y), R = a.R * L.s; g.save(); zug(g, L, a.m); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(a.trueb ? TI : LI, X - R * 1.5, Y - R * 1.5, R * 3, R * 3); g.restore(); if (a.trueb) continue; const y = Y + R * .45, p = puls(t) * k; schein(g, X, y, R * 5.2, TIEF, .42 * p); schein(g, X, y, R * 1.6, KERN, .26 * p, .7); } };
-  /** Beide Augen im Streifen. zu: Lid, licht: wie stark das blaue leuchtet. */
+  /** Beide Augen im Streifen. zu: Lid, licht: wie stark das rechte leuchtet. */
   const paar = (o: Ctx, b: Augenbild, zu: number, licht: number) => { o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.save(); b.stell(o); o.scale(1.07, 1.07); b.gesicht(o, { ...RUHIG, zu, x: .04, pup: 1 - .3 * licht }, .3); o.restore(); o.fillStyle = 'rgba(6,10,16,.40)'; o.fillRect(0, 0, 1920, 560); };
   return [
     { s: 1.3, ein: 'schnitt', male(g, t, u) { const s = Math.min(1, u) * 1.3, z = 1.03 + .04 * u, oben = H / 2 - 280 * z, unten = H / 2 + 280 * z;
       // Links das trübe Auge: das Lid geht einfach auf, nichts leuchtet
       const lid = (a: number, b: number) => 1.02 - 1.06 * sanft(a, b, s) + .14 * sanft(b + .12, b + .5, s), zu = lid(.08, .34), zu2 = lid(.42, .62), hell = sanft(.02, .34, s), glimmt = sanft(.44, .80, s) + .5 * sanft(.50, .60, s) * (1 - sanft(.62, 1.0, s)); paar(to, links, zu, 0);
-      { const a = links.augen[1]!, X = 960 + a.x * 1.28 * 1.07, Y = 280 + a.y * 1.28 * 1.07; if (zu < .8) { const m = to.createRadialGradient(X, Y + 8, 0, X, Y + 8, 112); m.addColorStop(0, 'rgba(158,168,174,.55)'); m.addColorStop(.75, 'rgba(120,130,138,.34)'); m.addColorStop(1, 'rgba(120,130,136,0)'); to.save(); to.beginPath(); to.ellipse(X + 4, Y + 44, 116, 66 * Math.min(1, 1.1 - zu), 0, 0, TAU); to.clip(); to.fillStyle = m; to.fillRect(X - 130, Y - 100, 260, 240); to.restore(); } }
-      // Rechts das blaue: geht danach auf, glimmt, Sand rinnt über das Unterlid
-      paar(so, rechts, zu2, glimmt); { const a = rechts.augen[0]!, X = 960 + a.x * 1.28 * 1.07, Y = 280 + a.y * 1.28 * 1.07 + 34; { const v = so.createRadialGradient(X, Y - 6, 0, X, Y - 6, 128); v.addColorStop(0, `rgba(${LICHT},${.48 * Math.min(1, glimmt)})`); v.addColorStop(.72, `rgba(${LICHT},${.40 * Math.min(1, glimmt)})`); v.addColorStop(1, `rgba(${LICHT},.2)`); so.save(); so.beginPath(); so.moveTo(X - 126, Y - 22 + 130 * Math.max(0, zu2)); so.quadraticCurveTo(X, Y - 62 + 130 * Math.max(0, zu2), X + 126, Y - 72 + 130 * Math.max(0, zu2)); so.lineTo(X + 126, Y + 64); so.quadraticCurveTo(X, Y + 76, X - 126, Y + 66); so.clip(); so.beginPath(); so.arc(X + 9, Y - 28, 113, 0, TAU); so.clip(); so.globalCompositeOperation = 'color-dodge'; so.fillStyle = v; so.fillRect(X - 130, Y - 140, 260, 270); so.globalCompositeOperation = 'source-over'; so.fillStyle = `rgba(6,14,30,${.82 * Math.min(1, glimmt)})`; so.beginPath(); so.ellipse(X + 6, Y - 32, 20, 29, 0, 0, TAU); so.fill(); so.restore(); } schein(so, X, Y, 620, TIEF, .5 * glimmt); schein(so, X, Y, 230, LICHT, .42 * glimmt); schein(so, X, Y + 14, 105, KERN, .42 * glimmt, .8); const an = sanft(.72, .95, s); if (an > 0) { riesel(so, t, X + 92, Y + 68, 30, 290 * an, 1700, .95 * an, 16, .9); riesel(so, t + 3, X - 26, Y + 78, 13, 260 * an, 460, .8 * an, 5, .9); } }
+      { const a = links.augen[1]!, X = 960 + a.x * 1.28 * 1.07, Y = 280 + a.y * 1.28 * 1.07; if (zu < .8) { const m = to.createRadialGradient(X, Y + 8, 0, X, Y + 8, 112); m.addColorStop(0, 'rgba(214,222,224,.66)'); m.addColorStop(.75, 'rgba(172,182,188,.46)'); m.addColorStop(1, 'rgba(120,130,136,0)'); to.save(); to.beginPath(); to.ellipse(X + 4, Y + 44, 116, 66 * Math.min(1, 1.1 - zu), 0, 0, TAU); to.clip(); to.fillStyle = m; to.fillRect(X - 130, Y - 100, 260, 240); to.restore(); } }
+      // Rechts das des Helden: geht danach auf, glimmt, Sand rinnt über das Unterlid
+      paar(so, rechts, zu2, glimmt); { const a = rechts.augen[0]!, X = 960 + a.x * 1.28 * 1.07, Y = 280 + a.y * 1.28 * 1.07 + 34; { const v = so.createRadialGradient(X, Y - 6, 0, X, Y - 6, 128); v.addColorStop(0, `rgba(${LICHT},${.48 * Math.min(1, glimmt)})`); v.addColorStop(.72, `rgba(${LICHT},${.40 * Math.min(1, glimmt)})`); v.addColorStop(1, `rgba(${LICHT},.2)`); so.save(); so.beginPath(); so.moveTo(X - 126, Y - 22 + 130 * Math.max(0, zu2)); so.quadraticCurveTo(X, Y - 62 + 130 * Math.max(0, zu2), X + 126, Y - 72 + 130 * Math.max(0, zu2)); so.lineTo(X + 126, Y + 64); so.quadraticCurveTo(X, Y + 76, X - 126, Y + 66); so.clip(); so.beginPath(); so.arc(X + 9, Y - 28, 113, 0, TAU); so.clip(); so.globalCompositeOperation = 'color-dodge'; so.fillStyle = v; so.fillRect(X - 130, Y - 140, 260, 270); so.globalCompositeOperation = 'source-over'; so.fillStyle = `rgba(8,8,16,${.82 * Math.min(1, glimmt)})`; so.beginPath(); so.ellipse(X + 6, Y - 32, 20, 29, 0, 0, TAU); so.fill(); so.restore(); } schein(so, X, Y, 620, TIEF, .5 * glimmt); schein(so, X, Y, 230, LICHT, .42 * glimmt); schein(so, X, Y + 14, 105, KERN, .42 * glimmt, .8); const an = sanft(.72, .95, s); if (an > 0) { riesel(so, t, X + 92, Y + 68, 30, 290 * an, 1700, .95 * an, 16, .9); riesel(so, t + 3, X - 26, Y + 78, 13, 260 * an, 460, .8 * an, 5, .9); } }
       so.globalCompositeOperation = 'destination-in'; const m = so.createLinearGradient(860, 0, 1060, 0); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); so.fillStyle = m; so.fillRect(0, 0, 1920, 560); so.globalCompositeOperation = 'source-over';
       g.drawImage(tb, W / 2 - 960 * z, oben, 1920 * z, 560 * z); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 560 * z); g.fillStyle = `rgba(0,0,0,${.97 * (1 - hell)})`; g.fillRect(0, 0, W, H);
       for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 80); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 80), W, 80); } rand(g, .5, NACHT); flug(g, t, 60, 5, .35 * hell); } },
@@ -94,5 +99,5 @@ async function baue(): Promise<Einstellung[]> {
       seite(g, W * .60, .72, NACHT); rand(g, .30, NACHT); nebel(g, t, H * .60, H * .52, .22, 34, DUNST); nebel(g, t + 5, H * .76, H * .40, .30, 60, DUNST); flug(g, t, 190, 23, .6); name(g, 'Der', 'Sandmann', sanft(.14, .46, u), [196, 206, 214], '#ece7db'); } },
   ];
 }
-let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_SANDMANN: Intro = { id: 'sandmann', lade: () => fertig ??= baue() };
+let fertig: { art: Augenart; E: Promise<Einstellung[]> } | undefined;
+export const INTRO_SANDMANN: Intro = { id: 'sandmann', lade: () => (fertig?.art === gegner ? fertig : fertig = { art: gegner, E: baue(gegner) }).E };
