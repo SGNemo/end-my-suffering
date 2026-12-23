@@ -1,0 +1,25 @@
+/** Zeigt, was ein Gegner oder eine Truppe im Kampf tut, Bild für Bild und unabhängig vom Rechner:
+ *  node tools/wesen.mjs <ordner> <figur> <angriff|treffer|tod> [auflösung .25..1] [bilder/s] [sekunden] [etappe]
+ *  Umgebung NUR=4,12 speichert nur diese Bilder, SAAT=<zahl> hält den Zufall fest, SEITE=<html> nimmt einen anderen Bau (Vorher und Nachher). */
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const [out = 'wesen', figur = 'riese', was = 'angriff', q = '.5', fps = '30', dur = '1.4', etappe = '2'] = process.argv.slice(2), root = new URL('..', import.meta.url).pathname; mkdirSync(out, { recursive: true });
+const TRUPPEN = ['egel', 'priesterin', 'knecht', 'kroete', 'wolf', 'irrlicht'], truppe = TRUPPEN.includes(figur), seite = process.env.SEITE ?? root + 'dist/index.html';
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: Math.round(1920 * q), height: Math.round(1080 * q) } });
+p.on('console', m => { if (m.type() === 'error') console.log('KONSOLE', m.text()); }); p.on('pageerror', e => console.log('FEHLER', e.message));
+await p.addInitScript(n => { let x = n; Math.random = () => { x = x * 48271 % 2147483647; return x / 2147483647; }; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; let t = 0; performance.now = () => t; window.__vor = ms => { t += ms; const f = window.__raf; window.__raf = null; f?.(t); }; }, +(process.env.SAAT ?? 7));
+await p.goto('file://' + seite);
+for (let i = 0; i < 200; i++) { await p.evaluate(() => window.__vor(16)); if (await p.evaluate(() => window.__spiel?.dbg.state === 'herd' || window.__spiel?.dbg.errors.length)) break; await p.waitForTimeout(100); }
+await p.evaluate(async ([figur, truppe, etappe]) => { const s = window.__spiel; s.save.set.quality = 'hoch'; s.stage.r.quality = .1; s.stage.r.resize(); s.startFight({ cards: ['klinge'], troops: truppe ? [...new Set([figur, 'priesterin', 'wolf'])] : ['priesterin', 'wolf', 'egel'], enemies: truppe ? ['scheuche', 'ratte', 'ratte'] : [figur, 'ratte'], tier: etappe }); while (!s.fight) await new Promise(r => setTimeout(r, 50)); s.fight.play = async () => {}; s.fight.show = async () => {}; }, [figur, truppe, +etappe]);
+for (let i = 0; i < 90; i++) await p.evaluate(() => window.__vor(1000 / 60));
+await p.evaluate(([figur, truppe, was, q]) => {
+  const s = window.__spiel, f = s.fight, e = f.c.enemies, ich = e[0], main = { hp: 130, shield: 0, charge: 0 }, H = (i, x = {}) => ({ uid: e[i].uid, dmg: 14, hp: 20, bleed: 0, gift: 0, brand: 0, zunder: 0, dead: false, ...x }), basis = { i: 0, parent: -1, amount: 12, krit: false, hits: [], mods: [], main }; f.vor = .3; s.stage.r.quality = q; s.stage.r.resize();
+  if (!truppe) return was === 'angriff' ? f.step({ ...basis, by: 'gegner', kind: 'angriff', actor: ich.uid, onMain: { dmg: 12, blocked: 0, broke: false, guarded: false } }, 1, 0) : f.step({ ...basis, by: 'klinge', kind: 'schlag', actor: 'main', hits: [H(0, was === 'tod' ? { hp: 0, dead: true } : {})] }, 1, 0);
+  if (was !== 'angriff') return f.step({ ...basis, by: 'gegner', kind: 'angriff', actor: ich.uid, troop: { id: figur, dmg: 12, hp: was === 'tod' ? 0 : 20 } }, 1, 0);
+  const art = { priesterin: ['blitz', 3], wolf: ['biss', 1], egel: ['biss', 1], knecht: ['schlag', 1], kroete: ['schild', 0], irrlicht: ['scherben', 3] }[figur];
+  f.step({ ...basis, by: figur, kind: art[0], actor: figur, hits: Array.from({ length: art[1] }, (_, i) => H(i)) }, 1, 0);
+}, [figur, truppe, was, +q]);
+const nur = process.env.NUR?.split(',').map(Number), grob = v => p.evaluate(v => { const r = window.__spiel.stage.r; if (r.quality !== v) { r.quality = v; r.resize(); } }, v);
+for (let i = 0; i < Math.round(fps * dur); i++) { const an = !nur || nur.includes(i); if (nur) await grob(an ? +q : .1); await p.evaluate(ms => window.__vor(ms), 1000 / fps); await p.waitForTimeout(0); if (an) await p.screenshot({ path: `${out}/${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 }); }
+const fehler = await p.evaluate(() => window.__spiel.dbg.errors); if (fehler.length) console.log(fehler); await b.close();
