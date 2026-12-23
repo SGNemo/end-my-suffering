@@ -19,8 +19,8 @@ const FLOATS = 19;
 const kulTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + '_s'], ['uT_', a + '_t'], ['uL_', a + '_l'], ['uX', a + '_x'], ['uY', a + '_y']];
 const figTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + '_s'], ['uT', a + '_t'], ['uL_', a + '_l'], ['uX', a + '_x'], ['uY', a + '_y'], ['uR', 'rauschen']];
 /** Kulissen je Ort und Figuren je Etappe liegen in eigenen Atlanten. */
-export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg', stadt: 'tumg', lebkuchen: 'lumg', hoehle: 'humg', schlaf: 'dumg' } as const, FIGUREN = ['fig', 'sfig', 'tfig', 'lfig', 'hfig', 'dfig'] as const;
-const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg'), tumg: kulTex('tumg'), lumg: kulTex('lumg'), humg: kulTex('humg'), dumg: kulTex('dumg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig'), tfig: figTex('tfig'), lfig: figTex('lfig'), hfig: figTex('hfig'), dfig: figTex('dfig') };
+export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg', stadt: 'tumg', lebkuchen: 'lumg', hoehle: 'humg', schlaf: 'dumg', gang: 'gumg' } as const, FIGUREN = ['fig', 'sfig', 'tfig', 'lfig', 'hfig', 'dfig'] as const;
+const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg'), tumg: kulTex('tumg'), lumg: kulTex('lumg'), humg: kulTex('humg'), dumg: kulTex('dumg'), gumg: kulTex('gumg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig'), tfig: figTex('tfig'), lfig: figTex('lfig'), hfig: figTex('hfig'), dfig: figTex('dfig') };
 /** Sammelt Vierecke für einen Zeichenaufruf. */
 export class Batch {
   a = new Float32Array(FLOATS * 6 * 1024); n = 0;
@@ -80,8 +80,8 @@ export class Renderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
     }
-    // Danach zwei für den Doppelgänger, eins für die Bossfigur und zwölf feste Bilder für bewegte Teile eines Bosses (Spinnrad), dann drei für die Lichter des Irrlichts und zuletzt zwei für die Lebenslichter des Todes, fünfzehn für die Zahnfee, zum Schluss fünfzehn für die echten Gegenstände (dinge.ts, Glocke), die jeder Boss vor seinem Kampf neu belegt. Ab HB.n + 50 vierzehn für die Dreizehnte Fee. Sonst: Kein Boss teilt feste Bilder mit einem anderen, sie werden nur einmal geladen
-    this.heroTex = Array.from({ length: HB.n + 64 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
+    // Danach zwei für den Doppelgänger, eins für die Bossfigur und zwölf feste Bilder für bewegte Teile eines Bosses (Spinnrad), dann drei für die Lichter des Irrlichts und zuletzt zwei für die Lebenslichter des Todes, fünfzehn für die Zahnfee, zum Schluss fünfzehn für die echten Gegenstände (dinge.ts, Glocke), die jeder Boss vor seinem Kampf neu belegt. Danach fünf für Blaubart (Türrahmen, Schatten, Schlüsselloch). Ab HB.n + 55 vierzehn für die Dreizehnte Fee. Sonst: Kein Boss teilt feste Bilder mit einem anderen, sie werden nur einmal geladen
+    this.heroTex = Array.from({ length: HB.n + 69 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
     this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); let o = 0;
     [2, 2, 1, 4, 3, 3, 3, 1].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, o * 4); o += n; });
@@ -151,7 +151,7 @@ export class Renderer {
   end(): void {
     const gl = this.gl; gl.disable(gl.BLEND);
     let u = this.use('licht', []); gl.uniform1i(u.uMode!, 0); this.full(this.t.la!); gl.uniform1i(u.uMode!, 1); this.full(this.t.lb!); gl.uniform1i(u.uMode!, 2); this.full(this.t.ls!);
-    const b0 = `boden_${this.ort}_`; u = this.use('world', [['uC', b0 + 'c'], ['uT_', b0 + 't'], ['uL_', b0 + 'l'], ['uX', b0 + 'x'], ['uY', b0 + 'y'], ['uG', b0 + 'g'], ['uSp', this.t.ls!.tex], ['uN', 'rauschen'], ...this.lb]);
+    const b0 = `boden_${this.ort === 'gang' ? 'schloss' : this.ort}_`; u = this.use('world', [['uC', b0 + 'c'], ['uT_', b0 + 't'], ['uL_', b0 + 'l'], ['uX', b0 + 'x'], ['uY', b0 + 'y'], ['uG', b0 + 'g'], ['uSp', this.t.ls!.tex], ['uN', 'rauschen'], ...this.lb]);
     gl.uniform1f(u.uT!, this.ort === 'hoehle' || this.ort === 'schlaf' ? 0 : this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uNb!, this.ort === 'hoehle' || this.ort === 'schlaf' ? 0 : 1); gl.uniform3fv(u.uTint!, this.tint);
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat());
     this.full(this.t.img!);

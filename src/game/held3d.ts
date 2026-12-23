@@ -54,12 +54,12 @@ export class Held3D {
   private done = new Map<T.BufferAttribute, Set<number>>();
   bone(n: string) { return this.vrm.humanoid.getNormalizedBoneNode(n as 'hips'); }
   /** Setzt die Weltdrehung eines Knochens (Figurraum) und merkt sich, wo er sitzt. */
-  private set(n: string, q: T.Quaternion, par?: string) {
+  protected set(n: string, q: T.Quaternion, par?: string) {
     const b = this.bone(n); if (!b) return; const pq = par ? this.W.get(par)! : new T.Quaternion(), l = pq.clone().invert().multiply(q); b.quaternion.set(-l.x, l.y, -l.z, l.w); this.W.set(n, q.clone());
     if (par) this.X.set(n, new T.Vector3(-b.position.x, b.position.y, -b.position.z).applyQuaternion(pq).add(this.X.get(par)!));
   }
-  private ort(n: string, par: string) { const b = this.bone(n)!; return new T.Vector3(-b.position.x, b.position.y, -b.position.z).applyQuaternion(this.W.get(par)!).add(this.X.get(par)!); }
-  private glied(a: string, b: string, c: string, par: string, ziel: T.Vector3, pol: T.Vector3, d0: V, p0: V) {
+  protected ort(n: string, par: string) { const b = this.bone(n)!; return new T.Vector3(-b.position.x, b.position.y, -b.position.z).applyQuaternion(this.W.get(par)!).add(this.X.get(par)!); }
+  protected glied(a: string, b: string, c: string, par: string, ziel: T.Vector3, pol: T.Vector3, d0: V, p0: V) {
     const S = this.ort(a, par), la = this.bone(b)!.position.length(), lb = this.bone(c)!.position.length(), d = ziel.clone().sub(S), L = clamp(d.length(), .05, (la + lb) * .998); d.normalize(); const x = (la * la - lb * lb + L * L) / (2 * L), hh = Math.sqrt(Math.max(0, la * la - x * x)), p = pol.clone().addScaledVector(d, -pol.dot(d)).normalize(), E = S.clone().addScaledVector(d, x).addScaledVector(p, hh), Z = S.clone().addScaledVector(d, L);
     this.set(a, aus(E.clone().sub(S), p, d0, p0), par); this.set(b, aus(Z.clone().sub(E), p, d0, p0), a);
   }
@@ -83,7 +83,7 @@ export class Held3D {
     this.vrm.expressionManager?.setValue('angry', p.wut);
   }
   private hy?: number;
-  private finger(s: 'left' | 'right', k: number) { const z = s === 'left' ? -1 : 1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((g, i) => { const b = this.bone(s + f + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, 0, -1), z * k * [68, 82, 50][i] * D); });
+  protected finger(s: 'left' | 'right', k: number) { const z = s === 'left' ? -1 : 1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((g, i) => { const b = this.bone(s + f + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, 0, -1), z * k * [68, 82, 50][i] * D); });
     for (const [g, a] of [['Metacarpal', 18], ['Proximal', 34], ['Distal', 40]] as const) { const b = this.bone(s + 'Thumb' + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, -1, 0), -z * k * a * D); } }
   /** Zeichnet die Figur so, dass ihr Fußpunkt im Ausschnitt bei (fx, fy) liegt. x, y: Ort im Spielbild, davon wehen Haare und Mantel. */
   /** dehnt die Waffe für Wischbild und Einschlag. */ dehn = 1; /** Unruhe der Linien, 0 = sauber. */ wackel = 0; private wurf = 0;

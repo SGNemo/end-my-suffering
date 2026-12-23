@@ -35,7 +35,9 @@ def bau(pre='s', ort='schloss', platte=None):
                 if por is not None: cv2.imwrite(f'{out}/p_{n}.webp', (np.clip(por, 0, 1)*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86])
             weg(pre+'fig', [kv for n in FIG for kv in pickle.load(open(f'/tmp/fig/{pre}_{n}.pkl', 'rb')).items()], 1024 if pre == 'h' else 4096, (88, 70, 62, 72), False)
         if 'umg' in nur:
-            weg(pre+'umg', p.map(ding, list(U.DINGE), chunksize=1), 2048, (84, 62, 58, 64), True); m = (platte or U.boden_schloss)(4).finish(); v, nn = m.pose({}); F_ = frame(v, nn, m.done, 0, 1920, 1080, 960, 540+1.3*CE*PPU, SS=2, sp=6.4, inkw=1.)
+            weg(pre+'umg', p.map(ding, list(U.DINGE), chunksize=1), 2048, (84, 62, 58, 64), True)
+        if 'umg' in nur and ort:
+            m = (platte or U.boden_schloss)(4).finish(); v, nn = m.pose({}); F_ = frame(v, nn, m.done, 0, 1920, 1080, 960, 540+1.3*CE*PPU, SS=2, sp=6.4, inkw=1.)
             sv(f'boden_{ort}_c', half(F_['rgb'])[..., ::-1], 78); sv(f'boden_{ort}_t', F_['T'], 42); sv(f'boden_{ort}_l', half(F_['sh']), 60); sv(f'boden_{ort}_x', half(F_['nx']), 55); sv(f'boden_{ort}_y', half(F_['ny']), 55); cv2.imwrite('/tmp/bd.png', (look(F_, (-.5, .5), (.6, .7, 1))[..., ::-1]*255).astype(np.uint8))
-    print({f: round(os.path.getsize(f'{out}/{f}')/1e3) for f in sorted(os.listdir(out)) if f.startswith((pre+'umg', pre+'fig', 'boden_'+ort))}, round(time.time()-t0), 's')
+    print({f: round(os.path.getsize(f'{out}/{f}')/1e3) for f in sorted(os.listdir(out)) if f.startswith((pre+'umg', pre+'fig', f'boden_{ort}'))}, round(time.time()-t0), 's')
 if __name__ == '__main__': bau()

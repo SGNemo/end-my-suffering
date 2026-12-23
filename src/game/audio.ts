@@ -115,6 +115,7 @@ export const sfx = {
   // Rumpelstilzchen: noch stumm, die Geräusche liefert der Auftraggeber aus einer Ton-KI. Die Aufrufe sitzen schon an der richtigen Stelle.
   /** Faden schnellt vor, trifft nach `hit` Sekunden. */ peitsche: (_hit: number) => {},
   /** Gespannter Faden wird gezupft (Intro). */ zupf: () => {},
+  /** Blaubart: Schwerer Schlüssel dreht sich in der Luft, rastet nach `at` Sekunden ein. */ schluessel: (_at: number) => {}, /** Riegel springt auf. */ riegel: () => {}, /** Schwere Tür öffnet sich, bei 3 ist dahinter nichts. */ tuer: (_n: number) => {}, /** Schlüssel wird auf Stein abgesetzt. */ absetzen: () => {},
   /** Zahnfee: Große Zange schnellt vor und schnappt nach `at` Sekunden zu. */ zange: (_at: number) => {}, /** Karte hängt am Halsband, Zähne klappern. */ halsband: () => {}, /** Ein Zahn springt vom Halsband, krit: gleich zwei. */ locker: (_krit: boolean) => {}, /** Halsband reißt, Zähne prasseln. */ perlen: () => {},
   /** Dreizehnte Fee, ebenso stumm: Teller wird abgestellt (deiner oder ihrer). */ teller: (_ihrer: boolean) => {}, /** Der dreizehnte Teller, tiefer Nachhall. */ dreizehnter: () => {}, /** Ranken wachsen, nach `at` Sekunden ziehen sie sich zu. */ ranken: (_at: number) => {}, /** Karte schläft ein. */ schlaeft: () => {}, /** Karten wachen auf. */ wacht: () => {},
   /** Er angelt sich `n` Zähne, 0: keine da. */ klau: (_n: number) => {},
