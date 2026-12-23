@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -170,6 +170,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   zahnfee:    { id: 'zahnfee', name: 'Die Zahnfee', hp: 630, dmg: 14, every: 4.4, hinweis: 'Zieht dir Karten und trägt sie als Halsband. Deine Hiebe, vor allem Klicks, reißen es ab' },
   sandmann:   { id: 'sandmann', name: 'Der Sandmann', hp: 620, dmg: 13, every: 4.6, hinweis: 'Stiehlt Augen: Wem eins fehlt, der trifft nur jedes zweite Mal. Starke Ketten reißen seinen Sack auf' },
   fee:        { id: 'fee', name: 'Die Dreizehnte Fee', hp: 680, dmg: 11, every: 3.2, hinweis: 'Jede deiner Ketten deckt einen Teller, ihre Angriffe auch. Wer den dreizehnten deckt, bestimmt, wen der Fluch trifft' },
+  blaubart:   { id: 'blaubart', name: 'Blaubart', hp: 640, dmg: 13, every: 5.0, hinweis: 'Drei Türen schützen ihn. Jede deiner Karten und Truppen öffnet je Tür nur einen Riegel' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -212,6 +213,8 @@ export const B = {
   sandmann: { erstes: 3, abstand: 4, bleibt: 14, riss: .04, stark: .12, blind: 4, auf: 1.5, pause: 2 },
   /** Dreizehnte Fee: Teller, so viele deckt sie je Angriff und um so viel mehr je Runde; Schaden auf sie, wenn sie benommen ist, Sekunden benommen, Zorn je Fluch. */
   fee: { teller: 13, je: 3, mehr: .5, auf: 1.5, baff: 4, zorn: 1.08 },
+  /** Blaubart: Riegel je Tür, nach so vielen Sekunden ohne neuen Riegel rostet einer durch; Schaden auf ihn mit Tür, kurz schutzlos und nach der dritten Tür; Sekunden schutzlos; Abstand seiner Angriffe je offener Tür, Zorn nach der dritten; Schaden eines Schattens. */
+  blaubart: { riegel: 5, rost: 8, zu: .6, auf: 1.5, ohne: 1.2, schutzlos: 4, schnell: .85, zorn: 1.15, schatten: 14 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. */
