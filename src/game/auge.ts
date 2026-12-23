@@ -16,7 +16,7 @@ export const misch = (a: string, b: string, t: number): string => '#' + [1, 3, 5
 /** Aussehen der Augen einer Figur. Neue Figur: augenart({ iris: irisAus('#ff2030'), ... }), alles Übrige kommt vom Helden. */
 export interface Irisfarben { /** Verlauf von oben nach unten, sieben Farben. */ lauf: string[]; /** Dunkle Splitter, oben und unten. */ splitter: [string, string]; /** Strahlen um die Pupille, oben und unten. */ strahl: [string, string]; /** Lichtsee unten, außen und innen. */ see: [string, string]; ring: string; /** Spiegelung oben, am besten kalt gegen warm oder umgekehrt. */ himmel: string; saum: [string, string]; glanz: string; }
 export interface Augenart {
-  iris: Irisfarben; pupille: 'oval' | 'schlitz' | 'kreuz' | 'ringe';
+  iris: Irisfarben; /** punkt: schwarzes Auge, statt der Pupille ein ruhiger weißer Lichtpunkt, keine weiteren Glanzlichter. */ pupille: 'oval' | 'schlitz' | 'kreuz' | 'ringe' | 'punkt';
   /** hoch: Öffnung des Lids (1 Held, 1.5 große Augen, .7 schmal). schraeg: Neigung nach außen (0 Held, plus steigt an, minus hängt). wimpern, braue: 1 wie der Held, 0 keine. */
   form: { hoch: number; schraeg: number; wimpern: number; braue: number };
   haut: { licht: string; schatten: string; tief: string; /** Glühende Kante zwischen Licht und Schatten. */ glut: string }; weiss: { oben: string; unten: string };
@@ -39,7 +39,7 @@ export const augenart = (o: Partial<Augenart>): Augenart => ({ ...HELD, ...o });
 export function malIris(g: G, R: number, lage: 'alles' | 'boden' | 'strahlen' | 'glas' = 'alles', art = HELD): void {
   const I = art.iris;
   const kreis = (r: number, X = 0, Y = 0) => { g.beginPath(); g.arc(X, Y, r, 0, TAU); }, keil = (a: number, b: number, r0: number, r1: number) => { g.beginPath(); g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); g.lineTo(Math.cos(a - b) * r1, Math.sin(a - b) * r1); g.lineTo(Math.cos(a) * r1 * 1.05, Math.sin(a) * r1 * 1.05); g.lineTo(Math.cos(a + b) * r1, Math.sin(a + b) * r1); g.closePath(); };
-  const da = (l: string) => lage === 'alles' || lage === l; g.save(); if (da('boden')) { kreis(R); g.fillStyle = '#16031a'; g.fill(); } kreis(R * .945); g.clip();
+  const da = (l: string) => lage === 'alles' || lage === l; g.save(); if (da('boden')) { kreis(R); g.fillStyle = art.pupille === 'punkt' ? '#010103' : '#16031a'; g.fill(); } kreis(R * .945); g.clip();
   if (da('boden')) {
   g.fillStyle = verlauf(g, -R, R, [0, .22, .42, .6, .76, .90, 1].map((q, i) => [q, I.lauf[i]!] as const)); g.fillRect(-R, -R, 2 * R, 2 * R);
   // Splitter in drei Lagen: dunkel vom Rand, hell von der Pupille, wenige sehr helle unten
@@ -60,19 +60,21 @@ export function malIris(g: G, R: number, lage: 'alles' | 'boden' | 'strahlen' | 
 /** Pupille: schmal, mit glühendem Saum. */
 export function malPupille(g: G, R: number, art = HELD): void {
   const { saum, lauf, ring } = art.iris, kern = '#12020f', b = art.pupille === 'schlitz' ? .24 : .76, form = (r: number, f: string) => { g.fillStyle = f; g.beginPath(); if (art.pupille === 'schlitz') { g.moveTo(0, -r * 1.75); g.quadraticCurveTo(r * b * 2, 0, 0, r * 1.75); g.quadraticCurveTo(-r * b * 2, 0, 0, -r * 1.75); } else if (art.pupille === 'kreuz') { for (let i = 0; i < 8; i++) { const w = i / 8 * TAU, q = i % 2 ? .26 : 1.5; g.lineTo(Math.cos(w) * r * q, Math.sin(w) * r * q); } g.closePath(); } else g.ellipse(0, 0, r * b, r, 0, 0, TAU); g.fill(); };
+  if (art.pupille === 'punkt') { const h = g.createRadialGradient(0, 0, R * .14, 0, 0, R * .7); h.addColorStop(0, fa(art.licht[1], .7)); h.addColorStop(.35, fa(art.licht[2], .28)); h.addColorStop(1, fa(art.licht[2], 0)); g.fillStyle = h; g.fillRect(-R, -R, 2 * R, 2 * R); g.fillStyle = art.licht[1]; g.beginPath(); g.arc(0, 0, R * .225, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, R * .20, 0, TAU); g.fill(); return; }
   if (art.pupille === 'ringe') { for (const r of [.78, .56, .34]) { g.lineWidth = R * .035; g.strokeStyle = kern; g.beginPath(); g.arc(0, 0, R * r, 0, TAU); g.stroke(); g.lineWidth = R * .012; g.strokeStyle = saum[1]; g.beginPath(); g.arc(0, 0, R * (r - .03), 0, TAU); g.stroke(); } g.fillStyle = kern; g.beginPath(); g.arc(0, 0, R * .13, 0, TAU); g.fill(); return; }
   form(R * .415, saum[0]); form(R * .385, saum[1]); form(R * .35, kern); if (art.pupille !== 'oval') return;
   g.save(); g.beginPath(); g.ellipse(0, 0, R * .25, R * .33, 0, 0, TAU); g.clip(); const f = misch(lauf[2]!, ring, .5); g.fillStyle = verlauf(g, 0, R * .34, [[0, fa(f, 0)], [1, fa(f, .8)]]); g.fillRect(-R, 0, 2 * R, R); g.restore();
 }
 /** Harte Lichtpunkte, liegen über dem Schatten des Lids. */
 export function malGlanz(g: G, R: number, art = HELD): void {
+  if (art.pupille === 'punkt') return;
   g.fillStyle = '#fff'; const e = (x: number, y: number, a: number, b: number, w: number) => { g.beginPath(); g.ellipse(x * R, y * R, a * R, b * R, w, 0, TAU); g.fill(); }; e(-.36, -.34, .17, .26, .5); e(-.12, -.60, .07, .10, .5); e(.46, .34, .09, .13, .5); e(.30, .58, .045, .06, 0); e(-.52, .16, .04, .06, 0);
   g.fillStyle = fa(art.iris.glanz, .95); g.beginPath(); g.moveTo(R * .30, -R * .52); g.quadraticCurveTo(R * .56, -R * .44, R * .66, -R * .20); g.quadraticCurveTo(R * .50, -R * .36, R * .30, -R * .52); g.fill();
 }
 /** Textur für das Modell: zwei Augen nebeneinander auf 2:1. */
 export function iris(art = HELD): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d')!, R = 214;
-  for (const [x, y] of [[522, 484], [1526, 484]] as const) { g.save(); g.translate(x, y); g.scale(.96, 1); malIris(g, R, 'alles', art); g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.fillStyle = 'rgba(20,3,34,.6)'; g.beginPath(); g.moveTo(-R, -R); g.lineTo(R, -R); g.lineTo(R, -R * .2); g.quadraticCurveTo(0, -R * .6, -R, -R * .2); g.fill(); g.restore(); malGlanz(g, R); g.restore(); }
+  for (const [x, y] of [[522, 484], [1526, 484]] as const) { g.save(); g.translate(x, y); g.scale(.96, 1); malIris(g, R, 'alles', art); if (art.pupille === 'punkt') { g.restore(); continue; } g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.fillStyle = 'rgba(20,3,34,.6)'; g.beginPath(); g.moveTo(-R, -R); g.lineTo(R, -R); g.lineTo(R, -R * .2); g.quadraticCurveTo(0, -R * .6, -R, -R * .2); g.fill(); g.restore(); malGlanz(g, R); g.restore(); }
   return c;
 }
 
@@ -94,15 +96,15 @@ export function auge(g: G, b: Stellung, s: 1 | -1, art = HELD): void {
   g.fillStyle = fa(misch(art.haut.tief, '#200838', .3), .62); g.beginPath(); kurve(g, F([[-2.5, .95], [-2.1, .05], [-.8, -.70], [.6, -1.04], [1.9, -1.0], [3.0, -.52]])); kurve(g, F([[2.3, -.3], [.9, .3], [-.8, .4], [-1.9, .62], [-2.5, .95]]), true); g.fill();
   if (zu < .95) {
     g.save(); form(); g.clip(); g.fillStyle = verlauf(g, -.8, .9, [[0, art.weiss.oben], [.45, misch(art.weiss.oben, art.weiss.unten, .4)], [.72, misch(art.weiss.oben, art.weiss.unten, .8)], [1, art.weiss.unten]]); g.fillRect(-3, -2, 6, 4);
-    g.fillStyle = 'rgba(232,84,120,.6)'; g.beginPath(); kurve(g, [[-2.1, .3], [-1.62, .50], [-1.74, .70], [-2.2, .8]]); g.fill();
+    g.fillStyle = art.pupille === 'punkt' ? fa(art.schimmer, .35) : 'rgba(232,84,120,.6)'; g.beginPath(); kurve(g, [[-2.1, .3], [-1.62, .50], [-1.74, .70], [-2.2, .8]]); g.fill();
     // Farbe der Iris strahlt auf das Augenweiß
-    const w = g.createRadialGradient(bx, .1, .9, bx, .1, 1.7); w.addColorStop(0, fa(misch(art.licht[1], art.licht[2], .5), .55)); w.addColorStop(1, fa(art.licht[2], 0)); g.fillStyle = w; g.fillRect(-3, -2, 6, 4);
+    const w = g.createRadialGradient(bx, .1, .9, bx, .1, 1.7); w.addColorStop(0, fa(misch(art.licht[1], art.licht[2], .5), art.pupille === 'punkt' ? .05 : .55)); w.addColorStop(1, fa(art.licht[2], 0)); g.fillStyle = w; g.fillRect(-3, -2, 6, 4);
     g.save(); g.translate(.02 + bx, .02 + b.y); g.scale(.95 * (1 - .10 * Math.abs(bx)), 1); const L = (l: 'boden' | 'strahlen' | 'glas', k = 1) => g.drawImage(lage(art, l), -k, -k, 2 * k, 2 * k); L('boden'); g.save(); g.beginPath(); g.arc(0, 0, .94, 0, TAU); g.clip(); g.translate(-bx * .10, -b.y * .10); g.rotate(b.dreh); L('strahlen', .55 + .45 * b.pup); g.restore(); L('glas'); g.translate(-bx * .10, -b.y * .10); malPupille(g, b.pup, art); g.restore();
     // Schlagschatten von Lid und Wimpern, harte Kante
     g.fillStyle = 'rgba(16,3,40,.62)'; g.beginPath(); kurve(g, O.map(([x, y]): P => [x, y - .4])); kurve(g, O.map(([x, y], i): P => [x, y + .10 + .20 * Math.sin(Math.PI * i / 7)]).reverse(), true); g.fill();
-    g.save(); g.translate(.02 + bx * .7, .06 + b.y * .7); malGlanz(g, 1, art); g.restore();
+    g.save(); g.translate(.02 + bx * .7, .06 + b.y * .7); malGlanz(g, 1, art); if (art.pupille === 'punkt') malPupille(g, b.pup, art); g.restore();
     // Heller Saum am unteren Lid
-    g.strokeStyle = 'rgba(255,214,190,.9)'; g.lineWidth = .05; g.beginPath(); kurve(g, l.slice(1, 7).map(([x, y]): P => [x, y - .035])); g.stroke(); g.restore();
+    g.strokeStyle = art.pupille === 'punkt' ? fa(art.licht[1], .55) : 'rgba(255,214,190,.9)'; g.lineWidth = .05; g.beginPath(); kurve(g, l.slice(1, 7).map(([x, y]): P => [x, y - .035])); g.stroke(); g.restore();
   }
   g.fillStyle = misch(art.haut.tief, TINTE, .35); const falte = (a: P, k: P, e: P, d: number) => { const [x, y, z] = F([a, k, e]); haar(g, x!, y!, z!, d); }; falte([.4, -.90], [-.7, -.70], [-1.66, .04], .035); falte([.3, -.90], [1.5, -1.02], [2.6, -.70], .035); falte([.1, -1.04], [.9, -1.17], [1.5, -1.14], .02);
   // Oberer Wimpernkranz: glatte dunkle Masse, daraus wachsen feine geschwungene Haare, außen lang. Ihre Rückseite glimmt rot.
@@ -121,8 +123,8 @@ function runzeln(g: G, F: (p: P[]) => P[], art: Augenart, k: number): void {
   const strich = (a: P, m: P, e: P, d: number) => { const n = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1, x = -(e[1] - a[1]) / n * d * 1.6, y = (e[0] - a[0]) / n * d * 1.6; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(m[0] + x, m[1] + y, ...e); g.quadraticCurveTo(m[0] - x, m[1] - y, ...a); g.fill(); }; // an beiden Enden spitz
   const dunkel = misch(art.haut.tief, TINTE, .55), hell = misch(art.haut.schatten, art.haut.licht, .55), rinne = (a: P, m: P, e: P, d: number) => { const [x, y, z] = F([a, m, e]) as [P, P, P], v = (p: P): P => [p[0] + .01, p[1] + d * 1.9]; g.fillStyle = fa(hell, .8 * k); strich(v(x), v(y), v(z), d * .8); g.fillStyle = fa(dunkel, .95 * k); strich(x, y, z, d); };
   // Hängendes Lid: Hautfalte, die sich außen über den Wimpernkranz legt
-  g.save(); g.globalAlpha = k; g.beginPath(); kurve(g, F([[-1.7, -.34], [-.6, -.80], [.6, -.98], [1.7, -.86], [2.6, -.34], [2.95, .16]])); kurve(g, F([[2.95, .16], [2.35, -.24], [1.6, -.58], [.5, -.70], [-.6, -.50], [-1.7, -.34]]), true); g.closePath(); g.fillStyle = verlauf(g, -1.1, .1, [[0, art.haut.tief], [.7, misch(art.haut.schatten, art.haut.tief, .25)], [1, misch(art.haut.schatten, art.haut.licht, .22)]]); g.fill(); g.restore();
-  rinne([-1.7, -.30], [.5, -.86], [2.95, .20], .035); rinne([-1.5, -.62], [.3, -1.26], [2.5, -.86], .030); rinne([-.9, -1.0], [.5, -1.46], [2.2, -1.16], .020);
+  g.save(); g.globalAlpha = Math.min(1, k * 1.9); g.beginPath(); kurve(g, F([[-1.7, -.34], [-.6, -.80], [.6, -.98], [1.7, -.86], [2.6, -.34], [2.95, .16]])); kurve(g, F([[2.95, .16], [2.35, -.24], [1.6, -.58], [.5, -.70], [-.6, -.50], [-1.7, -.34]]), true); g.closePath(); g.fillStyle = verlauf(g, -1.1, .1, [[0, art.haut.tief], [.7, misch(art.haut.schatten, art.haut.tief, .25)], [1, misch(art.haut.schatten, art.haut.licht, .22)]]); g.fill(); g.restore();
+  if (k === 1) rinne([-1.7, -.30], [.5, -.86], [2.95, .20], .035); rinne([-1.5, -.62], [.3, -1.26], [2.5, -.86], .030); rinne([-.9, -1.0], [.5, -1.46], [2.2, -1.16], .020);
   // Tränensack in drei Bögen
   rinne([-1.95, .98], [-.2, 1.46], [1.9, .62], .032); rinne([-2.05, 1.16], [-.3, 1.98], [2.1, .92], .040); rinne([-1.2, 1.72], [-.1, 2.12], [1.3, 1.64], .020); rinne([-2.2, .86], [-2.35, 1.4], [-1.9, 2.1], .030);
   rinne([-1.6, 2.0], [-.2, 2.62], [1.5, 2.06], .024); rinne([-.2, 1.36], [.9, 1.40], [2.2, .80], .016); rinne([-1.7, 1.0], [-1.0, 1.24], [-.1, 1.26], .014);

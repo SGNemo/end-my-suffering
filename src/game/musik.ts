@@ -9,11 +9,16 @@ export const STUECKE = {
   walzer: { ab: 4.2, lang: 135.664989, ein: [0], g: .9, weiter: true },
   nachtbeat: { ab: 14.735011, lang: 117.064989, ein: [0], g: .85, weiter: true },
   kampf: { ab: 21.76, lang: 147.2, ein: [0, 64, 118.4], g: .7, weiter: false },
-  boss: { ab: 4, lang: 116.285306, ein: [0], g: .78, weiter: false },
+  kampf_schloss: { ab: 17.035011, lang: 128, ein: [0, 51.43, 115.43], g: .7, weiter: false },
+  kampf_stadt: { ab: 48.808005, lang: 89.6, ein: [0, 44.8, 89.6], g: .7, weiter: false },
+  kampf_lebkuchen: { ab: 53.6, lang: 102.4, ein: [0, 36.8, 75.2], g: .7, weiter: false },
+  ereignis: { ab: 1.224989, lang: 83.478005, ein: [0], g: .85, weiter: true },
+  niederlage: { ab: 4.030998, lang: 62.609002, ein: [0], g: .9, weiter: false },
+  boss: { ab: 5.411995, lang: 90.352993, ein: [0], g: .78, weiter: false },
   koenigin: { ab: 9.486009, lang: 145.375011, ein: [0], g: .78, weiter: false },
   faenger: { ab: 19.651995, lang: 125.217007, ein: [0], g: .78, weiter: false },
   altwolf: { ab: 23.16, lang: 96, ein: [0], g: .78, weiter: false },
-  dasirrlicht: { ab: 25.691995, lang: 89.6, ein: [0], g: .78, weiter: false },
+  dasirrlicht: { ab: 6.780998, lang: 128, ein: [0], g: .78, weiter: false },
   hexe: { ab: 9.990998, lang: 120, ein: [0], g: .78, weiter: false },
   rumpel: { ab: 5.496009, lang: 96, ein: [0], g: .78, weiter: false },
   tod: { ab: 10.844989, lang: 150.857007, ein: [0], g: .78, weiter: false },
@@ -21,6 +26,8 @@ export const STUECKE = {
 export type Stueck = keyof typeof STUECKE;
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
 export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
+/** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine (Wald, Höhle). */
+export const kampfMusik = (ort: string): Stueck => `kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf';
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */
 const RAND = .25;
 interface Lauf { n: Stueck; q: AudioBufferSourceNode; g: GainNode; seit: number; von: number; }
@@ -49,8 +56,11 @@ async function abgleich(): Promise<void> {
   if ((vol ? wunsch : null) !== n || lauf?.n === n) return;   // inzwischen etwas anderes gewünscht
   const s = STUECKE[n], hart = !s.weiter, von = einstieg(n), t = c.currentTime + .03; stopp(c, hart ? .5 : 1.4);
   const q = c.createBufferSource(), g = c.createGain(); q.buffer = b; q.loop = true; q.loopStart = RAND + s.ab; q.loopEnd = RAND + s.ab + s.lang; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(s.g, t + (hart ? .06 : 1)); q.connect(g); g.connect(duck!); q.start(t, RAND + von); lauf = { n, q, g, seit: t, von };
-  if (n === 'walzer') setTimeout(() => { void lade(c, 'kampf').catch(() => {}); }, 1500);   // der nächste Kampf soll ohne Pause beginnen
+  if (n === 'walzer') setTimeout(() => { void lade(c, naechster).catch(() => {}); }, 1500);   // der nächste Kampf soll ohne Pause beginnen
 }
+let naechster: Stueck = 'kampf';
+/** Welches Stück der nächste Kampf braucht: es wird geladen, sobald der Walzer läuft. */
+export function danach(n: Stueck): void { naechster = n; }
 /** Lädt ein Stück vor, das bald gebraucht wird, damit es ohne Pause beginnt. */
 export function vorladen(n: Stueck): void { const c = klangkasten(); if (c && vol) void lade(c, n).catch(() => {}); }
 /** Kurze Klänge zu den Intros der Helden, je Intro-Kennung eine Datei `musik_auftakt_<id>.mp3`. Ihr Schlag liegt bei SCHLAG auf dem harten Schnitt. Wer hier fehlt, hat ein stummes Intro. */
