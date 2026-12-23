@@ -42,8 +42,8 @@ test('Tod: immer sechs Lichter, die letzte Kerze bleibt, je Viertel geht eins wi
   }
 });
 test('Auslosen: je Etappe ein Boss, der Tod am Ende, der lange Weg nimmt alle', () => {
-  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 10);
-  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 10); assert.equal(l.at(-1), 'tod');
+  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 11);
+  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 11); assert.equal(l.at(-1), 'tod');
   for (let s = 0; s < 200; s++) { const m = buildMap(s, ['egel', 'knecht'], [], ['a', 'b'], 'tod', 3); assert.equal(Math.max(...m.map(n => n.col)), 4); assert.ok(m.some(n => n.kind === 'shop')); assert.equal(m.filter(n => n.kind === 'boss').length, 1); for (const n of m) if (n.kind === 'kampf') assert.ok(n.enemies.length); }
 });
 test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den langen frei', () => {
@@ -91,4 +91,23 @@ test('Sandmann: der Sack reißt nach dem Schaden der ganzen Kette, danach ist er
     for (let k = 0; k < 60 && !ging && !c.over; k++) for (const s of c.next()!.steps) { if (s.was === 'augeweg') da = true; if (s.was === 'sackriss') { ging = true; assert.equal(s.wert, 1); assert.ok(b.next >= c.t + B.sandmann.blind - 1e-6); } }
     assert.ok(da); assert.equal(ging, reisst);
   }
+});
+
+test('Fee: jede Kette deckt genau einen Teller, der dreizehnte bringt Fluch oder Rückfall, danach ist abgeräumt', () => {
+  for (const cards of [STARK, STARK.slice(0, 5)]) {
+    const c = zaeh(make('fee', { cards })), max = Math.max(1, Math.floor(cards.length / 3)); let voll = 0, je = B.fee.je, fluch = 0, rueck = 0;
+    lauf(c, 1500, S => { assert.ok(S.filter(s => s.was === 'teller').length <= 1);
+      for (const s of S) {
+        if (s.was === 'teller') { assert.ok(S.filter(x => x.i < s.i && x.by !== 'gegner').length > 1); assert.equal(s.wert, ++voll); }
+        if (s.was === 'gedeck') { voll = Math.min(13, voll + je); assert.equal(s.wert, voll); }
+        if (s.was === 'fluch') { fluch++; assert.equal(voll, 13); assert.ok(s.karten!.length <= max && s.karten!.every(k => !c.has(k))); }
+        if (s.was === 'rueckfall') { rueck++; assert.equal(voll, 13); assert.deepEqual(c.cards, cards); assert.equal(s.wert, s.karten!.length); }
+        if (s.was === 'abraeumen') { voll = 0; assert.ok(s.wert! >= je); je = s.wert!; }
+      } assert.ok(voll < 13); });
+    assert.ok(fluch && rueck, `${fluch} ${rueck}`);
+  }
+});
+test('Fee: es schläft die Karte ein, die am meisten Schaden gemacht hat', () => {
+  const c = zaeh(make('fee', { cards: ['gewitter', 'klinge', 'haut', 'flink'], troops: [] })); c.enemies[0]!.dmg = .1; let k: CardId | undefined, best: CardId | undefined;
+  for (let n = 0; n < 900 && !k; n++) { best = c.cards.filter(x => CARDS[x].wenn).sort((a, b) => (c.damageBy[b] ?? 0) - (c.damageBy[a] ?? 0))[0]; k = c.next()!.steps.find(s => s.was === 'fluch' && s.wert)?.karten!.at(-1); } assert.ok(k); assert.equal(k, best);
 });

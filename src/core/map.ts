@@ -44,6 +44,14 @@ const STADT: EnemyId[][][] = [
   [['musikanten', 'waechter'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['musikanten', 'pfeifratte', 'pfeifratte']],
   [['musikanten', 'musikanten'], ['musikanten', 'waechter', 'pfeifratte'], ['waechter', 'waechter', 'waechter']],
 ];
+/** Dritte Etappe, anderer Weg: das schlafende Schloss. Gleiche Stärken wie in der Stadt. */
+const DORNEN: EnemyId[][][] = [
+  [['kuechenjunge', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge'], ['wachhund', 'kuechenjunge'], ['wachhund', 'kuechenjunge', 'kuechenjunge']],
+  [['koch'], ['wachhund', 'wachhund'], ['wachhund', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge']],
+  [['koch', 'kuechenjunge'], ['wachhund', 'wachhund', 'kuechenjunge'], ['kuechenjunge', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge']],
+  [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kuechenjunge', 'kuechenjunge'], ['koch', 'kuechenjunge', 'kuechenjunge']],
+  [['koch', 'koch'], ['koch', 'wachhund', 'kuechenjunge'], ['wachhund', 'wachhund', 'wachhund']],
+];
 /** Vierte Etappe: die Kerzenhöhle, nur drei Kämpfe lang. */
 const HOEHLE: EnemyId[][][] = [
   [['kerze', 'kerze', 'kerze'], ['waechter', 'kerze', 'kerze']],
@@ -71,6 +79,7 @@ export const BOSSE = {
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'], bereit: true },
   zahnfee:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['zahnfee'], einkaeufe: ERWACHEN, tarnung: 'shop', bereit: true },
+  fee:         { stufe: 2, name: 'Das schlafende Schloss', ort: 'stadt', fights: DORNEN, boss: ['fee'] },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },
 } as const satisfies Partial<Record<EnemyId, Etappe>>;
 export type ChefId = keyof typeof BOSSE;
