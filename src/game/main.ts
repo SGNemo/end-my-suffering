@@ -30,6 +30,7 @@ import { SPEEDS, freshSettings, load, store } from './save.ts';
 import { Stage } from './stage.ts';
 import { UI, bild, cardHtml, chip, reliktHtml, reliktIcon, reliktReihe, reliktText, stufeCls, troopHtml } from './ui.ts';
 import { RELIKTE } from '../core/relikte.ts';
+import type { RelikId } from '../core/relikte.ts';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
@@ -319,8 +320,8 @@ function deck(r: Run): void { if (paused) return; paused = true; ui.sheet(`<h2>D
 $('#karten').onclick = () => { if (fight && run) deck(run); };
 
 /** Nur für Tests und Screenshots: ein bestimmter Kampf. */
-async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean; chef?: R.ChefId; zaehne?: number; seed?: number }): Promise<void> {
-  await alles(); $('#screens').replaceChildren(); void menue(false); const r = run = R.startRun(save.meta, o.seed ?? 5, { glueck: !!wer().glueck }); r.stage = o.tier; r.akt = Math.min(3, Math.floor(o.tier / R.STAGES)); const c = o.chef ?? o.enemies.find((e): e is R.ChefId => e in R.BOSSE); r.route = ['gloeckner', 'koenigin', 'faenger', 'tod']; if (c) r.route[r.akt] = c; r.cards = o.cards; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150; r.zaehne = o.zaehne ?? 0;
+async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean; chef?: R.ChefId; zaehne?: number; seed?: number; relikte?: RelikId[]; besser?: CardId[] }): Promise<void> {
+  await alles(); $('#screens').replaceChildren(); void menue(false); const r = run = R.startRun(save.meta, o.seed ?? 5, { glueck: !!wer().glueck }); r.stage = o.tier; r.akt = Math.min(3, Math.floor(o.tier / R.STAGES)); const c = o.chef ?? o.enemies.find((e): e is R.ChefId => e in R.BOSSE); r.route = ['gloeckner', 'koenigin', 'faenger', 'tod']; if (c) r.route[r.akt] = c; r.cards = o.cards; if (o.relikte) r.relikte = o.relikte; if (o.besser) r.besser = o.besser; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150; r.zaehne = o.zaehne ?? 0;
   await battle(r, { kind: o.boss ? 'boss' : 'kampf', enemies: o.enemies }); dbg.state = 'fertig';
 }
 
