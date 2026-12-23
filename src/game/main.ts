@@ -4,7 +4,7 @@ import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
-import { musik, musikLaut, musikStand, musikWach } from './musik.ts';
+import { bossMusik, musik, musikLaut, musikStand, musikWach } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
 import { Faenger3D } from './faenger3d.ts';
@@ -89,8 +89,8 @@ async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1]; const chef = R.ETAPPEN[r.akt]!.chef, B_ = BOSS[chef]!;
   if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); ui.show('hud', true); ui.route(r.stage % R.STAGES, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${R.ETAPPEN[r.akt]!.name}: ${r.stage % R.STAGES + 1} von ${R.STAGES}`;
-  ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf'; if (chef !== 'faenger' || p.kind !== 'boss') musik(p.kind === 'boss' ? 'boss' : 'kampf'); // Beim Rattenfänger setzt sie erst nach dem Intro ein, dort klingt nur seine Flöte
-  if (p.kind === 'boss') { if (chef === 'gloeckner') sfx.glocke(); else if (chef === 'faenger') { await vorstellen(INTRO_FAENGER); musik('boss'); } else await auftreten(chef); ui.banner(B_.name, B_.auftritt); }
+  ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf'; musik(p.kind === 'boss' ? bossMusik(chef) : 'kampf');
+  if (p.kind === 'boss') { if (chef === 'gloeckner') sfx.glocke(); else if (chef === 'faenger') await vorstellen(INTRO_FAENGER); else await auftreten(chef); ui.banner(B_.name, B_.auftritt); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
   else if (r.stage === 1) hint('kette', 'Unten links steht, was du austeilst und was dabei was ausgelöst hat. Rechts steht, was du einsteckst. Ein Klick darauf zeigt das ganze Log.'); else if (p.kind === 'boss' && B_.tipp) { const f = fight; hint(chef, B_.tipp); void sleep(7 * save.set.speed).then(() => { if (fight === f) ui.hint(''); }); } else ui.hint('');
   giveUp = false; await fight.play(); ui.hint(''); if (c.over === 'sieg') { sfx.karte(); await sleep(.4); } else { sfx.aus(); await sleep(1.4); }

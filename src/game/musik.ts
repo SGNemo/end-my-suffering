@@ -1,17 +1,21 @@
 /**
  * Hintergrundmusik: ein Stück je Ort, nahtlos in Schleife, weich gewechselt. Eigener Regler, getrennt von den Geräuschen.
- * Walzer und Nachtbeat baut tools/musik/stuecke.py, Kampf und Boss schneidet tools/musik/schnitt.py aus fertigen Stücken.
+ * tools/musik/schnitt.py schneidet die fertigen Stücke zu Schleifen und nennt `ab` und `lang`.
  */
 import { datei } from './assets.ts';
 import { klangkasten, lauscher } from './audio.ts';
 /** ab: davor liegt ein Anfang, der nur einmal läuft. lang: Schleife danach in Sekunden. ein: mögliche Einstiege, reihum, damit nicht jeder Kampf gleich beginnt. g: Lautstärke am Ort. weiter: macht dort weiter, wo es aufgehört hat. */
 export const STUECKE = {
-  walzer: { ab: 0, lang: 83.478254, ein: [0], g: .9, weiter: true },
-  nachtbeat: { ab: 0, lang: 70.243900, ein: [0], g: .85, weiter: true },
-  kampf: { ab: 22, lang: 147.2, ein: [0, 64, 118.4], g: .7, weiter: false },
+  walzer: { ab: 4.2, lang: 135.664989, ein: [0], g: .9, weiter: true },
+  nachtbeat: { ab: 14.735011, lang: 117.064989, ein: [0], g: .85, weiter: true },
+  kampf: { ab: 21.76, lang: 147.2, ein: [0, 64, 118.4], g: .7, weiter: false },
   boss: { ab: 4, lang: 145.6, ein: [0], g: .78, weiter: false },
+  koenigin: { ab: 9.506009, lang: 182.406009, ein: [0], g: .78, weiter: false },
+  faenger: { ab: 4, lang: 178.3, ein: [0], g: .78, weiter: false },
 } as const;
 export type Stueck = keyof typeof STUECKE;
+/** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
+export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */
 const RAND = .25;
 interface Lauf { n: Stueck; q: AudioBufferSourceNode; g: GainNode; seit: number; von: number; }
@@ -38,7 +42,7 @@ async function abgleich(): Promise<void> {
   const n = vol ? wunsch : null; if (n === (lauf?.n ?? null)) return; if (!n) { stopp(c, .8); return; }
   let b: AudioBuffer; try { b = await lade(c, n); } catch (e) { console.warn('Musik fehlt', n, e); return; }
   if ((vol ? wunsch : null) !== n || lauf?.n === n) return;   // inzwischen etwas anderes gewünscht
-  const hart = n === 'kampf' || n === 'boss', s = STUECKE[n], von = einstieg(n), t = c.currentTime + .03; stopp(c, hart ? .5 : 1.4);
+  const s = STUECKE[n], hart = !s.weiter, von = einstieg(n), t = c.currentTime + .03; stopp(c, hart ? .5 : 1.4);
   const q = c.createBufferSource(), g = c.createGain(); q.buffer = b; q.loop = true; q.loopStart = RAND + s.ab; q.loopEnd = RAND + s.ab + s.lang; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(s.g, t + (hart ? .06 : 1)); q.connect(g); g.connect(duck!); q.start(t, RAND + von); lauf = { n, q, g, seit: t, von };
   if (n === 'walzer') setTimeout(() => { void lade(c, 'kampf').catch(() => {}); }, 1500);   // der nächste Kampf soll ohne Pause beginnen
 }
