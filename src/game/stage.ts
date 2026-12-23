@@ -1,5 +1,6 @@
 /** Bühne: Figuren, Posen und Effekte über der Zeit. Kennt keine Spielregeln. */
 import { K } from './shaders.ts';
+import { weg } from './blitz.ts';
 import { HB, Renderer } from './gl.ts';
 import { Schwung, WAFFEN, gelenke, haltung, mische, ruhe, zeichne } from './anime.ts';
 import type { Haltung, WaffenId } from './anime.ts';
@@ -114,14 +115,11 @@ export class Stage {
   // ---------- Effekte ----------
   bolt(pts: [number, number][], pal: Pal, amp: number, w: number, jag: number, branches: number): void {
     const L = this.r.lines;
-    const md = (a: [number, number], b: [number, number], d: number, r: number): [number, number][] => {
-      let P = [a, b]; for (let k = 0; k < d; k++) { const Q = [P[0]!]; for (let i = 0; i + 1 < P.length; i++) { const p = P[i]!, q = P[i + 1]!, o = (Math.random() + Math.random() - 1) * r * 1.6, dx = q[0] - p[0], dy = q[1] - p[1]; Q.push([(p[0] + q[0]) / 2 - dy * o, (p[1] + q[1]) / 2 + dx * o], q); } P = Q; } return P;
-    };
     const put = (P: [number, number][], w0: number, a: number) => { for (let i = 0; i + 1 < P.length; i++) L.seg(K.LINE, P[i]![0], P[i]![1], P[i + 1]![0], P[i + 1]![1], w0, 10 + w0 * 7, pal[0], pal[1], pal[2], a); };
     for (let i = 0; i + 1 < pts.length; i++) {
-      const M = md(pts[i]!, pts[i + 1]!, pts.length > 2 ? 3 : 6, jag); put(M, w, amp);
+      const M = weg(pts[i]!, pts[i + 1]!, jag, 13); put(M, w, amp);
       const len = Math.hypot(pts[i + 1]![0] - pts[i]![0], pts[i + 1]![1] - pts[i]![1]), ang = Math.atan2(pts[i + 1]![1] - pts[i]![1], pts[i + 1]![0] - pts[i]![0]);
-      for (let b = 0; b < branches; b++) { const p = M[Math.floor(rnd(.1, .86) * (M.length - 1))]!, a = ang + (Math.random() < .5 ? -1 : 1) * rnd(.35, 1), l = len * rnd(.08, .26), e: [number, number] = [p[0] + l * Math.cos(a), p[1] + l * Math.sin(a)]; put(md(p, e, 4, jag * 1.3), w * .34, amp * .85); }
+      for (let b = 0; b < branches; b++) { const p = M[Math.floor(rnd(.1, .86) * (M.length - 1))]!, a = ang + (Math.random() < .5 ? -1 : 1) * rnd(.35, 1), l = len * rnd(.08, .26), e: [number, number] = [p[0] + l * Math.cos(a), p[1] + l * Math.sin(a)]; put(weg(p, e, jag * 1.2, 12), w * .34, amp * .85); }
     }
   }
   sparks(x: number, y: number, n: number, pal: Pal, o: { sp?: [number, number]; ang?: [number, number]; life?: [number, number]; grav?: number; w?: number; drag?: number } = {}, delay = 0): void {

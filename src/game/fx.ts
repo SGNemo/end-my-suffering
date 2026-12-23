@@ -1,5 +1,6 @@
 /** Treffer-Effekte: Hieb, Blitz, Blut, Gift, Feuer und die anhaltenden Zustände an den Figuren. Kennt keine Spielregeln. */
 import { K } from './shaders.ts';
+import { entladung, naechste, type BlitzArt } from './blitz.ts';
 import type { V3 } from './gl.ts';
 import { ICE, LEAF, clamp, w2s } from './stage.ts';
 import type { Actor, Pal, Stage } from './stage.ts';
@@ -12,7 +13,7 @@ const schwach = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 
 /** Flamme mit Fuß bei (x, y), Höhe hh nach oben. */
 export function flamme(st: Stage, x: number, y: number, hw: number, hh: number, seed: number, pal: Pal, amp: number): void {
-  const b = st.r.add, n0 = b.n; b.box(K.FIRE, x, y - hh * .5, hw, hh * .5, 1.3, .6, [seed], pal[0], pal[1], pal[2], amp); for (let i = n0; i < b.n; i++) { const o = i * 19 + 3; b.a[o] = .6 - b.a[o]!; }
+  const b = st.r.add, n0 = b.n; b.box(K.LOHE, x, y - hh * .5, hw, hh * .5, 1, .5, [seed], pal[0], pal[1], pal[2], amp); for (let i = n0; i < b.n; i++) { const o = i * 19 + 3; b.a[o] = .5 - b.a[o]!; }
 }
 const stern = (st: Stage, x: number, y: number, r: number, pal: Pal, dur: number, o: { amp?: number; sq?: number; rot?: number; delay?: number } = {}) => {
   const s = rnd(0, 90); st.run(dur, (_, p) => { const g = 1 - Math.exp(-p * 9), R = r * (.35 + .65 * g) * 1.1; st.r.add.box(K.BURST, x, y, R, R * (o.sq ?? 1), 1.1, 1.1, [s, p], pal[0], pal[1], pal[2], (o.amp ?? 1) * (st.calm ? .55 : 1), o.rot ?? 0); }, o.delay ?? 0);
@@ -55,17 +56,11 @@ export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
 
 // ---------- Blitz ----------
 /** Schwerer Blitz: Vorblitz, Hauptschlag, zwei Nachschläge, Glut im Boden, Restspannung am Körper. */
-export function himmel(st: Stage, a: Actor, delay = 0, pal: Pal = DONNER, erster = true): void {
-  const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(.02), x0 = x - rnd(40, 170), sd = rnd(0, 900), knick: [number, number][] = [[x0, -50], [x0 + rnd(20, 110), y * .33 + rnd(-30, 30)], [x - rnd(10, 70), y * .70], [x, y], [gx, gy]];
-  st.run(.09, (q) => { const n = 2 + Math.floor(q / .03); st.bolt(knick.slice(0, Math.min(4, n)), pal, .35, 1.4, .16, 1); }, Math.max(0, delay - .07));
-  st.after(delay, () => { if (erster) einschlag(st, x, y, pal[1], .06); st.shake(15); st.welle(gx, gy - 20, 560, 17, .42); st.stoss(.03, x, y); stern(st, x, y + 10, 190, pal, .26); stern(st, gx, gy, 230, pal, .32, { sq: .42 }); risse(st, gx, gy, 155, [1, .55, .12], .95); brocken(st, gx, gy, gy, 9, .95, [1, .5, .1]); rauch(st, gx, gy - 14, 4, 62, [.15, .14, .19], .55, 1.2, { rise: 120, weit: 70 });
-    st.sparks(gx, gy - 12, 44, pal, { sp: [220, 1350], ang: [-3.05, -.09], life: [.2, .8], grav: 1700, drag: 2.4 }); st.ring(gx, gy, 30, 360, pal[1], .34, .42, 1.3); });
-  let form = -1, P = knick;
-  st.run(.44, q => {
-    const schlag = q < .13 ? 0 : q < .165 ? -1 : q < .24 ? 1 : q < .275 ? -1 : 2, hell = schlag === 0 ? 1.4 - q * 3.4 : schlag === 1 ? .85 : schlag === 2 ? .5 * aus((q - .275) / .165, 1) : .16; if (schlag >= 0 && schlag !== form) { form = schlag; P = knick.map(([u, v], i) => i && i < 3 ? [u + rnd(-46, 46), v] : [u, v]); }
-    const I = hell * (st.calm ? .5 : 1); if (I > .1) { const m = schlag === 0; for (let i = 0; i + 1 < P.length; i++) st.r.lines.seg(K.LINE, P[i]![0], P[i]![1], P[i + 1]![0], P[i + 1]![1], m ? 30 : 12, m ? 130 : 70, schwach(pal[1], .5), schwach(pal[1], .9), pal[2], I * (m ? .95 : .6)); st.bolt(P, pal, I * 1.3, m ? 17 : 8, .17, m ? 3 : 1); st.bolt(P, pal, I, m ? 7 : 3, .26, m ? 3 : 1); if (m) st.bolt(P, pal, I * .8, 4, .34, 2); }
-    st.r.add.box(K.CLOUD, x0, 145, 1300, 145, 2.5, 1, [sd], [1, .66, .34], undefined, undefined, I * 1.3); st.r.add.glow(gx, gy, 250, pal[1], .7 * I, .45); st.r.lights.push({ x: x - 20, y: y - 120, r: 860, s: 1.25 * I, c: [1, .76, .36] });
-  }, delay);
+export function himmel(st: Stage, a: Actor, delay = 0, pal: Pal = DONNER, erster = true, art: BlitzArt = naechste(), gross = 1): void {
+  const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(.02);
+  entladung(st, x, y, gy, delay, pal, art, gross);
+  st.after(delay, () => { if (erster) einschlag(st, x, y, pal[1], .05 * gross); st.shake(15 * gross); st.welle(gx, gy - 20, 560 * gross, 17, .42); st.stoss(.03, x, y); stern(st, gx, gy - 6, 170 * gross, pal, .15, { sq: .5, amp: .6 }); risse(st, gx, gy, 155 * gross, [1, .55, .12], .95); brocken(st, gx, gy, gy, 9 * gross, .95, [1, .5, .1]); st.fleck(gx, gy, 62 * gross, 0, 0); rauch(st, gx, gy - 14, 5, 66 * gross, [.15, .14, .19], .5, 1.4, { rise: 130, weit: 70 });
+    st.sparks(gx, gy - 12, 52, pal, { sp: [220, 1450], ang: [-3.05, -.09], life: [.2, .9], grav: 1700, drag: 2.4, w: 2 }); });
   restspannung(st, a, .75, pal, delay + .1);
 }
 /** Kleine Entladungen kriechen noch über die Figur. */
@@ -124,8 +119,8 @@ export function seuche(st: Stage, a: Actor): void {
 // ---------- Feuer ----------
 /** n: wie viele gleichzeitig Feuer fangen. Ihr Licht teilt sich auf, sonst wird alles weiß. */
 export function brand(st: Stage, a: Actor, hitze = 1, n = 1): void {
-  const [x, y] = a.at(0), k = Math.min(1.8, .8 + .12 * hitze), h = 105 * a.size * .5 * k + 60, S = many(6, i => ({ x: (i - 2.5) * 17 * a.size * .5, s: rnd(0, 60), h: rnd(.65, 1.25), d: rnd(0, .10) }));
-  st.run(.62, q => { for (const f of S) { const u = q - f.d; if (u < 0) continue; const g = Math.min(1, u / .10), al = aus((u - .22) / .32, 1); flamme(st, x + f.x, y + 8, 36 * k * (.6 + .4 * g), h * f.h * g * 1.25, f.s, FEUER, (n > 2 ? .75 : 1.05) * al); } });
+  const [x, y] = a.at(0), k = Math.min(1.8, .8 + .12 * hitze), h = 105 * a.size * .5 * k + 60, S = many(3, i => ({ x: (i - 1) * 24 * a.size * .5, s: rnd(0, 60), h: rnd(.65, 1.25), d: rnd(0, .10) }));
+  st.run(.62, q => { for (const f of S) { const u = q - f.d; if (u < 0) continue; const g = Math.min(1, u / .10), al = aus((u - .22) / .32, 1); flamme(st, x + f.x, y + 10, 74 * k * (.6 + .4 * g), h * f.h * g * 1.7, f.s, FEUER, (n > 2 ? .75 : 1.05) * al); } });
   st.licht(x, y - 50, 640, [1, .44, .10], k / n ** .75, .6); funkenflug(st, x, y - 20, 24 * k, 300); st.ring(x, y, 20, 170, [1, .4, .08], .3, .42, 1); rauch(st, x, y - 60, 3, 44, [.13, .11, .13], .42, .9, { rise: 130, weit: 40, delay: .12 }); st.mod(a, .5, (q, _, o) => { o.tint = [1, .34, .04, .5 * (1 - q)]; });
 }
 /** Glutfunken steigen, taumeln und verglühen. */
@@ -161,7 +156,7 @@ export function anhaltend(st: Stage, a: Actor, x: number, y: number, dt: number)
   if (a.brand > 0) {
     // Je heißer, desto größer. Kurz vor dem Hochgehen flackert alles hell und unruhig.
     const k = Math.min(1.9, .55 + .11 * a.brand), gleich = a.zunder === 1, fl = gleich ? .75 + .45 * Math.abs(Math.sin(t * 17 + a.phase)) : 1 + .1 * Math.sin(t * 13 + a.phase), pal: Pal = gleich && Math.sin(t * 17 + a.phase) > .3 ? [[1, 1, .9], [1, .78, .32], [1, .30, .03]] : FEUER;
-    for (let i = 0; i < 4; i++) flamme(st, x + (i - 1.5) * w * .62, y + 6 - (i % 2) * h * .12, (20 + 9 * a.size) * k, (44 + 26 * a.size) * k * fl * (.8 + .3 * Math.sin(i * 2.4 + 1)), i * 3.7 + a.phase, pal, .8 * fl); st.r.lights.push({ x, y: y - 50, r: 330 + 90 * k, s: (.25 + .2 * k) * fl, c: [1, .46, .12] });
+    for (let i = 0; i < 2; i++) flamme(st, x + (i ? 7 : -5) * a.size * .5, y + 9, (44 + 21 * a.size) * (.7 + .3 * k), (78 + 50 * a.size) * k * fl * (i ? .72 : 1), i * 3.7 + a.phase, pal, (i ? .55 : .8) * fl); st.r.lights.push({ x, y: y - 50, r: 330 + 90 * k, s: (.25 + .2 * k) * fl, c: [1, .46, .12] });
     if (Math.random() < dt * 9 * k) funkenflug(st, x, y - h * .4, 1, 210);
   }
 }

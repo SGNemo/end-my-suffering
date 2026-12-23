@@ -100,7 +100,7 @@ export const VS_FX = `#version 300 es
 layout(location=0) in vec2 aP; layout(location=1) in vec2 aL; layout(location=2) in float aK; layout(location=3) in vec4 aQ; layout(location=4) in vec3 a0; layout(location=5) in vec3 a1; layout(location=6) in vec3 a2; layout(location=7) in float aA;
 out vec2 vL,vP; flat out float vK; flat out vec4 vQ; flat out vec3 v0,v1,v2; flat out float vA;
 void main(){ vL=aL; vP=aP; vK=aK; vQ=aQ; v0=a0; v1=a1; v2=a2; vA=aA; gl_Position=vec4(aP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
-export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17 } as const;
+export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18 } as const;
 export const FS_FX = `${HEAD}
 in vec2 vL,vP; flat in float vK; flat in vec4 vQ; flat in vec3 v0,v1,v2; flat in float vA; out vec4 o; uniform sampler2D uR; uniform float uT;
 vec3 ramp(float i){ return v2*pow(clamp(i*2.,0.,1.),1.5)*1.1+v1*pow(clamp(i*2.-.7,0.,1.),1.3)*1.5+v0*clamp(i*3.-1.9,0.,1.)*2.6; }
@@ -114,7 +114,7 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
     float I=clamp(i+e*.95,0.,1.15)*dis,tf=exp(-pow((u-.86)/.12,2.))*body*.6; c=ramp(clamp(I+tf*.6*dis,0.,1.2)); }
   else if(k==3){ vec2 q=vL; float t=uT+vQ.x; float n=N(vec2(q.x*70.+400.,q.y*150.-t*330.)).r,n2=N(vec2(q.x*60.+100.,q.y*90.-t*210.)).g; float f=clamp(1.-abs(q.x+(n2-.5)*q.y*1.3)/(pow(clamp(1.-q.y,0.,1.),.7)*.95+.02),0.,1.)*clamp(1.2-q.y*1.15,0.,1.)*sst(-.02,.1,q.y); f=clamp(f*(.5+1.1*n)-.12*q.y,0.,1.); c=ramp(f*1.15); }
   else if(k==4){ float r=length(vL),th=atan(vL.y,vL.x),n=N(vec2(cos(th)*110.+500.+r*.4,sin(th)*110.+500.-uT*260.)).g; float s=pow(.5+.5*sin(th*3.+r*.045+uT*15.+n*3.5),3.)*exp(-pow((r-70.-14.*sin(uT*9.))/48.,2.))*(.35+n); c=ramp(clamp(s*.95,0.,1.))*.75; }
-  else if(k==5){ float r=length(vL),n=.7+.6*N(vP*2.).r; c=v0*exp(-pow((r-1.)/vQ.x,2.))*n; }
+  else if(k==5){ float r=length(vL),n=.7+.6*N(vP*2.).r; n=n*n*sst(.25,.6,N(vP*1.1+60.).g); float x=(r-1.)/vQ.x; c=v0*(exp(-x*x*9.)*n*1.1+exp(-x*x*1.2)*step(r,1.)*.16*n); }
   else if(k==6){ float n=N(vL*vec2(170.,80.)+vec2(400.+vQ.x,400.)).r,d=length(vL); c=v0*exp(-pow((n-.5)/.035,2.))*clamp(1.-d,0.,1.); }
   else if(k==7){ float n=N(vec2(vP.x*.8+uT*20.+vQ.x,vP.y*1.7+80.)).g; c=v0*sst(.42,.85,n)*exp(-vL.x*vL.x)*clamp(1.-vP.y/290.,0.,1.); }
   else if(k==10){ float r=length(vL),n=N(vP*1.3+uT*40.).g; float ed=exp(-pow((r-.93)/.06,2.)),up=.35+.65*clamp(.5-vL.y*.6,0.,1.); c=v1*(ed*1.3+.10*sst(1.,.3,r)+ed*0.+.22*sst(.55,.9,n)*r)*up*step(r,1.12)+v0*exp(-pow((r-.95)/.022,2.))*up*.8; vec2 h=vL*vec2(7.,6.4)/max(.35,sqrt(max(.02,1.15-r*r))); h.x+=.5*mod(floor(h.y),2.); vec2 hf=abs(fract(h)-.5); float hx=sst(.40,.49,max(hf.x,hf.y))*step(r,.96); c+=v1*hx*(.10+.55*pow(r,3.))*up; }
@@ -125,6 +125,10 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
     float r=length(vL),an=atan(vL.y,vL.x)/6.2832; float s1=N(vec2(an*512.+vQ.x*37.,vQ.x*11.)).b,s2=N(vec2(an*1024.+vQ.x*17.,vQ.x*29.+300.)).r; float R=.28+.80*pow(s1*.62+s2*.45,2.6),p=vQ.y; float in_=1.-sst(R*.86,R,r); float n=N(vec2(an*512.,r*140.-p*190.)+vQ.x*50.).r; float hole=sst(p*1.35-.32,p*1.35-.12,r+n*.28-.05); float i=in_*hole*(1.-.5*r/max(R,.01))*(1.-p*p); c=ramp(clamp(i*1.25,0.,1.2)); c+=v1*exp(-r*r*5.)*.35*(1.-p); }
   else if(k==17){ // Feuerball: rollende Glut, außen Ruß, kühlt mit der Zeit ab
     float r=length(vL),p=vQ.y; float n=N(vL*150.+vQ.x*61.+vec2(0.,uT*150.)).g,n2=N(vL*330.+vQ.x*23.+vec2(uT*90.,uT*240.)).r; float f=n*.62+n2*.42; float d=1.-r+.55*(f-.5); float m=sst(.0,.22,d); float hot=clamp(d*1.5+.35*(f-.4)-p*1.25,0.,1.); float er=sst(p*1.15-.25,p*1.15-.05,f*.9); c=ramp(hot*1.15)*m*er*(1.-p*.6); }
+  else if(k==18){ // Lohe: Flammen wie gefilmt, unten dicht und hell, oben reißen Zungen ab
+    float y=vL.y,t=uT+vQ.x; float a=N(vec2(vL.x*70.+vQ.x*97.,y*120.-t*230.)).g,b=N(vec2(vL.x*150.+vQ.x*41.+(a-.5)*90.,y*210.-t*420.)).r,e=N(vec2(vL.x*330.+vQ.x*13.+(b-.5)*70.,y*330.-t*640.)).b; float f=(a-.5)*1.1+(b-.5)*.9+(e-.5)*.45;
+    float x=vL.x+(a-.5)*1.5*y+(b-.5)*.5*y, w=mix(.80,.34,pow(clamp(y,0.,1.),.8)); float h=(1.-pow(abs(x)/w,2.))*.72-y*y*.95+f*(.45+1.35*y)+vQ.y*.0; h=clamp(h,0.,1.)*sst(.0,.07,y)*sst(1.,.86,y)*sst(1.,.8,abs(vL.x));
+    float g=h*(.72+.55*e); c=v2*sst(.0,.42,g)*.55+v1*pow(sst(.16,.85,g),1.6)*1.15+v0*pow(sst(.60,1.05,g),2.)*.85; }
   else if(k==14){ // Brocken: kantiger Stein, oben Licht, Tuscherand
     float an=atan(vL.y,vL.x),r=length(vL),R=.62+.30*N(vec2(floor((an/6.2832+.5)*7.)*83.+vQ.x*50.,vQ.x*31.)).r; float cu=cos(mod(an+3.1416,.8976)-.4488),d=r*cu/R; if(d>1.) discard; float f=step(0.,-vL.y*.8+vL.x*.35+.12*N(vL*60.+vQ.x*40.).b); vec3 q=mix(v0*.35,mix(v0,v1,.55),f); q=mix(q,vec3(.02,.015,.04),sst(.70,.80,d)); al=vA; o=vec4(q*al,al); return; }
   else if(k==15){ // Fleck am Boden: unregelmäßig, feucht glänzend
