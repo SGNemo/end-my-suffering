@@ -3,12 +3,12 @@ import { Combat } from '../core/combat.ts';
 import type { EnemyState, Impulse, Source, Step } from '../core/combat.ts';
 import { B, CARDS, ENEMIES, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
-import { WAIT, lead, signature, tempo } from '../core/pace.ts';
+import { WAIT, flott, plan, signature, tempo } from '../core/pace.ts';
 import { FUSION, fuse } from '../core/fusion.ts';
 import type { FusionId, Glied } from '../core/fusion.ts';
 import { sfx } from './audio.ts';
 import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
-import { Actor, ENEMY_POS, GOLD, ICE, LEAF, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
+import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
 import type { UI } from './ui.ts';
 
@@ -76,47 +76,52 @@ export class Fight {
   private async show(imp: Impulse): Promise<void> {
     const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
     this.ui.chainStart(isNew); if (isNew) { this.newChains++; sfx.neu(); }
-    for (const s of fuse(imp.steps)) {
-      if (this.skip) break;
-      this.ui.chainStep(gliedLabel(s), s); if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
-      this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; await this.sleep(lead(s) * rate);
+    const G = fuse(imp.steps), P = plan(G, rate); let t = 0; this.stand.clear();
+    for (const [i, s] of G.entries()) {
+      if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
+      const vor = this.vor = P.treffer[i]! - P.start[i]!; this.st.after(vor, () => { this.ui.chainStep(gliedLabel(s), s); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
+      if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
     }
+    if (!this.skip) await this.sleep(P.ende - t);
     if (this.skip) { this.st.dimTo = 0; return; }
     if (long && sum > 0 && (isNew || imp.steps.length >= 6)) this.ui.chainSum(sum, imp.steps.length);
     if (isNew) await this.sleep(.35); this.st.dimTo = 0;
   }
 
-  /** Schlichte Fassung einer Fusion: alle Teile treffen zusammen, die Zahl ist die Summe. Werte und Zahl kommen je Ziel mit dem letzten Teil, der es trifft. */
+  /** Eine Fusion ist ein einziger Angriff mit eigenem Bild und Ton. Schaden und Werte sind die Summe ihrer Teile. */
   private fusion(g: Glied, rate: number): void {
-    const offen = new Map(g.hits.map(h => [h.uid, g.parts!.filter(p => p.hits.some(q => q.uid === h.uid)).length]));
-    const teile = [...g.parts!].sort((a, b) => +FUSION[g.fusion!].a(b) - +FUSION[g.fusion!].a(a)), axt = teile[0]!.kind === 'schlag'; let ab = 0;
-    teile.forEach((p, n) => {
-      const s: Step = { ...p, main: g.main, hits: p.hits.map(h => ({ ...g.hits.find(q => q.uid === h.uid)!, dmg: h.dmg })) };
-      this.teil.set(s, { g, offen }); this.hieb = 0;
-      if (!n) { this.step(s, rate, g.i); ab = axt ? Math.max(0, this.hieb - .06) : 0; } else this.st.after(g.fusion === 'hiebserie' ? ab + .06 + .24 * (n - 1) * Math.min(1, rate) : g.fusion === 'blitzsturm' ? .14 * n : ab, () => this.step(s, rate, g.i + n));
-    });
+    const st = this.st, id = g.fusion!, hieb = g.parts!.find(p => p.kind === 'schlag' && p.actor === 'main'), T = g.hits.map(h => st.actor(ek(h.uid))), hit = this.vor, t0 = T[0]!;
+    if (hieb) { if (hieb.mods.length) this.ui.mods(hieb.mods.map(m => label(m))); st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1); sfx.schwung(); }
+    const w = st.actors.get('priesterin'); if (w && g.parts!.some(p => p.by === 'priesterin')) st.priestCharge(w, .5);
+    T.forEach((a, k) => st.after(hit + .045 * k, () => {
+      if (hieb && id !== 'hiebserie') { fx.treffer(st, a, { big: !k, power: 1.3, pal: id === 'flammenhieb' ? fx.FEUER : fx.DONNER, krit: !!hieb.krit }); fx.bluten(st, a, k ? .4 : .9); }
+      fx.fusion(st, id, a, k); st.flinch(a, k ? 1 : 2); this.apply(g, k); if (!k) sfx.fusion(id);
+    }));
+    st.after(hit, () => this.main(g));
   }
-  private teil = new WeakMap<Step, { g: Glied; offen: Map<number, number> }>(); private hieb = 0;
+
+  /** Sekunden bis zum Einschlag des laufenden Schritts. */ private vor = .35;
+  /** Schritte überlappen sich. Ein älterer darf die Werte eines neueren nicht überschreiben. */
+  private stand = new Map<string, number>();
+  private neuer(key: string, i: number): boolean { if ((this.stand.get(key) ?? -1) > i) return false; this.stand.set(key, i); return true; }
 
   private apply(s: Step, k: number): void {
-    const t = this.teil.get(s);
-    if (t) { const uid = s.hits[k]!.uid, n = t.offen.get(uid)! - 1; t.offen.set(uid, n); if (!n) this.apply(t.g, t.g.hits.findIndex(h => h.uid === uid)); return; }
-    const h = s.hits[k]!, key = ek(h.uid), b = this.hp.get(key)!, a = this.st.actor(key); b.hp = h.hp; b.bleed = h.bleed; b.gift = h.gift; b.brand = h.brand; b.zunder = h.zunder; a.bleed = h.bleed; a.gift = h.gift; a.brand = h.brand; a.zunder = h.zunder;
+    const h = s.hits[k]!, key = ek(h.uid), b = this.hp.get(key)!, a = this.st.actor(key); if (this.neuer(key, s.i)) { b.hp = h.hp; b.bleed = h.bleed; b.gift = h.gift; b.brand = h.brand; b.zunder = h.zunder; a.bleed = h.bleed; a.gift = h.gift; a.brand = h.brand; a.zunder = h.zunder; }
     if (h.dmg) this.ui.pop(a.at(a.size + .35), s.krit ? `${h.dmg}!` : String(h.dmg), gliedLabel(s), s.kind === 'schlag' && s.actor === 'main' && k === 0 || s.kind === 'platzen' || s.kind === 'feuerstoss' && k === 0 || !!s.krit || !!(s as Glied).fusion);
     if (h.dead) { this.st.die(a, .12); sfx.tod(); }
   }
-  private main(s: Step): void { this.mainHp = s.main.hp; this.mainShield = s.main.shield; this.st.shield = s.main.shield; this.st.charge = s.main.charge; }
+  private main(s: Step): void { if (!this.neuer('main', s.i)) return; this.mainHp = s.main.hp; this.mainShield = s.main.shield; this.st.shield = s.main.shield; this.st.charge = s.main.charge; }
 
   private step(s: Step, rate: number, n: number): void {
-    const st = this.st, A = this.actorOf(s), T = s.hits.map(h => st.actor(ek(h.uid))), sp = Math.min(2.1, Math.max(.75, 1 / rate)), irr = s.by === 'irrlicht';
+    const st = this.st, A = this.actorOf(s), T = s.hits.map(h => st.actor(ek(h.uid))), sp = flott(rate), irr = s.by === 'irrlicht';
     if (irr) { const w = st.actor('irrlicht'); st.act(w, .2, .3); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.45, .95, .82], 1.6, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), MIST, 14, .4); }
     const each = (delay: number, stag: number, f: (a: Actor, k: number) => void) => T.forEach((a, k) => st.after(delay + stag * k, () => { f(a, k); this.apply(s, k); }));
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {
-          if (s.mods.length) this.ui.mods(s.mods.map(m => label(m))); const hit = st.strike(T[0]!, sp); this.hieb = hit; sfx.schwung();
-          const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12][st.hieb]!, viele = T.length > 3;
-          st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal, st.hieb); });
+          if (s.mods.length) this.ui.mods(s.mods.map(m => label(m))); const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null); sfx.schwung();
+          const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12, 1.1, -.85][st.hieb]!, viele = T.length > 3;
+          if (s.krit || st.macht > .45) st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
           each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w }); sfx.hieb(true, !!s.krit); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
         } else { const hit = .3 / sp; st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
@@ -148,7 +153,7 @@ export class Fight {
       case 'gift': if (typeof s.actor === 'number') for (const a of T) st.stream(A.at(1), () => a.at(1), VENOM, 10, .3); each(typeof s.actor === 'number' ? .2 : .04, .04, a => { fx.vergiften(st, a); this.ui.bleedPulse(a.key, 'gift'); }); sfx.gift(n); break;
       case 'gifttakt': each(.05, .03, (a, k) => fx.giftTakt(st, a, s.hits[k]!.gift)); sfx.giftTakt(); break;
       case 'seuche': fx.seuche(st, A); sfx.seuche(); each(.14, .04, a => { st.flinch(a, 1); fx.vergiften(st, a); }); break;
-      case 'gnade': { const hit = st.strike(T[0]!, sp); sfx.schwung(); st.after(Math.max(0, hit - .03), () => st.slash(T[0]!, true, fx.KRIT, st.hieb)); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: [.95, -.85, .12][st.hieb]! }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
+      case 'gnade': { const hit = st.strike(T[0]!, sp, this.vor, fx.KRIT); sfx.schwung(); st.after(Math.max(0, hit - .03), () => st.slash(T[0]!, true, fx.KRIT, st.hieb % 3)); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: [.95, -.85, .12, 1.1, -.85][st.hieb]! }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
       case 'strahl': fx.strahl(st, st.hero, T[0]!, .08); each(.10, 0, a => st.flinch(a, .8)); sfx.strahl(); break;
       case 'welle': { const p = st.hero.at(2.4); sfx.glocke(); fx.welle(st, p[0], p[1]); each(.3, .05, a => { fx.treffer(st, a); st.flinch(a, 1); }); break; }
       case 'feuer': { const sprung = typeof s.actor === 'number'; if (sprung) for (const a of T) st.stream(A.at(1), () => a.at(1), fx.FEUER, 16, .3); each(sprung ? .2 : .04, .04, (a, k) => { fx.brand(st, a, s.hits[k]!.brand, T.length); this.ui.bleedPulse(a.key, 'feuer'); }); st.after(sprung ? .2 : .04, () => sfx.feuer(n)); break; }

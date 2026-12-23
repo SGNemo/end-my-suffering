@@ -1,6 +1,8 @@
 import atlas from '../../assets/atlas.json' with { type: 'json' };
 import type { Atlas } from './gl.ts';
-declare const __BILDER__: Record<string, string>;
+declare const __BILDER__: Record<string, string>; declare const __HELD__: string;
+/** Das 3D-Modell des Helden (VRM). */
+export const heldDaten = (): ArrayBuffer => Uint8Array.from(atob(__HELD__), c => c.charCodeAt(0)).buffer;
 export const BILD: Record<string, string> = __BILDER__;
 export const ATLAS = atlas as unknown as Record<string, Atlas>;
 export async function loadImages(onStep: (p: number) => void): Promise<Record<string, TexImageSource>> {

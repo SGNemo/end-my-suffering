@@ -4,7 +4,8 @@ import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
-import { ATLAS, loadImages } from './assets.ts';
+import { ATLAS, heldDaten, loadImages } from './assets.ts';
+import { Held3D } from './held3d.ts';
 import { Fight, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
 import { CARD_ICONS, COL, icon } from './icons.ts';
@@ -53,7 +54,7 @@ function hint(k: string, t: string): void { if (save.set.hints.includes(k)) retu
 
 // ---------- Kampf ----------
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
-  stage.reset(); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1];
+  stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1];
   ui.show('hud', true); ui.route(r.stage, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? 'Der Glöckner im Moor' : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `Etappe ${r.stage + 1} von ${R.STAGES}`;
   fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf';
   if (p.kind === 'boss') { sfx.glocke(); ui.banner('Der Glöckner im Moor', 'Erst schickt er seine Meute. Solange sie steht, ist er unantastbar.'); }
@@ -193,8 +194,8 @@ function fit(): void { const k = Math.min(innerWidth / 1920, innerHeight / 1080)
 addEventListener('resize', fit); fit();
 async function start(): Promise<void> {
   try {
-    const imgs = await loadImages(p => { $('#lade i').style.width = `${p * 100}%`; }); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS); speed(); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); dbg.state = 'herd'; await home();
+    const imgs = await loadImages(p => { $('#lade i').style.width = `${p * 100}%`; }); const held = new Held3D(); await held.lade(heldDaten()); await document.fonts.ready;
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS, held); speed(); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); dbg.state = 'herd'; await home();
   } catch (e) { dbg.errors.push(String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;
