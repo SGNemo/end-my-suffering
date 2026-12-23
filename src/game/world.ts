@@ -26,7 +26,7 @@ function saal(): Ding[][] {
   for (const x of [-10.2, -3.0, 4.2, 11.4]) L[1]!.push(D('saeule0', x, 9.2, .92, x < 0 ? 1 : -1, 0, .8));
   L[0]!.push(D('vorhang0', -15.0, 9.9, 1.2, 1, 5, .9), D('vorhang1', 11.0, 9.9, 1.2, -1, 5, .9));
   L[1]!.push(D('thron', 12.6, 6.7, 1.08, 1, 0, .95), D('balustrade0', -6.7, 8.6, .9, 1, 0, .8), D('balustrade1', .7, 8.8, .9, -1, 0, .8));
-  L[2]!.push(D('saeule1', -13.6, 4.8, 1.05), D('saeule1', 6.7, 7.0, .95, -1), D('stuhl', -12.2, 1.4, 1.05), D('feuerstelle', -10.2, 2.6), D('kandelaber', -6.5, 5.3, 1.05), D('kandelaber', 9.5, 5.9, 1.05));
+  L[2]!.push(D('saeule1', -13.6, 4.8, 1.05), D('saeule1', 6.7, 7.0, .95, -1), D('stuhl', -12.2, 1.4, 1.05), D('feuerstelle', -10.2, 2.6), D('kandelaber', -6.5, 5.3, 1.05), D('kandelaber', 12.3, 5.9, 1.05));
   for (const [x, y, k] of [[-14.2, 7.4, 2], [-3.9, 7.2, 0], [2.9, 7.6, 1], [14.6, 4.0, 2], [8.0, 6.4, 1]] as const) L[2]!.push(D(`rosen${k}`, x, y, 1.05, R() < .5 ? 1 : -1, 6));
   for (let i = 0; i < 20; i++) { const x = r(-14.5, 14.5), oben = i % 2 > 0, y = oben ? r(4.6, 8) : r(-6.3, -4.9); if (oben && x < -6 && y < 6.4) continue; L[2]!.push(i % 3 ? D(pick(['splitter0', 'splitter1']), x, y, r(.6, .95), R() < .5 ? 1 : -1) : D(pick(['rosen0', 'rosen1']), x, y, r(.7, 1), R() < .5 ? 1 : -1, 7)); }
   for (let i = 0; i < 13; i++) { const x = -14.6 + i * 2.4 + r(-.6, .6); L[3]!.push(i % 3 === 1 ? D('splitter2', x, r(-9.4, -8.2), r(.9, 1.2), 1, 0, .8) : D(pick(['rosen0', 'rosen2']), x, r(-9.8, -8.4), r(1.1, 1.4), R() < .5 ? 1 : -1, 8, .8)); }
@@ -129,7 +129,7 @@ export class World {
     const k = 1 - .45 * dim, fl = (i: number) => 1 + .06 * Math.sin(t * 13 + i * 2) + .04 * Math.sin(t * 29 + i), WARM: V3 = [1, .64, .28];
     const sw = .025 * Math.sin(t * .8) + this.stoss.reduce((a, s) => a + s[3] * .05 * Math.exp(-(t - s[2]) * 1.1) * Math.sin((t - s[2]) * 5), 0), [x, y] = this.p(-1.2, 7.6, 6.9); put(2, 'leuchter', x, y, 1.12, 1, sw, .95);
     const lx = x - Math.sin(sw) * 90, ly = y + 82; r.lights.push({ x: lx, y: ly + 60, r: 430, s: .5 * fl(0) * k, c: WARM }); r.add.glow(lx, ly, 150, WARM, .28 * fl(0), .5);
-    for (const [i, a, b] of [[1, -6.5, 5.3], [2, 9.5, 5.9]] as const) { const [u, v] = this.p(a, b, 2.5); r.lights.push({ x: u, y: v + 20, r: 330, s: .55 * fl(i) * k, c: WARM }); r.add.glow(u, v, 70, WARM, .42 * fl(i), .7); }
+    for (const [i, a, b] of [[1, -6.5, 5.3], [2, 12.3, 5.9]] as const) { const [u, v] = this.p(a, b, 2.5); r.lights.push({ x: u, y: v + 20, r: 330, s: .55 * fl(i) * k, c: WARM }); r.add.glow(u, v, 70, WARM, .42 * fl(i), .7); }
     [[-12.6, [.55, .16, .34]], [-5.4, [.62, .42, .18]], [1.8, [.24, .42, .70]], [9.0, [.55, .16, .34]]].forEach(([a, c]) => { const [u, v] = this.p(a as number, 8.2), C = c as unknown as V3; r.add.glow(u, v - 150, 120, C, .22 * k, 1.1); r.add.glow(u + 30, v + 40, 170, C, .20 * k, .34); });
   }
   /** Türflügel, Riegel, Schein unter den Spalten und die Kerzen dazwischen. Ein offener Flügel steht vor der Mauer. */
