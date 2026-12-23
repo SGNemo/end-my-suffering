@@ -6,6 +6,8 @@ Alle Fassungen eines Geräuschs werden gleich laut (lauteste Zehntelsekunde = ZI
 import sys, subprocess, numpy as np
 from scipy.signal import butter, sosfiltfilt
 SR = 44100
+OHNE_ENTRAUSCHEN = {'sandmann'}
+WEICH = {'sand': .3, 'auge': .6}  # so lange blendet ein Geräusch ein, das mitten in der Aufnahme beginnt, sonst 6 ms
 TOENE = {
     'fee': {
         'teller': (-15, [('a3', .195, .85, .21, 120, 0), ('a3', 1.28, 1.59, 1.30, 120, 0)]),
@@ -22,11 +24,19 @@ TOENE = {
         'tuer': (-10, [('tuer1', 0, 0, 2.965, 35, 0, {'teile': [(.66, 1.16), (2.36, 4.5)], 'anlauf': 9}), ('tuer2', 0, 0, 3.055, 35, 0, {'teile': [(.36, .80), (2.36, 4.5)], 'anlauf': 7}), ('tuer4', 0, 0, 2.965, 35, 0, {'teile': [(.74, 1.20), (2.33, 4.4)], 'anlauf': 7})]),
         'absetzen': (-17, [('absetzen2', .08, .80, .098, 60, 0), ('absetzen3', .0, .75, .022, 60, 0), ('absetzen4', .0, .75, .022, 60, 0)]),
     },
+    # Sand ist selbst Rauschen: ohne Entrauschen, nur das Brummen darunter kommt weg. plopp: der trockene Schlag aus lid3, im Spiel höher abgespielt.
+    'sandmann': {
+        'sand': (-20, [('sand1', .9, 3.3, .9, 350, 0), ('sand2', 1.5, 3.2, 1.5, 350, 0), ('sand4', .7, 2.8, .7, 350, 0)]),
+        'lid': (-10, [('lid4', .02, .95, .575, 35, 0), ('lid3', .02, .85, .30, 35, 0), ('lid2', .02, .95, .40, 35, 0)]),
+        'auge': (-15, [('auge1', 1.45, 2.45, 2.15, 300, 0), ('auge3', 1.45, 2.65, 2.15, 300, 0)]),
+        'plopp': (-14, [('lid3', .295, .43, .31, 60, 0)]),
+        'sackriss': (-8, [('sack3', .27, 1.14, .30, 70, 0), ('sack1', .33, 1.44, .35, 70, 0), ('sack4', .70, 1.44, .74, 70, 0)]),
+    },
 }
 name, quelle, ziel = sys.argv[1:4]
 def lade(n):
     import glob; f = [x for x in glob.glob(f'{quelle}/{n}.*')][0]
-    return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-af', 'afftdn=nr=10:nf=-45', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)[round(.025*SR):]  # das Entrauschen verzögert um 25 ms
+    return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, *([] if name in OHNE_ENTRAUSCHEN else ['-af', 'afftdn=nr=10:nf=-45']), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)[0 if name in OHNE_ENTRAUSCHEN else round(.025*SR):]  # das Entrauschen verzögert um 25 ms
 blatt, tab = [np.zeros(int(.05*SR))], {}
 for ton, (laut, F) in TOENE[name].items():
     tab[ton] = []
@@ -39,7 +49,7 @@ for ton, (laut, F) in TOENE[name].items():
         if 'anlauf' in m:  # nur Leises heben: Klicks im Anlauf bleiben 9 dB unter dem Schlag
             k = np.arange(len(x))/SR-(s-a); q = SR//100; hub = lambda v: np.sqrt(np.convolve(v*v, np.ones(q)/q, 'same')+1e-12); h = hub(x); w = np.convolve(np.minimum(10**(m['anlauf']/20), np.maximum(10**(-9/20)*h[k >= -.01].max()/h, .35)), np.ones(q)/q, 'same'); x = x*(1+(w-1)*np.clip(-(k+.012)/.02, 0, 1))
         t = np.arange(len(x))/SR; aus = min(.35, (b-a)*.4)
-        x = x*np.minimum(1, t/.006)*np.minimum(1, (t[-1]-t)/aus)**1.5*np.exp(-z*t); h = SR//10; e = np.sqrt(np.convolve(x*x, np.ones(h)/h, 'valid').max()); x *= 10**(laut/20)/e
+        x = x*np.minimum(1, t/WEICH.get(ton, .006))*np.minimum(1, (t[-1]-t)/aus)**1.5*np.exp(-z*t); h = SR//10; e = np.sqrt(np.convolve(x*x, np.ones(h)/h, 'valid').max()); x *= 10**(laut/20)/e
         x = np.where(np.abs(x) > .7, np.sign(x)*(.7+.27*np.tanh((np.abs(x)-.7)/.27)), x)  # Spitzen weich fangen
         ab = sum(map(len, blatt))/SR; tab[ton].append([round(ab, 3), round(len(x)/SR, 3), round(s-a, 3)]); blatt += [x, np.zeros(int(.12*SR))]
 y = np.concatenate(blatt).astype(np.float32)
