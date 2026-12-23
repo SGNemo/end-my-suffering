@@ -6,6 +6,8 @@
 import { B, CARDS, ENEMIES, TROOPS } from './data.ts';
 import type { CardId, EnemyId, TroopId } from './data.ts';
 import { Rng } from './rng.ts';
+import { CHEFS } from './chef/index.ts';
+import type { Regel } from './chef/art.ts';
 
 export type Source = 'main' | 'takt' | 'gifttakt' | 'feuertakt' | 'feuerstoss' | 'gegner' | CardId | TroopId;
 export type StepKind =
@@ -16,13 +18,17 @@ export type StepKind =
   /** feuer: fängt Feuer oder wird heißer. feuertakt: brennt. feuerstoss: geht hoch und trifft die Nachbarn. */
   | 'feuer' | 'feuertakt' | 'feuerstoss'
   /** Spiegelkönigin. riss: eine lange Kette macht Risse. bruch: der Spiegel zerspringt. spiegel: er setzt sich neu zusammen. zurueck: sie heilt sich oder flickt den Spiegel mit deiner Karte. */
-  | 'riss' | 'bruch' | 'spiegel' | 'zurueck';
+  | 'riss' | 'bruch' | 'spiegel' | 'zurueck'
+  /** Rattenfänger. lied: er spielt und lockt eine Truppe oder Ratten an. ton: eine lange Kette übertönt einen Ton. befreit: der letzte Ton fällt, die Truppe kommt zurück. verklungen: es endet von selbst. */
+  | 'lied' | 'ton' | 'befreit' | 'verklungen'
+  /** Eigener Schritt eines Bosses aus `chef/`, was genau steht in `was`. */
+  | 'chef';
 
 export interface EnemyState {
   uid: number; id: EnemyId; slot: number; hp: number; maxHp: number; dmg: number;
   bleed: number; gift: number; brand: number; zunder: number; hits: number; next: number; safe: boolean; armor: number;
 }
-export interface TroopState { id: TroopId; hp: number; maxHp: number; next: number; }
+export interface TroopState { id: TroopId; hp: number; maxHp: number; next: number; /** Folgt gerade dem Lied des Rattenfängers und kämpft gegen dich, steckt im Ofen der Hexe oder hat kein Lebenslicht mehr. Sie hilft dir dann nicht. */ gelockt?: boolean; /** Gemästet: um diesen Anteil stärker. */ stark?: number; }
 
 /** Wirkung auf eine Figur, mit den Werten NACH dem Schritt. */
 export interface Hit { uid: number; dmg: number; hp: number; bleed: number; gift: number;
@@ -38,21 +44,24 @@ export interface Step {
   amount: number;
   /** Kritischer Schlag. */
   krit?: boolean;
-  main: { hp: number; shield: number; charge: number };
+  main: { hp: number; shield: number; charge: number; /** Höchstleben, nur in Schritten eines Bosses aus `chef/`. */ max?: number };
   troop?: { id: TroopId; dmg: number; hp: number };
   onMain?: { dmg: number; blocked: number; broke: boolean; guarded: boolean };
   spawned?: EnemyState[];
   phase?: number;
   /** Risse im Spiegel nach dem Schritt, und welche deiner Karten er zurückwirft. */
   risse?: number; spiegelt?: CardId;
+  /** Truppe, die dem Lied folgt, zurückkommt oder dich gerade angreift. */ gelockt?: TroopId; /** Töne des Lieds, die noch klingen. */ toene?: number;
+  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[];
 }
-export interface Impulse { dt: number; t: number; cause: 'main' | 'klick' | 'trupp' | 'gegner' | 'takt' | 'ruf' | 'glocke' | 'spiegel'; steps: Step[]; }
+export interface Impulse { dt: number; t: number; cause: 'main' | 'klick' | 'trupp' | 'gegner' | 'takt' | 'ruf' | 'glocke' | 'spiegel' | 'lied' | 'chef'; steps: Step[]; }
 
 export interface Setup {
   hp: number; maxHp: number; cards: CardId[]; troops: { id: TroopId; hp: number }[];
   enemies: EnemyId[]; tier: number; seed: number; boss?: boolean; axt?: number;
+  /** Gegnerstärke. Ohne Angabe die der Station `tier`. */ kraft?: { hp: number; dmg: number }; zaehne?: number;
 }
-interface Ev {
+export interface Ev {
   step: Step; hits: number[]; bleeds: number[]; bolts: number[]; deaths: { uid: number; slot: number; bleed: number; gift: number }[]; gifts: number[]; fires: number[]; blasts: number[];
   heal: number; over: number; shield: number; broke: boolean; mainHitBy: number | null; bleedDmg: number; giftDmg: number;
 }
@@ -65,6 +74,10 @@ export class Combat {
   /** Eigene Schläge (nicht die aus Ketten), Einschläge von Blitzen, ob das zweite Leben verbraucht ist. */
   /** Spiegelkönigin: Risse im Spiegel, und wann er wieder ganz ist (unendlich: er steht). */
   risse = 0; nextMirror = Infinity;
+  /** Rattenfänger: nächstes Lied, wann das laufende verklingt, und bis wann er nach einem Bruch benommen ist. */
+  nextLied = Infinity; liedEnde = Infinity; toene = 0; benommen = 0;
+  /** Regeln des Bosses aus `chef/`, falls einer mitkämpft. */
+  chef: Regel | null = null; chefUid = 0; kraft: { hp: number; dmg: number }; /** Zähne in deiner Tasche, nur für diesen Kampf. */ zaehne: number;
   swings = 0; boltCount = 0; revived = false;
   totalHits = 0; onMainCount = 0; lastCard: CardId | null = null;
   over: 'sieg' | 'niederlage' | null = null;
@@ -73,7 +86,7 @@ export class Combat {
 
   constructor(s: Setup) {
     this.hp = s.hp; this.maxHp = s.maxHp; this.cards = s.cards.slice(); this.rng = new Rng(s.seed);
-    this.tier = s.tier; this.boss = !!s.boss; this.axt = s.axt ?? 0;
+    this.tier = s.tier; this.boss = !!s.boss; this.axt = s.axt ?? 0; this.zaehne = s.zaehne ?? 0; this.kraft = s.kraft ?? { hp: B.tierHp[s.tier]!, dmg: B.tierDmg[s.tier]! };
     for (const x of s.troops) {
       const d = TROOPS[x.id];
       this.troops.push({ id: x.id, hp: x.hp, maxHp: d.hp, next: d.every ? d.every * this.rng.range(.35, .8) : Infinity });
@@ -82,17 +95,21 @@ export class Combat {
     if (this.boss) for (const e of this.enemies) if (e.id === 'gloeckner') { e.safe = true; e.armor = 0; }
     if (this.has('glocke')) this.nextBell = B.glockeEvery / 2;
     if (s.enemies.includes('irrlichtG')) this.nextCall = 6;
+    if (s.enemies.includes('faenger')) this.nextLied = B.lied.erstes;
+    const b = this.enemies.find(e => CHEFS[e.id]); if (b) { this.chefUid = b.uid; this.chef = CHEFS[b.id]!.neu(this, b); }
   }
 
+  /** Nummer des letzten Glieds der laufenden Kette. */
+  letzter(): number { return this.steps.length - 1; }
   has(c: CardId): boolean { return this.cards.includes(c); }
   alive(): EnemyState[] { return this.enemies.filter(e => e.hp > 0); }
   targets(): EnemyState[] { return this.alive().filter(e => !e.safe).sort((a, b) => a.slot - b.slot); }
   enemy(uid: number): EnemyState { return this.enemies.find(e => e.uid === uid)!; }
-  troop(id: TroopId): TroopState | undefined { return this.troops.find(x => x.id === id && x.hp > 0); }
+  troop(id: TroopId): TroopState | undefined { return this.troops.find(x => x.id === id && x.hp > 0 && !x.gelockt); }
 
-  private spawn(id: EnemyId, slot: number, weak = 1): EnemyState {
-    const d = ENEMIES[id], k = B.tierHp[this.tier]!, hp = Math.round(d.hp * k * weak);
-    const e: EnemyState = { uid: this.uid++, id, slot, hp, maxHp: hp, dmg: d.dmg * B.tierDmg[this.tier]!, bleed: 0, gift: 0, brand: 0, zunder: 0, hits: 0,
+  spawn(id: EnemyId, slot: number, weak = 1): EnemyState {
+    const d = ENEMIES[id], k = this.kraft.hp, hp = Math.round(d.hp * k * weak);
+    const e: EnemyState = { uid: this.uid++, id, slot, hp, maxHp: hp, dmg: d.dmg * this.kraft.dmg, bleed: 0, gift: 0, brand: 0, zunder: 0, hits: 0,
       next: this.t + d.every * this.rng.range(.6, 1.05) + .4 * slot, safe: false, armor: d.armor ?? 0 };
     this.enemies.push(e);
     return e;
@@ -103,7 +120,7 @@ export class Combat {
   tickEvery(): number { return B.bleedTick / (this.has('aderlass') ? 2 : 1); }
   troopEvery(id: TroopId): number { return TROOPS[id].every / (this.has('trommel') ? B.trommel : 1); }
   critChance(): number {
-    return (this.has('auge') ? B.auge : 0) + (this.has('schnitt') ? B.kritKarte : 0) + (this.has('donnerauge') ? B.kritKarte : 0) + (this.has('scharfrichter') ? B.scharf : 0);
+    return (this.has('auge') ? B.auge : 0) + (this.has('schnitt') ? B.kritKarte : 0) + (this.has('donnerauge') ? B.kritKarte : 0) + (this.has('scharfrichter') ? B.scharf : 0) + (this.chef?.krit ?? 0);
   }
   private power(ev: Ev): number {
     return (this.has('crescendo') ? 1 + B.crescendo * ev.step.i : 1) * (this.has('schwarz') ? 2 - Math.max(0, this.hp) / this.maxHp : 1);
@@ -112,7 +129,7 @@ export class Combat {
   // ---------- Ablauf ----------
   /** Wann passiert das Nächste? */
   peek(): number {
-    let t = Math.min(this.nextMain, this.nextCall, this.nextBell, this.nextMirror);
+    let t = Math.min(this.nextMain, this.nextCall, this.nextBell, this.nextMirror, this.nextLied, this.liedEnde, this.chef?.zeit?.() ?? Infinity);
     if (this.alive().some(e => e.bleed > 0)) t = Math.min(t, this.nextTick);
     if (this.alive().some(e => e.gift > 0)) t = Math.min(t, this.nextGift);
     if (this.alive().some(e => e.brand > 0)) t = Math.min(t, this.nextFire);
@@ -135,6 +152,9 @@ export class Combat {
     if (this.over) return null;
     const at = this.peek(), dt = at - this.t; this.t = at;
     if (this.nextMirror <= at) return this.run('spiegel', dt, () => this.mend());
+    if (this.liedEnde <= at) return this.run('lied', dt, () => this.verklingen('verklungen', -1));
+    if ((this.chef?.zeit?.() ?? Infinity) <= at) return this.run('chef', dt, () => this.chef!.tu!());
+    if (this.nextLied <= at) return this.run('lied', dt, () => this.spiele());
     if (this.nextCall <= at) return this.run('ruf', dt, () => this.call());
     if (this.nextTick <= at && this.alive().some(e => e.bleed > 0)) {
       this.nextTick = at + this.tickEvery();
@@ -148,13 +168,14 @@ export class Combat {
     if (this.nextBell <= at) { this.nextBell = at + B.glockeEvery; return this.run('glocke', dt, () => this.strike('welle', 'glocke', 'main', -1, this.targets().map(e => ({ e, dmg: B.glocke })))); }
     if (this.nextMain <= at) { this.nextMain = at + this.mainEvery(); return this.run('main', dt, () => this.mainStrike('main', -1)); }
     for (const x of this.troops) if (x.hp > 0 && x.next <= at) {
+      if (x.gelockt) { x.next = at + B.lied.alle * this.rng.range(.93, 1.07); return this.run('gegner', dt, () => this.verrat(x)); }
       x.next = at + this.troopEvery(x.id);
       return this.run('trupp', dt, () => this.troopAct(x.id, -1, null));
     }
     const e = this.alive().find(q => q.next <= at)!;
     if (this.phase === 2 && e.id === 'gloeckner') e.dmg *= B.zorn; // Er wird wütender, Aussitzen lohnt nicht.
     e.next = at + ENEMIES[e.id].every * (this.phase === 2 && e.id === 'gloeckner' ? .82 : 1) * this.rng.range(.93, 1.07);
-    return this.run('gegner', dt, () => e.id === 'koenigin' ? this.reflect(e) : this.attack(e));
+    return this.run('gegner', dt, () => e.id === 'koenigin' ? this.reflect(e) : e.uid === this.chefUid && this.chef?.angriff?.(e) || this.attack(e));
   }
 
   private run(cause: Impulse['cause'], dt: number, start: () => void): Impulse {
@@ -164,6 +185,7 @@ export class Combat {
     const settle = () => { while (this.queue.length && this.steps.length < B.maxReactions && this.hp > 0) this.react(this.queue.shift()!); }; settle();
     const own = this.steps; if (own.length > this.longest.length) this.longest = own.slice();
     if (this.crack()) settle();
+    this.brechen(own); if (this.hp > 0 && this.chef?.kette?.(own)) settle();
     if (!hadBleed && this.alive().some(e => e.bleed > 0)) this.nextTick = this.t + this.tickEvery();
     if (!hadGift && this.alive().some(e => e.gift > 0)) this.nextGift = this.t + B.giftTick;
     if (!hadFire && this.alive().some(e => e.brand > 0)) this.nextFire = this.t + B.brandTick;
@@ -180,24 +202,24 @@ export class Combat {
       const ev = this.ev('ruf', 'gegner', g.uid, -1); ev.step.phase = 2; imp.steps.push(ev.step);
     }
     // Ein Anführer ohne Leben nimmt seine Helfer mit.
-    if (this.enemies.some(e => e.hp <= 0 && (e.id === 'gloeckner' || e.id === 'irrlichtG' || e.id === 'wolfG' || e.id === 'koenigin'))) for (const e of this.enemies) e.hp = Math.min(e.hp, 0);
+    if (this.enemies.some(e => e.hp <= 0 && (e.id === 'gloeckner' || e.id === 'irrlichtG' || e.id === 'wolfG' || e.id === 'koenigin' || e.id === 'faenger' || e.uid === this.chefUid))) for (const e of this.enemies) e.hp = Math.min(e.hp, 0);
     if (!this.alive().length) this.over = 'sieg';
   }
 
   // ---------- Bausteine ----------
-  private ev(kind: StepKind, by: Source, actor: Step['actor'], parent: number): Ev {
+  ev(kind: StepKind, by: Source, actor: Step['actor'], parent: number): Ev {
     const step: Step = { i: this.steps.length, parent, kind, by, actor, hits: [], mods: [], amount: 0, main: { hp: this.hp, shield: this.shield, charge: this.charge } };
     return { step, hits: [], bleeds: [], bolts: [], deaths: [], gifts: [], fires: [], blasts: [], heal: 0, over: 0, shield: 0, broke: false, mainHitBy: null, bleedDmg: 0, giftDmg: 0 };
   }
-  private push(ev: Ev): void {
-    ev.step.i = this.steps.length; ev.step.main = { hp: Math.max(0, this.hp), shield: this.shield, charge: this.charge };
+  push(ev: Ev): void {
+    ev.step.i = this.steps.length; ev.step.main = { hp: Math.max(0, this.hp), shield: this.shield, charge: this.charge, ...(ev.step.kind === 'chef' && { max: this.maxHp }) };
     this.steps.push(ev.step); this.queue.push(ev);
     this.triggers[ev.step.by] = (this.triggers[ev.step.by] ?? 0) + 1;
     if (ev.step.by in CARDS && ev.step.by !== 'schwer') this.lastCard = ev.step.by as CardId;
   }
-  private hurt(ev: Ev, e: EnemyState, dmg: number, physical: boolean): number {
+  hurt(ev: Ev, e: EnemyState, dmg: number, physical: boolean): number {
     if (e.hp <= 0) return 0;
-    dmg *= this.power(ev); if (e.id === 'koenigin') dmg *= this.offen ? B.spiegel.auf : B.spiegel.zu;
+    dmg *= this.power(ev) * (1 + (this.troops.find(x => x.id === ev.step.by)?.stark ?? 0)); if (e.id === 'koenigin') dmg *= this.offen ? B.spiegel.auf : B.spiegel.zu; if (e.id === 'faenger') dmg *= this.t < this.benommen ? B.lied.auf : this.gelockt() ? B.lied.zu : 1; if (this.chef?.schaden) dmg = this.chef.schaden(e, dmg, ev.step);
     if (physical) dmg = Math.max(1, dmg - e.armor);
     dmg = Math.max(1, Math.round(dmg));
     const real = Math.min(dmg, e.hp);
@@ -208,7 +230,7 @@ export class Combat {
     if (e.hp <= 0) ev.deaths.push({ uid: e.uid, slot: e.slot, bleed: e.bleed, gift: e.gift });
     return real;
   }
-  private strike(kind: StepKind, by: Source, actor: Step['actor'], parent: number, on: { e: EnemyState; dmg: number }[], mods: CardId[] = [], krit = false): void {
+  strike(kind: StepKind, by: Source, actor: Step['actor'], parent: number, on: { e: EnemyState; dmg: number }[], mods: CardId[] = [], krit = false): void {
     const ev = this.ev(kind, by, actor, parent); ev.step.mods = mods; if (krit) ev.step.krit = true;
     for (const { e, dmg } of on) {
       if (e.hp <= 0) continue;
@@ -221,7 +243,7 @@ export class Combat {
   /** Ein Axthieb. Nur by = 'main' ist ein eigener Schlag, alles andere kommt aus einer Kette. */
   private mainStrike(by: Source, parent: number, focus?: EnemyState | null, mult = 1): void {
     const ts = this.targets(); if (!ts.length) return;
-    const a = focus && focus.hp > 0 && !focus.safe ? focus : ts[0]!;
+    const a = focus && focus.hp > 0 && !focus.safe ? focus : this.chef?.ziel?.('main', ts) ?? ts[0]!;
     const near = ts.filter(e => e !== a).sort((x, y) => Math.abs(x.slot - a.slot) - Math.abs(y.slot - a.slot));
     let d = B.mainDmg + this.axt + (this.has('schleif') ? B.schleif : 0); const mods: CardId[] = [];
     if (by === 'main') this.swings++;
@@ -287,11 +309,11 @@ export class Combat {
 
   /** Eine Truppe handelt: von selbst (focus null) oder weil die Kette sie auslöst. */
   private troopAct(id: TroopId, parent: number, focus: EnemyState | null): void {
-    const ts = this.targets(), e = focus ?? ts[0]; if (!e) return;
+    const ts = this.targets(), z = focus ?? this.chef?.ziel?.(id, ts), e = z ?? ts[0]; if (!e) return;
     if (id === 'egel') {
       this.strike('biss', 'egel', 'egel', parent, [{ e, dmg: B.egel }]);
       if (e.hp > 0) this.bleed('blutung', 'egel', null, this.steps.length - 1, [{ e, n: 1 }]);
-    } else if (id === 'priesterin') this.bolt('priesterin', 'priesterin', parent, [focus ?? this.rng.pick(ts)], B.priestBolt);
+    } else if (id === 'priesterin') this.bolt('priesterin', 'priesterin', parent, [z ?? this.rng.pick(ts)], B.priestBolt);
     else if (id === 'knecht') this.strike('schlag', 'knecht', 'knecht', parent, [{ e, dmg: B.knecht }]);
     else if (id === 'wolf') this.strike('biss', 'wolf', 'wolf', parent, [{ e, dmg: B.wolf }]);
     else if (id === 'irrlicht') this.repeat(parent);
@@ -367,7 +389,7 @@ export class Combat {
   }
   /** Irgendeine Truppe, die angreifen kann, möglichst nicht dieselbe. */
   private anyTroop(not: Source | null): TroopId | null {
-    const c = this.troops.filter(x => x.hp > 0 && TROOPS[x.id].every > 0), o = c.filter(x => x.id !== not), l = o.length ? o : c;
+    const c = this.troops.filter(x => x.hp > 0 && !x.gelockt && TROOPS[x.id].every > 0), o = c.filter(x => x.id !== not), l = o.length ? o : c;
     return l.length ? this.rng.pick(l).id : null;
   }
   private shards(by: Source, parent: number): void {
@@ -405,10 +427,33 @@ export class Combat {
     }
     this.attack(q, c ?? undefined);
   }
-  private attack(e: EnemyState, spiegelt?: CardId): void {
-    const ev = this.ev('angriff', 'gegner', e.uid, -1), living = this.troops.filter(x => x.hp > 0); if (spiegelt) ev.step.spiegelt = spiegelt;
+  // ---------- Rattenfänger ----------
+  gelockt(): TroopState | undefined { return this.troops.find(x => x.gelockt && x.hp > 0); }
+  private faenger(): EnemyState | undefined { return this.alive().find(e => e.id === 'faenger'); }
+  /** Er spielt: Eine Truppe läuft zu ihm über, bis das Lied bricht oder verklingt. Folgt ihm keine, kommen Ratten. */
+  private spiele(): void {
+    const f = this.faenger(); this.nextLied = this.t + B.lied.pause; if (!f) { this.nextLied = Infinity; return; }
+    f.dmg *= B.lied.zorn; f.next = Math.max(f.next, this.t + 2); const ev = this.ev('lied', 'gegner', f.uid, -1), da = this.troops.filter(x => x.hp > 0 && !x.gelockt);
+    if (da.length) { const x = this.rng.pick(da); x.gelockt = true; x.next = this.t + 1.3; this.liedEnde = this.t + B.lied.dauer; this.nextLied = Infinity; ev.step.gelockt = x.id; this.toene = ev.step.toene = B.lied.toene; }
+    else { const frei = [0, 1, 2, 3].filter(s => !this.alive().some(e => e.slot === s)); if (!frei.length) return; ev.step.spawned = frei.slice(0, 2).map(s => ({ ...this.spawn('pfeifratte', s, .7) })); }
+    this.push(ev);
+  }
+  private verklingen(kind: 'befreit' | 'verklungen', parent: number): void {
+    const x = this.gelockt(), f = this.faenger(); this.liedEnde = Infinity; if (!x) return; x.gelockt = false; x.next = this.t + (TROOPS[x.id].every ? 1.2 : Infinity); this.nextLied = this.t + B.lied.pause; if (!f) return;
+    const ev = this.ev(kind, 'gegner', f.uid, parent); ev.step.gelockt = x.id; if (kind === 'befreit') { this.benommen = this.t + B.lied.benommen; f.next = Math.max(f.next, this.benommen); } this.push(ev);
+  }
+  /** Je `kette` eigene Glieder einer Kette verstummt ein Ton, höchstens zwei je Kette. Beim letzten ist die Truppe frei. */
+  private brechen(own: Step[]): void {
+    const x = this.gelockt(), f = this.faenger(), n = Math.min(2, Math.floor(own.filter(s => s.by !== 'gegner').length / B.lied.kette)); if (!x || !f || !n || this.hp <= 0) return;
+    this.toene = Math.max(0, this.toene - n); const ev = this.ev('ton', 'gegner', f.uid, this.steps.length - 1); ev.step.toene = this.toene; ev.step.gelockt = x.id; this.push(ev);
+    if (!this.toene) this.verklingen('befreit', ev.step.i);
+  }
+  /** Die verführte Truppe greift dich an. Was dich trifft, zählt wie ein Treffer vom Rattenfänger. */
+  private verrat(x: TroopState): void { const f = this.faenger(); if (f) this.attack({ ...f, dmg: B.lied.verrat * this.kraft.dmg }, undefined, x.id); }
+  attack(e: EnemyState, spiegelt?: CardId, verrat?: TroopId): void {
+    const ev = this.ev('angriff', 'gegner', verrat ?? e.uid, -1); if (verrat) ev.step.gelockt = verrat; const living = this.troops.filter(x => x.hp > 0 && !x.gelockt); if (spiegelt) ev.step.spiegelt = spiegelt;
     const dmg = Math.max(1, Math.round(e.dmg * this.rng.range(.85, 1.15))), own = this.has('fell') ? Math.max(1, dmg - B.fell) : dmg;
-    if (living.length && this.rng.chance(B.troopTarget)) {
+    if (!verrat && living.length && this.rng.chance(B.troopTarget)) {
       const x = this.rng.pick(living); x.hp = Math.max(0, x.hp - dmg);
       ev.step.troop = { id: x.id, dmg, hp: x.hp }; ev.step.amount = dmg; this.push(ev); return;
     }
