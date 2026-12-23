@@ -122,7 +122,7 @@ export class Renderer {
   }
   private full(t: Target | null): void { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null); gl.viewport(0, 0, t ? t.w : this.canvas.width, t ? t.h : this.canvas.height); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   private batch(b: Batch): void {
-    if (!b.n) return; const gl = this.gl, u = this.use('fx', [['uR', 'rauschen']]); gl.uniform1f(u.uT!, this.time % 600);
+    if (!b.n) return; const gl = this.gl, u = this.use('fx', [['uR', 'rauschen'], ['uLa', this.t.la!.tex], ['uE', 'natur_explosion'], ['uF', 'natur_flamme'], ['uS', 'natur_staub'], ['uP', 'natur_spritzer']]); gl.uniform1f(u.uT!, this.time % 600);
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, b.a.subarray(0, b.n * FLOATS), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, b.n);
   }
   /** Lädt ein frisch gezeichnetes Heldenbild in Platz i. */
