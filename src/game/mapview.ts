@@ -11,13 +11,13 @@ type P = [number, number]; type Ctx = CanvasRenderingContext2D;
 const LAGER: P = [222, 548], HELD0: P = [138, 652], WARM = [1, .62, .26] as const, TINTE = '#060509', BEIN = '#d9d1c3', GOLD = '#ffc46a', GLUT = '#ff9a3a';
 /** Ort und Farbe jedes Ereignisses und des Shops. Gilt nur im Ereignis, nicht auf der Map. */
 export const STILE: Record<string, { ort: Ort; hex: string; /** Ausschnitt für das Fenster auf der Map: Mitte und Breite im Bild. */ fenster: [number, number, number] }> = {
-  brunnen: { ort: 'brunnen', hex: '#ffd884', fenster: [664, 700, 470] }, riesenkind: { ort: 'riesenkind', hex: '#ff9ac0', fenster: [470, 600, 640] }, suppe: { ort: 'suppe', hex: '#9aff4a', fenster: [545, 505, 640] }, fuchs: { ort: 'fuchs', hex: '#ff9a3a', fenster: [672, 330, 470] }, galgen: { ort: 'galgen', hex: '#b09aff', fenster: [790, 600, 470] }, shop: { ort: 'shop', hex: '#ff5ac0', fenster: [632, 640, 480] },
+  brunnen: { ort: 'brunnen', hex: '#ffd884', fenster: [750, 560, 420] }, riesenkind: { ort: 'riesenkind', hex: '#d8c39a', fenster: [680, 610, 560] }, suppe: { ort: 'suppe', hex: '#a6e85a', fenster: [720, 420, 480] }, fuchs: { ort: 'fuchs', hex: '#ff9a3a', fenster: [690, 400, 440] }, galgen: { ort: 'galgen', hex: '#b09aff', fenster: [850, 420, 420] }, shop: { ort: 'shop', hex: '#ff5ac0', fenster: [750, 440, 480] },
 };
 export const NAME: Record<NodeKind, string> = { kampf: 'Kampf', besonders: 'Besonderer Gegner', ereignis: 'Ereignis', shop: 'Shop', feuer: 'Lagerfeuer', boss: 'Boss' };
 const RAD: Record<NodeKind, number> = { kampf: 47, besonders: 50, ereignis: 50, shop: 46, feuer: 48, boss: 96 };
 /** Felder liegen auf festen Linien, damit jeder Weg auf einen Blick zu verfolgen ist. */
 /** Landschaft je Schauplatz. Lebkuchenwald und Kerzenhöhle haben noch keine eigene. */
-const LAND = { wald: 'karte', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'karte', hoehle: 'schloss' } as const;
+const LAND = { wald: 'karte', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle' } as const;
 export const pos = (n: MapNode): P => n.kind === 'boss' ? [1738, 506] : [344 + n.col * 1162 / (n.von - 2), 506 + (n.row - 1.5) * 164];
 
 const imgs = new Map<string, HTMLImageElement>();
@@ -50,7 +50,7 @@ function mark(g: Ctx, k: NodeKind, c: string): void {
   }
 }
 /** Was im Fenster zu sehen ist: der stärkste Gegner oder der Ort in seinem eigenen Stil. */
-const STARK: Record<string, number> = { riese: 4, moorkroete: 3, scheuche: 2, ratte: 1, ritter: 4, kerze: 3, apfel: 2 };
+const STARK: Record<string, number> = { riese: 4, moorkroete: 3, scheuche: 2, ratte: 1, ritter: 4, kerze: 3, apfel: 2, nussknacker: 4, gummi: 3, lebmann: 2 };
 const gegner = (n: { enemies?: string[]; reward?: string; kind: NodeKind }): string => n.kind === 'boss' ? 'p_' + (n.enemies?.at(-1) ?? 'gloeckner') : n.kind === 'besonders' ? n.reward === 'wolf' ? 'p_wolf' : 'p_irrlichtG' : 'p_' + ([...n.enemies ?? []].sort((a, b) => (STARK[b] ?? 9) - (STARK[a] ?? 9))[0] ?? 'ratte');
 const bilder = (n: MapNode): string[] => n.kind === 'feuer' ? [] : [n.event || n.kind === 'shop' ? 'ort_' + STILE[n.event ?? 'shop']!.ort : gegner(n), ...n.reward ? ['p_' + n.reward] : []];
 /** `hell` 0 bis 1: wie deutlich ein Feld zu sehen ist. `an`: jetzt wählbar oder auf dem gezeigten Weg. */
