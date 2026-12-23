@@ -12,6 +12,7 @@ await p.evaluate(art => {
     if (rand) { g.save(); g.filter = 'brightness(0) invert(1)'; for (let a = 0; a < 6.28; a += .52) g.drawImage(o, x - 300 * k + 2.6 * k * Math.cos(a), y - 340 * k + 2.6 * k * Math.sin(a)); g.restore(); } g.drawImage(o, x - 300 * k, y - 340 * k); };
   if (art === 'kopf') { size(1200, 700); g.translate(330, 560); g.scale(3.3, 3.3); A.kopf(g, [0, 0], 0, 0); g.translate(175, 0); A.kopf(g, [-4, 2], 1, 0); }
   if (art === 'gross') { size(1500, 1000); fig(760, 900, 3, 'ruhe', 0); }
+  if (art === 'portrait') { document.body.style.background = 'transparent'; size(1500, 1000); fig(760, 900, 2, 'ruhe', 0); }
   if (art === 'ruhe') { size(1800, 800); [0, .22, .4, .5, .62, .74, .86, .98, 1.14, 1.3, 1.42, 1.7].forEach((t, i) => fig(170 + i % 6 * 300, 350 + (i > 5 ? 400 : 0), 1.1, 'ruhe', t)); }
   if (art === 'bogen') { size(1800, 1140); [1.13, 1.29, 1.45, 1.6, 1.7, 1.78].forEach((t, i) => [0, 1, 2].forEach(h => fig(190 + i * 290, 330 + h * 370, 1.1, h, t))); }
 }, art);
