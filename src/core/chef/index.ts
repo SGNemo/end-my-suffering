@@ -1,0 +1,17 @@
+/** Welcher Boss welche Regeln hat. Glöckner, Spiegelkönigin und Rattenfänger stehen aus der Zeit davor direkt in `combat.ts`. */
+import type { EnemyId } from '../data.ts';
+import type { Step } from '../combat.ts';
+import type { Chefart } from './art.ts';
+import { HEXE } from './hexe.ts';
+import { IRRLICHT } from './irrlicht.ts';
+import { RUMPEL } from './rumpel.ts';
+import { TOD } from './tod.ts';
+import { WOLF } from './wolf.ts';
+
+export const CHEFS: Partial<Record<EnemyId, Chefart>> = { altwolf: WOLF, dasirrlicht: IRRLICHT, hexe: HEXE, rumpel: RUMPEL, tod: TOD };
+/** Eigene Schritte aller Bosse, für Takt und Leiste. */
+const alle = Object.values(CHEFS);
+export const chefTakt = (was: string | undefined): readonly [number, number] => alle.map(c => c.takt?.[was!]).find(Boolean) ?? [.9, .3];
+/** Zeile in der Leiste. */
+export const chefText = (s: Step): string => alle.find(c => c.takt?.[s.was!])?.text?.(s) ?? s.was ?? '';
+export const chefEigen = (was: string | undefined): boolean => alle.some(c => c.eigen?.includes(was!));
