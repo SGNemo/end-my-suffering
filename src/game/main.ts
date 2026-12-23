@@ -205,7 +205,7 @@ async function fireplace(r: Run): Promise<void> {
 async function finish(r: Run): Promise<void> {
   vergiss(); const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
   const next = HEARTH[save.meta.hearth], build = `<span class="chips${r.cards.length > 16 ? ' viele' : ''}">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
-  dbg.state = 'ende'; musik(r.won ? 'walzer' : 'niederlage'); const B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1);
+  dbg.state = 'ende'; musik(r.won ? 'sieg' : 'niederlage'); const B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1);
   await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ${r.won ? 'gut' : ''}`,
     sub: B_.text,
     extra: `<div class="werte"><span><b>${r.stage + (r.won ? 1 : 0)}<small> von ${R.stationen(r)}</small></b>Stationen geschafft</span><span><b>${r.longest}</b>Glieder in der längsten Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut für das Herdfeuer</span></div>${build}${neu.length ? `<div class="neukarten"><b>${neu.length === 1 ? 'Neue Karte' : `${neu.length} neue Karten`} ab dem nächsten Run</b><span class="chips">${neu.slice(0, 5).map(chip).join('')}${neu.length > 5 ? `<small>und ${neu.length - 5} weitere</small>` : ''}</span></div>` : ''}`,
