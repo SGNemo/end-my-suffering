@@ -63,7 +63,7 @@ function speed(v = save.set.speed): void {
 const keep = () => { saved = store(save); };
 const syn = (r: Run) => (c: CardId) => R.cardSynergy(c, r);
 const tsyn = (r: Run) => (t: TroopId) => R.synergy(TROOPS[t].on, TROOPS[t].makes, r.cards, []).cards;
-function hint(k: string, t: string): void { if (save.set.hints.includes(k)) return; save.set.hints.push(k); keep(); ui.hint(t); }
+function hint(k: string, t: string): void { if (save.set.hints.includes(k)) return; save.set.hints.push(k); keep(); ui.hint(t); $('#hint').classList.toggle('oben', k === 'tod'); /* unten stehen beim Tod die Lebenslichter */ }
 
 // ---------- Kampf ----------
 const auftritt = new Auftritt();
