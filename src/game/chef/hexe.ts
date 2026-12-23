@@ -1,4 +1,4 @@
-/** Die Knusperhexe im Kampf: Lebkuchen, Zuckerstange und Ofen. Was dabei zu sehen ist, steht in `ofen.ts`, ihre Figur in `hexe3d.ts`. */
+/** Die Knusperhexe im Kampf: Was am Ofen zu sehen ist, steht in `ofen.ts`, ihr Angriff (sie bricht das Opfer als Lebkuchenfigur durch) in `lebkuchen.ts`, ihre Figur in `hexe3d.ts`. */
 import { B, TROOPS } from '../../core/data.ts';
 import type { TroopId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -7,7 +7,8 @@ import { sfx } from '../audio.ts';
 import type { Fight } from '../fight.ts';
 import { Hexe3D } from '../hexe3d.ts';
 import { INTRO_HEXE } from '../intro_hexe.ts';
-import { ausgebacken, frisst, geborsten, maesten, ofenBild, waechst, ziehen, ziehenS } from '../ofen.ts';
+import { durchbrechen, vorbacken } from '../lebkuchen.ts';
+import { ausgebacken, frisst, geborsten, maesten, ofenBild, schluckS, verschlucken, waechst } from '../ofen.ts';
 import { Actor } from '../stage.ts';
 import type { Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
@@ -27,7 +28,8 @@ function rest(f: Fight, o: Actor, fest: string, s: number): Actor {
 export const HEXE_BILD: Chefbild = {
   look: { sprite: 'hexe', size: 3.2, scale: 1.02, shadow: 70 }, platz: id => id === 'hexe' ? [8.2, -.6] : id === 'ofen' ? [4.7, 1.2] : undefined,
   intro: INTRO_HEXE, lade,
-  aufbau(f) { stand.set(f, { ofen: null, dick: new Map() }); },
+  aufbau(f) { stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
+  schlag(f, A, ziel, hit) { sfx.figur(hit); durchbrechen(f.st, A, ziel, hit); },
   schritt(f, s, A, vor) {
     const st = f.st, M = stand.get(f)!, w = s.wen ? st.actor(s.wen) : null, name = s.wen ? TROOPS[s.wen].name : '';
     if (s.was === 'mast' && w) {
@@ -35,9 +37,9 @@ export const HEXE_BILD: Chefbild = {
       st.after(vor, () => f.ui.pop(w.at(w.size + .5), `+${s.wert} %`, { name: '', icon: 'getroffen', col: '#ff8fb8' }, false)); if (s.wert === Math.round(B.hexe.stark * 100)) f.ui.banner('Lebkuchen', `${name} wird stärker. Und dicker.`);
     }
     if (s.was === 'ofen') {
-      const e = s.spawned![0]!, o = st.actor('e' + e.uid), key = o.key; M.ofen = o; o.mods = []; o.fest = 'ofen_0'; o.born = st.t - 1; waechst(st, o); sfx.ofen(); let zu = false;
-      if (w) { st.after(.05, () => ziehen(st, A, w, o)); sfx.stange(.05); st.after(.05 + ziehenS, () => { zu = true; }); sfx.ofenzu(ziehenS - .05); f.ui.banner(`${name} steckt im Ofen`, 'Brich den Ofen auf, bevor es zu spät ist.'); }
-      else { st.act(A, vor, .5); st.after(vor, () => { o.voll = true; o.klopft = Infinity; zu = true; }); f.ui.banner('Der Ofen ist an', 'Sie backt für sich selbst. Brich ihn auf, bevor sie isst.'); }
+      const e = s.spawned![0]!, o = st.actor('e' + e.uid), key = o.key; M.ofen = o; o.mods = []; o.fest = 'ofen_0'; o.born = st.t - 1; let zu = false;
+      if (w) { verschlucken(st, A, w, o); sfx.schluckt(.34); st.after(schluckS, () => { zu = true; }); sfx.ofenzu(1.08); f.ui.banner(`${name} steckt im Ofen`, 'Brich den Ofen auf, bevor es zu spät ist.'); }
+      else { waechst(st, o); sfx.ofen(); st.act(A, vor, .5); st.after(vor, () => { o.voll = true; o.klopft = Infinity; zu = true; }); f.ui.banner('Der Ofen ist an', 'Sie backt für sich selbst. Brich ihn auf, bevor sie isst.'); }
       st.run(600, () => { const b = f.hp.get(key); if (zu && o.voll && !o.dead && b) ofenBild(o, b.hp / b.max); });
     }
     if (s.was === 'ofenfrei' && M.ofen) {
