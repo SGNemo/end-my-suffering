@@ -33,7 +33,8 @@ const IM_SACK: readonly (readonly [number, number, number, number, string])[] = 
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; };
 const zug = (g: Ctx, L: Lage, m: P[]): void => { g.beginPath(); m.forEach(([x, y], i) => i ? g.lineTo(...L.p(x, y)) : g.moveTo(...L.p(x, y))); g.closePath(); };
 /** Fertige Iris, oben im Schatten des Lids. trueb: milchiger Schleier, kein Glanz. */
-function irisbild(art: Augenart, trueb: boolean): HTMLCanvasElement {
+/** Iris als Bild, Halbmesser 60 in der Mitte von 180 Punkten. */
+export function irisbild(art: Augenart, trueb: boolean): HTMLCanvasElement {
   const R = 60, [c, g] = blatt(R * 3, R * 3); g.translate(R * 1.5, R * 1.5); malIris(g, R, 'alles', art); const kreis = (f: string | CanvasGradient) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); };
   if (trueb) { const m = g.createRadialGradient(0, R * .1, 0, 0, 0, R); m.addColorStop(0, 'rgba(222,228,228,.74)'); m.addColorStop(.6, 'rgba(192,200,202,.58)'); m.addColorStop(1, 'rgba(40,46,52,.5)'); kreis(m); }
   const v = g.createLinearGradient(0, -R, 0, R * .35); v.addColorStop(0, 'rgba(4,6,12,.62)'); v.addColorStop(1, 'rgba(4,6,12,0)'); kreis(v);
