@@ -1,10 +1,18 @@
-/** Der Rußgänger: 1 Augenstreifen unter der Hutkrempe, 2 harter Schnitt auf die Münze, 3 langsam nach außen, Rauch steigt vom Hut, 4 auf dem Dach mit Namen.
- *  Beide Bilder stammen von der Person und bleiben unverändert. Orte (Augen, Münze, Hut) in Bildpunkten der Vorlage. */
+/** Der Rußgänger: 1 Augenstreifen unter der Hutkrempe (unsere gemalten Augen), 2 harter Schnitt auf die Münze, 3 langsam nach außen, Rauch steigt vom Hut, 4 auf dem Dach mit Namen.
+ *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Iris in der Nahaufnahme ist unsere. Orte (Augen, Münze, Hut) in Bildpunkten der Vorlage. */
 import { BILD } from './assets.ts';
+import { augenart, malIris } from './auge.ts';
+import { Augenfilm } from './augenfilm.ts';
 import { H, W, glut, ladeBild, lage, male, name, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type RGB = readonly [number, number, number]; const TAU = Math.PI * 2, LICHT: RGB = [150, 60, 255], KERN: RGB = [235, 150, 255], NEBEL: RGB = [132, 122, 168], GRAU: RGB = [166, 162, 176], GOLD: RGB = [255, 214, 130];
-const AUGEN = [[317, 501], [463, 471]] as const, AUGEN_GANZ = [[353, 326], [392, 320]] as const, MUENZE = [418, 815] as const, HUT = [514, 226] as const, HUT_GANZ = [352, 204] as const;
+/** Iris in der Nahaufnahme (Mitte, Halbmesser, Seite) und die Öffnung unter dem schweren Lid. */
+const AUGEN: { x: number; y: number; R: number; s: 1 | -1; m: [number, number][] }[] = [{ x: 317, y: 493.5, R: 21.5, s: -1, m: [[290, 497.4], [336, 497.4], [340, 508], [326, 520], [300, 519], [288, 512]] }, { x: 463.5, y: 463.5, R: 21.8, s: 1, m: [[440, 473.8], [484, 462.6], [488, 478], [474, 488], [446, 490]] }];
+const AUGEN_GANZ = [[353, 326, -1], [392, 320, 1]] as const, FARBE = [.62, .30, 1] as [number, number, number];
+/** Unsere Augen in seinem Violett: oben tiefes Indigo, unten glühendes Magenta, Lid schwer und halb geschlossen, schwarze Strähnen. */
+export const ART_RUSS = augenart({ iris: { lauf: ['#0a0630', '#1c0a6e', '#4a14d8', '#9a2cff', '#d24cff', '#f48cff', '#ffe0ff'], splitter: ['#1a0860', '#5a18c8'], strahl: ['#b04cff', '#ffd0ff'], see: ['#f49cff', '#fff6ff'], ring: '#5a3cff', himmel: '#4c6cff', saum: ['#8a2cff', '#e89cff'], glanz: '#a8c8ff' },
+  form: { hoch: .97, schraeg: 0, wimpern: .8, braue: .9 }, haut: { licht: '#a08290', schatten: '#54404f', tief: '#17101f', glut: '#8a4ad0' }, haar: { dunkel: '#050409', bahn: '#0e0b18', hell: '#2c2546', kante: '#8c78d0' }, schimmer: '#6a3cb0', licht: ['#f8dcff', '#c070ff', '#6a30ff'] });
+const MUENZE = [418, 815] as const, HUT = [514, 226] as const, HUT_GANZ = [352, 204] as const;
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; };
 
 async function baue(): Promise<Einstellung[]> {
@@ -29,21 +37,22 @@ async function baue(): Promise<Einstellung[]> {
   /** Grauer Rauch als eigene Ebene: steigt von (x, y) auf, weht nach rechts oben und löst sich auf. */
   const rauch = (g: Ctx, t: number, x: number, y: number, hoch: number, weht: number, dick: number, k: number) => { const N = 26; for (let i = 0; i < N; i++) { const p = (i / N + t * .16) % 1, a = k * Math.min(1, p * 9) * (1 - p) ** 1.3, r = dick * (.22 + 1.5 * p ** .8), X = x + weht * p ** 1.25 + dick * .55 * p * Math.sin(p * 8 - t * 1.6) + dick * .4 * p * (zf(i, 3) - .5), Y = y - hoch * p;
     g.save(); g.globalAlpha = a; g.translate(X, Y); g.rotate(zf(i, 5) * TAU + t * (zf(i, 6) - .5)); g.drawImage(BALLEN[i % 3]!, -r, -r, 2 * r, 2 * r); g.restore(); } };
-  const augen = (g: Ctx, O: readonly (readonly [number, number])[], L: Lage, r: number, k: number) => { for (const [x, y] of O) { const [X, Y] = L.p(x, y); schein(g, X, Y, r * L.s * 3.4, LICHT, .5 * k); schein(g, X, Y, r * L.s, KERN, .42 * k, .7); } };
-  const [maske, mo] = blatt(W, H);
+  const film = new Augenfilm(1920, 400, false, ART_RUSS), faden = new Augenfilm(64, 64, true, ART_RUSS), [streif, so] = blatt(1920, 400), RI = 60, [iris, ig] = blatt(RI * 3, RI * 3);
+  ig.translate(RI * 1.5, RI * 1.5); malIris(ig, RI, 'alles', ART_RUSS); { const v = ig.createLinearGradient(0, -RI, 0, RI * .5); v.addColorStop(0, 'rgba(8,3,26,.75)'); v.addColorStop(.6, 'rgba(8,3,26,.25)'); v.addColorStop(1, 'rgba(8,3,26,0)'); ig.fillStyle = v; ig.beginPath(); ig.arc(0, 0, RI, 0, TAU); ig.fill(); ig.fillStyle = '#fff'; for (const [x, y, r] of [[-.40, .34, .12], [.44, .50, .09]] as const) { ig.beginPath(); ig.ellipse(x * RI, y * RI, r * RI, r * 1.25 * RI, .3, 0, TAU); ig.fill(); } }
+  const faeden = (g: Ctx, X: number, Y: number, s: 1 | -1, R: number, t: number, k: number) => { g.save(); faden.faeden(g, { zu: 0, x: 0, y: 0, pup: 1, dreh: 0 }, t, 1, k, FARBE, 0, 56, [{ x: X, y: Y, s, R }]); g.restore(); };
+  const augen = (g: Ctx, L: Lage, t: number) => { for (const a of AUGEN) { const [X, Y] = L.p(a.x, a.y), R = a.R * L.s, k = puls(t); g.save(); g.beginPath(); for (const [x, y] of a.m) g.lineTo(...L.p(x, y)); g.closePath(); g.clip(); g.drawImage(iris, X - R * 1.5, Y - R * 1.5, R * 3, R * 3); g.restore(); schein(g, X, Y + R * .45, R * 3.2, LICHT, .42 * k); schein(g, X, Y + R * .5, R * 1.1, KERN, .32 * k, .7); faeden(g, X, Y + R * .3, a.s, R * 1.15, t, 1.1 * k); } };
+  /** Hutkrempe über dem Augenstreifen, schief wie in der Nahaufnahme, mit feiner Lichtkante. */
+  const krempe = (g: Ctx, y: number, an: number) => { g.save(); g.beginPath(); g.moveTo(-20, 0); g.lineTo(-20, y + 34); g.bezierCurveTo(420, y + 118, 1240, y + 92, W + 20, y - 26); g.lineTo(W + 20, 0); g.closePath(); g.shadowColor = '#000'; g.shadowBlur = 46; g.shadowOffsetY = 16; g.fillStyle = '#030207'; g.fill(); g.shadowColor = 'transparent'; g.clip(); g.beginPath(); g.moveTo(-20, y + 34); g.bezierCurveTo(420, y + 118, 1240, y + 92, W + 20, y - 26); const v = g.createLinearGradient(0, 0, W, 0); for (const [q, a] of [[0, .5], [.22, .12], [.5, 0], [.72, .16], [1, .6]] as const) v.addColorStop(q, `rgba(150,115,235,${a * an})`); g.strokeStyle = v; g.lineWidth = 9; g.filter = 'blur(1.5px)'; g.stroke(); g.restore(); };
   return [
-    { s: 1.15, ein: 'schnitt', male(g, t, u) { const an = sanft(.08, .75, u), L = lage(390, 486, W / 2, H / 2, 3.2 + .12 * u), hh = 200; g.save(); g.beginPath(); g.rect(0, H / 2 - hh, W, 2 * hh); g.clip(); male(g, nah, L);
-      // Erst glimmt nur die Iris, dann kommt das Gesicht aus dem Dunkel
-      mo.globalCompositeOperation = 'copy'; mo.fillStyle = `rgba(2,1,6,${1 - .62 * sanft(.35, 1, u)})`; mo.fillRect(0, 0, W, H); mo.globalCompositeOperation = 'destination-out'; const r = 230 * an; if (r > 2) for (const [x, y] of AUGEN) { const [X, Y] = L.p(x, y); mo.save(); mo.translate(X, Y); mo.rotate(-.12); mo.scale(1.3, .62); const v = mo.createRadialGradient(0, 0, 0, 0, 0, r); v.addColorStop(0, `rgba(0,0,0,${an})`); v.addColorStop(.45, `rgba(0,0,0,${an * .9})`); v.addColorStop(1, 'rgba(0,0,0,0)'); mo.fillStyle = v; mo.beginPath(); mo.arc(0, 0, r, 0, TAU); mo.fill(); mo.restore(); } g.drawImage(maske, 0, 0);
-      augen(g, AUGEN, L, 20, an * puls(t)); nebel(g, t, H * .42, H * .30, .22 * an, 60, NEBEL); g.restore();
-      for (const [a, b] of [[H / 2 - hh - 1, 1], [H / 2 + hh + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 84); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 84), W, 84); } rand(g, .85); } },
+    { s: 1.15, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 200 * z, unten = H / 2 + 200 * z; so.clearRect(0, 0, 1920, 400); film.zeichne(so, .34 + .40 * Math.min(1, u), 1.6, FARBE, false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 400 * z); krempe(g, oben + 6, an); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
+      const v = g.createLinearGradient(0, unten + 1, 0, unten - 89); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, unten - 89, W, 90); rand(g, .85); nebel(g, t, H * .4, H * .4, .14 * an, 60, NEBEL); } },
     { s: .7, ein: 'schnitt', male(g, t, u) { const L = lage(384, 872, W / 2, H / 2, 2.56 - .04 * u); male(g, nah, L); rand(g, .72);
       // Der eine harte Akzent: die Münze blitzt auf und verglimmt
       const [X, Y] = L.p(...MUENZE), k = Math.min(1, .55 + u * 5) * (1 - sanft(.16, .8, u)), z = L.s; schein(g, X, Y, 210 * z * (.6 + .4 * k), GOLD, .42 * k, .4); schein(g, X + 12 * z, Y - 6 * z, 20 * z, [255, 246, 220], k, .95);
       g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = k; g.translate(X + 12 * z, Y - 6 * z); g.rotate(-.10); g.scale(1, .018); const v = g.createRadialGradient(0, 0, 0, 0, 0, 250 * z); v.addColorStop(0, 'rgba(255,250,232,.95)'); v.addColorStop(.3, 'rgba(255,222,150,.45)'); v.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = v; g.beginPath(); g.arc(0, 0, 250 * z, 0, TAU); g.fill(); g.restore();
       nebel(g, t, H * .60, H * .6, .20, 70, NEBEL); } },
-    { s: 1.0, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 1.5 - .655 * u, L = lage(384, 560 + 80 * u, W / 2, H / 2, s); szene(g, FN, weich, L); augen(g, AUGEN, L, 18, puls(t)); const [X, Y] = L.p(...HUT); rauch(g, t, X, Y, 330 * s, 230 * s, 105 * s, 1); rand(g, .6); nebel(g, t, H * .56, H * .6, .42, 60, NEBEL); glut(g, t, 9, 4, 17, .5, LICHT, '#cdb8f0'); } },
-    { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = .885 + .02 * u, L = lage(384, 1275, W * .665, H, z); szene(g, FG, ganz, L); augen(g, AUGEN_GANZ, L, 8, puls(t)); const [X, Y] = L.p(...HUT_GANZ); rauch(g, t, X, Y, 250, 90, 80, .7); seite(g, W * .56, .9); rand(g, .45);
+    { s: 1.0, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 1.5 - .655 * u, L = lage(384, 560 + 80 * u, W / 2, H / 2, s); szene(g, FN, weich, L); augen(g, L, t); const [X, Y] = L.p(...HUT); rauch(g, t, X, Y, 330 * s, 230 * s, 105 * s, 1); rand(g, .6); nebel(g, t, H * .56, H * .6, .42, 60, NEBEL); glut(g, t, 9, 4, 17, .5, LICHT, '#cdb8f0'); } },
+    { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = .885 + .02 * u, L = lage(384, 1275, W * .665, H, z); szene(g, FG, ganz, L); for (const [x, y, s] of AUGEN_GANZ) { const [X, Y] = L.p(x, y), R = 7.5 * z, k = puls(t); schein(g, X, Y, R * 3.4, LICHT, .5 * k); schein(g, X, Y, R * 1.1, KERN, .5 * k, .75); faeden(g, X, Y, s, R * 1.2, t, .8 * k); } const [X, Y] = L.p(...HUT_GANZ); rauch(g, t, X, Y, 250, 90, 80, .7); seite(g, W * .56, .9); rand(g, .45);
       nebel(g, t, H * .66, H * .5, .42, 46, NEBEL); nebel(g, t + 5, H * .78, H * .36, .35, 80, NEBEL); glut(g, t, 10, 4, 23, .5, LICHT, '#cdb8f0'); name(g, 'Der', 'Rußgänger', sanft(.10, .42, u), [150, 90, 255], '#ece8f4'); } },
   ];
 }
