@@ -92,7 +92,7 @@ def halme(n,x,y,m,h,keep=lambda x,y:True):
         if keep(a,b):
             for _ in range(4): g=R.uniform(-.35,.35); H=R.uniform(*h); tube([(a+g*.2,b,-.1),(a+g*.5,b,H*.6),(a+g*1.3,b,H)],[.018,.014,.003],m,res=3)
 
-def shop():  # Nachtkiosk der Zahnfee: hohe Gestalt mit Mottenflügeln, Binde vor den Augen, Krone aus Zähnen
+def shop():  # Nachtkiosk ohne Figur: die Zahnfee ist ein Bild des Auftraggebers und kommt im Spiel davor (haendler.ts)
     world('#04040c',.5); boden('#0c0c16',.04,rough=.25); hz=pm('#1c1420',.7,bump=.7,sc=5); hd=pm('#120d18',.75,bump=.7,sc=4); mg=pm('#ff2a9a',.4,9); cy=pm('#25d8ff',.4,7); za=pm('#d9cdb4',.35,bump=.3,sc=18); st=pm('#0d0912',.55,bump=.3,sc=9,spec=.6); hu=pm('#b9a6a8',.42,bump=.12,sc=12)
     # Bude
     for i in range(9): plate([(-.33,0),(.33,0),(.33,1.8+R.uniform(-.02,.02)),(-.33,1.8)],.14,hz if i%2 else hd,None,(-2.72+.68*i,-1.2,0),(0,R.uniform(-.6,.6),0))
@@ -109,29 +109,6 @@ def shop():  # Nachtkiosk der Zahnfee: hohe Gestalt mit Mottenflügeln, Binde vo
             x=-2.65+.66*k+R.uniform(-.08,.08)
             if abs(x)<.75: continue
             g=R.choice(['#5a2f6a','#234a63','#6a2a50','#2f3a60']); H=R.uniform(.42,.68); lathe([(.19,0),(.22,.05),(.22,H*.8),(.14,H*.92),(.15,H)],pm(g,.12,.22,spec=.8),None,(x,1.38,zz),seg=20); [sph((x+R.uniform(-.13,.13),1.17,zz+.08+R.uniform(0,H*.5)),(.045,.03,.06),za,None,(R.uniform(-60,60),R.uniform(-60,60),0),seg=8) for _ in range(9)]
-    # Flügel einer Motte
-    for g in(-1,1):
-        for (L,B,w,zz,sd) in((3.05,1.15,34,4.25,1),(2.0,1.0,-24,3.75,5)):
-            nn=rau(sd+g); cw,sw=math.cos(math.radians(w)),math.sin(math.radians(w))
-            def fl(u,v,dy=0,nn=nn,L=L,B=B,cw=cw,sw=sw,zz=zz,g=g):
-                l=L*u*(1+.05*nn(v*30)*(u>.86)); q=(v-.5)*2*B*math.sin(math.pi*min(1,.10+u*.80))**.8*(1-.10*u)-(.25*u*u if v<.5 else 0); return (g*(.15+l*cw-q*sw),.75+.12*math.cos(u*5)+.03*math.sin(v*38)+dy,zz+l*sw+q*cw)
-            tuch(fl,60,40,pm('#6a5a68',.75,.02,bump=1,sc=9),None,.02)
-            for v in(.08,.26,.42,.58,.75,.93): tube([fl(k/8*.97+.02,lerp(.5,v,min(1,k/3)),-.04) for k in range(9)],[.022-.0019*k for k in range(9)],pm('#7a5a80',.5,.10))
-            c=fl(.62,.56,-.05); sph(c,(.24,.02,.24),pm('#120a16',.6)); sph((c[0],c[1]-.02,c[2]),(.11,.02,.11),pm('#5a4a5c',.7)); sph((c[0],c[1]-.035,c[2]),(.07,.02,.07),pm('#0a060e',.6))
-    # Gestalt
-    robe([(4.62,0,.12,.15,.15),(4.42,0,.12,.30,.20),(4.22,0,.12,.62,.30),(3.6,0,.1,.60,.36),(2.8,0,.1,.50,.36),(1.5,0,.1,.78,.5)],st,falten=15,tief=.07)
-    robe([(5.02,0,.2,.42,.34),(4.72,0,.18,.34,.30),(4.40,0,.15,.42,.32)],st,falten=9,tief=.05,a0=38,a1=322)
-    koerper([('c',(0,.1,4.35),(0,.08,4.85),.13,.11)],hu); gesicht((0,.02,5.22),.86,hu,None,(3,0,-8),pm('#4a1026',.45,spec=.5),vox=.012)
-    tuch(lambda u,v:((.375+.02*math.sin(v*9))*math.sin(math.radians(-100+200*u)),.03-(.405+.012*math.sin(v*19))*math.cos(math.radians(-100+200*u)),5.365-.235*v+.015*math.sin(u*9)),60,8,pm('#0a0610',.5,spec=.7),None,.03)
-    for i in range(70):  # langes glattes Haar
-        a=math.radians(R.uniform(72,288)); q=R.uniform(.33,.42); x,y=q*math.sin(a),.08-q*1.1*math.cos(a); g=1 if x>0 else -1; tube([(x*.4,.08,5.72),(x*1.02,y,5.45),(x*1.12,y+.02,4.9),(x*1.3+g*.06,y-.12,4.3),(x*1.45+g*R.uniform(0,.22),y-.18,R.uniform(2.9,3.8))],[.03,.045,.045,.035,.006],pm('#3a3040',.38,spec=.8),res=6)
-    for i in range(13): a=math.radians(-100+200*i/12); h=.30+.34*math.cos(a)**2+(.12 if i%2 else 0); b=(.36*math.sin(a),.06-.38*math.cos(a),5.62); tube([b,(b[0]*1.12,b[1]*1.06,b[2]+h*.55),(b[0]*1.18,b[1]*1.0,b[2]+h)],[.05,.042,.008],za)
-    tube([(.38*math.sin(t),.06-.40*math.cos(t),5.60) for t in [math.radians(-110+22*k) for k in range(11)]],.03,pm('#4a3a2a',.4,metal=.8))
-    for r0,zz,n_ in((.36,4.18,13),(.52,3.98,17)): [sph((r0*math.sin(a),-.16-.18*math.cos(a),zz-.20*math.cos(a)**2),(.032,.03,.06),za,None,(0,R.uniform(-15,15),0),seg=10) for a in [math.radians(-75+150*i/(n_-1)) for i in range(n_)]]
-    for g in(-1,1):
-        E=(g*1.02,-.45,2.95); H=(g*.78,-1.25,2.12); robe_=tube([(g*.52,.1,4.12),(g*.86,-.05,3.5),E,(g*.90,-.95,2.45)],[.17,.17,.18,.24],st); tube([E,H],[.07,.05],hu)
-    hand((.78,-1.25,2.12),(-.45,-1,-.12),(0,0,1),hu,None,.62,.034,.45,-1,pm('#1a0a14',.3)); hand((-.78,-1.2,2.18),(.75,-.55,.55),(-.4,-.3,1),hu,None,.6,.034,.5,1,pm('#1a0a14',.3))
-    lathe([(.0,-.14),(.05,-.10),(.06,0),(.09,.07),(.06,.12),(0,.10)],pm('#fff0dc',.3,.8),None,(-.22,-1.55,2.62)); [sph((1.6+R.uniform(-.45,.45),-1.35+R.uniform(-.2,.15),1.96+R.uniform(0,.12)),(.05,.045,.075),za,None,(R.uniform(-80,80),R.uniform(-80,80),0),seg=10) for _ in range(38)]
     for x in(-2.35,2.5): lathe([(.11,0),(.12,.02),(.10,.34),(.03,.36)],pm('#6a5a4a',.6,bump=.4),None,(x,-1.4,1.93)); sph((x,-1.4,2.40),(.025,.025,.07),pm('#ffb060',.4,20))
     for i,(x,y,h) in enumerate(((-7,7,11),(-4.6,9,12),(5.2,8,12),(7.8,6,10),(10.5,8,12),(13,6,9))): baum(x,y,h,pm('#0a0a14',.9),i+3,.32)
     light('AREA',(0,-2.6,7.6),230,'#ff5ab4',1.6,(0,-.2,4.6)); light('AREA',(-3.4,-4.5,4.6),290,'#8ab4ff',1.2,(0,0,4.4)); light('AREA',(2.9,1.6,6.2),380,'#ff3aa0',.7,(0,.1,4.6)); light('AREA',(-2.9,1.6,6.2),340,'#38c8ff',.7,(0,.1,4.6)); light('POINT',(.1,-1.9,2.35),45,'#8ff0ff',.3)
