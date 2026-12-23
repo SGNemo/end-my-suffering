@@ -22,6 +22,7 @@ export const GOLD: Pal = [[1, .95, .80], [1, .62, .16], [.95, .22, .05]], ICE: P
   STORM: Pal = [[1, .97, .88], [1, .68, .28], [.80, .24, .10]], TEAL: Pal = [[.88, 1, .98], [.10, .88, .80], [.03, .38, .55]],
   LEAF: Pal = [[.95, 1, .82], [.45, .95, .38], [.10, .45, .16]], RED: Pal = [[1, .82, .74], [1, .16, .10], [.62, .02, .06]], MIST: Pal = [[.92, 1, .96], [.45, .95, .82], [.20, .30, .75]];
 /** Eigene Farbe des Helden: Aura und Schweif der Axt. */
+const BLICK_S = .85;
 export const AURA: Pal = [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]];
 export const FIRE = w2s(-10.2, 2.6, .35);
 
@@ -129,6 +130,16 @@ export class Stage {
     if (k > .55) A.band(K.SPUR, weit(.3, 2.3 + .7 * k), [m.t0 % 50 + 13, 1], [1, .96, .82], [1, .72, .30], [.62, .16, .42], .55 * al);
     const s = P[P.length - 1]![1]; this.r.lights.push({ x: s[0], y: s[1], r: 420 + 300 * k, s: .8 * al, c: [.55, .38, 1] });
   }
+  private nahT = -1e9;
+  /** Selten und nur bei starkem Build: kurzer Blick in die Augen, bevor er zuschlägt. Liefert die Sekunden, die das dauert, oder 0. */
+  blick(pal: Pal): number {
+    if (this.macht < .3 || this.calm || this.tempo > 1.5 || this.move || this.t - this.nahT < 24) return 0; this.nahT = this.t; const box = document.querySelector<HTMLElement>('#blick'); if (!box) return 0;
+    const [zu, auf] = [...box.querySelectorAll('canvas')] as [HTMLCanvasElement, HTMLCanvasElement], c = pal[1].map(v => Math.round(120 + 135 * v)), rgb = pal[1].map(v => Math.round(255 * v)).join(','), F = c[0]! << 16 | c[1]! << 8 | c[2]!; this.held.nah(zu, .62, F); this.held.nah(auf, 0, F); box.style.setProperty('--c', rgb); this.blickT = this.t; return BLICK_S;
+  }
+  private blickT = -1e9;
+  /** Läuft mit der Spieluhr, damit Pause und Tempo auch hier gelten. */
+  private blickBild(): void { const box = document.querySelector<HTMLElement>('#blick'); if (!box) return; const q = (this.t - this.blickT) / BLICK_S; if (q < 0 || q > 1) { if (!box.hidden) box.hidden = true; return; } box.hidden = false; const e = 1 - (1 - clamp(q / .16)) ** 3, a = clamp((q - .84) / .16); box.style.setProperty('--h', String(e * (1 - a * a))); box.style.setProperty('--z', String(1.10 - .10 * q)); box.style.setProperty('--auf', q > .30 ? '1' : '0'); box.style.setProperty('--glanz', String(clamp((q - .30) / .4))); }
+
   /** Aura um den Helden, wächst mit dem Build. */
   private aura(x: number, y: number): void {
     const k = this.macht, w = this.move ? 1.25 : 1; if (this.heroDown) return; this.r.add.glow(x, y - 18, 170 + 90 * k, [.34, .16, 1], (.16 + .30 * k) * w, .36); this.r.lights.push({ x, y: y - 90, r: 330 + 260 * k, s: .12 + .22 * k, c: [.45, .3, 1] });
@@ -245,7 +256,7 @@ export class Stage {
     const live = this.fx.slice(); for (const f of live) { const q = t - f.t0; if (q >= 0 && (q < f.dur || f.dur <= .001)) f.f(q, clamp(q / f.dur)); }
     this.world.draw(r, t, this.dimNow, r.lights.reduce((m, l) => Math.max(m, l.r > 500 ? l.s : 0), 0));
     // Figuren
-    if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) this.drawActor(a); this.adt = 0;
+    this.blickBild(); if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) this.drawActor(a); this.adt = 0;
     // Kamera
     let sh = 0, zo = 1; for (const s of this.shakes) { const q = t - s.t0; if (q >= 0 && q < .45) sh += s.s * Math.exp(-q * 10); } this.shakes = this.shakes.filter(s => t - s.t0 < .45);
     for (const p of this.punch) zo += p.a * Math.exp(-(t - p.t0) * 9); this.punch = this.punch.filter(p => t - p.t0 < .6); zo += sh * .0012;

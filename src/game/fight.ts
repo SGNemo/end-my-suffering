@@ -76,7 +76,8 @@ export class Fight {
   private async show(imp: Impulse): Promise<void> {
     const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
     this.ui.chainStart(isNew); if (isNew) { this.newChains++; sfx.neu(); }
-    const G = fuse(imp.steps), P = plan(G, rate); let t = 0; this.stand.clear();
+    const G = fuse(imp.steps), P = plan(G, rate); let t = 0; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && (g0.krit || !!g0.fusion || G.length >= 5);
+    if (wild) { const b = this.st.blick(g0.krit ? fx.KRIT : g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(); await this.sleep(b); } } this.stand.clear();
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
       const vor = this.vor = P.treffer[i]! - P.start[i]!; this.st.after(vor, () => { this.ui.chainStep(gliedLabel(s), s); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
