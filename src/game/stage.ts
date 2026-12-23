@@ -79,7 +79,7 @@ export class Stage {
   calm = false; dimTo = 0; private dimNow = 0; private shakes: { t0: number; s: number }[] = []; private punch: { t0: number; a: number; x: number; y: number }[] = [];
   private move: HeroMove | null = null; heroAlive = true; heroVisible = true; shield = 0; charge = 0; ready = false; stageTint: V3 = [1, 1, 1];
   private pics: { x: number; y: number; t: number }[] = []; private pic = 0; private lastDt = 0; private blink = 0; private nextBlink = 2; hieb = 0;
-  private held: Held3D; /** Wie stark der Build ist, 0..1: mehr Hiebe, größere Schweife, Aura. */ macht = 0;
+  held: Held3D; /** Wie stark der Build ist, 0..1: mehr Hiebe, größere Schweife, Aura. */ macht = 0;
   veil = 0; private veilNow = 0; heroDown = 0; fire = 1;
 
   /** Figuren, die sich selbst zeichnen, nach Sprite-Name. */ maler = new Map<string, Selbstmaler>();

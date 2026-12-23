@@ -6,7 +6,7 @@ export const W = 1920, H = 1080; const TAU = Math.PI * 2;
 /** Übergang in die Einstellung hinein: harter Schnitt (höchstens einer je Intro), überblenden oder kurz durchs Dunkel. */
 export interface Einstellung { s: number; /** Nur letzte Einstellung: eigene Länge der Kurzfassung und ab welcher Sekunde sie einsteigt, sonst KURZ_S von vorn. */ kurz?: { s: number; ab: number }; ein: 'schnitt' | 'weich' | 'dunkel'; /** t: Sekunden seit Beginn, u: 0..1 in dieser Einstellung (beim Überblenden etwas darüber). */ male(g: Ctx, t: number, u: number): void; /** Klang im Augenblick des Schnitts, nur in der ganzen Fassung. */ ton?: () => void; }
 /** Die letzte Einstellung zeigt den Namen und ist zugleich die Kurzfassung. */
-export interface Intro { id: string; lade(): Promise<Einstellung[]>; }
+export interface Intro { id: string; lade(): Promise<Einstellung[]>; /** Gibt Bilder und Leinwände wieder frei, `lade` baut sie bei Bedarf neu. */ frei(): void; }
 export const KURZ_S = 1.15; const WEICH = .20, DUNKEL = .13, HELL = .30, SCHLUSS = .20;
 
 export const clamp = (x: number): number => Math.min(1, Math.max(0, x)), sanft = (a: number, b: number, x: number): number => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };

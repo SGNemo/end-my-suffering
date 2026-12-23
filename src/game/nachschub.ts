@@ -3,7 +3,7 @@ import { ORTPAKETE, PAKETE, paketVon } from './pakete.ts';
 import type { Renderer } from './gl.ts';
 import * as R from '../core/run.ts';
 /** Lädt die Bilder der Etappen und Bosse im Hintergrund. Heruntergeladen wird jederzeit, in die Grafikkarte kommen sie nur, wenn kein Kampf läuft (`ruhig`), damit dort nichts stockt, oder wenn jemand darauf wartet. */
-const fertig = new Map<string, Promise<void>>(), da = new Set<string>(); let r: Renderer, ruhig = (): boolean => true, eilig = 0;
+const fertig = new Map<string, Promise<void>>(), da = new Set<string>(), geholt = new Set<string>(); let r: Renderer, ruhig = (): boolean => true, eilig = 0;
 export function nachschub(renderer: Renderer, istRuhig: () => boolean): void { r = renderer; ruhig = istRuhig; }
 const warte = (ms: number): Promise<void> => new Promise(gut => setTimeout(gut, ms));
 let reihe: Promise<unknown> = Promise.resolve();
@@ -12,7 +12,7 @@ const einzeln = (f: () => Promise<void>): Promise<void> => { if (eilig) return f
 function paket(p: string): Promise<void> {
   let l = fertig.get(p); if (!l) {
     l = (async () => {
-      await Promise.all(((globalThis as { __P?: Record<string, string[]> }).__P?.[p] ?? []).map(skript)); const namen = Object.keys(BILD).filter(n => paketVon(n) === p);
+      if (!geholt.has(p)) await Promise.all(((globalThis as { __P?: Record<string, string[]> }).__P?.[p] ?? []).map(skript)); geholt.add(p); const namen = Object.keys(BILD).filter(n => paketVon(n) === p);
       await Promise.all(namen.filter(n => !/^(p|ort)_/.test(n)).map(n => einzeln(async () => { const b = await bitmap(BILD[n]!); r.lege(n, b); b.close(); }))); da.add(p);
     })(); fertig.set(p, l); l.catch(() => fertig.delete(p));
   } return l;
@@ -21,6 +21,8 @@ const pakete = (c: R.ChefId): string[] => [...ORTPAKETE[R.etappe(c).ort] ?? [], 
 /** Im Hintergrund alles holen, was die Etappe dieses Bosses braucht. */
 export const vorrat = async (c: R.ChefId): Promise<void> => { await Promise.all(pakete(c).map(paket)); };
 export const istDa = (c: R.ChefId): boolean => pakete(c).every(p => da.has(p));
+/** Gibt aus der Grafikkarte frei, was keiner dieser Bosse und ihrer Etappen braucht. Kommt es wieder dran, lädt es wie beim ersten Mal. */
+export function raeume(bleibt: R.ChefId[]): void { const n = new Set(bleibt.flatMap(pakete)); for (const p of [...da]) if (!n.has(p)) { da.delete(p); fertig.delete(p); for (const k of Object.keys(BILD)) if (paketVon(k) === p) r.loese(k); } }
 /** Dasselbe, aber sofort: Es wird darauf gewartet. */
 async function sofort(f: () => Promise<unknown>): Promise<void> { eilig++; try { await f(); } finally { eilig--; } }
 export const brauche = (c: R.ChefId): Promise<void> => sofort(() => vorrat(c));

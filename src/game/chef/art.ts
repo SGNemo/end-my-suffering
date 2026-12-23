@@ -12,6 +12,7 @@ export interface Chefbild {
   platz?(id: EnemyId, slot: number): [number, number] | undefined;
   /** Läuft vor dem Kampf, `intro.lade` schon beim Betreten der Etappe. */
   intro?: Intro;
+  /** Gibt nach seiner Etappe frei, was `lade` und `aufbau` für ihn gemalt haben. */ raeume?(): void;
   /** Eigenes Modell laden und an die Bühne hängen. Wird beim Betreten der Etappe angestoßen und vor dem Kampf abgewartet. */
   lade?(st: Stage): Promise<void>;
   /** Einmal, wenn alle Figuren stehen. */

@@ -12,11 +12,19 @@ const v = (a: V) => new T.Vector3(...a), eul = (a: V) => new T.Quaternion().setF
 const basis = (d: T.Vector3, p: T.Vector3) => { const x = d.clone().normalize(), y = p.clone().addScaledVector(x, -p.dot(x)).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, x.clone().cross(y))); };
 const aus = (d: T.Vector3, p: T.Vector3, d0: V, p0: V) => basis(d, p).multiply(basis(v(d0), v(p0)).invert());
 
+/** Alle Figuren teilen sich einen Zeichner und eine Leinwand: ein Bildspeicher statt bis zu fünfzehn, und die Programme der Grafikkarte werden nur einmal übersetzt. Deshalb das Bild von male() immer sofort verwenden oder kopieren. */
+let zeichner: T.WebGLRenderer | undefined; const alleFiguren = new Set<Held3D>();
+function gemeinsam(): T.WebGLRenderer { if (!zeichner) { zeichner = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: false, preserveDrawingBuffer: true }); zeichner.setClearColor(0, 0); } return zeichner; }
+/** Leinwand aller Figuren, damit main.ts merkt, wenn die Grafikkarte sie verliert. */
+export const figurenLeinwand = (): HTMLCanvasElement => gemeinsam().domElement;
+/** Nimmt alle Figuren außer dieser aus der Grafikkarte. Wer wieder auftritt, wird von selbst neu hineingelegt. */
+export function raeumeFiguren(ausser: Held3D): void { for (const f of alleFiguren) if (f !== ausser) f.frei(); }
+
 export class Held3D {
   scene = new T.Scene(); root = new T.Group(); vrm!: VRM; cam: T.OrthographicCamera | T.PerspectiveCamera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); r: T.WebGLRenderer; axt = new T.Group(); mantel!: Mantel; haar!: Haar; private kerzen: T.Vector3[] = []; private krone!: T.Group;
   private W = new Map<string, T.Quaternion>(); private X = new Map<string, T.Vector3>(); licht = new T.DirectionalLight(0xffffff, 3);
-  leinwand: HTMLCanvasElement; protected basis = new T.Vector3(); private w = 0; private hh = 0; get boden() { return this.basis.y; }
-  constructor(c = document.createElement('canvas')) { this.leinwand = c; this.r = new T.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }); this.r.setClearColor(0, 0); this.licht.position.set(-1.9, 2.4, 1.7); this.scene.add(this.licht, new T.AmbientLight(0xb9b4ff, .55), this.root); }
+  leinwand: HTMLCanvasElement; protected basis = new T.Vector3(); private benutzt = false; get boden() { return this.basis.y; }
+  constructor() { this.r = gemeinsam(); this.leinwand = this.r.domElement; alleFiguren.add(this); this.licht.position.set(-1.9, 2.4, 1.7); this.scene.add(this.licht, new T.AmbientLight(0xb9b4ff, .55), this.root); }
   async lade(buf: ArrayBuffer) {
     const l = new GLTFLoader(); l.register(p => new VRMLoaderPlugin(p)); l.register(p => { p.textureLoader = new T.TextureLoader(); return { name: 'bilder' }; }); // Bilder als <img> laden: Im Demo-Link ist fetch gesperrt, sonst bleibt der Held weiß.
     const g = await l.parseAsync(buf, ''); this.vrm = g.userData.vrm; const s = this.vrm.scene; s.rotation.y = Math.PI; this.root.add(s); s.traverse(o => { o.frustumCulled = false; });
@@ -88,7 +96,7 @@ export class Held3D {
   /** Zeichnet die Figur so, dass ihr Fußpunkt im Ausschnitt bei (fx, fy) liegt. x, y: Ort im Spielbild, davon wehen Haare und Mantel. */
   /** dehnt die Waffe für Wischbild und Einschlag. */ dehn = 1; /** Unruhe der Linien, 0 = sauber. */ wackel = 0; private wurf = 0;
   male(p: Pose, x: number, y: number, dt: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, blink: number): HTMLCanvasElement {
-    const W = Math.round(a.w * S), H = Math.round(a.h * S); if (W !== this.w || H !== this.hh) { this.w = W; this.hh = H; this.r.setPixelRatio(1); this.r.setSize(W, H, false); }
+    const W = Math.round(a.w * S), H = Math.round(a.h * S); this.groesse(W, H);
     const nx = x / PPM, ny = -y / PPM, dx = nx - this.basis.x, dy = ny - this.basis.y; if (Math.hypot(dx, dy) > 6) this.mantel.init = false;
     const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 1; i <= n; i++) { this.basis.set(nx - dx * (1 - i / n), ny - dy * (1 - i / n), 0); const weit = Math.hypot(dx, dy) > .25; this.mantel.mit(dx / n * (weit ? .95 : .82), dy / n * (weit ? 1 : .9)); this.haar.mit(dx / n * (weit ? .95 : .85), dy / n * (weit ? 1 : .9)); this.setze(p, t); this.vrm.expressionManager?.setValue('blink', blink); this.schritt(dt / n, 2.4); }
     const c = this.cam as T.OrthographicCamera; c.left = -a.x / PPM; c.right = (a.w - a.x) / PPM; c.top = a.y / PPM; c.bottom = (a.y - a.h) / PPM; c.position.set(nx, ny + 20 * Math.sin(BLICK), 20 * Math.cos(BLICK)); c.rotation.set(-BLICK, 0, 0); c.updateProjectionMatrix(); this.bild(Math.max(1, S * .8)); return this.leinwand;
@@ -99,7 +107,7 @@ export class Held3D {
     const W = ziel.width, H = ziel.height, L = this.licht.position.clone(), I = this.licht.intensity, a = this.scene.children.find(o => (o as T.AmbientLight).isAmbientLight) as T.AmbientLight, A = a.intensity, F = a.color.clone(), alt = this.cam, B = this.basis.clone(); this.basis.set(0, 0, 0);
     this.mantel.init = false; this.setze(s.p, 0); this.vrm.expressionManager?.setValue('blink', s.zu); this.vrm.expressionManager?.setValue('angry', 1); for (let i = 0; i < 26; i++) this.schritt(1 / 60, s.wind ?? 6); this.licht.position.set(...(s.licht ?? [2.6, 2.4, 1.6])); this.licht.intensity = 2.7; a.intensity = .42; a.color.set(farbe);
     const c = this.weit; c.fov = s.fov; c.aspect = W / H; c.up.set(Math.sin(s.roll * D), Math.cos(s.roll * D), 0); c.position.set(...s.von); c.lookAt(v(s.nach)); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.cam = c;
-    this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.w = 0; const d = this.dehn; this.dehn = 1; this.bild(s.dicke ?? 4); this.dehn = d; const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0);
+    this.groesse(W, H); const d = this.dehn; this.dehn = 1; this.bild(s.dicke ?? 4); this.dehn = d; const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0);
     this.cam = alt; this.vrm.expressionManager?.setValue('angry', 0); this.basis.copy(B); this.mantel.init = false; this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
   }
   /** Kopfmitte im Bild, bezogen auf den Fußpunkt. */
@@ -120,7 +128,13 @@ export class Held3D {
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   schritt(dt: number, wind = 0) { this.vrm.update(dt); this.root.updateMatrixWorld(true); if (!this.mantel.init) this.haar.init = false; this.mantel.schritt(this, dt, wind); this.haar.schritt(dt, wind, this.boden); }
   private tusche = new Tusche();
-  bild(dicke = 1) { const q = this.r.getSize(new T.Vector2()); this.axt.scale.set(1, this.dehn, 1); this.tusche.male(this.r, this.scene, this.cam, q.x, q.y, dicke, this.wackel, this.wurf++ % 97); }
+  private groesse(W: number, H: number): void { const c = this.leinwand; if (c.width !== W || c.height !== H) { this.r.setPixelRatio(1); this.r.setSize(W, H, false); } }
+  /** Gibt frei, was die Figur in der Grafikkarte belegt. Sie bleibt benutzbar. */
+  frei(): void {
+    if (!this.benutzt) return; this.benutzt = false; this.scene.traverse(o => { const m = o as T.Mesh; if ((m as unknown as T.SkinnedMesh).isSkinnedMesh) (m as unknown as T.SkinnedMesh).skeleton.dispose(); if (!m.geometry) return; m.geometry.dispose();
+      for (const q of [m.material, m.userData.form].flat() as (T.Material | undefined)[]) if (q) { for (const x of [...Object.values(q), ...Object.values((q as T.ShaderMaterial).uniforms ?? {}).map(u => u?.value as unknown)]) if ((x as T.Texture | null)?.isTexture) (x as T.Texture).dispose(); } });
+  }
+  bild(dicke = 1) { this.benutzt = true; const q = this.r.getSize(new T.Vector2()); this.axt.scale.set(1, this.dehn, 1); this.tusche.male(this.r, this.scene, this.cam, q.x, q.y, dicke, this.wackel, this.wurf++ % 97); }
   private blatt = document.createElement('canvas');
   /** Wischbild: frühere Haltungen als Schraffur, der Weg der Waffe als gemalter Bogen, darüber die Figur. */
   wische(p: Pose, alt: Pose[], weg: Pose[], x: number, y: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, farben: [string, string, string], wild = false): HTMLCanvasElement {
@@ -145,7 +159,7 @@ export class Mantel {
       fragmentShader: `varying vec3 n,w;varying vec2 u;uniform vec3 L;void main(){${weg}vec3 N=normalize(n)*${vz};float falte=.30*max(0.,sin(u.x*41.+1.3*sin(u.y*5.)))*smoothstep(.0,.9,abs(u.y-.42)*1.7+.15); float d=step(.62,dot(N,L)-falte);vec3 c=mix(${f},${c},d);float e=min(min(u.x,1.-u.x)*3.,1.-u.y);${zusatz}c=mix(${naht},c,smoothstep(.016,.021,abs(e-.022))*smoothstep(.004,.009,abs(e-.056)));gl_FragColor=vec4(c,1.);}` });
     this.mesh = new T.Mesh(this.geo, mat(F.aussen, F.aussenTief, T.BackSide, F.naht)); this.innen = new T.Mesh(this.geo, mat(F.innen, F.innenTief, T.FrontSide, F.nahtInnen, F.futter));
     this.rand = new T.Mesh(this.geo, new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'void main(){vec4 q=modelMatrix*vec4(position+normal*.004,1.);gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: 'void main(){gl_FragColor=vec4(.01,.005,.03,1.);}' })); this.rand.visible = false;
-    if (weg) { const f = new T.MeshNormalMaterial({ side: T.DoubleSide }); f.onBeforeCompile = h => { h.vertexShader = 'varying vec2 u;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nu=uv;'); h.fragmentShader = 'varying vec2 u;\n' + h.fragmentShader.replace('void main() {', 'void main() {' + weg); }; f.defines = { USE_UV: '' }; this.mesh.userData.form = this.innen.userData.form = f; }
+    if (weg) { const f = new T.MeshNormalMaterial({ side: T.DoubleSide }); f.onBeforeCompile = h => { h.vertexShader = 'varying vec2 u;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nu=uv;'); h.fragmentShader = 'varying vec2 u;\n' + h.fragmentShader.replace('void main() {', 'void main() {' + weg); }; f.customProgramCacheKey = () => 'form' + weg; f.defines = { USE_UV: '' }; this.mesh.userData.form = this.innen.userData.form = f; }
     for (const m of [this.mesh, this.innen, this.rand]) m.frustumCulled = false;
   }
   /** Ort eines Punkts am ruhenden Körper, die obersten zwei Reihen hängen dort fest. */
