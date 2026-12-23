@@ -13,6 +13,10 @@ const P0: Pose = { x: 0, y: -12, h: [0, -.24, -.06], hr: [4, 18, 0], cr: [-6, 42
 export const R_POSEN = {
   ruhe: P0,
   zieh: { ...P0, h: [0, -.18, 0], cr: [-10, 22, -4], kr: [-4, 2, 8], g: [-.52, 1.16, .30], lf: 1, l: [.50, .92, .34], faust: 1 },
+  /** Spinnt: eine Hand zieht den Faden vom Rad, die andere führt ihn. */
+  spinn: { ...P0, h: [-.02, -.32, -.08], hr: [8, -14, 0], cr: [14, -8, 5], kr: [12, -22, 10], g: [-.42, .84, .38], lf: 1, l: [.12, .74, .44], faust: .9 },
+  /** Der Faden ist gerissen: sackt zusammen, Kopf hängt. */
+  matt: { ...P0, h: [0, -.40, -.02], hr: [14, 12, 0], cr: [30, 14, 6], kr: [24, 10, 16], g: [-.26, .52, .34], el: -60, lf: 1, l: [.26, .50, .34], faust: .1 },
   zuck: { ...P0, h: [.04, -.18, -.08], hr: [14, -4, 5], cr: [10, -6, 9], kr: [16, -8, 14], g: [-.34, 1.1, .22], lf: 1, l: [.38, 1.16, .2], faust: .2 },
 } satisfies Record<string, Pose>;
 
@@ -60,11 +64,22 @@ const falten = (X: number, y: number): RGB => { const x = Math.abs(X);
 /** Stofffetzen am Saum: schmale, spitz zulaufende Streifen rund um ein Glied. */
 const fetzen = (r: number, n: number, lang: number, m: T.Material, seed: number) => new T.Mesh(flaeche(n * 6, 5, (u, w) => { const a = u * Math.PI * 2, z = Math.abs((u * n) % 1 - .5) * 2, l = lang * (.45 + .55 * (1 - z ** 1.4) * (.3 + .7 * Math.abs(Math.sin(Math.floor(u * n) * 2.7 + seed)))); return [Math.cos(a) * r * (1 + .10 * w), -l * w, Math.sin(a) * r * (1 + .10 * w)]; }), m);
 
+/** Spinnrad nach dem Bild der Person: Speichen mit gedrechselten Griffen über die Felge hinaus, drei Beine. Ursprung in der Nabe, `gold` ist die Spule, die sich füllt. */
+const NABE = .60, FELGE = .40;
+function spinnrad(): { g: T.Group; dreh: T.Group; gold: T.Mesh } {
+  const g = new T.Group(), dreh = new T.Group(), H = flach(0x7a5526, 0x36230f), K = flach(0x9a6e34, 0x4a3216), D_ = flach(0x4c351a, 0x20150a), stab = (o: T.Object3D, a: V, b: V, r0: number, r1: number, m: T.Material) => { const A = v(a), B = v(b), z = new T.Mesh(new T.CylinderGeometry(r1, r0, A.distanceTo(B), 10), m); z.position.copy(A).lerp(B, .5); z.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); o.add(z); };
+  dreh.add(new T.Mesh(new T.TorusGeometry(FELGE, .026, 8, 48), H)); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = (r: number): V => [c * r, s * r, 0]; stab(dreh, q(.03), q(FELGE), .009, .012, K); stab(dreh, q(FELGE), q(FELGE + .10), .015, .009, K); const k = new T.Mesh(new T.SphereGeometry(.017, 10, 8), K); k.position.set(...q(FELGE + .10)); dreh.add(k); }
+  const nabe = new T.Mesh(new T.CylinderGeometry(.055, .055, .10, 16), H); nabe.rotation.x = Math.PI / 2; dreh.add(nabe); const gold = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: 0xffc23a })); gold.userData.ohneLinie = true; dreh.add(gold); const S = flach(0x9c8646, 0x54431c); stab(g, [-.16, -NABE * .5, -.10], [-.46, .50, -.12], .016, .013, D_); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .012 + .034 * Math.sqrt(i / 26), c = Math.cos(a) * r, z = Math.sin(a) * r, l = .15 + .035 * Math.sin(i * 5.3); stab(g, [-.455 - c * 1.3 - .05, .46 - l, -.12 - z * 1.3], [-.475 + c * 2.0 + .03 * Math.sin(i * 3.1), .46 + l, -.12 + z * 2.0], .008, .004, S); } stab(g, [-.47, .435, -.12], [-.475, .465, -.12], .040, .040, K);
+  stab(g, [0, .02, -.07], [-.20, -NABE, -.02], .024, .018, D_); stab(g, [0, .02, -.07], [.20, -NABE, -.02], .024, .018, D_); stab(g, [0, .02, -.07], [.02, -NABE, -.34], .024, .018, D_); stab(g, [-.13, -NABE * .64, -.04], [.13, -NABE * .64, -.04], .014, .014, D_); g.add(dreh); g.traverse(o => { o.frustumCulled = false; }); return { g, dreh, gold };
+}
 export class Rumpel3D extends Held3D {
+  private rad = spinnrad();
+  /** Steht das Rad neben ihm, wie weit ist es gedreht, wie voll ist die Spule (0..1), läuft der Faden zum Rad, ist er gerissen. */
+  mitRad = true; winkel = 0; voll = 0; spinnt = false; gerissen = false;
   protected override tracht: Tracht = { jacke: hemd, hose, haende: p => Math.abs(p.x) > .25 ? sehne(p.z * 50, p.x) : p.y < .9 ? HAUT : null, haar: HAAR, iris: RUMPEL_AUGEN, haut: 0x6b4836, brauen: 0x4c3a16, kante: [.46, .32, .06] };
   private faden = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0xffe07a }));
   override nimm(): void { this.axt.clear(); }
-  override async lade(b: ArrayBuffer): Promise<void> { await super.lade(b); for (const m of [this.mantel.mesh, this.mantel.innen, this.mantel.rand]) m.visible = false; this.faden.frustumCulled = false; this.faden.userData.ohneLinie = true; this.scene.add(this.faden); }
+  override async lade(b: ArrayBuffer): Promise<void> { await super.lade(b); for (const m of [this.mantel.mesh, this.mantel.innen, this.mantel.rand]) m.visible = false; this.faden.frustumCulled = false; this.faden.userData.ohneLinie = true; this.scene.add(this.faden, this.rad.g); }
   /** Verschiebt Eckpunkte am stehenden Körper. */
   private forme(name: RegExp, f: (p: T.Vector3) => void): void {
     this.vrm.scene.updateMatrixWorld(true); const p = new T.Vector3(), fertig = new Set<string>();
@@ -92,6 +107,13 @@ export class Rumpel3D extends Held3D {
   private loecher(M: { map?: T.CanvasTexture; shadeMultiplyTexture?: T.Texture; alphaTest: number }): void { const c = M.map!.image as HTMLCanvasElement, g = c.getContext('2d')!, d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i]! > 200 && a[i + 1]! < 60 && a[i + 2]! > 200) { a[i] = a[i + 1] = a[i + 2] = 24; a[i + 3] = 0; } g.putImageData(d, 0, 0); M.map!.needsUpdate = true; M.alphaTest = Math.max(M.alphaTest, .5); }
   private lid = 0;
   override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { this.lid = a[7]; return super.male(...a); }
-  /** Goldfaden von Hand zu Hand, hängt leicht durch. */
-  override setze(p: Pose, t: number): void { super.setze(p, t); this.root.updateMatrixWorld(true); const h = (s: string) => this.welt(s + 'IndexProximal').getWorldPosition(new T.Vector3()), a = h('right'), b = h('left'), c = a.clone().lerp(b, .5); c.y -= Math.max(0, .5 - a.distanceTo(b)) * .22 + .012 * Math.sin(t * 2.3); const e = this.vrm.expressionManager; for (const [n, w] of [['relaxed', .2], ['angry', .6], ['blink', Math.max(this.lid, .22)]] as const) e?.setValue(n, w); this.faden.geometry.dispose(); this.faden.geometry = new T.TubeGeometry(new T.QuadraticBezierCurve3(a, c, b), 16, .0042, 5); }
+  /** Goldfaden von Hand zu Hand, hängt leicht durch. Beim Spinnen läuft er weiter bis zur Spule. */
+  override setze(p: Pose, t: number): void {
+    super.setze(p, t); const R = this.rad; R.g.visible = this.mitRad; R.g.position.copy(this.basis).add(v([-.98, NABE, -.10])); R.g.rotation.y = 24 * D; R.dreh.rotation.z = this.winkel; R.gold.scale.set(.062 + .075 * this.voll, .062 + .075 * this.voll, .035 + .05 * this.voll); R.gold.visible = this.voll > .01;
+    this.root.updateMatrixWorld(true); R.g.updateMatrixWorld(true); const h = (s: string) => this.welt(s + 'IndexProximal').getWorldPosition(new T.Vector3()), a = h('right'), b = h('left'), c = a.clone().lerp(b, .5); c.y -= Math.max(0, .5 - a.distanceTo(b)) * .22 + .012 * Math.sin(t * 2.3);
+    const e = this.vrm.expressionManager; for (const [n, w] of [['relaxed', this.gerissen ? 0 : .2], ['angry', this.gerissen ? .1 : .6], ['sad', this.gerissen ? .8 : 0], ['blink', Math.max(this.lid, .22)]] as const) e?.setValue(n, w);
+    const punkte = this.spinnt && this.mitRad ? [R.g.localToWorld(v([0, .10 + .02 * Math.sin(t * 9), .06])), a.clone().add(v([-.12, .015 * Math.sin(t * 17), .02])), a, c, b] : [a, c, b]; this.faden.visible = !this.gerissen; this.faden.geometry.dispose(); this.faden.geometry = new T.TubeGeometry(new T.CatmullRomCurve3(punkte), 28, .0045, 5);
+  }
+  /** Nabe des Rads und rechte Hand in Bildpunkten vom Fußpunkt aus, dort setzt das Licht an. */
+  orte(): { nabe: [number, number]; hand: [number, number] } { return { nabe: this.punkt(this.rad.g.localToWorld(v([0, 0, .08]))), hand: this.punkt(this.welt('rightIndexProximal').getWorldPosition(new T.Vector3())) }; }
 }

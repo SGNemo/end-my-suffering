@@ -1,5 +1,6 @@
 /** Rumpelstilzchen: 1 Augen glimmen auf (unsere gemalten Augen in Gelb), 2 harter Schnitt auf die Finger mit dem gespannten Goldfaden, 3 langsam nach außen, 4 am Spinnrad mit Namen.
  *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). Das Leuchten des Fadens ist aus der Vorlage gerechnet, die ziehenden Goldfäden sind eine eigene Ebene. */
+import { sfx } from './audio.ts';
 import { BILD } from './assets.ts';
 import { augenart, irisAus, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
@@ -59,11 +60,11 @@ async function baue(): Promise<Einstellung[]> {
   return [
     { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 280 * z, unten = H / 2 + 280 * z; so.clearRect(0, 0, 1920, 560); film.zeichne(so, .34 + .28 * Math.min(1, u), 1.6, FARBE, false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 560 * z); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
       for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 70); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 70), W, 70); } rand(g, .5, NACHT); funken(g, t, 7, 5, an * .5); } },
-    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(384, 1066, W / 2, H / 2, 2.62 - .08 * u), k = 1 - sanft(.08, .8, u); g.fillStyle = 'rgb(5,4,3)'; g.fillRect(0, 0, W, H); male(g, nah, L); g.fillStyle = `rgba(5,4,3,${.18 + .1 * (1 - k)})`; g.fillRect(0, 0, W, H);
+    { s: .75, ein: 'schnitt', ton: sfx.zupf, male(g, t, u) { const L = lage(384, 1066, W / 2, H / 2, 2.62 - .08 * u), k = 1 - sanft(.08, .8, u); g.fillStyle = 'rgb(5,4,3)'; g.fillRect(0, 0, W, H); male(g, nah, L); g.fillStyle = `rgba(5,4,3,${.18 + .1 * (1 - k)})`; g.fillRect(0, 0, W, H);
       // Der eine Akzent: der gespannte Faden leuchtet auf und klingt ab
       haengt(g, L, .25 + .35 * k); spann(g, L, .35 + .9 * k); const [X, Y] = L.p(385, 1086); g.save(); g.translate(X, Y); g.scale(1, .34); g.translate(-X, -Y); schein(g, X, Y, 520, LICHT, .75 * k); g.restore(); rand(g, .75, NACHT); goldfaeden(g, t, 4, 31, .8); funken(g, t, 14, 11); } },
     { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 1.55 - .6 * u, L = lage(384, 560 + 132 * u, W / 2, H / 2, s); grund(g, L, GRUND_NAH); breit(g, nah, L, 185 * s); spann(g, L, .22 * puls(t)); augen(g, L, t, AUGEN); rand(g, .8, NACHT); dunst(g, t, H * .56, H * .6, .4, 50); goldfaeden(g, t, 8, 47, .8, [W / 2 + 20, L.p(0, 540)[1], 300 * s, 470 * s]); funken(g, t, 20, 17); } },
-    { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = 1 + .02 * u, L = lage(768, 680, W, H / 2, z); grund(g, L, GRUND_GANZ); links(g, rad(.17 * u), L, 170); augen(g, L, t, AUGEN_GANZ, .9);
+    { s: 1.4, ein: 'dunkel', ton: sfx.spinnen, male(g, t, u) { const z = 1 + .02 * u, L = lage(768, 680, W, H / 2, z); grund(g, L, GRUND_GANZ); links(g, rad(.17 * u), L, 170); augen(g, L, t, AUGEN_GANZ, .9);
       seite(g, W * .60, .9, NACHT); rand(g, .5, NACHT); dunst(g, t, H * .66, H * .5, .4, 46); goldfaeden(g, t, 7, 63, .8, [L.p(520, 0)[0], L.p(0, 640)[1], 330 * z, 640 * z]); funken(g, t, 22, 23); name(g, '', 'Rumpelstilzchen', sanft(.10, .42, u), [255, 190, 30], '#fbf0cc'); } },
   ];
 }
