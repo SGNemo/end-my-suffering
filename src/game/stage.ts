@@ -1,4 +1,5 @@
 /** Bühne: Figuren, Posen und Effekte über der Zeit. Kennt keine Spielregeln. */
+import { augenbild } from './auge.ts';
 import { K } from './shaders.ts';
 import { weg } from './blitz.ts';
 import { HB, Renderer } from './gl.ts';
@@ -171,9 +172,9 @@ export class Stage {
   /** Selten und nur bei starkem Build: kurzer Blick in die Augen, bevor er zuschlägt. Liefert die Sekunden, die das dauert, oder 0. */
   blick(pal: Pal): number {
     if (this.macht < .3 || this.calm || this.tempo > 1.5 || this.move || this.t - this.nahT < 24) return 0; this.nahT = this.t; const box = document.querySelector<HTMLElement>('#blick'); if (!box) return 0;
-    const [zu, auf] = [...box.querySelectorAll('canvas')] as [HTMLCanvasElement, HTMLCanvasElement], c = pal[1].map(v => Math.round(120 + 135 * v)), rgb = pal[1].map(v => Math.round(255 * v)).join(','), F = c[0]! << 16 | c[1]! << 8 | c[2]!; this.held.nah(zu, .62, F); this.held.nah(auf, 0, F); box.style.setProperty('--c', rgb); this.blickT = this.t; return BLICK_S;
+    const [zu, auf] = [...box.querySelectorAll('canvas')] as [HTMLCanvasElement, HTMLCanvasElement], rgb = pal[1].map(v => Math.round(255 * v)).join(','); if (!this.blickDa) { augenbild(zu, false, 1); augenbild(auf, false, 0); this.blickDa = true; } box.style.setProperty('--c', rgb); this.blickT = this.t; return BLICK_S;
   }
-  private blickT = -1e9;
+  private blickT = -1e9; private blickDa = false;
   /** Läuft mit der Spieluhr, damit Pause und Tempo auch hier gelten. */
   private blickBild(): void { const box = document.querySelector<HTMLElement>('#blick'); if (!box) return; const q = (this.t - this.blickT) / BLICK_S; if (q < 0 || q > 1) { if (!box.hidden) box.hidden = true; return; } box.hidden = false; const e = 1 - (1 - clamp(q / .16)) ** 3, a = clamp((q - .84) / .16); box.style.setProperty('--h', String(e * (1 - a * a))); box.style.setProperty('--z', String(1.10 - .10 * q)); box.style.setProperty('--auf', q > .30 ? '1' : '0'); box.style.setProperty('--glanz', String(clamp((q - .30) / .4))); }
 
