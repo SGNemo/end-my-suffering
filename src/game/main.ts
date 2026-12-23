@@ -7,8 +7,10 @@ import { sfx, unlock, volume } from './audio.ts';
 import { musik, musikLaut, musikStand, musikWach } from './musik.ts';
 import { ATLAS, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
+import { Faenger3D } from './faenger3d.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
+import { INTRO_FAENGER } from './intro_faenger.ts';
 import { INTRO_PRINZ, prinzMenue } from './intro_prinz.ts';
 import { Held3D } from './held3d.ts';
 import { Fight, placeTroops } from './fight.ts';
@@ -24,7 +26,7 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean) => vorstellen(INTRO_PRINZ, kurz), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean, wer = 'prinz') => vorstellen(wer === 'faenger' ? INTRO_FAENGER : INTRO_PRINZ, kurz), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -62,11 +64,15 @@ function hint(k: string, t: string): void { if (save.set.hints.includes(k)) retu
 const BOSS: Partial<Record<EnemyId, { name: string; kurz: string; auftritt: string; weg: string; tipp?: string }>> = {
   gloeckner: { name: 'Der Glöckner im Moor', kurz: 'der Glöckner', auftritt: 'Erst schickt er seine Meute. Solange sie steht, ist er unantastbar.', weg: 'Hier endet jeder Weg im Moor. Erst schickt er seine Meute, dann kommt er selbst.' },
   koenigin: { name: 'Die Spiegelkönigin', kurz: 'die Spiegelkönigin', auftritt: 'Ihr Spiegel schützt sie. Zerbrich ihn mit langen Ketten.', weg: 'Ihr Spiegel schützt sie und wirft deine Karten zurück. Lange Ketten zerbrechen ihn.', tipp: 'Lange Ketten machen Risse in den Spiegel. Ist er zerbrochen, ist die Königin kurz schutzlos. Danach setzt er sich wieder zusammen.' },
+  faenger: { name: 'Der Rattenfänger', kurz: 'der Rattenfänger', auftritt: 'Sein Lied lockt deine Truppen zu ihm. Lange Ketten bringen es zum Verstummen.', weg: 'Wer sein Lied hört, folgt ihm, auch deine Truppen. Lange Ketten brechen den Bann.', tipp: 'Folgt eine Truppe dem Lied, kreisen Noten über ihr. Lange Ketten löschen die Noten. Sind alle weg, kommt sie zurück und er ist kurz benommen.' },
 };
 const auftritt = new Auftritt();
+/** Der Rattenfänger braucht eine eigene Figur. Sie wird geladen, sobald die Stadt betreten wird. */
+let faengerLaedt: Promise<void> | null = null;
+const ladeFaenger = (): Promise<void> => faengerLaedt ??= (async () => { const f = new Faenger3D(); await f.lade(datei('held.glb')); stage.faenger = f; })();
 /** Großer Auftritt vor dem Bosskampf. Ein Klick überspringt ihn, bei hohem Tempo entfällt er. */
-async function auftreten(name: string): Promise<void> {
-  if (save.set.speed >= 4) return; const c = $<HTMLCanvasElement>('#auftritt'), g = c.getContext('2d')!; await Promise.all([auftritt.baue(), document.fonts.load("700 128px 'Grenze Gotisch'", name)]);
+async function auftreten(chef: EnemyId): Promise<void> {
+  if (save.set.speed >= 4 || chef !== 'koenigin') return; const name = BOSS[chef]!.name; const c = $<HTMLCanvasElement>('#auftritt'), g = c.getContext('2d')!; await Promise.all([auftritt.baue(), document.fonts.load("700 128px 'Grenze Gotisch'", name)]);
   let weg = false; c.onclick = () => { weg = true; }; c.hidden = false; const t0 = clock, dauer = AUFTRITT_S * save.set.speed; sfx.spiegel(); let brach = false;
   for (let q = 0; q < 1 && !weg; q = (clock - t0) / dauer) { auftritt.zeichne(g, q, name, save.set.calm); if (q > .8 && !brach) { brach = true; sfx.bruch(); } await sleep(1 / 60); }
   c.hidden = true; g.clearRect(0, 0, c.width, c.height);
@@ -78,9 +84,9 @@ async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.
 }
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1]; const chef = R.ETAPPEN[r.akt]!.chef, B_ = BOSS[chef]!;
-  ui.show('hud', true); ui.route(r.stage % R.STAGES, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${R.ETAPPEN[r.akt]!.name}: ${r.stage % R.STAGES + 1} von ${R.STAGES}`;
-  ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf'; musik(p.kind === 'boss' ? 'boss' : 'kampf');
-  if (p.kind === 'boss') { if (chef === 'gloeckner') sfx.glocke(); else await auftreten(B_.name); ui.banner(B_.name, B_.auftritt); }
+  if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); ui.show('hud', true); ui.route(r.stage % R.STAGES, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${R.ETAPPEN[r.akt]!.name}: ${r.stage % R.STAGES + 1} von ${R.STAGES}`;
+  ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf'; if (chef !== 'faenger' || p.kind !== 'boss') musik(p.kind === 'boss' ? 'boss' : 'kampf'); // Beim Rattenfänger setzt sie erst nach dem Intro ein, dort klingt nur seine Flöte
+  if (p.kind === 'boss') { if (chef === 'gloeckner') sfx.glocke(); else if (chef === 'faenger') { await vorstellen(INTRO_FAENGER); musik('boss'); } else await auftreten(chef); ui.banner(B_.name, B_.auftritt); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
   else if (r.stage === 1) hint('kette', 'Unten links steht, was du austeilst und was dabei was ausgelöst hat. Rechts steht, was du einsteckst. Ein Klick darauf zeigt das ganze Log.'); else if (p.kind === 'boss' && B_.tipp) { const f = fight; hint(chef, B_.tipp); void sleep(7 * save.set.speed).then(() => { if (fight === f) ui.hint(''); }); } else ui.hint('');
   giveUp = false; await fight.play(); ui.hint(''); if (c.over === 'sieg') { sfx.karte(); await sleep(.4); } else { sfx.aus(); await sleep(1.4); }
@@ -100,7 +106,7 @@ function nodeHtml(n: MapNode): string {
   if (n.kind === 'boss') return `<div><h3>${BOSS[R.ETAPPEN[run?.akt ?? 0]!.chef]!.name}</h3><p>${BOSS[R.ETAPPEN[run?.akt ?? 0]!.chef]!.weg}</p></div><span class="mini">${bild(R.ETAPPEN[run?.akt ?? 0]!.chef)}</span>`;
   return `<div><h3>${n.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3><p>${foes(n.enemies).map(([id, k]) => `${k > 1 ? `${k} × ` : ''}${ENEMIES[id].name}`).join(', ')}</p></div><span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Lohn</small> eine Karte, ${R.lohn(n, run?.akt)} Zähne${n.reward ? ` und ${chip(n.reward)}` : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`;
 }
-function camp(r: Run): void { musik('walzer'); stage.reset(); if (r.akt && stage.world.ort !== 'schloss') stage.world.setze('schloss'); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
+function camp(r: Run): void { musik('walzer'); stage.reset(); const ort = (['wald', 'schloss', 'stadt'] as const)[r.akt]!; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); if (r.akt === 2) { void ladeFaenger(); void INTRO_FAENGER.lade(); } stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
 async function cardPick(r: Run, title = 'Wähle eine Karte', sub = ''): Promise<void> {
   const ids = R.offer(r); if (!ids.length) return; const i = await ui.pickCard(title, sub || `Karte ${r.cards.length + 1}`, ids, syn(r)); r.cards.push(ids[i]!); sfx.karte();
 }
@@ -117,7 +123,7 @@ async function playRun(): Promise<void> {
     else {
       const vorher = r.zaehne, c = await battle(r, p), res = R.settle(r, p, c, save.meta), f = fight!; fight = null; if (res.unlocked) keep();
       if (r.done) break; camp(r);
-      if (p.kind === 'boss') { keep(); sfx.sieg(); await ui.choose({ title: 'Der Glöckner schweigt', sub: 'Hinter dem Moor steht ein Schloss aus Scherben. In allen Fenstern brennt Licht, und in jedem Spiegel steht schon jemand, der so aussieht wie du.', cls: 'ergebnis gut', opts: [{ html: 'Ins Scherbenschloss', cls: 'btn' }], foot: `Du hast dich ausgeruht: Leben ${r.hp} von ${r.maxHp}. Deine Truppen sind geheilt.` }); }
+      if (p.kind === 'boss') { keep(); sfx.sieg(); const [title, text, los] = r.akt === 1 ? ['Der Glöckner schweigt', 'Hinter dem Moor steht ein Schloss aus Scherben. In allen Fenstern brennt Licht, und in jedem Spiegel steht schon jemand, der so aussieht wie du.', 'Ins Scherbenschloss'] : ['Der Spiegel ist blind', 'Unter dem Schloss liegt eine Stadt. Es ist Markttag, aber niemand steht auf dem Markt. Von irgendwoher kommt eine Flöte, und deine Truppe wippt schon mit dem Fuß.', 'In die stille Stadt']; await ui.choose({ title: title!, sub: text!, cls: 'ergebnis gut', opts: [{ html: los!, cls: 'btn' }], foot: `Du hast dich ausgeruht: Leben ${r.hp} von ${r.maxHp}. Deine Truppen sind geheilt.` }); }
       const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [`+${r.zaehne - vorher} Zähne.`, res.fell.length ? `Gefallen: ${res.fell.map(t => TROOPS[t].name).join(', ')}.` : '', long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
       if (res.joins && p.reward) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} will mitkommen`, sub: res.unlocked ? 'Kommt sofort mit und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: 'card troop', col: '#5fe0c8' }] }); placeTroops(stage, r.troops); }
       if (res.joins && !r.troops.some(t => t.id === res.joins)) {
@@ -165,10 +171,10 @@ async function fireplace(r: Run): Promise<void> {
 }
 async function finish(r: Run): Promise<void> {
   const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
-  const next = HEARTH[save.meta.hearth], build = `<span class="chips">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
+  const next = HEARTH[save.meta.hearth], build = `<span class="chips${r.cards.length > 16 ? ' viele' : ''}">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
   dbg.state = 'ende'; musik('walzer');
-  await ui.choose({ title: r.won ? 'Das Schloss ist still' : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ${r.won ? 'gut' : ''}`,
-    sub: r.won ? 'Glöckner und Spiegelkönigin sind besiegt. Aus den Scherben schaut dich nur noch einer an, und der bist du.' : r.stage === R.GESAMT - 1 ? 'Du standest schon vor der Spiegelkönigin. Lange Ketten zerbrechen ihren Spiegel.' : r.akt ? 'Der Glöckner ist besiegt, das zählt als Sieg. Das Scherbenschloss wartet auf den nächsten Versuch.' : r.stage >= R.BOSS_COL ? 'Du standest schon vor dem Glöckner. Mehr Leben vom Herdfeuer hilft hier sehr.' : 'Dein Held bleibt dir erhalten. Truppen und Karten gehörten nur zu diesem Run.',
+  await ui.choose({ title: r.won ? 'Das Lied ist aus' : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ${r.won ? 'gut' : ''}`,
+    sub: r.won ? 'Glöckner, Spiegelkönigin und Rattenfänger sind besiegt. In der Stadt gehen die Fenster auf, eins nach dem anderen, und jemand beschwert sich über den Lärm.' : r.stage === R.GESAMT - 1 ? 'Du standest schon vor dem Rattenfänger. Lange Ketten bringen sein Lied zum Verstummen.' : r.akt === 2 ? 'Glöckner und Spiegelkönigin sind besiegt. In der stillen Stadt spielt noch jemand Flöte.' : r.stage === 2 * R.STAGES - 1 ? 'Du standest schon vor der Spiegelkönigin. Lange Ketten zerbrechen ihren Spiegel.' : r.akt ? 'Der Glöckner ist besiegt, das zählt als Sieg. Das Scherbenschloss wartet auf den nächsten Versuch.' : r.stage >= R.BOSS_COL ? 'Du standest schon vor dem Glöckner. Mehr Leben vom Herdfeuer hilft hier sehr.' : 'Dein Held bleibt dir erhalten. Truppen und Karten gehörten nur zu diesem Run.',
     extra: `<div class="werte"><span><b>${Math.min(R.GESAMT, r.stage + (r.won ? 1 : 0))}<small> von ${R.GESAMT}</small></b>Stationen geschafft</span><span><b>${r.longest}</b>Glieder in der längsten Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut für das Herdfeuer</span></div>${build}${neu.length ? `<div class="neukarten"><b>${neu.length === 1 ? 'Neue Karte' : `${neu.length} neue Karten`} ab dem nächsten Run</b><span class="chips">${neu.slice(0, 5).map(chip).join('')}${neu.length > 5 ? `<small>und ${neu.length - 5} weitere</small>` : ''}</span></div>` : ''}`,
     foot: next ? `${save.meta.glut >= next.cost ? 'Genug Glut für die nächste Stufe am Herdfeuer.' : `Noch ${next.cost - save.meta.glut} Glut bis zur nächsten Stufe.`}` : '', opts: [{ html: 'Zum Herdfeuer', cls: 'btn' }] });
   void before; run = null;
@@ -183,7 +189,7 @@ async function menue(an: boolean): Promise<void> {
 }
 async function home(): Promise<void> {
   for (;;) {
-    const m = save.meta; stage.reset(); if (stage.world.ort === 'schloss') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); await menue(true); dbg.state = 'herd'; musik('walzer'); const next = HEARTH[m.hearth];
+    const m = save.meta; stage.reset(); if (stage.world.ort === 'schloss' || stage.world.ort === 'stadt') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); await menue(true); dbg.state = 'herd'; musik('walzer'); const next = HEARTH[m.hearth];
     const stufen = HEARTH.map((h, i) => `<i class="${i < m.hearth ? 'an' : ''}">${icon('glut')}</i>`).join('');
     const tr = ([...BASE_TROOPS, 'wolf', 'irrlicht'] as TroopId[]).map(t => { const free = !TROOPS[t].unlock || m.unlocked.includes(t); return `<span class="${free ? '' : 'zu'}" title="${TROOPS[t].name}">${bild(t)}<small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
     const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen">${tr}</div>`, opts: [
@@ -230,7 +236,7 @@ async function start(): Promise<void> {
   try {
     if ((globalThis as { __FEHLT?: number }).__FEHLT) { dbg.errors.push('spieldaten fehlt'); $('#lade').innerHTML = '<p>Der Ordner „spieldaten“ fehlt. Er muss neben „Spiel starten.html“ liegen. Hol dir am besten den ganzen Ordner neu.</p>'; return; }
     const imgs = await loadImages(p => { $('#lade i').style.width = `${80 + p * 20}%`; }); const held = new Held3D(); await held.lade(datei('held.glb')); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS, held); speed(); musikLaut(save.set.musik); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); dbg.state = 'herd'; await home();
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS, held); speed(); musikLaut(save.set.musik); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
   } catch (e) { dbg.errors.push(String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;

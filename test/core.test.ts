@@ -97,7 +97,7 @@ test('Angebot: drei verschiedene Karten, keine doppelt im Besitz, mindestens ein
 });
 test('Ein voller Run gibt sieben Etappen und sechs Karten', () => {
   const m = R.freshMeta(); m.hearth = 3; m.unlocked = ['wolf', 'irrlicht']; let won = 0;
-  for (let s = 0; s < 60; s++) { const l = playRun(structuredClone(m), s, { clicks: .6 }); if (l.won) { won++; assert.ok(l.cards.length >= 6); } }
+  for (let s = 0; s < 60; s++) { const l = playRun(structuredClone(m), s, { clicks: .6 }); if (l.glocke) { won++; assert.ok(l.cards.length >= 6); } }
   assert.ok(won > 10);
 });
 

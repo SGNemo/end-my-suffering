@@ -7,7 +7,7 @@ export type NodeKind = 'kampf' | 'ereignis' | 'besonders' | 'feuer' | 'shop' | '
 export interface Path { kind: NodeKind; enemies: EnemyId[]; reward?: TroopId; event?: string; }
 /** Ein Feld. `row` ist die Spur (0 oben bis 3 unten), `next` die Felder, zu denen Wege führen. */
 export interface MapNode extends Path { id: number; col: number; row: number; next: number[]; }
-export const STAGES = 9, AKTE = 2, GESAMT = STAGES * AKTE, ROWS = 4, FIRE_COL = STAGES - 2, BOSS_COL = STAGES - 1;
+export const STAGES = 9, AKTE = 3, GESAMT = STAGES * AKTE, ROWS = 4, FIRE_COL = STAGES - 2, BOSS_COL = STAGES - 1;
 
 const FIGHTS: EnemyId[][][] = [
   [['ratte', 'ratte'], ['scheuche'], ['ratte', 'ratte']],
@@ -27,10 +27,19 @@ const SCHLOSS: EnemyId[][][] = [
   [['ritter', 'ritter'], ['ritter', 'kerze', 'apfel'], ['kerze', 'kerze', 'kerze']],
   [['ritter', 'ritter', 'apfel'], ['ritter', 'kerze', 'kerze'], ['ritter', 'apfel', 'apfel', 'apfel']],
 ];
+/** Dritte Etappe: die stille Stadt. */
+const STADT: EnemyId[][][] = [
+  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte']],
+  [['musikanten'], ['waechter', 'waechter'], ['waechter', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
+  [['musikanten', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte'], ['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
+  [['musikanten', 'waechter'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['musikanten', 'pfeifratte', 'pfeifratte']],
+  [['musikanten', 'musikanten'], ['musikanten', 'waechter', 'pfeifratte'], ['waechter', 'waechter', 'waechter']],
+];
 /** Je Etappe: Kämpfe, Boss mit Gefolge. */
 export const ETAPPEN = [
   { name: 'Wald und Moor', fights: FIGHTS, boss: BOSS, chef: 'gloeckner' },
   { name: 'Das Scherbenschloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], chef: 'koenigin' },
+  { name: 'Die stille Stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], chef: 'faenger' },
 ] as const satisfies readonly { name: string; fights: EnemyId[][][]; boss: EnemyId[]; chef: EnemyId }[];
 
 export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], events: string[], akt = 0): MapNode[] {
