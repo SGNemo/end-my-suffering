@@ -5,9 +5,10 @@ import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
 export type V3 = readonly [number, number, number];
 /** `fest`: gehört zum Ort und fällt nie weg, auch wenn viele Effekte leuchten. */
 export interface Light { x: number; y: number; r: number; s: number; c: V3; fest?: boolean; }
+const EINS = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 export interface Sprite {
   /** Bei 'hero' ist f die Nummer der gezeichneten Heldenbilder (siehe Renderer.heroPic). */
-  atlas: 'fig' | 'hero'; f: string; x: number; y: number; z: number; rot: number; sq: number; scale: number; flip: number; /** Schimmer um die Figur, 0 bis etwa 1.3. */ aura?: number; /** Schimmer in Limette statt Lila (Rattenfänger). */ gruen?: boolean;
+  atlas: 'fig' | 'hero'; f: string; x: number; y: number; z: number; rot: number; sq: number; scale: number; flip: number; /** Schimmer um die Figur, 0 bis etwa 1.3. */ aura?: number; /** Färbt den Schimmer um: Zeilen einer Matrix, angewandt auf Lila. */ auraM?: number[];
   al: number; hi: number; wh: number; die: number; tint: [number, number, number, number]; rim: V3; left: boolean; ghost: number;
 }
 export interface Atlas { w: number; h: number; f: Record<string, [number, number, number, number, number, number]>; }
@@ -132,7 +133,7 @@ export class Renderer {
     const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!], ['uR', 'rauschen']]) : this.use('fig', FIG[pack]);
     const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
     f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);
-    f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost); f1('uAura', s.aura ?? 0); f1('uGruen', s.gruen ? 1 : 0); f1('uT', this.time % 600);
+    f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost); f1('uAura', s.aura ?? 0); if (u.uAuraM) gl.uniformMatrix3fv(u.uAuraM, true, s.auraM ?? EINS); f1('uT', this.time % 600);
     if (u.uTintC) gl.uniform4fv(u.uTintC, s.tint); if (u.uRim) gl.uniform3fv(u.uRim, s.rim); if (u.uMode) gl.uniform1i(u.uMode, mode);
     // Der Held bekommt im Bild eine eigene Kennung (Deckkraft .5), damit er in Einschlagbildern farbig bleibt.
     if (H && !mode) { gl.blendColor(0, 0, 0, .5); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
