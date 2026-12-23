@@ -132,28 +132,31 @@ async function playRun(): Promise<void> {
   await finish(r);
 }
 async function event(r: Run, id: string): Promise<void> {
-  camp(r); musik('nachtbeat'); const e = R.EVENTS.find(x => x.id === id)!, st = STILE[id]!; await orte.show(st.ort);
+  camp(r); musik('nachtbeat'); const e = R.EVENTS.find(x => x.id === id)!, st = STILE[id]!; await orte.show(st.ort); orte.rueck(st.rueck ?? 0); await heldGross([1, 3, 5].map(k => parseInt(st.hex.slice(k, k + 2), 16)) as [number, number, number]);
   const i = await ui.choose({ title: e.titel, sub: e.text, cls: `szene o-${id}`, opts: e.wahl.map(w => ({ html: `<h3>${w.text}</h3><span class="chance"><b>${Math.round(w.chance * 100)} %</b><i><u style="width:${w.chance * 100}%"></u></i></span><p>${w.chance < 1 ? `<em>Klappt es:</em> ${w.win.map(fxText).join(', ')}<br><em>Sonst:</em> ${w.lose.map(fxText).join(', ')}` : w.win.map(fxText).join(', ')}</p>`, col: st.hex })), foot: `Leben ${r.hp} von ${r.maxHp}` });
   const w = e.wahl[i]!, ok = r.rng.chance(w.chance); if (ok) sfx.neu(); else sfx.autsch(); let extra = 0;
   for (const x of ok ? w.win : w.lose) { R.applyEffect(r, x); if (x.t === 'card') extra++; }
   await ui.choose({ title: w.chance < 1 ? ok ? 'Geklappt' : 'Danebengegangen' : 'Erledigt', sub: `${ok ? w.winText : w.loseText}<br><small>${(ok ? w.win : w.lose).map(fxText).join(', ')}</small>`, cls: `szene o-${id} danach ${ok ? 'gut' : 'schlecht'}`, opts: [{ html: '<h3>Weiter</h3>', col: st.hex }], foot: `Leben ${r.hp} von ${r.maxHp}` });
-  orte.dim = .8; for (; extra > 0; extra--) await cardPick(r, 'Eine zusätzliche Karte'); await cardPick(r); orte.hide();
+  gross.weg(); orte.rueck(0); orte.dim = .8; for (; extra > 0; extra--) await cardPick(r, 'Eine zusätzliche Karte'); await cardPick(r); orte.hide();
 }
 const fxText = (e: R.Effect): string => e.t === 'heal' ? `heilt ${Math.round(e.pct * 100)} % Leben` : e.t === 'hurt' ? `kostet ${Math.round(e.pct * 100)} % Leben` : e.t === 'maxHp' ? `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Höchstleben für diesen Run` : e.t === 'card' ? 'eine zusätzliche Karte' : e.t === 'glut' ? `${e.n} Glut` : e.t === 'troopHeal' ? 'heilt deine Truppen' : 'nichts passiert';
 /** Zeigt den gewählten Helden groß neben dem Ort. Später kommt die Kennung aus dem Run. */
 const gross = new HeldGross($<HTMLCanvasElement>('#gross'));
 async function heldGross(farbe: readonly [number, number, number], id = 'prinz'): Promise<void> { await gross.zeige(id, farbe); let t = 0; if (!save.set.calm) ticks.push(dt => { gross.tick(t += dt); return gross.an; }); }
 async function shop(r: Run): Promise<void> {
-  camp(r); musik('nachtbeat'); await orte.show('shop'); await heldGross([255, 70, 190]); const ws = R.waren(r); let gekauft = false;
-  const zeile = (w: R.Ware): string => {
-    const [bld, name, text] = w.t === 'card' ? [icon(CARD_ICONS[w.id][1], 'gross'), CARDS[w.id].name, CARDS[w.id].wenn ? `Wenn ${CARDS[w.id].wenn}, dann ${CARDS[w.id].dann}.` : `Immer ${CARDS[w.id].dann}.`]
-      : w.t === 'troop' ? [bild(w.id), TROOPS[w.id].name, TROOPS[w.id].kette] : [icon('herz', 'gross'), 'Zahnfeensirup', `Heilt ${Math.round(LADEN.heilt * 100)} % Leben und alle Truppen ganz.`];
-    return `<span class="ware">${bld}</span><span class="was"><h3>${name}</h3><p>${text}</p></span><b class="preis">${icon('milchzahn')}${w.preis}</b>`;
+  camp(r); musik('nachtbeat'); await orte.show('shop'); await heldGross([255, 70, 190]); const ws = R.waren(r), weg = new Set<R.Ware>();
+  /** Eine Ware in der Auslage: Neonzeichen oder Figur im eigenen Licht auf dem Regal, darunter Name, Wirkung und Preis. */
+  const auslage = (w: R.Ware): string => {
+    const [bld, name, text] = w.t === 'card' ? [icon(CARD_ICONS[w.id][1], 'neon'), CARDS[w.id].name, CARDS[w.id].wenn ? `Wenn ${CARDS[w.id].wenn}, dann ${CARDS[w.id].dann}.` : `Immer ${CARDS[w.id].dann}.`]
+      : w.t === 'troop' ? [bild(w.id), TROOPS[w.id].name, TROOPS[w.id].kette] : [icon('herz', 'neon'), 'Zahnfeensirup', `Heilt ${Math.round(LADEN.heilt * 100)} % Leben und alle Truppen ganz.`];
+    const da = !weg.has(w);
+    return `<span class="ware">${da ? bld + (w.t === 'card' ? `<small style="color:${STUFEN[CARDS[w.id].stufe].farbe}">${STUFEN[CARDS[w.id].stufe].name}</small>` : '') : ''}</span><span class="zeile"><h3>${da ? name : 'Verkauft'}</h3>${da ? `<b class="preis">${icon('milchzahn')}${w.preis}</b>` : ''}</span><p>${da ? text : ''}</p>`;
   };
+  const licht = (w: R.Ware): string => w.t === 'card' ? COL[CARDS[w.id].farbe] : w.t === 'heal' ? '#6fe05f' : COL[TROOPS[w.id].farbe];
   for (;;) {
-    const i = await ui.choose({ title: 'Nachtkiosk der Zahnfee', sub: gekauft ? '„Beehren Sie uns wieder. Mit mehr Zähnen.“' : ws.some(w => w.preis <= r.zaehne) ? '„Fremde Zähne nehme ich auch. Ich frage nicht.“' : '„Ansehen kostet nichts. Alles andere schon.“', cls: `szene o-shop ${gekauft ? 'weiter' : ''}`,
-      opts: [...ws.map(w => ({ html: zeile(w), cls: w.t === 'card' ? stufeCls(w.id) : '', col: w.t === 'card' ? STUFEN[CARDS[w.id].stufe].farbe : w.t === 'heal' ? '#6fe05f' : '#2fe0ff', off: w.preis > r.zaehne })), { html: '<h3>Weitergehen</h3>', cls: 'los', col: '#8a7ab8' }], foot: `<b class="preis">${icon('milchzahn')}${r.zaehne}</b> Leben ${r.hp} von ${r.maxHp}` });
-    const w = ws[i]; if (!w) break; R.kaufen(r, w); ws.splice(i, 1); gekauft = true; if (w.t === 'heal') sfx.heil(2); else sfx.karte(); placeTroops(stage, r.troops);
+    const i = await ui.choose({ title: 'Nachtkiosk der Zahnfee', sub: weg.size ? '„Beehren Sie uns wieder. Mit mehr Zähnen.“' : ws.some(w => w.preis <= r.zaehne) ? '„Fremde Zähne nehme ich auch. Ich frage nicht.“' : '„Ansehen kostet nichts. Alles andere schon.“', cls: `szene o-shop ${weg.size ? 'weiter' : ''}`,
+      opts: [...ws.map(w => ({ html: auslage(w), cls: weg.has(w) ? 'leer' : w.preis > r.zaehne ? 'teuer' : '', col: licht(w), off: weg.has(w) || w.preis > r.zaehne })), { html: '<h3>Weitergehen</h3>', cls: 'los', col: '#ff5ac0' }], foot: `<b class="preis">${icon('milchzahn')}${r.zaehne}</b><span>Leben ${r.hp} von ${r.maxHp}</span>` });
+    const w = ws[i]; if (!w) break; R.kaufen(r, w); weg.add(w); if (w.t === 'heal') sfx.heil(2); else sfx.karte(); placeTroops(stage, r.troops);
   }
   gross.weg(); orte.hide();
 }

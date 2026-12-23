@@ -49,6 +49,8 @@ export class Orte {
     gl.linkProgram(p); gl.useProgram(p); for (const n of ['uC', 'uM', 'uT', 'uA', 'uDim', 'uCalm', 'uS', 'uN', 'uP', 'uL', 'uF', 'uK', 'uW']) this.u[n] = gl.getUniformLocation(p, n); gl.bindVertexArray(gl.createVertexArray());
     addEventListener('pointermove', e => { this.mx = e.clientX / innerWidth * 2 - 1; this.my = e.clientY / innerHeight * 2 - 1; });
   }
+  /** Schiebt den Ort nach rechts (Anteil der Breite), damit links der große Held steht, ohne die Hauptfigur zu verdecken. */
+  rueck(x: number): void { this.canvas.style.translate = x ? `${x * 100}% 0` : ''; }
   get on(): boolean { return this.ort !== null; }
   private async load(n: string): Promise<void> {
     if (this.tex.has(n) || !this.gl) return; const im = new Image(); im.src = BILD[n]!; await im.decode(); const gl = this.gl, t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
@@ -56,7 +58,7 @@ export class Orte {
   }
   /** Wechselt weich zu einem Ort. */
   async show(o: Ort): Promise<void> { this.next = o; await Promise.all([this.load('ort_' + o), this.load(`ort_${o}_${STIL[o] ? 'm' : 'l'}`)]); if (this.next !== o) return; this.ort = o; this.a = 0; this.dim = this.dimNow = 0; this.canvas.hidden = false; }
-  hide(): void { this.next = null; this.ort = null; this.licht = []; this.feuer = []; this.canvas.hidden = true; }
+  hide(): void { this.next = null; this.ort = null; this.licht = []; this.feuer = []; this.canvas.hidden = true; this.rueck(0); }
   draw(dt: number, quality: number): void {
     const gl = this.gl, o = this.ort; if (!gl || !o) return; this.t += dt; this.a = Math.min(1, this.a + dt * 3); this.dimNow += (this.dim - this.dimNow) * Math.min(1, dt * 6); this.px += (this.mx - this.px) * Math.min(1, dt * 3); this.py += (this.my - this.py) * Math.min(1, dt * 3);
     const w = Math.round(1920 * quality), h = Math.round(1080 * quality); if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = h; } gl.viewport(0, 0, w, h); const u = this.u, L = this.licht.slice(0, MAX);
