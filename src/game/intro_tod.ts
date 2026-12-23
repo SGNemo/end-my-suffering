@@ -1,8 +1,9 @@
 /** Gevatter Tod, der Endboss: drei Bilder des Auftraggebers (Kerzenhöhle, Nahaufnahme mit Kerzenlöscher, ganze Figur), nur zugeschnitten, bewegt und abgedunkelt.
- *  Er ist der ruhigste von allen: Kerzenflammen flackern leicht, sonst nichts. Keine Partikel, kein Nebel, kein Pulsieren. Der einzige harte Akzent ist der Schnitt auf den Kerzenlöscher.
+ *  Er ist der ruhigste von allen: Kerzenflammen flackern leicht, sonst nichts. Keine Partikel, kein Nebel, kein Pulsieren; auch das weiße Licht aus seinen Augen zieht nur langsam. Der einzige harte Akzent ist der Schnitt auf den Kerzenlöscher.
  *  Einzig die Augen sind unsere (auge.ts, Pupille 'punkt'): schwarz mit einem weißen Lichtpunkt, im Streifen ganz gemalt, in den Bildern eingesetzt. */
 import { BILD } from './assets.ts';
 import { Augenbild, RUHIG, augenart, irisAus, malIris } from './auge.ts';
+import { Augenfilm } from './augenfilm.ts';
 import { H, W, breit, ladeBild, lage, male, name, rand, sanft, schein, seite, seiten, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = [number, number, number]; type Flamme = [number, number, number, number];
@@ -17,14 +18,14 @@ const ERSTE: P = [1872, 1135];
 /** Die Flamme, die er löscht: x, Fuß, Breite, Höhe. */
 const LETZTE: Flamme = [572, 1150, 74, 300];
 /** Lidöffnungen in der Nahaufnahme, im Uhrzeigersinn, dazu Mitte und Größe des Auges. Der Kopf ist geneigt, w ist die Neigung. */
-const AUGEN: { x: number; y: number; R: number; w: number; m: P[] }[] = [
-  { x: 379, y: 276.5, R: 25, w: .22, m: [[338.5, 266.5], [348, 264.5], [360, 264], [374, 265.5], [388, 268.5], [400, 273], [409, 278.5], [416, 284.5], [421, 290.3], [408, 289.8], [394, 287.5], [380, 284.8], [366, 281.5], [352, 276.5], [339, 270.5]] },
-  { x: 536, y: 323.5, R: 24, w: .34, m: [[503, 315.8], [512, 312], [521, 311.6], [532, 313], [544, 316.5], [555, 321.5], [565, 328], [572, 335], [577, 342], [563, 340.5], [550, 336.6], [537, 331.4], [524, 325.8], [512, 320.2]] },
+const AUGEN: { s: 1 | -1; x: number; y: number; R: number; w: number; m: P[] }[] = [
+  { s: -1, x: 379, y: 276.5, R: 25, w: .22, m: [[338.5, 266.5], [348, 264.5], [360, 264], [374, 265.5], [388, 268.5], [400, 273], [409, 278.5], [416, 284.5], [421, 290.3], [408, 289.8], [394, 287.5], [380, 284.8], [366, 281.5], [352, 276.5], [339, 270.5]] },
+  { s: 1, x: 536, y: 323.5, R: 24, w: .34, m: [[503, 315.8], [512, 312], [521, 311.6], [532, 313], [544, 316.5], [555, 321.5], [565, 328], [572, 335], [577, 342], [563, 340.5], [550, 336.6], [537, 331.4], [524, 325.8], [512, 320.2]] },
 ];
-/** Dieselben Augen in der ganzen Figur, dort reicht der Lichtpunkt: x, y, Halbmesser. */
-const AUGEN_GANZ = [[343.3, 119.2, 3.3], [382.7, 110.2, 3.5]] as const;
+/** Dieselben Augen in der ganzen Figur, dort reicht der Lichtpunkt: x, y, Halbmesser, Seite. */
+const AUGEN_GANZ = [[343.3, 119.2, 2.8, -1], [382.7, 110.2, 3, 1]] as const;
 export const TOD_AUGEN = augenart({
-  iris: { ...irisAus('#26303f', '#51637c'), lauf: ['#010103', '#020308', '#05080f', '#060910', '#0a0e16', '#101826', '#1c2738'], splitter: ['#010103', '#0c121d'], strahl: ['#0b101a', '#2a384d'], see: ['#0e1521', '#34465e'], ring: '#1f2b3c' }, pupille: 'punkt', falten: .55,
+  iris: { ...irisAus('#26303f', '#51637c'), lauf: ['#010103', '#020308', '#05080f', '#090e18', '#121b2a', '#23324a', '#48607f'], splitter: ['#010103', '#070b13'], strahl: ['#2b3a50', '#b9d0ea'], see: ['#3a5070', '#d6e6f6'], ring: '#5f7da0', himmel: '#1b2740' }, pupille: 'punkt', falten: .55,
   form: { hoch: .92, schraeg: -.34, wimpern: .12, braue: .4 }, haut: { licht: '#7a6670', schatten: '#40374a', tief: '#0e0c16', glut: '#8fa3bd' }, weiss: { oben: '#000002', unten: '#04060a' },
   haar: { dunkel: '#39445a', bahn: '#8394ac', hell: '#c8d6e6', kante: '#ffffff' }, frisur: 'wenig', schimmer: '#56657d', licht: ['#ffffff', '#dce9f8', '#6f8cb0'],
 });
@@ -61,12 +62,16 @@ async function baue(): Promise<Einstellung[]> {
   const SH = 440, [streif, so] = blatt(W, SH), [punkte, po] = blatt(W, SH), bild = new Augenbild(W, SH, false, TOD_AUGEN), blick = { ...RUHIG, zu: .0, y: .16 };
   so.save(); bild.stell(so); bild.gesicht(so, blick, .15); bild.haare(so, { t: 0, stark: 0, hebt: .25 }); so.restore(); { const E = W / bild.breit; so.save(); so.globalCompositeOperation = 'multiply'; for (const [i, a] of bild.augen.entries()) { const x = W / 2 + a.x * E, y = SH / 2 + a.y * E, v = so.createRadialGradient(x, y, a.R * E * 1.4, x, y, a.R * E * 5.2); v.addColorStop(0, '#fff'); v.addColorStop(1, '#0a0b12'); so.fillStyle = v; so.fillRect(i ? 0 : W / 2, 0, W / 2, SH); } so.restore();
     for (const a of bild.augen) { const x = W / 2 + a.x * E, y = SH / 2 + a.y * E; schein(po, x, y, a.R * E * 1.3, KALT, .5); po.fillStyle = '#fff'; po.beginPath(); po.arc(x + 1, y + .18 * a.R * E, a.R * E * .27, 0, TAU); po.fill(); } }
+  // Licht aus den Augen wie beim Kerzenprinz, nur kalt weiß und sehr langsam. w: Neigung des Kopfs
+  const faden = new Augenfilm(64, 64, true, TOD_AUGEN), aura = (g: Ctx, X: number, Y: number, s: 1 | -1, R: number, t: number, k: number, w = 0) => { g.save(); g.translate(X, Y); g.rotate(w); faden.faeden(g, { ...RUHIG, x: -s * .55 }, 3 + t * .22, 1, k, [.72, .86, 1], 0, 56, [{ x: 0, y: 0, s, R }]); g.restore(); };
   // Unsere Iris für die Nahaufnahme, der Punkt liegt darauf
   const RI = 90, [iris, ig] = blatt(RI * 2, RI * 2); ig.translate(RI, RI); malIris(ig, RI, 'alles', TOD_AUGEN);
-  const augen = (g: Ctx, L: Lage) => { for (const a of AUGEN) { const [X, Y] = L.p(a.x, a.y), R = a.R * L.s, form = () => { g.beginPath(); a.m.forEach((p, i) => { const n = a.m[(i + 1) % a.m.length]!, q = L.p((p[0] + n[0]) / 2, (p[1] + n[1]) / 2); if (i) g.quadraticCurveTo(...L.p(...p), ...q); else g.moveTo(...q); }); g.quadraticCurveTo(...L.p(...a.m[0]!), ...L.p((a.m[0]![0] + a.m[1]![0]) / 2, (a.m[0]![1] + a.m[1]![1]) / 2)); g.closePath(); };
-    g.save(); form(); g.clip(); g.fillStyle = '#010104'; g.fillRect(X - 3 * R, Y - 3 * R, 6 * R, 6 * R); g.translate(X, Y); g.rotate(a.w); g.imageSmoothingQuality = 'high'; g.drawImage(iris, -R, -R, 2 * R, 2 * R); g.restore(); schein(g, X, Y, R * 1.5, KALT, .32); } };
+  const augen = (g: Ctx, L: Lage, t: number) => { for (const a of AUGEN) { const [X, Y] = L.p(a.x, a.y), R = a.R * L.s, form = () => { g.beginPath(); a.m.forEach((p, i) => { const n = a.m[(i + 1) % a.m.length]!, q = L.p((p[0] + n[0]) / 2, (p[1] + n[1]) / 2); if (i) g.quadraticCurveTo(...L.p(...p), ...q); else g.moveTo(...q); }); g.quadraticCurveTo(...L.p(...a.m[0]!), ...L.p((a.m[0]![0] + a.m[1]![0]) / 2, (a.m[0]![1] + a.m[1]![1]) / 2)); g.closePath(); };
+    g.save(); form(); g.clip(); g.fillStyle = '#010104'; g.fillRect(X - 3 * R, Y - 3 * R, 6 * R, 6 * R); g.translate(X, Y); g.rotate(a.w); g.imageSmoothingQuality = 'high'; g.drawImage(iris, -R, -R, 2 * R, 2 * R); g.restore(); schein(g, X, Y, R * 1.5, KALT, .30); aura(g, X, Y, a.s, R * 1.15, t, .8, a.w); } };
   /** Neben der Nahaufnahme liegt seine Höhle, unscharf und dunkel, im Rot ihrer Kerzen. */
-  const [fern, fg] = blatt(W + 80, H + 80); fg.filter = 'blur(13px) brightness(.5) hue-rotate(-32deg)'; fg.drawImage(hoehle, 0, 330, 2100, 2100 * (H + 80) / (W + 80), 0, 0, W + 80, H + 80);
+  const [fern, fg] = blatt(W + 80, H + 80); fg.filter = 'blur(6px) brightness(.42)'; fg.drawImage(hoehle, 0, 330, 2100, 2100 * (H + 80) / (W + 80), 0, 0, W + 80, H + 80); fg.filter = 'none'; fg.globalCompositeOperation = 'color'; fg.fillStyle = 'rgba(150,62,72,.5)'; fg.fillRect(0, 0, W + 80, H + 80);
+  /** Unterhalb der Schultern versinkt alles neben dem Hochformat im Schwarz, so geht sein Mantel in die Dunkelheit über, statt am Bildrand zu enden. */
+  const koerper = (g: Ctx, L: Lage) => { g.save(); g.filter = `blur(${Math.round(34 * L.s)}px)`; g.fillStyle = '#010104'; g.beginPath(); for (const [x, y] of [[384, 600], [90, 655], [-60, 690], [-190, 790], [-330, 1010], [-420, 1400], [1190, 1400], [1100, 1120], [980, 970], [840, 880], [690, 790]] as const) g.lineTo(...L.p(x, y)); g.fill(); g.restore(); };
   /** Das Kerzenmeer läuft unten neben dem Hochformat gespiegelt weiter. */
   const [meer, me] = blatt(ganz.width * 2, 375); me.drawImage(ganz, 0, 905, ganz.width, 375, ganz.width, 0, ganz.width, 375); me.translate(ganz.width, 0); me.scale(-1, 1); me.drawImage(ganz, 0, 905, ganz.width, 375, 0, 0, ganz.width, 375); me.setTransform(1, 0, 0, 1, 0, 0); { const v = me.createLinearGradient(0, 0, 0, 40); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); me.globalCompositeOperation = 'destination-in'; me.fillStyle = v; me.fillRect(0, 0, meer.width, 375); }
   /** Die gelöschte Kerze der Nahaufnahme. k: 0 brennt .. 1 aus. */
@@ -78,10 +83,10 @@ async function baue(): Promise<Einstellung[]> {
     // Der einzige harte Akzent. Nach .7 s ist es schwarz und bleibt eine halbe Sekunde still
     { s: 1.2, ein: 'schnitt', male(g, t, u) { const s = u * 1.2, L = lage(520, 965, W * .54, H / 2, 2.2 + .03 * u), k = sanft(.38, .66, s); breit(g, nah, L, 300); feuerLetzte(g, L, t, 1 - k); rand(g, .75, NACHT); aus(g, L, k); g.fillStyle = `rgba(0,0,0,${sanft(.48, .7, s)})`; g.fillRect(0, 0, W, H); } },
     // Erst nur die beiden Lichtpunkte, dann das Gesicht darum
-    { s: .9, ein: 'schnitt', male(g, _t, u) { const z = 1.02 + .02 * u, o = H / 2 - SH / 2 * z; g.globalAlpha = sanft(.05, .3, u); g.drawImage(punkte, W / 2 - W / 2 * z, o, W * z, SH * z); g.globalAlpha = sanft(.25, .8, u); g.drawImage(streif, W / 2 - W / 2 * z, o, W * z, SH * z); g.globalAlpha = 1; for (const [a, b] of [[o - 1, 1], [H - o + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 80); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 80), W, 80); } rand(g, .8, [0, 0, 0]); } },
-    { s: 1, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(384, 330 + 310 * u, W / 2, H / 2, 1.75 - .905 * u); g.drawImage(fern, -40, -40); breit(g, nah, L, 150 * L.s); feuerNah(g, L, t, .8); augen(g, L); aus(g, L, 1); rand(g, .7, NACHT); } },
+    { s: .9, ein: 'schnitt', male(g, t, u) { const z = 1.02 + .02 * u, o = H / 2 - SH / 2 * z; g.globalAlpha = sanft(.05, .3, u); g.drawImage(punkte, W / 2 - W / 2 * z, o, W * z, SH * z); g.globalAlpha = sanft(.25, .8, u); g.drawImage(streif, W / 2 - W / 2 * z, o, W * z, SH * z); g.globalAlpha = 1; { const E = W / bild.breit * z; g.save(); g.beginPath(); g.rect(0, o, W, SH * z); g.clip(); for (const a of bild.augen) aura(g, W / 2 + a.x * E, H / 2 + (a.y + .16 * a.R) * E, a.s, a.R * E, t, .9 * sanft(.35, .9, u)); g.restore(); } for (const [a, b] of [[o - 1, 1], [H - o + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 80); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 80), W, 80); } rand(g, .8, [0, 0, 0]); } },
+    { s: 1, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(384, 330 + 205 * u, W / 2, H / 2, 1.85 - .80 * u); g.drawImage(fern, -40, -40); koerper(g, L); breit(g, nah, L, 170 * L.s); feuerNah(g, L, t, .8); augen(g, L, t); aus(g, L, 1); rand(g, .7, NACHT); } },
     // Die Kamera fährt an ihm hoch, oben wird sie langsam und bleibt stehen
-    { s: 2.25, ein: 'dunkel', male(g, t, u) { const z = 1.72, f = sanft(-.12, .72, Math.min(1, u)), L = lage(384, 1280 - H / z / 2 - (1280 - H / z) * f, W * .655, H / 2, z); seiten(g, ganz, L, 200); g.drawImage(meer, L.x - ganz.width * z, L.p(0, 905)[1], meer.width * z, 375 * z); breit(g, ganz, L, 200); feuerGanz(g, L, t); for (const [x, y, r] of AUGEN_GANZ) { const [X, Y] = L.p(x, y); schein(g, X, Y, r * 4 * z, KALT, .5); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, r * z, 0, TAU); g.fill(); }
+    { s: 2.25, ein: 'dunkel', male(g, t, u) { const z = 1.72, f = sanft(-.12, .72, Math.min(1, u)), L = lage(384, 1280 - H / z / 2 - (1280 - H / z) * f, W * .655, H / 2, z); seiten(g, ganz, L, 200); g.drawImage(meer, L.x - ganz.width * z, L.p(0, 905)[1], meer.width * z, 375 * z); breit(g, ganz, L, 200); feuerGanz(g, L, t); for (const [x, y, r, sg] of AUGEN_GANZ) { const [X, Y] = L.p(x, y); schein(g, X, Y, r * 4 * z, KALT, .5); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, r * z, 0, TAU); g.fill(); aura(g, X, Y, sg, 8 * z, t, .8, -.2); }
       seite(g, W * .5, .8 * f, NACHT); rand(g, .5, NACHT); name(g, 'Gevatter', 'Tod', sanft(.58, .78, u), [150, 180, 215], '#eef3f9'); } },
   ];
 }
