@@ -3,8 +3,8 @@ Fenster für die Map aus Aufnahmen ohne Schrift (tools/szenen.mjs <ordner> grab:
 import glob, json, os, sys, numpy as np
 from PIL import Image, ImageFilter
 R, Z, nur = sys.argv[1], sys.argv[2], sys.argv[3:]
-FENSTER = dict(grab=(960, 420, 760), beichte=(610, 232, 330), uhrmacher=(960, 547, 860), hochzeit=(300, 420, 520), brunnen=(958, 560, 620), riesenkind=(960, 640, 620), suppe=(1500, 330, 560), fuchs=(690, 330, 480), galgen=(1400, 480, 560),
-  schuster=(1180, 700, 560), wiege=(960, 760, 420), ritter=(560, 540, 760), markt=(720, 520, 520), karren=(1180, 420, 620), kerze=(960, 330, 420))  # Mitte und Breite im Bild
+FENSTER = dict(grab=(330, 830, 500), beichte=(610, 232, 330), uhrmacher=(960, 547, 860), hochzeit=(300, 660, 600), brunnen=(958, 560, 620), riesenkind=(960, 640, 620), suppe=(1500, 330, 560), fuchs=(690, 330, 480), galgen=(1400, 480, 560),
+  schuster=(1180, 700, 560), wiege=(960, 760, 420), ritter=(270, 540, 540), markt=(720, 520, 520), karren=(1180, 420, 620), kerze=(960, 300, 560))  # Mitte und Breite im Bild
 if nur == ['fenster']:
     AUF = dict(karren=('zettel', 200, 12, -40, -6), schuster=('nadel', 330, -50, -120, -32))  # Gegenstand davor: Breite, Lage, Drehung
     for n, (x, y, b) in FENSTER.items():
