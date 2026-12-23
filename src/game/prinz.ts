@@ -6,16 +6,16 @@ type RGB = [number, number, number];
 const STOFF: RGB = [36, 34, 54], GOLD: RGB = [222, 164, 66];
 export const HAAR = { licht: 0x44308c, schatten: 0x1a1046 };
 
-/** Malt ein Kleidungsstück neu: farbe() bekommt den Ort am stehenden Körper (vorn = +z), die durchsichtigen Stellen der alten Textur bleiben. */
-export function bemale(m: T.Mesh, alt: T.Texture, farbe: (p: T.Vector3) => RGB, G = 1024): T.CanvasTexture {
+/** Malt ein Kleidungsstück neu: farbe() bekommt den Ort am stehenden Körper (vorn = +z), die durchsichtigen Stellen der alten Textur bleiben. null oder grund = false: alte Farbe behalten. */
+export function bemale(m: T.Mesh, alt: T.Texture, farbe: (p: T.Vector3) => RGB | null, G = 1024, grund = true): T.CanvasTexture {
   const c = document.createElement('canvas'); c.width = c.height = G; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(alt.image as CanvasImageSource, 0, 0, G, G); const B = g.getImageData(0, 0, G, G), P = m.geometry.getAttribute('position'), U = m.geometry.getAttribute('uv'), ix = m.geometry.index!;
-  for (let i = 0; i < G * G; i++) { B.data[i * 4] = STOFF[0]; B.data[i * 4 + 1] = STOFF[1]; B.data[i * 4 + 2] = STOFF[2]; }
+  if (grund) for (let i = 0; i < G * G; i++) { B.data[i * 4] = STOFF[0]; B.data[i * 4 + 1] = STOFF[1]; B.data[i * 4 + 2] = STOFF[2]; }
   const p = [w3(0, 0, 0), w3(0, 0, 0), w3(0, 0, 0)], q = w3(0, 0, 0), u = [[0, 0], [0, 0], [0, 0]];
   for (let i = 0; i < ix.count; i += 3) { for (let k = 0; k < 3; k++) { const j = ix.getX(i + k); p[k]!.fromBufferAttribute(P, j).applyMatrix4(m.matrixWorld); u[k] = [U.getX(j) * G, U.getY(j) * G]; }
     const [a, b, d] = u as [number[], number[], number[]], F = (b[0]! - a[0]!) * (d[1]! - a[1]!) - (d[0]! - a[0]!) * (b[1]! - a[1]!); if (Math.abs(F) < 1e-6) continue;
     const x0 = Math.floor(Math.min(a[0]!, b[0]!, d[0]!)) - 1, x1 = Math.ceil(Math.max(a[0]!, b[0]!, d[0]!)) + 1, y0 = Math.floor(Math.min(a[1]!, b[1]!, d[1]!)) - 1, y1 = Math.ceil(Math.max(a[1]!, b[1]!, d[1]!)) + 1;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const X = x + .5, Y = y + .5, s = ((X - a[0]!) * (d[1]! - a[1]!) - (d[0]! - a[0]!) * (Y - a[1]!)) / F, t = ((b[0]! - a[0]!) * (Y - a[1]!) - (X - a[0]!) * (b[1]! - a[1]!)) / F, rand = 1.2 / Math.sqrt(Math.abs(F)); if (s < -rand || t < -rand || s + t > 1 + rand) continue;
-      q.copy(p[0]!).multiplyScalar(1 - s - t).addScaledVector(p[1]!, s).addScaledVector(p[2]!, t); const f = farbe(q), o = ((((y % G) + G) % G) * G + (((x % G) + G) % G)) * 4; B.data[o] = f[0]; B.data[o + 1] = f[1]; B.data[o + 2] = f[2]; } }
+      q.copy(p[0]!).multiplyScalar(1 - s - t).addScaledVector(p[1]!, s).addScaledVector(p[2]!, t); const f = farbe(q); if (!f) continue; const o = ((((y % G) + G) % G) * G + (((x % G) + G) % G)) * 4; B.data[o] = f[0]; B.data[o + 1] = f[1]; B.data[o + 2] = f[2]; } }
   g.putImageData(B, 0, 0); const n = new T.CanvasTexture(c); n.flipY = alt.flipY; n.colorSpace = alt.colorSpace; n.channel = alt.channel; n.wrapS = alt.wrapS; n.wrapT = alt.wrapT; n.anisotropy = 8; return n;
 }
 const strecke = (x: number, y: number, a: [number, number], b: [number, number]) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)); return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); };
@@ -23,6 +23,8 @@ const strecke = (x: number, y: number, a: [number, number], b: [number, number])
 export const jacke = (p: T.Vector3): RGB => { const x = Math.abs(p.x), y = p.y; if (y > 1.512) return y > 1.53 ? GOLD : STOFF;
   if (p.z > .0) { if (x < .0058 && y > 1.2 && y < 1.53) return GOLD; for (const d of [0, .017]) if (y < 1.47 && strecke(x, y, [.104 + d, 1.45], [.004 + d * .7, 1.17]) < .0042) return GOLD; }
   if (y > 1.33 && x > .15 && x < .2 && ((x > .158 && x < .165) || (x > .174 && x < .181))) return GOLD; return STOFF; };
+/** Bloße Hände statt der Handschuhe des Grundmodells. */
+export const haende = (p: T.Vector3): RGB | null => Math.abs(p.x) > .5 && p.y > 1.2 ? [247, 214, 196] : null;
 export const schlicht = (): RGB => STOFF;
 
 const toon = (c: number, e = 0, k = 1, side: T.Side = T.FrontSide) => new T.MeshToonMaterial({ color: c, emissive: e, emissiveIntensity: k, side });
@@ -60,10 +62,11 @@ const kurve = (P: T.Vector3[], n: number) => new T.CatmullRomCurve3(P, false, 'c
 const KURZ: [number, ...V[]][] = [
   [.030, [6, 86, 1.0], [3, 62, 1.15], [-2, 34, 1.26], [-3, 6, 1.30], [3, -26, 1.30]], [.026, [4, 86, 1.0], [-14, 62, 1.15], [-22, 34, 1.25], [-24, 8, 1.27], [-20, -12, 1.25]], [.026, [4, 86, 1.0], [24, 62, 1.15], [27, 34, 1.25], [25, 8, 1.27], [19, -14, 1.25]],
   [.030, [2, 86, 1.0], [-34, 62, 1.15], [-46, 32, 1.24], [-49, 2, 1.23], [-42, -22, 1.18]], [.030, [2, 86, 1.0], [40, 62, 1.15], [50, 32, 1.24], [52, 0, 1.23], [45, -24, 1.18]], [.034, [0, 85, 1.0], [-62, 60, 1.15], [-72, 26, 1.24], [-74, -14, 1.22], [-64, -44, 1.24]], [.034, [0, 85, 1.0], [64, 60, 1.15], [74, 26, 1.24], [76, -14, 1.22], [66, -44, 1.24]],
-  [.030, [180, 80, 1.0], [-96, 48, 1.2], [-96, 6, 1.32], [-98, -18, 1.52]], [.030, [180, 80, 1.0], [96, 48, 1.2], [96, 6, 1.32], [98, -18, 1.52]], [.026, [180, 80, 1.0], [-112, 30, 1.26], [-110, -14, 1.42], [-108, -30, 1.72]], [.026, [180, 80, 1.0], [112, 30, 1.26], [110, -14, 1.42], [108, -30, 1.72]] ];
+  [.030, [180, 80, 1.0], [-96, 48, 1.2], [-96, 6, 1.32], [-98, -18, 1.52]], [.030, [180, 80, 1.0], [96, 48, 1.2], [96, 6, 1.32], [98, -18, 1.52]], [.026, [180, 80, 1.0], [-112, 30, 1.26], [-110, -14, 1.42], [-108, -30, 1.72]], [.026, [180, 80, 1.0], [112, 30, 1.26], [110, -14, 1.42], [108, -30, 1.72]],
+  [.018, [90, 70, 1.05], [-84, 30, 1.27], [-84, 4, 1.40], [-86, -8, 1.66]], [.018, [90, 70, 1.05], [84, 26, 1.27], [84, 0, 1.40], [86, -12, 1.68]], [.020, [180, 70, 1.05], [-100, 20, 1.28], [-98, -28, 1.50], [-96, -42, 1.95]], [.020, [180, 70, 1.05], [102, 18, 1.28], [100, -30, 1.50], [98, -46, 1.98]], [.014, [-20, 70, 1.12], [-58, 30, 1.27], [-60, -6, 1.27], [-52, -34, 1.24]], [.014, [20, 70, 1.12], [60, 30, 1.27], [62, -8, 1.27], [54, -38, 1.24]] ];
 /** Langes Haar: [Seite am Kopf, Breite, Länge, Auslage]. Hängt als Kette von Punkten, weht und schwingt nach. */
-const LANG: [number, number, number, number][] = [[-66, .028, .46, .2], [66, .028, .42, .2], [-98, .030, .52, 2.2], [98, .030, .55, 2.2], [-110, .046, .66, 1.4], [110, .046, .68, 1.4], [-128, .054, .72, .9], [128, .054, .70, .9], [-146, .056, .76, .5], [146, .056, .77, .5], [-165, .056, .80, .1], [165, .056, .79, .1]];
-const KN = 11, FEIN = 22;
+const LANG: [number, number, number, number][] = [[-62, 0.026, 0.44, 0.3], [63, 0.026, 0.46, 0.27], [-74, 0.024, 0.3, 1.6], [75, 0.023, 0.28, 1.84], [-90, 0.032, 0.5, 2.6], [91, 0.03, 0.53, 2.34], [-100, 0.049, 0.6, 1.9], [101, 0.046, 0.56, 2.18], [-112, 0.061, 0.7, 2.6], [113, 0.059, 0.73, 2.47], [-118, 0.02, 0.44, 3.4], [119, 0.018, 0.41, 3.91], [-128, 0.066, 0.76, 2.4], [129, 0.063, 0.8, 2.31], [-140, 0.029, 0.58, 2.2], [141, 0.028, 0.54, 2.53], [-148, 0.068, 0.8, 1.8], [149, 0.066, 0.84, 1.75], [-166, 0.068, 0.82, 0.1], [167, 0.066, 0.76, 0.11]];
+const KN = 11, FEIN = 30;
 export class Haar {
   private mitte: T.Vector3; private p: T.Vector3[][] = []; private o: T.Vector3[][] = []; private fest: T.Vector3[][] = []; private geo = new T.BufferGeometry(); private pos: Float32Array; mesh: T.Mesh; init = false; private rest = 0; private t = 0;
   private kopf: T.Object3D; private rumpf: { oben: T.Object3D; unten: T.Object3D; schulter: T.Object3D[] };
@@ -81,12 +84,13 @@ export class Haar {
   schritt(dt: number, wind: number, boden: number): void {
     const anf = this.fest.map(f => f.map(p => this.kopf.localToWorld(p.clone()))), oben = this.rumpf.oben.getWorldPosition(w3(0, 0, 0)), unten = this.rumpf.unten.getWorldPosition(w3(0, 0, 0)), S = this.rumpf.schulter.map(s => s.getWorldPosition(w3(0, 0, 0))), mk = this.kopf.localToWorld(w3(0, .105, 0)), q = w3(0, 0, 0), ab = w3(0, 0, 0), c = w3(0, 0, 0); 
     const koerper: [T.Vector3, T.Vector3, number][] = [[oben, unten, .135], [S[0]!, S[1]!, .075]];
-    if (!this.init) { this.init = true; this.rest = 0; LANG.forEach(([s, , L, a], i) => { const e = anf[i]![3]!, h = Math.sign(s); for (let k = 0; k < KN; k++) { this.p[i]![k]!.set(e.x + h * a * .16 * (k / KN), e.y - L * k / (KN - 1), e.z - .02 * k / KN); this.o[i]![k]!.copy(this.p[i]![k]!); } }); }
+    if (!this.init) { this.init = true; this.rest = 0; LANG.forEach(([s, , L, a], i) => { const e = anf[i]![3]!, h = Math.sign(s); for (let k = 0; k < KN; k++) { this.p[i]![k]!.set(e.x + h * a * .11 * (k / KN), e.y - L * k / (KN - 1), e.z - .02 * k / KN); this.o[i]![k]!.copy(this.p[i]![k]!); } }); }
     this.rest += Math.min(dt, .1); const h = 1 / 90; while (this.rest >= h) { this.rest -= h; this.t += h;
       LANG.forEach(([s, , L, a], i) => { const P = this.p[i]!, O = this.o[i]!, l = L / (KN - 1), e = anf[i]![3]!; P[0]!.copy(e); O[0]!.copy(e);
         for (let k = 1; k < KN; k++) { const p = P[k]!, o = O[k]!, u = k / KN, w = Math.sin(this.t * 2.1 + i * 1.3 - k * .55) * .5 + Math.sin(this.t * 3.4 + i * 2.1 - k * .3) * .3 + 1; q.copy(p).sub(o).multiplyScalar(.965).clampLength(0, .02); o.copy(p); p.add(q); p.y -= 6 * h * h; p.x += (-wind * .38 * w + Math.sign(s) * a * 2.2 * u) * h * h; p.z -= .5 * u * h * h; }
         for (let r = 0; r < 4; r++) { for (let k = 1; k < KN; k++) { ab.copy(P[k]!).sub(P[k - 1]!); const d = ab.length() || 1e-5, f = (d - l) / d; if (k === 1) P[k]!.addScaledVector(ab, -f); else { P[k - 1]!.addScaledVector(ab, f * .5); P[k]!.addScaledVector(ab, -f * .5); } }
           for (let k = 1; k < KN; k++) { const p = P[k]!; for (const [A, B, R] of koerper) { ab.copy(B).sub(A); const u = clamp(q.copy(p).sub(A).dot(ab) / ab.lengthSq()); c.copy(A).addScaledVector(ab, u); const d = p.distanceTo(c); if (d < R) p.sub(c).multiplyScalar(R / Math.max(d, .001)).add(c); } const d = p.distanceTo(mk); if (d < .112) p.sub(mk).multiplyScalar(.112 / Math.max(d, .001)).add(mk); if (p.y < boden + .03) p.y = boden + .03; } } }); }
-    LANG.forEach(([, b], i) => { const P = [...anf[i]!.slice(0, 3), ...this.p[i]!]; huelle(kurve(P, FEIN), b, mk, this.pos, i * (FEIN + 1) * Q * 3, .5, .62); }); this.geo.getAttribute('position').needsUpdate = true; this.geo.computeVertexNormals();
+    const seite = w3(1, 0, 0).transformDirection(this.kopf.matrixWorld), tiefe = w3(0, 0, 1).transformDirection(this.kopf.matrixWorld);
+    LANG.forEach(([, b], i) => { const s0 = LANG[i]![0], h = Math.sign(s0), P = [...anf[i]!.slice(0, 3), ...this.p[i]!.map((p, k) => { /* Welle und ausgestellte Spitzen: nur im Bild, die Kette selbst bleibt glatt */ const u = k / (KN - 1), w = Math.sin(k * .95 + i * 2.3) * .024 * Math.min(1, u * 2.2) + .05 * u + .06 * u * u * u * (i % 6 > 1 ? 1 : -.8); return p.clone().addScaledVector(seite, h * w).addScaledVector(tiefe, Math.cos(k * .8 + i * 1.7) * .016 * u); })]; huelle(kurve(P, FEIN), b, mk, this.pos, i * (FEIN + 1) * Q * 3, .5, .62); }); this.geo.getAttribute('position').needsUpdate = true; this.geo.computeVertexNormals();
   }
 }
