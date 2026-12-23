@@ -72,7 +72,7 @@ export const GLOECKNER_BILD: Chefbild = {
     // Solange er lebt, liegt Moordunst um ihn. Kämpft er selbst, glüht seine Glocke von innen.
     st.run(1e9, () => {
       if (A.dead) return; const heiss = glueht.has(A), [x, y] = ruecken(A), b = A.at(0)[1], t = st.t;
-      if (t > naechst) { naechst = t + 1.5; N.rauch(st, x - 60 + 160 * (Math.random() - .5), b - 30, { r: 120, weit: 130, n: 2, steig: 9, al: .34, dur: 4.2, farbe: DUNST, zieht: -16, sanft: true }); }
+      if (t > naechst) { naechst = t + 1.5; N.rauch(st, x - 60 + 160 * (Math.random() - .5), b - 30, { r: 165, weit: 170, n: 3, steig: 9, al: .17, dur: 4.2, farbe: DUNST, zieht: -16, sanft: true }); }
       const puls = st.calm ? 1 : .9 + .1 * Math.sin(t * 2.3); st.r.lights.push({ x: x - 60, y: y + 90, r: heiss ? 520 : 380, s: (heiss ? .62 : .30) * puls, c: BRONZE });
       if (heiss && t > funke) { funke = t + .4; N.glut(st, x, y - 20, 3, { pal: GUSS, weit: 80, dur: 2 }); N.rauch(st, x, y - 110, { r: 46, weit: 16, n: 1, steig: 70, al: .4, dur: 2, farbe: DUNST, sanft: true }); }
     });
