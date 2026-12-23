@@ -123,7 +123,7 @@ export const SAND_BILD: Chefbild = {
     const st = f.st, voll = st.t - S.zuletzt > 5 && st.tempo <= 2.5; if (voll) S.zuletzt = st.t; const vorn = .62, dunkel = voll ? .25 : .12; sfx.blinzeln(hit / st.tempo); st.blinzeln({ zu: Math.max(.16, hit - .10), dunkel, auf: .34, tief: voll ? 1 : .62 });
     st.after(Math.max(0, hit - .05), () => st.act(A, .05, .2, vorn)); const da = hit - .03, weg = hit + dunkel + vorn, dx = ziel.x + 1.5 + ziel.size * .32 - A.x, dy = ziel.y - A.y - .1;
     st.mod(A, weg + .5, (_, q, o) => { if (q >= da && q < weg + .12) { o.x += dx; o.y += dy; o.hi = 1; } }); st.run(weg + .5, q => { A.al = q < weg ? 1 : q < weg + .12 ? 1 - (q - weg) / .12 : klemm((q - weg - .12) / .3); }); st.after(weg + .5, () => { A.al = 1; });
-    st.after(hit, () => { const [x, y] = brust(ziel), b = ziel.at(0)[1]; guss(st, x, y, b, 70, 520, [2.3, 4.6]); staub(st, x, b, { r: 170, farbe: TUCHSAND, al: .5, dur: 1.1 }); }); st.after(weg, () => { const [x, y] = [ziel.x + 1.5 + ziel.size * .32, ziel.y - .1]; const p = st.wo(x, y); rutsch(st, p[0], p[1]); }); st.after(weg + .12, () => { const p = A.at(0); staub(st, p[0], p[1], { r: 130, farbe: TUCHSAND, al: .4, dur: .8 }); });
+    st.after(hit, () => { const [x, y] = brust(ziel), b = ziel.at(0)[1]; guss(st, x, y, b, 70, 520, [2.3, 4.6]); staub(st, x, b, { r: 170, farbe: TUCHSAND, al: .5, dur: 1.1 }); }); st.after(weg, () => { sfx.zerrinnt(); const [x, y] = [ziel.x + 1.5 + ziel.size * .32, ziel.y - .1]; const p = st.wo(x, y); rutsch(st, p[0], p[1]); }); st.after(weg + .12, () => { const p = A.at(0); staub(st, p[0], p[1], { r: 130, farbe: TUCHSAND, al: .4, dur: .8 }); });
   },
   schritt(f, s, A, vor) {
     const st = f.st, w: Wer = s.wen ?? 'main', name = s.wen ? TROOPS[s.wen].name : '', z = wer(st, w);

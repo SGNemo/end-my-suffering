@@ -10,8 +10,8 @@ const hole = (datei: string): Promise<void> => new Promise((gut, schlecht) => {
 export const nachladen = async (name: string): Promise<ArrayBuffer> => { await hole(`${name.replaceAll('.', '_')}.js`); const b = datei(name); delete __DATEIEN__[name]; return b; };
 /** Alle Bilder (webp) nach Namen ohne Endung, als Adresse für `<img>`. */
 export const BILD: Record<string, string> = Object.fromEntries(Object.entries(__DATEIEN__).filter(([k]) => k.endsWith('.webp')).map(([k, v]) => [k.slice(0, -5), 'data:image/webp;base64,' + v]));
-/** Lädt ein Skript mit Bildern nach und liefert ihre Namen. */
-export const skript = async (d: string): Promise<string[]> => { await hole(d); return Object.keys(__DATEIEN__).filter(k => k.endsWith('.webp') && !(k.slice(0, -5) in BILD)).map(k => { const n = k.slice(0, -5); BILD[n] = 'data:image/webp;base64,' + __DATEIEN__[k]!; return n; }); };
+/** Lädt ein Skript mit Bildern nach, danach stehen sie in BILD. */
+export const skript = async (d: string): Promise<void> => { await hole(d); for (const k of Object.keys(__DATEIEN__)) if (k.endsWith('.webp')) BILD[k.slice(0, -5)] ??= 'data:image/webp;base64,' + __DATEIEN__[k]!; };
 /** Bild außerhalb des Hauptprogramms entpackt, damit beim Hochladen nichts stockt. */
 export async function bitmap(adresse: string): Promise<ImageBitmap> { const t = atob(adresse.slice(adresse.indexOf(',') + 1)), b = new Uint8Array(t.length); for (let i = 0; i < b.length; i++) b[i] = t.charCodeAt(i); return createImageBitmap(new Blob([b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
 export const ATLAS = atlas as unknown as Record<string, Atlas>;

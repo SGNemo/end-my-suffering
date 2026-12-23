@@ -7,7 +7,7 @@ import sys, subprocess, numpy as np
 from scipy.signal import butter, sosfiltfilt
 SR = 44100
 OHNE_ENTRAUSCHEN = {'sandmann'}
-WEICH = {'sand': .3, 'auge': .6}  # so lange blendet ein Geräusch ein, das mitten in der Aufnahme beginnt, sonst 6 ms
+WEICH = {'sand': .3, 'auge': .6, 'weht': .4}  # so lange blendet ein Geräusch ein, das mitten in der Aufnahme beginnt, sonst 6 ms
 TOENE = {
     'fee': {
         'teller': (-15, [('a3', .195, .85, .21, 120, 0), ('a3', 1.28, 1.59, 1.30, 120, 0)]),
@@ -27,10 +27,11 @@ TOENE = {
     # Sand ist selbst Rauschen: ohne Entrauschen, nur das Brummen darunter kommt weg.
     'sandmann': {
         'sand': (-20, [('sand1', .9, 3.3, .9, 350, 0), ('sand2', 1.5, 3.2, 1.5, 350, 0), ('sand4', .7, 2.8, .7, 350, 0)]),
-        'lid': (-10, [('lid4', .02, .95, .575, 35, 0), ('lid3', .02, .85, .30, 35, 0), ('lid2', .02, .95, .40, 35, 0)]),
+        'lid': (-15, [('lid4', .02, .95, .575, 70, 0), ('lid3', .02, .85, .30, 70, 0), ('lid2', .02, .95, .40, 70, 0)]),
+        'weht': (-15, [('auge2', 1.40, 2.35, 1.90, 200, 0, {'spitz': 10}), ('auge4', 1.10, 2.05, 1.60, 200, 0, {'spitz': 10})]),
         'auge': (-15, [('auge1', 1.45, 2.45, 2.15, 300, 0), ('auge3', 1.45, 2.65, 2.15, 300, 0)]),
         'plopp': (-13, [('plopp2', .008, .30, .022, 90, 0), ('plopp3', .015, .36, .032, 90, 0), ('plopp1', .0, .28, .008, 90, 0)]),
-        'sackriss': (-8, [('sack3', .27, 1.14, .30, 70, 0), ('sack1', .33, 1.44, .35, 70, 0), ('sack4', .70, 1.44, .74, 70, 0)]),
+        'sackriss': (-13, [('sack3', .27, 1.14, .30, 90, 1.5, {'spitz': 6}), ('sack1', .33, .97, .35, 90, 1.5, {'spitz': 6})]),
     },
 }
 name, quelle, ziel = sys.argv[1:4]
