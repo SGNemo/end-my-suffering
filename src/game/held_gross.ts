@@ -1,4 +1,4 @@
-/** Der gewählte Held groß in Shop und Ereignissen: steht links im selben Bild wie der Ort und läuft nach rechts und unten weich ins Dunkel.
+/** Der gewählte Held groß in Shop und Ereignissen (und ihm gegenüber die Zahnfee als Händlerin, Einträge mit `gegen`): steht links im selben Bild wie der Ort und läuft nach rechts und unten weich ins Dunkel.
  *  Sein Bild bleibt unverändert, darüber liegen unsere leuchtenden Augen (sie folgen der Maus), Flammen, Glut und das Licht des Orts.
  *  Neuer Held: Eintrag in GROSS mit Bild, Lage und Augen. Fehlt er dort, bleibt die linke Seite dunkel. */
 import { BILD } from './assets.ts';
@@ -11,14 +11,17 @@ import type { Ctx, Lage } from './intro.ts';
 import { AUGEN as AUGEN_GRAB } from './intro_grab.ts';
 import { ART_RUSS, AUGEN as AUGEN_RUSS } from './intro_russ.ts';
 import { PRINZ_AUGEN } from './intro_prinz.ts';
+import { ZAHNFEE_AUGEN } from './zahnfee.ts';
 type RGB = readonly [number, number, number];
 /** Fläche #gross in index.html. */ const B = 900, H = 1080;
-export interface Grossbild { /** Bild in assets, ohne Endung. */ bild: string; lage: Lage; augen: AugeImBild[]; art: Augenart; licht?: RGB; kern?: RGB; flammen: Flamme[]; /** Stärke der fliegenden Glut. */ glut: number; }
+export interface Grossbild { /** Bild in assets, ohne Endung. */ bild: string; lage: Lage; augen: AugeImBild[]; art: Augenart; licht?: RGB; kern?: RGB; flammen: Flamme[]; /** Stärke der fliegenden Glut. */ glut: number; /** Steht rechts auf der Bühne (Fläche #gegen): beide Seiten laufen weich aus. */ gegen?: boolean; /** Lichtfäden an den Augen, 0 bis 1. */ faeden?: number; /** Wie stark die Augen leuchten, ohne Angabe 1. */ glanz?: number; }
 export const GROSS: Record<string, Grossbild> = {
   prinz: { bild: 'p_gross_prinz', lage: lage(0, 0, -70, -20, 1.08), art: PRINZ_AUGEN, glut: .8, flammen: [[102, 152, 26, 74], [186, 130, 18, 24], [602, 70, 24, 70], [641, 136, 20, 62]],
     augen: [{ x: 262.7, y: 473.1, R: 16.5, s: -1, m: [[245.25, 471.875], [258.75, 466], [270, 464.75], [277.5, 467.25], [279.5, 474], [259.375, 486]] }, { x: 416.9, y: 410.7, R: 17.2, s: 1, m: [[398.75, 411], [412.5, 404.25], [433.125, 399.25], [434.375, 414.5], [407.5, 424.5]] }] },
   grab: { bild: 'p_intro_grab_nah', lage: lage(0, 0, -60, -40, 1.02), art: ART_GRAB, licht: [30, 130, 255], kern: [150, 225, 255], glut: 0, flammen: [], augen: AUGEN_GRAB.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
   russ: { bild: 'p_intro_russ_nah', lage: lage(0, 0, -50, -10, 1.02), art: ART_RUSS, licht: [160, 80, 255], kern: [235, 190, 255], glut: 0, flammen: [], augen: AUGEN_RUSS },
+  zahnfee: { bild: 'p_gross_zahnfee', gegen: true, faeden: 0, glanz: .3, lage: lage(400, 0, 470, -10, .92), art: ZAHNFEE_AUGEN, licht: [255, 60, 190], kern: [255, 190, 240], glut: 0, flammen: [],
+    augen: [{ x: 331.5, y: 334, R: 16.3, s: -1, m: [[316.4, 332], [347.2, 332], [346.8, 341], [344.8, 346.8], [336, 350.3], [326.5, 350.3], [319.3, 342.6]] }, { x: 464.7, y: 308, R: 15, s: 1, m: [[450.1, 309.6], [478.9, 302.5], [478.9, 310.5], [474.1, 319.4], [464.7, 323], [455.8, 320.6]] }] },
 };
 const verlauf = (g: Ctx, x0: number, y0: number, x1: number, y1: number, stufen: [number, number][], f = '0,0,0'): CanvasGradient => { const v = g.createLinearGradient(x0, y0, x1, y1); for (const [o, a] of stufen) v.addColorStop(o, `rgba(${f},${a})`); return v; };
 export class HeldGross {
@@ -29,11 +32,11 @@ export class HeldGross {
     const G = GROSS[id], nr = ++this.nr; if (!G) return; const b = await ladeBild(BILD[G.bild]!); if (nr !== this.nr) return;
     const g = this.c.getContext('2d')!, A = new AugenImBild(G.art, G.licht, G.kern), F = flammen(b, G.flammen), f = farbe.join(','), L = G.lage, R = L.x + b.width * L.s; // rechter Rand seines Bilds
     // Alles, was sich nicht bewegt, wird einmal gerechnet: Rand und Licht des Orts
-    const rechts = verlauf(g, R - 330, 0, R, 0, [[0, 1], [.5, .72], [1, 0]]), unten = verlauf(g, 0, 0, 0, H, [[0, 1], [.60, 1], [.86, .5], [1, .22]]), licht = g.createRadialGradient(720, 420, 40, 720, 420, 560); licht.addColorStop(0, `rgba(${f},.42)`); licht.addColorStop(1, `rgba(${f},0)`);
+    const rechts = G.gegen ? verlauf(g, L.x, 0, R, 0, [[0, 0], [.16, .35], [.30, 1], [.80, 1], [.92, .35], [1, 0]]) : verlauf(g, R - 330, 0, R, 0, [[0, 1], [.5, .72], [1, 0]]), unten = verlauf(g, 0, 0, 0, H, [[0, 1], [.60, 1], [.86, .5], [1, .22]]), licht = g.createRadialGradient(720, 420, 40, 720, 420, 560); licht.addColorStop(0, `rgba(${f},.42)`); licht.addColorStop(1, `rgba(${f},0)`);
     this.zuletzt = 0; this.glanz = ruhig ? 1 : 0; this.auf = 0; this.blick = ruhig ? [0, 0] : [-.3, .3];
     this.maler = t => { const dt = Math.max(0, Math.min(.1, t - this.zuletzt)); this.zuletzt = t; if (!ruhig) { const w = 1 - Math.exp(-dt * 7); this.blick[0] += (this.ziel[0] - this.blick[0]) * w; this.blick[1] += (this.ziel[1] - this.blick[1]) * w; this.glanz = Math.min(1, this.glanz + dt * 1.6); this.auf = Math.max(0, this.auf - dt * 1.5); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, B, H); male(g, b, L); F(g, L, t, .9);
-      g.globalCompositeOperation = 'soft-light'; g.fillStyle = licht; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'source-over'; A.male(g, L, G.augen, t, this.glanz, this.blick, this.glanz * (1 + .7 * this.auf)); if (G.glut) glut(g, t * .7, 34, 5, 41, G.glut);
+      g.globalCompositeOperation = 'soft-light'; g.fillStyle = licht; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'source-over'; A.male(g, L, G.augen, t, this.glanz * (G.faeden ?? 1), this.blick, this.glanz * (G.glanz ?? 1) * (1 + .7 * this.auf)); if (G.glut) glut(g, t * .7, 34, 5, 41, G.glut);
       g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.fillStyle = rechts; g.fillRect(0, 0, B, H); g.fillStyle = unten; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'source-over'; };
     this.maler(0); this.c.hidden = false;
   }

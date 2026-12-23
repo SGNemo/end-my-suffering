@@ -8,7 +8,7 @@ const STIL: Record<Ort, number> = { karte: 0, schloss: 0, stadt: 0, lebkuchen: 0
 const VS = `#version 300 es
 out vec2 v0; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v0=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
 const FS = `#version 300 es
-precision highp float; in vec2 v0; vec2 v; out vec4 o; uniform sampler2D uC,uM; uniform float uT,uA,uDim,uCalm; uniform int uS,uN; uniform vec2 uP; uniform vec4 uL[${MAX}]; uniform int uK; uniform vec4 uW[8]; uniform vec3 uF[${MAX}];
+precision highp float; in vec2 v0; vec2 v; out vec4 o; uniform sampler2D uC,uM; uniform float uT,uA,uDim,uCalm,uNeon; uniform int uS,uN; uniform vec2 uP; uniform vec4 uL[${MAX}]; uniform int uK; uniform vec4 uW[8]; uniform vec3 uF[${MAX}];
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ return vn(p)*.5+vn(p*2.03+7.)*.3+vn(p*4.1+19.)*.2; }
@@ -38,15 +38,15 @@ void main(){ v=v0; if(uS>0) v+=vec2(-.243,uS==6?0.:.08); vec2 px=v*vec2(1920.,10
       for(int i=0;i<3;i++){ float n=float(i); vec2 g=vec2(px.x*(.030+.012*n)+px.y*.0035,px.y*.0028+T*(-2.6-.5*n)); vec2 id=floor(vec2(g.x,g.y)); float h=h1(id+n*17.); float d=abs(fract(g.x)-.2-.6*h)*(33.-n*7.); float y=fract(g.y); c+=vec3(.45,.55,1.)*sst(1.1,.2,d)*sst(0.,.1,y)*sst(.42,.1,y)*step(.62,h)*(.20-.04*n)*(1.-uCalm*.7); } }
     else { float n=fb(px*.0045+vec2(T*.10,-T*.05)),n2=vn(px*.012-T*.2); c*=mix(1.,.62+.85*n,m.b); c*=1.+m.r*.22*sin(T*.9)+.10*(n2-.5); vec2 d=px-vec2(827.,377.); float an=atan(d.y,d.x),ry=sst(.45,.8,vn(vec2(an*7.+T*.05,T*.13)))*sst(1500.,120.,length(d)); c+=vec3(1.,.70,.32)*ry*.06; vec2 s=vec2(px.x*.012+sin(px.y*.004+T*.2),px.y*.012-T*.10); float dd=length(fract(s)-.5),hh=h1(floor(s)); c+=vec3(1.,.85,.55)*sst(.05,.0,dd)*step(.86,hh)*ry*2.; }
     c*=sst(.02,.16,v.x)*sst(1.02,.80,v0.x)*(.30+.70*sst(1.5,.55,length((v-vec2(.40,.45))*vec2(1.6,1.5)))); }
-  c*=1.-uDim; o=vec4(c*uA,1.); }`;
+  if(uS==6) c=mix(vec3(dot(c,vec3(.3,.59,.11)))*vec3(.05,.06,.10),c,uNeon); c*=1.-uDim; o=vec4(c*uA,1.); }`;
 
 export class Orte {
-  canvas: HTMLCanvasElement; ort: Ort | null = null; dim = 0; calm = false; licht: Licht[] = []; /** Echte Flammen auf der Map: Fuß x, Fuß y, Höhe, Stärke. */ feuer: [number, number, number, number][] = []; private t = 0; private a = 0; private dimNow = 0; private next: Ort | null = null;
+  canvas: HTMLCanvasElement; ort: Ort | null = null; dim = 0; /** Licht am Nachtkiosk, 1 an, 0 aus. */ neon = 1; calm = false; licht: Licht[] = []; /** Echte Flammen auf der Map: Fuß x, Fuß y, Höhe, Stärke. */ feuer: [number, number, number, number][] = []; private t = 0; private a = 0; private dimNow = 0; private next: Ort | null = null;
   private gl: WebGL2RenderingContext | null; private p: WebGLProgram | null = null; private tex = new Map<string, WebGLTexture>(); private u: Record<string, WebGLUniformLocation | null> = {}; private mx = 0; private my = 0; private px = 0; private py = 0;
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas; const gl = this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false }); if (!gl) return;
     const p = this.p = gl.createProgram()!; for (const [k, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h) ?? 'Shader'); gl.attachShader(p, h); }
-    gl.linkProgram(p); gl.useProgram(p); for (const n of ['uC', 'uM', 'uT', 'uA', 'uDim', 'uCalm', 'uS', 'uN', 'uP', 'uL', 'uF', 'uK', 'uW']) this.u[n] = gl.getUniformLocation(p, n); gl.bindVertexArray(gl.createVertexArray());
+    gl.linkProgram(p); gl.useProgram(p); for (const n of ['uC', 'uM', 'uT', 'uA', 'uDim', 'uCalm', 'uNeon', 'uS', 'uN', 'uP', 'uL', 'uF', 'uK', 'uW']) this.u[n] = gl.getUniformLocation(p, n); gl.bindVertexArray(gl.createVertexArray());
     addEventListener('pointermove', e => { this.mx = e.clientX / innerWidth * 2 - 1; this.my = e.clientY / innerHeight * 2 - 1; });
   }
   get on(): boolean { return this.ort !== null; }
@@ -61,7 +61,7 @@ export class Orte {
     const gl = this.gl, o = this.ort; if (!gl || !o) return; this.t += dt; this.a = Math.min(1, this.a + dt * 3); this.dimNow += (this.dim - this.dimNow) * Math.min(1, dt * 6); this.px += (this.mx - this.px) * Math.min(1, dt * 3); this.py += (this.my - this.py) * Math.min(1, dt * 3);
     const w = Math.round(1920 * quality), h = Math.round(1080 * quality); if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = h; } gl.viewport(0, 0, w, h); const u = this.u, L = this.licht.slice(0, MAX);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.get('ort_' + o)!); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.get(`ort_${o}_${STIL[o] ? 'm' : 'l'}`)!); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(u.uC!, 0); gl.uniform1i(u.uM!, 1); gl.uniform1f(u.uT!, this.t); gl.uniform1f(u.uA!, this.a); gl.uniform1f(u.uDim!, this.dimNow); gl.uniform1f(u.uCalm!, this.calm ? 1 : 0); gl.uniform1i(u.uS!, STIL[o]); gl.uniform1i(u.uN!, L.length); gl.uniform2f(u.uP!, this.px, this.py);
+    gl.uniform1i(u.uC!, 0); gl.uniform1i(u.uM!, 1); gl.uniform1f(u.uT!, this.t); gl.uniform1f(u.uA!, this.a); gl.uniform1f(u.uDim!, this.dimNow); gl.uniform1f(u.uCalm!, this.calm ? 1 : 0); gl.uniform1f(u.uNeon!, this.neon); gl.uniform1i(u.uS!, STIL[o]); gl.uniform1i(u.uN!, L.length); gl.uniform2f(u.uP!, this.px, this.py);
     if (L.length) { const fl = (i: number) => 1 + (this.calm ? 0 : .06 * Math.sin(this.t * 7 + i * 2) + .05 * Math.sin(this.t * 11.3 + i)); gl.uniform4fv(u.uL!, L.flatMap((l, i) => [l.x, l.y, l.r, l.s * fl(i)])); gl.uniform3fv(u.uF!, L.flatMap(l => [...l.c])); }
     gl.uniform1i(u.uK!, Math.min(8, this.feuer.length)); if (this.feuer.length) gl.uniform4fv(u.uW!, this.feuer.slice(0, 8).flat());
     gl.drawArrays(gl.TRIANGLES, 0, 3);

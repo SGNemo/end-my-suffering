@@ -174,10 +174,13 @@ const fxText = (e: R.Effect): string => e.t === 'heal' ? `heilt ${Math.round(e.p
 /** Leben und Zähne oben rechts, in Shop und Ereignissen gleich. */
 const stand = (r: Run): string => `<span>${icon('herz')}${r.hp} von ${r.maxHp}</span><span>${icon('milchzahn')}${r.zaehne}</span>`;
 /** Zeigt den gewählten Helden groß im Bild des Orts. */
-const gross = new HeldGross($<HTMLCanvasElement>('#gross'));
-async function heldGross(farbe: readonly [number, number, number], id: HeldId = heldId(save.set.held)): Promise<void> { await gross.zeige(id, farbe, save.set.calm); let t = 0; if (!save.set.calm) ticks.push(dt => { gross.tick(t += dt); return gross.an; }); }
+const gross = new HeldGross($<HTMLCanvasElement>('#gross')), gegen = new HeldGross($<HTMLCanvasElement>('#gegen'));
+async function heldGross(farbe: readonly [number, number, number], id: HeldId = heldId(save.set.held)): Promise<void> { await zeigeGross(gross, id, farbe); }
+async function zeigeGross(f: HeldGross, id: string, farbe: readonly [number, number, number]): Promise<void> { await f.zeige(id, farbe, save.set.calm); let t = 0; if (!save.set.calm) ticks.push(dt => { f.tick(t += dt); return f.an; }); }
+/** Licht am Nachtkiosk von 1 (an) bis 0 (aus): Neon, Zahnfee und Held gehen zusammen ins Dunkel. */
+const kioskLicht = (k: number): void => { orte.neon = k; for (const c of ['#gross', '#gegen']) $(c).style.filter = k < 1 ? `brightness(${k})` : ''; };
 async function shop(r: Run): Promise<void> {
-  camp(r); musik('nachtbeat'); await orte.show('shop'); await heldGross([255, 70, 190]); const ws = R.waren(r), weg = new Set<R.Ware>();
+  camp(r); musik('nachtbeat'); await orte.show('shop'); kioskLicht(1); await Promise.all([heldGross([255, 70, 190]), zeigeGross(gegen, 'zahnfee', [255, 70, 190])]); const ws = R.waren(r), weg = new Set<R.Ware>();
   /** Eine Ware: Zeichen oder Figur und Preis, darunter Name und Wirkung. */
   const auslage = (w: R.Ware): string => {
     const [bld, name, text] = w.t === 'card' ? [icon(CARD_ICONS[w.id][1]), CARDS[w.id].name, CARDS[w.id].wenn ? `Wenn ${CARDS[w.id].wenn}, dann ${CARDS[w.id].dann}.` : `Immer ${CARDS[w.id].dann}.`]
@@ -186,11 +189,11 @@ async function shop(r: Run): Promise<void> {
     return `${da && w.t === 'card' ? `<small style="color:${STUFEN[CARDS[w.id].stufe].farbe}">${STUFEN[CARDS[w.id].stufe].name}</small>` : ''}<span class="kopf">${da ? bld : ''}${da ? `<b>${w.preis}${icon('milchzahn')}</b>` : ''}</span><h3>${da ? name : 'Verkauft'}</h3><p>${da ? text : ''}</p>`;
   };
   for (;;) {
-    const i = await ui.choose({ title: 'Nachtkiosk', sub: '<small>Die Zahnfee</small>' + (weg.size ? '„Beehren Sie uns wieder. Mit mehr Zähnen.“' : ws.some(w => w.preis <= r.zaehne) ? '„Fremde Zähne nehme ich auch. Ich frage nicht.“' : '„Ansehen kostet nichts. Alles andere schon.“'), cls: `buehne o-shop ${weg.size ? 'weiter' : ''}`,
+    const i = await ui.choose({ title: 'Nachtkiosk', sub: '<small>Die Zahnfee</small>' + (weg.size ? '„Gute Wahl! Pass gut auf dich auf, ja?“' : ws.some(w => w.preis <= r.zaehne) ? '„Da bist du ja! Such dir in Ruhe etwas Schönes aus.“' : '„Zu wenig Zähne? Nicht schlimm, die wachsen nach.“'), cls: `buehne o-shop ${weg.size ? 'weiter' : ''}`,
       opts: [...ws.map(w => ({ html: auslage(w), cls: weg.has(w) ? 'leer' : w.preis > r.zaehne ? 'teuer' : '', off: weg.has(w) || w.preis > r.zaehne })), { html: 'Weitergehen', cls: 'los' }], foot: stand(r) });
     const w = ws[i]; if (!w) break; R.kaufen(r, w); weg.add(w); gross.leuchte(); if (w.t === 'heal') sfx.heil(2); else sfx.karte(); placeTroops(stage, r.troops);
   }
-  gross.weg(); orte.hide();
+  gross.weg(); gegen.weg(); orte.hide();
 }
 async function fireplace(r: Run): Promise<void> {
   camp(r); stage.fire = 1.8; const full = r.troops.length >= MAX_TROOPS || !R.troopOffer(r).length;
@@ -205,7 +208,7 @@ async function fireplace(r: Run): Promise<void> {
 async function finish(r: Run): Promise<void> {
   vergiss(); const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
   const next = HEARTH[save.meta.hearth], build = `<span class="chips${r.cards.length > 16 ? ' viele' : ''}">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
-  dbg.state = 'ende'; musik(r.won ? 'walzer' : 'niederlage'); const B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1);
+  dbg.state = 'ende'; musik(r.won ? 'sieg' : 'niederlage'); const B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1);
   await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ${r.won ? 'gut' : ''}`,
     sub: B_.text,
     extra: `<div class="werte"><span><b>${r.stage + (r.won ? 1 : 0)}<small> von ${R.stationen(r)}</small></b>Stationen geschafft</span><span><b>${r.longest}</b>Glieder in der längsten Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut für das Herdfeuer</span></div>${build}${neu.length ? `<div class="neukarten"><b>${neu.length === 1 ? 'Neue Karte' : `${neu.length} neue Karten`} ab dem nächsten Run</b><span class="chips">${neu.slice(0, 5).map(chip).join('')}${neu.length > 5 ? `<small>und ${neu.length - 5} weitere</small>` : ''}</span></div>` : ''}`,
