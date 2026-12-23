@@ -1,9 +1,9 @@
 import { freshMeta } from '../core/run.ts';
 import type { Meta } from '../core/run.ts';
-export interface Settings { vol: number; musik: number; calm: boolean; speed: number; quality: 'auto' | 'hoch' | 'niedrig'; hints: string[]; }
+export interface Settings { vol: number; musik: number; calm: boolean; speed: number; quality: 'auto' | 'hoch' | 'niedrig'; hints: string[]; /** Figuren, deren volles Intro schon lief. */ intros: string[]; }
 export interface Save { meta: Meta; set: Settings; }
 const KEY = 'end-my-suffering/1';
-export const freshSettings = (): Settings => ({ vol: .6, musik: .6, calm: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, speed: 1, quality: 'auto', hints: [] });
+export const freshSettings = (): Settings => ({ vol: .6, musik: .6, calm: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, speed: 1, quality: 'auto', hints: [], intros: [] });
 /** Wählbare Tempi im Kampf. */
 export const SPEEDS = [1, 2, 4, 8];
 const fix = (s: Settings): Settings => ({ ...s, speed: SPEEDS.includes(s.speed) ? s.speed : s.speed > 1 ? 2 : 1 });
