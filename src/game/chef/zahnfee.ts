@@ -47,9 +47,9 @@ function prasseln(st: Stage, x: number, y: number, boden: number, n: number, kra
 }
 
 // ---------- Karten ----------
-const karten = new Map<CardId, HTMLCanvasElement>();
+export const karten = new Map<CardId, HTMLCanvasElement>();
 /** Eine Karte als kleines Bild: dunkle Fläche, Rand in der Farbe ihrer Seltenheit, ihre Zeichen. Oberkante in der Mitte des Fußpunkts. */
-async function karte(id: CardId): Promise<void> {
+export async function karte(id: CardId): Promise<void> {
   if (karten.has(id)) return; const c = document.createElement('canvas'); c.width = HB.w * 2; c.height = HB.h * 2; const g = c.getContext('2d')!, X = HB.x * 2, Y = HB.y * 2, b = 164, h = 226, [a, z] = CARD_ICONS[id];
   g.fillStyle = '#100c18'; g.strokeStyle = STUFEN[CARDS[id].stufe].farbe; g.lineWidth = 9; g.beginPath(); g.roundRect(X - b / 2, Y + 4, b, h, 16); g.fill(); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2; g.beginPath(); g.roundRect(X - b / 2 + 12, Y + 16, b - 24, h - 24, 9); g.stroke();
   const male = async (n: string, x: number, y: number, s: number) => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(icon(n).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" ')); await i.decode(); g.drawImage(i, x - s / 2, y - s / 2, s, s); };

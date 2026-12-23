@@ -149,6 +149,9 @@ export class World {
     // Rauch aus dem Schornstein, rosa von unten
     const [cx, cy] = this.p(10.57, 8.9, 4.7); for (let i = 0; i < 5; i++) { const q = (t * .11 + i / 5) % 1; r.add.glow(cx + 40 * q * q + 9 * Math.sin(t * .6 + i * 2), cy - 130 * q, 16 + 44 * q, TIEF, .10 * k * Math.sin(Math.PI * q), .8); }
   }
+  /** Gedeckte Teller auf der langen Tafel: `du` von links, `sie` von rechts, jeweils die Zeit des Deckens. `leer`: seit wann abgeräumt wird. Der dreizehnte ist die letzte Lücke dazwischen. */
+  gedeck: { du: number[]; sie: number[]; leer: number } = { du: [], sie: [], leer: -9 };
+  /** Ort des Tellers i auf dem Bildschirm. */ teller(i: number): [number, number] { return this.p(TAFEL.x + (i - 6) * TAFEL.l / 13.6, TAFEL.y - .45, TAFEL.h); }
   /** Abend im schlafenden Schloss: Er steht seit hundert Jahren still. Sechs Fenster, ihr Schein liegt lang auf dem Boden, darin fast unbewegter Staub. */
   private schlafLicht(r: Renderer, t: number, dim: number, put: (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d?: number) => void): void {
     const k = 1 - .45 * dim, ABEND: V3 = [1, .47, .15], TIEF: V3 = [.86, .27, .13];
@@ -160,7 +163,15 @@ export class World {
       for (const b of [-.74, 0, .74]) { const P: [[number, number], [number, number]][] = []; for (let j = 0; j <= 6; j++) { const q = j / 6, m = a + b * (1 + .4 * q) - 3.6 * q, w = .33 + .22 * q, z = 10 - 9.5 * q, o = 3.2 * (1 - q); P.push([this.p(m - w, z, o), this.p(m + w, z, o)]); } r.add.band(K.GLOW, P, [], ABEND, ABEND, ABEND, .21 * h); }
     });
     // Dreizehn leere Teller, einer mehr als eingeladen
-    for (let i = 0; i < 13; i++) { const [x, y] = this.p(TAFEL.x + (i - 6) * TAFEL.l / 13.6, TAFEL.y - .45, TAFEL.h); put(2, 'teller', x, y, 1, 1, 0); r.add.glow(x, y - 9, 23, ABEND, .26 * k, .2); }
+    const G = this.gedeck, n = G.du.length + G.sie.length, aus = G.leer > 0 ? Math.max(0, 1 - (t - G.leer) / .7) : 1;
+    for (let i = 0; i < 13; i++) {
+      const [x, y] = this.teller(i), da = i < G.du.length ? G.du[i]! : 12 - i < G.sie.length ? G.sie[12 - i]! : Infinity, q = t - da, ihr = i >= G.du.length, h = q < 0 ? 0 : Math.min(1, q / .12) * aus, neu = q < 0 ? 0 : Math.exp(-q * 3.2) * aus, C = ihr ? TIEF : ABEND;
+      put(2, 'teller', x, y, 1, 1, 0); r.add.glow(x, y - 9, 23, ABEND, .26 * k * (1 - h), .2);
+      // Gedeckt: Glut liegt im Teller. Der letzte freie wartet dunkel und pulsiert, sobald zwölf stehen
+      if (h) { r.add.glow(x, y - 9, 38 + 20 * neu, C, (1.9 + 1.6 * neu) * h, .34); r.add.glow(x, y - 10, 19, [1, .74, .36], (2 + 1.4 * neu) * h, .34); r.add.glow(x, y - 34, 62 + 60 * neu, C, (.5 + .6 * neu) * h, 1.1); }
+      else if (n === 12 && aus === 1) { const p = .5 + .5 * Math.sin(t * 2.4); r.add.glow(x, y - 9, 30 + 5 * p, [1, .30, .10], .35 + .45 * p, .3); r.add.glow(x, y - 60, 70, TIEF, .10 + .12 * p, 1.8); }
+    }
+    if (n) { const [x, y] = this.p(TAFEL.x, TAFEL.y - .6, .9); r.lights.push({ x, y, r: 640, s: .034 * n * aus, c: ABEND }); }
     { const [x, y] = this.p(TAFEL.x, TAFEL.y + .3, TAFEL.h); r.add.glow(x, y, 380, ABEND, .13 * k, .11); }
     for (let i = 0; i < 46; i++) { const h = .5 + .5 * Math.sin(t * .35 + i * 2.1), x = 60 + (i * 197) % 1800 + 14 * Math.sin(t * .09 + i), y = 90 + (i * 131) % 560 + 10 * Math.sin(t * .07 + i * 1.3); r.add.glow(x, y, 2 + i % 3, [1, .68, .36], (.25 + .4 * h) * k); }
   }

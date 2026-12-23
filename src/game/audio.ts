@@ -116,6 +116,7 @@ export const sfx = {
   /** Faden schnellt vor, trifft nach `hit` Sekunden. */ peitsche: (_hit: number) => {},
   /** Gespannter Faden wird gezupft (Intro). */ zupf: () => {},
   /** Zahnfee: Große Zange schnellt vor und schnappt nach `at` Sekunden zu. */ zange: (_at: number) => {}, /** Karte hängt am Halsband, Zähne klappern. */ halsband: () => {}, /** Ein Zahn springt vom Halsband, krit: gleich zwei. */ locker: (_krit: boolean) => {}, /** Halsband reißt, Zähne prasseln. */ perlen: () => {},
+  /** Dreizehnte Fee, ebenso stumm: Teller wird abgestellt (deiner oder ihrer). */ teller: (_ihrer: boolean) => {}, /** Der dreizehnte Teller, tiefer Nachhall. */ dreizehnter: () => {}, /** Ranken wachsen, nach `at` Sekunden ziehen sie sich zu. */ ranken: (_at: number) => {}, /** Karte schläft ein. */ schlaeft: () => {}, /** Karten wachen auf. */ wacht: () => {},
   /** Er angelt sich `n` Zähne, 0: keine da. */ klau: (_n: number) => {},
   /** `n` Zähne landen wieder beim Helden. */ zaehne: (_n: number) => {},
   /** Das Rad surrt los (Intro und Kampf). */ spinnen: () => {},
