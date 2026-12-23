@@ -17,7 +17,7 @@ import { zahn } from './rumpel.ts';
 type P2 = [number, number];
 const ROSA: Pal = [[1, .86, .98], [1, .12, .82], [.42, .02, .36]], BEIN: Pal = [[1, .98, 1], [.86, .80, .95], [.38, .32, .46]];
 /** Farbe ihrer Aura als Matrix, wie ROSA in stage.ts. */ const AURA = [0, 0, .52, 0, 0, .04, 0, 0, .42];
-/** Bildplätze: Figur, Zange in Stufen, Karten am Halsband, Röntgenbild. */ const FIGUR = HB.n + 2, ZANGE = HB.n + 3, STUFE = 5, KARTE = HB.n + 9, RBILD = HB.n + 13;
+/** Bildplätze: Figur, Zange in Stufen, Karten am Halsband, Röntgenbild. */ const FIGUR = HB.n + 2, ZANGE = HB.n + 20, STUFE = 5, KARTE = HB.n + 26, RBILD = HB.n + 30;
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => x * x * (3 - 2 * x), aus = (x: number) => 1 - (1 - x) ** 3, mix = (a: P2, b: P2, k: number): P2 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 
 /** `platz`: welcher Bildplatz welche Karte zeigt. `da`: ab wann sie am Halsband hängt. `ruck`: letzter Ruck am Band. */
