@@ -9,14 +9,9 @@ import type { Licht, Ort, Orte } from './orte.ts';
 
 type P = [number, number]; type Ctx = CanvasRenderingContext2D;
 const LAGER: P = [222, 548], HELD0: P = [138, 652], WARM = [1, .62, .26] as const, TINTE = '#060509', BEIN = '#d9d1c3', GOLD = '#ffc46a', GLUT = '#ff9a3a';
-/** Ort und Farbe jedes Ereignisses und des Shops. Gilt nur im Ereignis, nicht auf der Map. */
-export const STILE: Record<string, { ort: Ort; hex: string; /** Ausschnitt für das Fenster auf der Map: Mitte und Breite im Bild. */ fenster: [number, number, number] }> = {
-  brunnen: { ort: 'brunnen', hex: '#ffd884', fenster: [750, 560, 420] }, riesenkind: { ort: 'riesenkind', hex: '#d8c39a', fenster: [680, 610, 560] }, suppe: { ort: 'suppe', hex: '#a6e85a', fenster: [720, 420, 480] }, fuchs: { ort: 'fuchs', hex: '#ff9a3a', fenster: [690, 400, 440] }, galgen: { ort: 'galgen', hex: '#b09aff', fenster: [850, 420, 420] },
-  // Platzhalter: Diese Ereignisse haben noch kein eigenes Bild und leihen sich eins.
-  schuster: { ort: 'suppe', hex: '#e0774a', fenster: [720, 420, 480] }, grab: { ort: 'galgen', hex: '#a9c4ea', fenster: [850, 420, 420] }, wiege: { ort: 'riesenkind', hex: '#d99aa6', fenster: [680, 610, 560] }, ritter: { ort: 'galgen', hex: '#7fa3c9', fenster: [850, 420, 420] }, markt: { ort: 'fuchs', hex: '#9a6cff', fenster: [690, 400, 440] },
-  beichte: { ort: 'brunnen', hex: '#e8a050', fenster: [750, 560, 420] }, karren: { ort: 'suppe', hex: '#c3cf62', fenster: [720, 420, 480] }, kerze: { ort: 'brunnen', hex: '#fff0d2', fenster: [750, 560, 420] }, hochzeit: { ort: 'galgen', hex: '#c2435a', fenster: [850, 420, 420] }, uhrmacher: { ort: 'fuchs', hex: '#d8b25a', fenster: [690, 400, 440] },
-  shop: { ort: 'shop', hex: '#ff5ac0', fenster: [1215, 455, 440] },
-};
+
+/** Fenster eines Ereignisses auf der Map: ein kleiner Ausschnitt seines eigenen Bildschirms (`tools/szenen.mjs`, `tools/art/ereignisse/packen.py … fenster`). */
+const fenster = (n: MapNode): string => n.event ? 'ort_klein_' + n.event : 'ort_shop';
 export const NAME: Record<NodeKind, string> = { kampf: 'Kampf', besonders: 'Besonderer Gegner', ereignis: 'Ereignis', shop: 'Shop', feuer: 'Lagerfeuer', boss: 'Boss' };
 const RAD: Record<NodeKind, number> = { kampf: 47, besonders: 50, ereignis: 50, shop: 46, feuer: 48, boss: 96 };
 /** Felder liegen auf festen Linien, damit jeder Weg auf einen Blick zu verfolgen ist. */
@@ -58,7 +53,7 @@ const STARK: Record<string, number> = { riese: 4, moorkroete: 3, scheuche: 2, ra
 const gegner = (n: { enemies?: string[]; reward?: string; kind: NodeKind }): string => n.kind === 'boss' ? 'p_' + (n.enemies?.at(-1) ?? 'gloeckner') : n.kind === 'besonders' ? n.reward === 'wolf' ? 'p_wolf' : 'p_irrlichtG' : 'p_' + ([...n.enemies ?? []].sort((a, b) => (STARK[b] ?? 9) - (STARK[a] ?? 9))[0] ?? 'ratte');
 /** Feldart, wie sie auf der Karte steht: Die Zahnfee tarnt ihr Bossfeld als Kiosk. */
 const art = (n: MapNode): NodeKind => n.tarnung ?? n.kind, radius = (n: MapNode): number => n.tarnung ? 74 : RAD[n.kind];
-const bilder = (n: MapNode): string[] => n.kind === 'feuer' || n.raetsel ? [] : [n.event || art(n) === 'shop' ? 'ort_' + STILE[n.event ?? 'shop']!.ort : gegner(n), ...n.reward ? ['p_' + n.reward] : []];
+const bilder = (n: MapNode): string[] => n.kind === 'feuer' || n.raetsel ? [] : [n.event || art(n) === 'shop' ? fenster(n) : gegner(n), ...n.reward ? ['p_' + n.reward] : []];
 /** `hell` 0 bis 1: wie deutlich ein Feld zu sehen ist. `an`: jetzt wählbar oder auf dem gezeigten Weg. */
 function field(g: Ctx, n: MapNode, [x, y]: P, hell: number, an: boolean, done = false, gross = 1): void {
   const k = art(n), R = radius(n), c = done ? '#a08a6a' : an ? GOLD : BEIN, matt = hell < .5; g.save(); g.translate(x, y); g.scale(gross, gross); g.lineJoin = 'round'; g.globalAlpha = matt ? hell : 1;
@@ -66,7 +61,7 @@ function field(g: Ctx, n: MapNode, [x, y]: P, hell: number, an: boolean, done = 
   g.shadowColor = an ? '#ff9a3a' : '#000'; g.shadowBlur = an ? 34 : 18; shape(g, k, R); if (k !== 'feuer') { g.fillStyle = TINTE; g.fill(); } g.shadowBlur = 0;
   g.save(); shape(g, k, R); g.clip(); const ton = done ? 'sepia(.7) brightness(.45)' : matt ? 'grayscale(1) brightness(.75)' : an ? 'none' : 'saturate(.62) brightness(.74)';
   if (n.raetsel) { const f = g.createRadialGradient(0, 0, 2, 0, 0, R * 1.2); f.addColorStop(0, matt || done ? '#26242e' : '#4a3a63'); f.addColorStop(1, '#07060c'); g.fillStyle = f; g.fillRect(-R * 1.3, -R * 1.3, R * 2.6, R * 2.6); g.save(); g.scale(1.05, 1.05); mark(g, 'ereignis', c); g.restore(); }
-  else if (k === 'ereignis' || k === 'shop') { const st = STILE[n.event ?? 'shop']!, i = imgs.get('ort_' + st.ort), [fx, fy, fb] = st.fenster, q = R * 1.22; if (i?.naturalWidth) { g.filter = ton; g.imageSmoothingEnabled = st.ort !== 'fuchs'; const v = i.naturalWidth / 1920; g.drawImage(i, (fx - fb / 2) * v, (fy - fb / 2) * v, fb * v, fb * v, -q, -q, q * 2, q * 2); g.filter = 'none'; } }
+  else if (k === 'ereignis' || k === 'shop') { const i = imgs.get(fenster(n)), [fx, fy, fb] = n.event ? [960, 960, 1920] as const : [1215, 455, 440] as const, q = R * 1.22; if (i?.naturalWidth) { g.filter = ton; const v = i.naturalWidth / 1920; g.drawImage(i, (fx - fb / 2) * v, (fy - fb / 2) * v, fb * v, fb * v, -q, -q, q * 2, q * 2); g.filter = 'none'; } }
   else {
     const f = g.createRadialGradient(R * .2, -R * .45, R * .05, 0, 0, R * 1.3), rot = k === 'besonders' || k === 'boss'; f.addColorStop(0, k === 'feuer' ? '#1a0d0600' : matt || done ? '#33333c' : rot ? '#8a4a3a' : '#5a6788'); f.addColorStop(1, k === 'feuer' ? '#090507b0' : '#08080f'); g.fillStyle = f; g.fillRect(-R * 1.3, -R * 1.3, R * 2.6, R * 2.6);
     if (k !== 'feuer') {

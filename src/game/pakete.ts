@@ -5,6 +5,8 @@ export const PAKETE: Record<string, string[]> = {
   burg: ['sfig_', 'ort_schloss'], schloss: ['boden_schloss_', 'sumg_'], dach: ['boden_dach_', 'dumg_'], lebkuchen: ['boden_lebkuchen_', 'lumg_', 'lfig_', 'ort_lebkuchen'],
   stadt: ['boden_stadt_', 'tumg_', 'ort_stadt'], stadtvolk: ['tfig_'], hoehle: ['boden_hoehle_', 'humg_', 'ort_hoehle'],
   schlaf: ['boden_schlaf_', 'fumg_', 'dfig_', 'ort_schlaf'],
+  // Schauplätze der Ereignisse (szenen.ts)
+  ereignisse: ['p_ereignis_'],
   // Bosse: Intro und eigene Gegenstände
   gloeckner: ['p_glocke', 'p_intro_gloeckner_'], altwolf: ['p_altwolf_', 'p_intro_wolf_'], dasirrlicht: ['p_intro_irrlicht_'],
   koenigin: ['p_auftritt_', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_intro_hexe_', 'hfig_'], sandmann: ['p_intro_sandmann_'], blaubart: ['p_intro_blaubart_', 'gumg_'],
