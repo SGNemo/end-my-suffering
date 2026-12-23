@@ -59,3 +59,25 @@ jobs:
           gh release create "v$FASSUNG" dist-exe/End-My-Suffering.exe dist-exe/End-My-Suffering.exe.blockmap dist-exe/latest.yml --target "$GITHUB_SHA" --latest --title "End My Suffering $FASSUNG" --notes "End-My-Suffering.exe herunterladen und doppelklicken. Das Programm ist nicht signiert, deshalb warnt Windows beim ersten Mal: Weitere Informationen, dann Trotzdem ausführen."
           # nur die letzten fünf Fassungen behalten
           gh release list --limit 100 --json tagName --jq '[.[].tagName | select(startswith("v0.1."))] | .[5:][]' | tr -d '\r' | while read -r alt; do gh release delete "$alt" --yes --cleanup-tag; done
+      # Vorige Fassung einrichten, starten, beenden: Danach muss die neue da sein
+      - name: Aktualisierung prüfen
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $alt = gh release list --limit 2 --json tagName --jq '.[1].tagName'
+          if (-not $alt) { Write-Host 'Keine vorige Fassung'; exit 0 }
+          gh release download $alt --pattern End-My-Suffering.exe --dir alt
+          Get-Process 'End My Suffering' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process -Wait alt/End-My-Suffering.exe -ArgumentList '/S'
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'End My Suffering.exe' | Select-Object -First 1).FullName
+          function Fassung { (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion }
+          Write-Host "Eingerichtet: $(Fassung)"
+          Start-Process $exe
+          $geladen = "$env:LOCALAPPDATA/end-my-suffering-updater/pending/update-info.json"
+          foreach ($i in 1..60) { Start-Sleep 3; if (Test-Path $geladen) { break } }
+          if (-not (Test-Path $geladen)) { throw 'Neue Fassung wurde nicht geladen' }
+          Start-Sleep 5; taskkill /IM 'End My Suffering.exe'
+          foreach ($i in 1..60) { Start-Sleep 2; if ("$(Fassung)".StartsWith($env:FASSUNG)) { Write-Host "Aktualisiert auf $(Fassung)"; exit 0 } }
+          throw "Nicht aktualisiert, noch $(Fassung)"
