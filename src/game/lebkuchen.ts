@@ -1,0 +1,78 @@
+/** Angriff der Knusperhexe: Sie hält das Opfer als Lebkuchenfigur in der Luft und bricht sie durch. Der Riss läuft im selben Augenblick durch das Opfer.
+ *  Die Figur entsteht aus dem Umriss des Opfers (Atlas oder gezeichneter Held), deshalb stimmt sie auch bei neuen Truppen und Helden. */
+import { ATLAS, BILD } from './assets.ts';
+import { HB } from './gl.ts';
+import { KRUME, ZUCKER } from './ofen.ts';
+import { K } from './shaders.ts';
+import { clamp } from './stage.ts';
+import type { Actor, Stage } from './stage.ts';
+
+type Punkt = [number, number];
+/** Mitte des Bilds, größte Breite und Höhe der Figur darin, Plätze der beiden Hälften und der ganzen Figur (die Hexe steht nie mit dem Irrlicht im selben Kampf). */
+const MX = 320, MY = 290, BREIT = 430, HOCH = 400, PLATZ = [HB.n + 15, HB.n + 16, HB.n + 17];
+/** Verlauf des Bruchs von oben nach unten, x als Abstand zur Mitte. Oben und unten über den Rand hinaus. */
+const BRUCH: Punkt[] = [[34, -290], [26, -200], [-22, -138], [20, -84], [-30, -30], [24, 22], [-18, 74], [30, 130], [-10, 200], [6, 290]];
+const leer = (w = HB.w, h = HB.h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const zufall = (x: number, y: number) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
+
+/** Aus einem Umriss (Deckkraft) wird Gebäck: runde Kanten, dunkler Rand, Zuckerguss auf der Linie, Krumen. `innen`: Zeichnung des Opfers als Prägung. */
+function backen(form: HTMLCanvasElement, innen: HTMLCanvasElement | null, augen: Punkt[] = []): HTMLCanvasElement {
+  const w = leer(), g = w.getContext('2d', { willReadFrequently: true })!, lies = (blur: number, q: HTMLCanvasElement) => { g.clearRect(0, 0, HB.w, HB.h); g.filter = blur ? `blur(${blur}px)` : 'none'; g.drawImage(q, 0, 0); g.filter = 'none'; return g.getImageData(0, 0, HB.w, HB.h); };
+  const rund = lies(7, form), tief = lies(15, form).data, praeg = innen ? lies(1.2, innen).data : null, A = rund.data, r = new Uint8ClampedArray(A), W = HB.w;
+  const st = (a: number, b: number, x: number) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  for (let y = 1; y < HB.h - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = (y * W + x) * 4, a = r[i + 3]! / 255, da = st(.30, .40, a); if (da <= 0) { A[i + 3] = 0; continue; }
+    // Licht von links oben über die runde Kante, dazu grobe Poren
+    const licht = (r[i + 3 + 4 * W + 4]! - r[i + 3 - 4 * W - 4]!) / 255 * 5, korn = zufall(x >> 1, y >> 1), pore = korn > .965 ? -.30 : (korn - .5) * .10, m = praeg ? (praeg[i]! + praeg[i + 1]! + praeg[i + 2]!) / 765 : 0;
+    const hell = clamp(.50 + .30 * st(.35, .95, tief[i + 3]! / 255) + .55 * licht + pore + .55 * (m - .22)), guss = st(.70, .76, a) * (1 - st(.84, .90, a));
+    const c = [34 + 128 * hell, 13 + 66 * hell, 8 + 30 * hell], z = [255, 214 + 30 * hell, 232]; for (let k = 0; k < 3; k++) A[i + k] = c[k]! + (z[k]! - c[k]!) * guss; A[i + 3] = 255 * da;
+  }
+  g.putImageData(rund, 0, 0);
+  // Augen aus Zuckerguss: zwei Kreuze
+  g.lineCap = 'round'; g.lineWidth = 3.5; g.strokeStyle = '#ffe4f0'; g.shadowColor = '#ff4f94'; g.shadowBlur = 8; const mitte = augen.reduce((n, a) => n + a[0] / augen.length, 0); for (const [u, y] of augen) { const e = 5, x = mitte + Math.sign(u - mitte) * 12; g.beginPath(); g.moveTo(x - e, y - e); g.lineTo(x + e, y + e); g.moveTo(x + e, y - e); g.lineTo(x - e, y + e); g.stroke(); } return w;
+}
+/** Zeichnet `q` (Ausschnitt x, y, b, h) mittig und so groß wie möglich. `um`: gespiegelt. */
+function einpassen(q: CanvasImageSource, x: number, y: number, b: number, h: number, um: boolean): HTMLCanvasElement {
+  const c = leer(), g = c.getContext('2d')!, m = Math.min(BREIT / b, HOCH / h); g.translate(MX, MY); g.scale(um ? -m : m, m); g.drawImage(q, x, y, b, h, -b / 2, -h / 2, b, h); return c;
+}
+/** Zerschneidet die Figur am Bruch. Die Bruchkante glüht. */
+function brechen(ganz: HTMLCanvasElement): HTMLCanvasElement[] {
+  return [...[-1, 1].map(s => { const c = leer(), g = c.getContext('2d')!, weg = () => BRUCH.forEach(([x, y], i) => i ? g.lineTo(MX + x, MY + y) : g.moveTo(MX + x, MY + y));
+    g.save(); g.beginPath(); weg(); g.lineTo(MX + s * 400, MY + 290); g.lineTo(MX + s * 400, MY - 290); g.closePath(); g.clip(); g.drawImage(ganz, 0, 0); g.restore();
+    g.globalCompositeOperation = 'source-atop'; g.lineJoin = 'round'; for (const [w, f] of [[16, 'rgba(60,16,14,.75)'], [7, '#e8a868']] as const) { g.beginPath(); weg(); g.lineWidth = w; g.strokeStyle = f; g.stroke(); } return c; }), ganz];
+}
+const fertig = new Map<string, HTMLCanvasElement[]>(); let umriss: HTMLImageElement | null = null, farbe: HTMLImageElement | null = null;
+/** Umriss einer Truppe aus dem Atlas: Weiß auf Schwarz wird zu Deckkraft. */
+function ausAtlas(sprite: string): [HTMLCanvasElement, HTMLCanvasElement] | null {
+  const F = ATLAS.fig!, f = F.f[`${sprite}_r0`]; if (!f || !umriss || !farbe) return null; const [x, y, b, h] = f, k = umriss.width / F.w, m = farbe.width / F.w, c = leer(Math.round(b * k), Math.round(h * k)), g = c.getContext('2d')!; g.drawImage(umriss, x * k, y * k, b * k, h * k, 0, 0, c.width, c.height);
+  const d = g.getImageData(0, 0, c.width, c.height); for (let i = 0; i < d.data.length; i += 4) d.data[i + 3] = d.data[i]!; g.putImageData(d, 0, 0); return [einpassen(c, 0, 0, c.width, c.height, false), einpassen(farbe, x * m, y * m, b * m, h * m, false)];
+}
+/** Der gewählte Held in seiner Ruhehaltung, auf den Körper zugeschnitten. */
+function ausHeld(st: Stage): [HTMLCanvasElement, HTMLCanvasElement, Punkt[]] {
+  const { bild: q, augen } = st.heldGespreizt(), c = leer(q.width, q.height), g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(q, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data; let a = c.width, b = 0, o = c.height, u = 0;
+  for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) if (D[(y * c.width + x) * 4 + 3]! > 90) { a = Math.min(a, x); b = Math.max(b, x); o = Math.min(o, y); u = Math.max(u, y); }
+  const p = einpassen(c, a, o, b - a, u - o, false), m = Math.min(BREIT / (b - a), HOCH / (u - o)); return [p, p, augen.map(([x, y]) => [MX + (HB.x + x - (a + b) / 2) * m, MY + (HB.y + y - (o + u) / 2) * m])];
+}
+/** Vor dem Kampf: alle Figuren backen, damit beim Angriff nichts stockt. */
+export async function vorbacken(st: Stage, sprites: string[]): Promise<void> {
+  if (!umriss) { const hole = async (n: string) => { const i = new Image(); i.src = BILD[n]!; await i.decode(); return i; }; [umriss, farbe] = await Promise.all([hole('fig_s'), hole('fig_c')]); }
+  for (const s of sprites) { if (fertig.has(s)) continue; const q = ausAtlas(s); if (q) fertig.set(s, brechen(backen(...q))); } umriss = farbe = null; fertig.delete('held'); fertig.set('held', brechen(backen(...ausHeld(st))));
+}
+
+/** Gezackter Riss, gibt es an der Figur und am Opfer. `k`: wie weit er schon läuft. */
+function riss(st: Stage, x: number, y: number, m: number, k: number, al: number, halb = 200): void {
+  const n = BRUCH.length - 1; for (let i = 0; i < n; i++) { const u = clamp(k * n - i); if (u <= 0) break; const [a, b] = [BRUCH[i]!, BRUCH[i + 1]!]; if (Math.max(Math.abs(a[1]), Math.abs(b[1])) > halb) continue; st.r.lines.seg(K.LINE, x + a[0] * m, y + a[1] * m, x + (a[0] + (b[0] - a[0]) * u) * m, y + (a[1] + (b[1] - a[1]) * u) * m, 2.4, 14, ...ZUCKER, al); }
+}
+/** Der Angriff: Figur erscheint, bricht nach `hit` Sekunden, die Hälften fallen. */
+export function durchbrechen(st: Stage, hexe: Actor, z: Actor, hit: number): void {
+  const paar = fertig.get(z === st.hero ? 'held' : z.sprite) ?? fertig.get('held'); st.act(hexe, hit * .8, .5, .15); if (!paar) return; paar.forEach((c, i) => st.r.heroPic(PLATZ[i]!, c));
+  const [hx, hy] = hexe.at(1.9), X = hx - 175, Y = hy - 60, M = .62, nach = .72, da = Math.min(.14, hit * .5);
+  st.run(hit + nach, q => {
+    const auf = clamp(q / da), k = 1 - (1 - auf) ** 3, n = Math.max(0, q - hit), los = clamp(n / nach), zitter = q > da && n <= 0 && !st.calm ? 2.2 * Math.sin(q * 95) : 0, m = M * (.55 + .45 * k), al = k * clamp((nach - n) / .25);
+    st.r.lights.push({ x: X, y: Y, r: 330, s: .6 * al * (1 - .5 * los), c: [1, .42, .52] }); st.r.add.glow(X, Y, 190, ZUCKER[1], .15 * al * (1 - los));
+    for (const s of n > 0 ? [0, 1] : [2]) { const w = s === 2 ? 0 : s ? 1 : -1, weg = 16 * clamp(n / .07) + 70 * los, fall = 420 * n * n; st.r.sprites.push({ atlas: 'hero', f: String(PLATZ[s]!), x: X + w * weg + zitter + (HB.x - MX) * m, y: Y + fall + (HB.y - MY) * m, z: 1e4, rot: w * (.10 * clamp(n / .07) + .55 * los), sq: 1, scale: m, flip: 1, al, hi: 1, wh: n > 0 && n < .05 ? .5 : 0, die: 0, tint: [0, 0, 0, 0], rim: [1, .30, .56], left: false, ghost: 0 }); }
+    if (n <= 0) riss(st, X + zitter, Y, m, clamp((q - da) / Math.max(.01, hit - da)), 1, z === st.hero ? 200 : 140);
+    else if (n < .55) { const [x, y] = z.at(z.size * .52), g = z.size * z.scale * 62 / 290; riss(st, x, y, g, clamp(n / .06), clamp((.55 - n) / .35), 140); st.r.add.glow(x, y, 130, ZUCKER[1], .5 * clamp((.55 - n) / .55)); }
+  });
+  st.after(hit, () => { st.sparks(X, Y, 34, KRUME, { sp: [120, 760], grav: 1500, life: [.4, 1], w: 5 }); st.sparks(X, Y, 14, ZUCKER, { sp: [120, 620] }); st.flash(X, Y, 170, ZUCKER[1], 1.1, .3, 1); });
+}

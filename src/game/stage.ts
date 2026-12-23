@@ -5,6 +5,7 @@ import { weg } from './blitz.ts';
 import { HB, Renderer } from './gl.ts';
 import { ARTEN, Nahbild } from './nahbild.ts';
 import { WAFFEN, haltung, klinge, mische, ruhe } from './haltung.ts';
+import type { Pose as Haltung3D } from './haltung.ts';
 import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
 import { HELDEN, type HeldEintrag } from './helden.ts';
@@ -415,6 +416,11 @@ export class Stage {
     this.r.sprites.push({ atlas: 'fig', f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip, al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
   }
   private blatt = ''; /** Neu gezeichnet wird nur, wenn ein neues Blatt dran ist. Dazwischen steht das Bild, gehaltene Posen bekommen alle 1/8 Sekunde ein neues Blatt für Haar und Mantel. */
+  /** Der Held ohne Waffe, Arme und Beine gespreizt wie ein Lebkuchenmann, dazu seine Augen (Bildpunkte ab Fuß). Die Leinwand gehört der Figur, gleich kopieren. */
+  heldGespreizt(): { bild: HTMLCanvasElement; augen: [number, number][] } {
+    const [x, y] = w2s(this.hero.x, this.hero.y), H = this.held, p: Haltung3D = { ...this.w.ruhe, y: 0, h: [0, 0, 0], hr: [0, 0, 0], cr: [0, 0, 0], kr: [0, 0, 0], fr: [-.24, 0, 0], frr: [-24, 0, 0], fl: [.24, 0, 0], flr: [24, 0, 0], g: [-.62, 1.16, .06], l: [.62, 1.16, .06], lf: 1, er: [-.6, -.6, -.2], elb: [.6, -.6, -.2] };
+    H.axt.visible = false; const bild = H.male(p, x, y, .4, this.t, 1, HB, 0); H.axt.visible = true; return { bild, augen: H.leuchten().augen };
+  }
   private malen(p: Stand, x: number, y: number): void {
     const s = `${this.move?.t0 ?? 0}|${p.blatt}|${Math.floor(this.t * 12)}`; const halte = p.blatt + '|' + (this.move?.t0 ?? 0), neu = halte !== this.halte; if (!neu && (s === this.blatt || this.t - this.pics[this.pic]!.t < .12)) return; this.blatt = s; this.halte = halte;
     this.pic = (this.pic + 1) % HB.n; const S = Math.max(.6, 1.5 * this.r.quality), b = this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement; this.held.dehn = p.dehn ?? 1;
