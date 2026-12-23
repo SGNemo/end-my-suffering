@@ -115,6 +115,7 @@ export const sfx = {
   // Rumpelstilzchen: noch stumm, die Geräusche liefert der Auftraggeber aus einer Ton-KI. Die Aufrufe sitzen schon an der richtigen Stelle.
   /** Faden schnellt vor, trifft nach `hit` Sekunden. */ peitsche: (_hit: number) => {},
   /** Gespannter Faden wird gezupft (Intro). */ zupf: () => {},
+  /** Zahnfee: Große Zange schnellt vor und schnappt nach `at` Sekunden zu. */ zange: (_at: number) => {}, /** Karte hängt am Halsband, Zähne klappern. */ halsband: () => {}, /** Ein Zahn springt vom Halsband, krit: gleich zwei. */ locker: (_krit: boolean) => {}, /** Halsband reißt, Zähne prasseln. */ perlen: () => {},
   /** Er angelt sich `n` Zähne, 0: keine da. */ klau: (_n: number) => {},
   /** `n` Zähne landen wieder beim Helden. */ zaehne: (_n: number) => {},
   /** Das Rad surrt los (Intro und Kampf). */ spinnen: () => {},
