@@ -39,11 +39,10 @@ export class UI {
     const seen = new Set<string>();
     for (const b of f.bars()) {
       seen.add(b.key); let e = this.barEls.get(b.key);
-      if (!e) { e = el(`bar ${b.left ? 'l' : 'r'} ${b.key === 'main' ? 'm' : ''}`, `<i class="sh"></i><i class="lag"></i><i class="hp"></i><span class="bl">${icon('tropfen')}<b></b></span><span class="bl gi">${icon('gift')}<b></b></span>${b.key === 'main' ? '<span class="num"></span>' : ''}`); e.style.width = b.w + 'px'; this.bars.append(e); this.barEls.set(b.key, e); }
+      if (!e) { e = el(`bar ${b.left ? 'l' : 'r'} ${b.key === 'main' ? 'm' : ''}`, `<i class="sh"></i><i class="lag"></i><i class="hp"></i><span class="zst"><span class="bl">${icon('tropfen')}<b></b></span><span class="bl gi">${icon('gift')}<b></b></span><span class="bl fe">${icon('feuer')}<b></b></span></span>${b.key === 'main' ? '<span class="num"></span>' : ''}`); e.style.width = b.w + 'px'; this.bars.append(e); this.barEls.set(b.key, e); }
       e.style.transform = `translate(${Math.round(b.x - b.w / 2)}px,${Math.round(b.y)}px)`; const p = `${Math.max(0, b.p) * 100}%`; (e.children[2] as HTMLElement).style.width = p; (e.children[1] as HTMLElement).style.width = p; (e.children[0] as HTMLElement).style.width = `${b.sh * 100}%`;
-      const bl = e.children[3] as HTMLElement; bl.style.display = b.bleed ? '' : 'none'; const q = bl.lastChild as HTMLElement; if (q.textContent !== String(b.bleed)) q.textContent = String(b.bleed);
-      const gi = e.children[4] as HTMLElement, gq = gi.lastChild as HTMLElement; gi.style.display = b.gift ? '' : 'none'; gi.style.top = b.bleed ? '19px' : ''; if (gq.textContent !== String(b.gift)) gq.textContent = String(b.gift);
-      if (b.key === 'main') { const n = e.children[5] as HTMLElement, t = `${Math.max(0, f.mainHp)}${f.mainShield ? ` + ${f.mainShield}` : ''}`; if (n.textContent !== t) n.textContent = t; }
+      [b.bleed, b.gift, b.brand].forEach((v, k) => { const q = e.children[3]!.children[k] as HTMLElement, t = q.lastChild as HTMLElement; q.style.display = v ? '' : 'none'; if (t.textContent !== String(v)) t.textContent = String(v); if (k === 2) q.classList.toggle('bald', b.zunder === 1); });
+      if (b.key === 'main') { const n = e.children[4] as HTMLElement, t = `${Math.max(0, f.mainHp)}${f.mainShield ? ` + ${f.mainShield}` : ''}`; if (n.textContent !== t) n.textContent = t; }
     }
     for (const [k, e] of this.barEls) if (!seen.has(k)) { e.remove(); this.barEls.delete(k); }
     $('#strike').classList.toggle('ready', ready);
@@ -51,7 +50,7 @@ export class UI {
   pop(at: [number, number], text: string, l: Label, big: boolean): void {
     const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 36}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 20)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
   }
-  bleedPulse(key: string, gift = false): void { const e = this.barEls.get(key)?.children[gift ? 4 : 3]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
+  bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   chainStart(isNew: boolean): void { this.chain.replaceChildren(); this.last = null; this.nChips = 0; $('#chainbox').classList.toggle('neu', isNew); }
   chainStep(l: Label, s: Step): void {
     const n = Math.max(1, s.hits.length), key = l.name; for (const c of this.chain.querySelectorAll('.link.on')) c.classList.remove('on');

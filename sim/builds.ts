@@ -14,10 +14,11 @@ export const BUILDS: Record<string, { cards: CardId[]; troops: TroopId[] }> = {
   Donnerschlag: { cards: ['gewitter', 'groll', 'ernte', 'ueberfluss', 'funkenpanzer', 'rausch'], troops: ['priesterin', 'irrlicht', 'wolf'] },
   // Neu: ohne Elemente und mit Gift
   Klingen: { cards: ['auge', 'schleif', 'flink', 'schnitt', 'fahrt', 'doppel'], troops: ['egel', 'knecht', 'wolf'] },
+  Brand: { cards: ['brandaxt', 'oel', 'funkenflug', 'klinge', 'kochblut', 'flink'], troops: ['egel', 'priesterin', 'wolf'] },
   Seuche: { cards: ['giftklinge', 'krallen', 'sporen', 'klinge', 'eiter', 'vergeltung'], troops: ['egel', 'knecht', 'kroete'] },
 };
 /** Dieselben Builds, dazu der passende Build-Unlocker. */
-const EPIC: Record<string, CardId> = { Gewitter: 'sturmauge', Henker: 'aderlass', Blutpanzer: 'zehren', Rudel: 'leitwolf', Gewitterruestung: 'bollwerk', Donnerschlag: 'sturmauge', Klingen: 'scharfrichter', Seuche: 'pestbeule' };
+const EPIC: Record<string, CardId> = { Gewitter: 'sturmauge', Henker: 'aderlass', Blutpanzer: 'zehren', Rudel: 'leitwolf', Gewitterruestung: 'bollwerk', Donnerschlag: 'sturmauge', Klingen: 'scharfrichter', Seuche: 'pestbeule', Brand: 'lunte' };
 const N = Number(process.argv[2] ?? 600), hp = Number(process.argv[3] ?? 230);
 const FOES = { Schwarm: ['ratte', 'ratte', 'ratte', 'ratte', 'ratte'], Riese: ['riese', 'ratte'], Nass: ['moorkroete', 'moorkroete', 'ratte'], Stroh: ['ratte', 'ratte', 'scheuche', 'scheuche'], BOSS: ['ratte', 'scheuche', 'ratte', 'ratte', 'gloeckner'] } as const;
 console.log('Build'.padEnd(17), ...Object.keys(FOES).map(k => k.padStart(14)), 'BOSS + Episch'.padStart(14), '   (Siege, Restleben, Sekunden)');

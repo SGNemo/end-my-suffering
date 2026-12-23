@@ -7,21 +7,25 @@ import { B, CARDS, ENEMIES, TROOPS } from './data.ts';
 import type { CardId, EnemyId, TroopId } from './data.ts';
 import { Rng } from './rng.ts';
 
-export type Source = 'main' | 'takt' | 'gifttakt' | 'gegner' | CardId | TroopId;
+export type Source = 'main' | 'takt' | 'gifttakt' | 'feuertakt' | 'feuerstoss' | 'gegner' | CardId | TroopId;
 export type StepKind =
   | 'schlag' | 'biss' | 'blitz' | 'blutung' | 'platzen' | 'sprung' | 'takt' | 'heilung' | 'schild'
   | 'ladung' | 'scherben' | 'angriff' | 'ruf'
   /** gift: Gift kommt dazu. gifttakt: Gift schadet. seuche: Gift platzt auf alle. gnade: Todesstoß. strahl: Heilung brennt. welle: Glocke trifft alle. */
-  | 'gift' | 'gifttakt' | 'seuche' | 'gnade' | 'strahl' | 'welle';
+  | 'gift' | 'gifttakt' | 'seuche' | 'gnade' | 'strahl' | 'welle'
+  /** feuer: fängt Feuer oder wird heißer. feuertakt: brennt. feuerstoss: geht hoch und trifft die Nachbarn. */
+  | 'feuer' | 'feuertakt' | 'feuerstoss';
 
 export interface EnemyState {
   uid: number; id: EnemyId; slot: number; hp: number; maxHp: number; dmg: number;
-  bleed: number; gift: number; hits: number; next: number; safe: boolean; armor: number;
+  bleed: number; gift: number; brand: number; zunder: number; hits: number; next: number; safe: boolean; armor: number;
 }
 export interface TroopState { id: TroopId; hp: number; maxHp: number; next: number; }
 
 /** Wirkung auf eine Figur, mit den Werten NACH dem Schritt. */
-export interface Hit { uid: number; dmg: number; hp: number; bleed: number; gift: number; dead: boolean; }
+export interface Hit { uid: number; dmg: number; hp: number; bleed: number; gift: number;
+  /** Hitze und Takte bis zum Feuerstoß (0: brennt nicht). */
+  brand: number; zunder: number; dead: boolean; }
 export interface Step {
   i: number; parent: number; kind: StepKind; by: Source;
   /** Wer sich dabei bewegt. */
@@ -45,7 +49,7 @@ export interface Setup {
   enemies: EnemyId[]; tier: number; seed: number; boss?: boolean; axt?: number;
 }
 interface Ev {
-  step: Step; hits: number[]; bleeds: number[]; bolts: number[]; deaths: { uid: number; slot: number; bleed: number; gift: number }[]; gifts: number[];
+  step: Step; hits: number[]; bleeds: number[]; bolts: number[]; deaths: { uid: number; slot: number; bleed: number; gift: number }[]; gifts: number[]; fires: number[]; blasts: number[];
   heal: number; over: number; shield: number; broke: boolean; mainHitBy: number | null; bleedDmg: number; giftDmg: number;
 }
 
@@ -53,7 +57,7 @@ export class Combat {
   t = 0; hp: number; maxHp: number; shield = 0; charge = 0;
   enemies: EnemyState[] = []; troops: TroopState[] = [];
   cards: CardId[]; rng: Rng; tier: number; boss: boolean; phase = 1; axt: number;
-  nextMain = 1.2; nextTick = B.bleedTick; nextCall = Infinity; clickReady = 0; nextGift = B.giftTick; nextBell = Infinity;
+  nextMain = 1.2; nextTick = B.bleedTick; nextCall = Infinity; clickReady = 0; nextGift = B.giftTick; nextFire = B.brandTick; nextBell = Infinity;
   /** Eigene Schläge (nicht die aus Ketten), Einschläge von Blitzen, ob das zweite Leben verbraucht ist. */
   swings = 0; boltCount = 0; revived = false;
   totalHits = 0; onMainCount = 0; lastCard: CardId | null = null;
@@ -82,7 +86,7 @@ export class Combat {
 
   private spawn(id: EnemyId, slot: number, weak = 1): EnemyState {
     const d = ENEMIES[id], k = B.tierHp[this.tier]!, hp = Math.round(d.hp * k * weak);
-    const e: EnemyState = { uid: this.uid++, id, slot, hp, maxHp: hp, dmg: d.dmg * B.tierDmg[this.tier]!, bleed: 0, gift: 0, hits: 0,
+    const e: EnemyState = { uid: this.uid++, id, slot, hp, maxHp: hp, dmg: d.dmg * B.tierDmg[this.tier]!, bleed: 0, gift: 0, brand: 0, zunder: 0, hits: 0,
       next: this.t + d.every * this.rng.range(.6, 1.05) + .4 * slot, safe: false, armor: d.armor ?? 0 };
     this.enemies.push(e);
     return e;
@@ -105,6 +109,7 @@ export class Combat {
     let t = Math.min(this.nextMain, this.nextCall, this.nextBell);
     if (this.alive().some(e => e.bleed > 0)) t = Math.min(t, this.nextTick);
     if (this.alive().some(e => e.gift > 0)) t = Math.min(t, this.nextGift);
+    if (this.alive().some(e => e.brand > 0)) t = Math.min(t, this.nextFire);
     for (const x of this.troops) if (x.hp > 0) t = Math.min(t, x.next);
     for (const e of this.alive()) t = Math.min(t, e.next);
     return Math.max(t, this.t);
@@ -132,6 +137,7 @@ export class Combat {
       this.nextGift = at + B.giftTick;
       return this.run('takt', dt, () => this.giftTick('gifttakt', -1, this.alive(), !this.has('pestbeule')));
     }
+    if (this.nextFire <= at && this.alive().some(e => e.brand > 0)) { this.nextFire = at + B.brandTick; return this.run('takt', dt, () => this.fireTick()); }
     if (this.nextBell <= at) { this.nextBell = at + B.glockeEvery; return this.run('glocke', dt, () => this.strike('welle', 'glocke', 'main', -1, this.targets().map(e => ({ e, dmg: B.glocke })))); }
     if (this.nextMain <= at) { this.nextMain = at + this.mainEvery(); return this.run('main', dt, () => this.mainStrike('main', -1)); }
     for (const x of this.troops) if (x.hp > 0 && x.next <= at) {
@@ -146,11 +152,12 @@ export class Combat {
 
   private run(cause: Impulse['cause'], dt: number, start: () => void): Impulse {
     this.steps = []; this.queue = []; this.used.clear();
-    const hadBleed = this.alive().some(e => e.bleed > 0), hadGift = this.alive().some(e => e.gift > 0);
+    const hadBleed = this.alive().some(e => e.bleed > 0), hadGift = this.alive().some(e => e.gift > 0), hadFire = this.alive().some(e => e.brand > 0);
     start();
     while (this.queue.length && this.steps.length < B.maxReactions && this.hp > 0) this.react(this.queue.shift()!);
     if (!hadBleed && this.alive().some(e => e.bleed > 0)) this.nextTick = this.t + this.tickEvery();
     if (!hadGift && this.alive().some(e => e.gift > 0)) this.nextGift = this.t + B.giftTick;
+    if (!hadFire && this.alive().some(e => e.brand > 0)) this.nextFire = this.t + B.brandTick;
     const imp = { dt, t: this.t, cause, steps: this.steps };
     if (this.steps.length > this.longest.length) this.longest = this.steps;
     this.finish(imp);
@@ -172,7 +179,7 @@ export class Combat {
   // ---------- Bausteine ----------
   private ev(kind: StepKind, by: Source, actor: Step['actor'], parent: number): Ev {
     const step: Step = { i: this.steps.length, parent, kind, by, actor, hits: [], mods: [], amount: 0, main: { hp: this.hp, shield: this.shield, charge: this.charge } };
-    return { step, hits: [], bleeds: [], bolts: [], deaths: [], gifts: [], heal: 0, over: 0, shield: 0, broke: false, mainHitBy: null, bleedDmg: 0, giftDmg: 0 };
+    return { step, hits: [], bleeds: [], bolts: [], deaths: [], gifts: [], fires: [], blasts: [], heal: 0, over: 0, shield: 0, broke: false, mainHitBy: null, bleedDmg: 0, giftDmg: 0 };
   }
   private push(ev: Ev): void {
     ev.step.i = this.steps.length; ev.step.main = { hp: Math.max(0, this.hp), shield: this.shield, charge: this.charge };
@@ -188,7 +195,7 @@ export class Combat {
     const real = Math.min(dmg, e.hp);
     this.damageBy[ev.step.by] = (this.damageBy[ev.step.by] ?? 0) + real;
     e.hp -= real;
-    ev.step.hits.push({ uid: e.uid, dmg, hp: e.hp, bleed: e.bleed, gift: e.gift, dead: e.hp <= 0 });
+    ev.step.hits.push({ uid: e.uid, dmg, hp: e.hp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, dead: e.hp <= 0 });
     ev.step.amount += dmg;
     if (e.hp <= 0) ev.deaths.push({ uid: e.uid, slot: e.slot, bleed: e.bleed, gift: e.gift });
     return real;
@@ -239,7 +246,7 @@ export class Combat {
       if (deep && !ev.step.mods.includes('adern')) ev.step.mods.push('adern');
       e.bleed = this.has('adern') ? e.bleed + n + (deep ? 1 : 0) : Math.max(e.bleed, Math.min(B.bleedCap, e.bleed + n));
       ev.bleeds.push(e.uid);
-      ev.step.hits.push({ uid: e.uid, dmg: 0, hp: e.hp, bleed: e.bleed, gift: e.gift, dead: false });
+      ev.step.hits.push({ uid: e.uid, dmg: 0, hp: e.hp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, dead: false });
     }
     if (ev.bleeds.length) this.push(ev);
   }
@@ -292,6 +299,7 @@ export class Combat {
     else if (c === 'durst' || c === 'ernte') this.heal(me, parent, B.ernte);
     else if (c === 'haut' || c === 'ueberfluss' || c === 'schwer') this.gainShield(me, me, parent, B.haut);
     else if (c === 'scherben') this.shards(me, parent);
+    else if (CARDS[c].farbe === 'feuer') this.ignite(me, me, parent, [{ e, n: B.hitze }]);
     else if (CARDS[c].makes.includes('gift')) this.poison(me, me, parent, [{ e, n: B.giftklinge }]);
     else if (c === 'donnerauge' || c === 'himmelszorn' || c === 'sturmauge') this.bolt(me, me, parent, [e], B.boltDmg);
     else if (c === 'schnitt') this.bleed('blutung', me, me, parent, [{ e, n: 1 }]);
@@ -308,7 +316,7 @@ export class Combat {
     for (const { e, n } of on) {
       if (e.hp <= 0 || e.safe) continue;
       e.gift = Math.min(B.giftCap, e.gift + n); ev.gifts.push(e.uid);
-      ev.step.hits.push({ uid: e.uid, dmg: 0, hp: e.hp, bleed: e.bleed, gift: e.gift, dead: false });
+      ev.step.hits.push({ uid: e.uid, dmg: 0, hp: e.hp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, dead: false });
     }
     if (ev.gifts.length) this.push(ev);
   }
@@ -320,6 +328,29 @@ export class Combat {
       ev.giftDmg += this.hurt(ev, e, d, false);
     }
     if (ev.step.hits.length) this.push(ev);
+  }
+  private ignite(by: Source, actor: Step['actor'], parent: number, on: { e: EnemyState; n: number }[]): void {
+    const ev = this.ev('feuer', by, actor, parent);
+    for (const { e, n } of on) {
+      if (e.hp <= 0 || e.safe) continue;
+      if (!e.brand) e.zunder = this.has('lunte') ? 1 : B.lunte;
+      e.brand = Math.min(B.brandCap, e.brand + n); ev.fires.push(e.uid);
+      ev.step.hits.push({ uid: e.uid, dmg: 0, hp: e.hp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, dead: false });
+    }
+    if (ev.fires.length) this.push(ev);
+  }
+  /** Alles, was brennt, brennt einen Takt weiter. Ist die Lunte ab, folgt der Feuerstoß. */
+  private fireTick(): void {
+    const ev = this.ev('feuertakt', 'feuertakt', null, -1), burning = this.alive().filter(e => e.brand > 0);
+    for (const e of burning) { e.zunder--; this.hurt(ev, e, e.brand * B.brandDmg * (ENEMIES[e.id].fireRes ?? 1), false); }
+    this.push(ev);
+    for (const e of burning) if (e.hp > 0 && e.zunder <= 0) this.blast(ev.step.i, e);
+  }
+  private blast(parent: number, e: EnemyState): void {
+    const ev = this.ev('feuerstoss', 'feuerstoss', e.uid, parent), d = e.brand * B.feuerstoss * (this.has('lunte') ? B.kurz : 1); e.brand = 0; e.zunder = 0;
+    const near = this.targets().filter(q => q !== e).sort((a, b) => Math.abs(a.slot - e.slot) - Math.abs(b.slot - e.slot)).slice(0, 2);
+    for (const q of [e, ...near]) { ev.blasts.push(q.uid); this.hurt(ev, q, d * (q === e ? 1 : B.stossNachbar) * (ENEMIES[q.id].fireRes ?? 1), false); }
+    this.push(ev);
   }
   private plague(parent: number, e: EnemyState): void {
     const n = Math.ceil(e.gift / 2), ev = this.ev('seuche', 'pestbombe', e.uid, parent); e.gift -= n;
@@ -380,6 +411,9 @@ export class Combat {
         const on = this.mark('giftklinge', this.fresh('giftklinge', ev.hits));
         if (on.length) this.poison('giftklinge', null, p, on.map(e => ({ e, n: B.giftklinge })));
       }
+      if (this.has('oel')) {
+        const on = this.mark('oel', this.fresh('oel', ev.hits).filter(e => e.brand > 0)); if (on.length) this.ignite('oel', null, p, on.map(e => ({ e, n: B.hitze })));
+      }
       if (ev.step.krit) {
         const on = this.fresh('schnitt', ev.hits);
         if (this.has('schnitt') && on.length) this.bleed('blutung', 'schnitt', null, p, this.mark('schnitt', on).map(e => ({ e, n: 3 })));
@@ -405,6 +439,8 @@ export class Combat {
       if (e.hp > 0 && e.hp <= e.maxHp * B.gnade && this.once('gnade', u)) { const g = this.ev('gnade', 'gnade', 'main', p); this.hurt(g, e, e.hp, false); this.push(g); }
     }
     if (ev.step.by === 'main') {
+      if (this.has('fackel') && this.swings === 1 && this.once('fackel')) this.ignite('fackel', 'main', p, this.targets().map(e => ({ e, n: B.fackel })));
+      if (this.has('brandaxt') && this.swings % 2 === 0) { const on = this.mark('brandaxt', this.fresh('brandaxt', ev.hits)); if (on.length) this.ignite('brandaxt', null, p, on.map(e => ({ e, n: B.hitze }))); }
       if (this.has('klingentanz') && this.once('klingentanz')) this.mainStrike('klingentanz', p, null, B.tanz);
       if (this.has('doppel') && this.swings % 3 === 0 && this.once('doppel')) this.mainStrike('doppel', p);
       if (this.has('meute') && this.swings % 2 === 0 && this.once('meute')) { const t = this.anyTroop(null); if (t) this.troopAct(t, p, null); }
@@ -417,6 +453,14 @@ export class Combat {
     }
     if (ev.bleeds.length && this.has('eiter')) {
       const on = this.mark('eiter', this.fresh('eiter', ev.bleeds)); if (on.length) this.poison('eiter', null, p, on.map(e => ({ e, n: B.eiter })));
+    }
+    if (ev.fires.length && this.has('stichflamme')) for (const e of this.fresh('stichflamme', ev.fires)) if (e.gift > 0 && this.once('stichflamme', e.uid)) {
+      const g = this.ev('feuerstoss', 'stichflamme', e.uid, p), n = e.gift; e.gift = 0; this.hurt(g, e, n * B.stichflamme * (ENEMIES[e.id].giftRes ?? 1), false); this.push(g);
+    }
+    if (ev.blasts.length) {
+      if (this.has('kochblut')) for (const e of this.fresh('kochblut', ev.blasts)) if (e.bleed > 0 && this.once('kochblut', e.uid)) this.burst('kochblut', p, e);
+      if (this.has('funkenflug')) { const on = this.mark('funkenflug', this.fresh('funkenflug', this.targets().map(e => e.uid))); if (on.length) this.ignite('funkenflug', ev.blasts[0]!, p, on.map(e => ({ e, n: B.hitze }))); }
+      if (this.has('phoenix') && this.once('phoenix')) { this.heal('phoenix', p, B.phoenix); this.mainStrike('phoenix', p); }
     }
     if (ev.gifts.length && this.has('pestbombe')) {
       const e = this.fresh('pestbombe', ev.gifts).find(q => q.gift >= B.pestAb); if (e && this.once('pestbombe')) this.plague(p, e);
@@ -435,6 +479,7 @@ export class Combat {
       }
       this.boltCount += ev.bolts.length;
       if (this.has('himmelszorn') && this.boltCount >= B.zornAlle && this.targets().length && this.once('himmelszorn')) { this.boltCount = 0; this.bolt('himmelszorn', null, p, this.targets(), B.himmelszorn); }
+      if (this.has('blitzbrand')) { const on = this.mark('blitzbrand', this.fresh('blitzbrand', ev.bolts)); if (on.length) this.ignite('blitzbrand', null, p, on.map(e => ({ e, n: B.hitze }))); }
       if (this.has('wunde')) {
         const on = this.mark('wunde', this.fresh('wunde', ev.bolts));
         if (on.length) this.bleed('blutung', 'wunde', null, p, on.map(e => ({ e, n: 1 })));

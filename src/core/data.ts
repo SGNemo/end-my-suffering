@@ -1,6 +1,6 @@
 /** Alle Inhalte und Zahlen der Demo. Balancing passiert nur hier. */
 
-export type Sig = 'treffer' | 'blutung' | 'blitz' | 'schild' | 'heilung' | 'tod' | 'gift' | 'krit' | 'trupp';
+export type Sig = 'treffer' | 'blutung' | 'blitz' | 'schild' | 'heilung' | 'tod' | 'gift' | 'krit' | 'trupp' | 'feuer';
 
 /** Seltenheiten, von häufig bis fast nie. Ab Episch verändert jede Karte die Regeln eines ganzen Builds. */
 export type Stufe = 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
@@ -19,6 +19,7 @@ export type CardId =
   | 'funke' | 'rausch' | 'ernte' | 'vergeltung' | 'haut' | 'ueberfluss' | 'funkenpanzer' | 'schwer' | 'scherben'
   | 'flink' | 'schleif' | 'auge' | 'fell' | 'trommel' | 'giftklinge' | 'krallen'
   | 'doppel' | 'schwung' | 'fahrt' | 'gnade' | 'meute' | 'schnitt' | 'donnerauge' | 'eiter' | 'sporen' | 'giftblitz'
+  | 'brandaxt' | 'fackel' | 'oel' | 'funkenflug' | 'blitzbrand' | 'kochblut' | 'stichflamme' | 'lunte' | 'phoenix'
   | 'aderlass' | 'sturmauge' | 'pestbeule' | 'bollwerk' | 'klingentanz' | 'scharfrichter' | 'leitwolf' | 'zehren'
   | 'crescendo' | 'blutmond' | 'himmelszorn' | 'pestbombe' | 'wirbel' | 'zweites'
   | 'nachhall' | 'glocke' | 'schwarz';
@@ -76,7 +77,16 @@ export const CARDS: Record<CardId, Card> = {
   eiter:        { id: 'eiter', name: 'Eitrige Wunde', stufe: 'rare', wenn: 'ein Gegner blutet', dann: 'wird er auch vergiftet', on: ['blutung'], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
   sporen:       { id: 'sporen', name: 'Sporenwolke', stufe: 'rare', wenn: 'ein Vergifteter stirbt', dann: 'springt sein ganzes Gift auf alle anderen', on: ['gift', 'tod'], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
   giftblitz:    { id: 'giftblitz', name: 'Giftgewitter', stufe: 'rare', wenn: 'ein Blitz einen Vergifteten trifft', dann: 'tickt sein Gift sofort', on: ['blitz', 'gift'], makes: ['gift'], farbe: 'gift', ab: { runs: 2 } },
+  // Feuer: eine Lunte. Brennt drei Takte, wird durch jedes Anzünden heißer und geht dann hoch
+  brandaxt:     { id: 'brandaxt', name: 'Brandaxt', stufe: 'common', wenn: 'dein zweiter Schlag sitzt', dann: 'fängt das Ziel Feuer. Nach drei Takten geht es hoch', on: ['treffer'], makes: ['feuer'], farbe: 'feuer' },
+  fackel:       { id: 'fackel', name: 'Fackelwurf', stufe: 'common', wenn: 'dein erster Schlag im Kampf sitzt', dann: 'brennen alle Gegner lichterloh', on: [], makes: ['feuer'], farbe: 'feuer' },
+  oel:          { id: 'oel', name: 'Öl ins Feuer', stufe: 'rare', wenn: 'ein Brennender getroffen wird', dann: 'brennt er heißer', on: ['treffer', 'feuer'], makes: ['feuer'], farbe: 'feuer' },
+  funkenflug:   { id: 'funkenflug', name: 'Funkenflug', stufe: 'rare', wenn: 'ein Feuerstoß losgeht', dann: 'fangen alle Gegner sofort wieder Feuer', on: ['feuer'], makes: ['feuer'], farbe: 'feuer' },
+  blitzbrand:   { id: 'blitzbrand', name: 'Blitzbrand', stufe: 'rare', wenn: 'ein Blitz trifft', dann: 'fängt das Ziel Feuer', on: ['blitz'], makes: ['feuer'], farbe: 'feuer', ab: { runs: 1 } },
+  kochblut:     { id: 'kochblut', name: 'Kochendes Blut', stufe: 'rare', wenn: 'ein Feuerstoß einen Blutenden trifft', dann: 'platzt seine ganze Blutung', on: ['feuer', 'blutung'], makes: ['blutung', 'tod'], farbe: 'feuer', ab: { runs: 1 } },
+  stichflamme:  { id: 'stichflamme', name: 'Stichflamme', stufe: 'rare', wenn: 'ein Vergifteter Feuer fängt', dann: 'verpufft sein ganzes Gift auf einmal', on: ['gift', 'feuer'], makes: ['tod'], farbe: 'feuer', ab: { runs: 2 } },
   // Episch: Build-Unlocker
+  lunte:        { id: 'lunte', name: 'Kurze Lunte', stufe: 'epic', wenn: '', dann: 'geht dein Feuer schon nach einem Takt hoch und stößt doppelt so stark', on: ['feuer'], makes: ['feuer'], farbe: 'feuer', ab: { runs: 2 }, staerkt: 'Feuer' },
   aderlass:     { id: 'aderlass', name: 'Aderlass', stufe: 'epic', wenn: '', dann: 'tickt deine Blutung doppelt so oft', on: ['blutung'], makes: ['blutung'], farbe: 'blutung', ab: { runs: 2 }, staerkt: 'Blutung' },
   sturmauge:    { id: 'sturmauge', name: 'Sturmauge', stufe: 'epic', wenn: 'ein Blitz einschlägt', dann: 'springt er auf einen weiteren Gegner. Ist keiner da, trifft er noch einmal', on: ['blitz'], makes: ['blitz'], farbe: 'blitz', ab: { runs: 2 }, staerkt: 'Blitz' },
   klingentanz:  { id: 'klingentanz', name: 'Klingentanz', stufe: 'epic', wenn: 'du zuschlägst', dann: 'folgt sofort ein zweiter Hieb mit halber Kraft', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', ab: { runs: 2 }, staerkt: 'Schläge' },
@@ -86,6 +96,7 @@ export const CARDS: Record<CardId, Card> = {
   leitwolf:     { id: 'leitwolf', name: 'Leitwolf', stufe: 'epic', wenn: 'eine Truppe angreift', dann: 'greift sofort noch eine Truppe an', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 4 }, staerkt: 'Truppen' },
   zehren:       { id: 'zehren', name: 'Zehrendes Licht', stufe: 'epic', wenn: 'du dich heilst', dann: 'trifft das Licht den vordersten Gegner doppelt so stark', on: ['heilung'], makes: ['tod'], farbe: 'heilung', ab: { runs: 4 }, staerkt: 'Heilung' },
   // Legendär
+  phoenix:      { id: 'phoenix', name: 'Phönix', stufe: 'legendary', wenn: 'ein Feuerstoß losgeht', dann: 'heilst du dich und schlägst sofort zu', on: ['feuer'], makes: ['heilung', 'treffer'], farbe: 'feuer', ab: { etappe: 8, runs: 6 }, staerkt: 'Feuer' },
   crescendo:    { id: 'crescendo', name: 'Crescendo', stufe: 'legendary', wenn: 'deine Kette weiterläuft', dann: 'macht jedes Glied 15 % mehr Schaden als das davor', on: ['treffer'], makes: [], farbe: 'treffer', ab: { etappe: 8, runs: 6 }, staerkt: 'Lange Ketten' },
   blutmond:     { id: 'blutmond', name: 'Blutmond', stufe: 'legendary', wenn: 'Blutung Schaden macht', dann: 'schlägst du sofort auf einen Blutenden', on: ['blutung'], makes: ['treffer'], farbe: 'blutung', ab: { etappe: 8, runs: 6 }, staerkt: 'Blutung' },
   himmelszorn:  { id: 'himmelszorn', name: 'Himmelszorn', stufe: 'legendary', wenn: 'der sechste Blitz einschlägt', dann: 'schlagen Blitze in alle Gegner ein', on: ['blitz'], makes: ['blitz'], farbe: 'blitz', ab: { etappe: 8, runs: 6 }, staerkt: 'Blitz' },
@@ -99,7 +110,7 @@ export const CARDS: Record<CardId, Card> = {
 };
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
 /** Karten, die ohne jede andere Karte schon etwas tun. */
-export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut', 'funke', 'rausch', 'giftklinge', 'auge'];
+export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut', 'funke', 'rausch', 'giftklinge', 'auge', 'brandaxt', 'fackel'];
 
 export interface Troop {
   id: TroopId; name: string; selbst: string; kette: string;
@@ -119,12 +130,12 @@ export const MAX_TROOPS = 3;
 
 export interface Enemy {
   id: EnemyId; name: string; hp: number; dmg: number; every: number; hinweis: string;
-  bleedRes?: number; giftRes?: number; boltRes?: number; armor?: number;
+  bleedRes?: number; fireRes?: number; giftRes?: number; boltRes?: number; armor?: number;
 }
 export const ENEMIES: Record<EnemyId, Enemy> = {
   ratte:      { id: 'ratte', name: 'Topfdeckelratte', hp: 36, dmg: 4, every: 4.4, hinweis: 'Klein, schnell, kommt nie allein' },
-  scheuche:   { id: 'scheuche', name: 'Vogelscheuche', hp: 92, dmg: 7, every: 5.0, hinweis: 'Aus Stroh: Blutung wirkt nur halb', bleedRes: .5 },
-  moorkroete: { id: 'moorkroete', name: 'Moorkröte', hp: 100, dmg: 8, every: 5.4, hinweis: 'Nass und zäh: Blitze wirken nur halb', boltRes: .5 },
+  scheuche:   { id: 'scheuche', name: 'Vogelscheuche', hp: 92, dmg: 7, every: 5.0, hinweis: 'Aus Stroh: blutet nur halb, brennt aber lichterloh', bleedRes: .5, fireRes: 1.5 },
+  moorkroete: { id: 'moorkroete', name: 'Moorkröte', hp: 100, dmg: 8, every: 5.4, hinweis: 'Nass und zäh: Blitze und Feuer wirken nur halb', boltRes: .5, fireRes: .5 },
   riese:      { id: 'riese', name: 'Hungriger Riese', hp: 215, dmg: 18, every: 6.8, hinweis: 'Schlägt selten, aber hart' },
   wolfG:      { id: 'wolfG', name: 'Lahmer Wolf', hp: 230, dmg: 9, every: 2.9, hinweis: 'Beißt schnell. Besiegt kommt er mit dir' },
   irrlichtG:  { id: 'irrlichtG', name: 'Irrlicht', hp: 170, dmg: 9, every: 3.6, hinweis: 'Ruft Ratten ins Moor. Besiegt kommt es mit dir' },
@@ -147,10 +158,11 @@ export const B = {
   krit: 2, kritScharf: 3, auge: .34, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1, giftCap: 60, giftklinge: 2, krallen: 6, eiter: 2,
   tanz: .5, sturmauge: .7, zehren: 2, crescendo: .15, blutmond: .7, zornAlle: 6, himmelszorn: 14, pestAb: 10, pestbombe: 5, zweites: .5,
+  brandTick: 2.4, lunte: 3, brandCap: 20, hitze: 2, fackel: 5, kurz: 2, brandDmg: 1.7, feuerstoss: 11, stossNachbar: .5, stichflamme: 6, phoenix: 16,
   glockeEvery: 10, glocke: 14,
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.3, 2.65, 1, 2.3], tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75],
+  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35], tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
