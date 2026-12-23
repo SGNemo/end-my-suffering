@@ -46,7 +46,7 @@ Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheid
 ## Regeln
 - Takt: `plan()` in `pace.ts` plant die Einschläge, nicht die Anfänge. Was ein Schlag auslöst, zündet auf dem Schlag, Anläufe überlappen mit dem Schritt davor. Der Name eines Glieds erscheint mit seinem Einschlag.
 - Die Darstellung liest nur, was in den Schritten steht (Werte nach dem Schritt), nie den schon weitergerechneten Kampfzustand.
-- Nach Änderungen an Zahlen: `npm run sim` und `npm run sim:builds`. Ziel für Siege über den Glöckner nach 0/5/20/50 Runs: unter 5, etwa 15, 45, 70 %. Voller Sieg mit allen acht Bossen im Lostopf (`node sim/curve.ts 45 .6 alle`) zurzeit etwa 0, 2, 13, 21 %, der lange Weg nach 50 Runs etwa 30 %. Bosse derselben Etappe sollen ungefähr gleich schwer sein.
+- Nach Änderungen an Zahlen: `npm run sim` und `npm run sim:builds`. Ziel für Siege über den Glöckner nach 0/5/20/50 Runs: unter 5, etwa 15, 45, 70 %. Voller Sieg mit allen acht Bossen im Lostopf (`node sim/curve.ts 45 .6 alle`) zurzeit etwa 0, 2, 12, 16 %, der lange Weg nach 50 Runs etwa 30 %. Bosse derselben Etappe sollen ungefähr gleich schwer sein.
 - Look: alles schwarz und gestochen, Farbe kommt nur mit dem Licht. Bildschirm ruhig halten, Ketten nacheinander zeigen. Blutung rot, Blitz gelb, Priesterin blau, Schild türkis, Heilung grün, Gift violett, Feuer orange, kritische Treffer rosa.
 - Bedienung nur mit Klicks und großen Flächen, nie Zeitdruck.
 - Karten: `stufe` ist die Seltenheit, `ab` die Freischaltung (eine Bedingung genügt), `staerkt` nur bei Episch und höher. Leeres `wenn` heißt „wirkt immer". Kommt eine Karte dazu, braucht sie ein Zeichen in `icons.ts` und einen Platz in `combat.ts`.
