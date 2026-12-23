@@ -17,6 +17,7 @@ import * as fx from './fx.ts';
 import { WESEN, anlauf, trifft, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
+import { daneben } from './chef/sandmann.ts';
 import type { Chefbild, Look } from './chef/art.ts';
 import type { Schauplatz } from '../core/map.ts';
 import type { Ort } from './world.ts';
@@ -27,7 +28,7 @@ const LOOK: Record<EnemyId, Look> = {
   apfel: { sprite: 'apfel', size: 1.4, shadow: 44 }, kerze: { sprite: 'kerze', size: 2.4, shadow: 42 }, ritter: { sprite: 'ritter', size: 2.9, shadow: 58 }, koenigin: { sprite: 'koenigin', size: 3.9, shadow: 112 },
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.4, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
   lebmann: { sprite: 'lebmann', size: 1.6, shadow: 40 }, gummi: { sprite: 'gummi', size: 2.2, shadow: 62 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
-  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: { sprite: 'sandmann', size: 3.6, shadow: 84 }, fee: NEUE.fee.look, blaubart: NEUE.blaubart.look,
+  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: NEUE.sandmann.look, fee: NEUE.fee.look, blaubart: NEUE.blaubart.look,
   kuechenjunge: { sprite: 'kuechenjunge', size: 1.8, shadow: 42 }, wachhund: { sprite: 'wachhund', size: 2.0, shadow: 70 }, koch: { sprite: 'koch', size: 3.2, shadow: 76 }, ...DINGE,
 };
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
@@ -40,7 +41,7 @@ export function placeTroops(st: Stage, troops: { id: TroopId }[]): void {
 const SPIEGEL: [number, number] = [7.2, 2.2], GLAS: typeof GOLD = [[.95, .99, 1], [.50, .78, 1], [.24, .22, .85]];
 const SCHLOSS: EnemyId[] = ['apfel', 'kerze', 'ritter', 'koenigin'], STADT: EnemyId[] = ['pfeifratte', 'waechter', 'musikanten', 'faenger'], SCHLAF: EnemyId[] = ['kuechenjunge', 'wachhund', 'koch', 'fee'];
 /** Kulisse je Schauplatz. */
-export const ORT: Record<Schauplatz, Ort> = { wald: 'wald', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schlaf' };
+export const ORT: Record<Schauplatz, Ort> = { wald: 'wald', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schlaf', dach: 'dach' };
 /** Hierhin läuft eine Truppe, die dem Lied folgt. */
 const DRUEBEN: [number, number] = [6.4, -.9];
 const place = (slot: number, id: EnemyId, all: EnemyId[]): [number, number] => {
@@ -80,13 +81,13 @@ export class Fight {
   async play(): Promise<void> {
     const c = this.c; await this.sleep(.9);
     while (!c.over) {
-      if (this.skip) { const i = c.next(); if (!i) break; this.seen.add(signature(i)); const G = fuse(i.steps); this.ui.log.impuls(G, false); for (const g of G) this.ui.log.glied(g); continue; }
+      if (this.skip) { const i = c.next(); if (!i) break; if (!i.steps.length) continue; this.seen.add(signature(i)); const G = fuse(i.steps); this.ui.log.impuls(G, false); for (const g of G) this.ui.log.glied(g); continue; }
       const wait = Math.max(0, (c.peek() - c.t) * WAIT); let el = 0;
       while (el < wait && !this.skip && !(this.wantClick && c.canClickAt(c.t + el / WAIT))) { const d = Math.min(.05, wait - el); await this.sleep(d); el += d; this.st.ready = c.canClickAt(c.t + el / WAIT); }
       if (this.skip) continue;
       let imp: Impulse | null = null; const at = Math.min(c.peek(), c.t + el / WAIT);
       if (this.wantClick || (this.auto() && Math.random() < .3)) { if (c.canClickAt(at)) { imp = c.click(at); this.clicks++; } this.wantClick = false; }
-      imp ??= c.next(); if (!imp) break; this.st.ready = c.canClick(); await this.show(imp);
+      imp ??= c.next(); if (!imp) break; /* Ein Boss kann aussetzen, wenn er nichts zu tun findet. */ if (!imp.steps.length) continue; this.st.ready = c.canClick(); await this.show(imp);
     }
     this.ended = true; this.st.ready = false; this.st.dimTo = 0; await this.sleep(c.over === 'sieg' ? .7 : .3);
   }
@@ -137,6 +138,7 @@ export class Fight {
     const st = this.st, A = this.actorOf(s), T = s.hits.map(h => st.actor(ek(h.uid))), sp = flott(rate), irr = s.by === 'irrlicht';
     if (irr) { const w = st.actor('irrlicht'); st.act(w, .2, .3); wirkt(st, w); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.45, .95, .82], 1.6, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), MIST, 14, .4); }
     const each = (delay: number, stag: number, f: (a: Actor, k: number) => void) => T.forEach((a, k) => st.after(delay + stag * k, () => { f(a, k); this.apply(s, k); }));
+    if (s.daneben) { this.insLeere(s, A, sp); return; }
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {
@@ -204,6 +206,13 @@ export class Fight {
       }
     }
     if (!['schlag', 'heilung', 'schild', 'ladung', 'angriff'].includes(s.kind) && s.by !== 'gegner') this.main(s);
+  }
+
+  /** Ein Schlag daneben (Sandmann): Der Hieb läuft, aber er trifft nur Sand. */
+  private insLeere(s: Step, A: Actor, sp: number): void {
+    const st = this.st, z = this.c.chefUid === undefined ? undefined : st.actors.get(ek(this.c.chefUid)); if (!z) return; let hit = this.vor;
+    if (s.actor === 'main') { hit = st.strike(z, sp, this.vor); this.schwung(false, hit); } else if (s.kind === 'blitz') st.priestCharge(A, .5); else { hit = .3 / sp; st.lunge(A, z, hit, .34 / sp, 1.4); sfx.schwung(); }
+    st.after(hit, () => { daneben(st, z); this.ui.pop(z.at(z.size + .6), 'daneben', { name: '', icon: 'getroffen', col: '#a9a2b8' }, false); });
   }
 
   private attack(s: Step, A: Actor, sp: number): void {

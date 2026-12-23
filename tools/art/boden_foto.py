@@ -4,7 +4,7 @@ Schreibt boden_<ort>_{c,x,y,g}: Farbe, Relief, Glanz. Die gestochenen Linien (_t
 Der Aufbau (Weg, Teppich, Keksplatten, Fliesen) kommt aus tools/art/quellen/boden/<ort>.webp, das ist die gezeichnete Farbe von frueher."""
 import sys, os, json, urllib.request, numpy as np, cv2
 W, H, SE = 1920, 1080, .545; HIER = os.path.dirname(os.path.abspath(__file__))
-FOTOS = 'forest_leaves_03 mud_forest brown_mud_03 brown_mud_rocks_01 cobblestone_floor_08 dark_rock snow_03 rock_face_03 rock_ground'.split()
+FOTOS = 'forest_leaves_03 mud_forest brown_mud_03 brown_mud_rocks_01 cobblestone_floor_08 dark_rock snow_03 rock_face_03 rock_ground grey_roof_tiles_02'.split()
 
 def holen(ziel):
     def g(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'generic-client'}), timeout=60).read()
@@ -64,12 +64,15 @@ def hoehle(alt, l):
     F = ton(frei(fall('rock_face_03'), 900, 3), (1., .98, 1.), .3, .62); a = cv2.GaussianBlur(alt, (0, 0), 1.2).mean(2); r = np.clip(a/(cv2.GaussianBlur(a, (0, 0), 30)+1e-4), .35, 1.5); F[..., :3] *= (r**.8)[..., None]; return relief(F, np.clip(r, .4, 1.2), .5), .45
 def schlaf(alt, l):
     S = ton(frei(fall('dark_rock'), 640, 4), (1.02, .95, 1.0), .4, 1.1); a = cv2.GaussianBlur(alt, (0, 0), .8); g = a.mean(2); d = S[..., :3].mean(2); S[..., :3] = a*np.clip(.45+.55*d/d.mean(), .35, 2.1)[..., None]*1.05; S[..., 3:5] *= .55; return relief(S, cv2.GaussianBlur(g, (0, 0), 1.2), 1.3), .62
+def dach(alt, l):
+    """Schiefer aus dem Foto, in Flecken nass und bemoost."""
+    F = ton(lege(fall('grey_roof_tiles_02'), 760, 60, 40), (.86, .95, 1.12), .35, 1.); F[..., :3] *= (.5+.9*rausch(6, (260, 1), (90, .6), (24, .4)))[..., None]; return F, .7
 
 def bau(ort, aus):
     q = f'{HIER}/quellen/boden/{ort}.webp'
     if not os.path.exists(q): os.makedirs(os.path.dirname(q), exist_ok=True); open(q, 'wb').write(open(f'{aus}/boden_{ort}_c.webp', 'rb').read())
     alt = cv2.resize(cv2.imread(q), (W, H), interpolation=cv2.INTER_CUBIC)[..., ::-1].astype(np.float32)/255; l = cv2.resize(cv2.imread(f'{aus}/boden_{ort}_l.webp', 0), (W, H)).astype(np.float32)/255/.8
-    F, nass = globals()[ort](np.clip(alt, 0, 1)**2.2, l); F[..., :3] *= (sst(*{'stadt': (150, 330), 'lebkuchen': (170, 300), 'hoehle': (120, 260)}.get(ort, (-2, -1)), yy))[..., None]; rgb = np.clip(F[..., :3], 0, 1)**(1/2.2); h = F[..., 6]; tief = sst(.02, -.12, h-cv2.GaussianBlur(h, (0, 0), 14))
+    F, nass = globals()[ort](np.clip(alt, 0, 1)**2.2, l); F[..., :3] *= (sst(*{'stadt': (150, 330), 'lebkuchen': (170, 300), 'hoehle': (120, 260), 'dach': (205, 268)}.get(ort, (-2, -1)), yy))[..., None]; rgb = np.clip(F[..., :3], 0, 1)**(1/2.2); h = F[..., 6]; tief = sst(.02, -.12, h-cv2.GaussianBlur(h, (0, 0), 14))
     g = np.clip((1-F[..., 5])*1.1*(.5+nass)+tief*nass*.8, 0, 1)*sst(.25, .55, .4*nass+rausch(11, (300, 1), (110, .6))*.8)  # nass in Flecken, Senken zuerst
     sv = lambda n, a, k: cv2.imwrite(f'{aus}/boden_{ort}_{n}.webp', (np.clip(a, 0, 1)*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, k])
     sv('c', rgb[..., ::-1], 74); sv('x', F[..., 3]*.5+.5, 60); sv('y', F[..., 4]*.5+.5, 60); sv('g', cv2.resize(g, (W//2, H//2), interpolation=cv2.INTER_AREA), 60)
@@ -77,4 +80,4 @@ def bau(ort, aus):
 if __name__ == '__main__':
     if sys.argv[1] == 'holen': holen(sys.argv[2]); sys.exit()
     Q, aus = sys.argv[1:3]
-    for o in (sys.argv[3].split(',') if len(sys.argv) > 3 else 'wald moor schloss stadt lebkuchen hoehle schlaf'.split()): bau(o, aus)
+    for o in (sys.argv[3].split(',') if len(sys.argv) > 3 else 'wald moor schloss stadt lebkuchen hoehle schlaf dach'.split()): bau(o, aus)

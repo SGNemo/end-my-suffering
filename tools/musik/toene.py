@@ -19,7 +19,7 @@ TOENE = {
 name, quelle, ziel = sys.argv[1:4]
 def lade(n):
     import glob; f = [x for x in glob.glob(f'{quelle}/{n}.*')][0]
-    return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-af', 'afftdn=nr=10:nf=-45', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
+    return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-af', 'afftdn=nr=10:nf=-45', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)[round(.025*SR):]  # das Entrauschen verzögert um 25 ms
 blatt, tab = [np.zeros(int(.05*SR))], {}
 for ton, (laut, F) in TOENE[name].items():
     tab[ton] = []
