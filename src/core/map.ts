@@ -61,7 +61,7 @@ interface Etappe {
 /** Alle Bosse mit ihrer Etappe. Der letzte Name in `boss` ist der Boss selbst, davor steht sein Gefolge. */
 export const BOSSE = {
   gloeckner:   { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: BOSS, bereit: true },
-  altwolf:     { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['altwolf'] },
+  altwolf:     { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['altwolf'], bereit: true },
   dasirrlicht: { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['dasirrlicht'], bereit: true },
   koenigin:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], bereit: true },
   hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: LEBKUCHEN, boss: ['hexe'] },
