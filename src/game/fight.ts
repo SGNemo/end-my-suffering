@@ -4,6 +4,8 @@ import type { EnemyState, Impulse, Source, Step } from '../core/combat.ts';
 import { B, CARDS, ENEMIES, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import { WAIT, lead, signature, tempo } from '../core/pace.ts';
+import { FUSION, fuse } from '../core/fusion.ts';
+import type { FusionId, Glied } from '../core/fusion.ts';
 import { sfx } from './audio.ts';
 import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
 import { Actor, ENEMY_POS, GOLD, ICE, LEAF, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
@@ -25,7 +27,13 @@ const place = (slot: number, id: EnemyId, all: EnemyId[]): [number, number] => {
   return ENEMY_POS[slot]!;
 };
 const ek = (uid: number) => 'e' + uid;
-export interface Label { name: string; icon: string; col: string; }
+export interface Label { name: string; icon: string; col: string; zwei?: string; }
+/** Zwei Zeichen und eine Farbe je Fusion. */
+const FUSION_BILD: Record<FusionId, [string, string, string]> = {
+  roterblitz: ['blitz', 'feuer', '#ff4526'], pestblitz: ['blitz', 'gift', '#c77dff'], blutfeuer: ['feuer', 'tropfen', '#ff3a1c'], pestfeuer: ['feuer', 'gift', '#d45cff'],
+  flammenhieb: ['axt', 'feuer', COL.feuer], donnerhieb: ['axt', 'blitz', COL.blitz], blitzsturm: ['blitz', 'blitz', COL.blitz], hiebserie: ['axt', 'axt', COL.treffer],
+};
+const gliedLabel = (g: Glied): Label => { if (!g.fusion) return label(g.by, g); const [a, b, col] = FUSION_BILD[g.fusion]; return { name: FUSION[g.fusion].name, icon: a, zwei: b, col }; };
 export function label(by: Source, s?: Step): Label {
   if (by === 'main') return { name: 'Axt', icon: 'axt', col: COL.treffer }; if (by === 'takt') return { name: 'Blutung', icon: 'tropfen', col: COL.blutung };
   if (by === 'gifttakt') return { name: 'Gift', icon: 'gift', col: COL.gift };
@@ -68,9 +76,9 @@ export class Fight {
   private async show(imp: Impulse): Promise<void> {
     const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
     this.ui.chainStart(isNew); if (isNew) { this.newChains++; sfx.neu(); }
-    for (const s of imp.steps) {
+    for (const s of fuse(imp.steps)) {
       if (this.skip) break;
-      this.ui.chainStep(label(s.by, s), s); this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
+      this.ui.chainStep(gliedLabel(s), s); if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
       this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; await this.sleep(lead(s) * rate);
     }
     if (this.skip) { this.st.dimTo = 0; return; }
@@ -78,9 +86,23 @@ export class Fight {
     if (isNew) await this.sleep(.35); this.st.dimTo = 0;
   }
 
+  /** Schlichte Fassung einer Fusion: alle Teile treffen zusammen, die Zahl ist die Summe. Werte und Zahl kommen je Ziel mit dem letzten Teil, der es trifft. */
+  private fusion(g: Glied, rate: number): void {
+    const offen = new Map(g.hits.map(h => [h.uid, g.parts!.filter(p => p.hits.some(q => q.uid === h.uid)).length]));
+    const teile = [...g.parts!].sort((a, b) => +FUSION[g.fusion!].a(b) - +FUSION[g.fusion!].a(a)), axt = teile[0]!.kind === 'schlag'; let ab = 0;
+    teile.forEach((p, n) => {
+      const s: Step = { ...p, main: g.main, hits: p.hits.map(h => ({ ...g.hits.find(q => q.uid === h.uid)!, dmg: h.dmg })) };
+      this.teil.set(s, { g, offen }); this.hieb = 0;
+      if (!n) { this.step(s, rate, g.i); ab = axt ? Math.max(0, this.hieb - .06) : 0; } else this.st.after(g.fusion === 'hiebserie' ? ab + .06 + .24 * (n - 1) * Math.min(1, rate) : g.fusion === 'blitzsturm' ? .14 * n : ab, () => this.step(s, rate, g.i + n));
+    });
+  }
+  private teil = new WeakMap<Step, { g: Glied; offen: Map<number, number> }>(); private hieb = 0;
+
   private apply(s: Step, k: number): void {
+    const t = this.teil.get(s);
+    if (t) { const uid = s.hits[k]!.uid, n = t.offen.get(uid)! - 1; t.offen.set(uid, n); if (!n) this.apply(t.g, t.g.hits.findIndex(h => h.uid === uid)); return; }
     const h = s.hits[k]!, key = ek(h.uid), b = this.hp.get(key)!, a = this.st.actor(key); b.hp = h.hp; b.bleed = h.bleed; b.gift = h.gift; b.brand = h.brand; b.zunder = h.zunder; a.bleed = h.bleed; a.gift = h.gift; a.brand = h.brand; a.zunder = h.zunder;
-    if (h.dmg) this.ui.pop(a.at(a.size + .35), s.krit ? `${h.dmg}!` : String(h.dmg), label(s.by, s), s.kind === 'schlag' && s.actor === 'main' && k === 0 || s.kind === 'platzen' || s.kind === 'feuerstoss' && k === 0 || !!s.krit);
+    if (h.dmg) this.ui.pop(a.at(a.size + .35), s.krit ? `${h.dmg}!` : String(h.dmg), gliedLabel(s), s.kind === 'schlag' && s.actor === 'main' && k === 0 || s.kind === 'platzen' || s.kind === 'feuerstoss' && k === 0 || !!s.krit || !!(s as Glied).fusion);
     if (h.dead) { this.st.die(a, .12); sfx.tod(); }
   }
   private main(s: Step): void { this.mainHp = s.main.hp; this.mainShield = s.main.shield; this.st.shield = s.main.shield; this.st.charge = s.main.charge; }
@@ -92,7 +114,7 @@ export class Fight {
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {
-          if (s.mods.length) this.ui.mods(s.mods.map(m => label(m))); const hit = st.strike(T[0]!, sp); sfx.schwung();
+          if (s.mods.length) this.ui.mods(s.mods.map(m => label(m))); const hit = st.strike(T[0]!, sp); this.hieb = hit; sfx.schwung();
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12][st.hieb]!, viele = T.length > 3;
           st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal, st.hieb); });
           each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w }); sfx.hieb(true, !!s.krit); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
