@@ -79,7 +79,7 @@ export const sfx = {
   /** Kritischer Hieb: Das Schwert tobt über dem stehenden Einschlagbild (`lang` nach einer Nahaufnahme), nach `offen` echten Sekunden bricht das Bild auf und der tiefe Schlag folgt. */
   krit: (lang: boolean, offen: number) => { auf(lang ? 'kritlang' : 'kritkurz', { g: 1, schlag: .02, nass: .2, streu: .02, pan: .05, pause: .1 }, () => sfx.hieb(true, true)); auf('wucht', { g: lang ? .85 : .5, at: offen, nass: .3, streu: .03, pan: .1, pause: .1 }); },
   biss: () => auf('biss', { g: .9, schlag: .02, streu: .07 }, () => spiel('biss', { g: .9 })),
-  blitz: (n: number) => { auf('blitz', { g: 1, r: zug(n), nass: .3, pause: .08 }, () => spiel('blitz', { g: 1, r: zug(n), nass: .3, pause: .08 })); glied(n); },
+  blitz: (n: number) => { auf('blitz', { g: 1, r: zug(n), nass: .3, pause: .03 }, () => spiel('blitz', { g: 1, r: zug(n), nass: .3, pause: .08 })); glied(n); },
   arc: (n: number) => { auf('arc', { g: .8, schlag: .01, r: zug(n) }, () => spiel('arc', { g: .8, r: zug(n) })); glied(n); },
   blut: (n: number) => { auf('schnitt', { g: .9, schlag: .03, nass: .12 }, () => spiel('blut', { g: .95 })); glied(n); },
   blutTakt: () => auf('bluttakt', { g: .9, schlag: .01, streu: .08 }, () => spiel('blutTakt', { g: .8 })),
