@@ -28,7 +28,7 @@ test('Zähe Haut, Funkenpanzer: ein Treffer gegen den Main ruft einen Blitz', ()
   while (i && i.cause !== 'gegner') i = c.next();
   assert.deepEqual(names(i), ['gegner', 'haut', 'funkenpanzer']);
 });
-test('Steinkröte fängt jeden dritten Treffer ab, er zählt trotzdem', () => {
+test('Steinkröte: Die ersten zwei Angriffe prallen ab, sie zählen trotzdem', () => {
   const c = make({ cards: ['vergeltung'], troops: [{ id: 'kroete', hp: 90 }], enemies: ['riese'], hp: 9999, maxHp: 9999 }); let guarded: string[] | null = null;
   while (!guarded && !c.over) { const i = c.next()!; if (i.steps[0]!.onMain?.guarded) guarded = names(i) as string[]; }
   assert.deepEqual(guarded!.slice(0, 2), ['gegner', 'vergeltung']);
@@ -50,7 +50,7 @@ test('Neue Glieder lösen in der erwarteten Reihenfolge aus', () => {
   assert.deepEqual(names(make({ cards: ['klingentanz'] }).click()), ['main', 'klingentanz']);
   const c = make({ cards: ['doppel'], enemies: ['riese'], hp: 9999, maxHp: 9999 }), own: string[] = []; while (own.length < 3) { const i = c.next()!; if (i.cause === 'main') own.push(names(i).join()); }
   assert.deepEqual(own, ['main', 'main', 'main,doppel']);
-  const t = make({ cards: ['leitwolf'], troops: [{ id: 'egel', hp: 34 }, { id: 'knecht', hp: 44 }], enemies: ['riese'] }); let i = t.next()!; while (i.cause !== 'trupp') i = t.next()!;
+  const t = make({ cards: ['leitwolf'], troops: [{ id: 'egel', hp: 34 }, { id: 'knecht', hp: 44 }], enemies: ['riese'] }); let i = t.next()!; while (!names(i).includes('egel')) i = t.next()!;
   assert.ok(names(i).includes('egel') && names(i).includes('knecht'));
 });
 test('Nachhall: jedes Glied höchstens zweimal, sonst einmal', () => {

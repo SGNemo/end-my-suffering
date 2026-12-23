@@ -7,8 +7,8 @@ import * as R from '../src/core/run.ts';
 import { Rng } from '../src/core/rng.ts';
 
 export interface Opts { clicks: number; start?: R.Startwahl; want?: { cards: CardId[]; troops: TroopId[] } | undefined; }
-export interface FightLog { stage: number; kind: string; won: boolean; screen: number; sim: number; chain: number; hpLost: number; enemies: string; }
-export interface RunLog { won: boolean; route: R.ChefId[]; /** Besiegte Bosse. */ bosse: number; /** Ersten Boss besiegt. */ glocke: boolean; stage: number; screen: number; cards: CardId[]; /** Alle je gewählten Karten, auch zerbrochene. */ picked: CardId[]; troops: TroopId[]; relikte: RelikId[]; fights: FightLog[]; killer: string; }
+export interface FightLog { stage: number; kind: string; won: boolean; screen: number; sim: number; fell: TroopId[]; momente: Partial<Record<TroopId, number>>; chain: number; hpLost: number; enemies: string; }
+export interface RunLog { won: boolean; route: R.ChefId[]; /** Besiegte Bosse. */ bosse: number; /** Ersten Boss besiegt. */ glocke: boolean; stage: number; screen: number; cards: CardId[]; /** Alle je gewählten Karten, auch zerbrochene. */ picked: CardId[]; troops: TroopId[]; erster: TroopId; fights: FightLog[]; killer: string; }
 
 export function playFight(c: Combat, seen: Set<string>, rng: Rng, clicks: number): { screen: number } {
   let screen = 0, guard = 0;
@@ -37,19 +37,21 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
   // Verbessert die Karte, die am meisten mitspielt.
   const bessere = (): void => { const k = R.verbesserbar(r).sort((a, b) => val(b) - val(a))[0]; if (k) R.verbessere(r, k); };
   const tausche = (): void => { const k = schwach(); R.gibKarte(r, k); pickCard(R.tauschOffer(r, k)); };
-  pickCard(R.startOffer(r));
+  /** Baut aus, was am besten zu den Karten passt. */
+  const staerke = (): void => { const x = R.ausbaubar(r).map(q => ({ q, v: tval(q.id) + rng.next() * 2 })).sort((a, b) => b.v - a.v)[0]?.q; if (x) R.ausbauen(r, x.id, x.art); else bessere(); };
+  pickCard(R.startOffer(r)); pickTroop(); const erster = r.troops[0]!.id;
   const kampf = (p: R.Path, beute: R.Effect[] = []): void => {
     const hp0 = r.hp, c = R.fight(r, p), { screen } = playFight(c, r.seen, rng, o.clicks), stage = r.stage;
-    const { joins, relikt: fund } = R.settle(r, p, c, m);
-    fights.push({ stage, kind: p.kind, won: c.over === 'sieg', screen, sim: c.t, chain: c.longest.length, hpLost: hp0 - Math.max(0, c.hp), enemies: p.enemies.join(',') });
+    const { joins, relikt: fund, fell } = R.settle(r, p, c, m);
+    fights.push({ stage, kind: p.kind, won: c.over === 'sieg', screen, sim: c.t, chain: c.longest.length, hpLost: hp0 - Math.max(0, c.hp), enemies: p.enemies.join(','), fell, momente: c.momente });
     if (r.done) return;
     if (joins && !r.troops.some(t => t.id === joins)) { const w = r.troops.map(t => t.id).sort((a, b) => tval(a) - tval(b))[0]!; if (tval(joins) > tval(w)) R.swapTroop(r, w, joins); }
-    if (fund) relikt();
+    if (fund) { if (p.kind === 'boss') staerke(); else relikt(); }
     for (const e of beute) { R.applyEffect(r, e); if (e.t === 'card') pickCard(e.ab ? R.offerAb(r, e.ab) : R.offer(r)); else if (e.t === 'relikt') relikt(); else if (e.t === 'besser') bessere(); }
-    pickCard(R.offer(r)); if (r.stage === 1) pickTroop();
+    pickCard(R.offer(r));
   };
   while (!r.done) {
-    const low = r.hp / r.maxHp < .45, worth = (n: R.MapNode): number => (n.kind === 'feuer' ? low ? 5 : .5 : n.kind === 'shop' ? r.zaehne >= 22 ? 2.6 : r.zaehne >= 9 ? 1.2 : -1 : n.kind === 'ereignis' ? low ? 2.5 : 1.8 : n.kind === 'besonders' ? low ? -2 : m.unlocked.includes(n.reward!) ? 1.6 : 3 : low ? 0 : 1.5) + (n.reward && r.troops.length < 3 ? 1.5 : 0);
+    const low = r.hp / r.maxHp < .45, worth = (n: R.MapNode): number => (n.kind === 'feuer' ? (low ? 5 : .5) + 1.2 * (r.troops.length - R.wach(r).length) : n.kind === 'shop' ? r.zaehne >= 22 ? 2.6 : r.zaehne >= 9 ? 1.2 : -1 : n.kind === 'ereignis' ? low ? 2.5 : 1.8 : n.kind === 'besonders' ? low ? -2 : m.unlocked.includes(n.reward!) ? 1.6 : 3 : low ? 0 : 1.5) + (n.reward && r.troops.length < 3 ? 1.5 : 0);
     const deep = (n: R.MapNode): number => worth(n) + (n.next.length ? .7 * Math.max(...n.next.map(i => worth(r.map[i]!))) : 0);
     const p = R.paths(r).map(n => ({ n, v: deep(n) + rng.next() * 3 })).sort((a, b) => b.v - a.v)[0]!.n; R.enter(r, p);
     if (p.kind === 'ereignis' && !p.event) kampf(R.ereignisKampf(r, p), R.HINTERHALT.beute);
@@ -67,18 +69,18 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
       }
       if (duell?.t === 'kampf') kampf(R.ereignisKampf(r, p), duell.beute); else if (R.gibtNochKarte(folgen)) pickCard(R.offer(r));
     } else if (p.kind === 'shop') {
-      const ws = R.waren(r), w = (x: R.Ware) => x.t === 'heal' ? r.hp / r.maxHp < .5 ? 9 : r.hp / r.maxHp < .75 ? 2 : -9 : x.t === 'troop' ? 4 + tval(x.id) * .5 : x.t === 'tausch' ? r.cards.length > 3 ? 2 : -1 : x.t === 'besser' ? 4 : x.t === 'relikt' ? x.id === 'herz' ? -1 : 6 : val(x.id);
-      for (;;) { const k = ws.filter(x => x.preis <= r.zaehne && w(x) > 0).sort((a, b) => w(b) - w(a))[0]; if (!k) break; R.kaufen(r, k, m); ws.splice(ws.indexOf(k), 1); if (k.t === 'card') picked.push(k.id); else if (k.t === 'tausch') tausche(); else if (k.t === 'besser') bessere(); }
+      const ws = R.waren(r), w = (x: R.Ware) => x.t === 'heal' ? r.hp / r.maxHp < .5 ? 9 : r.hp / r.maxHp < .75 ? 2 : -9 : x.t === 'troop' ? 4 + tval(x.id) * .5 : x.t === 'tausch' ? r.cards.length > 3 ? 2 : -1 : x.t === 'besser' || x.t === 'ausbau' ? 4 : x.t === 'relikt' ? x.id === 'herz' ? -1 : 6 : val(x.id);
+      for (;;) { const k = ws.filter(x => x.preis <= r.zaehne && w(x) > 0).sort((a, b) => w(b) - w(a))[0]; if (!k) break; R.kaufen(r, k, m); ws.splice(ws.indexOf(k), 1); if (k.t === 'card') picked.push(k.id); else if (k.t === 'tausch') tausche(); else if (k.t === 'besser') bessere(); else if (k.t === 'ausbau') staerke(); }
     } else if (p.kind === 'feuer') {
       const g = R.geschenk(r).sort((a, b) => val(b) - val(a))[0]; if (g) { R.nimmGeschenk(r, g); picked.push(g); }
-      if (r.hp / r.maxHp < .6 || r.troops.length >= 3 && !R.verbesserbar(r).length) R.campHeal(r); else if (r.troops.length >= 3) bessere(); else pickTroop();
+      R.wecken(r); if (r.hp / r.maxHp < .6 || r.troops.length >= 3 && !R.ausbaubar(r).length && !R.verbesserbar(r).length) R.campHeal(r); else if (r.troops.length < 3) pickTroop(); else if (rng.next() < .5) staerke(); else bessere();
     } else {
       kampf(p);
     }
   }
   const stage = r.won ? R.stationen(r) : r.stage, bosse = r.akt + (r.won ? 1 : 0), glocke = r.akt > 0; R.finishRun(r, m);
   while (R.buyHearth(m)) { /* so früh wie möglich */ }
-  return { won: r.won, route: r.route, bosse, glocke, stage, screen: fights.reduce((a, f) => a + f.screen, 0), cards: r.cards, picked, troops: r.troops.map(t => t.id), relikte: r.relikte ?? [], fights, killer: r.killer };
+  return { won: r.won, route: r.route, bosse, glocke, stage, screen: fights.reduce((a, f) => a + f.screen, 0), cards: r.cards, picked, troops: r.troops.map(t => t.id), erster,  fights, killer: r.killer };
 }
 import { TROOPS } from '../src/core/data.ts';
 import { RELIKTE_AN } from '../src/core/relikte.ts';

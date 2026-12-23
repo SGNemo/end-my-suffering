@@ -9,6 +9,8 @@ import { BILD } from './assets.ts';
 import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
 import { PLUS, RELIKTE } from '../core/relikte.ts';
 import type { RelikId } from '../core/relikte.ts';
+import { GEFAEHRTEN } from '../core/gefaehrten.ts';
+import type { Art } from '../core/gefaehrten.ts';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const el = (cls: string, html = '', tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
@@ -28,9 +30,11 @@ export const reliktText = (id: RelikId): string => { const x = RELIKTE[id]; retu
 export const reliktHtml = (id: RelikId): string => `<span class="glow"></span><span class="stufe">Relikt</span><span class="flow"><span class="sig">${reliktIcon(id)}</span></span><h3>${RELIKTE[id].name}</h3><p>${RELIKTE[id].text.replaceAll(" %", "&nbsp;%")}</p>${RELIKTE[id].haken ? `<p class="haken">${RELIKTE[id].haken}</p>` : ''}`;
 /** Kleine Reihe der getragenen Relikte, der Text erscheint beim Darüberfahren. */
 export const reliktReihe = (l: RelikId[]): string => l.map(id => `<span class="relikt${RELIKTE[id].haken ? ' stark' : ''}">${reliktIcon(id)}<span><b>${RELIKTE[id].name}</b>${reliktText(id)}</span></span>`).join('');
+/** Fähigkeit eines Gefährten, ausgebaut mit dem, was dazukommt. */
+export const gabe = (id: TroopId, art: Art, mehr = false): string => { const g = GEFAEHRTEN[id]; return art === 'passiv' ? `<em>Immer:</em> ${mehr ? g.passiv.plus : g.passiv.text}` : `<em>${g.aktiv.name}:</em> ${g.aktiv.text} Lädt durch ${g.aktiv.laedt}${mehr ? ', ausgebaut ein Drittel schneller' : ''}.`; };
 export function troopHtml(id: TroopId, syn?: CardId[]): string {
   const t = TROOPS[id];
-  return `<span class="glow"></span><span class="por">${bild(id)}</span><h3>${t.name}</h3><p>${t.selbst}</p><p class="ket">${icon(TROOP_ICON[id])}<span><em>Kette:</em> ${t.kette}</span></p>${syn?.length ? `<span class="syn"><small>Spielt zusammen mit</small>${syn.slice(0, 3).map(chip).join('')}</span>` : ''}`;
+  return `<span class="glow"></span><span class="por">${bild(id)}</span><h3>${t.name}</h3><p>${t.ruf}</p><p class="ket"><span>${gabe(id, 'passiv')}</span></p><p class="ket"><span>${gabe(id, 'aktiv')}</span></p>${syn?.length ? `<span class="syn"><small>Spielt zusammen mit</small>${syn.slice(0, 3).map(chip).join('')}</span>` : ''}`;
 }
 /** Farbe des Rahmens und Klasse für die Seltenheit. */
 export const stufeCls = (id: CardId): string => `st-${CARDS[id].stufe}`;
