@@ -1,4 +1,4 @@
-"""Packt alles fuers Scherbenschloss in eigene Atlanten: python schlossbau.py ../../../assets [nur,diese|umg|auftritt]
+"""Packt alles fuers Scherbenschloss in eigene Atlanten: python schlossbau.py ../../../assets [nur,diese|umg]
 Ergebnis: sfig_{c,s,t,l,x,y} (Gegner, Koenigin, Spiegel), sumg_* (Kulissen), boden_schloss_*, p_*.webp und atlas.json (sfig, sumg)."""
 import sys, json, os, pickle, time; from multiprocessing import Pool; from zeichner import *; import schloss as F, schlossraum as U, bauen as B
 # Name: Drehung, Groesse
@@ -17,15 +17,9 @@ def one(n):
     im = look(Fr, (-.5, .55), (.95, .82, .62), 0); ol, a = np.clip(Fr['S']*2, 0, 1), np.clip(Fr['S']*2-1, 0, 1); rim = np.clip(ol-cv2.erode(ol, np.ones((3, 3))), 0, 1)[..., None]; im = im*(1-rim)+np.array([.86, .83, .78])*rim; return n, o, np.dstack([(im/np.maximum(ol, .05)[..., None])[..., ::-1], ol])
 def ding(n):
     r = U.DINGE[n](); m, P = r if isinstance(r, tuple) else (r, {}); m.finish(); v, nn = m.pose(P); x, y = v[:, 0]*PPU, -(v[:, 1]*SE+v[:, 2]*CE)*PPU; ax, ay = int(-x.min())+9, int(-y.min())+9; W, H = int(x.max())+ax+10, int(y.max())+ay+10; return n, (frame(v, nn, m.done, 0, W+W % 2, H+H % 2, ax, ay, SS=3, sp=5.2), ax, ay)
-def auftritt(out):
-    """Grosses Bild der Koenigin fuer ihren Auftritt, einmal im Licht, einmal als Stich. Die Stile der Scherben rechnet auftritt.ts daraus."""
-    m = F.koenigin().finish(); G = dict(zip('ratd', F.koenigin_b())); v, nn = m.pose(G['r'](0)); q = v@rotm(0, 0, 205).T; s, W, H = 6.2, 1500, 1080; x, y = q[:, 0]*PPU*s, -(q[:, 1]*SE+q[:, 2]*CE)*PPU*s; top = y.min(); cx = np.median(x[y < top+.30*np.ptp(y)])
-    Fr = frame(v, nn, m.done, 205, W, H, W/2-cx, 40-top, SS=2, scale=s, key=KEY, inkw=2.6, sp=9.); al = np.clip(Fr['S']*2-1, 0, 1)[..., None]
-    for n, i in (('farbe', look(Fr, (-.6, .5), (.95, .8, .9))), ('stich', look(Fr))): cv2.imwrite(f'{out}/p_auftritt_{n}.webp', (np.dstack([np.clip(i, 0, 1)[..., ::-1], al])*255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 84])
 def bau(pre='s', ort='schloss', platte=None):
     """pre: Anfangsbuchstabe der Atlanten, ort: Name des Bodens. stadtbau.py nutzt denselben Ablauf."""
-    out, t0 = sys.argv[1], time.time(); os.makedirs('/tmp/fig', exist_ok=True); nur = sys.argv[2].split(',') if len(sys.argv) > 2 else [*FIG, 'umg', *(['auftritt'] if pre == 's' else [])]; half = lambda a: cv2.resize(a, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); sv = lambda n, a, q: cv2.imwrite(f'{out}/{n}.webp', (np.clip(a, 0, 1)*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
-    if 'auftritt' in nur: auftritt(out)
+    out, t0 = sys.argv[1], time.time(); os.makedirs('/tmp/fig', exist_ok=True); nur = sys.argv[2].split(',') if len(sys.argv) > 2 else [*FIG, 'umg']; half = lambda a: cv2.resize(a, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); sv = lambda n, a, q: cv2.imwrite(f'{out}/{n}.webp', (np.clip(a, 0, 1)*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
     def weg(pre, it, width, q, hl):
         A, meta, H = B.pack(it, width); sv(pre+'_c', half(B.fill(A['rgb'], A['S']))[..., ::-1], q[0]); sv(pre+'_s', A['S'], q[1]); sv(pre+'_t', A['T'], q[2]); sv(pre+'_l', half(A['sh']) if hl else A['sh'], 60); sv(pre+'_x', half(A['nx']), q[3]); sv(pre+'_y', half(A['ny']), q[3]); j = json.load(open(f'{out}/atlas.json')); j[pre] = {'w': width, 'h': H, 'f': meta}; json.dump(j, open(f'{out}/atlas.json', 'w'), separators=(',', ':')); print(pre, width, H, len(meta), round(time.time()-t0), 's')
     with Pool(4) as p:
