@@ -74,7 +74,7 @@ export function malGlanz(g: G, R: number, art = HELD): void {
 /** Textur für das Modell: zwei Augen nebeneinander auf 2:1. */
 export function iris(art = HELD): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d')!, R = 214;
-  for (const [x, y] of [[522, 484], [1526, 484]] as const) { g.save(); g.translate(x, y); g.scale(.96, 1); malIris(g, R, 'alles', art); g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.fillStyle = 'rgba(20,3,34,.6)'; g.beginPath(); g.moveTo(-R, -R); g.lineTo(R, -R); g.lineTo(R, -R * .2); g.quadraticCurveTo(0, -R * .6, -R, -R * .2); g.fill(); g.restore(); malGlanz(g, R); g.restore(); }
+  for (const [x, y] of [[522, 484], [1526, 484]] as const) { g.save(); g.translate(x, y); g.scale(.96, 1); malIris(g, R, 'alles', art); if (art.pupille === 'punkt') { g.restore(); continue; } g.save(); g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip(); g.fillStyle = 'rgba(20,3,34,.6)'; g.beginPath(); g.moveTo(-R, -R); g.lineTo(R, -R); g.lineTo(R, -R * .2); g.quadraticCurveTo(0, -R * .6, -R, -R * .2); g.fill(); g.restore(); malGlanz(g, R); g.restore(); }
   return c;
 }
 

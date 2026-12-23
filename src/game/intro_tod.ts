@@ -2,8 +2,9 @@
  *  Er ist der ruhigste von allen: Kerzenflammen flackern leicht, sonst nichts. Keine Partikel, kein Nebel, kein Pulsieren; auch das weiße Licht aus seinen Augen zieht nur langsam. Der einzige harte Akzent ist der Schnitt auf den Kerzenlöscher.
  *  Einzig die Augen sind unsere (auge.ts, Pupille 'punkt'): schwarz mit einem weißen Lichtpunkt, im Streifen ganz gemalt, in den Bildern eingesetzt. */
 import { BILD } from './assets.ts';
-import { Augenbild, RUHIG, augenart, irisAus, malIris } from './auge.ts';
+import { Augenbild, RUHIG, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
+import { TOD_AUGEN } from './tod3d.ts';
 import { H, W, breit, ladeBild, lage, male, name, rand, sanft, schein, seite, seiten, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = [number, number, number]; type Flamme = [number, number, number, number];
@@ -24,11 +25,6 @@ const AUGEN: { s: 1 | -1; x: number; y: number; R: number; w: number; m: P[] }[]
 ];
 /** Dieselben Augen in der ganzen Figur, dort reicht der Lichtpunkt: x, y, Halbmesser, Seite. */
 const AUGEN_GANZ = [[343.3, 119.2, 2.8, -1], [382.7, 110.2, 3, 1]] as const;
-export const TOD_AUGEN = augenart({
-  iris: { ...irisAus('#26303f', '#51637c'), lauf: ['#010103', '#020308', '#05080f', '#090e18', '#121b2a', '#23324a', '#48607f'], splitter: ['#010103', '#070b13'], strahl: ['#2b3a50', '#b9d0ea'], see: ['#3a5070', '#d6e6f6'], ring: '#5f7da0', himmel: '#1b2740' }, pupille: 'punkt', falten: .55,
-  form: { hoch: .92, schraeg: -.34, wimpern: .12, braue: .4 }, haut: { licht: '#7a6670', schatten: '#40374a', tief: '#0e0c16', glut: '#8fa3bd' }, weiss: { oben: '#000002', unten: '#04060a' },
-  haar: { dunkel: '#39445a', bahn: '#8394ac', hell: '#c8d6e6', kante: '#ffffff' }, frisur: 'wenig', schimmer: '#56657d', licht: ['#ffffff', '#dce9f8', '#6f8cb0'],
-});
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; };
 const weichRund = (g: Ctx, x: number, y: number, a: number, b: number, farbe: string, k: number) => { g.save(); g.translate(x, y); g.scale(a, b); const v = g.createRadialGradient(0, 0, 0, 0, 0, 1); v.addColorStop(0, `rgba(${farbe},${k})`); v.addColorStop(.55, `rgba(${farbe},${k * .8})`); v.addColorStop(1, `rgba(${farbe},0)`); g.fillStyle = v; g.fillRect(-1, -1, 2, 2); g.restore(); };
 
