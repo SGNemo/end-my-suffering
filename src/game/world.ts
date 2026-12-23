@@ -1,4 +1,5 @@
 /** Kampfplatz: Wald und Moor. Baeume im Wind, Gras, Nebel, Augen im Dunkeln, Kraehen, pendelnde Laternen. Bleibt schwarz, bis Licht faellt. */
+import { SCHATTENWERTE } from './schatten.ts';
 import type { Atlas, Renderer, V3 } from './gl.ts';
 import { K } from './shaders.ts';
 
@@ -59,7 +60,7 @@ export class World {
     r.stoss = this.stoss.filter(s => t - s[2] < 1.6).map(s => [s[0], s[1], t - s[2], s[3]]);
     const put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d = 1) => { const f = this.at[name]!; r.kul[n]!.push(x, y, f[0], f[1], f[2], f[3], f[4], f[5], s * flip, s, 0, rot, d); };
     // Mond: kaltes Gegenlicht über den Gegnern, Gegenstück zum warmen Lager
-    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : [.46, .60, 1]; r.mond = [M[0] * .13, M[1] * .13, M[2] * .13]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .62 * (1 - .5 * dim), c: M, fest: true });
+    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : SCHATTENWERTE.mondkante as V3; r.mond = [M[0] * .13, M[1] * .13, M[2] * .13]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .62 * (1 - .5 * dim), c: M, fest: true });
     // Laterne am Pfahl im Lager
     const sw = .13 * Math.sin(t * 1.7) + .06 * Math.sin(t * 2.9 + 1) + this.stoss.reduce((a, s) => a + s[3] * .22 * Math.exp(-(t - s[2]) * 1.6) * Math.sin((t - s[2]) * 9), 0), [lx, ly] = this.p(-5.92, 5.3, 2.36), fl = 1 + .06 * Math.sin(t * 13) + .04 * Math.sin(t * 31); put(2, 'laterne', lx, ly, 1.15, 1, sw);
     const gx = lx - Math.sin(sw) * 30, gy = ly + Math.cos(sw) * 30; r.lights.push({ x: gx, y: gy, r: 300, s: .62 * fl * (1 - .4 * dim), c: [1, .62, .24] }); r.add.glow(gx, gy, 58, [1, .58, .2], .55 * fl);
