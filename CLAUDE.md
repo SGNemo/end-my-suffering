@@ -14,7 +14,7 @@ Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheid
 - Kampfplatz: `src/game/world.ts` ordnet Wald und Moor an (Wind, Krähen, Augen, Glühwürmchen, Laterne), `World.setze` wählt den Ort. Bilder dazu: `umgebung.py`, gebaut mit `python3 umbau.py ../../../assets`.
 - Texturen je Atlas: `_c` Farbe, `_s` Umriss, `_t` Schwelle der Stichlinien, `_l` Licht, `_x`/`_y` Relief. Ohne Licht zeigt der Zeichner nur Linien, mit Licht Farbe.
 - Bilder an festen Spielzeiten: `node tools/pruef.mjs <ordner> <auflösung> <von> <bis> <schritt> <gegner,…> <truppen,…> <karten,…> [etappe]`, mit `SCHWACH=gegner|truppen` sterben Figuren am ersten Treffer.
-- `assets/` fertige Texturen. Ereignisorte und Map-Landschaft: `quellen/orte.py` rendert, `tools/art/orte.py` legt den Stil darüber. Jedes Ereignis hat absichtlich einen eigenen Stil (Sternkarte, Wachskreide, Comic, 8-Bit, Buntglas), der sich in Weg, Feld, Bild und Tafeln wiederholt. Neues Ereignis: Text in `run.ts`, Eintrag in `STILE` (`mapview.ts`), Stil in `orte.ts` und `.o-<id>` in `style.css`.
+- `assets/` fertige Texturen. Ereignisorte und Map-Landschaft: `quellen/orte.py` rendert, `tools/art/orte.py` legt den Stil darüber. Jedes Ereignis hat absichtlich einen eigenen Stil (Sternkarte, Wachskreide, Comic, 8-Bit, Buntglas), der nur im Ereignis selbst zu sehen ist (Bild und Tafeln). Die Map bleibt einheitlich schwarzer Stich mit denselben Zeichen für jede Feldart, dort keine Stilbrüche. Neues Ereignis: Text in `run.ts`, Eintrag in `STILE` (`mapview.ts`), Stil in `orte.ts` und `.o-<id>` in `style.css`.
 
 ## Regeln
 - Die Darstellung liest nur, was in den Schritten steht (Werte nach dem Schritt), nie den schon weitergerechneten Kampfzustand.
