@@ -219,7 +219,7 @@ $('#karten').onclick = () => { if (fight && run) deck(run); };
 
 /** Nur für Tests und Screenshots: ein bestimmter Kampf. */
 async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean }): Promise<void> {
-  $('#screens').replaceChildren(); const r = run = R.startRun(save.meta, 5); r.stage = o.tier; r.akt = Math.floor(o.tier / R.STAGES); r.cards = o.cards; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150;
+  $('#screens').replaceChildren(); void menue(false); const r = run = R.startRun(save.meta, 5); r.stage = o.tier; r.akt = Math.floor(o.tier / R.STAGES); r.cards = o.cards; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150;
   await battle(r, { kind: o.boss ? 'boss' : 'kampf', enemies: o.enemies }); dbg.state = 'fertig';
 }
 
