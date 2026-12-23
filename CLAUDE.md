@@ -34,5 +34,6 @@ Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheid
 
 ## Branches und Ausgabe
 - `main` ist der aktuelle, spielbare Stand. Neue Arbeit auf eigenem Branch, Pull Request gegen `main`.
-- `Spiel starten.html` ist das fertig gebaute Spiel für den Auftraggeber (Doppelklick, ohne Installation). Nur beim Zusammenführen auf `main` mit `npm run release` erneuern, nicht in Pull Requests ändern, sonst gibt es Konflikte.
-- Der Demo-Link sperrt `fetch`, auch auf `blob:`. Bilder und Modelle immer über `<img>` oder eingebettete Daten laden, sonst fehlen sie nur dort. Die Datei muss unter 16 MB bleiben.
+- `Spiel starten.html` und der Ordner `spieldaten/` daneben sind das fertig gebaute Spiel für den Auftraggeber (Doppelklick, ohne Installation). Nur beim Zusammenführen auf `main` mit `npm run release` erneuern, nicht in Pull Requests ändern, sonst gibt es Konflikte.
+- Große Dateien: einfach nach `assets/` legen (`webp`, `glb`, `mp3`, `ogg`, `wav`), der Bau macht daraus Dateien in `spieldaten/`. Im Spiel: Bilder als `BILD[name]` ohne Endung, alles andere mit `datei('name.mp3')` als ArrayBuffer (`assets.ts`), Musik damit in `decodeAudioData`. Nie `fetch`, nie Adressen auf Dateien: beides fehlt beim Doppelklick oder im Demo-Link. Nichts Großes in TypeScript, CSS oder `index.html` einbetten.
+- Grenzen: `index.html` höchstens 16 MB, eine Datei in `assets/` höchstens 20 MB, alles zusammen bitte unter 45 MB, weil alles beim Start geladen wird.
