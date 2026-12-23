@@ -4,7 +4,7 @@ import { K } from './shaders.ts';
 import { weg } from './blitz.ts';
 import { HB, Renderer } from './gl.ts';
 import { ARTEN, Nahbild } from './nahbild.ts';
-import { WAFFEN, haltung, klinge, mische, ruhe } from './haltung.ts';
+import { WAFFEN, getroffen, haltung, klinge, mische, ruhe } from './haltung.ts';
 import type { Pose as Haltung3D } from './haltung.ts';
 import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
@@ -119,7 +119,7 @@ export class Stage {
   /** Nie zweimal derselbe Hieb. Mit dem Build kommen Salto und Dreifachschnitt dazu. */
   private waehle(): number { const n = this.macht > .6 ? 5 : this.macht > .28 ? 4 : 3, i = Math.floor(Math.random() * (n - 1)); return i >= this.hieb % n ? i + 1 : i; }
   /** Startet einen Hieb. Liefert die Sekunden bis zum Einschlag. */
-  strike(target: Actor, speed: number, hit: number, pal: Pal | null = null, hieb = -1, krit = false): number { this.klinge = pal;
+  strike(target: Actor, speed: number, hit: number, pal: Pal | null = null, hieb = -1, krit = false): number { this.klinge = pal; if (this.treff) { const dx = this.hero.x - HERO.x; this.treff = null; this.mod(this.hero, .1, (p, _, o) => { o.x += dx * (1 - p); }); }
     const away = this.move && (this.t - this.move.t0 < this.move.leave + .15 || this.hero.x > HERO.x + 1.2) ? { x: this.hero.x, y: this.hero.y } : null; if (away && away.x > target.x + .5) krit = false;
     const art = krit ? this.kritArt = this.kritNaechste : -1, durch = art === 0 || art === 2, tx = durch ? Math.min(11, Math.max(target.x + 2.4, ...[...this.actors.values()].filter(a => !a.left).map(a => a.x + 1.7))) : target.x - (krit ? 1.55 : 2.35) - (target.size > 3 ? .7 : 0), ty = durch ? target.y - .35 : target.y;
     if (krit && !away && hit > .5 && this.nahBereit()) { this.nahKrit = this.t; const p = pal ?? AURA; this.los = art ? KRIT_LOS : KRIT_LOS_AUGE; this.nahS = hit * this.los; this.nahbild.baue(this.held, art, p[1], this.darfBlitzen(), this.nahS / this.tempo); } else if (krit) this.los = KRIT_LOS; if (krit) this.kritNaechste = (art + 1 + Math.floor(Math.random() * (ARTEN - 1))) % ARTEN;
@@ -139,7 +139,24 @@ export class Stage {
   }
   private heroPose(): Stand {
     const m = this.move; if (m) { const p = (this.t - m.t0 - m.leave) / m.back; this.ruht = this.t; this.kunst = 4.5; if (p >= 1) this.move = null; }
-    return (this.move && this.blattZeit(this.move, this.t - this.move.t0)) ?? { z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, blatt: Math.floor(this.t * 8) };
+    return (this.move && this.blattZeit(this.move, this.t - this.move.t0)) ?? this.treffZeit() ?? { z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, blatt: Math.floor(this.t * 8) };
+  }
+  /** Der Held steckt ein. schwer 0..1: leichte Treffer reißen ihn herum, ab .5 klappt er zusammen und rutscht zurück. Ein eigener Hieb läuft immer weiter, dann zuckt er nur; viele kleine Treffer hintereinander zählen als einer. */
+  private treff: { t0: number; k: number; art: 0 | 1 | 2; n: number } | null = null; private treffN = 0; private treffT = -9;
+  /** Liefert false, wenn der Treffer in einem eben gezeigten untergeht und nur klein aufblitzen soll. */ getroffen(k: number, block = false): boolean {
+    if (!this.heroAlive) return true; const neu = this.t - this.treffT > .34 || this.t - this.treffT < .001 || k >= .5 && this.t - this.treffT > .2; if (neu) this.treffT = this.t; const q = this.treff ? this.t - this.treff.t0 : 9, T = this.treff, art = block ? 2 : k >= .5 ? 1 : 0;
+    if (this.move) { this.mod(this.hero, .22, (p, _, o) => { o.x -= .30 * (.5 + k) * Math.sin(Math.PI * Math.min(1, p * 1.6)) * (1 - p) * (neu ? 1 : .4); }); return neu; }
+    if (T && q > .01 && q < (T.art === 1 ? 1.1 : .7) && !(art === 1 && T.art !== 1)) return neu;
+    this.treff = { t0: this.t, k, art, n: ++this.treffN }; if (art) for (const [d, x] of art === 1 ? [[.16, -.9], [.26, -1.35], [.36, -1.6]] as const : [[.03, -.2], [.12, -.5]] as const) { const n = this.treffN; this.after(d, () => { if (this.treff?.n === n) this.dust(HERO.x + x, HERO.y, 0); }); }
+    return neu;
+  }
+  private treffZeit(): Stand | null {
+    const T = this.treff; if (!T) return null; const q = this.t - T.t0, W = this.w, b = 40 + T.n % 2 * 10, bei = (z0: Haltung, x: number, blatt: number, z = 0): Stand => ({ z0, x: HERO.x + x, y: HERO.y, z, blatt: b + blatt }), aus = (a: number, e: number) => 1 - (1 - clamp((q - a) / (e - a))) ** 3;
+    this.ruht = this.t; this.kunst = 4.5; const Z = W.zurueck, s = this.calm ? .5 : 1;
+    if (T.art === 0) { const x = -.95 * s * aus(0, .16); if (q < .22) return bei(getroffen(W, 0), x, 0); if (q < .33) return bei(mische(getroffen(W, 0), W.ruhe, .45), x * .8, 1); if (q < .44) return bei(mische(getroffen(W, 0), W.ruhe, .8), x * .35, 2); }
+    else if (T.art === 2) { const x = -.85 * s * aus(.02, .24); if (q < .30) return bei(getroffen(W, 2), x, 0); if (q < .40) return bei(mische(getroffen(W, 2), W.ruhe, .5), x * .65, 1); if (q < .48) return bei(mische(getroffen(W, 2), W.ruhe, .8), x * .3, 2); }
+    else { const x = -1.75 * s * aus(0, .42); if (q < .15) return bei(getroffen(W, 1), x, 0, .30 * Math.sin(Math.PI * q / .15) * s); if (q < .40) return bei(Z[3]!, x, 1); if (q < .54) return bei(Z[4]!, x, 2); if (q < .62) return bei(Z[5]!, x * .82, 3); if (q < .74) return bei(mische(Z[5]!, W.ruhe, .35), x * .45, 4, .26); if (q < .84) return bei(mische(Z[5]!, W.ruhe, .7), x * .12, 5); }
+    this.treff = null; return null;
   }
   /** Kritische Hiebe haben drei Abläufe: 0 quer durchs Feld, 1 senkrecht aus der Luft, 2 viele Schnitte aus allen Richtungen. Erst Linien und Stille, beim Einschlag reißt das Bild entlang der Linien auf. */
   private durchziehen(art: number, ziel: Actor, von: { x: number; y: number }, bis: { x: number; y: number }, hit: number, pal: Pal): void {
@@ -246,6 +263,7 @@ export class Stage {
     });
   }
   flinch(a: Actor, k: number, white = true): void {
+    if (a === this.hero && !this.getroffen(k > .9 ? .7 : .3)) { white = false; k *= .3; }
     if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: .13, back: .13, hold: 0 };
     const d = a.left ? -1 : 1; this.mod(a, .45, (p, q, o) => { o.x += d * .45 * k * Math.exp(-q * 8); o.rot += d * .14 * k * Math.exp(-q * 9) * Math.cos(q * 26); if (white && q < .07 && !this.calm) o.wh = 1; });
   }
@@ -430,7 +448,7 @@ export class Stage {
   }
   private malen(p: Stand, x: number, y: number): void {
     const s = `${this.move?.t0 ?? 0}|${p.blatt}|${Math.floor(this.t * 12)}`; const halte = p.blatt + '|' + (this.move?.t0 ?? 0), neu = halte !== this.halte; if (!neu && (s === this.blatt || this.t - this.pics[this.pic]!.t < .12)) return; this.blatt = s; this.halte = halte;
-    this.pic = (this.pic + 1) % HB.n; const S = Math.max(.6, 1.5 * this.r.quality), b = this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement; this.held.dehn = p.dehn ?? 1;
+    this.pic = (this.pic + 1) % HB.n; const S = Math.max(.6, 1.5 * this.r.quality), b = this.treff && this.treff.art !== 2 && p.blatt % 10 < 3 ? .92 : this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement; this.held.dehn = p.dehn ?? 1;
     if (p.wisch && m) { const h = (t: number) => haltung(this.w, m.hieb, t), F = (this.klinge ?? AURA)[1].map(v => Math.round(255 * v)).join(','); c = this.held.wische(p.z0, [h(1.53), h(1.62)], Array.from({ length: 19 }, (_, i) => h(1.49 + .25 * i / 18)), x, y, this.t, S, HB, ['#120a26', `rgb(${F})`, '#ffffff']); }
     else { c = this.held.male(p.z0, x, y, this.lastDt, this.t, S, HB, b); this.glut = this.held.leuchten(); this.dampf = this.held.rauch(); } this.lastDt = 0; this.pics[this.pic] = { x, y, t: this.t }; this.r.heroPic(this.pic, c);
   }

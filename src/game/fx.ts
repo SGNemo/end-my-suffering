@@ -72,6 +72,14 @@ export function funkenschlag(st: Stage, a: Actor, delay: number, pal: Pal = ICE)
 }
 
 // ---------- Blut ----------
+/** Der Held wird getroffen: Schlag von rechts, Blut oder Schildfunken fliegen nach links, unter ihm bricht der Boden. schwer 0..1. */
+export function heldTreffer(st: Stage, schwer: number, block: boolean): void {
+  const a = st.hero, [x, y] = a.at(1.35), [gx, gy] = a.at(0), k = .6 + .7 * schwer, pal: Pal = block ? SCHILD : BLUT; if (!st.getroffen(schwer, block)) { N.funken(st, x + 20, y, 7, { pal: block ? SCHILD : STAHL, tempo: [200, 700], winkel: [2.3, 4.1], boden: gy }); return; }
+  stern(st, x + 26, y, 120 * k, pal, .12, { amp: .55 }); st.licht(x + 60, y, 420 + 420 * schwer, block ? [.2, .95, .9] : [1, .34, .24], .9 + .8 * schwer, .35 + .35 * schwer); N.funken(st, x + 20, y, 14 + 34 * schwer, { pal: block ? SCHILD : STAHL, tempo: [200, 900 + 700 * schwer], winkel: [2.3, 4.1], boden: gy });
+  if (!block) bluten(st, a, .35 + .75 * schwer, -1, .8); st.mod(a, .34, (q, _, o) => { o.tint = block ? [.1, .75, .7, .4 * (1 - q)] : [.85, .06, .04, (.35 + .35 * schwer) * (1 - q)]; });
+  if (schwer >= .5) { N.staub(st, gx - 60, gy, { r: 230 * k, al: .8, dur: 1.2 }); N.splitter(st, gx, gy - 8, gy, 8, { k: .8, winkel: [-2.8, -1.6] }); st.stoss(.035, x, y); }
+}
+const SCHILD: Pal = [[.9, 1, 1], [.15, .85, .8], [.03, .35, .4]];
 /** Figuren ohne Blut: Stroh, Wachs, Blech, Teig, Holz, Licht. */
 const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlicht', 'irrlichtG', 'spiegel']);
 /** Strahlen aus zusammenhängenden Tropfen, die im Flug abreißen und Flecken hinterlassen. */

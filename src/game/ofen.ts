@@ -48,7 +48,7 @@ export function verschlucken(st: Stage, hexe: Actor, w: Actor, ofen: Actor): voi
 /** Der Ofen birst, die Truppe springt heraus und läuft an ihren Platz zurück. */
 export function geborsten(st: Stage, ofen: Actor, w: Actor | null, wieder: number): void {
   const T = tuer(ofen); ofen.voll = false; ofen.fest = 'ofen_4'; if (st.darfBlitzen()) st.flash(T[0], T[1], 320, ZUCKER[1], 1.6, .4, 2); st.zerreissen(T[0], T[1], ZUCKER[1]); st.halt(.12); st.stoss(.045, T[0], T[1]); st.shake(16); const b = ofen.at(0)[1];
-  N.explosion(st, T[0], T[1] - 20, { r: 330, pal: HERD, rauch: RUSS, dur: 1.4 }); N.druck(st, T[0], b, 760, 1.2); N.splitter(st, T[0], T[1], b, 34, { stoff: 'stein', k: 1.4, glut: HERD[1], kraft: 1.2 }); N.splitter(st, T[0], T[1], b, 44, { stoff: 'krume', k: 1.4, kraft: 1.2 }); N.funken(st, T[0], T[1], 34, { pal: HERD, boden: b });
+  N.explosion(st, T[0], T[1] - 20, { r: 215, pal: HERD, rauch: RUSS, dur: 1.4 }); N.druck(st, T[0], b, 760, 1.2); N.splitter(st, T[0], T[1], b, 34, { stoff: 'stein', k: 1.4, glut: HERD[1], kraft: 1.2 }); N.splitter(st, T[0], T[1], b, 44, { stoff: 'krume', k: 1.4, kraft: 1.2 }); N.funken(st, T[0], T[1], 34, { pal: HERD, boden: b });
   if (!w) return; const dx = ofen.x - .5 - w.x, dy = ofen.y - 1.0 - w.y; w.al = 1; w.scale = wieder; st.mod(w, .85, (p, _, o) => { const k = 1 - weich(p); o.x += dx * k; o.y += dy * k; o.z += 1.7 * Math.sin(Math.min(1, p * 1.05) * Math.PI) + .4 * k; o.rot -= .5 * Math.sin(p * Math.PI); });
   st.after(.85, () => { st.dust(w.x, w.y, 0); st.heal(w, .05); });
 }

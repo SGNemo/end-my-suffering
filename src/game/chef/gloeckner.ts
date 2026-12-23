@@ -9,7 +9,7 @@ import { clamp, w2s } from '../stage.ts';
 import type { Actor, Pal, Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
 
-const BRONZE: V3 = [1, .56, .16], GUSS: Pal = [[1, .94, .72], BRONZE, [.62, .20, .02]], MOOR: V3 = [.40, .38, .33], DUNST: V3 = [.50, .47, .42], PLATZ = HB.n + 31, GRAD = Math.PI / 180;
+const BRONZE: V3 = [1, .56, .16], GUSS: Pal = [[1, .94, .72], BRONZE, [.62, .20, .02]], MOOR: V3 = [.40, .38, .33], DUNST: V3 = [.50, .47, .42], PLATZ = HB.n + 35, GRAD = Math.PI / 180;
 /** Pendellänge und Größe der Glocke in Bildpunkten, Winkel beim Loslassen und beim Aufprall. */
 const LANG = 1240, GROSS = 1.12, LOS = 56, AUF = 7;
 const weich = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); };
