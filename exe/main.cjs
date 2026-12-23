@@ -38,11 +38,17 @@ async function uebernimm(w) {
   } catch (e) { merke('Spielstand', e.message); }
 }
 
+/** Schaut beim Start nach einer neuen Fassung und danach immer wieder, bis eine gefunden ist: Kurz nach dem Erscheinen nennt GitHub manchmal noch die alte. */
 function aktualisiere() {
   if (!app.isPackaged) return;
-  const { autoUpdater } = require('electron-updater');
-  autoUpdater.on('error', e => merke('Aktualisierung', e.message));
-  autoUpdater.checkForUpdatesAndNotify({ title: 'Neue Fassung geladen', body: 'Sie ist da, sobald du das Spiel beendest und neu startest.' }).catch(() => {});
+  const { autoUpdater } = require('electron-updater'); let laedt = false, mal = 0;
+  autoUpdater.on('update-available', i => { laedt = true; merke('Aktualisierung', `lädt ${i.version}`); });
+  autoUpdater.on('error', e => { laedt = false; merke('Aktualisierung', e.message); });
+  const schau = () => {
+    if (!laedt) autoUpdater.checkForUpdatesAndNotify({ title: 'Neue Fassung geladen', body: 'Sie ist da, sobald du das Spiel beendest und neu startest.' }).catch(() => {});
+    setTimeout(schau, mal++ < 2 ? 60e3 : 30 * 60e3);
+  };
+  schau();
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
