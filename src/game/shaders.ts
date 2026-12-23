@@ -123,11 +123,15 @@ export const VS_FX = `#version 300 es
 layout(location=0) in vec2 aP; layout(location=1) in vec2 aL; layout(location=2) in float aK; layout(location=3) in vec4 aQ; layout(location=4) in vec3 a0; layout(location=5) in vec3 a1; layout(location=6) in vec3 a2; layout(location=7) in float aA;
 out vec2 vL,vP; flat out float vK; flat out vec4 vQ; flat out vec3 v0,v1,v2; flat out float vA;
 void main(){ vL=aL; vP=aP; vK=aK; vQ=aQ; v0=a0; v1=a1; v2=a2; vA=aA; gl_Position=vec4(aP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
-export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18, SPUR: 19 } as const;
+export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18, SPUR: 19, /* natur.ts */ BUCH: 20, NASS: 21, STUECK: 22, KEGEL: 23, KERZE: 24 } as const;
 export const FS_FX = `${HEAD}
-in vec2 vL,vP; flat in float vK; flat in vec4 vQ; flat in vec3 v0,v1,v2; flat in float vA; out vec4 o; uniform sampler2D uR; uniform float uT;
+in vec2 vL,vP; flat in float vK; flat in vec4 vQ; flat in vec3 v0,v1,v2; flat in float vA; out vec4 o; uniform sampler2D uR,uLa,uE,uF,uS,uP; uniform float uT;
 vec3 ramp(float i){ return v2*pow(clamp(i*2.,0.,1.),1.5)*1.1+v1*pow(clamp(i*2.-.7,0.,1.),1.3)*1.5+v0*clamp(i*3.-1.9,0.,1.)*2.6; }
 vec3 N(vec2 p){ return texture(uR,p/1024.).rgb; }
+// Bausteine aus natur.ts: gerechnete Bildfolgen (8 × 8 Felder), Licht kommt aus der Szene
+vec3 hier(vec2 p){ vec3 L=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; return L/(1.+.45*max(L.r,max(L.g,L.b))); }
+vec3 feld(int a,float f,vec2 u){ u=clamp(u,.004,.996); vec2 q=(u+vec2(mod(f,8.),floor(f/8.)))/8.; return a==0?textureLod(uE,q,0.).rgb:a==1?textureLod(uF,q,0.).rgb:a==2?textureLod(uS,q,0.).rgb:textureLod(uP,q,0.).rgb; }
+vec3 buch(int a,float f,vec2 u){ float g=floor(f),n=a==1?mod(g+1.,64.):min(g+1.,63.); return mix(feld(a,g,u),feld(a,n,u),f-g); }
 void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
   if(k==0){ float len=vQ.x,w=vQ.y; float d=length(vec2(max(0.,max(-vL.x,vL.x-len)),vL.y)); float core=1.-sst(w*.5-.7,w*.5+.7,d); float q=d/vQ.z; c=core*v0*3.2+v1*exp(-pow(d/(w*.9+2.),2.))*1.5+v2*exp(-d/(w*2.2+3.))*(1.-sst(.6,1.,q))*.9; }
   else if(k==1){ c=v0*pow(clamp(1.-length(vL),0.,1.),2.4); }
@@ -163,6 +167,21 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
     float r=length(vL); if(r>1.) discard; float ed=sst(.55,.97,r),g=1.-sst(.10,.24,length(vL-vec2(-.34,-.38))); al=vA*(1.-sst(.93,1.,r))*(.28+.72*ed+g); al=min(al,vA); vec3 q=mix(v1*1.2,v0,ed)+g*vec3(1.); o=vec4(min(q,vec3(1.))*al,al); return; }
   else if(k==8){ float d=length(vL); float n=N(vL*190.+vec2(500.+vQ.x*131.,500.+vQ.x*57.+uT*60.)).g,n2=N(vL*260.+vec2(300.+vQ.x*31.+uT*40.,300.)).r; al=clamp((1.-d)*1.7,0.,1.)*sst(.30,.62,n*.7+n2*.45-.25*d)*vA; float L=.65+.7*N(vL*190.+vec2(490.+vQ.x*131.,486.+vQ.x*57.+uT*60.)).g-.35*n; o=vec4(v0*L*al,al); return; }
   else if(k==9||k==11){ float len=vQ.x,w=vQ.y; vec2 q=vec2(max(0.,max(-vL.x,vL.x-len)),vL.y); float d=length(q)/(w*.5); if(d>1.) discard; float z=sqrt(1.-d*d); vec2 n=q/(w*.5); float sp=pow(clamp(z*.55-n.y*.75,0.,1.),6.); al=vA*(1.-sst(.86,1.,d)); o=vec4((v0*(.45+.75*z)+vec3(1.,.75,.66)*sp*1.1)*al,al); return; }
+  else if(k==20){ // Bildfolge: q = Blatt, Buch (0 Feuerball, 1 Flamme, 2 Staub), 0 Rauch / 1 Glut, Zufall
+    int a=int(vQ.y+.5); vec2 u=vL*vec2(.5,.5)+.5; vec3 n=N(vL*95.+vQ.w*370.+vec2(0.,uT*14.)),n2=N(vL*210.+vQ.w*190.); u+=((n.rg-.5)*.030+(n2.rg-.5)*.012)*(a==1?vec2(.6,1.):vec2(1.)); vec3 b=buch(a,vQ.x,u);
+    if(vQ.z>.5){ float e=b.r*b.r*(a==1?1.55*sst(1.,.94,vL.y*.5+.5):1.75); e*=.82+.36*n2.b; c=v2*sst(.015,.42,e)*.85+v1*pow(sst(.14,.95,e),1.25)*1.35+v0*pow(sst(.62,1.45,e),1.6)*1.5; }
+    else { float d=b.g*(a==2?sst(1.,.70,vL.y*.5+.5):1.); d*=sst(0.,.55,d+.55*(n.b-.42)); al=d*vA; if(al<.004) discard; vec3 L=hier(vP),q=v0*(.10+.13*b.b+L*(.14+1.75*b.b*b.b))+v1*b.b*.10; o=vec4(min(q,vec3(1.))*al,al); return; } }
+  else if(k==21){ // Flüssigkeit: q = Blatt, Glanz, Spiegelung (±1), Durchlicht
+    vec3 b=buch(3,vQ.x,vL*.5+.5); al=sst(.28,.62,b.b); if(al<.01) discard; vec3 m=vec3((b.rg*2.-1.)*vec2(vQ.z,1.),0.); m.z=sqrt(max(.02,1.-dot(m.xy,m.xy))); vec3 L=hier(vP)+vec3(.16,.17,.21); float h=max(0.,dot(m,normalize(vec3(-.5,-.62,.62)))),g=max(0.,dot(m,normalize(vec3(-.32,-.42,.86))));
+    vec3 q=v0*L*(.22+1.25*h)+v0*vQ.w*(1.-m.z)*.8+(vec3(.5)+v1*.5)*L*vQ.y*(pow(g,26.)*1.5+pow(1.-m.z,3.)*.22); al*=vA; o=vec4(min(q,vec3(1.))*al,al); return; }
+  else if(k==22){ // Bruchstück: q = Zufall, Drehung, Glanz, Form (0 kantig, 1 Span, 2 Krume, 3 Fetzen)
+    float an=atan(vL.y,vL.x),r=length(vL),f=vQ.w; float ek=f<.5?.8976:f<1.5?1.5708:.6283,w1=N(vec2(floor((an+3.1416)/ek)*83.+vQ.x*50.,vQ.x*31.)).r; float R=f>1.5?.70+.34*(N(vL*34.+vQ.x*60.).g-.5)*(f>2.5?2.2:1.):.60+.42*w1; float d=f>1.5?r/R:r*cos(mod(an+3.1416,ek)-ek*.5)/R; al=(1.-sst(.90,1.02,d))*vA; if(al<.01) discard;
+    float w2=N(vec2(floor((an+3.1416)/ek*.5)*57.+vQ.x*90.,7.)).g; vec2 m=vec2(cos(an+(w2-.5)*1.6),sin(an+(w2-.5)*1.6))*sst(.12,.95,d)*.9; float cs=cos(vQ.y),sn=sin(vQ.y); m=vec2(m.x*cs-m.y*sn,m.x*sn+m.y*cs); vec3 nn=normalize(vec3(m,.55+.5*w2)); float h=max(0.,dot(nn,normalize(vec3(-.5,-.62,.6)))); vec3 L=hier(vP)+vec3(.09,.10,.13); float t=N(vL*vec2(f>.5&&f<1.5?14.:70.,90.)+vQ.x*40.).b;
+    vec3 q=mix(v0,v1,h*(.55+.6*t))*L*(.30+1.05*h)+L*vQ.z*pow(max(0.,dot(nn,normalize(vec3(-.3,-.4,.87)))),18.)*1.4; o=vec4(min(q,vec3(1.))*al,al); return; }
+  else if(k==23){ // Lichtkegel im Dunst: q = Breite am Anfang, Zufall
+    float u=vL.x*.5+.5,b=mix(vQ.x,1.,u),x=vL.y/b; float n=N(vP*vec2(.55,.8)+vec2(uT*16.+vQ.y*300.,-uT*9.)).g*.65+N(vP*1.7-vec2(uT*22.,0.)).r*.35; c=v0*exp(-x*x*3.2)*(1.-sst(.8,1.,abs(x)))*pow(1.-u,1.3)*sst(0.,.03,u)*(.30+1.15*sst(.30,.75,n))*mix(1.,.55,b); }
+  else if(k==24){ // Kerzenflamme: Fuß bei y 1, Spitze bei -1, q = Zufall, Unruhe
+    float t=uT*2.1+vQ.x*50.,y=.5-vL.y*.5,z=vQ.y; float x=vL.x+z*y*y*(.35*sin(t*1.7)+.20*sin(t*4.3+1.)),h=1.-.10*z*(sin(t*3.1)+.5*sin(t*7.7)); y/=h; float w=.46*pow(max(0.,y+.02),.42)*pow(max(0.,1.-y),.78)*1.55; float d=abs(x)/(w+.001); float m=(1.-sst(.55,1.05,d))*step(y,1.); float kern=(1.-sst(.10,.75,d))*sst(.10,.42,y)*sst(1.,.60,y); c=v1*m*(.45+.55*sst(.12,.5,y))*1.1+v0*kern*1.5+vec3(.05,.12,.5)*m*sst(.32,.04,y)*.8+v2*exp(-(x*x*7.+pow((y-.45)*1.5,2.)*3.))*.30; }
   o=vec4(c*vA,1.); }`;
 
 export const FS_BLUR = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v).rgb*.196; for(int i=1;i<=4;i++){ float f=float(i)*1.5; float w=i==1?.175:i==2?.121:i==3?.066:.028; c+=(texture(uC,v+uDir*f).rgb+texture(uC,v-uDir*f).rgb)*w; } o=vec4(c,1.); }`;

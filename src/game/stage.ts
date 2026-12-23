@@ -109,9 +109,10 @@ export class Stage {
   stoss(a: number, x: number, y: number): void { if (!this.calm) this.punch.push({ t0: this.t, a, x, y }); }
   licht(x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void { this.run(dur, (_, p) => { const k = (1 - p) ** 1.7 * (this.calm ? .55 : 1); this.r.lights.push({ x, y, r, s: s * k, c }); this.r.add.glow(x, y, r * .28, c, .55 * s * k * .6); }, delay); }
   /** Flecken am Boden, bleiben liegen und trocknen. art 0 Blut, 1 Gift. */
-  private flecken: { x: number; y: number; r: number; art: number; t0: number; s: number }[] = [];
+  private flecken: { x: number; y: number; r: number; art: number; t0: number; s: number; farbe?: V3 | undefined }[] = [];
   /** art: 0 Blut, 1 Gift, 2 Brandfleck. */
-  fleck(x: number, y: number, r: number, art: number, delay: number): void { this.flecken.push({ x, y, r, art, t0: this.t + delay, s: rnd(0, 90) }); if (this.flecken.length > 70) this.flecken.splice(0, this.flecken.length - 70); }
+  /** Fleck am Boden, art: 0 Blut, 1 Gift, 2 Brandfleck, mit farbe jede andere Flüssigkeit. */
+  fleck(x: number, y: number, r: number, art: number, delay: number, farbe?: V3): void { this.flecken.push({ x, y, r, art, t0: this.t + delay, s: rnd(0, 90), farbe }); if (this.flecken.length > 70) this.flecken.splice(0, this.flecken.length - 70); }
 
   // ---------- Held ----------
   /** Farbe des Elements, das der laufende Hieb trägt. */ private klinge: Pal | null = null;
@@ -325,7 +326,7 @@ export class Stage {
     const fl = 1 + .10 * Math.sin(t * 17) + .06 * Math.sin(t * 29 + 1); r.lights.push({ x: FIRE[0], y: FIRE[1] - 20, r: 640 + 120 * (this.fire - 1), s: .52 * fl * (1 - .35 * this.dimNow) * this.fire, c: [1, .54, .24], fest: true });
     const fh = 85 * (1 + .25 * (this.fire - 1)); this.fireQuad(FIRE[0], FIRE[1] + 20, 60 * (.8 + .2 * this.fire), fh);
     for (let i = 0; i < 12; i++) { const k = (t * .45 + i * .618) % 1, xo = Math.sin(i * 5.3) * 16, f = (z: number) => [FIRE[0] + xo + 26 * Math.sin(i * 2 + z * 7) * z, FIRE[1] - 30 - 190 * z] as const, a = f(k), b = f(k + .02); r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.6 * (1 - k), 9, [1, .8, .4], [1, .5, .1], [.8, .2, .02], .55); }
-    this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.art > 1 ? [.035, .03, .05] : f.art ? [.20, .05, .40] : [.30, .008, .02], f.art > 1 ? [.16 * nass, .10 * nass, .08 * nass] : f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
+    this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.farbe ? [f.farbe[0] * .5, f.farbe[1] * .5, f.farbe[2] * .5] : f.art > 1 ? [.035, .03, .05] : f.art ? [.20, .05, .40] : [.30, .008, .02], f.farbe ? [(.35 + .65 * f.farbe[0]) * nass, (.35 + .65 * f.farbe[1]) * nass, (.35 + .65 * f.farbe[2]) * nass] : f.art > 1 ? [.16 * nass, .10 * nass, .08 * nass] : f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
     const live = this.fx.slice(); for (const f of live) { const q = t - f.t0; if (q >= 0 && (q < f.dur || f.dur <= .001)) f.f(q, clamp(q / f.dur)); }
     this.world.draw(r, t, this.dimNow, r.lights.reduce((m, l) => Math.max(m, l.r > 500 ? l.s : 0), 0));
     // Figuren
