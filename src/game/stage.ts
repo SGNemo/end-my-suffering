@@ -3,6 +3,7 @@ import { K } from './shaders.ts';
 import { HB, Renderer } from './gl.ts';
 import { Schwung, WAFFEN, gelenke, haltung, mische, ruhe, zeichne } from './anime.ts';
 import type { Haltung, WaffenId } from './anime.ts';
+import { anhaltend } from './fx.ts';
 import type { Atlas, Sprite, V3 } from './gl.ts';
 
 const EL = 33 * Math.PI / 180, SE = Math.sin(EL), CE = Math.cos(EL), PPU = 69;
@@ -11,7 +12,7 @@ export const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a)), ease = (t: number) => t * t * (3 - 2 * t);
 const rnd = (a = 0, b = 1) => a + (b - a) * Math.random();
 
-type Pal = readonly [V3, V3, V3];
+export type Pal = readonly [V3, V3, V3];
 export const GOLD: Pal = [[1, .95, .80], [1, .62, .16], [.95, .22, .05]], ICE: Pal = [[.92, .98, 1], [.25, .62, 1], [.16, .14, .95]],
   STORM: Pal = [[1, .97, .88], [1, .68, .28], [.80, .24, .10]], TEAL: Pal = [[.88, 1, .98], [.10, .88, .80], [.03, .38, .55]],
   LEAF: Pal = [[.95, 1, .82], [.45, .95, .38], [.10, .45, .16]], RED: Pal = [[1, .82, .74], [1, .16, .10], [.62, .02, .06]], MIST: Pal = [[.92, 1, .96], [.45, .95, .82], [.20, .30, .75]];
@@ -22,6 +23,8 @@ interface Mod { t0: number; dur: number; f: (p: number, q: number, o: Pose) => v
 interface Pose { x: number; y: number; z: number; rot: number; sq: number; wh: number; hi: number; tint: [number, number, number, number]; }
 export class Actor {
   key: string; sprite: string; x: number; y: number; scale: number; flip: number; left: boolean; size: number; float: boolean;
+  /** Anhaltende Zustände, nur für die Anzeige: Stapel Blutung und Gift, Hitze, Takte bis zum Feuerstoß. */
+  bleed = 0; gift = 0; brand = 0; zunder = 0;
   mods: Mod[] = []; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0;
   constructor(o: { key: string; sprite: string; x: number; y: number; left: boolean; size?: number; scale?: number; flip?: number; float?: boolean; shadow?: number }) {
     this.key = o.key; this.sprite = o.sprite; this.x = o.x; this.y = o.y; this.left = o.left; this.size = o.size ?? 1.9; this.scale = o.scale ?? 1; this.flip = o.flip ?? 1; this.float = !!o.float; this.shadow = o.shadow ?? 48;
@@ -42,18 +45,33 @@ export class Stage {
   calm = false; dimTo = 0; private dimNow = 0; private shakes: { t0: number; s: number }[] = []; private punch: { t0: number; a: number; x: number; y: number }[] = [];
   private move: HeroMove | null = null; heroAlive = true; heroVisible = true; shield = 0; charge = 0; ready = false; stageTint: V3 = [1, 1, 1];
   private schwung = new Schwung(); private pics: { x: number; y: number; t: number }[] = []; private pic = 0; private leinwand: HTMLCanvasElement | null = null; private lastDt = 0; private blink = 0; private nextBlink = 2; hieb = 0;
-  veil = 0; private veilNow = 0; stains: [number, number, number, number][] = []; private priestUp = 0; heroDown = 0; fire = 1;
+  veil = 0; private veilNow = 0; private priestUp = 0; heroDown = 0; fire = 1;
 
   constructor(r: Renderer, atlas: Record<string, Atlas>) {
     this.r = r; this.atlas = atlas;
     this.hero = new Actor({ key: 'main', sprite: '0', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
   }
-  reset(): void { this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.stains = []; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  reset(): void { this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.rest = 0; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   mod(a: Actor, dur: number, f: Mod['f'], delay = 0): void { a.mods.push({ t0: this.t + delay, dur, f }); }
   run(dur: number, f: Fx['f'], delay = 0): void { this.fx.push({ t0: this.t + delay, dur, f }); }
   after(delay: number, f: () => void): void { let done = false; this.fx.push({ t0: this.t + delay, dur: 1e-3, f: () => { if (!done) { done = true; f(); } } }); }
   shake(s: number, delay = 0): void { this.shakes.push({ t0: this.t + delay, s: this.calm ? s * .35 : s }); }
+
+  // ---------- Kamera und Zeit für Einschläge ----------
+  /** Kurzer Stillstand bei schweren Treffern, in Spielsekunden. warp() verlangsamt so lange die Uhr. */
+  private rest = 0; private blitzT = -1e9; einschlag: { x: number; y: number; c: V3; t0: number; dur: number } | null = null; private wellen: { x: number; y: number; r: number; s: number; t0: number; dur: number }[] = [];
+  /** Wie viel schneller als normal gerade gespielt wird, setzt main.ts. */ tempo = 1;
+  halt(s: number): void { if (this.tempo < 2.5) this.rest = Math.max(this.rest, s); }
+  warp(dt: number): number { if (this.rest <= 0) return dt; const d = Math.min(this.rest, dt); this.rest -= d; return dt - d * .9; }
+  /** Schutz vor Flackern: ganze Bildwechsel höchstens etwa dreimal je echter Sekunde. */
+  darfBlitzen(): boolean { const t = performance.now(); if (t - this.blitzT < 340) return false; this.blitzT = t; return true; }
+  welle(x: number, y: number, r: number, s: number, dur: number): void { if (!this.calm) this.wellen.push({ x, y, r, s, t0: this.t, dur }); }
+  stoss(a: number, x: number, y: number): void { if (!this.calm) this.punch.push({ t0: this.t, a, x, y }); }
+  licht(x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void { this.run(dur, (_, p) => { const k = (1 - p) ** 1.7 * (this.calm ? .55 : 1); this.r.lights.push({ x, y, r, s: s * k, c }); this.r.add.glow(x, y, r * .28, c, .55 * s * k * .6); }, delay); }
+  /** Flecken am Boden, bleiben liegen und trocknen. art 0 Blut, 1 Gift. */
+  private flecken: { x: number; y: number; r: number; art: number; t0: number; s: number }[] = [];
+  fleck(x: number, y: number, r: number, art: number, delay: number): void { this.flecken.push({ x, y, r, art, t0: this.t + delay, s: rnd(0, 90) }); if (this.flecken.length > 70) this.flecken.splice(0, this.flecken.length - 70); }
 
   // ---------- Held ----------
   /** Startet einen Hieb. Liefert die Sekunden bis zum Einschlag. */
@@ -101,8 +119,8 @@ export class Stage {
   }
   sparks(x: number, y: number, n: number, pal: Pal, o: { sp?: [number, number]; ang?: [number, number]; life?: [number, number]; grav?: number; w?: number; drag?: number } = {}, delay = 0): void {
     const sp = o.sp ?? [200, 1000], ang = o.ang ?? [0, 6.28], life = o.life ?? [.2, .65], g = o.grav ?? 900, d = o.drag ?? 3.1, w = o.w ?? 3;
-    const P = Array.from({ length: n }, () => { const a = rnd(...ang); return { c: Math.cos(a), s: Math.sin(a), v: rnd(...sp), l: rnd(...life), w: rnd(.6, 1) * w }; });
-    this.run(life[1], q => { for (const p of P) { if (q > p.l) continue; const f = (z: number) => { const k = p.v * (1 - Math.exp(-d * z)) / d; return [x + p.c * k, y + p.s * k + g * z * z / 2] as const; }; const a = f(Math.max(0, q - .045)), b = f(q); this.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], Math.max(.8, p.w * (1 - q / p.l)), 12, pal[0], pal[1], pal[2], 1); } }, delay);
+    const P = Array.from({ length: n }, () => { const a = rnd(...ang); return { c: Math.cos(a), s: Math.sin(a), v: rnd(...sp), l: rnd(...life), w: rnd(.45, 1.15) ** 1.6 * w, z: rnd(.018, .042) }; });
+    this.run(life[1], q => { for (const p of P) { if (q > p.l) continue; const f = (z: number) => { const k = p.v * (1 - Math.exp(-d * z)) / d; return [x + p.c * k, y + p.s * k + g * z * z / 2] as const; }; const a = f(Math.max(0, q - p.z)), b = f(q), k = 1 - q / p.l; this.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], Math.max(.7, p.w * k), 12, pal[0], pal[1], pal[2], Math.min(1, k * 2.2)); } }, delay);
   }
   dust(wx: number, wy: number, delay: number): void {
     const [x, y] = w2s(wx, wy), s = rnd(0, 50);
@@ -117,48 +135,18 @@ export class Stage {
   ring(x: number, y: number, r0: number, r1: number, c: V3, dur: number, sq = .42, amp = 1.2, delay = 0): void {
     this.run(dur, (q, p) => { const r = r0 + (r1 - r0) * (1 - Math.exp(-p * 3.2)); this.r.add.box(K.RING, x, y, r * 1.2, r * 1.2 * sq, 1.2, 1.2, [.05 + 8 / r], c, undefined, undefined, amp * (1 - p)); }, delay);
   }
-  slash(a: Actor, big: boolean, pal: Pal = GOLD): void {
+  /** art: 0 von oben, 1 von unten, 2 flacher Wirbel. */
+  slash(a: Actor, big: boolean, pal: Pal = GOLD, art = 0): void {
+    const fy = art === 1 ? -1 : art === 2 ? .62 : 1, ro = art === 1 ? .12 : art === 2 ? .10 : -.12;
     const [x, y] = w2s(a.x - .9, a.y, Math.min(2.2, a.size * .55 + .55)), R = big ? 262 : 150;
     this.run(.42, q => {
       const p = Math.min(1, q / .08), a1 = -128 + 196 * ease(p), a0 = -128 + 178 * ease(clamp((q - .08) / .34)) * .6, er = seg(q, .17, .42) * 1.05;
-      this.r.add.box(K.CRES, x, y, R * 1.35, R * 1.35 * .92, R * 1.35, R * 1.35, [R, a0, a1, er], pal[0], pal[1], pal[2], 1, -.12);
-      if (big) this.r.add.box(K.CRES, x + 4, y + 4, 190 * 1.35, 190 * 1.13, 190 * 1.35, 190 * 1.35, [190, a0 + 6, a1 - 5, Math.min(1.05, er * 1.25)], [1, .9, .75], [.9, .87, .8], [.45, .44, .5], .5, -.12);
+      this.r.add.box(K.CRES, x, y, R * 1.35, R * 1.35 * .92 * fy, R * 1.35, R * 1.35, [R, a0, a1, er], pal[0], pal[1], pal[2], 1, ro);
+      if (big) this.r.add.box(K.CRES, x + 4, y + 4, 190 * 1.35, 190 * 1.13 * fy, 190 * 1.35, 190 * 1.35, [190, a0 + 6, a1 - 5, Math.min(1.05, er * 1.25)], [1, .9, .75], [.9, .87, .8], [.45, .44, .5], .5, ro);
     });
-  }
-  impact(a: Actor, power: number, big: boolean): void {
-    const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0);
-    this.flash(x, y, big ? 230 : 130, [1, .55, .2], big ? 2.2 : 1.3, .3, big ? 2.2 : 1.1);
-    const rays = Array.from({ length: big ? 12 : 6 }, (_, i) => ({ a: i * 6.28 / (big ? 12 : 6) + rnd(-.2, .2), l: rnd(150, 340) * (big ? 1 : .5) }));
-    this.run(.13, q => { for (const r of rays) { const l = r.l * (1 - Math.exp(-q * 22)); for (const z of [.3, .45, .6, .75, .9]) this.r.lines.seg(K.LINE, x + l * z * Math.cos(r.a), y + l * z * Math.sin(r.a) * .8, x + l * (z + .15) * Math.cos(r.a), y + l * (z + .15) * Math.sin(r.a) * .8, 9 * (1 - z) ** 1.3 + .6, 14, ...GOLD, Math.exp(-q * 6)); } });
-    this.sparks(x, y, big ? 50 : 18, GOLD, { sp: [260, big ? 1500 : 800], ang: [-2.2, .9], life: [.2, .6], grav: 1100, drag: 3.4 });
-    if (big) { this.ring(gx, gy, 60, 360, [1, .5, .2], .35); this.smoke(gx, gy, .6, [.36, .30, .34], .4, 46, 20); }
-    this.shake(big ? 17 * power : 6);
-    if (big && !this.calm) { const t0 = this.t; this.run(.05, () => { if (this.t - t0 < .05) this.r.impact = [x, y, 1]; }); this.punch.push({ t0: this.t, a: .045, x, y }); }
   }
   flinch(a: Actor, k: number, white = true): void {
     const d = a.left ? -1 : 1; this.mod(a, .45, (p, q, o) => { o.x += d * .45 * k * Math.exp(-q * 8); o.rot += d * .14 * k * Math.exp(-q * 9) * Math.cos(q * 26); if (white && q < .07 && !this.calm) o.wh = 1; });
-  }
-  blood(a: Actor, n: number, dir = 1): void {
-    const [x, y] = a.at(a.size * .45), fl = w2s(a.x, a.y)[1];
-    const P = Array.from({ length: n }, () => { const g = -.62 + (Math.random() + Math.random() + Math.random() - 1.5) * .85; return { c: Math.cos(g) * dir, s: Math.sin(g), v: rnd(100, 960), w: 4 + 12 * Math.random() ** 4, f: fl + rnd(-14, 40) }; });
-    this.run(1.0, (q, p) => { for (const d of P) { const f = (z: number) => { const k = d.v * (1 - Math.exp(-2.4 * z)) / 2.4; return [x + d.c * k, y + d.s * k + 525 * z * z] as const; }; const b = f(q), c = f(Math.max(0, q - .03 * Math.max(.15, 1 - q * 1.6))); if (b[1] > d.f) continue; const w = d.w * (1 - .6 * Math.min(1, q)); this.r.front.seg(K.BLOOD, c[0], c[1], b[0], b[1], w, w * .5 + 1, [.62, .02, .04], RED[1], RED[2], 1 - clamp((p - .8) / .2)); } });
-    this.stains.push([w2s(a.x + dir * .7, a.y)[0], fl, 70 + n * .5, 1]); if (this.stains.length > 4) this.stains.shift();
-  }
-  /** Himmelsblitz auf eine Figur. */
-  skyBolt(a: Actor, delay = 0, pal: Pal = STORM): void {
-    const [x, y] = a.at(a.size * .55), [gx, gy] = a.at(.05), x0 = x - rnd(60, 190), sd = rnd(0, 900);
-    this.run(.16, (q, p) => this.r.add.glow(x, y + 30, 110, [1, .6, .2], .9 * p), Math.max(0, delay - .16));
-    let salt = 0, last = -1;
-    this.run(.42, q => {
-      const n = Math.floor(q * 30) >> 1; if (n !== last) { last = n; salt = Math.random(); } const I = Math.exp(-q * 7) * (q < .05 || salt > .3 || this.calm ? 1 : .45) * (this.calm ? .6 : 1);
-      if (q < .34) this.bolt([[x0, -40], [x, y + 18]], pal, Math.min(1.25, Math.max(.12, I) * 1.5), q < .07 ? 9 : 6, .13, q < .2 ? 7 : 3); if (q < .1) this.bolt([[x0 + 60, -40], [x, y + 18]], pal, .55, 4, .16, 3);
-      this.r.add.box(K.CLOUD, x0, 145, 1200, 145, 1200 / 520, 1, [sd], [1, .62, .34], undefined, undefined, I * 1.25);
-      this.r.add.glow(gx, gy, 300, [1, .62, .22], 1.5 * I, .45); this.r.add.glow(x, y + 20, 150, [1, .85, .55], 1.8 * I); this.r.lights.push({ x: x - 20, y: y - 120, r: 820, s: 3 * I, c: [1, .74, .34] });
-      for (let j = 0; j < 4; j++) { const an = rnd(0, 6.28), l = rnd(70, 190); this.bolt([[gx, gy], [gx + l * Math.cos(an), gy + l * .42 * Math.sin(an)]], GOLD, .7 * I, 1.6, .2, 0); }
-    }, delay);
-    this.sparks(gx, gy - 14, 40, GOLD, { sp: [200, 1100], ang: [-3, -.14], life: [.25, .8], grav: 1300, drag: 3 }, delay);
-    this.run(1.4, (q, p) => this.r.add.box(K.CRACK, gx, gy, 110, 46, 1, 1, [sd], [1, .36, .08], undefined, undefined, 1.5 * (1 - p)), delay);
-    this.after(delay, () => { this.shake(11); this.smoke(x, y + 20, 1.2, [.17, .15, .22], .36, 50, 130); });
   }
   /** Kettenblitz der Priesterin: vom Schirm zum ersten Ziel und weiter. */
   arc(from: () => [number, number], to: Actor[], stagger: number, hold: number, pal: Pal = ICE): void {
@@ -214,21 +202,24 @@ export class Stage {
   }
 
   // ---------- Bild ----------
-  update(dt: number): void { this.t += dt; this.lastDt += dt; if (this.t > this.nextBlink) { this.blink = 1; this.nextBlink = this.t + rnd(2, 5.5); } this.blink = Math.max(0, this.blink - dt * 7); const k = 1 - Math.exp(-dt * 9); this.dimNow += (this.dimTo - this.dimNow) * k; this.veilNow += (this.veil - this.veilNow) * (1 - Math.exp(-dt * 6)); this.fx = this.fx.filter(f => this.t - f.t0 < f.dur || (f.dur <= .001 && this.t - f.t0 < .2)); }
+  update(dt: number): void { this.adt += dt; this.t += dt; this.lastDt += dt; if (this.t > this.nextBlink) { this.blink = 1; this.nextBlink = this.t + rnd(2, 5.5); } this.blink = Math.max(0, this.blink - dt * 7); const k = 1 - Math.exp(-dt * 9); this.dimNow += (this.dimTo - this.dimNow) * k; this.veilNow += (this.veil - this.veilNow) * (1 - Math.exp(-dt * 6)); this.fx = this.fx.filter(f => this.t - f.t0 < f.dur || (f.dur <= .001 && this.t - f.t0 < .2)); }
   draw(): void {
     const r = this.r, t = this.t; r.begin(t); r.dim = this.dimNow; r.tint = this.stageTint; r.dark = this.veilNow;
     // Lagerfeuer
     const fl = 1 + .10 * Math.sin(t * 17) + .06 * Math.sin(t * 29 + 1); r.lights.push({ x: FIRE[0], y: FIRE[1] - 20, r: 560 + 120 * (this.fire - 1), s: .95 * fl * (1 - .35 * this.dimNow) * this.fire, c: [1, .46, .14] });
     const fh = 85 * (1 + .25 * (this.fire - 1)); this.fireQuad(FIRE[0], FIRE[1] + 20, 60 * (.8 + .2 * this.fire), fh);
     for (let i = 0; i < 12; i++) { const k = (t * .45 + i * .618) % 1, xo = Math.sin(i * 5.3) * 16, f = (z: number) => [FIRE[0] + xo + 26 * Math.sin(i * 2 + z * 7) * z, FIRE[1] - 30 - 190 * z] as const, a = f(k), b = f(k + .02); r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.6 * (1 - k), 9, [1, .8, .4], [1, .5, .1], [.8, .2, .02], .55); }
-    for (const s of this.stains) r.decals.push(s);
+    this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.art ? [.20, .05, .40] : [.30, .008, .02], f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
     this.priestUp *= .86;
     const live = this.fx.slice(); for (const f of live) { const q = t - f.t0; if (q >= 0 && (q < f.dur || f.dur <= .001)) f.f(q, clamp(q / f.dur)); }
     // Figuren
-    if (this.heroVisible) this.drawHero(); for (const a of this.actors.values()) this.drawActor(a);
+    if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) this.drawActor(a); this.adt = 0;
     // Kamera
     let sh = 0, zo = 1; for (const s of this.shakes) { const q = t - s.t0; if (q >= 0 && q < .45) sh += s.s * Math.exp(-q * 10); } this.shakes = this.shakes.filter(s => t - s.t0 < .45);
     for (const p of this.punch) zo += p.a * Math.exp(-(t - p.t0) * 9); this.punch = this.punch.filter(p => t - p.t0 < .6); zo += sh * .0012;
+    this.wellen = this.wellen.filter(w => t - w.t0 < w.dur); for (const w of this.wellen.slice(-4)) { const p = (t - w.t0) / w.dur; if (p >= 0) r.waves.push([w.x, w.y, w.r * (1 - (1 - p) ** 2.2), w.s * (1 - p)]); }
+    let ab = 0; for (const p of this.punch) ab += p.a * Math.exp(-(t - p.t0) * 11); r.ab = Math.min(.016, ab * .22);
+    if (this.einschlag) { const e = this.einschlag, q = performance.now() - e.t0; if (q > e.dur) this.einschlag = null; else { r.impact = [e.x, e.y, q < e.dur * .42 ? 1 : 2, Math.random()]; r.impactC = e.c; } }
     r.cam = { x: 1060, y: 600, z: zo, dx: sh * Math.sin(t * 72 + 1), dy: sh * .7 * Math.cos(t * 93) }; r.end();
   }
   private fireQuad(x: number, y: number, hw: number, hh: number): void {
@@ -240,11 +231,13 @@ export class Stage {
     const o: Pose = { x: a.x, y: a.y, z: 0, rot: 0, sq: 1, wh: 0, hi: a.hi, tint: [0, 0, 0, 0] };
     a.mods = a.mods.filter(m => this.t - m.t0 < m.dur); for (const m of a.mods) { const q = this.t - m.t0; if (q >= 0) m.f(q / m.dur, q, o); } return o;
   }
+  private adt = 0;
   private drawActor(a: Actor): void {
     const t = this.t, o = this.pose(a), die = a.dead ? clamp((t - a.dead) / .72, .01) : 0; if (a.dead && t - a.dead > .75) return;
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .018 * br; if (a.float) o.z += .16 * br; if (a.dead) o.rot += (a.left ? -1 : 1) * .25 * ease(clamp((t - a.dead) / .3));
     const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); let f = a.sprite; if (f === 'priesterin0') f = `priesterin${Math.round(clamp(this.priestUp) * 5)}`;
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
+    if (!a.dead && (a.bleed || a.gift || a.brand)) anhaltend(this, a, x, y, this.adt);
     if (a.key === 'irrlicht' || a.sprite === 'irrlichtG') { const g = a.sprite === 'irrlichtG'; const c: V3 = g ? [.55, 1, .35] : [.35, .95, .85]; this.r.lights.push({ x, y: y - 60, r: 280, s: .4 * (1 - die), c }); this.r.add.glow(x, y - 70, 120, c, .38 * (1 - die)); }
     this.r.sprites.push({ atlas: 'fig', f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip, al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
   }

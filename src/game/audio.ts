@@ -21,7 +21,8 @@ function tone(f0: number, f1: number, dur: number, g: number, type: OscillatorTy
 const step = (n: number) => 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, n)]! / 12);
 export const sfx = {
   schwung: () => hiss(.22, 600, 3200, .16, 'bandpass', 1.4),
-  hieb: (big: boolean) => { hiss(.16, 5200, 300, big ? .55 : .3); tone(big ? 130 : 190, 45, big ? .28 : .14, big ? .6 : .28); hiss(.3, 3800, 2600, .06, 'bandpass', 7); },
+  biss: () => {}, blutTakt: () => {}, gift: (_n: number) => {}, giftTakt: () => {}, seuche: () => {}, strahl: () => {}, feuer: (_n: number) => {}, feuerTakt: () => {}, feuerstoss: () => {},
+  hieb: (big: boolean, _k = false) => { hiss(.16, 5200, 300, big ? .55 : .3); tone(big ? 130 : 190, 45, big ? .28 : .14, big ? .6 : .28); hiss(.3, 3800, 2600, .06, 'bandpass', 7); },
   blitz: (n: number) => { hiss(.07, 9000, 3000, .4, 'highpass'); hiss(.7, 1500, 90, .34); tone(660 * step(n), 640 * step(n), .28, .06, 'triangle'); },
   arc: (n: number) => { hiss(.3, 5200, 2600, .2, 'bandpass', 5); tone(880 * step(n), 870 * step(n), .3, .07, 'triangle'); },
   blut: (n: number) => { hiss(.15, 900, 260, .22); tone(330 * step(n), 326 * step(n), .22, .06, 'triangle'); },

@@ -25,7 +25,7 @@ interface Sleeper { at: number; res: () => void; } let clock = 0, sleepers: Slee
 const sleep = (s: number): Promise<void> => new Promise(res => sleepers.push({ at: clock + s, res }));
 let prev = 0, slow = 0, frames = 0;
 async function loop(ms: number): Promise<void> {
-  requestAnimationFrame(t => void loop(t)); const real = Math.min(.1, (ms - prev) / 1000); prev = ms; const dt = paused ? 0 : Math.min(.05, real) * (fight ? fight.skip ? 8 : save.set.speed : 1) * dbg.fast;
+  requestAnimationFrame(t => void loop(t)); const real = Math.min(.1, (ms - prev) / 1000); prev = ms; const v = (fight ? fight.skip ? 8 : save.set.speed : 1) * dbg.fast; stage.tempo = v; const dt = paused ? 0 : stage.warp(Math.min(.05, real) * v);
   // Bei hohem Tempo in kleinen Schritten rechnen, sonst verpassen Schläge ihren Treffer und Ketten geraten ins Stocken.
   const n = Math.max(1, Math.min(12, Math.ceil(dt / .034)));
   for (let k = 0; k < n; k++) {
