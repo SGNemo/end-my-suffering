@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'), root = new URL('..', import.meta.url).pathname, [out = 'held.png', art = 'bogen'] = process.argv.slice(2);
-const r = await build({ stdin: { contents: `import * as A from './src/game/haltung.ts'; import { Held3D } from './src/game/held3d.ts'; import { Augenfilm } from './src/game/augenfilm.ts'; import { Faenger3D, F_POSEN } from './src/game/faenger3d.ts'; window.A={...A,Held3D,Augenfilm,Faenger3D,F_POSEN};`, resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'iife' });
+const r = await build({ stdin: { contents: `import * as A from './src/game/haltung.ts'; import { Held3D } from './src/game/held3d.ts'; import { Augenfilm } from './src/game/augenfilm.ts'; import { Faenger3D, F_POSEN, F_AUGEN } from './src/game/faenger3d.ts'; window.A={...A,Held3D,Augenfilm,Faenger3D,F_POSEN,F_AUGEN};`, resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'iife' });
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1800, height: 1500 } }); p.on('pageerror', e => console.log('FEHLER', e.message)); await p.setContent('<body style="margin:0;background:transparent"><canvas></canvas>'); await p.addScriptTag({ content: r.outputFiles[0].text });
 await p.evaluate(async ([art, daten, wf]) => {
   const A = window.A, F = art.startsWith('faenger'), H = F ? new A.Faenger3D() : new A.Held3D(), c = document.querySelector('canvas'), g = c.getContext('2d'), w = wf, W = A.WAFFEN[w]; H.waffe = w; await H.lade(Uint8Array.from(atob(daten), x => x.charCodeAt(0)).buffer);
@@ -18,7 +18,8 @@ await p.evaluate(async ([art, daten, wf]) => {
   if (art === 'szenen') { size(1920, 1080 * A.SZENEN.length / 2 | 0); A.SZENEN.forEach((s, i) => { const z = document.createElement('canvas'); z.width = 1920; z.height = 1080; if (s) H.szene(z, s, 0xff9ad0); else new A.Augenfilm(1920, 1080, true).zeichne(z.getContext('2d'), .7, .7, [1, .5, .8], false); g.drawImage(z, i % 2 * 960, (i >> 1) * 540, 960, 540); }); }
   if (art === 'ruhe') { size(1800, 600); lauf(t => A.ruhe(W, t + 5, t), [.05, .25, .4, .55, .68, .8, .92, 1.02, 1.15, 1.3, 1.5, 1.8], (b, i) => g.drawImage(b, i % 6 * 300 - 60, (i > 5 ? 300 : 0) - 40)); }
   const nah = (w, h, S, x, y, grund) => { size(w, h, grund); for (let i = 0; i < 90; i++) H.male(W.ruhe, 0, 0, 1 / 60, i / 60, .2, box, 0); g.drawImage(H.male(W.ruhe, 0, 0, 1 / 60, 1.5, S, { x, y, w: w / S, h: h / S }, 0), 0, 0); };
-  if (F) { const [, was = 'ruhe', S = '4.6', x = '118', y = '275', B = '1000', Ho = '1400'] = art.split(':'); size(+B, +Ho); for (let i = 0; i < 150; i++) H.male(A.F_POSEN[was], 0, 0, 1 / 60, i / 60, .2, box, 0); g.drawImage(H.male(A.F_POSEN[was], 0, 0, 1 / 60, 2.5, +S, { x: +x, y: +y, w: +B / +S, h: +Ho / +S }, 0), 0, 0); }
+  if (art === 'faengeraugen') { size(1920, 1080); const z = document.createElement('canvas'); z.width = 1920; z.height = 1080; new A.Augenfilm(1920, 1080, true, A.F_AUGEN).zeichne(z.getContext('2d'), .7, .7, [.8, 1, .3], false); g.drawImage(z, 0, 0); }
+  else if (F) { const [, was = 'ruhe', S = '4.6', x = '118', y = '275', B = '1000', Ho = '1400'] = art.split(':'); size(+B, +Ho); for (let i = 0; i < 150; i++) H.male(A.F_POSEN[was], 0, 0, 1 / 60, i / 60, .2, box, 0); g.drawImage(H.male(A.F_POSEN[was], 0, 0, 1 / 60, 2.5, +S, { x: +x, y: +y, w: +B / +S, h: +Ho / +S }, 0), 0, 0); }
   if (art === 'gross') nah(1000, 1400, 4.6, 118, 275, true);
   if (art === 'kopf') nah(1400, 1200, 20, 26, 236, true);
   if (art === 'karte') nah(720, 784, 2.6, 138, 283, false);
