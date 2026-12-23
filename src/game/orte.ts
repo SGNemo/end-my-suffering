@@ -13,7 +13,7 @@ float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ return vn(p)*.5+vn(p*2.03+7.)*.3+vn(p*4.1+19.)*.2; }
 float sst(float a,float b,float x){ return smoothstep(a,b,x); }
-void main(){ v=v0; if(uS>0) v+=vec2(-.243,uS==6?0.:.08); vec2 px=v*vec2(1920.,1080.); vec3 c; float T=uT;
+void main(){ v=v0; if(uS==6) v=vec2(.635,.347)+(v-vec2(.845,.28))/1.1; /* Theke rechts neben die Händlerin */ else if(uS>0) v+=vec2(-.243,.08); vec2 px=v*vec2(1920.,1080.); vec3 c; float T=uT;
   if(uS==0){ float d=sst(.30,1.,v.y), sk=sst(.27,.12,v.y); vec2 q=v+uP*(.0012+.0085*d)*(1.-uCalm); q=(q-.5)*.985+.5;
     q+=sk*vec2(.0035*sin(T*.05+v.y*9.),0.)+sk*(vec2(vn(px*.004+T*.05),vn(px*.004+T*.05+40.))-.5)*.010; c=texture(uC,q).rgb; vec3 e=texture(uM,q).rgb; float see=sst(1.,.80,length((px-vec2(1120.,703.))/vec2(530.,40.)));
     c*=1.+see*(.55*sst(.55,.8,vn(vec2(px.x*.022,px.y*.32-T*1.1)))-.12); c*=1.+sst(.55,.9,c.r-c.b*.6)*.35*(vn(vec2(T*3.,px.y*.02))-.5)*(1.-uCalm);
@@ -33,11 +33,12 @@ void main(){ v=v0; if(uS>0) v+=vec2(-.243,uS==6?0.:.08); vec2 px=v*vec2(1920.,10
     else if(uS==3){ c*=1.+m.r*.28*(fl-.5)*(1.-uCalm*.6); vec2 g=vec2((px.x-930.)/190.,(770.-px.y)/560.); float wd=.55+.5*g.y,s=fb(vec2(g.x*1.5/wd+sin(g.y*4.-T)*.25,g.y*2.6-T*.55))*sst(1.,.2,abs(g.x)/wd)*sst(-.02,.12,g.y)*sst(1.05,.35,g.y); vec2 r=mat2(.7071,.7071,-.7071,.7071)*px/13.; float dt=length(fract(r)-.5); c=mix(c,vec3(.20,.46,.12),sst(.03,-.03,dt-.66*sqrt(max(0.,s-.20)))*.75);
       for(int i=0;i<5;i++){ float n=float(i),u=fract(T*(.5+.13*n)+n*.37); vec2 p=vec2(830.+n*48.+16.*sin(n*9.),(792.-70.*u)); float d=length(px-p)/(6.+5.*fract(n*.61)); c=mix(c,vec3(.03,.0,.05),sst(1.25,1.1,d)*sst(1.,.9,u)); c=mix(c,vec3(.55,.86,.28),sst(1.,.85,d)*sst(1.,.9,u)); } }
     else if(uS==4){ c*=1.+m.r*.45*(fl-.4)*(1.-uCalm*.6); vec2 g=floor(v*vec2(320.,180.)); for(int i=0;i<4;i++){ float n=float(i); vec2 p=vec2(90.+n*38.+10.*sin(T*.5+n*2.),70.+30.*sin(n*5.)+9.*cos(T*.7+n)); float on=step(.25,sin(T*1.3+n*2.4)); if(length(g-floor(p))<.8) c=mix(c,vec3(.80,.50,.20),on); else if(length(g-floor(p))<2.3) c+=vec3(.14,.07,.02)*on; } }
-    else if(uS==6){ float s=step(.035,h1(vec2(floor(T*11.),3.)))*.5+.5, z=step(.78,vn(vec2(T*1.4,9.))); c*=mix(1.,mix(1.05+.05*sin(T*31.),.42+.6*s,z*(1.-uCalm)),m.r); c*=1.+.05*sin(T*2.3+px.x*.004);
-      float w=m.b; if(w>.02){ vec2 r=vec2((vn(vec2(px.x*.01,px.y*.09-T*1.1))-.5)*.012,0.)*w; c=mix(c,texture(uC,q+r).rgb,.8); vec2 g=px/vec2(70.,26.); vec2 id=floor(g); float a=fract(T*.9+h1(id)); float d=abs(length((fract(g)-.5)*vec2(1.,1.))-a*.45); c+=vec3(.5,.7,1.)*sst(.06,.0,d)*(1.-a)*w*step(.72,h1(id+floor(T*.9+h1(id))))*.35*(1.-uCalm); }
-      for(int i=0;i<3;i++){ float n=float(i); vec2 g=vec2(px.x*(.030+.012*n)+px.y*.0035,px.y*.0028+T*(-2.6-.5*n)); vec2 id=floor(vec2(g.x,g.y)); float h=h1(id+n*17.); float d=abs(fract(g.x)-.2-.6*h)*(33.-n*7.); float y=fract(g.y); c+=vec3(.45,.55,1.)*sst(1.1,.2,d)*sst(0.,.1,y)*sst(.42,.1,y)*step(.62,h)*(.20-.04*n)*(1.-uCalm*.7); } }
+    else if(uS==6){ // Bild des Auftraggebers: bleibt, wie es ist. Darüber nur Licht der Röhre, Nebel und Nieseln.
+      float z=step(.86,vn(vec2(T*1.1,9.)))*step(.45,h1(vec2(floor(T*13.),3.)))*(1.-uCalm); c*=mix(1.15,(1.75+.07*sin(T*2.1))*(1.-.45*z),m.r); c+=c*m.g*.35*(1.-z)+vec3(1.,.24,.78)*sst(520.,0.,length((px-vec2(1219.,375.))*vec2(.62,1.)))*.11*(1.-.6*z);
+      float n=fb(px*vec2(.0022,.0055)+vec2(T*.055,-T*.012)); c+=vec3(.16,.21,.30)*sst(.42,.95,n)*sst(420.,900.,px.y)*.55; c+=vec3(.75,.16,.58)*sst(.45,.95,n)*sst(620.,60.,length((px-vec2(1200.,900.))*vec2(1.,1.4)))*.22*uNeon;
+      for(int i=0;i<2;i++){ float k=float(i); vec2 g=vec2(px.x*(.030+.014*k)+px.y*.0035,px.y*.0028+T*(-2.2-.5*k)); vec2 id=floor(g); float h=h1(id+k*17.); float d=abs(fract(g.x)-.2-.6*h)*(33.-k*8.); float y=fract(g.y); c+=vec3(.45,.5,.8)*sst(1.,.2,d)*sst(0.,.1,y)*sst(.42,.1,y)*step(.74,h)*.07*(1.-uCalm*.7); } }
     else { float n=fb(px*.0045+vec2(T*.10,-T*.05)),n2=vn(px*.012-T*.2); c*=mix(1.,.62+.85*n,m.b); c*=1.+m.r*.22*sin(T*.9)+.10*(n2-.5); vec2 d=px-vec2(827.,377.); float an=atan(d.y,d.x),ry=sst(.45,.8,vn(vec2(an*7.+T*.05,T*.13)))*sst(1500.,120.,length(d)); c+=vec3(1.,.70,.32)*ry*.06; vec2 s=vec2(px.x*.012+sin(px.y*.004+T*.2),px.y*.012-T*.10); float dd=length(fract(s)-.5),hh=h1(floor(s)); c+=vec3(1.,.85,.55)*sst(.05,.0,dd)*step(.86,hh)*ry*2.; }
-    c*=sst(.02,.16,v.x)*sst(1.02,.80,v0.x)*(.30+.70*sst(1.5,.55,length((v-vec2(.40,.45))*vec2(1.6,1.5)))); }
+    if(uS==6) c*=sst(0.,.10,v.x)*(.45+.55*sst(1.12,.90,v0.x)); else c*=sst(.02,.16,v.x)*sst(1.02,.80,v0.x)*(.30+.70*sst(1.5,.55,length((v-vec2(.40,.45))*vec2(1.6,1.5)))); }
   if(uS==6) c=mix(vec3(dot(c,vec3(.3,.59,.11)))*vec3(.05,.06,.10),c,uNeon); c*=1.-uDim; o=vec4(c*uA,1.); }`;
 
 export class Orte {
