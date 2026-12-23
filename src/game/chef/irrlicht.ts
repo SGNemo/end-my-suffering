@@ -1,4 +1,97 @@
-/** Das Irrlicht im Kampf. Platzhalter: Figur und eigene Schritte fehlen noch. */
-import type { Chefbild } from './art.ts';
+/** Das Irrlicht im Kampf: Köder und echtes Licht sind dieselbe kleine Flamme. Wird das echte entdeckt, lodert es groß auf und zeigt sein Gesicht, kleine Flammen kreisen darum.
+ *  Alles wird live gemalt (flache Farben, harte Kanten, wie die Flamme in den Bildern des Auftraggebers), zwölf Blätter je Sekunde. */
+import { ENEMY_POS, TEAL, clamp, w2s } from '../stage.ts';
+import type { Actor, Selbstmaler, Stage } from '../stage.ts';
+import { HB } from '../gl.ts';
+import type { V3 } from '../gl.ts';
+import { INTRO_IRRLICHT } from '../intro_irrlicht.ts';
+import { sfx } from '../audio.ts';
+import { AUGEN, augenpaar, linie, zunge } from '../irrlicht.ts';
+import type { Chefbild, Look } from './art.ts';
 
-export const IRRLICHT_BILD: Chefbild = { look: { sprite: 'irrlichtG', size: 3.4, shadow: 60, float: true }, platz: id => id === 'dasirrlicht' ? [9.2, .8] : undefined };
+type Ctx = CanvasRenderingContext2D;
+/** Größe der kleinen Lichter gegen die große Flamme, Bild ist dasselbe. */
+const KLEIN = .34, GROSS = 1.02, FARBE: V3 = [.08, .88, .76], MITTE: [number, number] = [7.4, .2], ease = (x: number) => x * x * (3 - 2 * x);
+export const LICHT_LOOK: Look = { sprite: 'licht', size: 1.5, shadow: 22, float: true };
+
+/** Umriss der Kugel, wabert langsam. */
+function kugel(g: Ctx, x: number, y: number, rx: number, ry: number, t: number): void { g.beginPath(); for (let i = 0; i <= 40; i++) { const w = i / 40 * Math.PI * 2, r = 1 + .035 * Math.sin(w * 3 + t * 3.1) + .025 * Math.sin(w * 5 - t * 4.3); g.lineTo(x + Math.cos(w) * rx * r, y + Math.sin(w) * ry * r); } g.closePath(); g.fill(); }
+/** Eine Flamme auf HB.w × HB.h, Kugel um 320, 322. wild: 0 ruhig .. 1 auflodernd. */
+export function flamme(g: Ctx, t: number, wild: number, gesicht: boolean): void {
+  const L = 1 + .22 * wild, Z = (x: number, y: number, l: number, b: number, n: number, i: number) => zunge(g, x, y, l * L, b, n, t * .62, i);
+  const aussen = () => { kugel(g, 320, 326, 92, 88, t); Z(316, 330, 292, 158, .03, 0); Z(262, 318, 158, 62, -.16, 2); Z(378, 316, 172, 66, .20, 4); Z(252, 324, 98, 38, -.42, 6); Z(390, 326, 104, 40, .42, 8); };
+  g.save(); g.shadowColor = 'rgba(10,220,195,.85)'; g.shadowBlur = 26; g.fillStyle = '#02907e'; aussen(); g.shadowBlur = 0; aussen();
+  g.fillStyle = gesicht ? '#0fc9b3' : '#0bd6c0'; kugel(g, 320, 340, 68, 62, t + 2); Z(312, 338, 168, 104, .02, 1); Z(276, 338, 96, 38, -.10, 3); Z(364, 336, 106, 40, .14, 5);
+  // Helle Schlieren steigen durch die Flamme
+  g.fillStyle = 'rgba(190,255,246,.75)'; Z(334, 262, 74, 20, .10, 7); Z(296, 236, 44, 12, -.05, 9);
+  if (!gesicht) { g.fillStyle = '#dcfffa'; kugel(g, 320, 352, 26, 28, t + 1); Z(320, 350, 62, 44, 0, 1.5); }
+  else { const v = g.createRadialGradient(320, 348, 10, 320, 340, 84); v.addColorStop(0, '#d2fffa'); v.addColorStop(.55, 'rgba(110,240,225,.8)'); v.addColorStop(1, 'rgba(20,205,185,0)'); g.fillStyle = v; g.fillRect(220, 240, 200, 190); }
+  g.restore();
+  // Fetzen lösen sich an den Seiten
+  g.save(); for (let i = 0; i < 5; i++) { const q = (t * .55 + i * .37) % 1, s = i % 2 ? 1 : -1; g.globalAlpha = Math.sin(Math.PI * q); g.fillStyle = i % 3 ? '#19e6cf' : '#aefff4'; zunge(g, 320 + s * (72 + 34 * q + 10 * Math.sin(t * 3 + i)), 288 - 190 * q, 26 * (1 - .5 * q), 9 * (1 - .4 * q), s * .3, t, i); } g.restore();
+}
+/** Gesicht auf der großen Flamme. matt: getroffen, der Mund geht auf. offen: schutzlos, das Lächeln ist weg. */
+export function gesicht(g: Ctx, augen: ReturnType<typeof augenpaar>, t: number, wut: number, matt: boolean, offen: boolean): void {
+  g.save(); g.globalCompositeOperation = 'source-atop'; g.translate(320, 322); g.scale(1, .42); const v = g.createRadialGradient(0, 0, 10, 0, 0, 112); v.addColorStop(0, 'rgba(0,112,122,.62)'); v.addColorStop(.6, 'rgba(0,112,122,.42)'); v.addColorStop(1, 'rgba(0,112,122,0)'); g.fillStyle = v; g.fillRect(-120, -120, 240, 240); g.restore();
+  g.save(); g.translate(320, 326); g.scale(.62, .74); g.translate(-410, -786); augen(g, t, .8 + .2 * Math.sin(t * 4.2), 1, matt ? .45 : .8 + .7 * wut);
+  // Auf Spielgröße kräftiger: Iris satter, Pupille und Lidkante dicker
+  for (const a of AUGEN) { g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(0,150,165,.62)'; linie(g, a.m); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#01141c'; g.beginPath(); g.ellipse(a.x, a.y + 1, 6, 17, a.w * .35, 0, Math.PI * 2); g.fill(); g.fillStyle = '#eafffb'; g.beginPath(); g.arc(a.x - 9, a.y - 3, 4, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#01222b'; g.lineJoin = 'round'; g.lineWidth = 3; linie(g, a.m); g.closePath(); g.stroke(); g.lineWidth = 7; linie(g, a.m.slice(0, 10)); g.stroke(); }
+  g.restore();
+  g.save(); g.strokeStyle = '#02343c'; g.fillStyle = '#02343c'; g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath();
+  if (matt) { g.ellipse(322, 378, 13, 9 + 2 * Math.sin(t * 9), 0, 0, Math.PI * 2); g.fill(); } else if (offen && wut < .3) { g.moveTo(290, 384); g.quadraticCurveTo(306, 370, 320, 379); g.quadraticCurveTo(336, 387, 356, 374); g.stroke(); } else { g.moveTo(284, 365); g.quadraticCurveTo(322, 398 + 10 * wut, 361, 366); if (wut > .3) { g.quadraticCurveTo(322, 378, 284, 365); g.fill(); } g.stroke(); } g.restore();
+}
+
+/** Was die Bühne über jedes Licht wissen muss. weit: 0 kleines Licht .. 1 große Flamme. */
+interface Stand { gross: boolean; seit: number; von: number }
+const stand = new WeakMap<Actor, Stand>(), weite = (a: Actor, t: number): number => { const s = stand.get(a); if (!s) return 0; const q = ease(clamp((t - s.seit) / .34)), z = s.gross ? 1 + .16 * Math.sin(Math.PI * clamp((t - s.seit) / .5)) : 0; return s.von + (z - s.von) * q; };
+function stelle(a: Actor, gross: boolean, st: Stage): void { const von = weite(a, st.t); stand.set(a, { gross, seit: st.t, von }); a.size = gross ? 4 : LICHT_LOOK.size; a.shadow = gross ? 74 : LICHT_LOOK.shadow!; }
+
+function maler(st: Stage): Selbstmaler {
+  const S = Math.max(.9, 1.5 * st.r.quality), augen = augenpaar(), blatt = () => { const c = document.createElement('canvas'); c.width = Math.round(HB.w * S); c.height = Math.round(HB.h * S); return c; }, C = blatt(), nr = [-1, -1, -1];
+  const neu = (platz: number, b: number, f: (g: Ctx) => void) => { if (nr[platz] === b) return; nr[platz] = b; const g = C.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, C.width, C.height); g.setTransform(S, 0, 0, S, 0, 0); f(g); st.r.heroPic(HB.n + 3 + platz, C); };
+  return (a, x, y, sy, o, die, born) => {
+    const t = st.t, w = weite(a, t), c = a.clip, q = c ? t - c.t0 : 0, schlag = c?.n === 'a' ? clamp(q / c.hit) * (1 - clamp((q - c.hit - c.hold) / c.back)) : 0, zuckt = c?.n === 't' && q < c.hit + c.back, tot = a.dead ? clamp((t - a.dead) / .9) : 0, matt = !!a.dead || zuckt, offen = t < a.benommen;
+    const b = Math.floor(t * 12), var_ = Math.floor(a.phase * 3) % 2, k = born * (1 - tot), wild = Math.max(schlag, offen ? .25 : 0);
+    if (w > .35) neu(2, b * 8 + (matt ? 1 : 0) + (schlag > .3 ? 2 : 0) + (offen ? 4 : 0), g => { flamme(g, b / 12, wild, true); gesicht(g, augen, b / 12, schlag, matt, offen); }); else neu(var_, b, g => flamme(g, b / 12 + var_ * 3.7, 0, false));
+    // Erlischt nach oben: wird schmal und zieht sich in die Spitze zurück
+    const m = (KLEIN + (GROSS - KLEIN) * w) * (1 + .14 * schlag * (1 - w)) * (1 - .55 * tot), hoch = 26 + 30 * w + 70 * tot, X = x, Y = y - hoch + 45 * m, mitte = Y - 134 * m, fl = .9 + .07 * Math.sin(t * 11 + a.phase) + .05 * Math.sin(t * 23 + a.phase * 3);
+    st.r.lights.push({ x: X, y: mitte, r: 210 + 330 * w, s: (.55 + .45 * w + .4 * schlag) * k * fl, c: FARBE }); st.r.add.glow(X, mitte, (300 * m + 20) * fl, FARBE, (.20 + .2 * schlag) * k * (1 - .35 * w), .5);
+    // Widerschein auf dem nassen Boden, zieht mit
+    st.r.add.glow(X + 5 * Math.sin(t * 3 + a.phase), sy + 6, (60 + 150 * w) * fl, FARBE, .26 * k, .2);
+    const bild = (platz: number, bx: number, by: number, bz: number, s: number, al: number, flip: number) => st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + platz), x: bx, y: by, z: bz, rot: o.rot, sq: o.sq * (1 + .7 * tot), scale: s, flip, al, hi: 1, wh: o.wh * .7, die: 0, tint: o.tint, rim: [.02, .55, .48], left: false, ghost: 0 });
+    // Kleine Flammen kreisen um die große, vorn und hinten
+    if (w > .4 && !a.dead) { neu(0, b, g => flamme(g, b / 12, 0, false)); for (let i = 0; i < 5; i++) { const u = t * .9 + i * 1.257, v = Math.sin(u), p = (.15 + .035 * v) * w; bild(0, X + Math.cos(u) * 158 * w, mitte + 8 + (v > 0 ? 112 : 58) * v + 179 * p + 10 * Math.sin(t * 2.3 + i * 2), sy + 30 * v, p, a.al * k * (.8 + .2 * v), i % 2 ? 1 : -1); } }
+    bild(w > .35 ? 2 : var_, X, Y, sy, m, a.al * born * (1 - tot ** 2), w > .35 || a.phase % 1 < .5 ? 1 : -1);
+  };
+}
+
+/** Alle Lichter tauchen zur Mitte, wirbeln umeinander und fliegen auf ihre Plätze. Von wo eines kommt, sieht danach niemand mehr. */
+function mischen(st: Stage, A: Actor[], dur: number): void {
+  A.forEach((a, i) => { const [zx, zy] = [a.x, a.y], von = alt.get(a) ?? MITTE, w0 = i / A.length * 6.283; alt.delete(a);
+    st.mod(a, dur, (p, _, o) => { const rein = ease(clamp(p / .42)), raus = ease(clamp((p - .5) / .5)), w = w0 + p * 9, r = .75 * Math.sin(Math.PI * clamp(p * 1.05)); const mx = MITTE[0] + Math.cos(w) * r, my = MITTE[1] + Math.sin(w) * r * .8; const vx = von[0] + (mx - von[0]) * rein, vy = von[1] + (my - von[1]) * rein; o.x += vx + (zx - vx) * raus - zx; o.y += vy + (zy - vy) * raus - zy; o.z += .7 * Math.sin(Math.PI * p); }); });
+}
+/** Platz vor dem Mischen. */ const alt = new Map<Actor, [number, number]>();
+let boss: Actor | undefined;
+
+export const IRRLICHT_BILD: Chefbild = {
+  look: LICHT_LOOK, intro: INTRO_IRRLICHT,
+  async lade(st) { if (!st.maler.has('licht')) st.maler.set('licht', maler(st)); },
+  // Zu Beginn steht es allein und offen da, der erste Schritt teilt es auf
+  aufbau(f) { const e = f.c.enemies.find(e => e.id === 'dasirrlicht'), a = e && f.st.actors.get('e' + e.uid); boss = a; if (!a) return; [a.x, a.y] = MITTE; stelle(a, true, f.st); stand.get(a)!.von = 1; },
+  schritt(f, s, A, vor) {
+    const st = f.st, lichter = [...st.actors.values()].filter(a => a.sprite === 'licht' && !a.dead);
+    if (s.was === 'lichter') {
+      for (const a of lichter) alt.set(a, (s.spawned ?? []).some(e => 'e' + e.uid === a.key) ? [A.x, A.y] : [a.x, a.y]);
+      stelle(A, false, st); A.benommen = 0; [A.x, A.y] = ENEMY_POS[s.wert!]!; for (const a of lichter) { a.mods = []; a.born = st.t - 1; } mischen(st, lichter, Math.max(.95, vor + .55)); sfx.lichter();
+      st.after(vor, () => { const [x, y] = w2s(...MITTE, 1.4); st.sparks(x, y, 26, TEAL, { sp: [80, 460] }); st.ring(x, y, 30, 300, FARBE, .5, .7, .8); });
+    }
+    if (s.was === 'echt') st.after(vor, () => {
+      stelle(A, true, st); A.benommen = 1e9; const [x, y] = A.at(1.9); if (st.darfBlitzen()) st.flash(x, y, 300, FARBE, 1.4, .4, 1.7); st.ring(x, y, 40, 460, FARBE, .55, 1.2, 1); st.sparks(x, y, 46, TEAL, { sp: [160, 1000] }); st.welle(x, y, 520, 9, .45); st.shake(9); sfx.echt();
+      // Die Köder weichen zurück
+      for (const a of lichter) if (a !== A) st.mod(a, .7, (p, _, o) => { const k = Math.sin(Math.PI * p) * .5, d = Math.hypot(a.x - A.x, a.y - A.y) || 1; o.x += (a.x - A.x) / d * k; o.y += (a.y - A.y) / d * k; });
+      f.ui.banner('Das echte Licht!', 'Kurz schutzlos, jetzt trifft alles härter.');
+    });
+  },
+  /** Kleine Lichter tragen keine Leiste, sonst verriete sie das echte. Seine Lebensleiste steht fest vor der Gruppe. */
+  leiste: a => a === boss ? { p: w2s(7.2, -3.7), w: 300 } : a.sprite === 'licht' ? null : undefined,
+};

@@ -52,6 +52,8 @@ export class Actor {
 interface HeroMove { t0: number; from: number; tx: number; ty: number; hit: number; leave: number; speed: number; chainFrom: { x: number; y: number } | null; back: number; hieb: number; krit: boolean; /** Welcher kritische Ablauf, -1 keiner. */ art: number; /** Wo das Ziel steht. */ zx: number; }
 /** Spitze des Schirms der Priesterin, wenn sie ihn hebt (aus dem Modell abgelesen). */
 const TIPX = -.19, TIPY = -.69, TIPZ = 3.72;
+/** Zeichnet eine Figur selbst, statt sie aus dem Atlas zu nehmen. x, y: Fuß auf dem Schirm mit Höhe, sy: Fuß am Boden. Eigene Bilder gehen über `heroPic` in die Plätze ab HB.n + 3. */
+export type Selbstmaler = (a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void;
 interface Fx { t0: number; dur: number; f: (q: number, p: number) => void; }
 
 /** Anteil des Anlaufs, den ein kritischer Hieb lauert, bevor er durchzieht. Die Augen brauchen länger, der Hieb danach bleibt gleich schnell. */ const KRIT_LOS = .56, KRIT_LOS_AUGE = .65;
@@ -67,6 +69,7 @@ export class Stage {
   private held: Held3D; /** Wie stark der Build ist, 0..1: mehr Hiebe, größere Schweife, Aura. */ macht = 0;
   veil = 0; private veilNow = 0; heroDown = 0; fire = 1;
 
+  /** Figuren, die sich selbst zeichnen, nach Sprite-Name. */ maler = new Map<string, Selbstmaler>();
   /** Rattenfänger, wird erst vor seinem Kampf geladen. */ faenger: Faenger3D | null = null; private fBlatt = -1; private fGlut: [number, number][] = []; private fRohr: [number, number][] = [];
   constructor(r: Renderer, atlas: Record<string, Atlas>, held: Held3D) { setTimeout(() => this.nahbild.vorbereiten(), 1200);
     this.r = r; this.held = held; this.atlas = atlas; this.world = new World(atlas, w2s);
@@ -362,11 +365,12 @@ export class Stage {
   private drawActor(a: Actor): void {
     const t = this.t, o = this.pose(a), fall = a.dead ? t - a.dead : 0, die = fall > FALL ? clamp((fall - FALL) / ZERFALL, .01) : 0; if (fall > FALL + ZERFALL + .03) return; if (a.clip && clipOver(a.clip, t)) a.clip = null;
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .006 * br; if (a.float) o.z += .16 * br;
-    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const boss = a.sprite === 'faenger', f = boss ? '' : a.fest || frameOf(a.sprite, t, a.phase, a.clip, a.dead);
+    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const eigen = this.maler.get(a.sprite), boss = a.sprite === 'faenger', f = boss || eigen ? '' : a.fest || frameOf(a.sprite, t, a.phase, a.clip, a.dead);
     if (a.schein) { const c = a.schein, k = (1 - die) * (.85 + .15 * Math.sin(t * 5)); this.r.lights.push({ x, y: y - a.size * 30, r: 380, s: .75 * k, c }); this.r.add.glow(x, y - a.size * 28, a.size * 58, c, .34 * k, 1.1); }
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
     if (!a.dead && (a.bleed || a.gift || a.brand)) anhaltend(this, a, x, y, this.adt);
     if (a.toene && !a.dead) for (let i = 0; i < a.toene; i++) { const w = t * 1.5 + i * 6.283 / Math.max(3, a.toene), k = .72 + .28 * Math.sin(w); this.note(x + 62 * Math.cos(w), y - a.size * 58 - 34 + 15 * Math.sin(w), 9 * (.8 + .3 * k), LIED, .55 + .45 * k); }
+    if (eigen) return eigen(a, x, y, sy, o, die, born);
     if (boss) return this.drawFaenger(a, x, y, sy, o, die, born);
     if (a.key === 'irrlicht' || a.sprite === 'irrlichtG') { const g = a.sprite === 'irrlichtG'; const c: V3 = g ? [.55, 1, .35] : [.35, .95, .85]; this.r.lights.push({ x, y: y - 60, r: 280, s: .4 * (1 - die), c }); this.r.add.glow(x, y - 70, 120, c, .38 * (1 - die)); }
     if (a.sprite === 'kerze' && !a.dead) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }

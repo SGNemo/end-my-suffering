@@ -2,7 +2,7 @@
 import { K } from './shaders.ts';
 import { entladung, naechste, type BlitzArt } from './blitz.ts';
 import type { V3 } from './gl.ts';
-import { ICE, LEAF, clamp, w2s } from './stage.ts';
+import { ICE, LEAF, TEAL, clamp, w2s } from './stage.ts';
 import type { Actor, Pal, Stage } from './stage.ts';
 
 const rnd = (a = 0, b = 1) => a + (b - a) * Math.random(), many = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: Math.round(n) }, (_, i) => f(i));
@@ -74,6 +74,7 @@ export function funkenschlag(st: Stage, a: Actor, delay: number, pal: Pal = ICE)
 // ---------- Blut ----------
 /** Strahlen aus zusammenhängenden Tropfen, die im Flug abreißen und Flecken hinterlassen. */
 export function bluten(st: Stage, a: Actor, menge: number, dir = 1, weit = 1): void {
+  if (a.sprite === 'licht') { const [x, y] = a.at(a.size * .5); st.sparks(x, y, Math.round(8 + 22 * menge), TEAL, { sp: [120, 760] }); return; } // Flammen bluten nicht, sie sprühen
   const [x, y] = a.at(a.size * .5), boden = w2s(a.x, a.y)[1], G = 1500, F = menge;
   const S = many(2 + F * 5, () => { const w = -.55 + rnd(-.75, .62) * (.7 + .3 * weit), v = rnd(260, 880) * weit; return { c: Math.cos(w) * dir, s: Math.sin(w), v, n: Math.round(rnd(3, 7)), d: rnd(0, .08), g: rnd(5, 13) * (.7 + .3 * F), f: boden + rnd(-22, 46), z: rnd(.016, .026), j: many(8, () => rnd(.35, 1.15)) }; });
   const T = many(8 + F * 20, () => { const w = rnd(-1.9, .5); return { c: Math.cos(w) * dir, s: Math.sin(w), v: rnd(90, 760) * weit, r: 1.2 + 6 * Math.random() ** 3, f: boden + rnd(-24, 50) }; });

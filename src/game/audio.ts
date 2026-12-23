@@ -91,6 +91,10 @@ export const sfx = {
   pfiff: () => { tone(880, 1760, .16, .05, 'sine'); tone(1320, 620, .22, .03, 'triangle', .10); },
   ton: (n: number) => { spiel('scherben', { g: .28, r: 1.9, nass: .3 }); tone(587 * 2 ** (n * 2 / 12), 420 * 2 ** (n * 2 / 12), .22, .05, 'sine'); },
   befreit: () => { spiel('hieb', { g: .7, r: .8 }); spiel('scherben', { g: .5, r: 1.2, nass: .4 }); [7, 3, 0, -5].forEach((k, i) => tone(587 * 2 ** (k / 12), 587 * 2 ** ((k - 1.5) / 12), .3, .05, 'triangle', i * .07)); },
+  /** Irrlicht: Lichter gehen nacheinander an, ein leiser Schimmer. */
+  lichter: () => { [0, 7, 3, 10, 14].forEach((k, i) => tone(660 * 2 ** (k / 12), 668 * 2 ** (k / 12), .5, .03, 'sine', i * .09)); spiel('schwung', { g: .3, r: .55, nass: .5 }); },
+  /** Irrlicht: das echte lodert auf. */
+  echt: () => { spiel('feuerstoss', { g: .8, r: 1.15, nass: .4 }); spiel('scherben', { g: .35, r: 1.5, nass: .5 }); [0, 7, 12].forEach((k, i) => tone(494 * 2 ** (k / 12), 494 * 2 ** (k / 12), .6, .045, 'triangle', i * .05)); },
   riss: () => spiel('scherben', { g: .4, r: 1.5, nass: .15 }),
   bruch: () => { spiel('scherben', { g: 1.15, r: .7, nass: .45 }); spiel('scherben', { g: .7, r: 1.1, nass: .3, at: .09 }); spiel('hieb', { g: .8, r: .7 }); },
   spiegel: () => { spiel('scherben', { g: .3, r: .42, nass: .6 }); [0, 3, 6, 10].forEach((k, i) => tone(784 * 2 ** (k / 12), 790 * 2 ** (k / 12), .5, .035, 'sine', i * .07)); },
