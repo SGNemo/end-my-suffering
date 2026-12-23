@@ -5,11 +5,14 @@ import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
 export type V3 = readonly [number, number, number];
 export interface Light { x: number; y: number; r: number; s: number; c: V3; }
 export interface Sprite {
+  /** Bei 'hero' ist f die Nummer der gezeichneten Heldenbilder (siehe Renderer.heroPic). */
   atlas: 'fig' | 'hero'; f: string; x: number; y: number; z: number; rot: number; sq: number; scale: number; flip: number;
   al: number; hi: number; wh: number; die: number; tint: [number, number, number, number]; rim: V3; left: boolean; ghost: number;
 }
 export interface Atlas { w: number; h: number; f: Record<string, [number, number, number, number, number, number]>; }
 
+/** Bildausschnitt des gezeichneten Helden rund um seinen Fußpunkt. */
+export const HB = { x: 290, y: 385, w: 560, h: 500, n: 5 };
 const FLOATS = 19;
 /** Sammelt Vierecke für einen Zeichenaufruf. */
 export class Batch {
@@ -46,7 +49,7 @@ export class Renderer {
   dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: V3 = [0, 0, 0]; fade = 1; dark = 0;
   private tex: Record<string, WebGLTexture> = {}; private atlas: Record<string, Atlas>;
   private pr: Record<string, Prog>; private vbo: WebGLBuffer; private vao: WebGLVertexArrayObject; private empty: WebGLVertexArrayObject;
-  private t: Record<string, Target> = {}; private half: boolean;
+  private heroTex: WebGLTexture[] = []; private t: Record<string, Target> = {}; private half: boolean;
 
   constructor(canvas: HTMLCanvasElement, images: Record<string, TexImageSource>, atlas: Record<string, Atlas>) {
     this.canvas = canvas; this.atlas = atlas;
@@ -63,6 +66,7 @@ export class Renderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
     }
+    this.heroTex = Array.from({ length: HB.n }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
     this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); let o = 0;
     [2, 2, 1, 4, 3, 3, 3, 1].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, o * 4); o += n; });
@@ -104,14 +108,20 @@ export class Renderer {
     if (!b.n) return; const gl = this.gl, u = this.use('fx', [['uR', 'rauschen']]); gl.uniform1f(u.uT!, this.time % 600);
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, b.a.subarray(0, b.n * FLOATS), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, b.n);
   }
+  /** Lädt ein frisch gezeichnetes Heldenbild in Platz i. */
+  heroPic(i: number, c: HTMLCanvasElement): void {
+    const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  }
   private sprite(s: Sprite, mode: number): void {
-    const gl = this.gl, A = this.atlas[s.atlas]!, f = A.f[s.f]; if (!f) return;
-    const u = this.use(s.atlas === 'hero' ? 'hero' : 'fig', [['uC', s.atlas + '_c'], ['uD', s.atlas + '_d'], ['uN', s.atlas + '_n'], ['uR', 'rauschen']]);
+    const gl = this.gl, H = s.atlas === 'hero', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[s.atlas]!, f = A.f[s.f]; if (!f) return;
+    const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!]]) : this.use('fig', [['uC', s.atlas + '_c'], ['uD', s.atlas + '_d'], ['uN', s.atlas + '_n'], ['uR', 'rauschen']]);
     const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
     f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);
     f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost);
     if (u.uTintC) gl.uniform4fv(u.uTintC, s.tint); if (u.uRim) gl.uniform3fv(u.uRim, s.rim); if (u.uMode) gl.uniform1i(u.uMode, mode);
-    gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // Der Held bekommt im Bild eine eigene Kennung (Deckkraft .5), damit er in Einschlagbildern farbig bleibt.
+    if (H && !mode) { gl.blendColor(0, 0, 0, .5); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+    gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); if (H && !mode) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
   begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.decals = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0]; }
   end(): void {

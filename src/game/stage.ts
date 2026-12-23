@@ -1,6 +1,8 @@
 /** Bühne: Figuren, Posen und Effekte über der Zeit. Kennt keine Spielregeln. */
 import { K } from './shaders.ts';
-import { Renderer } from './gl.ts';
+import { HB, Renderer } from './gl.ts';
+import { Schwung, WAFFEN, gelenke, haltung, mische, ruhe, zeichne } from './anime.ts';
+import type { Haltung, WaffenId } from './anime.ts';
 import type { Atlas, Sprite, V3 } from './gl.ts';
 
 const EL = 33 * Math.PI / 180, SE = Math.sin(EL), CE = Math.cos(EL), PPU = 69;
@@ -28,7 +30,7 @@ export class Actor {
   at(z: number): [number, number] { return w2s(this.x, this.y, z); }
 }
 /** Der Held: Bildfolge aus dem Look-Clip, in Clip-Sekunden. */
-interface HeroMove { t0: number; from: number; tx: number; ty: number; hit: number; leave: number; speed: number; chainFrom: { x: number; y: number } | null; back: number; }
+interface HeroMove { t0: number; from: number; tx: number; ty: number; hit: number; leave: number; speed: number; chainFrom: { x: number; y: number } | null; back: number; hieb: number; }
 interface Fx { t0: number; dur: number; f: (q: number, p: number) => void; }
 
 const HERO = { x: -5, y: -.3 };
@@ -38,12 +40,13 @@ export const ENEMY_POS: [number, number][] = [[4.2, -.3], [6.2, 2.4], [6.6, -2.7
 export class Stage {
   r: Renderer; t = 0; actors = new Map<string, Actor>(); fx: Fx[] = []; hero: Actor; atlas: Record<string, Atlas>;
   calm = false; dimTo = 0; private dimNow = 0; private shakes: { t0: number; s: number }[] = []; private punch: { t0: number; a: number; x: number; y: number }[] = [];
-  private move: HeroMove | null = null; private heroFrames: number[]; heroAlive = true; heroVisible = true; shield = 0; charge = 0; ready = false; stageTint: V3 = [1, 1, 1];
+  private move: HeroMove | null = null; heroAlive = true; heroVisible = true; shield = 0; charge = 0; ready = false; stageTint: V3 = [1, 1, 1];
+  private schwung = new Schwung(); private pics: { x: number; y: number; t: number }[] = []; private pic = 0; private leinwand: HTMLCanvasElement | null = null; private lastDt = 0; private blink = 0; private nextBlink = 2; hieb = 0;
   veil = 0; private veilNow = 0; stains: [number, number, number, number][] = []; private priestUp = 0; heroDown = 0; fire = 1;
 
   constructor(r: Renderer, atlas: Record<string, Atlas>) {
-    this.r = r; this.atlas = atlas; this.heroFrames = Object.keys(atlas.hero!.f).map(Number).filter(f => f < 180).sort((a, b) => a - b);
-    this.hero = new Actor({ key: 'main', sprite: '180', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
+    this.r = r; this.atlas = atlas;
+    this.hero = new Actor({ key: 'main', sprite: '0', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
   }
   reset(): void { this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.stains = []; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
@@ -57,14 +60,20 @@ export class Stage {
   strike(target: Actor, speed: number): number {
     const tx = target.x - 2.35 - (target.size > 3 ? .7 : 0), ty = target.y, away = this.move && this.t - this.move.t0 < this.move.leave + .15 ? { x: this.hero.x, y: this.hero.y } : null;
     const from = away ? 1.36 : 1.13, v = 1.75 * speed, hit = (1.74 - from) / v;
-    this.move = { t0: this.t, from, tx, ty, hit, leave: hit + .42 / speed, speed: v, chainFrom: away, back: .62 / Math.max(1, speed * .8) };
+    this.move = { t0: this.t, from, tx, ty, hit, leave: hit + .42 / speed, speed: v, chainFrom: away, back: .62 / Math.max(1, speed * .8), hieb: this.hieb = away ? (this.hieb + 1 + Math.floor(Math.random() * 2)) % 3 : Math.floor(Math.random() * 3) };
     if (!away) this.dust(HERO.x, HERO.y, (1.3 - from) / v);
     // Aufladen der Klinge
     this.run(hit * .55, (q, p) => { const [x, y] = w2s(this.hero.x, this.hero.y, 1.0); this.r.add.glow(x - 30, y + 40, 110, [1, .4, .1], 1.0 * p); });
     return hit;
   }
-  private heroPose(): { f: string; x: number; y: number; z: number; ghost: boolean } {
-    const idle = () => ({ f: String(180 + Math.floor((this.t % 2) * 5) % 10 * 6), x: HERO.x, y: HERO.y, z: 0, ghost: false });
+  /** Welche Waffe der Held trägt. Haltung, Hiebe und Aussehen stehen in anime.ts. */
+  waffe: WaffenId = 'axt'; private get w() { return WAFFEN[this.waffe]; } private ruht = 0; private kunst = 5;
+  /** Ruhe: Atmen und Wind, nach ein paar ruhigen Sekunden ein Kunststück mit der Waffe. */
+  private ruhe(): Haltung {
+    if (this.move) { this.ruht = this.t; this.kunst = 4.5; } const q = this.t - this.ruht - this.kunst, L = this.w.kunst[this.w.kunst.length - 1]![0]; if (q > L) this.kunst += L + rnd(6, 10); return ruhe(this.w, this.t, q > 0 && q < L && this.heroAlive ? q : -1);
+  }
+  private heroPose(): { z0: Haltung; x: number; y: number; z: number; ghost: boolean } {
+    const idle = () => ({ z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, ghost: false });
     const m = this.move; if (!m) return idle();
     const q = this.t - m.t0; let tq: number, x: number, y: number, z = 0; const sx = m.chainFrom?.x ?? HERO.x, sy = m.chainFrom?.y ?? HERO.y;
     if (q < m.leave) {
@@ -74,8 +83,7 @@ export class Stage {
       const p = (q - m.leave) / m.back; if (p >= 1) { if (p < 1.5) { this.move = null; this.dust(HERO.x, HERO.y, 0); } return idle(); }
       tq = 2.40 + p * .78; const k = seg(tq, 2.45, 2.87), e = ease(k); x = m.tx + (HERO.x - m.tx) * e; y = m.ty + (HERO.y - m.ty) * e; z = 1.3 * 4 * k * (1 - k);
     }
-    const want = tq * 30; let best = this.heroFrames[0]!; for (const f of this.heroFrames) if (Math.abs(f - want) < Math.abs(best - want)) best = f;
-    return { f: String(best), x, y, z, ghost: z > .4 };
+    return { z0: !m.chainFrom && q < .09 ? mische(this.ruhe(), haltung(this.w, m.hieb, tq), ease(q / .09)) : haltung(this.w, m.hieb, tq), x, y, z, ghost: z > .4 };
   }
 
   // ---------- Effekte ----------
@@ -206,7 +214,7 @@ export class Stage {
   }
 
   // ---------- Bild ----------
-  update(dt: number): void { this.t += dt; const k = 1 - Math.exp(-dt * 9); this.dimNow += (this.dimTo - this.dimNow) * k; this.veilNow += (this.veil - this.veilNow) * (1 - Math.exp(-dt * 6)); this.fx = this.fx.filter(f => this.t - f.t0 < f.dur || (f.dur <= .001 && this.t - f.t0 < .2)); }
+  update(dt: number): void { this.t += dt; this.lastDt += dt; if (this.t > this.nextBlink) { this.blink = 1; this.nextBlink = this.t + rnd(2, 5.5); } this.blink = Math.max(0, this.blink - dt * 7); const k = 1 - Math.exp(-dt * 9); this.dimNow += (this.dimTo - this.dimNow) * k; this.veilNow += (this.veil - this.veilNow) * (1 - Math.exp(-dt * 6)); this.fx = this.fx.filter(f => this.t - f.t0 < f.dur || (f.dur <= .001 && this.t - f.t0 < .2)); }
   draw(): void {
     const r = this.r, t = this.t; r.begin(t); r.dim = this.dimNow; r.tint = this.stageTint; r.dark = this.veilNow;
     // Lagerfeuer
@@ -240,10 +248,21 @@ export class Stage {
     if (a.key === 'irrlicht' || a.sprite === 'irrlichtG') { const g = a.sprite === 'irrlichtG'; const c: V3 = g ? [.55, 1, .35] : [.35, .95, .85]; this.r.lights.push({ x, y: y - 60, r: 280, s: .4 * (1 - die), c }); this.r.add.glow(x, y - 70, 120, c, .38 * (1 - die)); }
     this.r.sprites.push({ atlas: 'fig', f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip, al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
   }
+  /** Zeichnet den Helden neu. Die letzten Bilder bleiben als Nachbilder liegen, alle 22 ms rückt eins weiter. */
+  private malen(z: Haltung, x: number, y: number): void {
+    const S = Math.max(.6, 1.25 * this.r.quality), W = Math.round(HB.w * S), H = Math.round(HB.h * S); this.leinwand ??= document.createElement('canvas'); const c = this.leinwand; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const last = this.pics[this.pic]; if (!last || this.t - last.t >= .022) this.pic = (this.pic + 1) % HB.n;
+    this.schwung.step(z, x, y, this.lastDt); this.lastDt = 0;
+    const g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(S, 0, 0, S, HB.x * S, HB.y * S); zeichne(g, this.w, z, this.schwung, x, y, { blink: this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, glut: clamp(this.charge / 40) });
+    this.pics[this.pic] = { x, y, t: last && this.pics[this.pic] === last ? last.t : this.t }; this.r.heroPic(this.pic, c);
+    this.auge = { p: gelenke(z).kopf, rage: z.rage };
+  }
+  private auge = { p: [0, 0] as [number, number], rage: 0 };
   private drawHero(): void {
     const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z; const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y);
-    this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * o.z), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: p.f, rot: o.rot - 1.35 * ease(this.heroDown), sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: [.1, .85, .8], left: true };
-    if (p.ghost) for (let i = 3; i >= 1; i--) { const m = this.move!, q = this.t - m.t0 - i * .028, s = this.t; this.t = m.t0 + Math.max(0, q); const g = this.heroPose(); this.t = s; const [gx, gy] = w2s(g.x, g.y, g.z); this.r.sprites.push({ ...base, f: g.f, x: gx, y: gy, z: sy - 1 - i, ghost: .34 - .08 * i }); }
+    this.malen(p.z0, x, y);
+    this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * o.z), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot - 1.35 * ease(this.heroDown), sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: [.1, .85, .8], left: true };
+    if (p.ghost) for (let i = 1; i < HB.n; i++) { const k = (this.pic - i + HB.n) % HB.n, g = this.pics[k]; if (g && this.t - g.t < .2 && Math.hypot(g.x - x, g.y - y) > 14) this.r.sprites.push({ ...base, f: String(k), x: g.x, y: g.y, z: sy - 1 - i, ghost: .5 - .09 * i, al: 1 }); }
     this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0 });
     if (this.shield > 0 && !this.heroDown) { const k = clamp(.45 + this.shield / 45), [cx, cy] = w2s(o.x, o.y, o.z + 1.35); this.r.add.box(K.DOME, cx, cy, 132, 150, 1.15, 1.15, [], TEAL[0], TEAL[1], TEAL[2], .75 * k); this.r.lights.push({ x: cx + 30, y: cy, r: 300, s: .45 * k, c: [.15, .85, .8] }); }
     if (this.charge > 0) { const [cx, cy] = w2s(o.x + .55, o.y, o.z + .35), k = clamp(this.charge / 40, .25); this.r.add.glow(cx, cy, 90 + 50 * k, [1, .7, .2], .9 * k); if (Math.random() < .3 + k * .5) { const an = rnd(0, 6.28), l = rnd(30, 80); this.bolt([[cx, cy], [cx + l * Math.cos(an), cy + l * Math.sin(an)]], GOLD, .7, 1.8, .22, 0); } }

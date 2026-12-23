@@ -53,19 +53,20 @@ void main(){ vec3 D=texture(uD,v).rgb, rgb=texture(uC,v).rgb, N=texture(uN,v).rg
   c=ik*(1.-k*.85)+clamp(clamp(c,0.,1.)*1.35,0.,1.)*(.75+.40*wh)*k*.92;
   c=mix(c,vec3(.7,1.,.25),gl); c=mix(c,vec3(1.,.97,.9),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); c*=1.-.6*uDie;
   float A=ol*k_*uAl; o=vec4(c*A,A); }`;
+/** Der Anime-Held: immer in voller Farbe, heller Außenrand, harte Lichtkante zur nächsten Lichtquelle. */
 export const FS_HERO = `${HEAD}
-in vec2 v,vP,vL; out vec4 o; uniform sampler2D uC,uD,uN,uR; ${LIGHTS}
-uniform float uDim,uHi,uWh,uDie,uAl,uFlip,uGhost; uniform vec4 uTintC; uniform vec3 uRim; uniform int uMode; uniform vec2 uSize; uniform vec2 uPos;
-void main(){ vec3 A=texture(uC,v).rgb,D=texture(uD,v).rgb,N=texture(uN,v).rgb; float a=D.r,ol=D.g,e=D.b;
-  if(uMode==1){ o=vec4(clamp(ol-a,0.,1.)*uHi*uRim,1.); return; }
-  if(uGhost>0.){ float q=ol*uGhost; o=vec4(uRim*(.55+.45*A)*q,q); return; }
-  vec3 n=vec3((N.r*2.-1.)*uFlip,N.g*2.-1.,0.); n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));
-  float kb=0.; vec2 u=vec2(-1.,-.6); vec3 cl=vec3(1.); vec2 c0=vec2(uPos.x,uPos.y-95.);
-  for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001, k=max(0.,1.-r/(uL[i].z*1.3))*uL[i].w; if(r>20.&&k>kb){ kb=k; u=vec2(d.x/(r+60.),min(.2,d.y/(r+60.))); cl=uLC[i]; } }
-  float nl=n.x*u.x-n.y*u.y+n.z*.45, m=(A.r+A.g+A.b)/3., hl=sst(.70,.88,m), lt=sst(.10,.16,nl), k0=1.-.22*uDim*(1.-uHi);
-  vec3 c=A*((vec3(.50,.47,.74)*(1.-hl)+vec3(.74,.77,.97)*hl)*(1.-lt)+lt*vec3(1.,.98,.97)); c+=sst(.72,.76,nl)*min(1.,kb)*cl*.45*(.3+A);
-  c=mix(A,c,step(.5,a)); c=c*(1.-e)+A*(vec3(.36,.33,.52)*(1.-hl)+vec3(.56,.58,.80)*hl)*e; c*=k0;
-  c=mix(c,vec3(1.,.97,.9),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); float q=ol*uAl; o=vec4(c*q,q); }`;
+in vec2 v,vP,vL; out vec4 o; uniform sampler2D uC; ${LIGHTS}
+uniform float uDim,uHi,uWh,uAl,uGhost; uniform vec4 uTintC; uniform vec3 uRim; uniform int uMode; uniform vec2 uAtlas,uPos;
+float al(vec2 d){ return texture(uC,v+d/uAtlas).a; }
+void main(){ vec4 T=texture(uC,v); float a=T.a, ol=a; for(int i=0;i<12;i++){ float w=float(i)*.5236; ol=max(ol,al(vec2(cos(w),sin(w))*2.5)); }
+  if(uMode==1){ float g=ol; for(int i=0;i<8;i++){ float w=float(i)*.7854; g=max(g,al(vec2(cos(w),sin(w))*5.)*.6); } o=vec4(clamp(g-a,0.,1.)*uHi*uRim,1.); return; }
+  vec3 A=a>.001?T.rgb/a:vec3(0.);
+  if(uGhost>0.){ float q=a*uGhost,l=dot(A,vec3(.3,.5,.2)); o=vec4(mix(uRim*.35,mix(uRim,vec3(1.),.45),l)*q,q); return; }
+  vec3 c=A*(1.-.16*uDim*(1.-uHi)); vec2 c0=vec2(uPos.x,uPos.y-100.); vec3 add=vec3(0.);
+  for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.25),0.,1.)*min(uL[i].w,2.2); if(k<.03) continue; vec2 u=r>30.?d/r:vec2(0.,-1.); float e=a*(1.-al(u*4.5))+a*(1.-al(u*9.))*.35; add+=(e*1.25+.10*A)*k*uLC[i]; }
+  c+=add*sst(.02,.20,dot(A,vec3(.33))+.12);
+  c=mix(vec3(1.,.99,.97)*(1.-.25*uDim*(1.-uHi)),c,a);
+  c=mix(c,vec3(1.),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); float q=ol*uAl; o=vec4(min(c,vec3(1.))*q,q); }`;
 
 /** Effekte. Ein Stapel aus Vierecken, `kind` wählt die Form. */
 export const VS_FX = `#version 300 es

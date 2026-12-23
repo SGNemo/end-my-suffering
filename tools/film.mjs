@@ -1,0 +1,22 @@
+/** Nimmt eine Szene Bild für Bild auf, unabhängig von der Rechnerleistung:
+ *  node tools/film.mjs <ordner> <szene> [auflösung .25..1] [bilder/s] [sekunden] [ab sekunde]
+ *  Szenen stehen unten. Danach z. B.: ffmpeg -framerate 60 -i ordner/%04d.jpg film.mp4 */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const [out = 'film', szene = 'held', q = '1', fps = '60', dur = '3', ab = '0'] = process.argv.slice(2), root = new URL('..', import.meta.url).pathname; mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: Math.round(1920 * q), height: Math.round(1080 * q) } });
+p.on('pageerror', e => console.log('FEHLER', e.message)); p.on('console', m => { if (m.type() === 'error') console.log('KONSOLE', m.text()); });
+// Eigene Uhr: requestAnimationFrame läuft nur auf Befehl
+await p.addInitScript(() => { let q = [], t = 0; window.requestAnimationFrame = f => q.push(f); window.__tick = ms => { t += ms; const a = q; q = []; for (const f of a) f(t); }; performance.now = () => t; });
+await p.goto('file://' + root + 'dist/index.html'); await p.waitForFunction(() => window.__spiel?.dbg.state === 'herd' || window.__spiel?.dbg.errors.length, null, { timeout: 20000, polling: 100 });
+await p.evaluate(v => { const s = window.__spiel; s.save.set.quality = 'hoch'; s.stage.r.quality = v; s.stage.r.resize(); }, +q);
+const F = { cards: ['klinge', 'himmel', 'wunde', 'haut', 'groll', 'funke'], troops: ['priesterin', 'wolf', 'egel'], enemies: ['ratte', 'scheuche', 'ratte', 'ratte', 'moorkroete'], tier: 2 };
+await p.evaluate(([f, sz]) => { const s = window.__spiel; s.startFight({ ...f, ...(window.__F ?? {}) }); if (sz !== 'kampf') { s.fight.play = async () => {}; } window.__sz = sz; }, [F, szene]);
+// Einzelne Effekte ohne Kampf: hält den Kampf an und ruft den Schritt direkt auf
+const EINZEL = { hieb: 'schlag', blitz: 'blitz', blut: 'blutung', platzen: 'platzen', takt: 'takt', gift: 'gift' };
+const step = 1000 / +fps, warm = szene === 'kampf' ? +ab : .8;
+for (let i = 0; i < warm * 60; i++) { await p.evaluate(() => window.__tick(1000 / 60)); }
+if (EINZEL[szene]) await p.evaluate(k => { const f = window.__spiel.fight, e = f.c.enemies, H = i => ({ uid: e[i].uid, dmg: 14, hp: 20, bleed: 3, dead: false }); f.c.next = () => null; f.step({ i: 0, by: k === 'schlag' ? 'main' : k === 'blitz' ? 'himmel' : 'klinge', kind: k, actor: k === 'schlag' ? 'main' : null, hits: k === 'schlag' ? [H(0), H(1)] : [H(0)], mods: [], main: { hp: 150, shield: 0, charge: 0 } }, 1, 0); }, EINZEL[szene]);
+for (let i = 0; i < +dur * +fps; i++) { await p.evaluate(ms => window.__tick(ms), step); writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 92 })); }
+console.log(JSON.stringify(await p.evaluate(() => window.__spiel.dbg.errors))); await b.close();
