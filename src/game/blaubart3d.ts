@@ -29,7 +29,7 @@ export const B_POSEN = {
 } satisfies Record<string, Pose>;
 /** Sein Hieb ohne Eile. q: Sekunden seit Beginn, hit: Einschlag, halt: so lange bleibt der Schlüssel gedreht, zur: Rückweg. Der Schlüssel dreht sich mit dem Einschlag. */
 export function schlagPose(q: number, hit: number, halt: number, zur: number): Pose {
-  const K: [number, Pose][] = [[0, B_POSEN.ruhe], [hit * .26, B_POSEN.heb], [hit * .52, B_POSEN.hol], [hit * .74, B_POSEN.stoss], [hit * .86, B_POSEN.stoss], [hit, B_POSEN.dreht], [hit + halt, B_POSEN.dreht], [hit + halt + zur * .55, B_POSEN.heb], [hit + halt + zur, B_POSEN.ruhe]];
+  const K: [number, Pose][] = [[0, B_POSEN.ruhe], [hit * .18, B_POSEN.heb], [hit * .36, B_POSEN.hol], [hit * .50, B_POSEN.stoss], [hit * .58, B_POSEN.stoss], [hit, B_POSEN.dreht], [hit + halt, B_POSEN.dreht], [hit + halt + zur * .55, B_POSEN.heb], [hit + halt + zur, B_POSEN.ruhe]];
   let i = 0; while (i < K.length - 2 && q >= K[i + 1]![0]) i++; const [a, A] = K[i]!, [b, C] = K[i + 1]!; return mische(A, C, glatt(a, b, q));
 }
 

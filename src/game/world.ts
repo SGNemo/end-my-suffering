@@ -138,7 +138,7 @@ export class World {
     this.tueren.forEach((q, i) => {
       const x = TUER_X[i]!, [u, v] = this.p(x, TUER_Y), f = Math.min(5, Math.round(q.auf * 5)); if (q.licht > .5 && f < 3) put(0, 'spalt', u, v, 1, 1, 0); put(f > 1 ? 1 : 0, `tuer${f}`, u, v, 1, 1, 0, .95);
       if (q.licht > .02) { r.lights.push({ x: u, y: v + 26, r: 170 + 190 * q.auf, s: (.40 + .5 * q.auf) * q.licht * k * (1 + .05 * Math.sin(t * 1.3 + i * 2)), c: BLAU, h: 20 }); }
-      r.lights.push({ x: u, y: v - 130, r: 215, s: .30 * k, c: [.52, .58, 1], fest: true });
+      r.lights.push({ x: u, y: v - 130, r: 235, s: (.34 + .16 * Math.min(1, q.licht)) * k, c: [.52, .58, 1], fest: true });
       if (q.auf > .02) return;
       for (let j = 0; j < q.riegel; j++) {
         const [a, b] = this.p(x + RIEGEL_X, TUER_Y, riegelHoehe(j, q.riegel)), l = q.los[j], w = l === undefined ? -1 : t - l; put(0, 'klammer', a, b, 1, 1, 0);
