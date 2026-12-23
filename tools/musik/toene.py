@@ -6,8 +6,8 @@ Alle Fassungen eines Geräuschs werden gleich laut (lauteste Zehntelsekunde = ZI
 import sys, subprocess, numpy as np
 from scipy.signal import butter, sosfiltfilt
 SR = 44100
-OHNE_ENTRAUSCHEN = {'sandmann'}
-WEICH = {'sand': .3, 'auge': .6, 'weht': .4}  # so lange blendet ein Geräusch ein, das mitten in der Aufnahme beginnt, sonst 6 ms
+OHNE_ENTRAUSCHEN = {'sandmann', 'kampf'}
+WEICH = {'sand': .3, 'auge': .6, 'weht': .4, 'zerfall': .5, 'pfiff': .12, 'note': .05, 'feuer': .1}  # so lange blendet ein Geräusch ein, das mitten in der Aufnahme beginnt, sonst 6 ms
 TOENE = {
     'fee': {
         'teller': (-15, [('a3', .195, .85, .21, 120, 0), ('a3', 1.28, 1.59, 1.30, 120, 0)]),
@@ -32,6 +32,38 @@ TOENE = {
         'auge': (-15, [('auge1', 1.45, 2.45, 2.15, 300, 0), ('auge3', 1.45, 2.65, 2.15, 300, 0)]),
         'plopp': (-13, [('plopp2', .008, .30, .022, 90, 0), ('plopp3', .015, .36, .032, 90, 0), ('plopp1', .0, .28, .008, 90, 0)]),
         'sackriss': (-13, [('sack3', .27, 1.14, .30, 90, 1.5, {'spitz': 6}), ('sack1', .33, .97, .35, 90, 1.5, {'spitz': 6})]),
+    },
+    # Gemeinsame Kampfgeräusche, zweite Lieferung. Herkunft der Kurznamen: toene/geraeusche/kampf/herkunft.txt im Projektordner.
+    'kampf': {
+        'kritlang': (-7, [('krit2', .10, .98, .165, 50, 0), ('krit3', .11, 1.06, .175, 50, 0)]),  # tobt unter dem stehenden Bild weiter
+        'kritkurz': (-7, [('krit1', .10, .66, .125, 50, 1), ('krit4', .10, .66, .125, 50, 1)]),
+        'wucht': (-9, [('wucht2', 0, 1.7, .01, 45, 1.2), ('wucht1', 0, 1.7, .01, 45, 1.2), ('wucht4', 0, 1.7, .01, 45, 1.6)]),
+        'schwung': (-18, [('schwung1', .04, .62, .20, 150, 0, {'spitz': 3}), ('schwung3', .0, .56, .14, 150, 0, {'spitz': 3}), ('schwung4', .06, .66, .22, 150, 0, {'spitz': 3}), ('schwung2', 0, .45, .05, 150, 0, {'spitz': 3})]),
+        'autsch': (-11, [('autsch2', .02, .49, .045, 60, 0), ('autsch3', 0, .48, .005, 60, 0), ('autsch4', 0, .48, .02, 60, 0)]),
+        'biss': (-14, [('biss2', .16, .34, .20, 80, 0), ('biss4', .24, .60, .275, 80, 0)]),
+        'blitz': (-10, [('blitz2', 0, .49, .005, 90, 0), ('blitz1', 0, .49, .005, 90, 2), ('blitz4', 0, .49, .005, 90, 1.5)]),
+        'arc': (-14, [('arc4', .02, .72, .045, 120, 1), ('arc2', .17, .80, .20, 120, 1), ('arc1', .10, .52, .12, 120, 2)]),
+        'bluttakt': (-21, [('bluttakt1', .09, .36, .11, 90, 0), ('bluttakt2', .11, .38, .13, 90, 0), ('bluttakt3', .01, .28, .025, 90, 0), ('bluttakt4', .205, .48, .225, 90, 0)]),
+        'platzen': (-12, [('platzen1', .10, .75, .12, 70, 1), ('platzen2', .235, .85, .255, 70, 1), ('platzen3', .02, .62, .04, 70, 1)]),
+        'seuche': (-10, [('seuche2', 0, 1.9, .005, 55, .8), ('seuche1', 0, 1.9, .005, 55, .8), ('seuche4', 0, 1.9, .005, 55, 1)]),
+        'feuer': (-13, [('feuer1', .25, 1.7, .55, 70, 0), ('feuer3', .20, 1.7, .52, 70, 0), ('feuer4', .10, 1.3, .36, 70, 0)]),
+        'feuertakt': (-20, [('feuertakt2', 0, .45, .005, 90, 0), ('feuertakt3', 0, .42, .01, 90, 0), ('feuertakt4', 0, .42, .005, 90, 0)]),
+        'scherben': (-15, [('scherben1', .01, 1.3, .025, 170, .5, {'spitz': 2}), ('scherben2', 0, 1.2, .015, 170, .5, {'spitz': 2}), ('scherben3', .005, 1.4, .02, 170, .5, {'spitz': 2}), ('scherben4', .04, 1.3, .055, 170, .5, {'spitz': 2})]),
+        'zerfall': (-23, [('zerfall1', .9, 2.7, .9, 250, 0, {'spitz': 5}), ('zerfall3', .9, 2.6, .9, 250, 0, {'spitz': 5}), ('zerfall4', .9, 2.7, .9, 250, 0, {'spitz': 5})]),
+        'glied': (-20, [('glied4', .015, .75, .03, 200, 0)]),  # nur eine Fassung: seine Tonhöhe steigt mit der Kette
+        'note': (-13, [('floete1', .06, .93, .10, 200, 0)]),  # ein einzelner Ton, daraus spielt audio.ts das Lockmotiv
+        'pfiff': (-19, [('pfiff2', 1.35, 1.88, 1.75, 300, 0, {'spitz': 4}), ('pfiff4', 1.30, 1.84, 1.72, 300, 0, {'spitz': 4})]),
+        'hammer': (-15, [('hammer1', 0, .45, .005, 200, 0), ('hammer4', 0, .45, .005, 200, 0)]),
+        'neu': (-20, [('neu3', 0, 2.2, .02, 150, 0), ('neu4', .04, 2.2, .075, 150, 0), ('neu2', .02, 2.4, .10, 150, 0)]),
+        'sieg': (-16, [('sieg4', .01, 4.2, .04, 50, 0), ('sieg2', .06, 4.2, .095, 50, 0)]),
+        'aus': (-18, [('aus4', 0, 3.8, .005, 60, 0), ('aus1', 0, 3.8, .02, 60, 0)]),
+        'zange': (-11, [('zange1', .91, 1.33, .95, 60, 0), ('zange2', .585, 1.0, .625, 60, 0), ('zange3', .78, 1.2, .82, 60, 0), ('zange4', 1.035, 1.46, 1.075, 60, 0)]),
+        'zaehne': (-17, [('zaehne2', 0, 1.2, .01, 200, 0, {'spitz': 3}), ('zaehne3', 0, 1.0, .01, 200, 0, {'spitz': 3}), ('zaehne4', 0, 1.2, .01, 200, 0, {'spitz': 3})]),
+        'zahn': (-19, [('zaehne1', .94, 1.08, .955, 200, 0), ('zaehne4', .805, .94, .82, 200, 0), ('zaehne2', .635, .74, .65, 200, 0)]),
+        'schloss': (-11, [('schloss2', 0, .36, .003, 45, 0), ('schloss4', 0, .32, .003, 45, 0), ('schloss1', 0, .34, .003, 45, 0)]),
+        'absetzen': (-12, [('absetzen4', .02, .9, .09, 45, 0), ('absetzen2', .10, .95, .135, 45, 0), ('absetzen3', .02, .75, .065, 45, 0)]),
+        'riegelfall': (-19, [('riegel2', .12, .40, .15, 160, 0, {'spitz': 5}), ('riegel4', 0, .28, .003, 160, 0, {'spitz': 5}), ('riegel1', 0, .24, .003, 160, 0, {'spitz': 5})]),
+        'puff': (-20, [('puff3', 0, .20, .003, 200, 0), ('puff1', 0, .22, .003, 200, 0)]),
     },
 }
 name, quelle, ziel = sys.argv[1:4]
