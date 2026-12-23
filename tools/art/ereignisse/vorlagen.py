@@ -2,7 +2,7 @@
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'karten'))
 from r import *
-n=sys.argv[-1]; Q=float(sys.argv[-2]) if len(sys.argv)>2 else 1; s=leer(); s.cycles.samples=70; s.render.threads=2; s.render.film_transparent=False
+n=sys.argv[-1]; Q=float(sys.argv[-2]) if len(sys.argv)>2 else 1; s=leer(); s.cycles.samples=int(os.environ.get("PROBEN",60)); s.render.threads=2; s.render.film_transparent=False
 def bildmat(d,sc,dunkel=1,tint=(1,1,1),nk=1,rauh=None,proj=True):
     m=bpy.data.materials.new('h'); m.use_nodes=True; t=m.node_tree; b=t.nodes['Principled BSDF']; c=t.nodes.new('ShaderNodeTexCoord'); mp=t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(sc,)*3; t.links.new(c.outputs['Object'],mp.inputs[0])
     for f,i in (('c','Base Color'),('r','Roughness'),('n','Normal')):
@@ -60,6 +60,7 @@ elif n=='karte':
         mi=t.nodes.new('ShaderNodeMix'); mi.data_type='RGBA'; mi.blend_type='MULTIPLY'; t.links.new(a,mi.inputs[0]); t.links.new(aus,mi.inputs[6]); mi.inputs[7].default_value=(.42,.02,.05,1); aus=mi.outputs[2]
     t.links.new(aus,b.inputs['Base Color']); n2=t.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=70; bu=t.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=.25; bu.inputs['Distance'].default_value=.01; t.links.new(n2.outputs[0],bu.inputs['Height']); t.links.new(bu.outputs[0],b.inputs['Normal']); me.materials.append(m); d=o.modifiers.new('s','SOLIDIFY'); d.thickness=.02
     flaeche((-2.6,1.9,2.3),(-.1,.1,0),.7,130,(1,.74,.52)); flaeche((2.6,-1.4,1.2),(0,0,0),.9,20,(1,.10,.12)); cam((0,0,7),(0,0,0),3.72*1920/1080)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'dichte.py')).read()); sichern()
 s.render.resolution_x=int(1920*Q); s.render.resolution_y=int(1080*Q); s.render.filepath=Z+f'r/ort_{n}'+('_'+os.environ['NAME'] if 'NAME' in os.environ else '')+'.png'
 if 'NAME' in os.environ: s.render.use_border=True; s.render.border_min_x=.24; s.render.border_max_x=.76; s.render.border_min_y=.65; s.render.border_max_y=.90
 bpy.ops.render.render(write_still=True)
