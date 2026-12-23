@@ -3,10 +3,10 @@
 Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheidet. Konzept und Entscheidungen: https://claude.ai/artifact/SYhs4tWDDkcjJnBCGE84yb
 
 ## Aufbau
-- `src/core/` Regeln ohne Grafik. `data.ts` enthält alle Karten, Truppen, Gegner und Zahlen (Balancing nur dort), `combat.ts` Kampf und Ketten, `run.ts` Etappen, Angebote, Ereignisse, Fortschritt, `pace.ts` wie lange Schritte auf dem Bildschirm dauern.
-- `src/game/` Darstellung. `fight.ts` spielt Schritte aus `combat.ts` ab, `stage.ts` Figuren und Effekte, `gl.ts`/`shaders.ts` Zeichner, `ui.ts` HTML-Anzeige, `main.ts` Ablauf.
+- `src/core/` Regeln ohne Grafik. `data.ts` enthält alle Karten, Truppen, Gegner und Zahlen (Balancing nur dort), `combat.ts` Kampf und Ketten, `map.ts` verzweigte Map (Felder und Wege), `run.ts` Angebote, Ereignisse, Fortschritt, `pace.ts` wie lange Schritte auf dem Bildschirm dauern.
+- `src/game/` Darstellung. `fight.ts` spielt Schritte aus `combat.ts` ab, `stage.ts` Figuren und Effekte, `gl.ts`/`shaders.ts` Zeichner, `ui.ts` HTML-Anzeige, `main.ts` Ablauf, `mapview.ts` Map mit Wegen und Feldern, `orte.ts` Zeichner für Map-Landschaft und Ereignisorte.
 - `sim/` Simulation mit gedachtem Spieler. `tools/shots.mjs` startet das Spiel und macht Bilder: `node tools/shots.mjs kampf|panzer|boss|run <ordner> <auflösung 0.15..1> <bilder oder sekunden> [stark|sieg|tod]`. Kleine Auflösung ist ohne Grafikkarte viel schneller.
-- `assets/` fertige Texturen, gebaut mit `tools/art/build.py` aus Blender-Bildern (Quellen in `tools/art/quellen`).
+- `assets/` fertige Texturen, gebaut mit `tools/art/build.py` aus Blender-Bildern (Quellen in `tools/art/quellen`). Ereignisorte und Map-Landschaft: `quellen/orte.py` rendert, `tools/art/orte.py` legt den Stil darüber. Jedes Ereignis hat absichtlich einen eigenen Stil (Sternkarte, Wachskreide, Comic, 8-Bit, Buntglas), der sich in Weg, Feld, Bild und Tafeln wiederholt. Neues Ereignis: Text in `run.ts`, Eintrag in `STILE` (`mapview.ts`), Stil in `orte.ts` und `.o-<id>` in `style.css`.
 
 ## Regeln
 - Die Darstellung liest nur, was in den Schritten steht (Werte nach dem Schritt), nie den schon weitergerechneten Kampfzustand.

@@ -15,8 +15,8 @@ export const STILE: Record<string, { ort: Ort; cut: [number, number, number]; c:
 };
 const rnd = (s: number) => () => { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((s ^ s >>> 14) >>> 0) / 2 ** 32; };
 export function pos(n: MapNode, seed: number): P {
-  if (n.kind === 'boss') return [1720, 470]; const r = rnd(seed * 31 + n.id * 977 + 7); r(); const j = n.col === 7 ? 0 : 1;
-  return [345 + n.col * 172 + (r() - .5) * 46 * j, 262 + n.row * 163 + (r() - .5) * 44 * j];
+  if (n.kind === 'boss') return [1738, 470]; const r = rnd(seed * 31 + n.id * 977 + 7); r(); const j = n.col === 7 ? 0 : 1;
+  return [340 + n.col * 166 + (r() - .5) * 40 * j, 262 + n.row * 163 + (r() - .5) * 26 * j];
 }
 const bend = (a: P, b: P, seed: number): P[] => {
   const r = rnd(seed), k = (r() - .5) * 46, o: P[] = [], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(8, Math.round(L / 4));
@@ -45,7 +45,7 @@ function star(g: Ctx, x: number, y: number, r: number): void { g.fillStyle = '#f
 const imgs = new Map<string, HTMLImageElement>();
 async function img(n: string): Promise<HTMLImageElement> { let i = imgs.get(n); if (!i) { i = new Image(); i.src = BILD[n]!; imgs.set(n, i); } await i.decode().catch(() => {}); return i; }
 
-const R0 = 58;
+const R0 = 45;
 /** Form eines Ereignisfelds. */
 function shape(g: Ctx, e: string, R: number, seed: number): void {
   const r = rnd(seed); g.beginPath();
@@ -57,7 +57,7 @@ function shape(g: Ctx, e: string, R: number, seed: number): void {
   g.closePath();
 }
 async function field(g: Ctx, n: MapNode, [x, y]: P, far: boolean, done: boolean, seed: number): Promise<void> {
-  const ev = n.event && STILE[n.event], R = n.kind === 'boss' ? 92 : n.kind === 'besonders' ? 66 : n.kind === 'ereignis' ? 60 : R0;
+  const ev = n.event && STILE[n.event], R = n.kind === 'boss' ? 92 : n.kind === 'besonders' ? 50 : n.kind === 'ereignis' ? 53 : R0;
   const pic = ev ? await img('ort_' + ev.ort) : n.kind === 'feuer' ? null : await img('p_' + lead(n)); g.save(); g.translate(x, y); g.globalAlpha = far ? .4 : 1; g.lineJoin = 'round';
   if (ev) {
     const e = n.event!, [cx, cy, s] = ev.cut, k = pic!.naturalWidth / 1920; g.save(); shape(g, e, R, seed); g.fillStyle = '#000'; g.fill(); g.clip(); g.imageSmoothingEnabled = e !== 'fuchs'; g.drawImage(pic!, (cx - s / 2) * k, (cy - s / 2) * k, s * k, s * k, -R * 1.3, -R * 1.3, R * 2.6, R * 2.6); g.restore();
@@ -92,17 +92,18 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   const put = (p: P) => { ich.style.transform = `translate(${p[0]}px,${p[1]}px)`; }; put(now); el.querySelector<HTMLButtonElement>('.deck')!.onclick = o.karten;
   const edges = [...run.map.filter(n => n.col === 0).map(n => ({ a: START, b: pos(n, run.seed), n, from: -1 })), ...run.map.flatMap(f => f.next.map(i => ({ a: pos(f, run.seed), b: pos(run.map[i]!, run.seed), n: run.map[i]!, from: f.id })))].map(e => ({ ...e, p: bend(e.a, e.b, run.seed + e.from * 41 + e.n.id * 7) }));
   const walked = (e: { from: number; n: MapNode }) => { const i = run.way.indexOf(e.n.id); return i >= 0 && (i === 0 ? e.from === -1 : run.way[i - 1] === e.from); }, next = (e: { from: number; n: MapNode }) => openIds.has(e.n.id) && e.from === (at ?? -1);
-  const size = (n: MapNode) => n.kind === 'boss' ? 108 : 74;
+  const size = (n: MapNode) => n.kind === 'boss' ? 108 : n.kind === 'besonders' ? 70 : n.kind === 'ereignis' ? 66 : 52;
   const lights = (hot?: MapNode, me: P = now) => {
-    const L: Licht[] = [{ x: 122, y: 470, r: 150, s: .9, c: WARM }, { x: me[0], y: me[1], r: 190, s: .9, c: [1, .72, .42] }, { x: 1720, y: 420, r: 190, s: .55, c: [1, .55, .2] }];
+    const L: Licht[] = [{ x: 122, y: 470, r: 150, s: .9, c: WARM }, { x: me[0], y: me[1], r: 190, s: .9, c: [1, .72, .42] }, { x: 1738, y: 420, r: 190, s: .55, c: [1, .55, .2] }];
     for (const n of run.map) { const [x, y] = pos(n, run.seed); if (done.has(n.id)) L.push({ x, y, r: 105, s: .5, c: WARM }); else if (reach.has(n.id) && (openIds.has(n.id) || n.kind !== 'kampf')) { const c = n.event ? STILE[n.event]!.c : n.kind === 'besonders' ? [.2, .9, .8] as const : n.kind === 'feuer' ? WARM : [.8, .78, .9] as const; L.push({ x, y, r: hot === n ? 210 : openIds.has(n.id) ? 135 : 100, s: hot === n ? 1.25 : openIds.has(n.id) ? .8 : .42, c }); } } o.orte.licht = L;
   };
   await Promise.all([o.orte.show('karte'), img('p_held')]); lights();
   // Erst alle Wege, dann alle Felder darüber.
+  const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const q = c.getContext('2d')!;
   for (const e of edges) {
-    const p = trim(e.p, e.a, e.b, e.from < 0 ? 46 : size(run.map[e.from]!), size(e.n) + (e.n.event === 'galgen' ? 6 : 0)); if (!p.length) continue; const w = walked(e), nx = next(e);
+    const p = trim(e.p, e.a, e.b, e.from < 0 ? 62 : size(run.map[e.from]!), size(e.n) + (e.n.event === 'galgen' ? 6 : 0)); if (!p.length) continue; const w = walked(e), nx = next(e);
     g.save(); if (w) { g.shadowColor = '#ff8a2a'; g.shadowBlur = 22; line(g, p, 7, '#ffb45a', [1, 15]); line(g, p, 3, '#fff0cc', [1, 15]); }
-    else { g.globalAlpha = 1; const off = nx ? 1 : reach.has(e.n.id) && (e.from < 0 ? at === undefined : reach.has(e.from)) ? .55 : .1; const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; const q = c.getContext('2d')!; way(q, p, e.n, run.seed + e.from * 13 + e.n.id); g.globalAlpha = off; if (nx) { g.shadowColor = '#ffe0a8'; g.shadowBlur = 14; } g.drawImage(c, 0, 0); } g.restore();
+    else { g.globalAlpha = 1; const off = nx ? 1 : reach.has(e.n.id) && (e.from < 0 ? at === undefined : reach.has(e.from)) ? .8 : .12; q.clearRect(0, 0, 1920, 1080); way(q, p, e.n, run.seed + e.from * 13 + e.n.id); g.globalAlpha = off; if (nx) { g.shadowColor = '#ffe0a8'; g.shadowBlur = 14; } g.drawImage(c, 0, 0); } g.restore();
   }
   for (const n of run.map) await field(g, n, pos(n, run.seed), !reach.has(n.id) && !done.has(n.id), done.has(n.id), run.seed + n.id);
   const legend = `<p class="leer">Leuchtende Felder kannst du jetzt betreten. Fahr mit der Maus über ein Feld, um zu sehen, was dort wartet.</p>`; tafel.innerHTML = legend;

@@ -15,7 +15,7 @@ float fb(vec2 p){ return vn(p)*.5+vn(p*2.03+7.)*.3+vn(p*4.1+19.)*.2; }
 float sst(float a,float b,float x){ return smoothstep(a,b,x); }
 void main(){ vec2 px=v*vec2(1920.,1080.); vec3 c; float T=uT;
   if(uS==0){ c=texture(uC,v).rgb; float e=texture(uM,v).r, nb=fb(px*.006+vec2(T*.03,0.));
-    vec3 base=vec3(.105,.10,.135)*e*(.55+.5*nb)+vec3(.006,.005,.010), a=vec3(0.); float k=0.;
+    vec3 base=vec3(.16,.155,.20)*e*(.55+.5*nb)+vec3(.006,.005,.010), a=vec3(0.); float k=0.;
     for(int i=0;i<uN;i++){ vec2 d=(px-uL[i].xy)*vec2(1.,1.35); float q=exp(-dot(d,d)/(uL[i].z*uL[i].z))*uL[i].w; a+=uF[i]*q; k+=q; }
     c=base+c*a*(1.05+.35*e)+a*a*.02; float fog=sst(.42,.85,fb(vec2(px.x*.0016-T*.012,px.y*.005+3.)))*sst(1150.,1700.,px.x); c+=vec3(.05,.085,.075)*fog*(.5+k);
     float vg=sst(1.35,.45,length((v-.5)*vec2(1.7,1.9))); c*=.25+.75*vg; }

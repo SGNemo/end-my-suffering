@@ -16,12 +16,17 @@ def edges(a, n, z, ka=.5, kn=.7, kz=.02):
     e = np.zeros((H, W), f32)
     for S, k in ((a, ka), (n, kn)):
         g = sum(np.abs(cv2.Sobel(S[..., c], cv2.CV_32F, 1, 0, ksize=3))+np.abs(cv2.Sobel(S[..., c], cv2.CV_32F, 0, 1, ksize=3)) for c in range(3))/4; e = np.maximum(e, sst(k*.5, k, g))
-    g = np.abs(cv2.Laplacian(z, cv2.CV_32F, ksize=3)); return np.maximum(e, sst(kz*.5, kz, g))
+    g = np.abs(G(z, 1)-G(z, 3.2)); return np.maximum(e, sst(.008, .02, g)*(kz < .5))
 def sat(c, k): l = lum(c)[..., None]; return np.clip(l+(c-l)*k, 0, 1)
 def save(n, c, m, q=84):
     cv2.imwrite(f'{OUT}/ort_{n}.webp', (np.clip(c, 0, 1)*255+.5).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
     if m is not None: cv2.imwrite(f'{OUT}/ort_{n}_m.webp', cv2.resize((np.clip(m, 0, 1)*255).astype(np.uint8)[..., ::-1], (640, 360), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80])
-def load(n): a, no, l, z = (rd(n, k) for k in 'anlz'); return a, no, l, z[..., 0]
+WELT = dict(brunnen=('#2a3560', .25), riesenkind=('#3a3f78', .4), suppe=('#3a1a4a', .35), fuchs=('#1a2a4a', .35), galgen=('#5a4a8a', .5))
+def load(n):
+    a, no, l, z = (rd(n, k) for k in 'anlz'); md = lambda v, k: cv2.medianBlur((v*255).astype(np.uint8), k).astype(f32)/255; z = md(z[..., 0], 5)
+    if n in WELT:  # Himmel steht im Tiefenbild nicht drin: an der Farbe des leeren Hintergrunds erkennen
+        h, k = WELT[n]; c = hx(h); c = np.where(c > .04045, ((c+.055)/1.055)**2.4, c/12.92)*k; c = np.where(c > .0031308, 1.055*c**(1/2.4)-.055, c*12.92); z = np.where(np.abs(a-c).max(2) < .012, 1, z).astype(f32)
+    return a, md(no, 5), l, z
 def warp(im, dx, dy): return cv2.remap(im, xx+dx.astype(f32), yy+dy.astype(f32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 NZ = [fbm(i, b) for i, b in enumerate((1.5, 1.9, 1.0, .55))]
 
@@ -60,7 +65,7 @@ def brunnen():  # Sternkarte: Gold auf Nachtblau
 def riesenkind():  # Wachsmalkreide auf schwarzem Papier
     a, n, l, z = load('riesenkind'); sky = sst(.9, 1, z); wx, wy = (NZ[1]-.5)*26, (np.roll(NZ[1], 300, 1)-.5)*26; a, n, l = (warp(v, wx*.5, wy*.5) for v in (a, n, l)); z = warp(z, wx*.5, wy*.5)
     L = np.clip(lum(G(l, 3))*1.5, 0, 1); q = np.round(a*5); key = (q[..., 0]*1.7+q[..., 1]*2.9+q[..., 2]*4.1); ang = (key*1.3) % 3.14; ang = np.where(z < .5, np.round(ang*2)/2, .3)
-    far = G(sst(.9, 1.0, z), 2); night = mix(np.tile(hx('#16235e'), (H, W, 1)), hx('#4a3a9a'), np.clip(yy/420, 0, 1)); a = mix(a, night, far); L = np.where(far > .5, .62-.25*yy/H, L)
+    far = G(sst(.6, .75, z), 1.5); night = mix(np.tile(hx('#16235e'), (H, W, 1)), hx('#4a3a9a'), np.clip(yy/420, 0, 1)); a = mix(a, night, far); L = np.where(far > .5, .62-.25*yy/H, L)
     # Striche: Rauschen, das entlang einer Richtung verschmiert ist; jede Farbfläche hat ihre eigene Richtung
     base = np.random.default_rng(8).standard_normal((H, W)).astype(f32); S = np.zeros((H, W), f32); wsum = S.copy()
     for k in range(7):
@@ -72,7 +77,7 @@ def riesenkind():  # Wachsmalkreide auf schwarzem Papier
     # Umriss: zweimal unsicher nachgezogen
     e = edges(a, n, np.minimum(z, .6), .45, .75, .012)
     for dx, dy, h, k in ((4, -3, '#fff4dc', .75), (-5, 4, '#ffd9a0', .5)):
-        o = cv2.dilate(warp(e, (NZ[1]-.5)*30+dx, (np.roll(NZ[1], 500, 0)-.5)*30+dy), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))); c = mix(c, hx(h), G(o, .8)*sst(-.7, .5, gr+S*.4)*k*np.where(z > .42, .45, 1))
+        o = cv2.dilate(warp(e, (NZ[1]-.5)*30+dx, (np.roll(NZ[1], 500, 0)-.5)*30+dy), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))); c = mix(c, hx(h), G(o, .8)*sst(-.7, .5, gr+S*.4)*k*np.where(z > .42, .45, 1)*(1-G(cv2.dilate((z > .8).astype(f32), np.ones((25, 25))), 6)))
     # Mond und Sterne wie vom Kind gemalt
     m = np.zeros((H, W), np.uint8); cv2.circle(m, (1130, 120), 72, 255, -1, cv2.LINE_AA); cv2.circle(m, (1168, 100), 66, 0, -1, cv2.LINE_AA)
     for i in range(13):
@@ -97,7 +102,7 @@ def suppe():  # Comicdruck mit Rasterpunkten
 
 def fuchs():  # 8-Bit, 320 x 180
     a, n, l, z = load('fuchs'); em = np.maximum(near(a, '#fff27a', .15), near(a, '#ffb347', .12)); c = np.clip(sat(a, 1.15)*(l*1.55+.05)+em[..., None]*a, 0, 1); far = sst(.27, .36, z); c = mix(c, c*np.array([.5, .75, 1.1], f32)*.75, far)
-    w, h = 320, 180; s = cv2.resize(c, (w, h), interpolation=cv2.INTER_AREA); e = cv2.resize(edges(a, n, np.minimum(z, .5), .6, 1.1, .014), (w, h), interpolation=cv2.INTER_AREA); f = cv2.resize(far, (w, h), interpolation=cv2.INTER_AREA); s = mix(s, s*.25, sst(.28, .5, e)*(1-f))
+    w, h = 320, 180; s = cv2.resize(c, (w, h), interpolation=cv2.INTER_AREA); e = cv2.resize(edges(a*0, n*0, np.minimum(z, .5), .6, 1.1, .014), (w, h), interpolation=cv2.INTER_AREA); f = cv2.resize(far, (w, h), interpolation=cv2.INTER_AREA); s = mix(s, s*.22, sst(.3, .55, e)*(1-f))
     s = np.clip((s-.02)*1.12, 0, 1)**.92; B = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], f32)/16-.47; s = np.clip(s+np.tile(B, (h//4, w//4))[..., None]*.055, 0, 1)
     X = s.reshape(-1, 3).astype(f32); cv2.setRNGSeed(3); w8 = np.vstack([X, X[(X.max(1)-X.min(1)) > .4].repeat(2, 0)]); _, _, P = cv2.kmeans(w8, 40, None, (3, 40, 1e-4), 2, cv2.KMEANS_PP_CENTERS); i = np.argmin(((X[:, None]-P[None])**2).sum(2), 1); s = P[i].reshape(h, w, 3)
     m = np.dstack([np.clip(G(em, 16)*1.8, 0, 1), 1-np.clip((z-.2)/.3, 0, 1), 1-far]); save('fuchs', s, m, 101)
