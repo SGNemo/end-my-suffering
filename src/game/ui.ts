@@ -7,8 +7,11 @@ import { Buch } from './log.ts';
 import type { Label, Zeile } from './log.ts';
 import { BILD } from './assets.ts';
 import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
+import { kartenBild, zeichenHtml } from './kartenbild.ts';
 import { PLUS, RELIKTE } from '../core/relikte.ts';
 import type { RelikId } from '../core/relikte.ts';
+import { GEFAEHRTEN } from '../core/gefaehrten.ts';
+import type { Art } from '../core/gefaehrten.ts';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const el = (cls: string, html = '', tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
@@ -17,9 +20,9 @@ const sigIcon = (k: string, badge?: string): string => `<span class="sig">${icon
 export const chip = (id: CardId | TroopId): string => id in TROOPS ? `<span class="chip">${icon(TROOP_ICON[id as TroopId])}${TROOPS[id as TroopId].name}</span>` : `<span class="chip ${stufeCls(id as CardId)}">${icon(CARD_ICONS[id as CardId][1])}${CARDS[id as CardId].name}</span>`;
 
 export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false, /** Schon verbessert (`ist`) oder gerade zur Wahl (`wird`). */ plus?: 'ist' | 'wird' | false): string {
-  const c = CARDS[id], [a, b, na, nb] = CARD_ICONS[id], s = syn ? [...syn.troops, ...syn.cards] : [];
-  return `<span class="glow"></span><span class="stufe">${STUFEN[c.stufe].name}</span><span class="flow">${a ? `${sigIcon(a, na ? `${na}.` : '')}<i class="arrow"></i>` : ''}${sigIcon(b, nb)}</span><h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${c.wenn ? `<em>Wenn</em> ${c.wenn},<br><em>dann</em> ${c.dann}.` : `<em>Immer</em> ${c.dann}.`}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}${c.staerkt ? `<span class="staerkt">Entfesselt: ${c.staerkt}</span>` : ''}`
-    + (syn ? `<span class="syn">${s.length ? `<small>Spielt zusammen mit</small>${s.slice(0, 3).map(chip).join('')}${s.length > 3 ? `<small>und ${s.length - 3} weiteren</small>` : ''}` : `<small>${first ? 'Damit beginnt deine Kette' : c.wenn || c.makes.length ? 'Eröffnet einen neuen Weg' : 'Hilft jedem Build'}</small>`}</span>` : '');
+  const c = CARDS[id], s = syn ? [...syn.troops, ...syn.cards].map(x => x in TROOPS ? TROOPS[x as TroopId].name : CARDS[x as CardId].name) : [];
+  const passt = !syn ? '' : s.length ? `passt zu ${s.length === 2 && s.join('').length < 24 ? s.join(', ') : s[0]}${s.length > 2 || s.join('').length >= 24 && s.length > 1 ? ` und ${s.length - 1} mehr` : ''}` : first ? 'damit beginnt deine Kette' : c.wenn || c.makes.length ? 'eröffnet einen neuen Weg' : 'hilft jedem Build';
+  return kartenBild(id, `<span class="kt">${zeichenHtml(id)}<h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${c.wenn ? `Wenn ${c.wenn}, ${c.dann}.` : `Immer ${c.dann}.`}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}<span class="kf"><b>${STUFEN[c.stufe].name}</b>${passt ? `<i>${passt}</i>` : ''}</span></span>`);
 }
 /** Zeichen je Relikt. Platzhalter, bis die echten Gegenstände gezeichnet sind. */
 const RELIK_ICON: Record<RelikId, string> = { uhr: 'tempo', stummel: 'feuer', schuh: 'zahn', fingerhut: 'tropfen', zahnrad: 'tempo', spiegel: 'scherben', pfeife: 'zahn', nagel: 'krit', puppe: 'schild', flakon: 'gift', zunder: 'feuer', gabel: 'blitz', beutel: 'milchzahn', laterne: 'glut', blatt: 'kette', wuerfel: 'krit', herz: 'herz', maske: 'schaedel', kranz: 'herzdunkel', augen: 'krit', blei: 'axt' };
@@ -28,9 +31,11 @@ export const reliktText = (id: RelikId): string => { const x = RELIKTE[id]; retu
 export const reliktHtml = (id: RelikId): string => `<span class="glow"></span><span class="stufe">Relikt</span><span class="flow"><span class="sig">${reliktIcon(id)}</span></span><h3>${RELIKTE[id].name}</h3><p>${RELIKTE[id].text.replaceAll(" %", "&nbsp;%")}</p>${RELIKTE[id].haken ? `<p class="haken">${RELIKTE[id].haken}</p>` : ''}`;
 /** Kleine Reihe der getragenen Relikte, der Text erscheint beim Darüberfahren. */
 export const reliktReihe = (l: RelikId[]): string => l.map(id => `<span class="relikt${RELIKTE[id].haken ? ' stark' : ''}">${reliktIcon(id)}<span><b>${RELIKTE[id].name}</b>${reliktText(id)}</span></span>`).join('');
+/** Fähigkeit eines Gefährten, ausgebaut mit dem, was dazukommt. */
+export const gabe = (id: TroopId, art: Art, mehr = false): string => { const g = GEFAEHRTEN[id]; return art === 'passiv' ? `<em>Immer:</em> ${mehr ? g.passiv.plus : g.passiv.text}` : `<em>${g.aktiv.name}:</em> ${g.aktiv.text} Lädt durch ${g.aktiv.laedt}${mehr ? ', ausgebaut ein Drittel schneller' : ''}.`; };
 export function troopHtml(id: TroopId, syn?: CardId[]): string {
   const t = TROOPS[id];
-  return `<span class="glow"></span><span class="por">${bild(id)}</span><h3>${t.name}</h3><p>${t.selbst}</p><p class="ket">${icon(TROOP_ICON[id])}<span><em>Kette:</em> ${t.kette}</span></p>${syn?.length ? `<span class="syn"><small>Spielt zusammen mit</small>${syn.slice(0, 3).map(chip).join('')}</span>` : ''}`;
+  return `<span class="glow"></span><span class="por">${bild(id)}</span><h3>${t.name}</h3><p>${t.ruf}</p><p class="ket"><span>${gabe(id, 'passiv')}</span></p><p class="ket"><span>${gabe(id, 'aktiv')}</span></p>${syn?.length ? `<span class="syn"><small>Spielt zusammen mit</small>${syn.slice(0, 3).map(chip).join('')}</span>` : ''}`;
 }
 /** Farbe des Rahmens und Klasse für die Seltenheit. */
 export const stufeCls = (id: CardId): string => `st-${CARDS[id].stufe}`;
@@ -118,5 +123,5 @@ export class UI {
   }
   async say(title: string, text: string, btn = 'Weiter', cls = ''): Promise<void> { await this.choose({ title, sub: text, cls: 'say ' + cls, opts: [{ html: btn, cls: 'btn' }] }); }
   /** Fenster über dem laufenden Spiel (Karten, Pause). */
-  sheet(html: string, onClose: () => void): HTMLElement { const s = el('sheet', `<div class="blatt">${html}<button class="opt btn zu">Weiterspielen</button></div>`); const close = () => { s.remove(); onClose(); }; s.querySelector<HTMLButtonElement>('.zu')!.onclick = close; s.onclick = e => { if (e.target === s) close(); }; $('#screens').append(s); return s; }
+  sheet(html: string, onClose: () => void): HTMLElement { const s = el('sheet', `<div class="blatt">${html}<div class="fuss"><button class="opt btn zu">Weiterspielen</button></div></div>`); const close = () => { s.remove(); onClose(); }; s.querySelector<HTMLButtonElement>('.zu')!.onclick = close; s.onclick = e => { if (e.target === s) close(); }; $('#screens').append(s); return s; }
 }
