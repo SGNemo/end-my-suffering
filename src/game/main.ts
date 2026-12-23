@@ -9,7 +9,7 @@ import { ATLAS, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
 import { Faenger3D } from './faenger3d.ts';
 import { Hexe3D } from './hexe3d.ts';
-import { Tod3D } from './tod3d.ts';
+import { INTRO_TOD } from './intro_tod.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
@@ -30,7 +30,7 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ladeHexe, ladeTod, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean, wer = 'prinz') => vorstellen(wer === 'faenger' ? INTRO_FAENGER : INTRO_PRINZ, kurz), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ladeHexe, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean, wer = 'prinz') => vorstellen(wer === 'faenger' ? INTRO_FAENGER : wer === 'tod' ? INTRO_TOD : INTRO_PRINZ, kurz), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -69,8 +69,6 @@ const auftritt = new Auftritt();
 let faengerLaedt: Promise<void> | null = null;
 /** Knusperhexe: Modell steht bereit, ihr Kampf ist noch nicht gebaut. */
 async function ladeHexe(): Promise<void> { const h = new Hexe3D(); await h.lade(datei('held.glb')); stage.hexe = h; }
-/** Gevatter Tod: Modell steht bereit, sein Kampf ist noch nicht gebaut. */
-async function ladeTod(): Promise<void> { const h = new Tod3D(); await h.lade(datei('held.glb')); stage.tod = h; }
 const ladeFaenger = (): Promise<void> => faengerLaedt ??= (async () => { const f = new Faenger3D(); await f.lade(datei('held.glb')); stage.faenger = f; })();
 /** Großer Auftritt vor dem Bosskampf. Ein Klick überspringt ihn, bei hohem Tempo entfällt er. */
 async function auftreten(chef: EnemyId): Promise<void> {
@@ -86,7 +84,7 @@ async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.
 }
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1]; const chef = R.chef(r), B_ = CHEFTEXT[chef], E = R.etappe(chef), station = r.stage - r.akt * R.STAGES, eigen = p.kind === 'boss' ? CHEFBILD[chef] : undefined;
-  if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); await eigen?.lade?.(stage); ui.show('hud', true); ui.route(station, R.felder(chef)); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${E.name}: ${station + 1} von ${R.felder(chef)}`;
+  if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); await c.enemies.map(e => CHEFBILD[e.id]).find(Boolean)?.lade?.(stage); ui.show('hud', true); ui.route(station, R.felder(chef)); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${E.name}: ${station + 1} von ${R.felder(chef)}`;
   ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto, E.ort); dbg.state = 'kampf'; if (chef !== 'faenger' && !eigen?.intro || p.kind !== 'boss') musik(p.kind === 'boss' ? 'boss' : 'kampf'); // Beim Rattenfänger setzt sie erst nach dem Intro ein, dort klingt nur seine Flöte
   if (p.kind === 'boss') { if (chef === 'gloeckner') sfx.glocke(); else if (chef === 'faenger') { await vorstellen(INTRO_FAENGER); musik('boss'); } else if (eigen?.intro) { await vorstellen(eigen.intro); musik('boss'); } else await auftreten(chef); ui.banner(B_.name, B_.auftritt); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');

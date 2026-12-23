@@ -75,7 +75,7 @@ export class Stage {
     this.r = r; this.held = held; this.atlas = atlas; this.world = new World(atlas, w2s);
     this.hero = new Actor({ key: 'main', sprite: '0', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
   }
-  reset(): void { this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  reset(): void { this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -364,7 +364,7 @@ export class Stage {
   /** Gevatter Tod, wird erst vor seinem Kampf geladen. */ tod: Tod3D | null = null; private tBlatt = -1; private tGlut: [number, number][] = [];
   /** Zeichnet Gevatter Tod live, nur sechs Blätter je Sekunde. Er steht fast still: weißer Schein und Augen bleiben gleich hell, nichts pulsiert, nichts schwebt. */
   private drawTod(a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
-    const F = this.tod; if (!F) return; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.7 * this.r.quality), b = Math.floor(t * 6) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0);
+    const F = this.tod; if (!F) return; x = w2s(a.x + (o.x - a.x) * .15, a.y)[0]; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.7 * this.r.quality), b = Math.floor(t * 6) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0);
     if (b !== this.tBlatt) { this.tBlatt = b; const P = matt ? T_POSEN.matt : schlag ? T_POSEN.loesch : zuckt ? T_POSEN.zuck : T_POSEN.ruhe; this.r.heroPic(HB.n + 2, F.male(P, x, y, 1 / 6, t, S, HB, (t + 1.3) % 9.1 < .17 ? 1 : 0)); this.tGlut = F.augen(); }
     const k = (1 - die) * born, m = a.scale, L: V3 = [.72, .80, 1];
     if (!a.dead && !matt) for (const [u, v] of this.tGlut) { this.r.add.glow(x + u * m, y + v * m, 6, [.80, .88, 1], .28, .5); this.r.add.glow(x + u * m, y + v * m, 2.4, [1, 1, 1], 1.9, .8); }
@@ -408,9 +408,10 @@ export class Stage {
   }
   private halte = ''; private glut: ReturnType<Held3D['leuchten']> = { kerzen: [], augen: [], schneide: [] };
   /** Was am Helden selbst leuchtet: Kerzen, Augen und Klinge. Der Körper bleibt sonst im Dunkeln. */
+  /** Anteil der Kerzen in seiner Krone, die brennen. Gevatter Tod löscht sie. */ krone = 1;
   private glimmen(p: Stand, x: number, y: number): void {
     if (this.heroDown || p.wisch || p.strich) return; const A = this.r.add, k = this.macht, zu = 1 - this.blink * .9, { augen, schneide: s, kerzen } = this.glut;
-    kerzen.forEach(([u, v], i) => { const f = this.calm ? 1 : .86 + .09 * Math.sin(this.t * 11 + i * 2.1) + .05 * Math.sin(this.t * 23 + i * 4.7); A.glow(x + u, y + v - 2, 24 * f, [1, .5, .14], .55 * f, .6); A.glow(x + u, y + v - 2, 5.5, [1, .84, .45], 1.7 * f, .9); });
+    kerzen.slice(0, Math.ceil(kerzen.length * this.krone)).forEach(([u, v], i) => { const f = this.calm ? 1 : .86 + .09 * Math.sin(this.t * 11 + i * 2.1) + .05 * Math.sin(this.t * 23 + i * 4.7); A.glow(x + u, y + v - 2, 24 * f, [1, .5, .14], .55 * f, .6); A.glow(x + u, y + v - 2, 5.5, [1, .84, .45], 1.7 * f, .9); });
     for (const [u, v] of augen) { A.glow(x + u, y + v, 13 + 8 * k, [1, .55, .12], (.42 + .3 * k) * zu, .45); A.glow(x + u, y + v, 3.5, [1, .88, .55], 1.1 * zu, .7); }
     if (this.waffe === 'schwert') for (let i = 0; i + 1 < s.length; i++) if (s[i]![2] && s[i + 1]![2]) this.r.lines.seg(K.LINE, x + s[i]![0], y + s[i]![1], x + s[i + 1]![0], y + s[i + 1]![1], .9, 11 + 10 * k, [.92, .86, 1], [.5, .3, 1], [.2, .06, .8], .6 + .35 * k);
   }

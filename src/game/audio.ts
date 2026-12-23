@@ -85,6 +85,10 @@ export const sfx = {
   schild: (n: number) => spiel('schild', { g: .8, r: step(n) ** .5, pan: -.2, nass: .25, streu: 0 }),
   scherben: () => spiel('scherben', { g: .9, nass: .2 }),
   /** Seine Flöte: das Lockmotiv, eine kleine Tonfolge, die am Ende offen bleibt. */
+  /** Das Hütchen sinkt auf die Flamme: kurzes Zischen, leises Messing. */
+  loeschen: (g = 1, at = 0) => spiel('loeschen', { g: .8 * g, at, nass: .35 }),
+  /** Ein Docht fängt Feuer, n hebt den Glaston darüber. */
+  zuenden: (n: number) => { spiel('zuenden', { g: .7, r: step(n) ** .3, nass: .3, pause: .05 }); },
   lied: () => { [0, 3, 7, 10, 8, 7, 3, 2].forEach((k, i) => spiel('floete', { g: .42, r: 2 ** (k / 12), at: i * .17, nass: .4, streu: 0, pause: .05 })); },
   /** Ein einzelner Ton, im Intro auf den Schnitt. */
   floete: () => spiel('floete', { g: .8, nass: .5, streu: 0 }),

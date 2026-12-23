@@ -5,6 +5,7 @@ import { BILD } from './assets.ts';
 import { Augenbild, RUHIG, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
 import { TOD_AUGEN } from './tod3d.ts';
+import { sfx } from './audio.ts';
 import { H, W, breit, ladeBild, lage, male, name, rand, sanft, schein, seite, seiten, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = [number, number, number]; type Flamme = [number, number, number, number];
@@ -77,12 +78,12 @@ async function baue(): Promise<Einstellung[]> {
     // Gleiche Lage wie eben, darum kein sichtbarer Schnitt
     { s: 1.5, ein: 'schnitt', male(g, t, q) { const u = sanft(0, 1, Math.min(1, q)); hoehlenbild(g, kamera(u), t, Math.min(1, q * 1.08)); rand(g, .45 * u, NACHT); } },
     // Der einzige harte Akzent. Nach .65 s ist es schwarz und bleibt eine halbe Sekunde still
-    { s: 1.15, ein: 'schnitt', male(g, t, u) { const s = u * 1.15, L = lage(520, 965, W * .54, H / 2, 2.2 + .03 * u), k = sanft(.34, .6, s); breit(g, nah, L, 300); feuerLetzte(g, L, t, 1 - k); rand(g, .75, NACHT); aus(g, L, k); g.fillStyle = `rgba(0,0,0,${sanft(.44, .65, s)})`; g.fillRect(0, 0, W, H); } },
+    { s: 1.15, ein: 'schnitt', ton: () => sfx.loeschen(1.1, .36), male(g, t, u) { const s = u * 1.15, L = lage(520, 965, W * .54, H / 2, 2.2 + .03 * u), k = sanft(.34, .6, s); breit(g, nah, L, 300); feuerLetzte(g, L, t, 1 - k); rand(g, .75, NACHT); aus(g, L, k); g.fillStyle = `rgba(0,0,0,${sanft(.44, .65, s)})`; g.fillRect(0, 0, W, H); } },
     // Erst nur die beiden Lichtpunkte, dann das Gesicht darum
     { s: .8, ein: 'schnitt', male(g, t, u) { const z = 1.02 + .02 * u, o = H / 2 - SH / 2 * z; g.globalAlpha = sanft(.05, .3, u); g.drawImage(punkte, W / 2 - W / 2 * z, o, W * z, SH * z); g.globalAlpha = sanft(.25, .8, u); g.drawImage(streif, W / 2 - W / 2 * z, o, W * z, SH * z); g.globalAlpha = 1; { const E = W / bild.breit * z; g.save(); g.beginPath(); g.rect(0, o, W, SH * z); g.clip(); for (const a of bild.augen) aura(g, W / 2 + a.x * E, H / 2 + (a.y + .16 * a.R) * E, a.s, a.R * E, t, .9 * sanft(.35, .9, u)); g.restore(); } for (const [a, b] of [[o - 1, 1], [H - o + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 80); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 80), W, 80); } rand(g, .8, [0, 0, 0]); } },
     { s: .85, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(384, 330 + 235 * u, W / 2, H / 2, 1.85 - .85 * u); g.drawImage(fern, -40, -40); koerper(g, L); breit(g, nah, L, 170 * L.s); feuerNah(g, L, t, .8); augen(g, L, t); aus(g, L, 1); rand(g, .7, NACHT); } },
     // Die Kamera fährt an ihm hoch, oben wird sie langsam und bleibt stehen
-    { s: 2.9, kurz: { s: 2, ab: .9 }, ein: 'dunkel', male(g, t, u) { const z = 1.72, f = sanft(-.06, .62, Math.min(1, u)), L = lage(384, 1280 - H / z / 2 - (1280 - H / z) * f, W * .655, H / 2, z); seiten(g, ganz, L, 200); g.drawImage(meer, L.x - ganz.width * z, L.p(0, 905)[1], meer.width * z, 375 * z); breit(g, ganz, L, 200); feuerGanz(g, L, t); for (const [x, y, r, sg] of AUGEN_GANZ) { const [X, Y] = L.p(x, y); schein(g, X, Y, r * 4 * z, KALT, .5); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, r * z, 0, TAU); g.fill(); aura(g, X, Y, sg, 8 * z, t, .8, -.2); }
+    { s: 2.9, kurz: { s: 2, ab: .9 }, ein: 'dunkel', ton: () => sfx.glocke(), male(g, t, u) { const z = 1.72, f = sanft(-.06, .62, Math.min(1, u)), L = lage(384, 1280 - H / z / 2 - (1280 - H / z) * f, W * .655, H / 2, z); seiten(g, ganz, L, 200); g.drawImage(meer, L.x - ganz.width * z, L.p(0, 905)[1], meer.width * z, 375 * z); breit(g, ganz, L, 200); feuerGanz(g, L, t); for (const [x, y, r, sg] of AUGEN_GANZ) { const [X, Y] = L.p(x, y); schein(g, X, Y, r * 4 * z, KALT, .5); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, r * z, 0, TAU); g.fill(); aura(g, X, Y, sg, 8 * z, t, .8, -.2); }
       seite(g, W * .5, .8 * f, NACHT); rand(g, .5, NACHT); name(g, 'Gevatter', 'Tod', sanft(.45, .60, u), [150, 180, 215], '#eef3f9'); } },
   ];
 }
