@@ -22,6 +22,7 @@ export interface Augenart {
   haut: { licht: string; schatten: string; tief: string; /** Glühende Kante zwischen Licht und Schatten. */ glut: string }; weiss: { oben: string; unten: string };
   haar: { dunkel: string; bahn: string; hell: string; kante: string }; frisur: 'straehnen' | 'wenig' | 'keine'; /** Schimmer in den Wimpern. */ schimmer: string;
   /** Licht aus dem Auge: Kern, Mitte, außen. */ licht: [string, string, string];
+  /** Altes Gesicht: schweres Lid, Tränensäcke, Krähenfüße. 0 oder ohne Angabe keine, 1 sehr alt. */ falten?: number;
 }
 /** Alle Farben der Iris aus einer Grundfarbe. himmel ist die Spiegelung oben. */
 export function irisAus(f: string, himmel = '#7a5cff'): Irisfarben {
@@ -105,7 +106,7 @@ export function auge(g: G, b: Stellung, s: 1 | -1, art = HELD): void {
   }
   g.fillStyle = misch(art.haut.tief, TINTE, .35); const falte = (a: P, k: P, e: P, d: number) => { const [x, y, z] = F([a, k, e]); haar(g, x!, y!, z!, d); }; falte([.4, -.90], [-.7, -.70], [-1.66, .04], .035); falte([.3, -.90], [1.5, -1.02], [2.6, -.70], .035); falte([.1, -1.04], [.9, -1.17], [1.5, -1.14], .02);
   // Oberer Wimpernkranz: glatte dunkle Masse, daraus wachsen feine geschwungene Haare, außen lang. Ihre Rückseite glimmt rot.
-  const dick = (t: number) => .05 + .21 * Math.sin(Math.PI * Math.min(1, t * .78 + .1)) ** 1.3, wimpern = (f: string, d: number, L: number) => { g.fillStyle = f; for (let i = 0; i < 15; i++) { const t = .50 + i / 14 * .50, [x, y] = auf(O, t), len = (.10 + 1.0 * t ** 4) * (.62 + .5 * zufall(i, 9)) * L * art.form.wimpern, a = -2.05 + 1.92 * t ** 1.3 + (zufall(i, 12) - .5) * .3 + zu * .55 * t; const X = x + Math.cos(a) * len, Y = y - dick(t) * .7 + Math.sin(a) * len; haar(g, [x - .06, y - dick(t) * .35], [x + Math.cos(a - .55) * -len * .1 + len * .34, y - dick(t) * .6 + Math.sin(a) * len * .28], [X, Y], d * (.6 + .6 * t)); } };
+  const dick = (t: number) => .05 + .21 * (1 - .6 * (art.falten ?? 0)) * Math.sin(Math.PI * Math.min(1, t * .78 + .1)) ** 1.3, wimpern = (f: string, d: number, L: number) => { g.fillStyle = f; for (let i = 0; i < 15; i++) { const t = .50 + i / 14 * .50, [x, y] = auf(O, t), len = (.10 + 1.0 * t ** 4) * (.62 + .5 * zufall(i, 9)) * L * art.form.wimpern, a = -2.05 + 1.92 * t ** 1.3 + (zufall(i, 12) - .5) * .3 + zu * .55 * t; const X = x + Math.cos(a) * len, Y = y - dick(t) * .7 + Math.sin(a) * len; haar(g, [x - .06, y - dick(t) * .35], [x + Math.cos(a - .55) * -len * .1 + len * .34, y - dick(t) * .6 + Math.sin(a) * len * .28], [X, Y], d * (.6 + .6 * t)); } };
   g.save(); g.translate(.03, -.035); wimpern(misch(art.schimmer, TINTE, .4), .095, .96); g.restore(); wimpern(TINTE, .11, 1);
   g.fillStyle = TINTE; g.beginPath(); kurve(g, O); { const [e] = F([[2.46, -.42]]); g.lineTo(e![0], e![1] + zu * .3); }; for (let i = 24; i >= 0; i--) { const [x, y] = auf(O, i / 24); g.lineTo(x, y - dick(i / 24)); } g.fill();
   g.strokeStyle = fa(art.schimmer, .7); g.lineWidth = .018; g.beginPath(); for (let i = 7; i <= 19; i++) { const t = i / 24, [x, y] = auf(O, t); g.lineTo(x, y - dick(t) - .012); } g.stroke();
@@ -113,12 +114,28 @@ export function auge(g: G, b: Stellung, s: 1 | -1, art = HELD): void {
   g.fillStyle = TINTE; g.beginPath(); for (let i = 0; i <= 20; i++) { const [x, y] = auf(l, i / 20 * .86); g.lineTo(x, y - .012); } for (let i = 20; i >= 0; i--) { const t = i / 20, [x, y] = auf(l, t * .86); g.lineTo(x, y + .085 * (1 - t) ** 1.2 + .010); } g.fill();
   for (let i = 0; i < 8; i++) { const t = .04 + i * .05, [x, y] = auf(l, t), L = (.30 - .014 * i) * art.form.wimpern * (.6 + .6 * zufall(i, 11)); g.fillStyle = i % 4 ? TINTE : misch(art.schimmer, TINTE, .3); haar(g, [x, y], [x + L * .10, y + L * .55], [x + L * (.62 - i * .045), y + L], .028); }
   g.fillStyle = fa(art.schimmer, .6); haar(g, [.1, 1.12], [-.7, 1.10], [-1.5, .90], .022); haar(g, [.1, 1.12], [.8, 1.12], [1.5, .84], .022);
+  if (art.falten) runzeln(g, F, art, art.falten);
+}
+/** Falten einer alten Figur: das Oberlid hängt außen über, darunter Tränensäcke, außen Krähenfüße. Jede Falte hat eine dunkle Rinne und darunter eine schmale Lichtkante. */
+function runzeln(g: G, F: (p: P[]) => P[], art: Augenart, k: number): void {
+  const strich = (a: P, m: P, e: P, d: number) => { const n = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1, x = -(e[1] - a[1]) / n * d * 1.6, y = (e[0] - a[0]) / n * d * 1.6; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(m[0] + x, m[1] + y, ...e); g.quadraticCurveTo(m[0] - x, m[1] - y, ...a); g.fill(); }; // an beiden Enden spitz
+  const dunkel = misch(art.haut.tief, TINTE, .55), hell = misch(art.haut.schatten, art.haut.licht, .55), rinne = (a: P, m: P, e: P, d: number) => { const [x, y, z] = F([a, m, e]) as [P, P, P], v = (p: P): P => [p[0] + .01, p[1] + d * 1.9]; g.fillStyle = fa(hell, .8 * k); strich(v(x), v(y), v(z), d * .8); g.fillStyle = fa(dunkel, .95 * k); strich(x, y, z, d); };
+  // Hängendes Lid: Hautfalte, die sich außen über den Wimpernkranz legt
+  g.save(); g.globalAlpha = k; g.beginPath(); kurve(g, F([[-1.7, -.34], [-.6, -.80], [.6, -.98], [1.7, -.86], [2.6, -.34], [2.95, .16]])); kurve(g, F([[2.95, .16], [2.35, -.24], [1.6, -.58], [.5, -.70], [-.6, -.50], [-1.7, -.34]]), true); g.closePath(); g.fillStyle = verlauf(g, -1.1, .1, [[0, art.haut.tief], [.7, misch(art.haut.schatten, art.haut.tief, .25)], [1, misch(art.haut.schatten, art.haut.licht, .22)]]); g.fill(); g.restore();
+  rinne([-1.7, -.30], [.5, -.86], [2.95, .20], .035); rinne([-1.5, -.62], [.3, -1.26], [2.5, -.86], .030); rinne([-.9, -1.0], [.5, -1.46], [2.2, -1.16], .020);
+  // Tränensack in drei Bögen
+  rinne([-1.95, .98], [-.2, 1.46], [1.9, .62], .032); rinne([-2.05, 1.16], [-.3, 1.98], [2.1, .92], .040); rinne([-1.2, 1.72], [-.1, 2.12], [1.3, 1.64], .020); rinne([-2.2, .86], [-2.35, 1.4], [-1.9, 2.1], .030);
+  rinne([-1.6, 2.0], [-.2, 2.62], [1.5, 2.06], .024); rinne([-.2, 1.36], [.9, 1.40], [2.2, .80], .016); rinne([-1.7, 1.0], [-1.0, 1.24], [-.1, 1.26], .014);
+  // Nasenwurzel und Stirn
+  rinne([-2.55, .30], [-2.75, -.3], [-2.45, -1.1], .030); rinne([-2.9, .1], [-3.05, -.4], [-2.85, -.95], .022); for (const [y, x0, x1] of [[-2.05, -2.3, 2.6], [-2.42, -2.7, 2.0], [-2.78, -1.9, 2.9]] as const) rinne([x0, y + .25], [0, y - .35], [x1, y + .5], .026);
+  // Krähenfüße
+  for (const [y, x1, y1, d] of [[-.30, 3.5, -.98, .024], [-.14, 3.85, -.44, .032], [.02, 3.9, .10, .034], [.18, 3.7, .62, .030], [.36, 3.3, 1.08, .024]] as const) rinne([2.42, y], [3.0, (y + y1) / 2 - .05], [x1, y1], d);
 }
 /** Braue: schmale, geschwungene Masse aus Strichen, tief zur Nase gezogen. */
 export function braue(g: G, art = HELD): void {
   if (!art.form.braue) return;
-  const o = (art.form.hoch - 1) * .9, p = ([[-2.25, -.44], [-1.3, -.92], [.1, -1.46], [1.6, -1.86], [3.1, -1.72]] as P[]).map(([x, y]): P => [x, y - o - art.form.schraeg * (x + 2.12) * .22]), b = (t: number) => .20 * art.form.braue * Math.min(1, t * 6 + .35) * (1 - t ** 2.4);
-  g.fillStyle = TINTE; g.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = auf(p, i / 30); g.lineTo(x, y - b(i / 30)); } for (let i = 30; i >= 0; i--) { const [x, y] = auf(p, i / 30); g.lineTo(x, y + b(i / 30)); } g.fill();
+  const o = (art.form.hoch - 1) * .9, p = ([[-2.25, -.44], [-1.3, -.92], [.1, -1.46], [1.6, -1.86], [3.1, -1.72]] as P[]).map(([x, y]): P => [x, y - o - art.form.schraeg * (x + 2.12) * .22 + (art.falten ?? 0) * (.26 * (x + 2.12) - .42)]), b = (t: number) => .20 * art.form.braue * Math.min(1, t * 6 + .35) * (1 - t ** 2.4);
+  g.fillStyle = misch(TINTE, art.haar.bahn, .75 * (art.falten ?? 0)); g.beginPath(); for (let i = 0; i <= 30; i++) { const [x, y] = auf(p, i / 30); g.lineTo(x, y - b(i / 30)); } for (let i = 30; i >= 0; i--) { const [x, y] = auf(p, i / 30); g.lineTo(x, y + b(i / 30)); } g.fill();
   for (let i = 0; i < 16; i++) { const t = i / 17, [x, y] = auf(p, t), [X, Y] = auf(p, Math.min(1, t + .16)); haar(g, [x, y + b(t) * .5], [(x + X) / 2, (y + Y) / 2 - b(t) * .7], [X + .05, Y - b(t) * (.9 + .5 * zufall(i, 5))], .05); }
   g.fillStyle = misch(art.haar.bahn, art.haar.hell, .2); for (let i = 1; i < 9; i++) { const t = i / 11, [x, y] = auf(p, t), [X, Y] = auf(p, t + .11); haar(g, [x, y + .05], [(x + X) / 2, (y + Y) / 2 - .06], [X, Y - b(t) * .6], .018); }
 }
