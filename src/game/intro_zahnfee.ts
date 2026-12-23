@@ -3,7 +3,7 @@
 import { BILD } from './assets.ts';
 import { augenart, irisAus, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
-import { H, W, breit, glut, ladeBild, lage, name, nebel, rand, sanft, schein, seite } from './intro.ts';
+import { H, W, glut, ladeBild, lage, male, name, nebel, rand, sanft, schein, seite } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = readonly [number, number, number]; type Feld = readonly [number, number, number, number];
 const TAU = Math.PI * 2, LICHT: RGB = [255, 30, 235], KERN: RGB = [255, 190, 250], NEBEL: RGB = [134, 74, 158], GRAU: RGB = [120, 112, 146], NACHT: RGB = [4, 2, 9], FARBE: [number, number, number] = [1, .22, .94];
@@ -30,7 +30,14 @@ function leuchtet(b: HTMLImageElement, F: Feld[]): (g: Ctx, L: Lage, k: (i: numb
 }
 /** Himmel neben dem Hochformat in den Randfarben der Vorlage. */
 function himmel(g: Ctx, F: readonly (readonly [number, string])[]): void { const v = g.createLinearGradient(0, 0, 0, H); for (const [s, f] of F) v.addColorStop(s, f); g.fillStyle = v; g.fillRect(0, 0, W, H); }
-const NAH_H = [[0, '#050a18'], [.45, '#0a0d22'], [.8, '#1f1236'], [1, '#140b22']] as const, GANZ_H = [[0, '#020203'], [.4, '#060509'], [.62, '#15131d'], [.8, '#3a3847'], [1, '#8f8da0']] as const;
+const GANZ_H = [[0, '#020203'], [.4, '#060509'], [.62, '#15131d'], [.8, '#3a3847'], [1, '#8f8da0']] as const;
+/** Ganze Figur am rechten Bildrand: Rechts schneidet der Bildschirm, links verliert sich der Flügel im Dunkel, bevor die Vorlage endet. */
+let ebene: [HTMLCanvasElement, Ctx] | undefined;
+function links(g: Ctx, b: HTMLImageElement, L: Lage): void {
+  const [c, o] = ebene ??= blatt(W, H), z = L.s; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); male(o, b, L); o.globalCompositeOperation = 'destination-out';
+  const weg = (x0: number, y0: number, x1: number, y1: number) => { const v = o.createLinearGradient(...L.p(x0, y0), ...L.p(x1, y1)); v.addColorStop(0, '#000'); v.addColorStop(.3, 'rgba(0,0,0,.86)'); v.addColorStop(.65, 'rgba(0,0,0,.34)'); v.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = v; o.fillRect(L.x - 2, 0, 768 * z, H); };
+  weg(0, 0, 70, 0); weg(30, 830, 215, 700); g.drawImage(c, 0, 0);
+}
 
 async function baue(): Promise<Einstellung[]> {
   const [nah, ganz] = await Promise.all([ladeBild(BILD['p_intro_zahnfee_nah']!), ladeBild(BILD['p_intro_zahnfee_ganz']!)]), film = new Augenfilm(1920, 560, false, FEE_AUGEN), faden = new Augenfilm(64, 64, true, FEE_AUGEN), [streif, so] = blatt(1920, 560);
@@ -44,12 +51,12 @@ async function baue(): Promise<Einstellung[]> {
   return [
     { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 280 * z, unten = H / 2 + 280 * z; so.clearRect(0, 0, 1920, 560); film.zeichne(so, .34 + .28 * Math.min(1, u), 1.6, FARBE, false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 560 * z); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
       for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 70); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 70), W, 70); } rand(g, .5, NACHT); staub(g, t, 7, 5, an * .5); } },
-    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(392, 965, W / 2, H / 2, 2.36 - .05 * u), [X, Y] = L.p(318, 950), k = 1 - sanft(0, .7, u); himmel(g, NAH_H); breit(g, nah, L, 170);
+    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(384, 965, W / 2, H / 2, 2.58 - .06 * u), [X, Y] = L.p(318, 950), k = 1 - sanft(0, .7, u); male(g, nah, L);
       // Der eine Akzent: Licht springt auf den Zahn und klingt ab
       schein(g, X, Y, 430, LICHT, .10 + .34 * k); schein(g, X, Y, 210, [244, 236, 255], .10 + .42 * k); rand(g, .72, NACHT); dunst(g, t, H * .62, H * .58, .42, 60); staub(g, t, 12, 11); } },
-    { s: 1.05, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 1.62 - .70 * u, L = lage(384, 400 + 190 * u, W / 2, H / 2, s); himmel(g, NAH_H); breit(g, nah, L, 130 * s);
-      fluegel(g, L, i => { const an = sanft(.22 + i * .13, .34 + i * .13, q); return an * (.85 + .15 * Math.sin(t * 4.2 + i)) + .5 * an * (1 - sanft(.34 + i * .13, .62 + i * .13, q)); }); augen(g, L, t); rand(g, .7, NACHT); dunst(g, t, H * .60, H * .58, .5, 50); staub(g, t, 18, 17); } },
-    { s: 1.45, ein: 'dunkel', male(g, t, u) { const z = .845 + .02 * u, L = lage(384, 0, W * .672, 0, z), k = puls(t); himmel(g, GANZ_H); breit(g, ganz, L, 210);
+    { s: 1.05, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 3.35 - .83 * u, L = lage(436 - 52 * u, 322 + 78 * u, W / 2, H / 2, s); male(g, nah, L);
+      fluegel(g, L, i => { const an = sanft(.22 + i * .13, .34 + i * .13, q); return an * (.85 + .15 * Math.sin(t * 4.2 + i)) + .5 * an * (1 - sanft(.34 + i * .13, .62 + i * .13, q)); }); augen(g, L, t); rand(g, .5, NACHT); dunst(g, t, H * .74, H * .46, .4, 50); staub(g, t, 18, 17); } },
+    { s: 1.45, ein: 'dunkel', male(g, t, u) { const z = 1.34 - .03 * u, L = lage(768, 58, W + 6, 0, z), k = puls(t); himmel(g, GANZ_H); links(g, ganz, L);
       const [zx, zy] = L.p(180, 175); schein(g, zx, zy, 250, LICHT, .16 + .05 * Math.sin(t * 3));
       for (const a of AUGEN_GANZ) { const [X, Y] = L.p(a.x, a.y), R = 7.4 * z; setze(g, L, [a.m], X, Y, R, -.36); schein(g, X, Y, R * 4, LICHT, .42 * k); schein(g, X, Y, R * 1.1, KERN, .28 * k, .75); faeden(g, X, Y, a.s, R * 1.3, t, .8 * k, -.36); }
       seite(g, W * .5, .5, NACHT); rand(g, .3, NACHT); dunst(g, t, H * .62, H * .56, .42, 40, GRAU); dunst(g, t + 5, H * .74, H * .42, .5, 70); staub(g, t, 20, 23); name(g, 'Die', 'Zahnfee', sanft(.10, .42, u), [255, 50, 235], '#f8e6fb'); } },
