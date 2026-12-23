@@ -60,6 +60,7 @@ items = [(k, figure(f'{C}/hd/{v}'), AX, AY) for k, v in old.items()]
 items += [(k, figure(f'{C}/neu/{k}'), 234, 405) for k in ('knecht', 'kroete', 'irrlicht', 'irrlichtG')]+[(k, figure(f'{C}/neu/{k}'), 310, 514.6) for k in ('riese', 'gloeckner')]
 M = {'fig': pack(items, 'fig', 1024)}
 HF = [30, 32, 34, 36]+list(range(38, 54))+[54, 56, 58, 62, 66, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 92, 96]+list(range(180, 240, 6))
+# Der Held wird seit src/game/anime.ts im Spiel gezeichnet. Seine Texturen und der Eintrag 'hero' in atlas.json werden nicht mehr gebraucht.
 heroes = [(str(f), hero(f), 299, 374) for f in HF]; M['hero'] = pack(heroes, 'hero', 2048)
 # Axtblatt je Bild (fuer Aufladung) aus den alten Daten
 # Welt

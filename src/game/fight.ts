@@ -129,7 +129,7 @@ export class Fight {
       case 'gnade': { const hit = st.strike(T[0]!, sp); sfx.schwung(); st.after(Math.max(0, hit - .03), () => st.slash(T[0]!, true, fx.KRIT, st.hieb)); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: [.95, -.85, .12][st.hieb]! }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
       case 'strahl': fx.strahl(st, st.hero, T[0]!, .08); each(.10, 0, a => st.flinch(a, .8)); sfx.strahl(); break;
       case 'welle': { const p = st.hero.at(2.4); sfx.glocke(); fx.welle(st, p[0], p[1]); each(.3, .05, a => { fx.treffer(st, a); st.flinch(a, 1); }); break; }
-      case 'feuer': { const sprung = typeof s.actor === 'number'; if (sprung) for (const a of T) st.stream(A.at(1), () => a.at(1), fx.FEUER, 16, .3); each(sprung ? .2 : .04, .04, (a, k) => { fx.brand(st, a, s.hits[k]!.brand); this.ui.bleedPulse(a.key, 'feuer'); }); st.after(sprung ? .2 : .04, () => sfx.feuer(n)); break; }
+      case 'feuer': { const sprung = typeof s.actor === 'number'; if (sprung) for (const a of T) st.stream(A.at(1), () => a.at(1), fx.FEUER, 16, .3); each(sprung ? .2 : .04, .04, (a, k) => { fx.brand(st, a, s.hits[k]!.brand, T.length); this.ui.bleedPulse(a.key, 'feuer'); }); st.after(sprung ? .2 : .04, () => sfx.feuer(n)); break; }
       case 'feuertakt': each(.05, .03, (a, k) => fx.brandTakt(st, a, s.hits[k]!.brand)); sfx.feuerTakt(); break;
       case 'feuerstoss': st.after(.06, () => { fx.feuerstoss(st, A, A.brand || 4); sfx.feuerstoss(); }); each(.06, .05, (a, k) => st.flinch(a, k ? 1.1 : 1.8)); break;
       case 'angriff': this.attack(s, A, sp); break;

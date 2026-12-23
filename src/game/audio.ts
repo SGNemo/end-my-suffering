@@ -1,13 +1,42 @@
-/** Kleine erzeugte Geräusche, keine Musik. */
-let ctx: AudioContext | null = null, out: GainNode, noise: AudioBuffer; let vol = .6;
+/**
+ * Spielt die Geräusche ab. Kampfklänge kommen fertig berechnet aus klang.ts (keine Aufnahmen, keine fremden Dateien),
+ * die paar Töne der Bedienung entstehen direkt hier.
+ */
+import { KLANG, SR, baue, raum } from './klang.ts';
+let ctx: AudioContext | null = null, out: GainNode, hall: GainNode, noise: AudioBuffer; let vol = .6;
+const roh = new Map<string, Float32Array[]>(), fertig = new Map<string, AudioBuffer[]>(), zuletzt = new Map<string, number>(), dran = new Map<string, number>(), klingt = new Map<string, GainNode>();
+let stimmen = 0;
+
+// Schon beim Laden Stück für Stück berechnen, damit beim ersten Schlag alles bereitliegt
+const plan = Object.entries(KLANG).flatMap(([n, k]) => Array.from({ length: k.n }, (_, i) => [n, i] as const)).sort((a, b) => a[1] - b[1]);
+function naechster(): void { const p = plan.shift(); if (!p) return; const [n, i] = p, l = roh.get(n) ?? []; l.push(baue(n, i)); roh.set(n, l); setTimeout(naechster, 12); }
+if (typeof window !== 'undefined') setTimeout(naechster, 300);
+function puffer(n: string): AudioBuffer | null {
+  if (!roh.has(n)) roh.set(n, [baue(n, 0)]); const l = roh.get(n)!, f = fertig.get(n) ?? []; fertig.set(n, f); if (!ctx) return null;
+  let i = (dran.get(n) ?? -1) + 1; if (i >= l.length) i = 0; dran.set(n, i); if (!f[i]) { const b = ctx.createBuffer(1, l[i]!.length, SR); b.getChannelData(0).set(l[i]!); f[i] = b; } return f[i]!;
+}
 export function unlock(): void {
   if (ctx) { void ctx.resume().catch(() => {}); return; }
   try {
-    ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = vol * .5; const c = ctx.createDynamicsCompressor(); out.connect(c); c.connect(ctx.destination);
+    ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = vol; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 6; c.attack.value = .003; c.release.value = .16; out.connect(c); c.connect(ctx.destination);
+    const v = ctx.createConvolver(), r = raum(), b = ctx.createBuffer(2, r[0].length, SR); r.forEach((x, i) => b.getChannelData(i).set(x)); v.buffer = b; hall = ctx.createGain(); hall.connect(v); v.connect(out);
     noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   } catch { ctx = null; }
 }
-export function volume(v: number): void { vol = v; if (ctx) out.gain.value = v * .5; }
+export function volume(v: number): void { vol = v; if (ctx) out.gain.value = v; }
+/** g Lautstärke, r Tonhöhe, pan links/rechts, nass Hallanteil, pause kleinster Abstand zum gleichen Klang in Sekunden */
+type Art = { g?: number; r?: number; pan?: number; nass?: number; pause?: number; at?: number; streu?: number };
+function spiel(n: string, a: Art = {}): void {
+  // tools/film.mjs schreibt mit, was wann erklingt, und mischt daraus die Tonspur
+  const ton = (globalThis as { __ton?: object[] }).__ton; if (ton) { const t = performance.now() / 1000 + (a.at ?? 0), her = t - (zuletzt.get(n) ?? -9), pause = a.pause ?? .05; if (her < pause) return; zuletzt.set(n, t); const i = ((dran.get(n) ?? -1) + 1) % KLANG[n]!.n; dran.set(n, i); ton.push({ n, i, t, g: (a.g ?? 1) * (.45 + .55 * Math.min(1, her / (pause * 5))), r: a.r ?? 1, pan: a.pan ?? .15, nass: a.nass ?? .12 }); return; }
+  if (!ctx || !vol || ctx.state !== 'running') return; const t = ctx.currentTime + (a.at ?? 0), her = t - (zuletzt.get(n) ?? -9), pause = a.pause ?? .05; if (her < pause || stimmen > 26) return;
+  const b = puffer(n); if (!b) return; zuletzt.set(n, t);
+  // Der gleiche Klang löst sich selbst ab: langer Nachhall stapelt sich bei schnellem Tempo nicht
+  klingt.get(n)?.gain.setTargetAtTime(0, t + .02, .07);
+  // Dicht aufeinander folgende gleiche Klänge werden leiser, damit schnelles Tempo nicht lärmt
+  const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), st = a.streu ?? .04; s.buffer = b; s.playbackRate.value = (a.r ?? 1) * (1 + (Math.random() * 2 - 1) * st); g.gain.value = (a.g ?? 1) * (.45 + .55 * Math.min(1, her / (pause * 5))); p.pan.value = a.pan ?? .15;
+  s.connect(g); g.connect(p); p.connect(out); const h = ctx.createGain(); h.gain.value = a.nass ?? .12; p.connect(h); h.connect(hall); klingt.set(n, g); stimmen++; s.onended = () => { stimmen--; if (klingt.get(n) === g) klingt.delete(n); s.disconnect(); g.disconnect(); p.disconnect(); h.disconnect(); }; s.start(t);
+}
 function hiss(dur: number, f0: number, f1: number, g: number, type: BiquadFilterType = 'lowpass', q = .8, at = 0): void {
   if (!ctx || !vol) return; const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain();
   s.buffer = noise; s.playbackRate.value = .8 + Math.random() * .4; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
@@ -19,20 +48,31 @@ function tone(f0: number, f1: number, dur: number, g: number, type: OscillatorTy
 }
 /** Die Tonhöhe steigt mit jedem Glied der Kette. */
 const step = (n: number) => 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, n)]! / 12);
+const glied = (n: number, g = .22) => { if (n > 0) spiel('glied', { g, r: step(n - 1), streu: 0, nass: .3, pause: .04 }); };
+/** Höher je weiter die Kette ist, aber nur leicht, damit Schweres schwer bleibt. */
+const zug = (n: number) => step(n) ** .16;
 export const sfx = {
-  schwung: () => hiss(.22, 600, 3200, .16, 'bandpass', 1.4),
-  biss: () => {}, blutTakt: () => {}, gift: (_n: number) => {}, giftTakt: () => {}, seuche: () => {}, strahl: () => {}, feuer: (_n: number) => {}, feuerTakt: () => {}, feuerstoss: () => {},
-  hieb: (big: boolean, _k = false) => { hiss(.16, 5200, 300, big ? .55 : .3); tone(big ? 130 : 190, 45, big ? .28 : .14, big ? .6 : .28); hiss(.3, 3800, 2600, .06, 'bandpass', 7); },
-  blitz: (n: number) => { hiss(.07, 9000, 3000, .4, 'highpass'); hiss(.7, 1500, 90, .34); tone(660 * step(n), 640 * step(n), .28, .06, 'triangle'); },
-  arc: (n: number) => { hiss(.3, 5200, 2600, .2, 'bandpass', 5); tone(880 * step(n), 870 * step(n), .3, .07, 'triangle'); },
-  blut: (n: number) => { hiss(.15, 900, 260, .22); tone(330 * step(n), 326 * step(n), .22, .06, 'triangle'); },
-  platzen: () => { hiss(.35, 1600, 120, .5); tone(95, 38, .35, .55); },
-  heil: (n: number) => { tone(523 * step(n), 523 * step(n), .4, .07); tone(784 * step(n), 784 * step(n), .5, .05, 'sine', .08); },
-  schild: (n: number) => { tone(392 * step(n), 392 * step(n), .45, .08, 'triangle'); hiss(.2, 2600, 4200, .06, 'bandpass', 6); },
-  scherben: () => { hiss(.4, 7000, 3000, .3, 'highpass'); for (let i = 0; i < 5; i++) tone(1800 + Math.random() * 1800, 1500, .18, .035, 'triangle', i * .035); },
-  autsch: () => { hiss(.14, 1200, 180, .36); tone(160, 60, .18, .34); },
-  tod: () => hiss(.6, 1100, 240, .12, 'bandpass', 1),
-  glocke: () => { for (const [f, g, d] of [[110, .3, 3], [220, .16, 2.4], [262, .12, 2], [331, .07, 1.5], [440, .05, 1.2]] as const) tone(f, f * .995, d, g); },
+  schwung: () => spiel('schwung', { pan: -.15, g: .9 }),
+  hieb: (big: boolean, krit = false) => spiel(krit ? 'krit' : 'hieb', { g: big ? .9 : .6, nass: krit ? .22 : .12, pause: .06 }),
+  biss: () => spiel('biss', { g: .9 }),
+  blitz: (n: number) => { spiel('blitz', { g: 1, r: zug(n), nass: .3, pause: .08 }); glied(n); },
+  arc: (n: number) => { spiel('arc', { g: .8, r: zug(n) }); glied(n); },
+  blut: (n: number) => { spiel('blut', { g: .95 }); glied(n); },
+  blutTakt: () => spiel('blutTakt', { g: .8 }),
+  platzen: () => spiel('platzen', { g: 1, nass: .2, pause: .08 }),
+  gift: (n: number) => { spiel('gift', { g: .75 }); glied(n); },
+  giftTakt: () => spiel('giftTakt', { g: 1, streu: .015, pause: .07 }),
+  seuche: () => spiel('seuche', { g: .9, nass: .2, pause: .08 }),
+  feuer: (n: number) => { spiel('feuer', { g: .95 }); glied(n); },
+  feuerTakt: () => spiel('feuerTakt', { g: .9 }),
+  feuerstoss: () => spiel('feuerstoss', { g: 1, nass: .28, pause: .08 }),
+  strahl: () => spiel('strahl', { g: .8, nass: .25 }),
+  heil: (n: number) => spiel('heil', { g: .8, r: step(n) ** .5, pan: -.2, nass: .35, streu: 0, pause: .08 }),
+  schild: (n: number) => spiel('schild', { g: .8, r: step(n) ** .5, pan: -.2, nass: .25, streu: 0 }),
+  scherben: () => spiel('scherben', { g: .9, nass: .2 }),
+  autsch: () => spiel('autsch', { g: .95, pan: -.25 }),
+  tod: () => spiel('tod', { g: .9, nass: .3 }),
+  glocke: () => spiel('glocke', { g: 1, nass: .4, streu: 0, pause: .3, pan: 0 }),
   karte: () => { hiss(.12, 1800, 3600, .1, 'bandpass', 1.5); tone(440, 660, .16, .05); },
   neu: () => { [0, 4, 7, 12].forEach((k, i) => tone(523 * 2 ** (k / 12), 523 * 2 ** (k / 12), .35, .05, 'triangle', i * .06)); },
   sieg: () => { [0, 4, 7, 12, 16].forEach((k, i) => tone(262 * 2 ** (k / 12), 262 * 2 ** (k / 12), .9, .08, 'triangle', i * .12)); },

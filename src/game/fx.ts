@@ -47,8 +47,8 @@ export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
   const { power = 1, big = false, krit = false } = o, pal = krit ? KRIT : o.pal ?? STAHL, [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0), w = o.winkel ?? rnd(-.9, .5), k = big ? Math.min(1.45, .9 + .25 * power) : .55;
   if (big) { einschlag(st, x, y, pal[1], krit ? .085 : .05 * power); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
   st.shake(big ? 17 * power : 6);
-  schnitt(st, x, y, (big ? 340 : 180) * k, w, pal, 0, big ? 1 : .6); if (krit) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); }
-  stern(st, x, y, (big ? 275 : 120) * k, pal, big ? .34 : .2, { rot: w }); st.licht(x, y, big ? 700 : 380, pal[1], big ? 1.15 * k : .7, big ? .45 : .25);
+  schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); }
+  stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .28 : .18, { rot: w, amp: .78 }); st.licht(x, y, big ? 700 : 380, pal[1], big ? 1.15 * k : .7, big ? .45 : .25);
   st.sparks(x, y, big ? 46 : 14, pal, { sp: [260, big ? 1700 : 800], ang: [w - 1.0, w + 1.0], life: [.16, .55], grav: 1300, drag: 3.2, w: big ? 3.4 : 2.4 });
   if (big) { st.sparks(x, y, 14, pal, { sp: [400, 1300], ang: [w + 2.4, w + 3.8], life: [.12, .34], drag: 4 }); risse(st, gx, gy, 170 * k, pal[1], .9); brocken(st, gx, gy, gy, 11 * k, k); rauch(st, gx, gy, 5, 58 * k, [.26, .23, .30], .42, .75, { weit: 170 * k, rise: 22 }); st.ring(gx, gy, 40, 330 * k, pal[1], .3, .40, 1.1); }
 }
@@ -58,7 +58,7 @@ export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
 export function himmel(st: Stage, a: Actor, delay = 0, pal: Pal = DONNER, erster = true): void {
   const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(.02), x0 = x - rnd(40, 170), sd = rnd(0, 900), knick: [number, number][] = [[x0, -50], [x0 + rnd(20, 110), y * .33 + rnd(-30, 30)], [x - rnd(10, 70), y * .70], [x, y], [gx, gy]];
   st.run(.09, (q) => { const n = 2 + Math.floor(q / .03); st.bolt(knick.slice(0, Math.min(4, n)), pal, .35, 1.4, .16, 1); }, Math.max(0, delay - .07));
-  st.after(delay, () => { if (erster) einschlag(st, x, y, pal[1], .06); st.shake(15); st.welle(gx, gy - 20, 560, 17, .42); st.stoss(.03, x, y); stern(st, x, y + 10, 190, pal, .26); stern(st, gx, gy, 230, pal, .32, { sq: .42 }); risse(st, gx, gy, 220, [1, .55, .12], 1.5); brocken(st, gx, gy, gy, 9, .95, [1, .5, .1]); rauch(st, gx, gy - 14, 4, 62, [.15, .14, .19], .55, 1.2, { rise: 120, weit: 70 });
+  st.after(delay, () => { if (erster) einschlag(st, x, y, pal[1], .06); st.shake(15); st.welle(gx, gy - 20, 560, 17, .42); st.stoss(.03, x, y); stern(st, x, y + 10, 190, pal, .26); stern(st, gx, gy, 230, pal, .32, { sq: .42 }); risse(st, gx, gy, 155, [1, .55, .12], .95); brocken(st, gx, gy, gy, 9, .95, [1, .5, .1]); rauch(st, gx, gy - 14, 4, 62, [.15, .14, .19], .55, 1.2, { rise: 120, weit: 70 });
     st.sparks(gx, gy - 12, 44, pal, { sp: [220, 1350], ang: [-3.05, -.09], life: [.2, .8], grav: 1700, drag: 2.4 }); st.ring(gx, gy, 30, 360, pal[1], .34, .42, 1.3); });
   let form = -1, P = knick;
   st.run(.44, q => {
@@ -102,11 +102,11 @@ export function platzen(st: Stage, a: Actor): void {
 // ---------- Gift ----------
 const blase = (st: Stage, x: number, y: number, r: number, al: number) => st.r.front.box(K.BLASE, x, y, r, r, 1, 1, [], GIFT[1], GIFT[2], undefined, al);
 function blasen(st: Stage, a: Actor, n: number, hoch: number, dur: number): void {
-  const w = 26 * a.size * .5, P = many(n, () => { const p = a.at(a.size * rnd(.1, .8)); return { x: p[0] + rnd(-w, w), y: p[1], r: rnd(3, 11), d: rnd(0, dur * .5), l: rnd(.3, .55), s: rnd(0, 6) }; });
+  const w = 26 * a.size * .5, P = many(n, () => { const p = a.at(a.size * rnd(.1, .8)); return { x: p[0] + rnd(-w, w), y: p[1], r: rnd(5, 17), d: rnd(0, dur * .5), l: rnd(.3, .55), s: rnd(0, 6) }; });
   st.run(dur, q => { for (const b of P) { const k = (q - b.d) / b.l; if (k < 0 || k > 1.15) continue; const py = b.y - hoch * k, px = b.x + 6 * Math.sin(k * 7 + b.s); if (k < 1) blase(st, px, py, b.r * (.35 + .65 * Math.min(1, k * 2.2)), .95); else for (let i = 0; i < 5; i++) { const an = i * 1.256 + b.s, l = b.r * (1 + (k - 1) * 9); st.r.lines.seg(K.LINE, px + l * Math.cos(an), py + l * Math.sin(an), px + (l + 4) * Math.cos(an), py + (l + 4) * Math.sin(an), 1.6, 7, ...GIFT, 1); } } });
 }
 export function vergiften(st: Stage, a: Actor): void {
-  const [x, y] = a.at(a.size * .55); spritzer(st, a, GIFT_SAFT, .8); stern(st, x, y, 110, GIFT, .24, { amp: .8 }); st.licht(x, y, 380, GIFT[1], 1.1, .4); blasen(st, a, 9, 46, .9); st.mod(a, .5, (q, _, o) => { o.tint = [.36, .08, .7, .55 * (1 - q)]; });
+  const [x, y] = a.at(a.size * .55); spritzer(st, a, GIFT_SAFT, 1.5); rauch(st, x, y - 10, 5, 64, [.24, .08, .46], .5, 1.0, { rise: 80, weit: 70 }); stern(st, x, y, 120, GIFT, .16, { amp: .6 }); st.licht(x, y, 380, GIFT[1], 1.1, .4); blasen(st, a, 9, 46, .9); st.mod(a, .5, (q, _, o) => { o.tint = [.36, .08, .7, .55 * (1 - q)]; });
 }
 const GIFT_SAFT: V3 = [.40, .10, .78];
 /** Zähe Flüssigkeit spritzt hoch und tropft herunter. */
@@ -115,17 +115,18 @@ function spritzer(st: Stage, a: Actor, col: V3, menge: number): void {
   for (const d of P) if (Math.random() < .45) { const t = landung(d.vy, d.f - y, 1300); st.fleck(x + d.vx * t, d.f, d.r * rnd(2.6, 4.4), 1, t); }
   st.run(.95, q => { for (const d of P) { const f = (t: number): [number, number] => [x + d.vx * t, y + d.vy * t + 650 * t * t], p = f(q), u = f(Math.max(0, q - .02)); if (p[1] < d.f) st.r.front.seg(K.BLOOD, u[0], u[1], p[0], p[1], d.r * 2, d.r + 1, col, col, col, 1); } });
 }
-export function giftTakt(st: Stage, a: Actor, n = 1): void { blasen(st, a, 5 + Math.min(9, n), 60, .85); const [x, y] = a.at(a.size * .5); st.licht(x, y, 280, GIFT[1], .8, .4); rauch(st, x, y, 2, 34, [.22, .07, .40], .38, .6, { rise: 70, weit: 26 }); st.mod(a, .45, (q, t, o) => { o.tint = [.40, .10, .78, .62 * (1 - q)]; o.x += .035 * Math.sin(t * 60) * (1 - q); }); }
+export function giftTakt(st: Stage, a: Actor, n = 1): void { blasen(st, a, 5 + Math.min(9, n), 60, .85); const [x, y] = a.at(a.size * .5); st.licht(x, y, 280, GIFT[1], .8, .4); rauch(st, x, y, 3, 52, [.24, .08, .46], .46, .75, { rise: 80, weit: 40 }); st.mod(a, .45, (q, t, o) => { o.tint = [.40, .10, .78, .62 * (1 - q)]; o.x += .035 * Math.sin(t * 60) * (1 - q); }); }
 export function seuche(st: Stage, a: Actor): void {
   const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); einschlag(st, x, y, GIFT[1], .06); st.shake(15); st.welle(x, y, 760, 20, .5); stern(st, x, y, 300, GIFT, .36); st.licht(x, y, 860, GIFT[1], 1.15, .7); spritzer(st, a, GIFT_SAFT, 3); blasen(st, a, 26, 110, 1.1);
   rauch(st, gx, gy - 30, 9, 120, [.20, .06, .38], .55, 1.2, { weit: 420, rise: 36 }); st.ring(gx, gy, 40, 640, GIFT[1], .55, .42, 1.2);
 }
 
 // ---------- Feuer ----------
-export function brand(st: Stage, a: Actor, hitze = 1): void {
+/** n: wie viele gleichzeitig Feuer fangen. Ihr Licht teilt sich auf, sonst wird alles weiß. */
+export function brand(st: Stage, a: Actor, hitze = 1, n = 1): void {
   const [x, y] = a.at(0), k = Math.min(1.8, .8 + .12 * hitze), h = 105 * a.size * .5 * k + 60, S = many(6, i => ({ x: (i - 2.5) * 17 * a.size * .5, s: rnd(0, 60), h: rnd(.65, 1.25), d: rnd(0, .10) }));
-  st.run(.62, q => { for (const f of S) { const u = q - f.d; if (u < 0) continue; const g = Math.min(1, u / .10), al = aus((u - .22) / .32, 1); flamme(st, x + f.x, y + 8, 36 * k * (.6 + .4 * g), h * f.h * g * 1.25, f.s, FEUER, 1.05 * al); } });
-  st.licht(x, y - 50, 640, [1, .48, .12], 1.0 * k, .6); funkenflug(st, x, y - 20, 24 * k, 300); st.ring(x, y, 20, 170, [1, .4, .08], .3, .42, 1); rauch(st, x, y - 60, 3, 44, [.13, .11, .13], .42, .9, { rise: 130, weit: 40, delay: .12 }); st.mod(a, .5, (q, _, o) => { o.tint = [1, .34, .04, .5 * (1 - q)]; });
+  st.run(.62, q => { for (const f of S) { const u = q - f.d; if (u < 0) continue; const g = Math.min(1, u / .10), al = aus((u - .22) / .32, 1); flamme(st, x + f.x, y + 8, 36 * k * (.6 + .4 * g), h * f.h * g * 1.25, f.s, FEUER, (n > 2 ? .75 : 1.05) * al); } });
+  st.licht(x, y - 50, 640, [1, .44, .10], k / n ** .75, .6); funkenflug(st, x, y - 20, 24 * k, 300); st.ring(x, y, 20, 170, [1, .4, .08], .3, .42, 1); rauch(st, x, y - 60, 3, 44, [.13, .11, .13], .42, .9, { rise: 130, weit: 40, delay: .12 }); st.mod(a, .5, (q, _, o) => { o.tint = [1, .34, .04, .5 * (1 - q)]; });
 }
 /** Glutfunken steigen, taumeln und verglühen. */
 function funkenflug(st: Stage, x: number, y: number, n: number, v: number, delay = 0): void {
@@ -141,8 +142,8 @@ export function feuerstoss(st: Stage, a: Actor, hitze = 1): void {
   // Rauchpilz hinter den Feuerbällen, Kugeln rollen nach außen
   rauch(st, x, y - 20, 7, 110 * k, [.09, .075, .085], .72, 1.5, { weit: 190 * k, rise: 120, delay: .09 });
   const B = many(9, i => { const w = i / 9 * 6.28 + rnd(-.3, .3); return { c: Math.cos(w), s: Math.sin(w), d: i ? rnd(80, 190) * k : 0, r: i ? rnd(80, 135) * k : 190 * k, t: i ? rnd(0, .07) : 0, z: rnd(0, 90) }; });
-  st.run(.72, q => { for (const b of B) { const u = q - b.t; if (u < 0) continue; const p = clamp(u / .58), g = 1 - Math.exp(-u * 11), R = b.r * (.4 + .75 * g); st.r.add.box(K.BALL, x + b.c * b.d * g, y + b.s * b.d * .62 * g - 90 * u, R, R, 1, 1, [b.z, p], ...FEUER, 1.05 * (st.calm ? .6 : 1)); } });
-  stern(st, x, y, 380 * k, FEUER, .26, { amp: .9 }); st.licht(x, y, 1150, [1, .50, .14], 1.5, .85); risse(st, gx, gy, 260 * k, [1, .42, .06], 1.7); brocken(st, gx, gy, gy, 16, 1.25, [1, .45, .08]); st.ring(gx, gy, 50, 560 * k, [1, .48, .10], .42, .42, 1.5); funkenflug(st, x, y, 46, 520, .06); st.sparks(x, y, 50, FEUER, { sp: [300, 1700], life: [.2, .7], grav: 1100 });
+  st.run(.72, q => { for (const b of B) { const u = q - b.t; if (u < 0) continue; const p = clamp(u / .58), g = 1 - Math.exp(-u * 11), R = b.r * (.4 + .75 * g); st.r.add.box(K.BALL, x + b.c * b.d * g, y + b.s * b.d * .62 * g - 90 * u, R, R, 1, 1, [b.z, p], ...FEUER, .62 * (st.calm ? .7 : 1)); } });
+  stern(st, x, y, 360 * k, FEUER, .17, { amp: .6 }); st.licht(x, y, 1150, [1, .44, .10], 1.12, .85); risse(st, gx, gy, 260 * k, [1, .42, .06], 1.7); brocken(st, gx, gy, gy, 16, 1.25, [1, .45, .08]); st.ring(gx, gy, 50, 560 * k, [1, .48, .10], .42, .42, 1.5); funkenflug(st, x, y, 46, 520, .06); st.sparks(x, y, 50, FEUER, { sp: [300, 1700], life: [.2, .7], grav: 1100 });
 }
 
 // ---------- Übriges ----------

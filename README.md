@@ -15,3 +15,5 @@ npm run sim:builds   # Vergleich der gedachten Builds, ohne und mit Build-Unlock
 ```
 
 Technik: TypeScript und WebGL 2 im Browser, weil dieselbe Kampflogik so ohne Grafik simuliert werden kann und Agenten das Spiel selbst starten und ansehen können.
+
+Alle Kampfgeräusche werden im Code berechnet (`src/game/klang.ts`), es gibt keine fremden Tonquellen.
