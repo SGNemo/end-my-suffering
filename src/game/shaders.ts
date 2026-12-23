@@ -187,7 +187,7 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
 
 export const FS_BLUR = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v).rgb*.196; for(int i=1;i<=4;i++){ float f=float(i)*1.5; float w=i==1?.175:i==2?.121:i==3?.066:.028; c+=(texture(uC,v+uDir*f).rgb+texture(uC,v-uDir*f).rgb)*w; } o=vec4(c,1.); }`;
 export const FS_COPY = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v+uDir).rgb+texture(uC,v-uDir).rgb+texture(uC,v+vec2(uDir.x,-uDir.y)).rgb+texture(uC,v+vec2(-uDir.x,uDir.y)).rgb; o=vec4(min(c*.25,vec3(4.)),1.); }`;
-export const FS_POST = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uI,uA,uB1,uB2,uB3,uR; uniform vec4 uCam; uniform vec3 uCam2; uniform vec4 uImpact; uniform vec3 uImpC; uniform vec4 uSchnitt[2]; uniform vec4 uWave[4]; uniform float uFade,uDark,uAb;
+export const FS_POST = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uI,uA,uB1,uB2,uB3,uR; uniform vec4 uCam; uniform vec3 uCam2; uniform vec4 uImpact; uniform vec3 uImpC; uniform vec4 uHieb[2]; uniform float uHiebT; uniform vec4 uSchnitt[2]; uniform vec4 uWave[4]; uniform float uFade,uDark,uAb;
 void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); float riss=0.; for(int i=0;i<2;i++) if(uSchnitt[i].w>.05){ vec2 e=vec2(cos(uSchnitt[i].z),sin(uSchnitt[i].z)),n=vec2(-e.y,e.x); float h=dot(p-uSchnitt[i].xy,n),g=uSchnitt[i].w*.13; riss=max(riss,(1.-sst(g*.75,g,abs(h)))*clamp(g*.4-.3,0.,1.)); p-=sign(h)*(e*uSchnitt[i].w+n*g); }
   p=(p-uCam.xy-uCam2.xy)/uCam.z+uCam.xy; vec2 q=vec2(p.x/1920.,1.-p.y/1080.); for(int i=0;i<4;i++) if(uWave[i].w>0.){ vec2 d=p-uWave[i].xy; d.y*=1.25; float r=length(d)+.01,x=(r-uWave[i].z)/70.; float f=exp(-x*x)*uWave[i].w; q-=vec2(d.x,-d.y/1.25)/r*f*vec2(1./1920.,1./1080.); }
   float aus=uSchnitt[0].w>.05&&(q.x<0.||q.x>1.||q.y<0.||q.y>1.)?0.:1.; q=clamp(q,vec2(.0005),vec2(.9995));
@@ -198,6 +198,16 @@ void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); float riss=0.; for(int i
     float n=texture(uR,vec2(an*1024.+uImpact.w*300.,r*.045+50.+uImpact.w*90.)/1024.).b*.55+texture(uR,vec2(an*2048.+600.,r*.02)/1024.).r*.22; float strich=sst(.52,.57,n+.30*g-.02), kern=1.-sst(90.,150.,r+130.*(n-.4));
     float m=max(A.r,max(A.g,A.b)), fig=sst(.15,.4,I.a), held=1.-min(1.,abs(I.a-.5)*4.); vec3 papier=vec3(.97,.95,.90), tinte=vec3(.025,.02,.045), x;
     if(uImpact.z<1.5){ x=mix(papier,tinte,max(strich*(1.-kern),0.)); x=mix(x,tinte,fig); x=mix(x,papier,clamp(m*.9-.5,0.,1.)*(1.-fig)); }
+    else if(uImpact.z>2.5){ // Kritischer Hieb, gehaltene Blätter: 3 = nur der Schnitt im Schwarz, 4 = er glüht auf und frisst sich ins Bild
+      bool auf=uImpact.z>3.5; x=tinte*.6; float hell=0.,saum=0.,wisch=0.; vec2 nn=vec2(0.,-1.);
+      for(int i=0;i<2;i++) if(uHieb[i].w>.5){ vec2 e=vec2(cos(uHieb[i].z),sin(uHieb[i].z)),nr=vec2(-e.y,e.x),w=p-uHieb[i].xy; float l=dot(w,e),h=dot(w,nr); if(i==0) nn=nr;
+        float rau=texture(uR,vec2(l*.35+uImpact.w*700.,h*.9+uImpact.w*300.)/1024.).b, fein=texture(uR,vec2(l*.05+uImpact.w*500.,h*3.+40.)/1024.).r, sp=1.-pow(clamp(abs(l)/1500.,0.,1.),1.6);
+        float br=(auf?mix(15.,30.,uHiebT):mix(4.,11.,uHiebT))*sp*(i==0?1.:.7), kante=br*(.7+.75*rau);
+        hell=max(hell,1.-sst(kante*.75,kante+1.5,abs(h))); saum=max(saum,exp(-abs(h)/(br*(auf?4.2:2.6)+4.))*sp);
+        float weit=(auf?330.:190.)*sp; wisch=max(wisch,sst(.60,.68,fein+.34*(1.-clamp(abs(h)/weit,0.,1.))-.06)*(1.-sst(weit*.55,weit,abs(h)))); }
+      x=mix(x,uImpC*(auf?.95:.6),wisch*(auf?.9:.7)); x+=uImpC*saum*(auf?.85:.55); if(auf) x=max(x,uImpC*.16*g);
+      vec2 px=vec2(nn.x,-nn.y)*vec2(1./1920.,1./1080.)*5.; float fa=sst(.15,.4,texture(uI,q+px).a),fb=sst(.15,.4,texture(uI,q-px).a), rand=clamp(fig*(2.-fa-fb),0.,1.);
+      x=mix(x,tinte*.35,fig); x=mix(x,mix(uImpC,papier,.45),rand*clamp(.35+1.4*g,0.,1.)); x=mix(x,papier,hell); }
     else { x=mix(tinte,uImpC,strich); x=mix(x,papier,max(kern,sst(.70,.78,n+.30*g))); x=mix(x,tinte,fig*.92); x=mix(x,mix(uImpC,papier,.75),clamp(m-.35,0.,1.)); }
     c=mix(x,min(I.rgb*1.1,vec3(1.)),held); }
   c=mix(c*aus,mix(uImpC,vec3(1.),.8),riss);
