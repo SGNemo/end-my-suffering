@@ -1,5 +1,6 @@
 /** Die sechs Lebenslichter im Kampf gegen Gevatter Tod: vorn in der Mitte eine Reihe Kerzen, unter jeder das Bild dessen, dem sie gehört.
  *  Kerzen und Bilder sind ein gemaltes Blatt, neu gemalt nur bei einer Änderung. Flammen und das Hütchen kommen jedes Bild dazu. Nur die Flammen flackern leicht. */
+import * as N from './natur.ts';
 import type { TroopId } from '../core/data.ts';
 import { BILD } from './assets.ts';
 import { HB } from './gl.ts';
@@ -34,7 +35,7 @@ export class Lichter {
     const stand = this.reihe.map(l => l.k > .5 ? 1 : 0).join(''); if (stand !== this.stand) { this.stand = stand; this.male(); r.heroPic(HB.n + 18, this.c); }
     r.sprites.push({ atlas: 'hero', f: String(HB.n + 18), x: ORT[0], y: ORT[1], z: ORT[1], rot: 0, sq: 1, scale: 1, flip: 1, al: 1, hi: 1, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 });
     this.reihe.forEach((l, i) => { const [x, y] = this.docht(i);
-      if (l.k > 0) { const f = this.st.calm ? 1 : .94 + .04 * Math.sin(t * 9 + i * 2.3) + .02 * Math.sin(t * 21 + i * 5.1), k = l.k * f, dx = this.st.calm ? 0 : .7 * Math.sin(t * 5 + i * 1.7); r.add.glow(x, y - 6, 62, [1, .56, .18], .34 * k, 1); r.add.glow(x + dx, y - 10 * l.k, 8.5 * l.k, [1, .52, .12], 1.5 * k, 2.1); r.add.glow(x + dx * .5, y - 7 * l.k, 4.6 * l.k, [1, .92, .66], 2.4 * k, 1.9); r.lights.push({ x, y: y - 6, r: 170, s: .34 * k, c: [1, .62, .28] }); }
+      if (l.k > 0) { const f = this.st.calm ? 1 : .94 + .04 * Math.sin(t * 9 + i * 2.3) + .02 * Math.sin(t * 21 + i * 5.1), k = l.k * f, dx = this.st.calm ? 0 : .7 * Math.sin(t * 5 + i * 1.7); r.add.glow(x, y - 6, 62, [1, .56, .18], .34 * k, 1); N.feuer(this.st, x + dx, y + 3, 50 * l.k, { ruhig: true, breite: 17, saat: i * .16 + .05, amp: 1.15 * k }); r.lights.push({ x, y: y - 6, r: 170, s: .34 * k, c: [1, .62, .28] }); }
       if (l.hut > 0) { if (!this.hutDa) { this.hutDa = true; const [c, g] = blatt(); hut(g); r.heroPic(HB.n + 19, c); } r.sprites.push({ atlas: 'hero', f: String(HB.n + 19), x, y: y + 9 - 74 * (1 - l.hut), z: ORT[1] + 1, rot: 0, sq: 1, scale: 1, flip: 1, al: Math.min(1, l.hut * 5), hi: 1, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 }); } });
   }
   private male(): void {
