@@ -1,5 +1,6 @@
 /** Anzeige über der Bühne: Leisten, Kettenzeile, Karten und Auswahlbildschirme. Alles HTML, große Flächen, nur Klicks. */
 import type { Step } from '../core/combat.ts';
+import type { Glied } from '../core/fusion.ts';
 import { CARDS, STUFEN, TROOPS } from '../core/data.ts';
 import type { CardId, TroopId } from '../core/data.ts';
 import type { Fight, Label } from './fight.ts';
@@ -52,10 +53,10 @@ export class UI {
   }
   bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   chainStart(isNew: boolean): void { this.chain.replaceChildren(); this.last = null; this.nChips = 0; $('#chainbox').classList.toggle('neu', isNew); }
-  chainStep(l: Label, s: Step): void {
-    const n = Math.max(1, s.hits.length), key = l.name; for (const c of this.chain.querySelectorAll('.link.on')) c.classList.remove('on');
+  chainStep(l: Label, s: Glied): void {
+    const n = s.fusion ? s.fusion === 'blitzsturm' || s.fusion === 'hiebserie' ? s.parts!.length : 1 : Math.max(1, s.hits.length), key = l.name; for (const c of this.chain.querySelectorAll('.link.on')) c.classList.remove('on');
     if (this.last?.by === key) { this.last.n += n; const b = this.last.el.querySelector('b')!; b.textContent = `×${this.last.n}`; this.last.el.classList.add('on'); return; }
-    if (this.nChips) this.chain.append(el('arr')); const e = el('link on', `${icon(l.icon)}<span>${l.name}</span><b>${n > 1 && s.kind !== 'angriff' ? `×${n}` : ''}</b>`); e.style.setProperty('--c', l.col); this.chain.append(e); this.last = { by: key, el: e, n }; this.nChips++;
+    if (this.nChips) this.chain.append(el('arr')); const e = el(`link on${l.zwei ? ' fusion' : ''}`, `${icon(l.icon)}${l.zwei ? icon(l.zwei) : ''}<span>${l.name}</span><b>${n > 1 && s.kind !== 'angriff' ? `×${n}` : ''}</b>`); e.style.setProperty('--c', l.col); this.chain.append(e); this.last = { by: key, el: e, n }; this.nChips++;
     this.chain.classList.toggle('eng', this.nChips > 5); this.chain.scrollLeft = 1e5;
   }
   mods(ls: Label[]): void { for (const l of ls) { if (this.nChips) this.last?.el.insertAdjacentHTML('beforeend', `<i class="mod" title="${l.name}">${icon(l.icon)}</i>`); } }

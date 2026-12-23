@@ -36,6 +36,8 @@ em{font-style:normal;color:#ffc98a}
 .neu-txt{position:absolute;left:50%;top:-46px;transform:translateX(-50%);font:700 34px 'Grenze Gotisch',serif;color:#ffd05c;text-shadow:0 0 14px #ff9a3c,0 0 4px #000;opacity:0;transition:opacity .2s}#chainbox.neu{border-color:#ffb84a;box-shadow:0 0 34px #ff9a3c55}.neu .neu-txt{opacity:1}
 .link{--c:#888;flex:none;display:flex;align-items:center;gap:10px;height:64px;padding:0 18px 0 12px;border-radius:9px;border:3px solid transparent;background:color-mix(in srgb,var(--c) 26%,#191227);font-size:32px;font-weight:600;color:#e4dce6;white-space:nowrap;animation:link .22s both}.link .i{font-size:40px}.link b{color:#ffe8b8}.link b:empty{display:none}
 .link.on{background:color-mix(in srgb,var(--c) 72%,#1a0f1e);border-color:#ffe2ae;color:#fff;text-shadow:0 2px 3px #000a}.mod .i{font-size:26px}
+/* Fusion: zwei Zeichen greifen ineinander. */
+.link.fusion{border-color:var(--c);gap:8px}.link.fusion.on{border-color:#fff3d0;box-shadow:0 0 26px var(--c)}.link.fusion .i+.i{margin-left:-12px}
 .eng .link{padding:0 9px;gap:6px}.eng .link:not(.on) span{display:none}
 .arr{flex:none;width:34px;height:4px;margin:0 7px;background:#e8b25a;position:relative;border-radius:2px}.eng .arr{width:18px;margin:0 5px}.arr:after{content:"";position:absolute;right:-2px;top:-6px;border:8px solid transparent;border-left-color:#e8b25a;border-right:0}
 @keyframes link{from{transform:scale(1.3);opacity:0}}
