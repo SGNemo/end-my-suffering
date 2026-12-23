@@ -6,9 +6,9 @@ import { WAIT, duration, signature } from '../src/core/pace.ts';
 import * as R from '../src/core/run.ts';
 import { Rng } from '../src/core/rng.ts';
 
-export interface Opts { clicks: number; want?: { cards: CardId[]; troops: TroopId[] } | undefined; }
+export interface Opts { clicks: number; start?: R.Startwahl; want?: { cards: CardId[]; troops: TroopId[] } | undefined; }
 export interface FightLog { stage: number; kind: string; won: boolean; screen: number; sim: number; chain: number; hpLost: number; enemies: string; }
-export interface RunLog { won: boolean; /** Glöckner besiegt. */ glocke: boolean; stage: number; screen: number; cards: CardId[]; /** Alle je gewählten Karten, auch zerbrochene. */ picked: CardId[]; troops: TroopId[]; fights: FightLog[]; killer: string; }
+export interface RunLog { won: boolean; route: R.ChefId[]; /** Besiegte Bosse. */ bosse: number; /** Ersten Boss besiegt. */ glocke: boolean; stage: number; screen: number; cards: CardId[]; /** Alle je gewählten Karten, auch zerbrochene. */ picked: CardId[]; troops: TroopId[]; fights: FightLog[]; killer: string; }
 
 export function playFight(c: Combat, seen: Set<string>, rng: Rng, clicks: number): { screen: number } {
   let screen = 0, guard = 0;
@@ -24,7 +24,7 @@ export function playFight(c: Combat, seen: Set<string>, rng: Rng, clicks: number
 }
 
 export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
-  const r = R.startRun(m, seed), rng = new Rng(seed ^ 0x9e3779b9), fights: FightLog[] = [], picked: CardId[] = [];
+  const r = R.startRun(m, seed, o.start), rng = new Rng(seed ^ 0x9e3779b9), fights: FightLog[] = [], picked: CardId[] = [];
   const val = (c: CardId): number => {
     if (o.want) return (o.want.cards.includes(c) ? 100 - o.want.cards.indexOf(c) : 0) + rng.next();
     const s = R.cardSynergy(c, r); return s.cards.length + s.troops.length + (R.works(c, r.cards, r.troops.map(t => t.id)) ? 1 : -2) + (CARDS[c].wenn ? 0 : 1) + STUFEN[CARDS[c].stufe].rang * .8 + rng.next() * 2.5;
@@ -56,9 +56,9 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
       pickCard(R.offer(r)); if (r.stage === 1) pickTroop();
     }
   }
-  const stage = r.won ? R.GESAMT : r.stage, glocke = r.akt > 0; R.finishRun(r, m);
+  const stage = r.won ? R.stationen(r) : r.stage, bosse = r.akt + (r.won ? 1 : 0), glocke = r.akt > 0; R.finishRun(r, m);
   while (R.buyHearth(m)) { /* so früh wie möglich */ }
-  return { won: r.won, glocke, stage, screen: fights.reduce((a, f) => a + f.screen, 0), cards: r.cards, picked, troops: r.troops.map(t => t.id), fights, killer: r.killer };
+  return { won: r.won, route: r.route, bosse, glocke, stage, screen: fights.reduce((a, f) => a + f.screen, 0), cards: r.cards, picked, troops: r.troops.map(t => t.id), fights, killer: r.killer };
 }
 import { TROOPS } from '../src/core/data.ts';
 const R_T = (t: TroopId) => TROOPS[t];
