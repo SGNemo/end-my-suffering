@@ -54,10 +54,10 @@ export class Augenfilm {
   private leuchten(g: G, licht: number, f: Farbe): void {
     g.globalCompositeOperation = 'lighter'; for (const a of this.bild.augen) for (const [r, s, c] of [[1.25, .20, this.L[1]], [2.6, .17, this.L[2]], [5, .11, hex(f, 60, 150)]] as const) { const v = g.createRadialGradient(a.x, a.y + a.R * .15, 0, a.x, a.y, a.R * r); v.addColorStop(0, fa(c, s * licht)); v.addColorStop(.45, fa(c, s * licht * .4)); v.addColorStop(1, fa(c, 0)); g.fillStyle = v; g.fillRect(a.x - a.R * r, a.y - a.R * r, 2 * a.R * r, 2 * a.R * r); } g.globalCompositeOperation = 'source-over';
   }
-  /** Feine Lichtfäden wie Plasma: jeder beginnt am Rand der Iris, zieht nach außen und oben und verwirbelt. */
-  private faeden(g: G, b: Stellung, t: number, k: number, licht: number, f: Farbe, von: number, bis: number): void {
+  /** Feine Lichtfäden wie Plasma: jeder beginnt am Rand der Iris, zieht nach außen und oben und verwirbelt. orte: andere Augen, zum Beispiel in einem fertigen Bild. */
+  faeden(g: G, b: Stellung, t: number, k: number, licht: number, f: Farbe, von: number, bis: number, orte: readonly { x: number; y: number; s: 1 | -1; R: number }[] = this.bild.augen): void {
     g.globalCompositeOperation = 'lighter'; const rand = f.map(v => Math.round(70 + 185 * v)).join(',');
-    for (const a of this.bild.augen) for (let i = von; i < bis; i++) {
+    for (const a of orte) for (let i = von; i < bis; i++) {
       const s = a.s, z = (n: number) => zufall(i + (s > 0 ? 0 : 100), n), x0 = a.x + (b.x + s * (.95 + 1.15 * z(1))) * a.R, y0 = a.y + (-.28 + .62 * z(2) - .30 * z(1)) * a.R, leben = (t * (1.6 + 1.2 * z(3)) + z(4)) % 1, L = a.R * (1.5 + 3.4 * z(5) ** 1.5) * k, w = a.R * (.018 + .085 * z(6) ** 3), kern = i % 3 === 0, N = 16, l: P[] = [], r: P[] = [];
       for (let j = 0; j <= N; j++) { const u = j / N, wir = u * u * a.R * .55, X = x0 + s * L * u * (.86 - .30 * u) + wir * (Math.sin(u * 5.2 - t * 15 + z(7) * 6) * .7 + Math.sin(u * 11 - t * 23 + z(8) * 6) * .3), Y = y0 - L * (.16 * u + .62 * u * u) + wir * Math.cos(u * 6.1 - t * 17 + z(9) * 6) * .8, d = w * Math.sin(Math.PI * Math.min(1, u * .92 + .08)) ** .7 * (1 - u * .75) * (1 + .7 * Math.sin(u * 9 - leben * TAU)); l.push([X - d * .6, Y - d]); r.push([X + d * .6, Y + d]); }
       const e = l[N]!, v = g.createLinearGradient(x0, y0, e[0], e[1]), h = licht * (.30 + .70 * Math.sin(Math.PI * leben)) * (kern ? .75 : .34); v.addColorStop(0, fa(this.L[0], h * .5)); v.addColorStop(.18, fa(this.L[1], h)); v.addColorStop(.5, fa(this.L[2], h * .6)); v.addColorStop(1, `rgba(${rand},0)`); g.fillStyle = v; g.beginPath(); l.forEach(p => g.lineTo(...p)); for (let j = N; j >= 0; j--) g.lineTo(...r[j]!); g.fill();

@@ -7,6 +7,9 @@ import { sfx, unlock, volume } from './audio.ts';
 import { musik, musikLaut, musikStand, musikWach } from './musik.ts';
 import { ATLAS, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
+import { spiele } from './intro.ts';
+import type { Intro } from './intro.ts';
+import { INTRO_PRINZ } from './intro_prinz.ts';
 import { Held3D } from './held3d.ts';
 import { Fight, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
@@ -21,7 +24,7 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), auftreten, intro: (kurz: boolean) => vorstellen(INTRO_PRINZ, kurz), startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -68,6 +71,11 @@ async function auftreten(name: string): Promise<void> {
   for (let q = 0; q < 1 && !weg; q = (clock - t0) / dauer) { auftritt.zeichne(g, q, name, save.set.calm); if (q > .8 && !brach) { brach = true; sfx.bruch(); } await sleep(1 / 60); }
   c.hidden = true; g.clearRect(0, 0, c.width, c.height);
 }
+/** Intro einer Figur: beim ersten Mal ganz, danach und im ruhigen Modus nur die Kurzfassung. Bei hohem Tempo entfällt es, ein Klick überspringt es. */
+async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.includes(intro.id)): Promise<void> {
+  if (save.set.speed >= 4 || dbg.auto) return; await spiele($<HTMLCanvasElement>('#auftritt'), intro, kurz, () => performance.now() / 1000, () => sleep(1 / 60));
+  if (!save.set.intros.includes(intro.id)) { save.set.intros.push(intro.id); keep(); }
+}
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1]; const chef = R.ETAPPEN[r.akt]!.chef, B_ = BOSS[chef]!;
   ui.show('hud', true); ui.route(r.stage % R.STAGES, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${R.ETAPPEN[r.akt]!.name}: ${r.stage % R.STAGES + 1} von ${R.STAGES}`;
@@ -99,6 +107,7 @@ async function cardPick(r: Run, title = 'Wähle eine Karte', sub = ''): Promise<
 async function troopPick(r: Run, title: string, sub: string): Promise<void> { const ids = R.troopOffer(r); if (!ids.length) return; const i = await ui.pickTroop(title, sub, ids, tsyn(r)); R.addTroop(r, ids[i]!); placeTroops(stage, r.troops); sfx.karte(); }
 
 async function playRun(): Promise<void> {
+  await vorstellen(INTRO_PRINZ);
   const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0); ui.logLeer(); camp(r);
   { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
   while (!r.done) {
@@ -167,6 +176,7 @@ async function finish(r: Run): Promise<void> {
 
 // ---------- Herdfeuer ----------
 async function home(): Promise<void> {
+  void INTRO_PRINZ.lade(); // vorbereiten, damit es beim Start eines Runs sofort läuft
   for (;;) {
     const m = save.meta; stage.reset(); if (stage.world.ort === 'schloss') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); dbg.state = 'herd'; musik('walzer'); const next = HEARTH[m.hearth];
     const stufen = HEARTH.map((h, i) => `<i class="${i < m.hearth ? 'an' : ''}">${icon('glut')}</i>`).join('');

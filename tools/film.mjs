@@ -36,6 +36,8 @@ await p.evaluate(id => { const f = window.__spiel.fight, e = f.c.enemies, q = e.
   if (id === 'spiegelzu') { f.spiegel(6, true); f.vor = .3; f.step({ ...basis, kind: 'spiegel', risse: 0 }, 1, 0); }
   if (id === 'spiegelheil') { f.vor = .3; f.step({ ...basis, kind: 'zurueck', spiegelt: 'durst', amount: 24, risse: 1, hits: [{ ...H(q), dmg: 0 }] }, 1, 0); } }, szene);
 if (szene === 'auftritt') { p.evaluate(() => window.__spiel.auftreten('Die Spiegelkönigin')).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
+// Intro des Helden: intro ganz, introkurz ab dem zweiten Mal
+if (/^intro/.test(szene)) { p.evaluate(k => window.__spiel.intro(k), szene === 'introkurz').catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
 const start = await p.evaluate(() => performance.now() / 1000);
 for (let i = 0; i < +dur * +fps; i++) { await p.evaluate(ms => window.__tick(ms), step); writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 92 })); }
 writeFileSync(`${out}/ton.json`, JSON.stringify((await p.evaluate(() => window.__ton)).map(k => ({ ...k, t: k.t - start })).filter(k => k.t > -1)));
