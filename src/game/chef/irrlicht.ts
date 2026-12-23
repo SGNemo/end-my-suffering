@@ -1,7 +1,8 @@
 /** Das Irrlicht im Kampf: Köder und echtes Licht sind dieselbe kleine Flamme. Wird das echte entdeckt, lodert es groß auf und zeigt sein Gesicht, kleine Flammen kreisen darum.
  *  Alles wird live gemalt (flache Farben, harte Kanten, wie die Flamme in den Bildern des Auftraggebers), zwölf Blätter je Sekunde. */
 import { ENEMY_POS, TEAL, clamp, w2s } from '../stage.ts';
-import type { Actor, Selbstmaler, Stage } from '../stage.ts';
+import * as N from '../natur.ts';
+import type { Actor, Pal, Selbstmaler, Stage } from '../stage.ts';
 import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
 import { INTRO_IRRLICHT } from '../intro_irrlicht.ts';
@@ -73,20 +74,35 @@ function mischen(st: Stage, A: Actor[], dur: number): void {
 /** Platz vor dem Mischen. */ const alt = new Map<Actor, [number, number]>();
 let boss: Actor | undefined;
 
+/** Gas brennt blau am Rand und fast weiß im Kern. */ const GAS: Pal = [[.80, 1, .98], [.08, .72, .86], [.02, .16, .55]], WASSER: V3 = [.05, .13, .14], NEBEL: V3 = [.24, .36, .38];
+/** Ein Ring läuft über das Wasser, flach wie der Boden. */
+const kreise = (st: Stage, x: number, y: number, r: number, n = 3): void => { for (let i = 0; i < n; i++) st.ring(x, y, 12, r * (1 + .25 * i), [.30, .85, .88], .9 + .2 * i, .26, .34, .16 * i); };
+
 export const IRRLICHT_BILD: Chefbild = {
   look: LICHT_LOOK, intro: INTRO_IRRLICHT,
   async lade(st) { if (!st.maler.has('licht')) st.maler.set('licht', maler(st)); },
   // Zu Beginn steht es allein und offen da, der erste Schritt teilt es auf
-  aufbau(f) { const e = f.c.enemies.find(e => e.id === 'dasirrlicht'), a = e && f.st.actors.get('e' + e.uid); boss = a; if (!a) return; [a.x, a.y] = MITTE; stelle(a, true, f.st); stand.get(a)!.von = 1; },
+  aufbau(f) { const e = f.c.enemies.find(e => e.id === 'dasirrlicht'), a = e && f.st.actors.get('e' + e.uid); boss = a; if (!a) return; [a.x, a.y] = MITTE; stelle(a, true, f.st); stand.get(a)!.von = 1;
+    // Unter jedem Licht brennt Sumpfgas auf dem Wasser, unter dem echten wie unter den Ködern gleich
+    const st = f.st; let naechst = 0; st.run(1e9, () => { for (const l of st.actors.values()) { if (l.sprite !== 'licht' || l.dead || l.al < .05) continue; const [x, y] = l.at(0), w = weite(l, st.t), n = w > .35 ? 3 : 1, h = 150 + 190 * w, k = Math.min(1, Math.max(0, (st.t - l.born) * 2)) * l.al;
+      for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) * 2 - 1 : 0, s = (i * .37 + l.phase * .16) % 1; N.feuer(st, x + u * 74, y - 16 - 26 * w - 6 * (1 - u * u), h * (.62 + .38 * (1 - Math.abs(u))) * (.9 + .16 * Math.sin(st.t * 3.1 + i * 2 + l.phase)), { pal: GAS, breite: h * .40, amp: .5 * k, saat: s, tempo: .8, neigung: .10 * u }); } }
+      if (st.t > naechst) { naechst = st.t + 1.1; for (const l of st.actors.values()) if (l.sprite === 'licht' && !l.dead) { const [x, y] = l.at(0); kreise(st, x, y + 8, 90 + 90 * weite(l, st.t), 1); } } }); },
+  /** Ein Stoß brennendes Gas. Köder und echtes Licht greifen gleich an. */
+  schlag(f, A, ziel, hit) {
+    const st = f.st, p = A.at(1.2), e = ziel.at(ziel.size * .5), b = ziel.at(0)[1], voll = st.tempo < 4, k = A === boss && weite(A, st.t) > .35 ? 1.3 : 1; st.jab(A, hit, .5); N.kugel(st, p, e, hit, { r: 44 * k, pal: GAS, bogen: 70, licht: false });
+    st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); N.explosion(st, x, y, { r: 170 * k, pal: GAS, rauch: NEBEL, dur: .9 }); kreise(st, x, b + 10, 260 * k); if (!voll) return; N.spritzer(st, x + 30, b - 10, { r: 150 * k, farbe: WASSER, glanz: 1, dir: -1, durch: .5, boden: b });
+      // Gas brennt am Boden weiter, bis es verpufft
+      st.run(1.3, (q, u) => { for (let i = 0; i < 5; i++) { const v = i / 4 * 2 - 1; N.feuer(st, x + v * 105, b + 16 - 10 * (1 - v * v), (190 - 80 * Math.abs(v)) * (1 - u) ** .6, { pal: GAS, breite: 78, amp: .7 * Math.min(1, q * 8) * (1 - u), saat: i * .21 }); } st.r.lights.push({ x, y: b - 60, r: 420, s: .8 * (1 - u), c: FARBE }); }); });
+  },
   schritt(f, s, A, vor) {
     const st = f.st, lichter = [...st.actors.values()].filter(a => a.sprite === 'licht' && !a.dead);
     if (s.was === 'lichter') {
       for (const a of lichter) alt.set(a, (s.spawned ?? []).some(e => 'e' + e.uid === a.key) ? [A.x, A.y] : [a.x, a.y]);
       stelle(A, false, st); A.benommen = 0; [A.x, A.y] = ENEMY_POS[s.wert!]!; for (const a of lichter) { a.mods = []; a.born = st.t - 1; } mischen(st, lichter, Math.max(.95, vor + .55)); sfx.lichter();
-      st.after(vor, () => { const [x, y] = w2s(...MITTE, 1.4); st.sparks(x, y, 26, TEAL, { sp: [80, 460] }); st.ring(x, y, 30, 300, FARBE, .5, .7, .8); });
+      st.after(vor, () => { const [x, y] = w2s(...MITTE, 1.4); const b = w2s(...MITTE)[1]; N.explosion(st, x, y, { r: 175, pal: GAS, rauch: NEBEL, dur: 1 }); kreise(st, x, b, 460, 4); N.rauch(st, x, b - 40, { r: 120, weit: 220, n: 5, al: .4, steig: 14, dur: 2.2, farbe: NEBEL }); });
     }
     if (s.was === 'echt') st.after(vor, () => {
-      stelle(A, true, st); A.benommen = 1e9; const [x, y] = A.at(1.9); if (st.darfBlitzen()) st.flash(x, y, 300, FARBE, 1.4, .4, 1.7); st.ring(x, y, 40, 460, FARBE, .55, 1.2, 1); st.sparks(x, y, 46, TEAL, { sp: [160, 1000] }); st.welle(x, y, 520, 9, .45); st.shake(9); sfx.echt();
+      stelle(A, true, st); A.benommen = 1e9; const [x, y] = A.at(1.9); if (st.darfBlitzen()) st.flash(x, y, 300, FARBE, 1.4, .4, 1.7); const b = A.at(0)[1]; N.explosion(st, x, y, { r: 250, pal: GAS, rauch: NEBEL, dur: 1.2 }); N.druck(st, x, b, 640, 1, NEBEL); kreise(st, x, b + 8, 620, 4); for (const d of [-1, 1]) N.spritzer(st, x + 60 * d, b, { r: 240, farbe: WASSER, glanz: 1, dir: d, durch: .5, boden: b }); N.funken(st, x, y, 26, { pal: GAS, boden: b }); st.shake(12); sfx.echt();
       // Die Köder weichen zurück
       for (const a of lichter) if (a !== A) st.mod(a, .7, (p, _, o) => { const k = Math.sin(Math.PI * p) * .5, d = Math.hypot(a.x - A.x, a.y - A.y) || 1; o.x += (a.x - A.x) / d * k; o.y += (a.y - A.y) / d * k; });
       f.ui.banner('Das echte Licht!', 'Kurz schutzlos, jetzt trifft alles härter.');

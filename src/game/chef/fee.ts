@@ -16,7 +16,7 @@ import type { Chefbild } from './art.ts';
 import { karte, karten } from './zahnfee.ts';
 
 type P2 = [number, number]; type RGB = [number, number, number];
-/** Bildplätze: Figur, Knospe (hinten und vorn, je zwei Stufen im Wechsel), Blütenblätter, Dornen, Karten. */ const FIGUR = HB.n + 2, KNOSPE = HB.n + 35, BLATT = HB.n + 39, DORNEN = HB.n + 43, KARTE = HB.n + 44, PLAETZE = 5, STUFEN_ = 14;
+/** Bildplätze: Figur, Knospe (hinten und vorn, je zwei Stufen im Wechsel), Blütenblätter, Dornen, Karten. */ const FIGUR = HB.n + 2, KNOSPE = HB.n + 50, BLATT = HB.n + 54, DORNEN = HB.n + 58, KARTE = HB.n + 59, PLAETZE = 5, STUFEN_ = 14;
 const ABEND: RGB = [1, .47, .15], TIEF: RGB = [.86, .27, .13], GLUT: Pal = [[1, .86, .60], [1, .46, .14], [.52, .12, .04]], STAUB: RGB = [.34, .29, .26], AURA = [.10, 0, .62, .02, 0, .26, 0, 0, .10];
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => x * x * (3 - 2 * x), aus = (x: number) => 1 - (1 - x) ** 3, mix = (a: P2, b: P2, k: number): P2 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], zuf = (a: number, b: number) => a + (b - a) * Math.random();
 const ding = (st: Stage, f: number, x: number, y: number, z: number, scale: number, rot: number, al = 1, hi = .5, sq = 1, flip = 1): void => { if (al > .004) st.r.sprites.push({ atlas: 'hero', f: String(f), x, y, z, rot, sq, scale, flip, al, hi, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 }); };
