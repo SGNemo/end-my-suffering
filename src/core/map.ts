@@ -3,7 +3,7 @@ import { BASE_TROOPS } from './data.ts';
 import type { EnemyId, TroopId } from './data.ts';
 import { Rng } from './rng.ts';
 
-export type NodeKind = 'kampf' | 'ereignis' | 'besonders' | 'feuer' | 'boss';
+export type NodeKind = 'kampf' | 'ereignis' | 'besonders' | 'feuer' | 'shop' | 'boss';
 export interface Path { kind: NodeKind; enemies: EnemyId[]; reward?: TroopId; event?: string; }
 /** Ein Feld. `row` ist die Spur (0 oben bis 3 unten), `next` die Felder, zu denen Wege führen. */
 export interface MapNode extends Path { id: number; col: number; row: number; next: number[]; }
@@ -48,6 +48,7 @@ export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], eve
   };
   const special = rng.shuffle(['wolf', 'irrlicht'] as TroopId[]).sort((a, b) => +unlocked.includes(a) - +unlocked.includes(b));
   special.forEach(t => put('besonders', 3, 5, n => { n.reward = t; n.enemies = t === 'wolf' ? ['wolfG', 'ratte'] : ['ratte', 'irrlichtG']; }));
+  put('shop', 3, 4); put('shop', 5, FIRE_COL - 1);
   const ev = rng.shuffle(events), inner = nodes.filter(n => n.col >= 2 && n.col < FIRE_COL).length; let e = 0;
   put('ereignis', 2, 2, n => { n.event = ev[e++ % ev.length]!; });
   while (e < Math.min(ev.length, Math.round(inner * .36)) && put('ereignis', 2, FIRE_COL - 1, n => { n.event = ev[e++ % ev.length]!; }));

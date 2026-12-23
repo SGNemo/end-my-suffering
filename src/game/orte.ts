@@ -1,9 +1,9 @@
 /** Bilder hinter Map und Ereignissen: ein eigener kleiner Zeichner. Jeder Ort hat seinen eigenen Stil und lebt ein wenig. */
 import { BILD } from './assets.ts';
 
-export type Ort = 'karte' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen';
+export type Ort = 'karte' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen' | 'shop';
 export interface Licht { x: number; y: number; r: number; s: number; c: readonly [number, number, number]; }
-const STIL: Record<Ort, number> = { karte: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5 }, MAX = 40;
+const STIL: Record<Ort, number> = { karte: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5, shop: 6 }, MAX = 40;
 
 const VS = `#version 300 es
 out vec2 v; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
@@ -30,6 +30,9 @@ void main(){ vec2 px=v*vec2(1920.,1080.); vec3 c; float T=uT;
     else if(uS==3){ c*=1.+m.r*.28*(fl-.5)*(1.-uCalm*.6); vec2 g=vec2((px.x-700.)/230.,(560.-px.y)/520.); float wd=.55+.5*g.y,s=fb(vec2(g.x*1.5/wd+sin(g.y*4.-T)*.25,g.y*2.6-T*.55))*sst(1.,.2,abs(g.x)/wd)*sst(-.02,.12,g.y)*sst(1.05,.35,g.y); vec2 r=mat2(.7071,.7071,-.7071,.7071)*px/13.; float dt=length(fract(r)-.5); c=mix(c,vec3(.62,1.,.28),sst(.03,-.03,dt-.78*sqrt(max(0.,s-.16)))*.92);
       for(int i=0;i<5;i++){ float n=float(i),u=fract(T*(.5+.13*n)+n*.37); vec2 p=vec2(590.+n*58.+20.*sin(n*9.),(612.-90.*u)); float d=length(px-p)/(9.+7.*fract(n*.61)); c=mix(c,vec3(.03,.0,.05),sst(1.25,1.1,d)*sst(1.,.9,u)); c=mix(c,vec3(.78,1.,.45),sst(1.,.85,d)*sst(1.,.9,u)); } }
     else if(uS==4){ c*=1.+m.r*.45*(fl-.4)*(1.-uCalm*.6); vec2 g=floor(v*vec2(320.,180.)); for(int i=0;i<9;i++){ float n=float(i); vec2 p=vec2(24.+n*33.+10.*sin(T*.5+n*2.),70.+30.*sin(n*5.)+9.*cos(T*.7+n)); float on=step(.25,sin(T*1.3+n*2.4)); if(length(g-floor(p))<.8) c=mix(c,vec3(1.,.93,.45),on); else if(length(g-floor(p))<2.3) c+=vec3(.30,.26,.05)*on; } }
+    else if(uS==6){ float s=step(.035,h1(vec2(floor(T*11.),3.)))*.5+.5, z=step(.78,vn(vec2(T*1.4,9.))); c*=mix(1.,mix(1.05+.05*sin(T*31.),.42+.6*s,z*(1.-uCalm)),m.r); c*=1.+.05*sin(T*2.3+px.x*.004);
+      float w=m.b; if(w>.02){ vec2 r=vec2((vn(vec2(px.x*.01,px.y*.09-T*1.1))-.5)*.012,0.)*w; c=mix(c,texture(uC,q+r).rgb,.8); vec2 g=px/vec2(70.,26.); vec2 id=floor(g); float a=fract(T*.9+h1(id)); float d=abs(length((fract(g)-.5)*vec2(1.,1.))-a*.45); c+=vec3(.5,.7,1.)*sst(.06,.0,d)*(1.-a)*w*step(.72,h1(id+floor(T*.9+h1(id))))*.35*(1.-uCalm); }
+      for(int i=0;i<3;i++){ float n=float(i); vec2 g=vec2(px.x*(.030+.012*n)+px.y*.0035,px.y*.0028+T*(-2.6-.5*n)); vec2 id=floor(vec2(g.x,g.y)); float h=h1(id+n*17.); float d=abs(fract(g.x)-.2-.6*h)*(33.-n*7.); float y=fract(g.y); c+=vec3(.45,.55,1.)*sst(1.1,.2,d)*sst(0.,.1,y)*sst(.42,.1,y)*step(.62,h)*(.20-.04*n)*(1.-uCalm*.7); } }
     else { float n=fb(px*.0045+vec2(T*.10,-T*.05)),n2=vn(px*.012-T*.2); c*=mix(1.,.62+.85*n,m.b); c*=1.+m.r*.22*sin(T*.9)+.10*(n2-.5); vec2 d=px-vec2(1035.,240.); float an=atan(d.y,d.x),ry=sst(.45,.8,vn(vec2(an*7.+T*.05,T*.13)))*sst(1500.,120.,length(d)); c+=vec3(1.,.70,.32)*ry*.13; vec2 s=vec2(px.x*.012+sin(px.y*.004+T*.2),px.y*.012-T*.10); float dd=length(fract(s)-.5),hh=h1(floor(s)); c+=vec3(1.,.85,.55)*sst(.05,.0,dd)*step(.86,hh)*ry*2.; }
     float rt=uS==4?floor(v.x*40.)/40.:v.x; c*=mix(1.,.10,sst(.50,.72,rt)); c*=.35+.65*sst(1.5,.55,length((v-vec2(.38,.52))*vec2(1.5,1.6))); }
   c*=1.-uDim; o=vec4(c*uA,1.); }`;

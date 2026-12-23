@@ -1,5 +1,5 @@
 /** Ablauf eines Runs: Etappen, Angebote, Ereignisse, Belohnungen. Ohne Grafik. */
-import { BASE_TROOPS, B, CARDS, CARD_IDS, CHANCE, HEARTH, MAX_TROOPS, START_CARDS, STUFEN, TROOPS } from './data.ts';
+import { BASE_TROOPS, B, CARDS, LADEN, ZAEHNE, CARD_IDS, CHANCE, HEARTH, MAX_TROOPS, START_CARDS, STUFEN, TROOPS } from './data.ts';
 import type { CardId, Sig, Stufe, TroopId } from './data.ts';
 import { BOSS_COL, STAGES, buildMap } from './map.ts';
 import type { MapNode, Path } from './map.ts';
@@ -85,10 +85,12 @@ export interface Run {
   epic: boolean;
   /** Karte, gegangener Weg (Feldnummern). `stage` ist die Spalte. */
   map: MapNode[]; way: number[];
+  /** Währung im Run: Zähne aus Kämpfen, ausgegeben im Shop. */
+  zaehne: number;
 }
 export function startRun(m: Meta, seed: number): Run {
   const hp = metaHp(m), pool = [...BASE_TROOPS, ...m.unlocked];
-  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id)), way: [] };
+  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id)), way: [], zaehne: 0 };
 }
 export const startOffer = (r: Run): CardId[] => r.rng.shuffle(START_CARDS.filter(c => r.open.has(c))).slice(0, 3);
 
@@ -131,6 +133,20 @@ export function setup(r: Run, p: Path): Setup {
 }
 export const fight = (r: Run, p: Path): Combat => new Combat(setup(r, p));
 
+/** Zähne für einen gewonnenen Kampf. */
+export const lohn = (n: { kind: Path['kind']; col: number }): number => (ZAEHNE[n.col] ?? 0) + (n.kind === 'besonders' ? LADEN.besonders : 0);
+export type Ware = { t: 'card'; id: CardId; preis: number } | { t: 'troop'; id: TroopId; preis: number } | { t: 'heal'; preis: number };
+/** Was im Shop liegt: zwei Karten, Heilung und, wenn Platz ist, eine Truppe. Jedes nur einmal. */
+export function waren(r: Run): Ware[] {
+  const epic = r.epic, out: Ware[] = offer(r).slice(0, 2).map(id => ({ t: 'card', id, preis: LADEN.karte[CARDS[id].stufe] })); r.epic = epic;
+  out.push({ t: 'heal', preis: LADEN.heilung }); const t = r.troops.length < MAX_TROOPS ? troopOffer(r)[0] : undefined; if (t) out.push({ t: 'troop', id: t, preis: LADEN.truppe }); return out;
+}
+export function kaufen(r: Run, w: Ware): boolean {
+  if (r.zaehne < w.preis) return false; r.zaehne -= w.preis;
+  if (w.t === 'card') { r.cards.push(w.id); if (STUFEN[CARDS[w.id].stufe].rang >= 2) r.epic = true; } else if (w.t === 'troop') addTroop(r, w.id); else { applyEffect(r, { t: 'heal', pct: LADEN.heilt }); applyEffect(r, { t: 'troopHeal' }); }
+  return true;
+}
+
 const GLUT = [4, 5, 5, 6, 7, 7, 8, 0, 25];
 /** Ergebnis eines Kampfs in den Run übernehmen. */
 export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null; joins: TroopId | null } {
@@ -139,7 +155,7 @@ export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; 
   const fell = c.troops.filter(t => t.hp <= 0).map(t => t.id);
   r.troops = c.troops.filter(t => t.hp > 0).map(t => ({ id: t.id, hp: Math.min(t.maxHp, Math.round(t.hp + t.maxHp * .4)) }));
   if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { fell, unlocked: null, joins: null }; }
-  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1)); r.glut += GLUT[r.stage]!;
+  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1)); r.glut += GLUT[r.stage]!; r.zaehne += lohn({ kind: p.kind, col: r.stage });
   let unlocked: TroopId | null = null;
   if (p.kind === 'besonders' && p.reward) {
     r.glut += 4;

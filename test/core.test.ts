@@ -136,3 +136,11 @@ test('Blitz und Feuer auf dasselbe Ziel laufen als Roter Blitz', () => {
   const c = make({ cards: ['gewitter', 'blitzbrand'], enemies: ['riese'], hp: 9999, maxHp: 9999 });
   for (;;) { const i = c.next()!, f = fuse(i.steps).find(s => s.fusion === 'roterblitz'); if (f) { assert.ok(f.hits[0]!.brand > 0 && f.hits[0]!.dmg > 0); assert.deepEqual(f.parts!.map(s => s.kind), ['blitz', 'feuer']); break; } }
 });
+
+test('Shop: auf jeder Map, bezahlt wird mit Zähnen aus Kämpfen, jede Ware nur mit genug Zähnen', async () => {
+  const { buildMap } = await import('../src/core/map.ts');
+  for (let s = 0; s < 400; s++) assert.ok(buildMap(s, ['egel', 'priesterin', 'knecht', 'kroete'], [], ['a', 'b', 'c', 'd', 'e']).some(n => n.kind === 'shop'), `Map ${s}`);
+  const r = R.startRun(R.freshMeta(), 3), ws = R.waren(r); assert.deepEqual(ws.map(w => w.t), ['card', 'card', 'heal', 'troop']);
+  assert.equal(R.kaufen(r, ws[0]!), false); assert.equal(r.cards.length, 0); r.zaehne = 100; r.hp = 10;
+  for (const w of ws) assert.ok(R.kaufen(r, w)); assert.equal(r.zaehne, 100 - ws.reduce((a, w) => a + w.preis, 0)); assert.equal(r.cards.length, 2); assert.equal(r.troops.length, 1); assert.ok(r.hp > 10);
+});

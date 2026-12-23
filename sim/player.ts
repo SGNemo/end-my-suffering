@@ -35,13 +35,16 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
   const pickTroop = () => { const t = R.troopOffer(r).sort((a, b) => tval(b) - tval(a))[0]; if (t) R.addTroop(r, t); };
   pickCard(R.startOffer(r));
   while (!r.done) {
-    const low = r.hp / r.maxHp < .45, worth = (n: R.MapNode): number => (n.kind === 'feuer' ? low ? 5 : .5 : n.kind === 'ereignis' ? low ? 2.5 : 1.8 : n.kind === 'besonders' ? low ? -2 : m.unlocked.includes(n.reward!) ? 1.6 : 3 : low ? 0 : 1.5) + (n.reward && r.troops.length < 3 ? 1.5 : 0);
+    const low = r.hp / r.maxHp < .45, worth = (n: R.MapNode): number => (n.kind === 'feuer' ? low ? 5 : .5 : n.kind === 'shop' ? r.zaehne >= 22 ? 2.6 : r.zaehne >= 9 ? 1.2 : -1 : n.kind === 'ereignis' ? low ? 2.5 : 1.8 : n.kind === 'besonders' ? low ? -2 : m.unlocked.includes(n.reward!) ? 1.6 : 3 : low ? 0 : 1.5) + (n.reward && r.troops.length < 3 ? 1.5 : 0);
     const deep = (n: R.MapNode): number => worth(n) + (n.next.length ? .7 * Math.max(...n.next.map(i => worth(r.map[i]!))) : 0);
     const p = R.paths(r).map(n => ({ n, v: deep(n) + rng.next() * 3 })).sort((a, b) => b.v - a.v)[0]!.n; R.enter(r, p);
     if (p.kind === 'ereignis') {
       const ev = R.EVENTS.find(e => e.id === p.event)!, w = r.hp / r.maxHp > .5 ? ev.wahl[0]! : ev.wahl[1]!;
       for (const e of rng.chance(w.chance) ? w.win : w.lose) { R.applyEffect(r, e); if (e.t === 'card') pickCard(R.offer(r)); }
       pickCard(R.offer(r));
+    } else if (p.kind === 'shop') {
+      const ws = R.waren(r), w = (x: R.Ware) => x.t === 'heal' ? r.hp / r.maxHp < .5 ? 9 : r.hp / r.maxHp < .75 ? 2 : -9 : x.t === 'troop' ? 4 + tval(x.id) * .5 : val(x.id);
+      for (;;) { const k = ws.filter(x => x.preis <= r.zaehne && w(x) > 0).sort((a, b) => w(b) - w(a))[0]; if (!k) break; R.kaufen(r, k); ws.splice(ws.indexOf(k), 1); if (k.t === 'card') picked.push(k.id); }
     } else if (p.kind === 'feuer') {
       if (r.hp / r.maxHp < .6 || (r.troops.length >= 3)) R.campHeal(r); else pickTroop();
     } else {
