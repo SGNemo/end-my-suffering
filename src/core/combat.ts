@@ -52,7 +52,8 @@ export interface Step {
   /** Risse im Spiegel nach dem Schritt, und welche deiner Karten er zurückwirft. */
   risse?: number; spiegelt?: CardId;
   /** Truppe, die dem Lied folgt, zurückkommt oder dich gerade angreift. */ gelockt?: TroopId; /** Töne des Lieds, die noch klingen. */ toene?: number;
-  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[]; /** Karten, um die es geht. */ karten?: CardId[];
+  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[]; /** Karten, um die es geht. */ karten?: CardId[]; /** Wessen Augen im Sack liegen. */ augen?: ('main' | TroopId)[];
+  /** Ein eigener Schlag, der nicht trifft: `hits` ist leer, nichts reagiert darauf. */ daneben?: true;
 }
 export interface Impulse { dt: number; t: number; cause: 'main' | 'klick' | 'trupp' | 'gegner' | 'takt' | 'ruf' | 'glocke' | 'spiegel' | 'lied' | 'chef'; steps: Step[]; }
 
@@ -244,9 +245,13 @@ export class Combat {
     }
     if (ev.step.hits.length) this.push(ev);
   }
+  /** Ein eigener Schlag ins Leere. Er steht nur im Verlauf und löst nichts aus. */
+  private fehlschlag(wer: 'main' | TroopId): boolean {
+    if (!this.chef?.daneben?.(wer)) return false; const { step } = this.ev(wer === 'priesterin' ? 'blitz' : wer === 'egel' || wer === 'wolf' ? 'biss' : 'schlag', wer, wer, -1); step.daneben = true; this.steps.push(step); return true;
+  }
   /** Ein Axthieb. Nur by = 'main' ist ein eigener Schlag, alles andere kommt aus einer Kette. */
   private mainStrike(by: Source, parent: number, focus?: EnemyState | null, mult = 1): void {
-    const ts = this.targets(); if (!ts.length) return;
+    const ts = this.targets(); if (!ts.length || by === 'main' && this.fehlschlag('main')) return;
     const a = focus && focus.hp > 0 && !focus.safe ? focus : this.chef?.ziel?.('main', ts) ?? ts[0]!;
     const near = ts.filter(e => e !== a).sort((x, y) => Math.abs(x.slot - a.slot) - Math.abs(y.slot - a.slot));
     let d = B.mainDmg + this.axt + (this.has('schleif') ? B.schleif : 0); const mods: CardId[] = [];
@@ -313,7 +318,7 @@ export class Combat {
 
   /** Eine Truppe handelt: von selbst (focus null) oder weil die Kette sie auslöst. */
   private troopAct(id: TroopId, parent: number, focus: EnemyState | null): void {
-    const ts = this.targets(), z = focus ?? this.chef?.ziel?.(id, ts), e = z ?? ts[0]; if (!e) return;
+    const ts = this.targets(), z = focus ?? this.chef?.ziel?.(id, ts), e = z ?? ts[0]; if (!e || parent < 0 && this.fehlschlag(id)) return;
     if (id === 'egel') {
       this.strike('biss', 'egel', 'egel', parent, [{ e, dmg: B.egel }]);
       if (e.hp > 0) this.bleed('blutung', 'egel', null, this.steps.length - 1, [{ e, n: 1 }]);
