@@ -8,7 +8,7 @@ vec4 punkt(vec2 p){ vec4 f=texture2D(uF,p); float a=f.a, d=tief(p), k=0.; vec3 n
   for(int i=0;i<4;i++){ vec2 o=(i==0?vec2(1.,0.):i==1?vec2(0.,1.):i==2?vec2(.7,.7):vec2(.7,-.7))*px*dicke; float a1=tief(p+o),a2=tief(p-o);
     k=max(k,smoothstep(.022,.05,max(a1,a2)*2.-(a1+a2)-0.*d)*step(.5,a)*step(abs(a1-a2),59.)); k=max(k,smoothstep(.03,.07,max(max(a1,a2)-d,0.)-abs(a1-a2)*.0)*step(max(a1,a2),40.)*step(d,min(a1,a2)+.03));
     vec3 n1=texture2D(uN,p+o).rgb*2.-1., n2=texture2D(uN,p-o).rgb*2.-1.; if(max(a1,a2)<40.) k=max(k,smoothstep(.75,1.15,distance(n1,n2))*.85); }
-  vec2 L=vec2(-.62,.78)*px*dicke*2.6; float aus=1.-texture2D(uF,p+L).a, vorn=smoothstep(.10,.16,tief(p+L)-d); float r=max(aus,vorn*step(tief(p+L),40.));
+  vec2 L=vec2(.62,.78)*px*dicke*2.6; float aus=1.-texture2D(uF,p+L).a, vorn=smoothstep(.10,.16,tief(p+L)-d); float r=max(aus,vorn*step(tief(p+L),40.));
   vec3 c=a>.01?f.rgb/a:vec3(0.); float h=dot(c,vec3(.3,.5,.2)); c=mix(c,mix(c*1.35+vec3(.20,.16,.34),vec3(1.),.10),r*(1.-smoothstep(.55,.85,h))); c=mix(c,c*.10+vec3(.018,.012,.04),k); return vec4(c*a,a); }
 void main(){ vec4 s=vec4(0.); vec2 g=u/px*.03, q=u+wackel*px*vec2(sin(g.y*1.7+wurf*2.4)+.6*sin(g.y*4.1+g.x+wurf*5.),sin(g.x*1.9+wurf*3.1)+.6*sin(g.x*4.7-g.y+wurf*1.3)); for(int i=0;i<4;i++) s+=punkt(q+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*px); gl_FragColor=s*.25; }`;
 
