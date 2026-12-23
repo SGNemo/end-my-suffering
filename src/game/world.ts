@@ -5,7 +5,7 @@ import { SCHATTENWERTE } from './schatten.ts';
 import type { Atlas, Renderer, V3 } from './gl.ts';
 import { K } from './shaders.ts';
 
-export type Ort = 'wald' | 'moor' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle';
+export type Ort = 'wald' | 'moor' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'gang';
 /** Anordnung hinter und vor den Figuren. f Bild, x/y Ort auf dem Boden, s Groesse, w Wind, d Helligkeit. */
 interface Ding { f: string; x: number; y: number; s: number; flip: number; w: number; d: number; }
 type W2S = (x: number, y: number, z?: number) => [number, number];
@@ -67,9 +67,22 @@ function kerzenhoehle(): Ding[][] {
   L[3]!.push(D('kerzen2', -13.6, -8.6, 1.5, 1, 0, .85), D('brocken0', -10.4, -9.4, 1.5, 1, 0, .8), D('kerzen3', -7.4, -9.8, 1.4, 1, 0, .8), D('brocken1', 5.4, -9.9, 1.4, 1, 0, .8), D('kerzen1', 9.6, -9.6, 1.45, 1, 0, .85), D('kerzen0', 13.6, -8.7, 1.6, -1, 0, .85));
   for (const l of L) l.sort((a, b) => b.y - a.y); return L;
 }
+/** Die drei Türen im Gang: `riegel` sind alle Riegel, `los` die Zeitpunkte, zu denen einer aufsprang, `auf` der Türflügel (0 zu, 1 offen), `licht` der Schein unter dem Spalt. */
+export interface Tuer { riegel: number; los: number[]; auf: number; licht: number; }
+export const TUER_X = [1.7, 6.94, 12.18] as const, TUER_Y = 6.7;
+/** Riegel sitzen rechts, wo der Flügel auf den Rahmen trifft. */ export const RIEGEL_X = .84;
+/** Wo Riegel i von n auf der Tür sitzt, von unten nach oben. */
+export const riegelHoehe = (i: number, n: number): number => n < 2 ? 1.75 : .60 + 2.7 * i / (n - 1);
+/** Gang im Scherbenschloss: Mauer mit Nischen, drei hohe Türen, keine Spiegel. Die Türflügel zeichnet `gangTueren`. */
+function gang(): Ding[][] {
+  const L: Ding[][] = [[], [], [], []];
+  [-14.02, -8.78, -3.54].forEach((x, i) => L[0]!.push(D(`wand${i % 2}`, x, TUER_Y, 1, 1, 0, .8))); TUER_X.forEach((x, i) => L[0]!.push(D(`tuerwand${i % 2}`, x, TUER_Y, 1, 1, 0, .85)));
+  L[2]!.push(D('saeule1', -13.6, 4.8, 1.05), D('feuerstelle', -10.2, 2.6), D('kandelaber', -6.5, 5.3, 1.05)); L[3]!.push(D('saeule0', -15.4, -8.8, 1.1, 1, 0, .6), D('saeule0', 15.4, -8.8, 1.1, -1, 0, .6));
+  return L;
+}
 const FLAMMENFARBE: V3[] = [[1, .62, .24], [.60, .34, 1], [.26, .50, 1], [1, .22, .20], [.24, .86, .36]];
 function bauen(ort: Ort): Ding[][] {
-  if (ort === 'lebkuchen') return naschwald(); if (ort === 'hoehle') return kerzenhoehle();
+  if (ort === 'lebkuchen') return naschwald(); if (ort === 'hoehle') return kerzenhoehle(); if (ort === 'gang') return gang();
   if (ort === 'schloss') return saal(); if (ort === 'stadt') return markt();
   const R = wuerfel(ort === 'wald' ? 7 : 23), r = (a: number, b: number) => a + (b - a) * R(), L: Ding[][] = [[], [], [], []], moor = ort === 'moor', baeume = ['baum0', 'baum1', 'baum2', 'baum3'], tannen = ['tanne0', 'tanne1', 'tanne2'];
   const pick = (a: string[]) => a[Math.floor(R() * a.length)]!;
@@ -96,11 +109,14 @@ function bauen(ort: Ort): Ding[][] {
 export class World {
   ort: Ort = 'wald'; private lay: Record<Ort, Ding[][]>; private kr: Kraehe[] = []; private augen: Auge[] = []; private atl: Record<string, Atlas>; private get at(): Atlas['f'] { return this.atl[KULISSEN[this.ort]]!.f; } private p: W2S; stoss: [number, number, number, number][] = []; private blatt: { x: number; y: number; v: number; s: number; c: V3 }[];
   constructor(at: Record<string, Atlas>, p: W2S) {
-    this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt'), lebkuchen: bauen('lebkuchen'), hoehle: bauen('hoehle') }; this.setze('wald'); const R = wuerfel(3);
+    this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt'), lebkuchen: bauen('lebkuchen'), hoehle: bauen('hoehle'), gang: bauen('gang') }; this.setze('wald'); const R = wuerfel(3);
     this.blatt = Array.from({ length: 13 }, () => ({ x: R() * 2100, y: R() * 1000, v: 26 + 34 * R(), s: R() * 6.28, c: ([[.30, .20, .14], [.24, .16, .18], [.27, .25, .15]] as V3[])[Math.floor(R() * 3)]! }));
   }
+  /** Nur im Gang: Stand der drei Türen, `chef/blaubart.ts` stellt sie ein. */
+  tueren: Tuer[] = [];
   setze(o: Ort): void {
-    this.ort = o; this.kr = (o === 'hoehle' ? [] as number[][] : o === 'lebkuchen' ? [[1.0, 7.5, .98, -1], [9.6, 7.65, 4.24, 1], [-6.05, 5.3, 2.5, 1]] : o === 'stadt' ? [[6.3, 7.3, 2.72, -1], [13.6, 5.0, 2.62, -1], [-6.05, 5.3, 2.5, 1]] : o === 'schloss' ? [[6.7, 7.0, 2.75, -1], [-13.6, 4.8, 3.0, 1], [-6.0, 8.6, .95, 1]] : o === 'wald' ? [[8.5, 6.8, 1.24, -1], [4.95, 7.0, 1.0, -1], [-6.05, 5.3, 2.5, 1]] : [[5.2, 6.6, 1.24, -1], [10.9, 6.2, 2.65, -1], [-6.05, 5.3, 2.5, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
+    this.tueren = o === 'gang' ? TUER_X.map(() => ({ riegel: 5, los: [], auf: 0, licht: .35 })) : [];
+    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' ? [] as number[][] : o === 'lebkuchen' ? [[1.0, 7.5, .98, -1], [9.6, 7.65, 4.24, 1], [-6.05, 5.3, 2.5, 1]] : o === 'stadt' ? [[6.3, 7.3, 2.72, -1], [13.6, 5.0, 2.62, -1], [-6.05, 5.3, 2.5, 1]] : o === 'schloss' ? [[6.7, 7.0, 2.75, -1], [-13.6, 4.8, 3.0, 1], [-6.0, 8.6, .95, 1]] : o === 'wald' ? [[8.5, 6.8, 1.24, -1], [4.95, 7.0, 1.0, -1], [-6.05, 5.3, 2.5, 1]] : [[5.2, 6.6, 1.24, -1], [10.9, 6.2, 2.65, -1], [-6.05, 5.3, 2.5, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
     const R = wuerfel(o === 'wald' ? 5 : 11); this.augen = Array.from({ length: 6 }, (_, i) => ({ x: 420 + 250 * i + 90 * R(), y: 150 + 90 * R(), g: .8 + .5 * R(), o: R() * 20, c: i % 3 ? [1, .62, .16] : [.62, 1, .30], zu: -99 }));
   }
   /** Druckwelle: Gras und Zweige weichen aus, Kraehen fliegen auf, Augen schliessen sich. */
@@ -115,6 +131,23 @@ export class World {
     const lx = x - Math.sin(sw) * 90, ly = y + 82; r.lights.push({ x: lx, y: ly + 60, r: 430, s: .5 * fl(0) * k, c: WARM }); r.add.glow(lx, ly, 150, WARM, .28 * fl(0), .5);
     for (const [i, a, b] of [[1, -6.5, 5.3], [2, 9.5, 5.9]] as const) { const [u, v] = this.p(a, b, 2.5); r.lights.push({ x: u, y: v + 20, r: 330, s: .55 * fl(i) * k, c: WARM }); r.add.glow(u, v, 70, WARM, .42 * fl(i), .7); }
     [[-12.6, [.55, .16, .34]], [-5.4, [.62, .42, .18]], [1.8, [.24, .42, .70]], [9.0, [.55, .16, .34]]].forEach(([a, c]) => { const [u, v] = this.p(a as number, 8.2), C = c as unknown as V3; r.add.glow(u, v - 150, 120, C, .22 * k, 1.1); r.add.glow(u + 30, v + 40, 170, C, .20 * k, .34); });
+  }
+  /** Türflügel, Riegel, Schein unter den Spalten und die Kerzen dazwischen. Ein offener Flügel steht vor der Mauer. */
+  private gangTueren(r: Renderer, t: number, dim: number, put: (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d?: number) => void): void {
+    const k = 1 - .45 * dim, WARM: V3 = [1, .62, .27], BLAU: V3 = [.10, .22, 1];
+    this.tueren.forEach((q, i) => {
+      const x = TUER_X[i]!, [u, v] = this.p(x, TUER_Y), f = Math.min(5, Math.round(q.auf * 5)); if (q.licht > .5 && f < 3) put(0, 'spalt', u, v, 1, 1, 0); put(f > 1 ? 1 : 0, `tuer${f}`, u, v, 1, 1, 0, .95);
+      if (q.licht > .02) { r.lights.push({ x: u, y: v + 26, r: 170 + 190 * q.auf, s: (.40 + .5 * q.auf) * q.licht * k * (1 + .05 * Math.sin(t * 1.3 + i * 2)), c: BLAU, h: 20 }); }
+      r.lights.push({ x: u, y: v - 130, r: 235, s: (.34 + .16 * Math.min(1, q.licht)) * k, c: [.52, .58, 1], fest: true });
+      if (q.auf > .02) return;
+      for (let j = 0; j < q.riegel; j++) {
+        const [a, b] = this.p(x + RIEGEL_X, TUER_Y, riegelHoehe(j, q.riegel)), l = q.los[j], w = l === undefined ? -1 : t - l; put(0, 'klammer', a, b, 1, 1, 0);
+        // Aufgesprungen: rutscht nach rechts aus den Halterungen und fällt
+        if (w < 0) put(0, 'riegel', a, b, 1, 1, 0); else if (w < .75) { const g = Math.max(0, w - .16); put(1, 'riegel', a + 34 * Math.min(1, w / .16) + 60 * g, Math.min(v + 14, b + 900 * g * g), 1, 1, Math.min(.5, 2.4 * g)); }
+      }
+    });
+    for (const [i, x] of [-11.4, -6.16, -.92, 4.32, 9.56].entries()) { const [u, v] = this.p(x, TUER_Y - .3, 3.3), fl = 1 + .06 * Math.sin(t * 13 + i * 2) + .04 * Math.sin(t * 29 + i); put(0, 'leuchte', u, v, 1, 1, 0); if (i > 1) r.lights.push({ x: u, y: v - 14, r: 200, s: .30 * fl * k, c: WARM }); r.add.glow(u, v - 20, 58, WARM, .30 * fl * k); }
+    const [u, v] = this.p(-6.5, 5.3, 2.5); r.lights.push({ x: u, y: v + 20, r: 300, s: .45 * k, c: WARM }); r.add.glow(u, v, 60, WARM, .36 * k, .7);
   }
   /** Licht in der Stadt: zwei Straßenlaternen, und hinter manchen Fenstern pulst das Grün des Lieds. */
   private stadtLicht(r: Renderer, t: number, dim: number): void {
@@ -159,8 +192,8 @@ export class World {
     r.stoss = this.stoss.filter(s => t - s[2] < 1.6).map(s => [s[0], s[1], t - s[2], s[3]]);
     const put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d = 1) => { const f = this.at[name]!; r.kul[n]!.push(x, y, f[0], f[1], f[2], f[3], f[4], f[5], s * flip, s, 0, rot, d); };
     // Mond: kaltes Gegenlicht über den Gegnern, Gegenstück zum warmen Lager
-    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' ? [.60, .58, 1] : this.ort === 'stadt' ? [.36, .74, .60] : this.ort === 'lebkuchen' ? [.62, .58, .92] : this.ort === 'hoehle' ? [.50, .54, .72] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .09, M[1] * .09, M[2] * .09]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .40 * (1 - .5 * dim), c: M, fest: true });
-    const schloss = this.ort === 'schloss', stadt = this.ort === 'stadt'; const hoehle = this.ort === 'hoehle'; if (hoehle) { this.hoehlenLicht(r, t, dim); r.mond = [.012, .013, .018]; } if (this.ort === 'lebkuchen') this.naschLicht(r, t, dim); if (stadt) this.stadtLicht(r, t, dim); if (hoehle) { /* nur Flammen */ } else if (schloss) this.saalLicht(r, t, dim, put); else {
+    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' || this.ort === 'gang' ? [.60, .58, 1] : this.ort === 'stadt' ? [.36, .74, .60] : this.ort === 'lebkuchen' ? [.62, .58, .92] : this.ort === 'hoehle' ? [.50, .54, .72] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .09, M[1] * .09, M[2] * .09]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .40 * (1 - .5 * dim), c: M, fest: true });
+    const schloss = this.ort === 'schloss' || this.ort === 'gang', stadt = this.ort === 'stadt'; const hoehle = this.ort === 'hoehle'; if (hoehle) { this.hoehlenLicht(r, t, dim); r.mond = [.012, .013, .018]; } if (this.ort === 'lebkuchen') this.naschLicht(r, t, dim); if (stadt) this.stadtLicht(r, t, dim); if (hoehle) { /* nur Flammen */ } else if (this.ort === 'gang') this.gangTueren(r, t, dim, put); else if (schloss) this.saalLicht(r, t, dim, put); else {
     // Laterne am Pfahl im Lager
     const sw = .13 * Math.sin(t * 1.7) + .06 * Math.sin(t * 2.9 + 1) + this.stoss.reduce((a, s) => a + s[3] * .22 * Math.exp(-(t - s[2]) * 1.6) * Math.sin((t - s[2]) * 9), 0), [lx, ly] = this.p(-5.92, 5.3, 2.36), fl = 1 + .06 * Math.sin(t * 13) + .04 * Math.sin(t * 31); put(2, 'laterne', lx, ly, 1.15, 1, sw);
     const gx = lx - Math.sin(sw) * 30, gy = ly + Math.cos(sw) * 30; r.lights.push({ x: gx, y: gy, r: 300, s: .42 * fl * (1 - .4 * dim), c: [1, .62, .24] }); r.add.glow(gx, gy, 58, [1, .58, .2], .55 * fl); }
@@ -176,6 +209,6 @@ export class World {
     // Glühwuermchen, wenige, nur hinten und am Rand
     for (let i = 0; i < 9 && !schloss && !stadt && !hoehle; i++) { const h = Math.max(0, Math.sin(t * (.7 + .07 * i) + i * 2.3)) ** 2; if (h < .03) continue; const x = 130 + 215 * i + 70 * Math.sin(t * .23 + i * 1.7), y = (i % 3 === 0 ? 820 : 300) + 45 * Math.sin(t * .31 + i * 2.9); r.add.glow(x, y, 15, [.62, 1, .34], .75 * h); r.add.glow(x, y, 4, [.95, 1, .8], 1.4 * h); }
     // Laub im Wind
-    if (!hoehle) for (const b of this.blatt) { const x = (b.x + t * b.v * 1.5 + 34 * Math.sin(t * .8 + b.s)) % 2060 - 70, y = (b.y + t * b.v) % 1140 - 30, a = t * 1.8 + b.s, l = 5 + 3 * Math.abs(Math.sin(a * 1.3)); r.front.seg(K.SHARD, x - l * Math.cos(a), y - l * .6 * Math.sin(a), x + l * Math.cos(a), y + l * .6 * Math.sin(a), 5, 4, schloss ? ROSE : b.c, schloss ? ROSE : b.c, schloss ? ROSE : b.c, .75 * (1 - .5 * dim)); }
+    if (!hoehle && this.ort !== 'gang') for (const b of this.blatt) { const x = (b.x + t * b.v * 1.5 + 34 * Math.sin(t * .8 + b.s)) % 2060 - 70, y = (b.y + t * b.v) % 1140 - 30, a = t * 1.8 + b.s, l = 5 + 3 * Math.abs(Math.sin(a * 1.3)); r.front.seg(K.SHARD, x - l * Math.cos(a), y - l * .6 * Math.sin(a), x + l * Math.cos(a), y + l * .6 * Math.sin(a), 5, 4, schloss ? ROSE : b.c, schloss ? ROSE : b.c, schloss ? ROSE : b.c, .75 * (1 - .5 * dim)); }
   }
 }
