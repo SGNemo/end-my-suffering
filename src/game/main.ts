@@ -4,7 +4,7 @@ import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
-import { ATLAS, heldDaten, loadImages } from './assets.ts';
+import { ATLAS, datei, loadImages } from './assets.ts';
 import { Held3D } from './held3d.ts';
 import { Fight, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
@@ -195,7 +195,8 @@ function fit(): void { const k = Math.min(innerWidth / 1920, innerHeight / 1080)
 addEventListener('resize', fit); fit();
 async function start(): Promise<void> {
   try {
-    const imgs = await loadImages(p => { $('#lade i').style.width = `${p * 100}%`; }); const held = new Held3D(); await held.lade(heldDaten()); await document.fonts.ready;
+    if ((globalThis as { __FEHLT?: number }).__FEHLT) { dbg.errors.push('spieldaten fehlt'); $('#lade').innerHTML = '<p>Der Ordner „spieldaten“ fehlt. Er muss neben „Spiel starten.html“ liegen. Hol dir am besten den ganzen Ordner neu.</p>'; return; }
+    const imgs = await loadImages(p => { $('#lade i').style.width = `${80 + p * 20}%`; }); const held = new Held3D(); await held.lade(datei('held.glb')); await document.fonts.ready;
     const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); stage = new Stage(r, ATLAS, held); speed(); quality(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); dbg.state = 'herd'; await home();
   } catch (e) { dbg.errors.push(String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }

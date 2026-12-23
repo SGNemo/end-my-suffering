@@ -1,5 +1,6 @@
 /** Der Held als 3D-Anime-Figur: lädt das Modell, formt es um, stellt es in eine Haltung und zeichnet es in eine eigene Leinwand. */
 import { BLICK, MITTE, PPM, WAFFEN, klinge, type Pose, type V, type WaffenId } from './haltung.ts';
+import type { Szene } from './haltung.ts';
 import { Tusche, bogen, schraffur } from './tusche.ts';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -96,6 +97,15 @@ export class Held3D {
     this.setze(p, 0); this.vrm.expressionManager?.setValue('blink', zu); this.vrm.update(0); this.root.updateMatrixWorld(true); this.licht.position.set(this.basis.x + 2.6, this.basis.y + 2.4, 1.1); this.licht.intensity = 2.7; a.intensity = .75; a.color.set(farbe);
     const k = this.welt('head').getWorldPosition(new T.Vector3()), c = this.cam as T.OrthographicCamera, b = .128, h = b * H / W; c.left = -b; c.right = b; c.top = h; c.bottom = -h; c.position.set(k.x + .012, k.y + .044, k.z + 10); c.rotation.set(0, 0, 0); c.updateProjectionMatrix();
     this.r.setSize(W, H, false); this.w = 0; this.bild(5); const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0); this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
+  }
+  private weit = new T.PerspectiveCamera(60, 16 / 9, .06, 20);
+  /** Ein Bild mit Weitwinkel für die Nahaufnahmen vor kritischen Hieben. Danach muss male() den Mantel neu fallen lassen. */
+  szene(ziel: HTMLCanvasElement, s: Szene, farbe: number): void {
+    const W = ziel.width, H = ziel.height, L = this.licht.position.clone(), I = this.licht.intensity, a = this.scene.children.find(o => (o as T.AmbientLight).isAmbientLight) as T.AmbientLight, A = a.intensity, F = a.color.clone(), alt = this.cam, B = this.basis.clone(); this.basis.set(0, 0, 0);
+    this.mantel.init = false; this.setze(s.p, 0); this.vrm.expressionManager?.setValue('blink', s.zu); this.vrm.expressionManager?.setValue('angry', .7); for (let i = 0; i < 26; i++) this.schritt(1 / 60, s.wind ?? 6); this.licht.position.set(...(s.licht ?? [2.6, 2.4, 1.6])); this.licht.intensity = 2.7; a.intensity = .42; a.color.set(farbe);
+    const c = this.weit; c.fov = s.fov; c.aspect = W / H; c.up.set(Math.sin(s.roll * D), Math.cos(s.roll * D), 0); c.position.set(...s.von); c.lookAt(v(s.nach)); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.cam = c;
+    this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.w = 0; const d = this.dehn; this.dehn = 1; this.bild(s.dicke ?? 4); this.dehn = d; const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0);
+    this.cam = alt; this.vrm.expressionManager?.setValue('angry', 0); this.basis.copy(B); this.mantel.init = false; this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
   }
   /** Kopfmitte im Bild, bezogen auf den Fußpunkt. */
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
