@@ -40,7 +40,7 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
     const p = R.paths(r).map(n => ({ n, v: deep(n) + rng.next() * 3 })).sort((a, b) => b.v - a.v)[0]!.n; R.enter(r, p);
     if (p.kind === 'ereignis') {
       const ev = R.EVENTS.find(e => e.id === p.event)!, w = r.hp / r.maxHp > .5 ? ev.wahl[0]! : ev.wahl[1]!;
-      for (const e of rng.chance(w.chance) ? w.win : w.lose) { R.applyEffect(r, e); if (e.t === 'card') pickCard(R.offer(r)); }
+      for (const e of rng.chance(R.chance(r, w)) ? w.win : w.lose) { R.applyEffect(r, e); if (e.t === 'card') pickCard(R.offer(r)); }
       pickCard(R.offer(r));
     } else if (p.kind === 'shop') {
       const ws = R.waren(r), w = (x: R.Ware) => x.t === 'heal' ? r.hp / r.maxHp < .5 ? 9 : r.hp / r.maxHp < .75 ? 2 : -9 : x.t === 'troop' ? 4 + tval(x.id) * .5 : val(x.id);

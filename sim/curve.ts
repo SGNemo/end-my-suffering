@@ -9,8 +9,8 @@ import type { Meta } from '../src/core/run.ts';
 import { playRun } from './player.ts';
 import type { RunLog } from './player.ts';
 
-/** Schalter: `lang` misst den langen Weg, `alle` lost auch Bosse aus, die noch nicht fertig sind, `boss=altwolf,tod` nimmt diese immer, wenn ihre Etappe kommt. */
-const lang = process.argv.includes('lang'), alle = process.argv.includes('alle'), fest = process.argv.find(a => a.startsWith('boss='))?.slice(5).split(',') as ChefId[] | undefined;
+/** Schalter: `lang` misst den langen Weg, `russ` spielt die gemessenen Runs mit dem Glück des Rußgängers, `alle` lost auch Bosse aus, die noch nicht fertig sind, `boss=altwolf,tod` nimmt diese immer, wenn ihre Etappe kommt. */
+const lang = process.argv.includes('lang'), alle = process.argv.includes('alle'), glueck = process.argv.includes('russ'), fest = process.argv.find(a => a.startsWith('boss='))?.slice(5).split(',') as ChefId[] | undefined;
 const weg = (seed: number, l = lang): ChefId[] => { const r = auslosen(seed, l, alle); for (const c of fest ?? []) { const i = r.findIndex(x => BOSSE[x].stufe === BOSSE[c].stufe); if (i >= 0) r[i] = c; else r.push(c); } return r; };
 const SAVES = Number(process.argv[2] ?? 400), clicks = Number(process.argv[3] ?? .6), marks = [0, 5, 20, 50];
 const pct = (x: number) => `${(100 * x).toFixed(1).padStart(5)} %`, avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
@@ -21,7 +21,7 @@ function part(from: number, to: number): { n: number; runs: RunLog[]; metas: Met
     const m = freshMeta();
     for (let n = 0; n <= 50; n++) {
       const o = out.find(x => x.n === n);
-      if (o) { for (let k = 0; k < 8; k++) o.runs.push(playRun(structuredClone(m), s * 7919 + n * 104729 + k * 15485863 + 5, { clicks, start: { lang, route: weg(s * 7919 + n * 104729 + k * 15485863 + 5) } })); o.metas.push(structuredClone(m)); }
+      if (o) { for (let k = 0; k < 8; k++) o.runs.push(playRun(structuredClone(m), s * 7919 + n * 104729 + k * 15485863 + 5, { clicks, start: { lang, glueck, route: weg(s * 7919 + n * 104729 + k * 15485863 + 5) } })); o.metas.push(structuredClone(m)); }
       playRun(m, s * 7919 + n * 104729 + 1, { clicks, start: { route: weg(s * 7919 + n * 104729 + 1, false) } });
     }
   }
