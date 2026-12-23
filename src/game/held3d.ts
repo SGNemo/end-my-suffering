@@ -127,9 +127,9 @@ export class Held3D {
 const SP = 25, ZE = 13;
 const MANTEL: Stoff = { aussen: 'vec3(.14,.132,.21)', aussenTief: 'vec3(.078,.067,.157)', innen: 'vec3(.16,.10,.32)', innenTief: 'vec3(.08,.05,.17)', naht: 'vec3(.87,.64,.26)', nahtInnen: 'vec3(.80,.58,.24)', laenge: .82 };
 class Mantel {
-  p: T.Vector3[] = []; o: T.Vector3[] = []; mesh: T.Mesh; innen: T.Mesh; rand: T.Mesh; private geo = new T.BufferGeometry(); init = false; private rest = 0; private len: number;
+  p: T.Vector3[] = []; o: T.Vector3[] = []; mesh: T.Mesh; innen: T.Mesh; rand: T.Mesh; private geo = new T.BufferGeometry(); init = false; private rest = 0; private len: number; private weit: number;
   constructor(F: Stoff = MANTEL) {
-    this.len = F.laenge; const weg = F.weg ? `if(${F.weg})discard;` : '';
+    this.len = F.laenge; this.weit = F.weit ?? 0; const weg = F.weg ? `if(${F.weg})discard;` : '';
     for (let i = 0; i < SP * ZE; i++) { this.p.push(new T.Vector3()); this.o.push(new T.Vector3()); }
     const ix: number[] = [], uv: number[] = [], id = (s: number, z: number) => z * SP + s; for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { uv.push(s / (SP - 1), z / (ZE - 1)); if (z < ZE - 1 && s < SP - 1) ix.push(id(s, z), id(s, z + 1), id(s + 1, z), id(s + 1, z), id(s, z + 1), id(s + 1, z + 1)); }
     this.geo.setAttribute('position', new T.BufferAttribute(new Float32Array(SP * ZE * 3), 3)); this.geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); this.geo.setIndex(ix);
@@ -148,7 +148,7 @@ class Mantel {
     this.rest += Math.min(dt, .1); const h = 1 / 120, dy = this.len / (ZE - 1), ab = new T.Vector3(), q = new T.Vector3();
     while (this.rest >= h) { this.rest -= h; this.t += h;
       for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { const i = z * SP + s, p = this.p[i], o = this.o[i]; if (z < 2) { p.copy(this.anker(m, s, z)); o.copy(p); continue; }
-        const w = Math.sin(this.t * 2.3 + s * .35 - z * .5) * .5 + Math.sin(this.t * 3.7 + s * .8) * .3 + 1; q.copy(p).sub(o).multiplyScalar(.985).clampLength(0, .015); /* Haltungen springen von Blatt zu Blatt, der Stoff soll dabei nicht über den Kopf schlagen */ if (q.y > .006) q.y = .006; o.copy(p); p.add(q); p.y -= 7.5 * h * h; p.x -= (wind * w + .25 * (w - 1)) * h * h; p.z += .5 * (w - 1) * h * h; }
+        const w = Math.sin(this.t * 2.3 + s * .35 - z * .5) * .5 + Math.sin(this.t * 3.7 + s * .8) * .3 + 1; q.copy(p).sub(o).multiplyScalar(.985).clampLength(0, .015); /* Haltungen springen von Blatt zu Blatt, der Stoff soll dabei nicht über den Kopf schlagen */ if (q.y > .006) q.y = .006; o.copy(p); p.add(q); p.y -= 7.5 * h * h; p.x -= (wind * w + .25 * (w - 1) - this.weit * (2 * s / (SP - 1) - 1) ** 3 * z / ZE) * h * h; p.z += .5 * (w - 1) * h * h; }
       const zug = (a: number, b: number, L: number, hart: number, fa: boolean) => { const A = this.p[a], B = this.p[b]; ab.copy(B).sub(A); const l = ab.length() || 1e-5, f = (l - L) / l * hart; if (fa) B.addScaledVector(ab, -f); else { A.addScaledVector(ab, f * .5); B.addScaledVector(ab, -f * .5); } };
       for (let k = 0; k < 4; k++) { for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const i = z * SP + s; zug(i - SP, i, dy, 1, z === 2); if (s) zug(i - 1, i, (1 + .75 * z / (ZE - 1)) * .148 * 338 * D / (SP - 1), .5, false); if (s > 1) zug(i - 2, i, (1 + .75 * z / (ZE - 1)) * .148 * 628 * D / (SP - 1), .15, false); if (z > 3) zug(i - 2 * SP, i, 2 * dy, .12, false); }
         for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const p = this.p[z * SP + s]; for (const [a, b, r] of bein) { ab.copy(b).sub(a); const u = clamp(q.copy(p).sub(a).dot(ab) / ab.lengthSq()); q.copy(a).addScaledVector(ab, u); const d = p.distanceTo(q); if (d < r) p.sub(q).multiplyScalar(r / Math.max(d, .001)).add(q); } if (p.y < H.boden + .03) p.y = H.boden + .03; } } }

@@ -72,7 +72,7 @@ const KN = 11, FEIN = 30;
 /** Was eine Figur ausmacht: Farben je Ort am Körper, Mantelstoff, Haar, Augen. Neue Figuren legen eine eigene Tracht an, statt die des Kerzenprinzen zu ändern. */
 export interface Tracht { jacke: (p: T.Vector3) => RGB; hose: (p: T.Vector3) => RGB; haende: (p: T.Vector3) => RGB | null; haar: { licht: number; schatten: number; kurz?: Kurz; lang?: Lang }; iris?: Augenart; haut?: number; brauen?: number; kante?: V; stoff?: Stoff }
 /** Mantelstoff, Farben als GLSL. naht: Doppelkante am Saum. futter: Zeilen, die c innen verändern (u = Ort im Stoff, d = 1 im Licht). weg: Bedingung, unter der der Stoff fehlt (Fetzen). */
-export interface Stoff { aussen: string; aussenTief: string; innen: string; innenTief: string; naht: string; nahtInnen: string; futter?: string; weg?: string; laenge: number }
+export interface Stoff { aussen: string; aussenTief: string; innen: string; innenTief: string; naht: string; nahtInnen: string; futter?: string; weg?: string; laenge: number; /** Zieht beide Vorderkanten nach außen, damit der Mantel offen fällt. */ weit?: number }
 export const PRINZ: Tracht = { jacke, hose: schlicht, haende, haar: { licht: 0x44308c, schatten: 0x1a1046 } };
 export class Haar {
   private mitte: T.Vector3; private p: T.Vector3[][] = []; private o: T.Vector3[][] = []; private fest: T.Vector3[][] = []; private geo = new T.BufferGeometry(); private pos: Float32Array; mesh: T.Mesh; init = false; private rest = 0; private t = 0;

@@ -58,7 +58,7 @@ const MIENE: Record<Miene, Record<string, number>> = { grins: { relaxed: .45, an
 
 export class Faenger3D extends Held3D {
   protected override tracht: Tracht = { jacke: rock, hose: () => WESTE, haende: p => Math.abs(p.x) > .5 && p.y > 1.2 ? [226, 214, 206] : null, haar: HAAR, iris: F_AUGEN, haut: 0x5f6a72, brauen: 0x6d7779, kante: [.05, .34, .20],
-    stoff: { aussen: 'vec3(.105,.118,.125)', aussenTief: 'vec3(.035,.045,.050)', innen: 'vec3(.10,.17,.135)', innenTief: 'vec3(.045,.085,.068)', naht: 'c', nahtInnen: 'c', laenge: .92,
+    stoff: { aussen: 'vec3(.105,.118,.125)', aussenTief: 'vec3(.035,.045,.050)', innen: 'vec3(.10,.17,.135)', innenTief: 'vec3(.045,.085,.068)', naht: 'c', nahtInnen: 'c', laenge: .92, weit: 5,
       futter: 'vec2 z=vec2(u.x*15.+u.y*8.,u.x*15.-u.y*8.);vec2 q=abs(fract(z)-.5);c=mix(c,mix(vec3(.16,.30,.22),vec3(.34,.56,.42),d),smoothstep(.455,.475,max(q.x,q.y)));',
       weg: 'u.y>.985-(.04+.27*(.5+.5*sin(u.x*23.+1.))*(.4+.6*sin(u.x*9.+2.)*sin(u.x*9.+2.)))*pow(1.-abs(fract(u.x*11.+.35*sin(u.x*19.))-.5)*2.,.8)-.03*sin(u.y*60.+u.x*90.)*step(.75,u.y)' } };
   miene: Miene = 'grins';
@@ -71,6 +71,8 @@ export class Faenger3D extends Held3D {
   }
   /** Beide Enden der Flöte in Bildpunkten vom Fußpunkt aus. */
   rohr(): [number, number][] { return [-.42, .55].map(y => this.punkt(this.axt.localToWorld(v([0, y, 0])))); }
+  /** Kaum Wind in der Gasse: Der lange Mantel soll beide Beine umrahmen, statt ganz zur Seite zu wehen. */
+  override schritt(dt: number, wind = 0): void { super.schritt(dt, wind * .4); }
   private lid = 0;
   override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { this.lid = a[7]; return super.male(...a); }
   override setze(p: Pose, t: number): void { super.setze(p, t); const e = this.vrm.expressionManager; const M = MIENE[this.miene]; for (const n of ['relaxed', 'angry', 'sad', 'ih']) e?.setValue(n, M[n] ?? 0); e?.setValue('blink', Math.max(this.lid, M.blink ?? 0)); }
