@@ -14,6 +14,7 @@ import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, MIST, RED, Stage, TEAL, 
 import * as fx from './fx.ts';
 import type { UI } from './ui.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
+import { daneben } from './chef/sandmann.ts';
 import type { Chefbild, Look } from './chef/art.ts';
 import type { Schauplatz } from '../core/map.ts';
 import type { Ort } from './world.ts';
@@ -24,7 +25,7 @@ const LOOK: Record<EnemyId, Look> = {
   apfel: { sprite: 'apfel', size: 1.4, shadow: 44 }, kerze: { sprite: 'kerze', size: 2.4, shadow: 42 }, ritter: { sprite: 'ritter', size: 2.9, shadow: 58 }, koenigin: { sprite: 'koenigin', size: 3.9, shadow: 112 },
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.4, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
   lebmann: { sprite: 'lebmann', size: 1.6, shadow: 40 }, gummi: { sprite: 'gummi', size: 2.2, shadow: 62 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
-  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: { sprite: 'sandmann', size: 3.6, shadow: 84 }, ...DINGE,
+  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: NEUE.sandmann.look, ...DINGE,
 };
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
   egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
@@ -133,6 +134,7 @@ export class Fight {
     const st = this.st, A = this.actorOf(s), T = s.hits.map(h => st.actor(ek(h.uid))), sp = flott(rate), irr = s.by === 'irrlicht';
     if (irr) { const w = st.actor('irrlicht'); st.act(w, .2, .3); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.45, .95, .82], 1.6, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), MIST, 14, .4); }
     const each = (delay: number, stag: number, f: (a: Actor, k: number) => void) => T.forEach((a, k) => st.after(delay + stag * k, () => { f(a, k); this.apply(s, k); }));
+    if (s.daneben) { this.insLeere(s, A, sp); return; }
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {
@@ -200,6 +202,13 @@ export class Fight {
       }
     }
     if (!['schlag', 'heilung', 'schild', 'ladung', 'angriff'].includes(s.kind) && s.by !== 'gegner') this.main(s);
+  }
+
+  /** Ein Schlag daneben (Sandmann): Der Hieb läuft, aber er trifft nur Sand. */
+  private insLeere(s: Step, A: Actor, sp: number): void {
+    const st = this.st, z = this.c.chefUid === undefined ? undefined : st.actors.get(ek(this.c.chefUid)); if (!z) return; let hit = this.vor;
+    if (s.actor === 'main') { hit = st.strike(z, sp, this.vor); this.schwung(false, hit); } else if (s.kind === 'blitz') st.priestCharge(A, .5); else { hit = .3 / sp; st.lunge(A, z, hit, .34 / sp, 1.4); sfx.schwung(); }
+    st.after(hit, () => { daneben(st, z); this.ui.pop(z.at(z.size + .6), 'daneben', { name: '', icon: 'getroffen', col: '#a9a2b8' }, false); });
   }
 
   private attack(s: Step, A: Actor, sp: number): void {
