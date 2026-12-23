@@ -32,6 +32,10 @@ export class Batch {
     const s = Math.sin(rot), k = Math.cos(rot);
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) this.v(x + a * rx * k - b * ry * s, y + a * rx * s + b * ry * k, a * lx, b * ly, kind, q, c0, c1, c2, amp);
   }
+  /** Band zwischen zwei Linien, u läuft von 0 (Ende) bis 1 (Spitze), v quer von -1 (innen) bis 1 (außen). */
+  band(kind: number, P: [[number, number], [number, number]][], q: readonly number[], c0: V3, c1: V3, c2: V3, amp: number): void {
+    const n = P.length - 1; for (let i = 0; i < n; i++) { const [a, b] = P[i]!, [c, d] = P[i + 1]!, u = i / n, w = (i + 1) / n; for (const [p, x, y] of [[a, u, -1], [b, u, 1], [d, w, 1], [a, u, -1], [d, w, 1], [c, w, -1]] as const) this.v(p[0], p[1], x, y, kind, q, c0, c1, c2, amp); }
+  }
   glow(x: number, y: number, r: number, c: V3, amp: number, sq = 1): void { this.box(K.GLOW, x, y, r, r * sq, 1, 1, [], c, c, c, amp); }
   seg(kind: number, x0: number, y0: number, x1: number, y1: number, w: number, reach: number, c0: V3, c1: V3, c2: V3, amp: number): void {
     const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || .01, ux = dx / l, uy = dy / l, q = [l, w, reach];

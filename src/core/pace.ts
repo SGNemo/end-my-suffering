@@ -1,4 +1,7 @@
-/** Wie lange ein Schritt auf dem Bildschirm braucht, bis der nächste beginnt. Gilt für Darstellung und Simulation. */
+/**
+ * Der Takt einer Kette. Gilt für Darstellung und Simulation. Geplant werden die Einschläge, nicht die Anfänge: Ein Schritt mit Anlauf
+ * (Schlag, Biss) beginnt früher, damit er auf seinen Schlag genau trifft. Was ein Treffer auslöst, zündet auf dem Treffer.
+ */
 import type { Impulse, Step, StepKind } from './combat.ts';
 import { fuse } from './fusion.ts';
 import type { Glied } from './fusion.ts';
@@ -12,20 +15,38 @@ const LEAD: Record<StepKind, number> = {
 const einzeln = (s: Step): number => s.by === 'gegner' && s.phase ? 1.8 : LEAD[s.kind] + (s.kind === 'blitz' ? .1 * Math.min(4, s.hits.length - 1) : 0);
 /** Eine Fusion dauert so lange wie ihr längster Teil, mit etwas Zugabe, damit sie wirken kann. */
 export const lead = (s: Glied): number => s.parts ? Math.max(...s.parts.map(einzeln)) + .12 * (s.parts.length - 1) : einzeln(s);
+/** Sekunden vom Beginn eines Schritts bis zum Einschlag, bei Tempo 1. */
+const VOR: Partial<Record<StepKind, number>> = { schlag: .35, gnade: .35, biss: .22, blitz: .06, blutung: .04, sprung: .22, platzen: .1, scherben: .24, seuche: .14, feuerstoss: .06, welle: .3, strahl: .1, angriff: .3, ruf: .2 };
+/** Zweiter Hieb des Helden in derselben Kette: Er steht schon am Gegner. */
+const NOCHMAL = .22, WUCHT: StepKind[] = ['schlag', 'biss', 'gnade'], HIEB: StepKind[] = ['schlag', 'gnade'];
+export const flott = (rate: number): number => Math.min(2.1, Math.max(.75, 1 / rate));
+export interface Plan { /** Beginn jedes Glieds. */ start: number[]; /** Einschlag jedes Glieds. */ treffer: number[]; ende: number; }
+export function plan(G: Glied[], rate: number): Plan {
+  const start: number[] = [], treffer: number[] = []; let hieb = -1, letzte = 0;
+  G.forEach((g, i) => {
+    const vor0 = VOR[g.kind] ?? .05, held = HIEB.includes(g.kind) && (g.actor === 'main' || g.kind === 'gnade'), vor = (held && hieb >= 0 ? NOCHMAL : g.kind === 'schlag' && !held ? .3 : vor0) / (WUCHT.includes(g.kind) || g.kind === 'angriff' ? flott(rate) : 1);
+    if (!i) { start.push(0); treffer.push(vor); } else {
+      const p = G[i - 1]!, takt = g.by === 'gegner' ? .5 : held ? .34 : WUCHT.includes(p.kind) || p.kind === 'angriff' ? .05 : ({ platzen: .34, feuerstoss: .34, seuche: .32, welle: .36, blitz: .27, scherben: .26 } as Partial<Record<StepKind, number>>)[g.kind] ?? .2;
+      const breit = WUCHT.includes(p.kind) ? 0 : Math.min(.3, .06 * (p.hits.length - 1)) + (p.fusion ? .1 : 0), s = Math.max(treffer[i - 1]! + (takt + breit) * rate - vor, start[i - 1]!, held ? hieb + .1 : 0); start.push(s); treffer.push(s + vor);
+    }
+    if (held) hieb = treffer[i]!; letzte = Math.max(letzte, treffer[i]! + Math.max(.2, lead(g) - vor) * rate);
+  });
+  return { start, treffer, ende: letzte };
+}
 /** Eine Kette gilt als bekannt, wenn dieselben Glieder schon einmal zusammen liefen. */
 export const signature = (imp: Impulse): string => [...new Set(imp.steps.map(s => s.by))].sort().join('+');
 
 /** Tempo einer Kette: neue Ketten laufen voll, bekannte zügig, lange bekannte höchstens rund zwei Sekunden. */
 export function tempo(imp: Impulse, seen: Set<string>): { rate: number; isNew: boolean } {
   const g = fuse(imp.steps), n = imp.steps.length, sig = signature(imp), isNew = n >= 3 && !seen.has(sig);
-  const sum = g.reduce((a, s) => a + lead(s), 0);
+  const sum = plan(g, 1).ende;
   // Neue Kette: gedehnt, aber nie länger als gut fünf Sekunden.
-  if (isNew) return { rate: Math.min(1.35, 5.2 / sum), isNew };
+  if (isNew) return { rate: Math.min(1.5, 5.2 / sum), isNew };
   return { rate: Math.min(1, 1.9 / sum), isNew };
 }
 export function duration(imp: Impulse, seen: Set<string>): number {
   const { rate } = tempo(imp, seen);
-  return fuse(imp.steps).reduce((a, s) => a + lead(s) * rate, 0);
+  return plan(fuse(imp.steps), rate).ende;
 }
 /** Wartezeit der Kampfuhr läuft auf dem Bildschirm gerafft. */
 export const WAIT = 1;
