@@ -65,6 +65,13 @@ export const sfx = {
   seuche: () => spiel('seuche', { g: .9, nass: .2, pause: .08 }),
   feuer: (n: number) => { spiel('feuer', { g: .95 }); glied(n); },
   feuerTakt: () => spiel('feuerTakt', { g: .9 }),
+  /** Jede Fusion hat ihren eigenen Klang. */
+  fusion: (id: string) => {
+    if (id === 'roterblitz') spiel('rotblitz', { g: 1, nass: .32, pause: .1 }); else if (id === 'pestblitz') spiel('pestblitz', { g: 1, nass: .32, pause: .1 });
+    else if (id === 'pestfeuer') spiel('pestblitz', { g: .9, r: .82, nass: .3, pause: .1 }); else if (id === 'blutfeuer') { spiel('feuerstoss', { g: 1, r: .9, nass: .28, pause: .08 }); spiel('platzen', { g: .8, pause: .08 }); }
+    else if (id === 'blitzsturm') { spiel('blitz', { g: 1, nass: .3, pause: .05 }); spiel('rotblitz', { g: .7, r: 1.3, nass: .35, pause: .1, at: .09 }); }
+    else { spiel('machthieb', { g: 1, nass: .26, pause: .08 }); if (id === 'flammenhieb') spiel('feuerstoss', { g: .6, r: 1.25, nass: .25, pause: .08 }); if (id === 'donnerhieb') spiel('blitz', { g: .75, r: 1.1, nass: .3, pause: .08 }); }
+  },
   feuerstoss: () => spiel('feuerstoss', { g: 1, nass: .28, pause: .08 }),
   strahl: () => spiel('strahl', { g: .8, nass: .25 }),
   heil: (n: number) => spiel('heil', { g: .8, r: step(n) ** .5, pan: -.2, nass: .35, streu: 0, pause: .08 }),

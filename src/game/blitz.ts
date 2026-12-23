@@ -25,8 +25,8 @@ export function zeig(st: Stage, S: Stueck[], pal: Pal, I: number, d: number, p =
     L.seg(K.LINE, e.a[0], e.a[1], e.b[0], e.b[1], w, 7 + w * 5, m(pal[0], .8), m(pal[1], .62), m(pal[2], .55), I * z); });
 }
 /** Helligkeit über die Zeit: Hauptentladung und Nachschläge durch denselben Kanal. */
-const PULS = [[0, 1.25], [.06, .7], [.115, .95], [.20, .5]] as const;
-const hell = (q: number) => PULS.reduce((s, [t, a]) => q < t ? s : Math.max(s, a * Math.exp(-(q - t) / .034)), .42 * Math.exp(-q / .11));
+const PULS = [[0, 1.3], [.07, .85], [.14, 1.1], [.25, .65], [.34, .3]] as const;
+const hell = (q: number) => PULS.reduce((s, [t, a]) => q < t ? s : Math.max(s, a * Math.exp(-(q - t) / .05)), .6 * Math.exp(-q / .2));
 export type BlitzArt = 'schlag' | 'gabel' | 'netz' | 'rueck' | 'boden';
 const ARTEN: BlitzArt[] = ['schlag', 'gabel', 'netz', 'rueck', 'boden']; let letzte = -1;
 export const naechste = (): BlitzArt => { let i = Math.floor(rnd(0, ARTEN.length)); if (i === letzte) i = (i + 1) % ARTEN.length; letzte = i; return ARTEN[i]!; };
@@ -42,6 +42,6 @@ export function entladung(st: Stage, x: number, y: number, gy: number, delay: nu
   const dicke = 6.2 * gross, neu = art === 'netz' || art === 'boden';
   // Vorentladung tastet sich zum Ziel
   st.run(.08, (_, p) => { for (const S of B) zeig(st, S, pal, .30, 2.2, p, .7); }, Math.max(0, delay - .08));
-  st.run(neu ? .5 : .44, q => { const I = hell(q), z = Math.exp(-q / (neu ? .12 : .055)); for (const S of B) zeig(st, S, pal, I, dicke * (.55 + .45 * Math.min(1, I)), 1, z);
+  st.run(neu ? .72 : .62, q => { const I = hell(q), z = Math.exp(-q / (neu ? .22 : .13)); for (const S of B) zeig(st, S, pal, I, dicke * (.55 + .45 * Math.min(1, I)), 1, z);
     st.r.add.box(K.CLOUD, x0, 130, 1200, 135, 2.5, 1, [x0], [pal[1][0], pal[1][1] * .85, pal[1][2] * .8], undefined, undefined, I * .75); st.r.add.glow(x, gy - 10, 210 * gross, pal[1], .75 * I, .42); st.r.lights.push({ x: x - 10, y: y - 110, r: 900 * gross, s: 1.3 * I, c: [pal[1][0], pal[1][1] * .95, Math.max(pal[1][2], .34)] }); }, delay);
 }

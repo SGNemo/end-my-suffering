@@ -2,8 +2,9 @@
 import { K } from './shaders.ts';
 import { weg } from './blitz.ts';
 import { HB, Renderer } from './gl.ts';
-import { Schwung, WAFFEN, gelenke, haltung, mische, ruhe, zeichne } from './anime.ts';
-import type { Haltung, WaffenId } from './anime.ts';
+import { WAFFEN, haltung, klinge, mische, ruhe } from './haltung.ts';
+import type { Pose as Haltung, WaffenId } from './haltung.ts';
+import type { Held3D } from './held3d.ts';
 import { anhaltend } from './fx.ts';
 import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
 import { World } from './world.ts';
@@ -20,6 +21,8 @@ export type Pal = readonly [V3, V3, V3];
 export const GOLD: Pal = [[1, .95, .80], [1, .62, .16], [.95, .22, .05]], ICE: Pal = [[.92, .98, 1], [.25, .62, 1], [.16, .14, .95]],
   STORM: Pal = [[1, .97, .88], [1, .68, .28], [.80, .24, .10]], TEAL: Pal = [[.88, 1, .98], [.10, .88, .80], [.03, .38, .55]],
   LEAF: Pal = [[.95, 1, .82], [.45, .95, .38], [.10, .45, .16]], RED: Pal = [[1, .82, .74], [1, .16, .10], [.62, .02, .06]], MIST: Pal = [[.92, 1, .96], [.45, .95, .82], [.20, .30, .75]];
+/** Eigene Farbe des Helden: Aura und Schweif der Axt. */
+export const AURA: Pal = [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]];
 export const FIRE = w2s(-10.2, 2.6, .35);
 
 /** Vorübergehende Bewegung einer Figur. */
@@ -50,11 +53,12 @@ export class Stage {
   r: Renderer; world: World; t = 0; actors = new Map<string, Actor>(); fx: Fx[] = []; hero: Actor; atlas: Record<string, Atlas>;
   calm = false; dimTo = 0; private dimNow = 0; private shakes: { t0: number; s: number }[] = []; private punch: { t0: number; a: number; x: number; y: number }[] = [];
   private move: HeroMove | null = null; heroAlive = true; heroVisible = true; shield = 0; charge = 0; ready = false; stageTint: V3 = [1, 1, 1];
-  private schwung = new Schwung(); private pics: { x: number; y: number; t: number }[] = []; private pic = 0; private leinwand: HTMLCanvasElement | null = null; private lastDt = 0; private blink = 0; private nextBlink = 2; hieb = 0;
+  private pics: { x: number; y: number; t: number }[] = []; private pic = 0; private lastDt = 0; private blink = 0; private nextBlink = 2; hieb = 0;
+  private held: Held3D; /** Wie stark der Build ist, 0..1: mehr Hiebe, größere Schweife, Aura. */ macht = 0;
   veil = 0; private veilNow = 0; heroDown = 0; fire = 1;
 
-  constructor(r: Renderer, atlas: Record<string, Atlas>) {
-    this.r = r; this.atlas = atlas; this.world = new World(atlas.umg!, w2s);
+  constructor(r: Renderer, atlas: Record<string, Atlas>, held: Held3D) {
+    this.r = r; this.held = held; this.atlas = atlas; this.world = new World(atlas.umg!, w2s);
     this.hero = new Actor({ key: 'main', sprite: '0', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
   }
   reset(): void { this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.rest = 0; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
@@ -79,37 +83,57 @@ export class Stage {
   licht(x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void { this.run(dur, (_, p) => { const k = (1 - p) ** 1.7 * (this.calm ? .55 : 1); this.r.lights.push({ x, y, r, s: s * k, c }); this.r.add.glow(x, y, r * .28, c, .55 * s * k * .6); }, delay); }
   /** Flecken am Boden, bleiben liegen und trocknen. art 0 Blut, 1 Gift. */
   private flecken: { x: number; y: number; r: number; art: number; t0: number; s: number }[] = [];
+  /** art: 0 Blut, 1 Gift, 2 Brandfleck. */
   fleck(x: number, y: number, r: number, art: number, delay: number): void { this.flecken.push({ x, y, r, art, t0: this.t + delay, s: rnd(0, 90) }); if (this.flecken.length > 70) this.flecken.splice(0, this.flecken.length - 70); }
 
   // ---------- Held ----------
+  /** Farbe des Elements, das der laufende Hieb trägt. */ private klinge: Pal | null = null;
+  /** Nie zweimal derselbe Hieb. Mit dem Build kommen Salto und Dreifachschnitt dazu. */
+  private waehle(): number { const n = this.macht > .6 ? 5 : this.macht > .28 ? 4 : 3, i = Math.floor(Math.random() * (n - 1)); return i >= this.hieb % n ? i + 1 : i; }
   /** Startet einen Hieb. Liefert die Sekunden bis zum Einschlag. */
-  strike(target: Actor, speed: number): number {
+  strike(target: Actor, speed: number, hit: number, pal: Pal | null = null, hieb = -1): number { this.klinge = pal;
     const tx = target.x - 2.35 - (target.size > 3 ? .7 : 0), ty = target.y, away = this.move && this.t - this.move.t0 < this.move.leave + .15 ? { x: this.hero.x, y: this.hero.y } : null;
-    const from = away ? 1.36 : 1.13, v = 1.75 * speed, hit = (1.74 - from) / v;
-    this.move = { t0: this.t, from, tx, ty, hit, leave: hit + .42 / speed, speed: v, chainFrom: away, back: .62 / Math.max(1, speed * .8), hieb: this.hieb = away ? (this.hieb + 1 + Math.floor(Math.random() * 2)) % 3 : Math.floor(Math.random() * 3) };
+    const from = away ? 1.36 : 1.13, v = (1.74 - from) / hit;
+    this.move = { t0: this.t, from, tx, ty, hit, leave: hit + .42 / speed, speed: v, chainFrom: away, back: .62 / Math.max(1, speed * .8), hieb: this.hieb = hieb < 0 ? this.waehle() : hieb };
     if (!away) this.dust(HERO.x, HERO.y, (1.3 - from) / v);
     // Aufladen der Klinge
-    this.run(hit * .55, (q, p) => { const [x, y] = w2s(this.hero.x, this.hero.y, 1.0); this.r.add.glow(x - 30, y + 40, 110, [1, .4, .1], 1.0 * p); });
+    this.run(hit * .55, (q, p) => { const [x, y] = w2s(this.hero.x, this.hero.y, 1.0); this.r.add.glow(x - 30, y + 40, 110, [.5, .3, 1], .7 * p); });
     return hit;
   }
-  /** Welche Waffe der Held trägt. Haltung, Hiebe und Aussehen stehen in anime.ts. */
+  /** Welche Waffe der Held trägt. Haltung, Hiebe und Aussehen stehen in haltung.ts. */
   waffe: WaffenId = 'axt'; private get w() { return WAFFEN[this.waffe]; } private ruht = 0; private kunst = 5;
   /** Ruhe: Atmen und Wind, nach ein paar ruhigen Sekunden ein Kunststück mit der Waffe. */
   private ruhe(): Haltung {
     if (this.move) { this.ruht = this.t; this.kunst = 4.5; } const q = this.t - this.ruht - this.kunst, L = this.w.kunst[this.w.kunst.length - 1]![0]; if (q > L) this.kunst += L + rnd(6, 10); return ruhe(this.w, this.t, q > 0 && q < L && this.heroAlive ? q : -1);
   }
   private heroPose(): { z0: Haltung; x: number; y: number; z: number; ghost: boolean } {
-    const idle = () => ({ z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, ghost: false });
-    const m = this.move; if (!m) return idle();
-    const q = this.t - m.t0; let tq: number, x: number, y: number, z = 0; const sx = m.chainFrom?.x ?? HERO.x, sy = m.chainFrom?.y ?? HERO.y;
+    const m = this.move; if (m) { const p = (this.t - m.t0 - m.leave) / m.back; if (p >= 1) { this.move = null; if (p < 1.5) this.dust(HERO.x, HERO.y, 0); } }
+    return (this.move && this.bahn(this.move, this.t)) ?? { z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, ghost: false };
+  }
+  /** Wo der Held im Hieb zur Zeit t ist und wie er steht. */
+  private bahn(m: HeroMove, t: number): { z0: Haltung; x: number; y: number; z: number; ghost: boolean; tq: number } {
+    const q = Math.max(0, t - m.t0); let tq: number, x: number, y: number, z = 0; const sx = m.chainFrom?.x ?? HERO.x, sy = m.chainFrom?.y ?? HERO.y;
     if (q < m.leave) {
       tq = Math.min(m.from + q * m.speed, q < m.hit ? 1.74 : 1.74 + (q - m.hit) * .9);
       const p = seg(tq, m.chainFrom ? 1.36 : 1.3, 1.64); x = sx + (m.tx - sx) * p; y = sy + (m.ty - sy) * p; z = (m.chainFrom ? 1.2 : 2.2) * 4 * p * (1 - p);
-    } else {
-      const p = (q - m.leave) / m.back; if (p >= 1) { if (p < 1.5) { this.move = null; this.dust(HERO.x, HERO.y, 0); } return idle(); }
-      tq = 2.40 + p * .78; const k = seg(tq, 2.45, 2.87), e = ease(k); x = m.tx + (HERO.x - m.tx) * e; y = m.ty + (HERO.y - m.ty) * e; z = 1.3 * 4 * k * (1 - k);
-    }
-    return { z0: !m.chainFrom && q < .09 ? mische(this.ruhe(), haltung(this.w, m.hieb, tq), ease(q / .09)) : haltung(this.w, m.hieb, tq), x, y, z, ghost: z > .4 };
+    } else { const p = Math.min(1, (q - m.leave) / m.back); tq = 2.40 + p * .78; const k = seg(tq, 2.45, 2.87), e = ease(k); x = m.tx + (HERO.x - m.tx) * e; y = m.ty + (HERO.y - m.ty) * e; z = 1.3 * 4 * k * (1 - k); }
+    return { z0: !m.chainFrom && q < .09 ? mische(this.ruhe(), haltung(this.w, m.hieb, tq), ease(q / .09)) : haltung(this.w, m.hieb, tq), x, y, z, ghost: z > .4, tq };
+  }
+  /** Lichtspur, die genau dem Weg der Klinge folgt. Mit dem Build wird sie größer und mehrfarbig. */
+  private schweif(): void {
+    const m = this.move; if (!m) return; const q = this.t - m.t0, nach = q - m.hit; if (nach > .16 || q < m.hit * .3) return; const N = 26, L = Math.min(.13, .19 / Math.max(1, m.speed * .6)) + .05 * this.macht, P: [[number, number], [number, number]][] = [], k = this.macht;
+    const ende = Math.min(this.t, m.t0 + m.hit + .07); for (let i = 0; i <= N; i++) { const t = ende - L * (1 - i / N) * (1 - Math.max(0, nach - .05) / .13); if (t < m.t0) continue; const b = this.bahn(m, t), [x, y] = w2s(b.x, b.y, b.z), [u, v] = klinge(b.z0); P.push([[x + u[0], y + u[1]], [x + v[0], y + v[1]]]); }
+    if (P.length < 4) return; const al = Math.min(1, (q / m.hit - .3) * 3) * (nach > 0 ? Math.max(0, 1 - nach / .16) : 1), weit = (f: number, g: number): typeof P => P.map(([a, b]) => [[a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g]]), A = this.r.add;
+    A.band(K.SPUR, weit(-.5 - .5 * k, 1.02 + .3 * k), [m.t0 % 50], ...(this.klinge ?? AURA), 1.15 * al);
+    if (k > .22) A.band(K.SPUR, weit(-.2, 1.5 + .9 * k), [m.t0 % 50 + 7, 1], [1, 1, 1], this.klinge?.[1] ?? [.42, .5, 1], this.klinge?.[2] ?? [.10, .14, .9], .9 * al);
+    if (k > .55) A.band(K.SPUR, weit(.3, 2.3 + .7 * k), [m.t0 % 50 + 13, 1], [1, .96, .82], [1, .72, .30], [.62, .16, .42], .55 * al);
+    const s = P[P.length - 1]![1]; this.r.lights.push({ x: s[0], y: s[1], r: 420 + 300 * k, s: .8 * al, c: [.55, .38, 1] });
+  }
+  /** Aura um den Helden, wächst mit dem Build. */
+  private aura(x: number, y: number): void {
+    const k = this.macht, w = this.move ? 1.25 : 1; if (this.heroDown) return; this.r.add.glow(x, y - 18, 170 + 90 * k, [.34, .16, 1], (.16 + .30 * k) * w, .36); this.r.lights.push({ x, y: y - 90, r: 330 + 260 * k, s: .12 + .22 * k, c: [.45, .3, 1] });
+    if (k > .1) for (let i = 0; i < 2 + (k > .5 ? 1 : 0); i++) { const h = (150 + 190 * k) * (1 - .16 * i), b = this.r.add, n0 = b.n; b.box(K.LOHE, x + (i - 1) * 22, y - h * .5 + 12, 86 + 40 * k, h * .5, 1, .5, [i * 5.3 + 2], [.86, .8, 1], i === 1 && k > .5 ? [.1, .6, 1] : [.45, .2, 1], [.16, .03, .7], (.13 + .22 * k) * (this.move ? .4 : 1)); for (let j = n0; j < b.n; j++) { const o = j * 19 + 3; b.a[o] = .5 - b.a[o]!; } }
+    const n = Math.floor(3 + 11 * k); for (let i = 0; i < n; i++) { const z = this.t * (.35 + .07 * (i % 4)) + i * .618, f = z % 1, sd = Math.floor(z) * 7.3 + i * 3.1, px = x + 95 * Math.sin(sd) + 12 * Math.sin(this.t * 2 + i), py = y - 240 * f; this.r.lines.seg(K.LINE, px, py, px, py - 9 - 14 * k, 1.6 * (1 - f) + .4, 9, [1, .95, 1], i % 3 ? [.6, .36, 1] : [1, .74, .3], [.3, .1, .9], .85 * Math.sin(Math.PI * f)); }
   }
 
   // ---------- Effekte ----------
@@ -217,7 +241,7 @@ export class Stage {
     const fl = 1 + .10 * Math.sin(t * 17) + .06 * Math.sin(t * 29 + 1); r.lights.push({ x: FIRE[0], y: FIRE[1] - 20, r: 560 + 120 * (this.fire - 1), s: .95 * fl * (1 - .35 * this.dimNow) * this.fire, c: [1, .46, .14] });
     const fh = 85 * (1 + .25 * (this.fire - 1)); this.fireQuad(FIRE[0], FIRE[1] + 20, 60 * (.8 + .2 * this.fire), fh);
     for (let i = 0; i < 12; i++) { const k = (t * .45 + i * .618) % 1, xo = Math.sin(i * 5.3) * 16, f = (z: number) => [FIRE[0] + xo + 26 * Math.sin(i * 2 + z * 7) * z, FIRE[1] - 30 - 190 * z] as const, a = f(k), b = f(k + .02); r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.6 * (1 - k), 9, [1, .8, .4], [1, .5, .1], [.8, .2, .02], .55); }
-    this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.art ? [.20, .05, .40] : [.30, .008, .02], f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
+    this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.art > 1 ? [.035, .03, .05] : f.art ? [.20, .05, .40] : [.30, .008, .02], f.art > 1 ? [.16 * nass, .10 * nass, .08 * nass] : f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
     const live = this.fx.slice(); for (const f of live) { const q = t - f.t0; if (q >= 0 && (q < f.dur || f.dur <= .001)) f.f(q, clamp(q / f.dur)); }
     this.world.draw(r, t, this.dimNow, r.lights.reduce((m, l) => Math.max(m, l.r > 500 ? l.s : 0), 0));
     // Figuren
@@ -251,18 +275,13 @@ export class Stage {
   }
   /** Zeichnet den Helden neu. Die letzten Bilder bleiben als Nachbilder liegen, alle 22 ms rückt eins weiter. */
   private malen(z: Haltung, x: number, y: number): void {
-    const S = Math.max(.6, 1.25 * this.r.quality), W = Math.round(HB.w * S), H = Math.round(HB.h * S); this.leinwand ??= document.createElement('canvas'); const c = this.leinwand; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    const last = this.pics[this.pic]; if (!last || this.t - last.t >= .022) this.pic = (this.pic + 1) % HB.n;
-    this.schwung.step(z, x, y, this.lastDt); this.lastDt = 0;
-    const g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(S, 0, 0, S, HB.x * S, HB.y * S); zeichne(g, this.w, z, this.schwung, x, y, { blink: this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, glut: clamp(this.charge / 40) });
+    const last = this.pics[this.pic]; if (!last || this.t - last.t >= .022) this.pic = (this.pic + 1) % HB.n; const b = this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, c = this.held.male(z, x, y, this.lastDt, this.t, Math.max(.6, 1.5 * this.r.quality), HB, b); this.lastDt = 0;
     this.pics[this.pic] = { x, y, t: last && this.pics[this.pic] === last ? last.t : this.t }; this.r.heroPic(this.pic, c);
-    this.auge = { p: gelenke(z).kopf, rage: z.rage };
   }
-  private auge = { p: [0, 0] as [number, number], rage: 0 };
   private drawHero(): void {
     const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z; const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y);
-    this.malen(p.z0, x, y);
-    this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * o.z), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot - 1.35 * ease(this.heroDown), sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: [.1, .85, .8], left: true };
+    this.malen(p.z0, x, y); this.aura(sx, y); this.schweif();
+    this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * o.z), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot - 1.35 * ease(this.heroDown), sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: [.5, .32, 1], left: true };
     if (p.ghost) for (let i = 1; i < HB.n; i++) { const k = (this.pic - i + HB.n) % HB.n, g = this.pics[k]; if (g && this.t - g.t < .2 && Math.hypot(g.x - x, g.y - y) > 14) this.r.sprites.push({ ...base, f: String(k), x: g.x, y: g.y, z: sy - 1 - i, ghost: .5 - .09 * i, al: 1 }); }
     this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0 });
     if (this.shield > 0 && !this.heroDown) { const k = clamp(.45 + this.shield / 45), [cx, cy] = w2s(o.x, o.y, o.z + 1.35); this.r.add.box(K.DOME, cx, cy, 132, 150, 1.15, 1.15, [], TEAL[0], TEAL[1], TEAL[2], .75 * k); this.r.lights.push({ x: cx + 30, y: cy, r: 300, s: .45 * k, c: [.15, .85, .8] }); }

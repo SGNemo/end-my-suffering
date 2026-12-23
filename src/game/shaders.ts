@@ -85,14 +85,14 @@ export const FS_HERO = `${HEAD}
 in vec2 v,vP,vL; out vec4 o; uniform sampler2D uC; ${LIGHTS}
 uniform float uDim,uHi,uWh,uAl,uGhost; uniform vec4 uTintC; uniform vec3 uRim; uniform int uMode; uniform vec2 uAtlas,uPos;
 float al(vec2 d){ return texture(uC,v+d/uAtlas).a; }
-void main(){ vec4 T=texture(uC,v); float a=T.a, ol=a; for(int i=0;i<12;i++){ float w=float(i)*.5236; ol=max(ol,al(vec2(cos(w),sin(w))*2.5)); }
+void main(){ vec4 T=texture(uC,v); float a=T.a, ol=a; for(int i=0;i<12;i++){ float w=float(i)*.5236; ol=max(ol,al(vec2(cos(w),sin(w))*1.2)); }
   if(uMode==1){ float g=ol; for(int i=0;i<8;i++){ float w=float(i)*.7854; g=max(g,al(vec2(cos(w),sin(w))*5.)*.6); } o=vec4(clamp(g-a,0.,1.)*uHi*uRim,1.); return; }
   vec3 A=a>.001?T.rgb/a:vec3(0.);
   if(uGhost>0.){ float q=a*uGhost,l=dot(A,vec3(.3,.5,.2)); o=vec4(mix(uRim*.35,mix(uRim,vec3(1.),.45),l)*q,q); return; }
-  vec3 c=A*(1.-.16*uDim*(1.-uHi)); vec2 c0=vec2(uPos.x,uPos.y-100.); vec3 add=vec3(0.);
-  for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.25),0.,1.)*min(uL[i].w,2.2); if(k<.03) continue; vec2 u=r>30.?d/r:vec2(0.,-1.); float e=a*(1.-al(u*4.5))+a*(1.-al(u*9.))*.35; add+=(e*1.25+.10*A)*k*uLC[i]; }
+  A=min(A*1.16,vec3(1.)); vec3 c=A*(1.-.12*uDim*(1.-uHi)); vec2 c0=vec2(uPos.x,uPos.y-100.); vec3 add=vec3(0.);
+  for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.25),0.,1.)*min(uL[i].w,2.2); if(k<.03) continue; vec2 u=r>30.?d/r:vec2(0.,-1.); float e=a*(1.-al(u*4.5))+a*(1.-al(u*9.))*.35; add+=(e*.16+.22*A)*k*uLC[i]; }
   c+=add*sst(.02,.20,dot(A,vec3(.33))+.12);
-  c=mix(vec3(1.,.99,.97)*(1.-.25*uDim*(1.-uHi)),c,a);
+  c=mix(mix(uRim,vec3(1.),.35)*(.9-.3*uDim*(1.-uHi)),c,a);
   c=mix(c,vec3(1.),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); float q=ol*uAl; o=vec4(min(c,vec3(1.))*q,q); }`;
 
 /** Effekte. Ein Stapel aus Vierecken, `kind` wählt die Form. */
@@ -100,7 +100,7 @@ export const VS_FX = `#version 300 es
 layout(location=0) in vec2 aP; layout(location=1) in vec2 aL; layout(location=2) in float aK; layout(location=3) in vec4 aQ; layout(location=4) in vec3 a0; layout(location=5) in vec3 a1; layout(location=6) in vec3 a2; layout(location=7) in float aA;
 out vec2 vL,vP; flat out float vK; flat out vec4 vQ; flat out vec3 v0,v1,v2; flat out float vA;
 void main(){ vL=aL; vP=aP; vK=aK; vQ=aQ; v0=a0; v1=a1; v2=a2; vA=aA; gl_Position=vec4(aP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
-export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18 } as const;
+export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18, SPUR: 19 } as const;
 export const FS_FX = `${HEAD}
 in vec2 vL,vP; flat in float vK; flat in vec4 vQ; flat in vec3 v0,v1,v2; flat in float vA; out vec4 o; uniform sampler2D uR; uniform float uT;
 vec3 ramp(float i){ return v2*pow(clamp(i*2.,0.,1.),1.5)*1.1+v1*pow(clamp(i*2.-.7,0.,1.),1.3)*1.5+v0*clamp(i*3.-1.9,0.,1.)*2.6; }
@@ -125,10 +125,13 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
     float r=length(vL),an=atan(vL.y,vL.x)/6.2832; float s1=N(vec2(an*512.+vQ.x*37.,vQ.x*11.)).b,s2=N(vec2(an*1024.+vQ.x*17.,vQ.x*29.+300.)).r; float R=.28+.80*pow(s1*.62+s2*.45,2.6),p=vQ.y; float in_=1.-sst(R*.86,R,r); float n=N(vec2(an*512.,r*140.-p*190.)+vQ.x*50.).r; float hole=sst(p*1.35-.32,p*1.35-.12,r+n*.28-.05); float i=in_*hole*(1.-.5*r/max(R,.01))*(1.-p*p); c=ramp(clamp(i*1.25,0.,1.2)); c+=v1*exp(-r*r*5.)*.35*(1.-p); }
   else if(k==17){ // Feuerball: rollende Glut, außen Ruß, kühlt mit der Zeit ab
     float r=length(vL),p=vQ.y; float n=N(vL*150.+vQ.x*61.+vec2(0.,uT*150.)).g,n2=N(vL*330.+vQ.x*23.+vec2(uT*90.,uT*240.)).r; float f=n*.62+n2*.42; float d=1.-r+.55*(f-.5); float m=sst(.0,.22,d); float hot=clamp(d*1.5+.35*(f-.4)-p*1.25,0.,1.); float er=sst(p*1.15-.25,p*1.15-.05,f*.9); c=ramp(hot*1.15)*m*er*(1.-p*.6); }
+  else if(k==19){ // Schweif der Klinge: Schneide weißglühend, innen Lichtfäden, hinten ausgefranst
+    float t=vL.x,y=vL.y*.5+.5,n=N(vec2(y*300.+vQ.x*37.,t*46.+vQ.x*91.)).r,n2=N(vec2(y*120.+300.,t*90.-uT*200.)).g,z=pow(t,1.35);
+    float wisp=vQ.y, rand=exp(-pow((1.-y)*11.,1.2))*(1.-wisp),fl=mix(sst(.02,.5,y)*(.35+.9*n),sst(.0,.4,y)*sst(1.,.55,y)*pow(sst(.42,.78,n),1.4)*1.6,wisp)*z,fr=sst(1.-z*1.05,1.1-z*.7,n2*.55+.5*y+.1); c=ramp(clamp((fl*.62+rand*1.05)*fr*sst(0.,.12,t)*z,0.,1.2)); }
   else if(k==18){ // Lohe: Flammen wie gefilmt, unten dicht und hell, oben reißen Zungen ab
-    float y=vL.y,t=uT+vQ.x; float a=N(vec2(vL.x*70.+vQ.x*97.,y*120.-t*230.)).g,b=N(vec2(vL.x*150.+vQ.x*41.+(a-.5)*90.,y*210.-t*420.)).r,e=N(vec2(vL.x*330.+vQ.x*13.+(b-.5)*70.,y*330.-t*640.)).b; float f=(a-.5)*1.1+(b-.5)*.9+(e-.5)*.45;
-    float x=vL.x+(a-.5)*1.5*y+(b-.5)*.5*y, w=mix(.80,.34,pow(clamp(y,0.,1.),.8)); float h=(1.-pow(abs(x)/w,2.))*.72-y*y*.95+f*(.45+1.35*y)+vQ.y*.0; h=clamp(h,0.,1.)*sst(.0,.07,y)*sst(1.,.86,y)*sst(1.,.8,abs(vL.x));
-    float g=h*(.72+.55*e); c=v2*sst(.0,.42,g)*.55+v1*pow(sst(.16,.85,g),1.6)*1.15+v0*pow(sst(.60,1.05,g),2.)*.85; }
+    float y=vL.y,t=uT+vQ.x,s=vQ.x*37.; if(y<0.||y>1.) discard; float a=N(vec2(vL.x*46.+s,y*70.-t*150.)).g-.5, b=N(vec2(vL.x*105.+s+a*80.,y*130.-t*310.)).r-.5, e=N(vec2(vL.x*230.+s+b*60.,y*230.-t*520.)).b-.5;
+    float x=vL.x+a*1.7*y+b*.55*y*y, w=.66*pow(1.-y,.62)*(.75+.5*sst(0.,.16,y))+.03, k=1.-abs(x)/w; float h=k*.95+(b*1.5+e*.8)*(.25+1.25*y)-y*.34; h=clamp(h,0.,1.3)*sst(0.,.10,y+.05*(1.-abs(x)))*sst(1.,.62,y);
+    float g=clamp(h,0.,1.); c=v2*sst(.02,.40,g)*.62+v1*pow(sst(.20,.80,g),1.5)*1.05+v0*pow(sst(.55,1.,g*(1.12-.45*y)),2.)*.8; }
   else if(k==14){ // Brocken: kantiger Stein, oben Licht, Tuscherand
     float an=atan(vL.y,vL.x),r=length(vL),R=.62+.30*N(vec2(floor((an/6.2832+.5)*7.)*83.+vQ.x*50.,vQ.x*31.)).r; float cu=cos(mod(an+3.1416,.8976)-.4488),d=r*cu/R; if(d>1.) discard; float f=step(0.,-vL.y*.8+vL.x*.35+.12*N(vL*60.+vQ.x*40.).b); vec3 q=mix(v0*.35,mix(v0,v1,.55),f); q=mix(q,vec3(.02,.015,.04),sst(.70,.80,d)); al=vA; o=vec4(q*al,al); return; }
   else if(k==15){ // Fleck am Boden: unregelmäßig, feucht glänzend
