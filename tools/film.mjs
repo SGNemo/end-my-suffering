@@ -35,11 +35,13 @@ await p.evaluate(id => { const f = window.__spiel.fight, e = f.c.enemies, q = e.
   if (id === 'spiegelbild') { f.spiegel(2); f.vor = .8; f.step({ ...basis, kind: 'angriff', spiegelt: 'himmel', amount: 22, onMain: { dmg: 22, blocked: 0, broke: false, guarded: false } }, 1, 0); }
   if (id === 'spiegelzu') { f.spiegel(6, true); f.vor = .3; f.step({ ...basis, kind: 'spiegel', risse: 0 }, 1, 0); }
   if (id === 'spiegelheil') { f.vor = .3; f.step({ ...basis, kind: 'zurueck', spiegelt: 'durst', amount: 24, risse: 1, hits: [{ ...H(q), dmg: 0 }] }, 1, 0); } }, szene);
-// Rattenfänger: lied, ton, befreit, pfiff, faenger (Auftritt)
+// Rattenfänger: lied, ton, befreit, pfiff
 await p.evaluate(id => { const f = window.__spiel.fight, e = f.c.enemies, q = e.find(x => x.id === 'faenger'); if (!q || !/^(lied|ton|befreit|pfiff)$/.test(id)) return; const basis = { i: 0, parent: -1, amount: 0, by: 'gegner', actor: q.uid, hits: [], mods: [], main: { hp: 120, shield: 0, charge: 0 } }; f.vor = .3;
   if (id === 'pfiff') return f.step({ ...basis, kind: 'angriff', amount: 22, onMain: { dmg: 22, blocked: 0, broke: false, guarded: false } }, 1, 0);
   f.step({ ...basis, kind: 'lied', gelockt: 'wolf', toene: 5 }, 1, 0); const T = id === 'lied' ? [] : [2.4, 2.9, 3.4, 3.9]; T.forEach((t, i) => f.st.after(t, () => f.step({ ...basis, kind: 'ton', gelockt: 'wolf', toene: 4 - i }, 1, 0))); if (id === 'befreit') f.st.after(4.5, () => { f.step({ ...basis, kind: 'ton', gelockt: 'wolf', toene: 0 }, 1, 0); f.step({ ...basis, kind: 'befreit', gelockt: 'wolf' }, 1, 0); }); }, szene);
-if (/^(auftritt|faenger)$/.test(szene)) { p.evaluate(s => window.__spiel.auftreten(s === 'faenger' ? s : 'koenigin'), szene).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
+if (szene === 'auftritt') { p.evaluate(() => window.__spiel.auftreten('koenigin')).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
+// Intros: intro und introkurz (ab dem zweiten Mal) für den Helden, introfaenger und introfaengerkurz für den Rattenfänger
+if (/^intro/.test(szene)) { p.evaluate(s => window.__spiel.intro(s.endsWith('kurz'), s.includes('faenger') ? 'faenger' : 'prinz'), szene).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
 const start = await p.evaluate(() => performance.now() / 1000);
 for (let i = 0; i < +dur * +fps; i++) { await p.evaluate(ms => window.__tick(ms), step); writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 92 })); }
 writeFileSync(`${out}/ton.json`, JSON.stringify((await p.evaluate(() => window.__ton)).map(k => ({ ...k, t: k.t - start })).filter(k => k.t > -1)));
