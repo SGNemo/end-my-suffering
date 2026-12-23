@@ -94,7 +94,7 @@ export class World {
     for (const [i, a, b] of [[0, -4.84, 8.7], [1, 6.84, 8.9]] as const) { const fl = 1 + .05 * Math.sin(t * 11 + i * 2) + (Math.sin(t * .9 + i * 3) > .96 ? -.5 : 0), [u, v] = this.p(a, b, 2.2); r.lights.push({ x: u, y: v + 40, r: 360, s: .42 * fl * k, c: WARM }); r.add.glow(u, v, 16, [.76, 1, .86], .9 * fl); r.add.glow(u, v, 80, WARM, .42 * fl); }
     [[-8.0, 3.2], [10.3, 3.3], [-14.4, 3.2], [-11.9, 1.1], [16.1, 1.1], [6.9, 3.2]].forEach(([a, z], i) => { const h = (.6 + .4 * Math.sin(t * 1.3 + i * 1.9)) * k, [u, v] = this.p(a!, 9.7, z!); r.add.glow(u, v, 62, LIED, .30 * h, 1.1); if (i < 2) r.lights.push({ x: u, y: v + 60, r: 260, s: .26 * h, c: LIED }); });
     // Grüner Nebel zieht tief durch die Gasse
-    for (let i = 0; i < 7; i++) { const x = ((i * 331 + t * (9 + i % 3 * 4)) % 2300) - 190, y = 396 + 34 * (i % 3) + 8 * Math.sin(t * .4 + i * 2); r.add.glow(x, y, 210 + 40 * (i % 2), LIED, .075 * k * (.8 + .2 * Math.sin(t * .5 + i)), .22); }
+    for (let i = 0; i < 7; i++) { const x = ((i * 331 + t * (9 + i % 3 * 4)) % 2300) - 190, y = 396 + 34 * (i % 3) + 8 * Math.sin(t * .4 + i * 2); r.add.glow(x, y, 210 + 40 * (i % 2), LIED, .13 * k * (.8 + .2 * Math.sin(t * .5 + i)), .22); }
   }
   /** Fuellt die vier Tiefenebenen und die kleinen Lichter fuer dieses Bild. */
   draw(r: Renderer, t: number, dim: number, blitz: number): void {
