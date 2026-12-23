@@ -170,7 +170,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   zahnfee:    { id: 'zahnfee', name: 'Die Zahnfee', hp: 630, dmg: 14, every: 4.4, hinweis: 'Zieht dir Karten und trägt sie als Halsband. Deine Hiebe, vor allem Klicks, reißen es ab' },
   sandmann:   { id: 'sandmann', name: 'Der Sandmann', hp: 620, dmg: 13, every: 4.6, hinweis: 'Stiehlt Augen: Wem eins fehlt, der trifft nur jedes zweite Mal. Starke Ketten reißen seinen Sack auf' },
   fee:        { id: 'fee', name: 'Die Dreizehnte Fee', hp: 680, dmg: 11, every: 3.2, hinweis: 'Jede deiner Ketten deckt einen Teller, ihre Angriffe auch. Wer den dreizehnten deckt, bestimmt, wen der Fluch trifft' },
-  blaubart:   { id: 'blaubart', name: 'Blaubart', hp: 640, dmg: 13.8, every: 5.0, hinweis: 'Drei Türen schützen ihn. Jede deiner Karten und Truppen öffnet je Tür nur einen Riegel' },
+  blaubart:   { id: 'blaubart', name: 'Blaubart', hp: 680, dmg: 14.4, every: 5.0, hinweis: 'Drei Türen schützen ihn. Jede deiner Karten und Truppen öffnet je Tür nur einen Riegel' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
