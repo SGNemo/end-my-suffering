@@ -26,7 +26,7 @@ import type { Ort } from './world.ts';
 
 const LOOK: Record<EnemyId, Look> = {
   ratte: { sprite: 'ratte', size: 1.7, shadow: 42 }, scheuche: { sprite: 'scheuche', size: 2.6, shadow: 40 }, moorkroete: { sprite: 'moorkroete', size: 1.7, shadow: 66 },
-  riese: { sprite: 'riese', size: 4.2, shadow: 92 }, wolfG: { sprite: 'wolfG', size: 2.2, shadow: 76 }, irrlichtG: { sprite: 'irrlichtG', size: 2.8, shadow: 40, float: true }, gloeckner: { sprite: 'gloeckner', size: 4.4, shadow: 104 },
+  riese: { sprite: 'riese', size: 4.2, shadow: 92 }, wolfG: { sprite: 'wolfG', size: 2.2, scale: 1.3, shadow: 76 }, irrlichtG: { sprite: 'irrlichtG', size: 2.8, shadow: 40, float: true }, gloeckner: { sprite: 'gloeckner', size: 4.4, shadow: 104 },
   apfel: { sprite: 'apfel', size: 1.4, shadow: 44 }, kerze: { sprite: 'kerze', size: 2.4, shadow: 42 }, ritter: { sprite: 'ritter', size: 2.9, shadow: 58 }, koenigin: { sprite: 'koenigin', size: 3.9, shadow: 112 },
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.4, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
   lebmann: { sprite: 'lebmann', size: 1.6, shadow: 40 }, gummi: { sprite: 'gummi', size: 2.2, shadow: 62 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
@@ -36,8 +36,11 @@ const LOOK: Record<EnemyId, Look> = {
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
   egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
 };
+/** Plätze der Gefährten: Hohe zuerst nach hinten neben den Helden, Flache davor, so verdeckt keiner den anderen. */
+const HOCH: TroopId[] = ['knecht', 'priesterin', 'irrlicht', 'kroete', 'egel', 'wolf'];
+const platzVon = (id: TroopId, troops: { id: TroopId }[]): [number, number] => TROOP_POS[HOCH.filter(h => troops.some(t => t.id === h)).indexOf(id)] ?? TROOP_POS[0]!;
 export function placeTroops(st: Stage, troops: { id: TroopId }[]): void {
-  troops.forEach((t, i) => { const p = TROOP_POS[i]!; if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; if (GEF.istNeu(t.id)) a.geht = 1e9; /* bleibt ohnmächtig liegen */ st.actors.set(t.id, a); } });
+  troops.forEach(t => { const p = platzVon(t.id, troops); if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; if (GEF.istNeu(t.id)) a.geht = 1e9; /* bleibt ohnmächtig liegen */ st.actors.set(t.id, a); } });
 }
 /** Wo der Spiegel der Königin steht. */
 const SPIEGEL: [number, number] = [7.2, 2.2], GLAS: typeof GOLD = [[.95, .99, 1], [.50, .78, 1], [.24, .22, .85]];
@@ -74,7 +77,7 @@ export class Fight {
   /** Der Spiegel zeigt seine Risse. 7 heißt zerbrochen: Dann ist die Königin schutzlos und leuchtet. */
   private spiegel(risse: number, offen = false): void { const a = this.st.actors.get('spiegel'); if (!a) return; a.fest = `spiegel_${offen ? 7 : Math.min(6, risse)}`; const q = this.koenigin(); if (q) KOENIGIN.schutzlos(this.st, offen); }
   /** Zurück ans Lager: Die Truppe gehört wieder dir. */
-  private heim(id: TroopId, delay = 0): void { const a = this.st.actors.get(id), b = this.hp.get(id); if (!a || !b) return; a.toene = 0; a.schein = null; b.left = true; if (a.dead || a.left) return; const p = TROOP_POS[this.c.troops.findIndex(t => t.id === id)]!; this.st.wechsle(a, p[0], p[1], true, .9, delay); }
+  private heim(id: TroopId, delay = 0): void { const a = this.st.actors.get(id), b = this.hp.get(id); if (!a || !b) return; a.toene = 0; a.schein = null; b.left = true; if (a.dead || a.left) return; const p = platzVon(id, this.c.troops); this.st.wechsle(a, p[0], p[1], true, .9, delay); }
   private koenigin(): Actor | undefined { return [...this.st.actors.values()].find(a => a.sprite === 'koenigin'); }
   /** Farbe der Karte, die gespiegelt wird. */
   private kartenfarbe(id: CardId): [number, number, number] { const h = COL[CARDS[id].farbe]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]; }
@@ -119,17 +122,20 @@ export class Fight {
   /** Eine Fusion ist ein einziger Angriff mit eigenem Bild und Ton. Schaden und Werte sind die Summe ihrer Teile. */
   private fusion(g: Glied, rate: number): void {
     const st = this.st, id = g.fusion!, hieb = g.parts!.find(p => p.kind === 'schlag' && p.actor === 'main'), T = g.hits.map(h => st.actor(ek(h.uid))), hit = this.vor, t0 = T[0]!;
-    if (hieb) { st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1, !!hieb.krit); this.schwung(!!hieb.krit, hit); }
+    let nah = false; if (hieb) { st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1, !!hieb.krit); nah = this.schwung(!!hieb.krit, hit); }
     for (const p of g.parts!) this.gefaehrten(p);
     const w = st.actors.get('priesterin'); if (w && g.parts!.some(p => p.by === 'priesterin')) st.priestCharge(w, .5);
     T.forEach((a, k) => st.after(hit + .045 * k, () => {
       if (hieb && id !== 'hiebserie') { fx.treffer(st, a, { big: !k, power: 1.3, pal: id === 'flammenhieb' ? fx.FEUER : fx.DONNER, krit: !!hieb.krit, held: k ? undefined : st.macht }); fx.bluten(st, a, k ? .4 : .9); }
-      fx.fusion(st, id, a, k); st.flinch(a, k ? 1 : 2); this.apply(g, k); if (!k) sfx.fusion(id);
+      fx.fusion(st, id, a, k); st.flinch(a, k ? 1 : 2); this.apply(g, k); if (!k) { if (hieb?.krit) this.kritton(nah, flott(rate)); sfx.fusion(id); }
     }));
     st.after(hit, () => this.main(g));
   }
 
-  private schwung(krit: boolean, hit: number): void { if (krit && this.st.nahNeu) sfx.blick(this.st.nahBlitz); if (krit && hit > .4) this.st.after(hit * this.st.kritLos, () => sfx.schwung()); else sfx.schwung(); }
+  /** Holt aus. Gibt zurück, ob davor eine Nahaufnahme läuft, dann steht das Einschlagbild länger. */
+  private schwung(krit: boolean, hit: number): boolean { const nah = krit && this.st.nahNeu; if (krit && this.st.nahNeu) sfx.blick(this.st.nahBlitz); if (krit && hit > .4) this.st.after(hit * this.st.kritLos, () => sfx.schwung()); else sfx.schwung(); return nah; }
+  /** Klang des kritischen Einschlags: Schwert auf dem Schlag, tiefer Schlag, sobald das stehende Bild aufbricht. */
+  private kritton(nah: boolean, sp: number): void { sfx.krit(nah, (nah ? .45 : .2) / sp); }
   /** Sekunden bis zum Einschlag des laufenden Schritts. */ private vor = .35;
   /** Schritte überlappen sich. Ein älterer darf die Werte eines neueren nicht überschreiben. */
   private stand = new Map<string, number>();
@@ -152,10 +158,10 @@ export class Fight {
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {
-          const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); this.schwung(!!s.krit, hit);
+          const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12, 1.1, -.85][st.hieb]!, viele = T.length > 3;
           if (!s.krit && st.macht > .45) st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
-          each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); sfx.hieb(true, !!s.krit); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
+          each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); if (s.krit) this.kritton(nah, sp); else sfx.hieb(true); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
         } else { const hit = .3 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { if (!trifft(st, A, a)) { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); } sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
       }
