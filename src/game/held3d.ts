@@ -1,5 +1,5 @@
 /** Der Held als 3D-Anime-Figur: lädt das Modell, formt es um, stellt es in eine Haltung und zeichnet es in eine eigene Leinwand. */
-import { BLICK, MITTE, PPM, type Pose, type V } from './haltung.ts';
+import { BLICK, MITTE, PPM, WAFFEN, type Pose, type V } from './haltung.ts';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, type VRM } from '@pixiv/three-vrm';
@@ -85,6 +85,13 @@ export class Held3D {
     const nx = x / PPM, ny = -y / PPM, dx = nx - this.basis.x, dy = ny - this.basis.y; if (Math.hypot(dx, dy) > 6) this.mantel.init = false;
     const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 1; i <= n; i++) { this.basis.set(nx - dx * (1 - i / n), ny - dy * (1 - i / n), 0); this.mantel.mit(dx / n * .82, dy / n * .9); this.setze(p, t); this.vrm.expressionManager?.setValue('blink', blink); this.schritt(dt / n, 2.4); }
     const c = this.cam as T.OrthographicCamera; c.left = -a.x / PPM; c.right = (a.w - a.x) / PPM; c.top = a.y / PPM; c.bottom = (a.y - a.h) / PPM; c.position.set(nx, ny + 20 * Math.sin(BLICK), 20 * Math.cos(BLICK)); c.rotation.set(-BLICK, 0, 0); c.updateProjectionMatrix(); this.bild(); return this.leinwand;
+  }
+  /** Nahaufnahme der Augen als eigenes Bild. zu: 0 offen, 1 geschlossen. Der laufende Kampf merkt davon nichts, das nächste male() stellt alles zurück. */
+  nah(ziel: HTMLCanvasElement, zu: number, farbe: number): void {
+    const W = ziel.width, H = ziel.height, p: Pose = { ...WAFFEN.axt.ruhe, y: 24, kr: [-16, 9, -7], cr: [-6, 4, 0], g: [-.3, .9, .1], el: -60, wut: .75 }, L = this.licht.position.clone(), I = this.licht.intensity, a = this.scene.children.find(o => (o as T.AmbientLight).isAmbientLight) as T.AmbientLight, A = a.intensity, F = a.color.clone();
+    this.setze(p, 0); this.vrm.expressionManager?.setValue('blink', zu); this.vrm.update(0); this.root.updateMatrixWorld(true); this.licht.position.set(this.basis.x + 2.6, this.basis.y + 2.4, 1.1); this.licht.intensity = 2.7; a.intensity = .75; a.color.set(farbe);
+    const k = this.welt('head').getWorldPosition(new T.Vector3()), c = this.cam as T.OrthographicCamera, b = .128, h = b * H / W; c.left = -b; c.right = b; c.top = h; c.bottom = -h; c.position.set(k.x + .012, k.y + .044, k.z + 10); c.rotation.set(0, 0, 0); c.updateProjectionMatrix();
+    this.r.setSize(W, H, false); this.w = 0; this.bild(); const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0); this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
   }
   /** Kopfmitte im Bild, bezogen auf den Fußpunkt. */
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }

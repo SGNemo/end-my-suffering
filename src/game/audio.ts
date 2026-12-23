@@ -72,6 +72,8 @@ export const sfx = {
     else if (id === 'blitzsturm') { spiel('blitz', { g: 1, nass: .3, pause: .05 }); spiel('rotblitz', { g: .7, r: 1.3, nass: .35, pause: .1, at: .09 }); }
     else { spiel('machthieb', { g: 1, nass: .26, pause: .08 }); if (id === 'flammenhieb') spiel('feuerstoss', { g: .6, r: 1.25, nass: .25, pause: .08 }); if (id === 'donnerhieb') spiel('blitz', { g: .75, r: 1.1, nass: .3, pause: .08 }); }
   },
+  /** Nahaufnahme: gezogene Klinge, dann Stille. */
+  blick: () => { spiel('scherben', { g: .35, r: .55, nass: .5, streu: 0 }); spiel('schwung', { g: .7, r: .6, nass: .4, at: .22 }); },
   feuerstoss: () => spiel('feuerstoss', { g: 1, nass: .28, pause: .08 }),
   strahl: () => spiel('strahl', { g: .8, nass: .25 }),
   heil: (n: number) => spiel('heil', { g: .8, r: step(n) ** .5, pan: -.2, nass: .35, streu: 0, pause: .08 }),
