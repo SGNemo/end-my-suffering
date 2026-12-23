@@ -20,8 +20,8 @@ in vec2 v; out vec4 o; uniform int uMode; ${LIGHTS}
 void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); if(uMode==0){ o=vec4(lit0(p)*.25,1.); return; }
   vec3 s=vec3(0.); float w=.02; for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-p; float r=sqrt(d.x*d.x+d.y*d.y*1.7), k=pow(clamp(1.-r/uL[i].z,0.,1.),1.7)*uL[i].w; s+=k*vec3(d.x,-d.y,110.)/sqrt(dot(d,d)+12100.); w+=k; } o=vec4(s/w*.5+.5,1.); }`;
 const LESEN = `uniform sampler2D uLa,uLb;
-vec3 hell(vec2 p){ return texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; }
-float seite(vec3 n,vec2 p){ vec3 d=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; float nl=dot(n,d); return sst(.05,.55,nl)*.85+clamp(nl,0.,1.)*.35; }
+vec3 hell(vec2 p){ vec3 L=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; return L/(1.+.38*max(L.r,max(L.g,L.b))); } // starkes Licht wird weich, statt in grellem Orange auszubrennen
+float seite(vec3 n,vec2 p){ vec3 d=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; float nl=dot(n,d); return sst(-.25,.75,nl)*.85+clamp(nl,0.,1.)*.35; }
 `;
 export const FS_WORLD = `${HEAD}
 in vec2 v; out vec4 o; uniform sampler2D uC,uT_,uL_,uX,uY,uN; uniform float uT,uDim; uniform vec3 uTint; ${LESEN}
@@ -32,7 +32,7 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
   // Schatten und Blut
   float sm=0.; for(int i=0;i<uNS;i++){ vec2 q=(p-uS[i].xy)/vec2(uS[i].z,uS[i].z*.4); sm=max(sm,(1.-sst(.55,1.15,length(q)))*uS[i].w); }
   // Dunkel: nur duenne Kratzer auf den hellsten Stellen. Hell: Farbe mit Relief.
-  float tn=sh*(.30+.12*n1.r)*nah, w=sst(-.10,.10,tn-T)*sst(.02,.10,tn); vec3 ink=NACHT+WELT*w*(.10+.10*sst(.45,.8,sh))*(1.-.45*uDim)*(1.-.8*sm);
+  float tn=sh*(.30+.12*n1.r)*nah, w=sst(-.10,.10,tn-T)*sst(.02,.10,tn); float fl=sst(.50,.70,texture(uN,vec2(p.x*.20,p.y*.46+300.)/1024.).r); vec3 ink=NACHT+WELT*w*(.028+.15*fl)*(1.-.5*exp(-pow(length((p-vec2(1080.,630.))/vec2(760.,230.)),4.)))*(.35+.65*sst(.45,.8,sh))*(1.-.45*uDim)*(1.-.8*sm); // Linien nur in Flecken, damit der Boden ruhig bleibt
   float s=seite(n,p), k=sst(.03,.70,LQ), wl=sst(-.14,.14,sh*.55+LQ*.45-T*.95); vec3 li=rgb*uTint*(L*(.30+.95*s)+LQ*.05)*(.45+.65*sh)*(.50+.62*wl);
   vec3 c=ink*(1.-k*.85)+li*k*.92;
   // Wasser: schwarz, spiegelt Licht in ziehenden Streifen
@@ -56,9 +56,12 @@ void main(){ float S=texture(uS,v).r; if(S<.02) discard; float a=clamp(S*2.-1.,0
   vec3 c=ink*(1.-k*.85)+rgb*uTint*(L*(.22+1.05*s)+LQ*.04)*(.40+.70*sh)*(.42+.72*w)*a*k; c=mix(c,rgb,gl); o=vec4(c*ol,ol); }`;
 /** Nebelband zwischen den Reihen. */
 export const FS_NEBEL = `${HEAD}
-in vec2 v; out vec4 o; uniform sampler2D uN; uniform float uT,uDim; uniform vec4 uB; ${LESEN}
+in vec2 v; out vec4 o; uniform sampler2D uN; uniform float uT,uDim; uniform vec4 uB; uniform vec3 uMond; ${LESEN}
 void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); float h=(p.y-uB.x)/(uB.y-uB.x); if(h<0.||h>1.) discard; float a=texture(uN,vec2(p.x*.33+uT*uB.z,p.y*1.15+uB.x)/1024.).g, b=texture(uN,vec2(p.x*.8-uT*uB.z*.6,p.y*2.1+uT*3.+uB.y)/1024.).r;
-  float d=sst(.34,.86,a*.68+b*.36)*sst(0.,.45,h)*sst(1.,.55,h)*uB.w; vec3 L=hell(p); o=vec4((vec3(.030,.040,.062)*(1.-.5*uDim)+L*.13)*d,d*.62); }`;
+  float d=sst(.34,.86,a*.68+b*.36)*sst(0.,.45,h)*sst(1.,.55,h)*uB.w; vec3 L=hell(p), m=vec3(0.);
+  if(uB.z>0.){ // hinten: Mondlicht im Dunst, davor stehen die Gegner als klare Umrisse
+    vec2 q=(p-vec2(1420.,330.))/vec2(760.,300.); float s=p.x+p.y*.62, st=texture(uN,vec2(s*.55+uT*3.,40.)/1024.).g*.7+texture(uN,vec2(s*1.5-uT*5.,90.)/1024.).r*.4; m=uMond*(exp(-dot(q,q))*(.45+.55*b)*.75+sst(.46,.74,st)*exp(-pow((s-1660.)/430.,2.))*.55)*sst(0.,.25,h)*sst(1.,.35,h)*(1.-.65*uDim); }
+  o=vec4((vec3(.030,.040,.062)*(1.-.5*uDim)+L*.13)*d+m,d*.62); }`;
 
 /** Figuren: Mitte = Fußpunkt, Drehung, Stauchung, Spiegelung. */
 export const VS_SPR = `#version 300 es
@@ -93,6 +96,7 @@ void main(){ vec4 T=texture(uC,v); float a=T.a, ol=a; for(int i=0;i<12;i++){ flo
   A=min(A*1.16,vec3(1.)); vec3 c=A*(1.-.12*uDim*(1.-uHi)); vec2 c0=vec2(uPos.x,uPos.y-100.); vec3 add=vec3(0.);
   for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.25),0.,1.)*min(uL[i].w,2.2); if(k<.03) continue; vec2 u=r>30.?d/r:vec2(0.,-1.); float e=a*(1.-al(u*4.5))+a*(1.-al(u*9.))*.35; add+=(e*.16+.22*A)*k*uLC[i]; }
   c+=min(add*.30,vec3(.16))*sst(.02,.20,dot(A,vec3(.33))+.12); // flache Farben behalten, Licht nur als Hauch
+  vec3 kante=vec3(0.); for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.1),0.,1.)*min(uL[i].w,1.6); if(k<.06||r<130.) continue; vec2 u=d/r; kante=max(kante,uLC[i]*k*step(.5,a*(1.-al(u*5.)))); } c=mix(c,min(c*.45+kante*1.5,vec3(1.)),clamp(max(kante.r,max(kante.g,kante.b))*1.5,0.,.85)); // gezeichnete Lichtkante
   c=mix(mix(uRim,vec3(1.),.35)*(.9-.3*uDim*(1.-uHi)),c,a);
   c=mix(c,vec3(1.),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); float q=ol*uAl; o=vec4(min(c,vec3(1.))*q,q); }`;
 
