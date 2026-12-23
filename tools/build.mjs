@@ -12,4 +12,6 @@ export async function make() {
   mkdirSync(root + 'dist', { recursive: true }); writeFileSync(root + 'dist/index.html', html); console.log('dist/index.html', (html.length / 1e6).toFixed(1), 'MB');
 }
 await make();
+// Spielbare Datei ganz oben im Ordner, für den Doppelklick.
+if (process.argv.includes('--release')) writeFileSync(root + 'Spiel starten.html', readFileSync(root + 'dist/index.html'));
 if (process.argv.includes('--serve')) createServer(async (q, s) => { await make(); s.setHeader('content-type', 'text/html; charset=utf-8'); s.end(readFileSync(root + 'dist/index.html')); }).listen(5173, () => console.log('http://localhost:5173'));

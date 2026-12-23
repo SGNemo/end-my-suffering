@@ -1,12 +1,14 @@
 # End My Suffering (Arbeitstitel)
 
-Einhand-Roguelite mit Kettenreaktionen. Der Held kämpft von selbst, du wählst Karten und Truppen, die sich gegenseitig auslösen. Dies ist die Demo: ein Run mit sieben Etappen, 61 Karten in fünf Seltenheiten, sechs Truppen, ein Boss, ein dauerhaftes Upgrade.
+**Neuesten Stand holen:** in diesem Ordner `git pull` ausführen, oder in GitHub Desktop auf „Pull origin“ klicken.
+**Spielen:** Doppelklick auf [`Spiel starten.html`](Spiel%20starten.html), das Spiel öffnet sich im Browser und braucht keine Installation und kein Internet.
 
-**Spielen:** `dist/index.html` nach dem Bauen im Browser öffnen (Chrome, Edge, Firefox). Es ist eine einzige Datei ohne weitere Abhängigkeiten.
+Einhand-Roguelite mit Kettenreaktionen. Der Held kämpft von selbst, du wählst Karten und Truppen, die sich gegenseitig auslösen. Dies ist die Demo: ein Run mit neun Etappen auf einer verzweigten Map, 61 Karten in fünf Seltenheiten, sechs Truppen, ein Boss, ein dauerhaftes Upgrade.
 
 ```
 npm install
 npm run build        # baut dist/index.html
+npm run release      # baut und legt den Stand als „Spiel starten.html“ nach oben
 npm run dev          # http://localhost:5173, baut bei jedem Laden neu
 npm test             # Regeln des Kampfs und des Runs
 npm run check        # Typen

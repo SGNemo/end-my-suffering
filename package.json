@@ -13,7 +13,8 @@
     "test": "node --test 'test/*.test.ts'",
     "sim": "node sim/curve.ts",
     "sim:builds": "node sim/builds.ts",
-    "shots": "node tools/shots.mjs"
+    "shots": "node tools/shots.mjs",
+    "release": "node tools/build.mjs --release"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

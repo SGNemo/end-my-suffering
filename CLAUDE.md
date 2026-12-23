@@ -19,3 +19,7 @@ Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheid
 - Bedienung nur mit Klicks und großen Flächen, nie Zeitdruck.
 - Karten: `stufe` ist die Seltenheit, `ab` die Freischaltung (eine Bedingung genügt), `staerkt` nur bei Episch und höher. Leeres `wenn` heißt „wirkt immer". Kommt eine Karte dazu, braucht sie ein Zeichen in `icons.ts` und einen Platz in `combat.ts`.
 - Jedes Glied läuft über `once`/`fresh`+`mark`, damit keine Kette endlos wird. Diese Sperre nie umgehen.
+
+## Branches und Ausgabe
+- `main` ist der aktuelle, spielbare Stand. Neue Arbeit auf eigenem Branch, Pull Request gegen `main`.
+- `Spiel starten.html` ist das fertig gebaute Spiel für den Auftraggeber (Doppelklick, ohne Installation). Nur beim Zusammenführen auf `main` mit `npm run release` erneuern, nicht in Pull Requests ändern, sonst gibt es Konflikte.
