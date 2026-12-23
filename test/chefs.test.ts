@@ -19,6 +19,7 @@ const arten = (c: Combat, n = 400) => { const m = new Map<string, Step[]>(); lau
 test('Jeder eigene Schritt hat Takt und Text, mit und ohne Truppen', () => {
   for (const id of Object.keys(CHEFS) as EnemyId[]) for (const troops of [DREI, []]) { const m = arten(zaeh(make(id, { troops, cards: [...STARK, 'schnitt'] }))); assert.ok(m.size >= 2, `${id}: ${[...m.keys()]}`); for (const [w, S] of m) { assert.ok(CHEFS[id]!.takt![w], w); for (const s of S) assert.ok(chefText(s).length > 3 && !/undefined|NaN/.test(chefText(s)), chefText(s)); } }
 });
+test('Schritte heißen bei jedem Boss anders', () => { const n = Object.values(CHEFS).flatMap(c => Object.keys(c!.takt!)); assert.equal(new Set(n).size, n.length); });
 test('Wolf: Die Naht reißt Stich für Stich, geht auf und wird wieder geleckt', () => {
   const c = zaeh(make('altwolf')); let alt: number = B.wolfchef.stiche, offen = 0, zu = 0; lauf(c, 400, S => { for (const s of S) { if (s.was === 'naht') { assert.ok(s.wert! < alt && s.wert! >= alt - B.wolfchef.jeKette); alt = s.wert!; } if (s.was === 'offen') { assert.equal(alt, 0); offen++; } if (s.was === 'leckt') { alt = B.wolfchef.stiche; zu++; } } }); assert.ok(offen > 1 && zu > 0);
 });
@@ -36,7 +37,7 @@ test('Rumpelstilzchen: Zähne gehen nie verloren, Krits reißen den Faden, Gold 
 });
 test('Tod: immer sechs Lichter, die letzte Kerze bleibt, je Viertel geht eins wieder an', () => {
   for (const troops of [DREI, DREI.slice(0, 1), []]) {
-    const c = zaeh(make('tod', { troops, cards: ['schleif'], kraft: { hp: 1, dmg: .1 } })); let zahl = 6; const m = new Map<string, number>(); lauf(c, 160, S => { for (const s of S) if (s.kind === 'chef') { m.set(s.was!, (m.get(s.was!) ?? 0) + 1); if (s.was === 'lichter') assert.equal(s.wert, 6); if (s.was === 'loescht') assert.ok(s.wert! < zahl); zahl = s.wert!; assert.ok(zahl >= 1); assert.equal(s.main.max, c.maxHp); } assert.ok(c.hp <= c.maxHp); }); assert.ok(m.get('finster')! > 0); assert.equal(zahl, 1); assert.ok(c.maxHp >= 99999 * .49);
+    const c = zaeh(make('tod', { troops, cards: ['schleif'], kraft: { hp: 1, dmg: .1 } })); let zahl = 6; const m = new Map<string, number>(); lauf(c, 160, S => { for (const s of S) if (s.kind === 'chef') { m.set(s.was!, (m.get(s.was!) ?? 0) + 1); if (s.was === 'sechs') assert.equal(s.wert, 6); if (s.was === 'loescht') assert.ok(s.wert! < zahl); zahl = s.wert!; assert.ok(zahl >= 1); assert.equal(s.main.max, c.maxHp); } assert.ok(c.hp <= c.maxHp); }); assert.ok(m.get('finster')! > 0); assert.equal(zahl, 1); assert.ok(c.maxHp >= 99999 * .49);
     c.enemies[0]!.hp = 7e5; let an = 0; lauf(c, 60, S => { an += S.filter(s => s.was === 'licht').length; }); assert.equal(an, 1);
   }
 });

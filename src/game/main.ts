@@ -194,9 +194,9 @@ async function home(): Promise<void> {
     const stufen = HEARTH.map((h, i) => `<i class="${i < m.hearth ? 'an' : ''}">${icon('glut')}</i>`).join('');
     const tr = ([...BASE_TROOPS, 'wolf', 'irrlicht'] as TroopId[]).map(t => { const free = !TROOPS[t].unlock || m.unlocked.includes(t); return `<span class="${free ? '' : 'zu'}" title="${TROOPS[t].name}">${bild(t)}<small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
     const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen">${tr}</div>`, opts: [
-      ...(alt ? [{ html: `Weiterspielen <small>${R.etappe(R.chef(alt)).name}</small>`, cls: 'btn haupt' }] : []),
-      { html: m.runs ? 'Neuer Run' : 'Run starten', cls: alt ? 'btn leise' : 'btn haupt' },
-      ...(R.langFrei(m) ? [{ html: 'Der lange Weg <small>alle Bosse, über 30 Minuten</small>', cls: 'btn leise' }] : []),
+      ...(alt ? [{ html: `Weiterspielen <small>${R.etappe(R.chef(alt)).name}</small>`, cls: 'btn haupt flach' }] : []),
+      { html: m.runs ? 'Neuer Run' : 'Run starten', cls: `${alt ? 'btn leise' : 'btn haupt'} ${alt && R.langFrei(m) ? 'halb' : ''}` },
+      ...(R.langFrei(m) ? [{ html: alt ? 'Der lange Weg' : 'Der lange Weg <small>alle Bosse, über 30 Minuten</small>', cls: `btn leise ${alt ? 'halb' : ''}` }] : []),
       { html: `<span class="hf"><b>Herdfeuer</b><span class="stufen">${stufen}</span><span>${next ? `+${next.hp} Leben, +${next.axt} Schwertschaden, dauerhaft` : 'Es brennt so hell es kann.'}</span></span><span class="preis">${icon('glut')}${m.glut}${next ? ` / ${next.cost}` : ''}</span>`, cls: 'btn feuer', off: !next || m.glut < next.cost },
       { html: 'Einstellungen', cls: 'btn leise' }],
       foot: m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
@@ -227,8 +227,8 @@ function deck(r: Run): void { if (paused) return; paused = true; ui.sheet(`<h2>D
 $('#karten').onclick = () => { if (fight && run) deck(run); };
 
 /** Nur für Tests und Screenshots: ein bestimmter Kampf. */
-async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean; chef?: R.ChefId }): Promise<void> {
-  $('#screens').replaceChildren(); void menue(false); const r = run = R.startRun(save.meta, 5); r.stage = o.tier; r.akt = Math.min(3, Math.floor(o.tier / R.STAGES)); const c = o.chef ?? o.enemies.find((e): e is R.ChefId => e in R.BOSSE); r.route = ['gloeckner', 'koenigin', 'faenger', 'tod']; if (c) r.route[r.akt] = c; r.cards = o.cards; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150;
+async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean; chef?: R.ChefId; zaehne?: number }): Promise<void> {
+  $('#screens').replaceChildren(); void menue(false); const r = run = R.startRun(save.meta, 5); r.stage = o.tier; r.akt = Math.min(3, Math.floor(o.tier / R.STAGES)); const c = o.chef ?? o.enemies.find((e): e is R.ChefId => e in R.BOSSE); r.route = ['gloeckner', 'koenigin', 'faenger', 'tod']; if (c) r.route[r.akt] = c; r.cards = o.cards; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150; r.zaehne = o.zaehne ?? 0;
   await battle(r, { kind: o.boss ? 'boss' : 'kampf', enemies: o.enemies }); dbg.state = 'fertig';
 }
 

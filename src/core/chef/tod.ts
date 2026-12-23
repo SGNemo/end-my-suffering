@@ -5,10 +5,10 @@ import type { Chefart } from './art.ts';
 import { schritt } from './art.ts';
 
 export const TOD: Chefart = {
-  // lichter: am Anfang, `wert` Lichter brennen. loescht: das Licht von `wen` geht aus, ohne `wen` eine Kerze des Helden. licht: es geht wieder an.
+  // sechs: am Anfang, `wert` Lichter brennen. loescht: das Licht von `wen` geht aus, ohne `wen` eine Kerze des Helden. licht: es geht wieder an.
   // finster: Es ist nur noch die letzte Kerze da, er schlägt härter zu. `wert` ist immer die Zahl der brennenden Lichter, `main.max` das Höchstleben danach.
-  takt: { lichter: [1.6, .6], loescht: [1.4, .6], licht: [1.2, .4], finster: [1.2, .5] }, eigen: ['licht'],
-  text: s => { const w = s.wen ? TROOPS[s.wen].name : ''; return s.was === 'lichter' ? 'Sechs Lebenslichter brennen' : s.was === 'finster' ? 'Nur deine letzte Kerze brennt' : s.was === 'licht' ? w ? `${w} ist zurück` : 'Eine Kerze brennt wieder' : w ? `Löscht das Licht: ${w}` : 'Löscht eine deiner Kerzen'; },
+  takt: { sechs: [1.6, .6], loescht: [1.4, .6], licht: [1.2, .4], finster: [1.2, .5] }, eigen: ['licht'],
+  text: s => { const w = s.wen ? TROOPS[s.wen].name : ''; return s.was === 'sechs' ? 'Sechs Lebenslichter brennen' : s.was === 'finster' ? 'Nur deine letzte Kerze brennt' : s.was === 'licht' ? w ? `${w} ist zurück` : 'Eine Kerze brennt wieder' : w ? `Löscht das Licht: ${w}` : 'Löscht eine deiner Kerzen'; },
   neu(c, tod) {
     const T = B.tod, voll = c.maxHp, truppen = c.troops.filter(t => t.hp > 0).map(t => t.id), aus: (TroopId | 'held')[] = []; let next = 0, start = true, viertel = 3, kerzen = T.lichter - truppen.length;
     const brennt = () => kerzen + c.troops.filter(t => truppen.includes(t.id) && t.hp > 0 && !t.gelockt).length;
@@ -18,7 +18,7 @@ export const TOD: Chefart = {
     return {
       zeit: () => next,
       tu() {
-        if (start) { start = false; next = c.t + T.erstes; mach('lichter'); return; }
+        if (start) { start = false; next = c.t + T.erstes; mach('sechs'); return; }
         next = c.t + T.abstand; gefallen(); const da = c.troops.filter(t => t.hp > 0 && !t.gelockt), held = kerzen > 1;
         if (!da.length && !held) { tod.dmg *= T.zorn; mach('finster'); return; }
         // Abwechselnd eine Truppe und eine Kerze des Helden.
