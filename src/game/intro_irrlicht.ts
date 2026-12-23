@@ -1,6 +1,6 @@
 /** Das Irrlicht: 1 ein einzelnes Licht in der Ferne, 2 weitere gehen nacheinander an, 3 ganze Totale mit der großen Flamme, 4 harter Schnitt aufs Gesicht mit Namen.
  *  Beide Bilder stammen vom Auftraggeber. Zu jedem gibt es eine Fassung mit ausgeschalteten Lichtern (`_leer`); was beide unterscheidet, ist die Flammenebene, die hier nur an- und ausgeht, flackert und schwebt.
- *  Einzig die Iris ist unsere, in den schmalen Schlitzen ihres Bilds: keine Wimpern, keine Brauen. Das leere Weiß ist beschattet und die Augenpartie abgedunkelt, sonst gehen Iris und Lichtfäden in der Flamme unter. */
+ *  Einzig die Iris ist unsere, sie füllt die schmalen Schlitze ihres Bilds ganz aus (kein Augenweiß), die Pupille ist ein Spalt: keine Wimpern, keine Brauen. Die Augenpartie ist abgedunkelt, sonst gehen Iris und Lichtfäden in der Flamme unter. */
 import { BILD } from './assets.ts'; import { augenart, irisAus, malIris } from './auge.ts'; import { Augenfilm } from './augenfilm.ts';
 import { H, W, breit, ladeBild, lage, name, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
@@ -43,7 +43,7 @@ async function baue(): Promise<Einstellung[]> {
   const [klein, flamme, spiegel] = ebenen(weit, weitLeer, 5, 30, 3, i => i >= WASSER * B ? 2 : nr[i] === gross || nr[i - 1] === gross || nr[i + 1] === gross || nr[i - B] === gross || nr[i + B] === gross ? 1 : 0) as [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement];
   const [kopf, kopfSpiegel] = ebenen(nah, nahLeer, 4, 46, 2, i => i >= 1060 * B ? 1 : 0) as [HTMLCanvasElement, HTMLCanvasElement];
   const umWeit = rundum(weitLeer, 15, .62), umNah = rundum(nahLeer, 16, .7), faden = new Augenfilm(64, 64, true, ART), RI = 120, [iris, ig] = blatt(RI * 3, RI * 3);
-  ig.translate(RI * 1.5, RI * 1.5); malIris(ig, RI, 'alles', ART);
+  ig.translate(RI * 1.5, RI * 1.5); for (const l of ['boden', 'strahlen', 'glas'] as const) malIris(ig, RI, l, ART);
   // Reihenfolge der kleinen Lichter: das erste, dann die Flämmchen am Himmel, dazwischen die Punkte am Horizont
   const L1 = F.reduce((a, f, i) => Math.hypot(f.x + f.w / 2 - ERSTES[0], f.y + f.h / 2 - ERSTES[1]) < Math.hypot(F[a]!.x + F[a]!.w / 2 - ERSTES[0], F[a]!.y + F[a]!.h / 2 - ERSTES[1]) ? i : a, 0);
   const oben = F.map((f, i) => i).filter(i => i !== gross && i !== L1 && F[i]!.y < 725).sort((a, b) => F[b]!.y - F[a]!.y + 160 * (zf(a, 3) - zf(b, 3))), rang = new Map(oben.map((i, k) => [i, k / oben.length] as const));
@@ -73,7 +73,9 @@ async function baue(): Promise<Einstellung[]> {
     // Das ganze Gesicht dämpft sich zur Augenlinie hin, damit Iris und Lichtfäden gegen die helle Flamme stehen
     g.save(); g.globalCompositeOperation = 'multiply'; g.translate(410, 772); g.scale(1, .46); const v = g.createRadialGradient(0, 0, 30, 0, 0, 225); for (const [q, d] of [[0, .62], [.4, .54], [.7, .26], [1, 0]] as const) v.addColorStop(q, `rgba(0,122,132,${d})`); g.fillStyle = v; g.fillRect(-230, -230, 460, 460); g.restore();
     for (const a of AUGEN) { const form = () => { linie(g, a.m); g.closePath(); };
-    g.save(); form(); g.clip(); { const w = g.createLinearGradient(0, a.y - 16, 0, a.y + 22); w.addColorStop(0, '#0d4a58'); w.addColorStop(.6, '#5fc4c4'); w.addColorStop(1, '#d9fffa'); g.fillStyle = w; g.fillRect(a.x - 90, a.y - 60, 180, 120); } g.imageSmoothingQuality = 'high'; g.save(); g.translate(a.x, a.y); g.rotate(a.w * .5); g.drawImage(iris, -a.R * 1.5, -a.R * 1.5, a.R * 3, a.R * 3); g.restore();
+    g.save(); form(); g.clip(); { const w = g.createLinearGradient(0, a.y - 16, 0, a.y + 22); w.addColorStop(0, '#0d4a58'); w.addColorStop(.6, '#5fc4c4'); w.addColorStop(1, '#d9fffa'); g.fillStyle = w; g.fillRect(a.x - 90, a.y - 60, 180, 120); } g.imageSmoothingQuality = 'high'; g.save(); g.translate(a.x, a.y); g.rotate(a.w); g.scale(3.5, 1.12); g.drawImage(iris, -a.R * 1.5, -a.R * 1.5, a.R * 3, a.R * 3); g.restore();
+    // Pupille: schmaler Spalt mit hellem Saum
+    g.save(); g.translate(a.x, a.y); g.rotate(a.w * .35); for (const [b, h, f] of [[.27, 1.25, 'rgba(200,255,246,.85)'], [.19, 1.15, '#01141c']] as const) { g.fillStyle = f; g.beginPath(); g.moveTo(0, -a.R * h); g.quadraticCurveTo(a.R * b * 2, 0, 0, a.R * h); g.quadraticCurveTo(-a.R * b * 2, 0, 0, -a.R * h); g.fill(); } g.restore();
     // Schatten unter der oberen Kante, dann zwei Lichtpunkte
     g.lineJoin = 'round'; for (const [d, h] of [[9, .30], [4, .5]] as const) { g.strokeStyle = `rgba(0,40,48,${h})`; g.lineWidth = d; linie(g, a.m.slice(0, 10)); g.stroke(); }
     schein(g, a.x, a.y + a.R * .5, a.R * 1.0, KERN, .35 * k, .7); g.fillStyle = '#fff'; for (const [x, y, r] of [[-.42, -.12, .15], [.42, .30, .09]] as const) { g.beginPath(); g.arc(a.x + x * a.R, a.y + y * a.R, r * a.R, 0, TAU); g.fill(); } g.restore();
