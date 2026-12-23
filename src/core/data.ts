@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -157,6 +157,10 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   waechter:   { id: 'waechter', name: 'Nachtwächter', hp: 120, dmg: 9, every: 5.2, hinweis: 'Schläft im Stehen, seine Laterne nicht: Feuer wirkt nur halb, Blitze umso mehr', fireRes: .5, boltRes: 1.4 },
   musikanten: { id: 'musikanten', name: 'Die Stadtmusikanten', hp: 190, dmg: 14, every: 6.0, hinweis: 'Vier Tiere, ein Turm: zäh, aber Gift steckt alle an', armor: 2, giftRes: 1.5 },
   faenger:    { id: 'faenger', name: 'Der Rattenfänger', hp: 560, dmg: 13, every: 4.4, hinweis: 'Sein Lied lockt eine deiner Truppen zu ihm. Eine lange Kette holt sie zurück' },
+  // Dritte Etappe, anderer Weg: das schlafende Schloss
+  kuechenjunge: { id: 'kuechenjunge', name: 'Küchenjunge', hp: 36, dmg: 4.5, every: 3.9, hinweis: 'Schläft im Stehen. Die Dornen auf ihm brennen gut', fireRes: 1.4 },
+  wachhund:   { id: 'wachhund', name: 'Schlafender Wachhund', hp: 112, dmg: 8, every: 4.6, hinweis: 'Knurrt im Traum: Blitze wirken nur halb, dafür blutet er stark', boltRes: .5, bleedRes: 1.4 },
+  koch:       { id: 'koch', name: 'Der Koch', hp: 195, dmg: 17, every: 7.2, hinweis: 'Holt seit hundert Jahren zur Ohrfeige aus. Sie kommt selten, aber sie kommt', armor: 2, giftRes: 1.4 },
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
@@ -165,6 +169,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   tod:        { id: 'tod', name: 'Gevatter Tod', hp: 960, dmg: 15.5, every: 5.6, hinweis: 'Löscht ein Lebenslicht nach dem anderen. Triffst du ihn hart genug, geht eins wieder an' },
   zahnfee:    { id: 'zahnfee', name: 'Die Zahnfee', hp: 630, dmg: 14, every: 4.4, hinweis: 'Zieht dir Karten und trägt sie als Halsband. Deine Hiebe, vor allem Klicks, reißen es ab' },
   sandmann:   { id: 'sandmann', name: 'Der Sandmann', hp: 620, dmg: 13, every: 4.6, hinweis: 'Stiehlt Augen: Wem eins fehlt, der trifft nur jedes zweite Mal. Starke Ketten reißen seinen Sack auf' },
+  fee:        { id: 'fee', name: 'Die Dreizehnte Fee', hp: 680, dmg: 11, every: 3.2, hinweis: 'Jede deiner Ketten deckt einen Teller, ihre Angriffe auch. Wer den dreizehnten deckt, bestimmt, wen der Fluch trifft' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -205,6 +210,8 @@ export const B = {
   zahnfee: { karten: 3, erstes: 3, abstand: 4, pause: 1.5, halt: 5, hieb: 1, klick: 2, zu: .75, auf: 1.5, baff: 4, zorn: 1.06 },
   /** Sandmann: Sekunden bis zum ersten Auge, Abstand, so lange bleibt eins im Sack; Anteil seines Lebens, den eine Kette für den Riss braucht; sein Angriff wächst je Auge; Sekunden geblendet, Schaden auf ihn dann, Pause danach. */
   sandmann: { erstes: 3, abstand: 4, bleibt: 14, riss: .04, stark: .12, blind: 4, auf: 1.5, pause: 2 },
+  /** Dreizehnte Fee: Teller, so viele deckt sie je Angriff und um so viel mehr je Runde; Schaden auf sie, wenn sie benommen ist, Sekunden benommen, Zorn je Fluch. */
+  fee: { teller: 13, je: 3, mehr: .5, auf: 1.5, baff: 4, zorn: 1.08 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. */
