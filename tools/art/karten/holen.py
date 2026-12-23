@@ -6,7 +6,7 @@ def g(url):
 def m(n):
     try:
         f=json.loads(g('https://api.polyhaven.com/files/'+n)); 
-        if 'gltf' in f:
+        if 'gltf' in f and 'Diffuse' not in f:
             r=f['gltf']['1k']['gltf']; d=Z+n; os.makedirs(d,exist_ok=True); open(d+'/m.gltf','wb').write(g(r['url']))
             for k,v in r['include'].items():
                 p=os.path.normpath(d+'/'+k); assert p.startswith(d+'/')

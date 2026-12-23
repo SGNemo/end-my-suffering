@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import numpy as np
 from r import *
 src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'vorlagen.py')).read(); a=src.index('def bildmat'); exec(src[a:src.index("if n=='grab'")].replace('s.collection','bpy.context.scene.collection'))
-n=sys.argv[-1]; Q=float(sys.argv[-2]) if len(sys.argv)>2 else 1; s=leer(); s.cycles.samples=70; s.render.threads=2; s.render.film_transparent=False; W,H=19.2,10.8; R=np.random.default_rng(4); BR,HO=1920,1080
+n=sys.argv[-1]; Q=float(sys.argv[-2]) if len(sys.argv)>2 else 1; s=leer(); s.cycles.samples=int(os.environ.get("PROBEN",60)); s.render.threads=2; s.render.film_transparent=False; W,H=19.2,10.8; R=np.random.default_rng(4); BR,HO=1920,1080
 from mathutils import noise
 def mat(f,**k):
     m=bpy.data.materials.new('m'); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*f,1)
@@ -89,7 +89,8 @@ elif n=='porzellan':
     m=mat((.6,.6,.6),Roughness=.16,Coat_Weight=.6,Coat_Roughness=.05); t=m.node_tree; b=t.nodes['Principled BSDF']; c=t.nodes.new('ShaderNodeTexCoord'); I=[]
     for f in('porz_c','porz_h'): x=t.nodes.new('ShaderNodeTexImage'); x.image=bpy.data.images.load(Z+f'r/{f}.png'); t.links.new(c.outputs['UV'],x.inputs[0]); I.append(x)
     I[1].image.colorspace_settings.name='Non-Color'; t.links.new(I[0].outputs[0],b.inputs['Base Color']); u=t.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value=1; u.inputs['Distance'].default_value=.35; t.links.new(I[1].outputs[0],u.inputs['Height']); t.links.new(u.outputs[0],b.inputs['Normal'])
-    o=gitter(W,H,200,112,lambda x,y:1.6*math.exp(-((x/7)**2+((y+.6)/3.6)**2))+.8*math.exp(-(((x)/1.5)**2+((y-3.4)/2.4)**2)),m); uv=o.data.uv_layers.new(name='u')
+    gesicht=lambda x,y:1.6*math.exp(-((x/7)**2+((y+.6)/3.6)**2))+.85*math.exp(-((x/(.75+.25*max(0,min(1,.5-y*.4))))**2+((y+.9)/1.5)**2)) # Nase
+    o=gitter(W,H,200,112,gesicht,m); uv=o.data.uv_layers.new(name='u')
     for l in o.data.loops: v=o.data.vertices[l.vertex_index].co; uv.data[l.index].uv=(v.x/W+.5,v.y/H+.5)
     flaeche((-10,7,8),(-2,0,0),3,1250,(.75,.83,1)); flaeche((10,-7,5),(3,-1,0),2.5,260,(1,.75,.45)); stumm(); flaeche((-13,10,7),(-2,0,0),7,500,(.7,.8,1)); oben()
 elif n=='suppe':
@@ -172,4 +173,5 @@ elif n=='markt':
     bo=mat((.012,.011,.013),Roughness=.18); bump(bo,.7,.5,.1,8); gitter(60,40,2,2,lambda x,y:0,bo)
     for x,f in((-7,(1,.4,.3)),(-2.5,(.5,.65,1)),(2.4,(1,.75,.4)),(7,(.5,1,.8))): flaeche((x+.6,6.5,6.5),(x,2.6,3.6),1.2,330,f)
     cam((0,-24,5.4),(0,0,2.75),None,44); bpy.context.scene.camera.data.sensor_width=36; bpy.context.scene.camera.data.lens=47
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'dichte.py')).read()); sichern()
 s.render.resolution_x=int(1920*Q); s.render.resolution_y=int(1080*Q); s.render.filepath=Z+f'r/sz_{n}.png'; bpy.ops.render.render(write_still=True)
