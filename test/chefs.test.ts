@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { B } from '../src/core/data.ts';
+import { B, CARDS } from '../src/core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../src/core/data.ts';
 import { Combat } from '../src/core/combat.ts';
 import type { Setup, Step } from '../src/core/combat.ts';
@@ -42,8 +42,8 @@ test('Tod: immer sechs Lichter, die letzte Kerze bleibt, je Viertel geht eins wi
   }
 });
 test('Auslosen: je Etappe ein Boss, der Tod am Ende, der lange Weg nimmt alle', () => {
-  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 8);
-  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 8); assert.equal(l.at(-1), 'tod');
+  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 9);
+  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 9); assert.equal(l.at(-1), 'tod');
   for (let s = 0; s < 200; s++) { const m = buildMap(s, ['egel', 'knecht'], [], ['a', 'b'], 'tod', 3); assert.equal(Math.max(...m.map(n => n.col)), 4); assert.ok(m.some(n => n.kind === 'shop')); assert.equal(m.filter(n => n.kind === 'boss').length, 1); for (const n of m) if (n.kind === 'kampf') assert.ok(n.enemies.length); }
 });
 test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den langen frei', () => {
@@ -52,4 +52,29 @@ test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den l
 test('Ein gespeicherter Run geht genauso weiter', () => {
   const r = R.startRun(R.freshMeta(), 77); r.cards.push(R.startOffer(r)[0]!); R.enter(r, R.paths(r)[0]!); const a = R.entpacke(R.packe(r))!; assert.deepEqual(R.paths(a), R.paths(r)); assert.deepEqual(R.offer(a), R.offer(r)); assert.equal(a.rng.next(), r.rng.next()); assert.equal(R.packe(a), R.packe(r));
   assert.equal(R.entpacke('kaputt'), null); { const { fassung: _, ...alt } = JSON.parse(R.packe(r)); assert.equal(R.entpacke(JSON.stringify(alt)), null); } assert.equal(R.entpacke(undefined), null);
+});
+
+test('Zahnfee: höchstens drei Karten und ein Drittel hängen am Halsband, beim Riss kommen alle an ihren Platz zurück und zünden', () => {
+  for (const cards of [STARK, STARK.slice(0, 6), ['glocke', 'klinge', 'auge', 'flink']] as CardId[][]) {
+    const c = zaeh(make('zahnfee', { cards })), max = Math.min(3, Math.max(1, Math.floor(cards.length / 3))); let zangen = 0, risse = 0;
+    lauf(c, 500, S => { for (const s of S) {
+      if (s.was === 'zange') { zangen++; assert.ok(s.karten!.length <= max); assert.ok(!c.has(s.karten!.at(-1)!) || S.some(x => x.was === 'perlen')); }
+      if (s.was === 'perlen') { risse++; assert.equal(s.wert, s.karten!.length); assert.deepEqual(c.cards, cards); for (const k of s.karten!) if (k !== 'henker') assert.ok(S.some(x => x.i > s.i && x.by === k), k); }
+    } });
+    assert.ok(zangen && risse > 1, `${zangen} ${risse}`);
+  }
+  const eine = zaeh(make('zahnfee', { cards: ['klinge'] })); assert.ok(!arten(eine).size, 'die einzige Karte bleibt');
+});
+test('Zahnfee: Klicks zerren stärker am Halsband als eigene Hiebe', () => {
+  const c = zaeh(make('zahnfee', { cards: ['klinge', 'auge', 'flink', 'fell', 'haut', 'schleif'] })); let vor = 0;
+  for (let k = 0; k < 200 && !vor; k++) for (const s of c.next()!.steps) if (s.was === 'zange') vor = s.wert!;
+  c.clickReady = 0; const s = c.click()!.steps.find(x => x.was === 'locker')!; assert.equal(vor - s.wert!, B.zahnfee.klick); assert.ok(s.krit && B.zahnfee.klick > B.zahnfee.hieb);
+});
+test('Zahnfee: Boss erst nach fünf Einkäufen, getarnt auf der Karte, danach liegt ein Geschenk am Feuer', () => {
+  const oft = (n: number, alle = false) => Array.from({ length: 200 }, (_, s) => auslosen(s, false, alle, n)).filter(w => w.includes('zahnfee')).length;
+  assert.equal(oft(0), 0); assert.equal(oft(4), 0); assert.ok(oft(0, true) > 30); if ((R.etappe('zahnfee')).bereit) assert.ok(oft(5) > 30);
+  assert.equal(buildMap(3, ['egel'], [], ['a'], 'zahnfee', 2).find(n => n.kind === 'boss')!.tarnung, 'shop'); assert.ok(!buildMap(3, ['egel'], [], ['a'], 'rumpel', 2).some(n => n.tarnung));
+  const m = R.freshMeta(), r = R.startRun(m, 4, { route: ['gloeckner', 'koenigin', 'zahnfee', 'tod'] }), p = { kind: 'boss' as const, enemies: ['zahnfee' as const] }; r.akt = 2; r.stage = 26; assert.deepEqual(R.geschenk(r), []);
+  const k = R.fight(r, p); k.over = 'sieg'; R.settle(r, p, k, m); const q = R.entpacke(R.packe(r))!, g = R.geschenk(q);
+  assert.equal(g.length, 3); assert.ok(g.every(c => CARDS[c].stufe === 'epic')); R.nimmGeschenk(q, g[0]!); assert.ok(q.cards.includes(g[0]!)); assert.deepEqual(R.geschenk(q), []);
 });

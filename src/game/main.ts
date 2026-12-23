@@ -191,9 +191,9 @@ async function shop(r: Run): Promise<void> {
   for (;;) {
     const i = await ui.choose({ title: 'Nachtkiosk', sub: '<small>Die Zahnfee</small>' + (weg.size ? '„Gute Wahl! Pass gut auf dich auf, ja?“' : ws.some(w => w.preis <= r.zaehne) ? '„Da bist du ja! Such dir in Ruhe etwas Schönes aus.“' : '„Zu wenig Zähne? Nicht schlimm, die wachsen nach.“'), cls: `buehne o-shop ${weg.size ? 'weiter' : ''}`,
       opts: [...ws.map(w => ({ html: auslage(w), cls: weg.has(w) ? 'leer' : w.preis > r.zaehne ? 'teuer' : '', off: weg.has(w) || w.preis > r.zaehne })), { html: 'Weitergehen', cls: 'los' }], foot: stand(r) });
-    const w = ws[i]; if (!w) break; R.kaufen(r, w); weg.add(w); gross.leuchte(); if (w.t === 'heal') sfx.heil(2); else sfx.karte(); placeTroops(stage, r.troops);
+    const w = ws[i]; if (!w) break; R.kaufen(r, w, save.meta); weg.add(w); gross.leuchte(); if (w.t === 'heal') sfx.heil(2); else sfx.karte(); placeTroops(stage, r.troops);
   }
-  gross.weg(); gegen.weg(); orte.hide();
+  if (weg.size) keep(); gross.weg(); gegen.weg(); orte.hide();
 }
 async function fireplace(r: Run): Promise<void> {
   camp(r); stage.fire = 1.8; const full = r.troops.length >= MAX_TROOPS || !R.troopOffer(r).length;
