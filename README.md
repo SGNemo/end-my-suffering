@@ -1,6 +1,6 @@
 # End My Suffering (Arbeitstitel)
 
-Einhand-Roguelite mit Kettenreaktionen. Der Held kämpft von selbst, du wählst Karten und Truppen, die sich gegenseitig auslösen. Dies ist die Demo: ein Run mit sieben Etappen, 52 Karten in fünf Seltenheiten, sechs Truppen, ein Boss, ein dauerhaftes Upgrade.
+Einhand-Roguelite mit Kettenreaktionen. Der Held kämpft von selbst, du wählst Karten und Truppen, die sich gegenseitig auslösen. Dies ist die Demo: ein Run mit sieben Etappen, 61 Karten in fünf Seltenheiten, sechs Truppen, ein Boss, ein dauerhaftes Upgrade.
 
 **Spielen:** `dist/index.html` nach dem Bauen im Browser öffnen (Chrome, Edge, Firefox). Es ist eine einzige Datei ohne weitere Abhängigkeiten.
 
