@@ -19,11 +19,12 @@ export class Held3D {
   async lade(buf: ArrayBuffer) {
     const l = new GLTFLoader(); l.register(p => new VRMLoaderPlugin(p)); l.register(p => { p.textureLoader = new T.TextureLoader(); return { name: 'bilder' }; }); // Bilder als <img> laden: Im Demo-Link ist fetch gesperrt, sonst bleibt der Held weiß.
     const g = await l.parseAsync(buf, ''); this.vrm = g.userData.vrm; const s = this.vrm.scene; s.rotation.y = Math.PI; this.root.add(s); s.traverse(o => { o.frustumCulled = false; });
-    this.form(); this.root.add(this.axt); this.nimm(this.waffe); this.mantel = new Mantel(); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand, this.mantel.gurt);
+    this.form(); this.root.add(this.axt); this.nimm(this.waffe); this.mantel = new Mantel(this.stoff); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand, this.mantel.gurt);
   }
+  /** Farben des Mantels, andere Figuren überschreiben sie. */ protected stoff: Stoff = STOFF;
   waffe: WaffenId = 'schwert'; nimm(w: WaffenId): void { this.waffe = w; this.axt.clear(); this.axt.add(w === 'axt' ? axt() : schwert()); }
   /** Macht aus dem Grundmodell unsere Figur: schmale Ärmel und Hose, stachliges Haar, glühende Augen. */
-  private form() {
+  protected form() {
     const s = this.vrm.scene; s.updateMatrixWorld(true); const roh = (n: string) => this.vrm.humanoid.getRawBoneNode(n as 'hips')!.getWorldPosition(new T.Vector3());
     const ax: [T.Vector3, T.Vector3, number][] = []; for (const q of ['left', 'right']) { ax.push([roh(q + 'UpperArm'), roh(q + 'Hand'), .74], [roh(q + 'UpperLeg').setY(1), roh(q + 'Foot').setY(0), .86]); }
     const kopf = roh('head'), fertig = new Set<T.BufferAttribute>(), p = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
@@ -41,7 +42,7 @@ export class Held3D {
   }
   private done = new Map<T.BufferAttribute, Set<number>>();
   /** Zusätzliche Haarstacheln, nach hinten und oben gerissen. */
-  private stacheln(k: T.Vector3) {
+  protected stacheln(k: T.Vector3) {
     let hm: T.Material | undefined; this.vrm.scene.traverse(o => { const m = o as T.Mesh; if (m.isMesh) for (const q of [m.material].flat()) if (/HAIR/.test(q.name) && !/Outline/.test(q.name)) hm ??= q as T.Material; }); if (!hm) return;
     const pos: number[] = [], uv: number[] = [], ix: number[] = []; const N = 7, Q = 5;
     // [Seite, Höhe, Länge, Breite, Neigung]: Winkel um den Kopf (0 = vorn), Winkel nach oben
@@ -123,15 +124,18 @@ export class Held3D {
 }
 /** Langer offener Mantel als Stoff: Punkte mit Abstand, Schwerkraft, Wind; Beine und Boden schieben ihn weg. */
 const SP = 25, ZE = 13, LEN = .82;
+/** Farben als GLSL. muster: Zeilen, die `c` außen verändern (u = Ort im Stoff, d = 1 im Licht). */
+export interface Stoff { aussen: string; aussenTief: string; innen: string; innenTief: string; naht: string; muster?: string; }
+const STOFF: Stoff = { aussen: 'vec3(.24,.205,.46)', aussenTief: 'vec3(.085,.068,.18)', innen: 'vec3(.52,.24,.98)', innenTief: 'vec3(.24,.08,.56)', naht: 'vec3(.96,.75,.30)' };
 class Mantel {
   p: T.Vector3[] = []; o: T.Vector3[] = []; mesh: T.Mesh; innen: T.Mesh; rand: T.Mesh; private geo = new T.BufferGeometry(); init = false; private rest = 0;
-  constructor() {
+  constructor(f: Stoff = STOFF) {
     for (let i = 0; i < SP * ZE; i++) { this.p.push(new T.Vector3()); this.o.push(new T.Vector3()); }
     const ix: number[] = [], uv: number[] = [], id = (s: number, z: number) => z * SP + s; for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { uv.push(s / (SP - 1), z / (ZE - 1)); if (z < ZE - 1 && s < SP - 1) ix.push(id(s, z), id(s, z + 1), id(s + 1, z), id(s + 1, z), id(s, z + 1), id(s + 1, z + 1)); }
     this.geo.setAttribute('position', new T.BufferAttribute(new Float32Array(SP * ZE * 3), 3)); this.geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); this.geo.setIndex(ix);
     const mat = (c: string, f: string, side: T.Side, naht: string, vz = side === T.BackSide ? '-1.' : '1.') => new T.ShaderMaterial({ side, uniforms: { L: { value: new T.Vector3(-.52, .62, .58).normalize() } }, vertexShader: 'varying vec3 n,w;varying vec2 u;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);vec4 q=modelMatrix*vec4(position,1.);w=cameraPosition-q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-      fragmentShader: `varying vec3 n,w;varying vec2 u;uniform vec3 L;void main(){vec3 N=normalize(n)*${vz};float falte=.30*max(0.,sin(u.x*41.+1.3*sin(u.y*5.)))*smoothstep(.0,.9,abs(u.y-.42)*1.7+.15); float d=step(.62,dot(N,L)-falte);vec3 c=mix(${f},${c},d);float e=min(min(u.x,1.-u.x)*3.,1.-u.y);c=mix(${naht},c,smoothstep(.006,.014,abs(e-.035)));gl_FragColor=vec4(c,1.);}` });
-    this.mesh = new T.Mesh(this.geo, mat('vec3(.24,.205,.46)', 'vec3(.085,.068,.18)', T.BackSide, 'vec3(.95,.72,.28)')); this.innen = new T.Mesh(this.geo, mat('vec3(.52,.24,.98)', 'vec3(.24,.08,.56)', T.FrontSide, 'vec3(1.,.8,.35)'));
+      fragmentShader: `varying vec3 n,w;varying vec2 u;uniform vec3 L;void main(){vec3 N=normalize(n)*${vz};float falte=.30*max(0.,sin(u.x*41.+1.3*sin(u.y*5.)))*smoothstep(.0,.9,abs(u.y-.42)*1.7+.15); float d=step(.62,dot(N,L)-falte);vec3 c=mix(${f},${c},d);float e=min(min(u.x,1.-u.x)*3.,1.-u.y);c=mix(${naht},c,smoothstep(.006,.014,abs(e-.035)));${side === T.BackSide ? f.muster ?? '' : ''}gl_FragColor=vec4(c,1.);}` });
+    this.mesh = new T.Mesh(this.geo, mat(f.aussen, f.aussenTief, T.BackSide, f.naht)); this.innen = new T.Mesh(this.geo, mat(f.innen, f.innenTief, T.FrontSide, f.naht));
     this.rand = new T.Mesh(this.geo, new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'void main(){vec4 q=modelMatrix*vec4(position+normal*.004,1.);gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: 'void main(){gl_FragColor=vec4(.01,.005,.03,1.);}' })); this.rand.visible = false;
     for (const m of [this.mesh, this.innen, this.rand]) m.frustumCulled = false;
   }
