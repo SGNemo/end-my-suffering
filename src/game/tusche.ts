@@ -16,12 +16,12 @@ export class Tusche {
   private farbe?: T.WebGLRenderTarget; private form?: T.WebGLRenderTarget; private nm = new T.MeshNormalMaterial({ side: T.DoubleSide }); private szene = new T.Scene(); private cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mat = new T.ShaderMaterial({ uniforms: { uF: { value: null }, uN: { value: null }, uT: { value: null }, px: { value: new T.Vector2() }, dicke: { value: 1 }, wackel: { value: 0 }, wurf: { value: 0 }, weite: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, blending: T.NoBlending });
   private loch = new Map<T.Texture, T.Material>();
-  /** Zeichnet nur die Form. Durchsichtige Stellen der Kleidung (oberer Kragenrand, Wimpern) bleiben frei, sonst bekämen sie Linien. */
+  /** Zeichnet nur die Form. Durchsichtige Stellen der Kleidung (oberer Kragenrand, Wimpern) bleiben frei, sonst bekämen sie Linien. Was userData.ohneLinie trägt (Flammen, Gold der Krone), bekommt nie welche. */
   private formen(r: T.WebGLRenderer, s: T.Scene, c: T.Camera): void {
-    const alt: [T.Mesh, T.Material | T.Material[]][] = []; s.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; const q = [m.material].flat()[0] as T.Material & { map?: T.Texture }; alt.push([m, m.material]); let n: T.Material = this.nm;
+    const alt: [T.Mesh, T.Material | T.Material[]][] = [], weg: T.Mesh[] = []; s.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; if (m.userData.ohneLinie) { if (m.visible) { m.visible = false; weg.push(m); } return; } const q = [m.material].flat()[0] as T.Material & { map?: T.Texture }; alt.push([m, m.material]); let n: T.Material = this.nm;
       if (q.map?.image && (q.alphaTest > 0 || q.transparent)) { const k = this.loch.get(q.map); if (k) n = k; else { const t = q.map; n = new T.MeshNormalMaterial({ side: T.DoubleSide }); n.onBeforeCompile = h => { h.uniforms.loch = { value: t }; h.vertexShader = 'varying vec2 vL;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=uv;'); h.fragmentShader = 'varying vec2 vL;uniform sampler2D loch;\n' + h.fragmentShader.replace('void main() {', 'void main() { if(texture2D(loch,vL).a<.5) discard;'); }; this.loch.set(t, n); } }
       m.material = n; });
-    r.render(s, c); for (const [m, q] of alt) m.material = q;
+    r.render(s, c); for (const [m, q] of alt) m.material = q; for (const m of weg) m.visible = true;
   }
   constructor() { this.szene.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.mat)); }
   /** dicke: Strichstärke in Bildpunkten der fertigen Leinwand. */
