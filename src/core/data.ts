@@ -26,7 +26,8 @@ export type CardId =
 export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht';
 export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
-  | 'apfel' | 'kerze' | 'ritter' | 'koenigin';
+  | 'apfel' | 'kerze' | 'ritter' | 'koenigin'
+  | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -61,12 +62,12 @@ export const CARDS: Record<CardId, Card> = {
   scherben:     { id: 'scherben', name: 'Scherbenhaut', stufe: 'rare', wenn: 'dein Schild bricht', dann: 'treffen Scherben alle Gegner', on: ['schild'], makes: ['tod'], farbe: 'schild' },
   // Ohne Element: Tempo, Wucht, Truppen
   flink:        { id: 'flink', name: 'Flinke Hände', stufe: 'common', wenn: '', dann: 'schlägst du ein Drittel schneller zu', on: [], makes: ['treffer'], farbe: 'treffer' },
-  schleif:      { id: 'schleif', name: 'Schleifstein', stufe: 'common', wenn: '', dann: 'macht dein Schwert 7 Schaden mehr', on: [], makes: [], farbe: 'treffer' },
+  schleif:      { id: 'schleif', name: 'Schleifstein', stufe: 'common', wenn: '', dann: 'machen deine Hiebe 7 Schaden mehr', on: [], makes: [], farbe: 'treffer' },
   auge:         { id: 'auge', name: 'Scharfes Auge', stufe: 'common', wenn: '', dann: 'trifft etwa jeder dritte Schlag kritisch, mit doppeltem Schaden', on: [], makes: ['krit'], farbe: 'krit', ab: { runs: 3 } },
   fell:         { id: 'fell', name: 'Dickes Fell', stufe: 'common', wenn: '', dann: 'tut dir jeder Treffer um 4 weniger weh', on: [], makes: [], farbe: 'schild' },
   trommel:      { id: 'trommel', name: 'Kriegstrommel', stufe: 'common', wenn: '', dann: 'handeln deine Truppen ein Drittel schneller', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
   doppel:       { id: 'doppel', name: 'Doppelschlag', stufe: 'rare', wenn: 'dein dritter Schlag sitzt', dann: 'schlägst du sofort noch einmal zu', on: ['treffer'], makes: ['treffer'], farbe: 'treffer' },
-  schwung:      { id: 'schwung', name: 'Weiter Schwung', stufe: 'rare', wenn: '', dann: 'trifft dein Schwert den Nachbarn voll und einen dritten halb', on: [], makes: ['treffer'], farbe: 'treffer', ab: { runs: 1 } },
+  schwung:      { id: 'schwung', name: 'Weiter Schwung', stufe: 'rare', wenn: '', dann: 'trifft dein Hieb den Nachbarn voll und einen dritten halb', on: [], makes: ['treffer'], farbe: 'treffer', ab: { runs: 1 } },
   fahrt:        { id: 'fahrt', name: 'In Fahrt', stufe: 'rare', wenn: 'du zuschlägst', dann: 'wirst du in diesem Kampf mit jedem Mal schneller', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', ab: { runs: 2 } },
   gnade:        { id: 'gnade', name: 'Gnadenstoß', stufe: 'rare', wenn: 'ein Treffer den Gegner fast tötet', dann: 'stirbt er sofort', on: ['treffer'], makes: ['tod'], farbe: 'tod', ab: { runs: 2 } },
   meute:        { id: 'meute', name: 'Meute', stufe: 'rare', wenn: 'dein zweiter Schlag sitzt', dann: 'greift eine Truppe sofort mit an', on: ['treffer', 'trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
@@ -146,6 +147,11 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   kerze:      { id: 'kerze', name: 'Kerzendiener', hp: 88, dmg: 7, every: 4.8, hinweis: 'Aus Wachs: blutet nur halb, brennt aber lichterloh', bleedRes: .5, fireRes: 1.5 },
   ritter:     { id: 'ritter', name: 'Hohler Ritter', hp: 165, dmg: 14, every: 6.2, hinweis: 'Niemand drin: Blutung und Gift wirken nur halb, Blitze umso mehr', armor: 2, bleedRes: .5, giftRes: .5, boltRes: 1.4 },
   koenigin:   { id: 'koenigin', name: 'Die Spiegelkönigin', hp: 640, dmg: 13, every: 4.6, hinweis: 'Ihr Spiegel schluckt Schaden und wirft deine letzte Karte zurück. Nur lange Ketten machen Risse' },
+  // Dritte Etappe: die stille Stadt
+  pfeifratte: { id: 'pfeifratte', name: 'Pfeifratte', hp: 36, dmg: 4.5, every: 3.9, hinweis: 'Trägt Frack und pfeift falsch. Kommt in Scharen' },
+  waechter:   { id: 'waechter', name: 'Nachtwächter', hp: 120, dmg: 9, every: 5.2, hinweis: 'Schläft im Stehen, seine Laterne nicht: Feuer wirkt nur halb, Blitze umso mehr', fireRes: .5, boltRes: 1.4 },
+  musikanten: { id: 'musikanten', name: 'Die Stadtmusikanten', hp: 190, dmg: 14, every: 6.0, hinweis: 'Vier Tiere, ein Turm: zäh, aber Gift steckt alle an', armor: 2, giftRes: 1.5 },
+  faenger:    { id: 'faenger', name: 'Der Rattenfänger', hp: 560, dmg: 13, every: 4.4, hinweis: 'Sein Lied lockt eine deiner Truppen zu ihm. Eine lange Kette holt sie zurück' },
 };
 
 /** Stellschrauben des Kampfs. */
@@ -168,10 +174,12 @@ export const B = {
   glockeEvery: 10, glocke: 14,
   /** Spiegelkönigin: Glieder für einen Riss (doppelt so viele machen zwei), Risse bis zum Bruch, Sekunden ohne Spiegel, Schaden mit und ohne Spiegel, Scherben beim Bruch. */
   spiegel: { kette: 6, risse: 6, offen: 7, zu: .4, auf: 1.5, scherben: 30, heilt: .03, zorn: 1.12 },
+  /** Rattenfänger: Sekunden bis zum ersten Lied, bis zum nächsten, Dauer; Töne, Glieder je Ton; Schaden auf ihn mit Lied und benommen; Sekunden benommen; Angriff der verführten Truppe und ihr Abstand; Zorn je Lied. */
+  lied: { erstes: 5, pause: 7, dauer: 15, toene: 5, kette: 6, zu: .6, auf: 1.5, benommen: 5, verrat: 7, alle: 2.6, zorn: 1.1 },
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35, /* Scherbenschloss */ 3.5, 3.8, 4.1, 4.4, 4.7, 5.1, 5.5, 1, 6.0],
-  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75, 2.5, 2.6, 2.7, 2.8, 2.9, 3, 3.1, 1, 4.8],
+  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35, /* Scherbenschloss */ 3.5, 3.8, 4.1, 4.4, 4.7, 5.1, 5.5, 1, 6.0, /* Stille Stadt */ 8.4, 9, 9.7, 10.3, 11, 11.8, 12.6, 1, 15.5],
+  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75, 2.5, 2.6, 2.7, 2.8, 2.9, 3, 3.1, 1, 4.8, 4.4, 4.7, 4.9, 5.1, 5.4, 5.6, 5.9, 1, 6.6],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
@@ -187,6 +195,6 @@ export const HEARTH = [
 
 // ---------- Shop ----------
 /** Zähne je gewonnenem Kampf, nach Etappe. */
-export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8, 0, 12, 7, 7, 8, 8, 8, 9, 9];
+export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8, 0, 12, 7, 7, 8, 8, 8, 9, 9, 0, 14, 9, 9, 9, 10, 10, 10, 11];
 /** Preise im Shop in Zähnen. `besonders` ist der Zuschlag für besondere Gegner, `heilt` der Anteil am Höchstleben. */
 export const LADEN = { karte: { common: 13, rare: 18, epic: 25, legendary: 32, mythic: 40 } as Record<Stufe, number>, heilung: 12, heilt: .3, truppe: 22, besonders: 4 };

@@ -100,13 +100,13 @@ function legende(): HTMLElement {
   for (const k of ['kampf', 'besonders', 'feuer', 'ereignis', 'shop'] as const) { const s = document.createElement('span'), c = document.createElement('canvas'); c.width = c.height = 112; const g = c.getContext('2d')!; siegel(g, k, 56, 56, BEIN, 44); s.append(c, NAME[k]); d.append(s); } return d;
 }
 
-export interface MapUi { orte: Orte; info: (n: MapNode) => string; karten: () => void; auto: () => boolean; tick: (f: (dt: number) => boolean) => void; }
+export interface MapUi { orte: Orte; /** Bild und Farbe des Helden. */ held: { karte: string; farbe: string }; info: (n: MapNode) => string; karten: () => void; auto: () => boolean; tick: (f: (dt: number) => boolean) => void; }
 /** Zeigt die Map und wartet auf die Wahl des nächsten Felds. */
 export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   const el = document.createElement('div'); el.className = 'screen map'; const at = run.way.at(-1), platz = (n: MapNode): P => [pos(n)[0], pos(n)[1] + 50], now: P = at === undefined ? HELD0 : platz(run.map[at]!), open = paths(run), openIds = new Set(open.map(n => n.id)), done = new Set(run.way);
   /** Alle Felder, die von hier aus noch zu erreichen sind. */
   const after = (from: MapNode[]) => { const s = new Set<number>(), go = (n: MapNode) => { if (s.has(n.id)) return; s.add(n.id); n.next.forEach(i => go(run.map[i]!)); }; from.forEach(go); return s; }, reach = after(open);
-  el.innerHTML = `<header><h2>${at === undefined ? 'Wo gehst du los?' : 'Wohin gehst du?'}</h2><p>${ETAPPEN[run.akt]!.name} · Station ${open[0]!.col + 1} von 9 · Leben ${run.hp} von ${run.maxHp} · ${run.zaehne} ${run.zaehne === 1 ? 'Zahn' : 'Zähne'}</p></header><canvas width="1920" height="1080"></canvas><canvas class="glut" width="960" height="540"></canvas><div class="felder"></div><img class="ich" src="${BILD.p_heldkarte}" alt=""><button class="ecke deck">Karten</button><div class="tafel"></div>`;
+  el.innerHTML = `<header><h2>${at === undefined ? 'Wo gehst du los?' : 'Wohin gehst du?'}</h2><p>${ETAPPEN[run.akt]!.name} · Station ${open[0]!.col + 1} von 9 · Leben ${run.hp} von ${run.maxHp} · ${run.zaehne} ${run.zaehne === 1 ? 'Zahn' : 'Zähne'}</p></header><canvas width="1920" height="1080"></canvas><canvas class="glut" width="960" height="540"></canvas><div class="felder"></div><img class="ich" style="--h:${o.held.farbe}" src="${BILD[o.held.karte]}" alt=""><button class="ecke deck">Karten</button><div class="tafel"></div>`;
   const g = el.querySelector('canvas')!.getContext('2d')!, box = el.querySelector('.felder')!, ich = el.querySelector<HTMLElement>('.ich')!, tafel = el.querySelector('.tafel')!, knopf = new Map<number, HTMLElement>();
   const put = (p: P) => { ich.style.transform = `translate(${p[0]}px,${p[1]}px)`; }; put(now); el.querySelector<HTMLButtonElement>('.deck')!.onclick = o.karten;
   const edges = [...run.map.filter(n => n.col === 0).map(n => ({ from: -1, n })), ...run.map.flatMap(f => f.next.map(i => ({ from: f.id, n: run.map[i]! })))], here = at ?? -1;
@@ -128,7 +128,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
       const zu = !!to?.has(n.id), an = h ? zu : openIds.has(n.id), hell = done.has(n.id) ? .7 : !reach.has(n.id) ? .2 : h && !zu && !on!.has(n.id) ? .34 : 1; field(g, n, pos(n), hell, an, done.has(n.id), n === hot ? 1.13 : 1); knopf.get(n.id)?.classList.toggle('zu', !h || zu);
     }
   };
-  await Promise.all([o.orte.show(run.akt ? 'schloss' : 'karte'), ...[...new Set(run.map.flatMap(bilder))].map(img), document.fonts.load("700 64px 'Grenze Gotisch'", '?')]); lights();
+  await Promise.all([o.orte.show((['karte', 'schloss', 'stadt'] as const)[run.akt] ?? 'karte'), ...[...new Set(run.map.flatMap(bilder))].map(img), document.fonts.load("700 64px 'Grenze Gotisch'", '?')]); lights();
   o.orte.feuer = [[LAGER[0] - 8, LAGER[1] + 14, 86, 1], ...run.map.filter(n => n.kind === 'feuer').map(n => { const [x, y] = pos(n); return [x, y + 30, 62, reach.has(n.id) ? 1 : .28] as [number, number, number, number]; })];
   // Glut wandert auf den goldenen Wegen in Laufrichtung.
   const gl = el.querySelector<HTMLCanvasElement>('.glut')!.getContext('2d')!, funke = document.createElement('canvas'); funke.width = funke.height = 32; { const f = funke.getContext('2d')!, v = f.createRadialGradient(16, 16, 0, 16, 16, 16); v.addColorStop(0, '#fff3cf'); v.addColorStop(.18, '#ffb648'); v.addColorStop(.5, '#ff5a1440'); v.addColorStop(1, '#ff5a1400'); f.fillStyle = v; f.fillRect(0, 0, 32, 32); }

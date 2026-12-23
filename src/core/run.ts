@@ -148,7 +148,7 @@ export function kaufen(r: Run, w: Ware): boolean {
   return true;
 }
 
-const GLUT = [4, 5, 5, 6, 7, 7, 8, 0, 25, 1, 1, 1, 2, 2, 2, 2, 0, 10];
+const GLUT = [4, 5, 5, 6, 7, 7, 8, 0, 25, 1, 1, 1, 2, 2, 2, 2, 0, 10, 2, 2, 2, 2, 3, 3, 3, 0, 14];
 /** Ergebnis eines Kampfs in den Run übernehmen. */
 export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null; joins: TroopId | null } {
   r.longest = Math.max(r.longest, c.longest.length); r.kills += c.enemies.filter(e => e.hp <= 0).length;

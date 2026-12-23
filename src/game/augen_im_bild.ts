@@ -17,8 +17,8 @@ export class AugenImBild {
   }
   /** Lichtfäden am Auge. */
   faeden(g: Ctx, X: number, Y: number, s: 1 | -1, R: number, t: number, k: number): void { g.save(); this.faden.faeden(g, { zu: 0, x: 0, y: 0, pup: 1, dreh: 0 }, t, 1, k, [this.licht[0] / 255, this.licht[1] / 255, this.licht[2] / 180], 0, 56, [{ x: X, y: Y, s, R }]); g.restore(); }
-  male(g: Ctx, L: Lage, A: AugeImBild[], t: number, faeden = 1): void {
-    for (const a of A) { const [X, Y] = L.p(a.x, a.y), R = a.R * L.s, k = puls(t); g.save(); g.beginPath(); for (const [x, y] of a.m) g.lineTo(...L.p(x, y)); g.closePath(); g.clip(); g.drawImage(this.iris, X - R * 1.5, Y - R * 1.5, R * 3, R * 3); g.restore();
+  male(g: Ctx, L: Lage, A: AugeImBild[], t: number, faeden = 1, /** Wohin er schaut, -1 bis 1, und wie stark die Augen aufleuchten. */ blick: readonly [number, number] = [0, 0], glanz = 1): void {
+    for (const a of A) { const [X, Y] = L.p(a.x + blick[0] * a.R * .32, a.y + blick[1] * a.R * .16), R = a.R * L.s, k = puls(t) * glanz; g.save(); g.beginPath(); for (const [x, y] of a.m) g.lineTo(...L.p(x, y)); g.closePath(); g.clip(); g.drawImage(this.iris, X - R * 1.5, Y - R * 1.5, R * 3, R * 3); g.restore();
       schein(g, X, Y + R * .2, R * 3.2, this.licht, .42 * k); schein(g, X, Y + R * .3, R * 1.1, this.kern, .38 * k, .7); if (faeden) this.faeden(g, X, Y, a.s, R * 1.15, t, .85 * k * faeden); }
   }
 }

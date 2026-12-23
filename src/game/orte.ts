@@ -1,19 +1,19 @@
 /** Bilder hinter Map und Ereignissen: ein eigener kleiner Zeichner. Jeder Ort hat seinen eigenen Stil und lebt ein wenig. */
 import { BILD } from './assets.ts';
 
-export type Ort = 'karte' | 'schloss' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen' | 'shop';
+export type Ort = 'karte' | 'schloss' | 'stadt' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen' | 'shop';
 export interface Licht { x: number; y: number; r: number; s: number; c: readonly [number, number, number]; }
-const STIL: Record<Ort, number> = { karte: 0, schloss: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5, shop: 6 }, MAX = 40;
+const STIL: Record<Ort, number> = { karte: 0, schloss: 0, stadt: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5, shop: 6 }, MAX = 40;
 
 const VS = `#version 300 es
-out vec2 v; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
+out vec2 v0; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v0=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
 const FS = `#version 300 es
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC,uM; uniform float uT,uA,uDim,uCalm; uniform int uS,uN; uniform vec2 uP; uniform vec4 uL[${MAX}]; uniform int uK; uniform vec4 uW[8]; uniform vec3 uF[${MAX}];
+precision highp float; in vec2 v0; vec2 v; out vec4 o; uniform sampler2D uC,uM; uniform float uT,uA,uDim,uCalm; uniform int uS,uN; uniform vec2 uP; uniform vec4 uL[${MAX}]; uniform int uK; uniform vec4 uW[8]; uniform vec3 uF[${MAX}];
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ return vn(p)*.5+vn(p*2.03+7.)*.3+vn(p*4.1+19.)*.2; }
 float sst(float a,float b,float x){ return smoothstep(a,b,x); }
-void main(){ vec2 px=v*vec2(1920.,1080.); vec3 c; float T=uT;
+void main(){ v=v0; if(uS>0) v+=vec2(-.243,uS==6?0.:.08); vec2 px=v*vec2(1920.,1080.); vec3 c; float T=uT;
   if(uS==0){ float d=sst(.30,1.,v.y), sk=sst(.27,.12,v.y); vec2 q=v+uP*(.0012+.0085*d)*(1.-uCalm); q=(q-.5)*.985+.5;
     q+=sk*vec2(.0035*sin(T*.05+v.y*9.),0.)+sk*(vec2(vn(px*.004+T*.05),vn(px*.004+T*.05+40.))-.5)*.010; c=texture(uC,q).rgb; vec3 e=texture(uM,q).rgb; float see=sst(1.,.80,length((px-vec2(1120.,703.))/vec2(530.,40.)));
     c*=1.+see*(.55*sst(.55,.8,vn(vec2(px.x*.022,px.y*.32-T*1.1)))-.12); c*=1.+sst(.55,.9,c.r-c.b*.6)*.35*(vn(vec2(T*3.,px.y*.02))-.5)*(1.-uCalm);
@@ -37,7 +37,7 @@ void main(){ vec2 px=v*vec2(1920.,1080.); vec3 c; float T=uT;
       float w=m.b; if(w>.02){ vec2 r=vec2((vn(vec2(px.x*.01,px.y*.09-T*1.1))-.5)*.012,0.)*w; c=mix(c,texture(uC,q+r).rgb,.8); vec2 g=px/vec2(70.,26.); vec2 id=floor(g); float a=fract(T*.9+h1(id)); float d=abs(length((fract(g)-.5)*vec2(1.,1.))-a*.45); c+=vec3(.5,.7,1.)*sst(.06,.0,d)*(1.-a)*w*step(.72,h1(id+floor(T*.9+h1(id))))*.35*(1.-uCalm); }
       for(int i=0;i<3;i++){ float n=float(i); vec2 g=vec2(px.x*(.030+.012*n)+px.y*.0035,px.y*.0028+T*(-2.6-.5*n)); vec2 id=floor(vec2(g.x,g.y)); float h=h1(id+n*17.); float d=abs(fract(g.x)-.2-.6*h)*(33.-n*7.); float y=fract(g.y); c+=vec3(.45,.55,1.)*sst(1.1,.2,d)*sst(0.,.1,y)*sst(.42,.1,y)*step(.62,h)*(.20-.04*n)*(1.-uCalm*.7); } }
     else { float n=fb(px*.0045+vec2(T*.10,-T*.05)),n2=vn(px*.012-T*.2); c*=mix(1.,.62+.85*n,m.b); c*=1.+m.r*.22*sin(T*.9)+.10*(n2-.5); vec2 d=px-vec2(827.,377.); float an=atan(d.y,d.x),ry=sst(.45,.8,vn(vec2(an*7.+T*.05,T*.13)))*sst(1500.,120.,length(d)); c+=vec3(1.,.70,.32)*ry*.06; vec2 s=vec2(px.x*.012+sin(px.y*.004+T*.2),px.y*.012-T*.10); float dd=length(fract(s)-.5),hh=h1(floor(s)); c+=vec3(1.,.85,.55)*sst(.05,.0,dd)*step(.86,hh)*ry*2.; }
-    float rt=uS==4?floor(v.x*40.)/40.:v.x; c*=mix(1.,.10,sst(.50,.72,rt)); c*=.35+.65*sst(1.5,.55,length((v-vec2(.38,.52))*vec2(1.5,1.6))); }
+    c*=sst(.02,.16,v.x)*sst(1.02,.80,v0.x)*(.30+.70*sst(1.5,.55,length((v-vec2(.40,.45))*vec2(1.6,1.5)))); }
   c*=1.-uDim; o=vec4(c*uA,1.); }`;
 
 export class Orte {

@@ -12,9 +12,9 @@ const FUSION_BILD: Record<FusionId, [string, string, string]> = {
   roterblitz: ['blitz', 'feuer', '#ff4526'], pestblitz: ['blitz', 'gift', '#c77dff'], blutfeuer: ['feuer', 'tropfen', '#ff3a1c'], pestfeuer: ['feuer', 'gift', '#d45cff'],
   flammenhieb: ['axt', 'feuer', COL.feuer], donnerhieb: ['axt', 'blitz', COL.blitz], blitzsturm: ['blitz', 'blitz', COL.blitz], hiebserie: ['axt', 'axt', COL.treffer],
 };
-export const gliedLabel = (g: Glied): Label => { if (g.kind === 'bruch') return { name: 'Spiegel bricht', icon: 'scherben', col: '#a9dcff' }; if (g.kind === 'riss') return { name: `Riss ${g.risse}`, icon: 'scherben', col: '#7fb4dc' }; if (!g.fusion) return label(g.by); const [a, b, col] = FUSION_BILD[g.fusion]; return { name: FUSION[g.fusion].name, icon: a, zwei: b, col }; };
+export const gliedLabel = (g: Glied): Label => { if (g.kind === 'bruch') return { name: 'Spiegel bricht', icon: 'scherben', col: '#a9dcff' }; if (g.kind === 'ton') return { name: 'Ton verstummt', icon: 'getroffen', col: '#4fe69a' }; if (g.kind === 'befreit') return { name: 'Lied gebrochen', icon: 'getroffen', col: '#4fe69a' }; if (g.kind === 'riss') return { name: `Riss ${g.risse}`, icon: 'scherben', col: '#7fb4dc' }; if (!g.fusion) return label(g.by); const [a, b, col] = FUSION_BILD[g.fusion]; return { name: FUSION[g.fusion].name, icon: a, zwei: b, col }; };
 export function label(by: Source): Label {
-  if (by === 'main') return { name: 'Schwert', icon: 'axt', col: COL.treffer }; if (by === 'takt') return { name: 'Blutung', icon: 'tropfen', col: COL.blutung };
+  if (by === 'main') return { name: 'Hieb', icon: 'axt', col: COL.treffer }; if (by === 'takt') return { name: 'Blutung', icon: 'tropfen', col: COL.blutung };
   if (by === 'gifttakt') return { name: 'Gift', icon: 'gift', col: COL.gift };
   if (by === 'feuertakt') return { name: 'Feuer', icon: 'feuer', col: COL.feuer }; if (by === 'feuerstoss') return { name: 'Feuerstoß', icon: 'feuer', col: COL.feuer };
   if (by === 'gegner') return { name: 'Getroffen', icon: 'getroffen', col: '#b9672f' };
@@ -31,9 +31,9 @@ export interface Zeile {
 export interface Kampf { titel: string; zeilen: Zeile[]; aus: number; ein: number; }
 
 /** Risse und Scherben des Spiegels sind Folge der eigenen Kette, sie stehen links. */
-const eigen = (g: Glied): boolean => g.by !== 'gegner' || g.kind === 'riss' || g.kind === 'bruch', kritisch = (g: Glied): boolean => !!g.krit;
+const eigen = (g: Glied): boolean => g.by !== 'gegner' || g.kind === 'riss' || g.kind === 'bruch' || g.kind === 'ton' || g.kind === 'befreit', kritisch = (g: Glied): boolean => !!g.krit;
 /** Dieselbe Kette hat denselben Schlüssel, egal wie viele Gegner sie trifft. */
-const schluessel = (G: Glied[]): string => { const k: string[] = G[0] && !eigen(G[0]) ? ['getroffen'] : []; for (const g of G) if (eigen(g) && g.kind !== 'riss') { const n = gliedLabel(g).name + (kritisch(g) ? '!' : ''); if (k.at(-1) !== n) k.push(n); } return k.join('>'); };
+const schluessel = (G: Glied[]): string => { const k: string[] = G[0] && !eigen(G[0]) ? ['getroffen'] : []; for (const g of G) if (eigen(g) && g.kind !== 'riss' && g.kind !== 'ton') { const n = gliedLabel(g).name + (kritisch(g) ? '!' : ''); if (k.at(-1) !== n) k.push(n); } return k.join('>'); };
 
 export class Buch {
   kaempfe: Kampf[] = []; private namen = new Map<number, EnemyId>(); private reihe: Zeile | null = null; private key = ''; private neu = false; private ausloeser = false;
@@ -59,7 +59,7 @@ export class Buch {
   }
   private gegner(k: Kampf, g: Step): Zeile {
     const o = g.onMain, t = g.troop, wer = typeof g.actor === 'number' && this.namen.has(g.actor) ? ENEMIES[this.namen.get(g.actor)!].name : 'Gegner', wen = t ? TROOPS[t.id].name : 'dich';
-    const karte = g.spiegelt && CARDS[g.spiegelt].name, text = g.kind === 'spiegel' ? 'Der Spiegel ist wieder ganz' : g.kind === 'zurueck' ? `Sie spiegelt ${karte}` : karte ? `Spiegelbild trifft ${wen}` : g.kind === 'ruf' ? g.phase ? 'Zweite Phase' : 'Verstärkung kommt' : o?.guarded ? `${wer}: ${wen} fängt ab` : `${wer} trifft ${wen}`, tot = t && t.hp <= 0 ? `${wen} fällt` : '', d = (o?.dmg ?? 0) + (t?.dmg ?? 0);
+    const karte = g.spiegelt && CARDS[g.spiegelt].name, text = g.kind === 'lied' ? g.gelockt ? `${TROOPS[g.gelockt].name} folgt seinem Lied` : 'Sein Lied ruft Ratten' : g.kind === 'verklungen' ? `${TROOPS[g.gelockt!].name} kommt zurück` : g.gelockt ? `${TROOPS[g.gelockt].name} greift dich an` : g.kind === 'spiegel' ? 'Der Spiegel ist wieder ganz' : g.kind === 'zurueck' ? `Sie spiegelt ${karte}` : karte ? `Spiegelbild trifft ${wen}` : g.kind === 'ruf' ? g.phase ? 'Zweite Phase' : 'Verstärkung kommt' : o?.guarded ? `${wer}: ${wen} fängt ab` : `${wer} trifft ${wen}`, tot = t && t.hp <= 0 ? `${wen} fällt` : '', d = (o?.dmg ?? 0) + (t?.dmg ?? 0);
     k.ein += d; const letzte = k.zeilen.filter(x => x.seite === 'ein').at(-1); let z = letzte;
     if (z && z.key === text && !z.tot && g.kind !== 'ruf') z.mal++; else k.zeilen.push(z = { seite: 'ein', key: text, mal: 1, neu: false, links: [], an: -1, dmg: 0, heal: 0, schild: 0, text, block: 0, tot: '' });
     z.dmg += d; z.block += o?.blocked ?? 0; z.tot = tot; return z;
