@@ -132,7 +132,7 @@ async function playRun(): Promise<void> {
   const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0); ui.logLeer(); camp(r);
   { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
   while (!r.done) {
-    camp(r); const p = await showMap(r, { orte, info: nodeHtml, karten: () => deck(r), auto: () => dbg.auto, tick: f => ticks.push(f) }); sfx.karte();
+    camp(r); const p = await showMap(r, { orte, held: HELDEN[heldId(save.set.held)], info: nodeHtml, karten: () => deck(r), auto: () => dbg.auto, tick: f => ticks.push(f) }); sfx.karte();
     R.enter(r, p);
     if (p.kind === 'ereignis') await event(r, p.event!); else if (p.kind === 'feuer') await fireplace(r); else if (p.kind === 'shop') await shop(r);
     else {
