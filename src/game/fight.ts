@@ -26,7 +26,7 @@ const LOOK: Record<EnemyId, Look> = {
   apfel: { sprite: 'apfel', size: 1.4, shadow: 44 }, kerze: { sprite: 'kerze', size: 2.4, shadow: 42 }, ritter: { sprite: 'ritter', size: 2.9, shadow: 58 }, koenigin: { sprite: 'koenigin', size: 3.9, shadow: 112 },
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.4, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
   lebmann: { sprite: 'lebmann', size: 1.6, shadow: 40 }, gummi: { sprite: 'gummi', size: 2.2, shadow: 62 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
-  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: { sprite: 'zahnfee', size: 3.4, shadow: 70 }, ...DINGE,
+  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: { sprite: 'sandmann', size: 3.6, shadow: 84 }, ...DINGE,
 };
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
   egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
@@ -111,7 +111,7 @@ export class Fight {
     if (hieb) { st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1, !!hieb.krit); this.schwung(!!hieb.krit, hit); }
     const w = st.actors.get('priesterin'); if (w && g.parts!.some(p => p.by === 'priesterin')) st.priestCharge(w, .5);
     T.forEach((a, k) => st.after(hit + .045 * k, () => {
-      if (hieb && id !== 'hiebserie') { fx.treffer(st, a, { big: !k, power: 1.3, pal: id === 'flammenhieb' ? fx.FEUER : fx.DONNER, krit: !!hieb.krit }); fx.bluten(st, a, k ? .4 : .9); }
+      if (hieb && id !== 'hiebserie') { fx.treffer(st, a, { big: !k, power: 1.3, pal: id === 'flammenhieb' ? fx.FEUER : fx.DONNER, krit: !!hieb.krit, held: k ? undefined : st.macht }); fx.bluten(st, a, k ? .4 : .9); }
       fx.fusion(st, id, a, k); st.flinch(a, k ? 1 : 2); this.apply(g, k); if (!k) sfx.fusion(id);
     }));
     st.after(hit, () => this.main(g));
@@ -141,7 +141,7 @@ export class Fight {
           const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); this.schwung(!!s.krit, hit);
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12, 1.1, -.85][st.hieb]!, viele = T.length > 3;
           if (!s.krit && st.macht > .45) st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
-          each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w }); sfx.hieb(true, !!s.krit); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
+          each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); sfx.hieb(true, !!s.krit); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
         } else { const hit = .3 / sp; st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
       }

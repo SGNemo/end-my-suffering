@@ -42,8 +42,8 @@ test('Tod: immer sechs Lichter, die letzte Kerze bleibt, je Viertel geht eins wi
   }
 });
 test('Auslosen: je Etappe ein Boss, der Tod am Ende, der lange Weg nimmt alle', () => {
-  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 9);
-  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 9); assert.equal(l.at(-1), 'tod');
+  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 10);
+  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 10); assert.equal(l.at(-1), 'tod');
   for (let s = 0; s < 200; s++) { const m = buildMap(s, ['egel', 'knecht'], [], ['a', 'b'], 'tod', 3); assert.equal(Math.max(...m.map(n => n.col)), 4); assert.ok(m.some(n => n.kind === 'shop')); assert.equal(m.filter(n => n.kind === 'boss').length, 1); for (const n of m) if (n.kind === 'kampf') assert.ok(n.enemies.length); }
 });
 test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den langen frei', () => {
@@ -77,4 +77,18 @@ test('Zahnfee: Boss erst nach fünf Einkäufen, getarnt auf der Karte, danach li
   const m = R.freshMeta(), r = R.startRun(m, 4, { route: ['gloeckner', 'koenigin', 'zahnfee', 'tod'] }), p = { kind: 'boss' as const, enemies: ['zahnfee' as const] }; r.akt = 2; r.stage = 26; assert.deepEqual(R.geschenk(r), []);
   const k = R.fight(r, p); k.over = 'sieg'; R.settle(r, p, k, m); const q = R.entpacke(R.packe(r))!, g = R.geschenk(q);
   assert.equal(g.length, 3); assert.ok(g.every(c => CARDS[c].stufe === 'epic')); R.nimmGeschenk(q, g[0]!); assert.ok(q.cards.includes(g[0]!)); assert.deepEqual(R.geschenk(q), []);
+});
+
+test('Sandmann: jedem höchstens ein Auge, wem eins fehlt, der trifft genau jedes zweite Mal', () => {
+  const c = zaeh(make('sandmann')); let sack: string[] = [], weg = 0, heim = 0; const fehl = new Map<string, boolean>();
+  lauf(c, 700, S => { const s0 = S[0]; if (!s0) return; if (s0.parent < 0 && fehl.has(s0.by) && (s0.by !== 'irrlicht')) { const soll = !fehl.get(s0.by); assert.equal(!!s0.daneben, soll, s0.by); fehl.set(s0.by, soll); if (soll) { assert.equal(s0.hits.length, 0); assert.ok(S.every(s => s.by === 'gegner' || s === s0)); } } else assert.ok(!s0.daneben);
+    for (const s of S) { if (s.was === 'augeweg') { weg++; const w = s.wen ?? 'main'; assert.ok(!sack.includes(w)); assert.equal(s.augen!.at(-1), w); fehl.set(w, false); } if (s.was === 'augeheim') { heim++; assert.equal(sack[0], s.wen ?? 'main'); fehl.delete(s.wen ?? 'main'); } if (s.was === 'sackriss') { assert.deepEqual(s.augen, sack); fehl.clear(); sack = []; } else if (s.augen) { sack = s.augen; assert.equal(s.wert, sack.length); } } });
+  assert.ok(weg > 5 && heim > 0, `${weg} ${heim}`); const k = zaeh(make('sandmann', { troops: [{ id: 'kroete', hp: 60 }] })); lauf(k, 200, S => { for (const s of S) assert.notEqual(s.wen, 'kroete'); });
+});
+test('Sandmann: der Sack reißt nach dem Schaden der ganzen Kette, danach ist er geblendet', () => {
+  for (const [ax, reisst] of [[0, false], [20000, true]] as const) {
+    const c = make('sandmann', { cards: [], troops: [], axt: ax }), b = c.enemies[0]!; b.maxHp = b.hp = 1e5; let da = false, ging = false;
+    for (let k = 0; k < 60 && !ging && !c.over; k++) for (const s of c.next()!.steps) { if (s.was === 'augeweg') da = true; if (s.was === 'sackriss') { ging = true; assert.equal(s.wert, 1); assert.ok(b.next >= c.t + B.sandmann.blind - 1e-6); } }
+    assert.ok(da); assert.equal(ging, reisst);
+  }
 });

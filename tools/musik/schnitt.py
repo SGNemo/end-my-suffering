@@ -23,6 +23,8 @@ STUECKE = {
     'dasirrlicht': dict(datei='Crown_of_Frozen_Fire.mp3', art='blende', teile=[(5.712, 33.947), (67.83, 169.477)], ziel=11.359),   # 170/min, Takt 120 klingt wie Takt 8
     'hexe': dict(datei='Hags_Hearth.flac', art='ausklang', teile=[(0, 6.003), (36.003, 60.003), (84.003, 132.003), (156.003, 204.003)], ziel=36.003),   # 160/min
     'rumpel': dict(datei='Faustian_Wheel.flac', art='blende', teile=[(0, 5.408), (16.075, 112.075)], ziel=16.075),   # 180/min
+    'zahnfee': dict(datei='Sugarfang.flac', art='ausklang', teile=[(1.627, 51.227), (76.827, 153.627)], ziel=12.827),   # 150/min, Platzhalter bis zu ihrem eigenen Stück; die leiseren Takte 32 bis 48 fehlen
+    'sandmann': dict(datei='Midnight_Cradle.flac', art='ausklang', teile=[(19.837, 67.279), (89.604, 134.255), (156.581, 212.395)], ziel=22.628),   # 172/min; vom leisen Anfang bleiben zwei Takte
     'tod': dict(datei='Patient_Shadow.flac', art='ausklang', teile=[(0, 157.714)], ziel=6.857, laut=-17.5),   # 70/min, mit Absicht ruhig
 }
 AUFTAKT = {   # schlag: wo er in der Quelle liegt, ende: Länge, aus: Ausblenden

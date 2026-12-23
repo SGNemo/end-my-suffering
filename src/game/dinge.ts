@@ -6,7 +6,7 @@ import { K } from './shaders.ts';
 import type { Stage } from './stage.ts';
 
 /** Winkel je Form in Grad, `ab`: erster Platz im Bildspeicher. Ein Kampf hat immer nur einen Boss, deshalb dürfen sich verschiedene Bosse Plätze teilen. */
-const SATZ = { noten: { formen: 2, winkel: [-54, -36, -18, 0, 18, 36, 54], ab: 3 }, scherben: { formen: 3, winkel: [-58, -28, 0, 30, 60], ab: 3 }, muenze: { formen: 1, winkel: [0, 24, 46, 66, 84], ab: 15 }, zahn: { formen: 1, winkel: [-58, -28, 0, 30, 60], ab: 20 }, herz: { formen: 1, winkel: [-58, -28, 0, 30, 60], ab: 3 } } as const;
+const SATZ = { noten: { formen: 2, winkel: [-54, -36, -18, 0, 18, 36, 54], ab: 31 }, scherben: { formen: 3, winkel: [-58, -28, 0, 30, 60], ab: 31 }, muenze: { formen: 1, winkel: [0, 24, 46, 66, 84], ab: 31 }, zahn: { formen: 1, winkel: [-58, -28, 0, 30, 60], ab: 36 }, herz: { formen: 1, winkel: [-58, -28, 0, 30, 60], ab: 31 } } as const;
 export type DingName = keyof typeof SATZ;
 const BW = 320, BH = 290, laedt = new Map<DingName, Promise<void>>(), fertig = new Map<DingName, HTMLImageElement>();
 export const ladeDinge = (name: DingName): Promise<void> => { let p = laedt.get(name); if (!p) laedt.set(name, p = (async () => { const i = new Image(); i.src = BILD['p_' + name]!; await i.decode(); fertig.set(name, i); })()); return p; };

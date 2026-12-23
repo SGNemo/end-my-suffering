@@ -52,10 +52,12 @@ function mark(g: Ctx, k: NodeKind, c: string): void {
 /** Was im Fenster zu sehen ist: der stärkste Gegner oder der Ort in seinem eigenen Stil. */
 const STARK: Record<string, number> = { riese: 4, moorkroete: 3, scheuche: 2, ratte: 1, ritter: 4, kerze: 3, apfel: 2, nussknacker: 4, gummi: 3, lebmann: 2 };
 const gegner = (n: { enemies?: string[]; reward?: string; kind: NodeKind }): string => n.kind === 'boss' ? 'p_' + (n.enemies?.at(-1) ?? 'gloeckner') : n.kind === 'besonders' ? n.reward === 'wolf' ? 'p_wolf' : 'p_irrlichtG' : 'p_' + ([...n.enemies ?? []].sort((a, b) => (STARK[b] ?? 9) - (STARK[a] ?? 9))[0] ?? 'ratte');
-const bilder = (n: MapNode): string[] => n.kind === 'feuer' ? [] : [n.event || n.kind === 'shop' ? 'ort_' + STILE[n.event ?? 'shop']!.ort : gegner(n), ...n.reward ? ['p_' + n.reward] : []];
+/** Feldart, wie sie auf der Karte steht: Die Zahnfee tarnt ihr Bossfeld als Kiosk. */
+const art = (n: MapNode): NodeKind => n.tarnung ?? n.kind, radius = (n: MapNode): number => n.tarnung ? 74 : RAD[n.kind];
+const bilder = (n: MapNode): string[] => n.kind === 'feuer' ? [] : [n.event || art(n) === 'shop' ? 'ort_' + STILE[n.event ?? 'shop']!.ort : gegner(n), ...n.reward ? ['p_' + n.reward] : []];
 /** `hell` 0 bis 1: wie deutlich ein Feld zu sehen ist. `an`: jetzt wählbar oder auf dem gezeigten Weg. */
 function field(g: Ctx, n: MapNode, [x, y]: P, hell: number, an: boolean, done = false, gross = 1): void {
-  const k = n.kind, R = RAD[k], c = done ? '#a08a6a' : an ? GOLD : BEIN, matt = hell < .5; g.save(); g.translate(x, y); g.scale(gross, gross); g.lineJoin = 'round'; g.globalAlpha = matt ? hell : 1;
+  const k = art(n), R = radius(n), c = done ? '#a08a6a' : an ? GOLD : BEIN, matt = hell < .5; g.save(); g.translate(x, y); g.scale(gross, gross); g.lineJoin = 'round'; g.globalAlpha = matt ? hell : 1;
   // Fenster
   g.shadowColor = an ? '#ff9a3a' : '#000'; g.shadowBlur = an ? 34 : 18; shape(g, k, R); if (k !== 'feuer') { g.fillStyle = TINTE; g.fill(); } g.shadowBlur = 0;
   g.save(); shape(g, k, R); g.clip(); const ton = done ? 'sepia(.7) brightness(.45)' : matt ? 'grayscale(1) brightness(.75)' : an ? 'none' : 'saturate(.62) brightness(.74)';
@@ -125,7 +127,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
       const i = run.way.indexOf(e.n.id), walked = i >= 0 && (i ? run.way[i - 1] : -1) === e.from, start = e.from === here && openIds.has(e.n.id), live = start || (reach.has(e.from) && reach.has(e.n.id));
       const look = walked ? 'war' : !live ? 'matt' : !h ? (start ? 'gold' : 'normal') : to!.has(e.n.id) && (start || to!.has(e.from)) ? 'gold' : on!.has(e.from) ? 'hell' : 'matt'; return { ...e, look } as const;
     }).sort((a, b) => +(a.look !== 'matt') - +(b.look !== 'matt'));
-    for (const e of ordered) { const w = bahn(e.from < 0 ? LAGER : pos(run.map[e.from]!), pos(e.n), e.from < 0 ? 26 : RAD[run.map[e.from]!.kind], RAD[e.n.kind] + (e.n.kind === 'boss' ? 28 : 4), e.from * 7 + e.n.id); way(g, w, e.look); if (e.look === 'gold') gold.push(w); }
+    for (const e of ordered) { const w = bahn(e.from < 0 ? LAGER : pos(run.map[e.from]!), pos(e.n), e.from < 0 ? 26 : radius(run.map[e.from]!), radius(e.n) + (art(e.n) === 'boss' ? 28 : 4), e.from * 7 + e.n.id); way(g, w, e.look); if (e.look === 'gold') gold.push(w); }
     for (const n of run.map) {
       const zu = !!to?.has(n.id), an = h ? zu : openIds.has(n.id), hell = done.has(n.id) ? .7 : !reach.has(n.id) ? .2 : h && !zu && !on!.has(n.id) ? .34 : 1; field(g, n, pos(n), hell, an, done.has(n.id), n === hot ? 1.13 : 1); knopf.get(n.id)?.classList.toggle('zu', !h || zu);
     }
@@ -148,7 +150,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
     };
     for (const n of run.map) {
       const b = document.createElement('button'), [x, y] = pos(n), can = openIds.has(n.id); b.className = `feld ${can ? 'opt' : ''} ${n.kind}`; b.style.left = `${x}px`; b.style.top = `${y}px`; knopf.set(n.id, b);
-      b.setAttribute('aria-label', `${NAME[n.kind]}${n.reward ? ` mit ${TROOPS[n.reward].name}` : ''}, Station ${n.col + 1}${can ? '' : ', noch nicht erreichbar'}`);
+      b.setAttribute('aria-label', `${NAME[art(n)]}${n.reward ? ` mit ${TROOPS[n.reward].name}` : ''}, Station ${n.col + 1}${can ? '' : ', noch nicht erreichbar'}`);
       const show = () => { if (!taken) { tafel.innerHTML = o.info(n); lights(n); paint(n); } }, off = () => { if (!taken) { ruhe(); lights(); paint(); } };
       b.onpointerenter = b.onfocus = show; b.onpointerleave = b.onblur = off; b.onclick = () => can ? pick(n) : show(); box.append(b);
     }

@@ -25,6 +25,11 @@ interface Stand { spinnt: boolean; seit: number; fuelle: number; voll: number; w
 const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { spinnt: false, seit: 0, fuelle: 0, voll: 0, winkel: 0, tempo: 0, zuletzt: 0, nabe: [-80, -50], hand: [-20, -80], glatt: [-20, -80] }); return s; };
 const nabe = (a: Actor): P2 => { const [x, y] = a.at(0), s = von(a); return [x + s.nabe[0] * a.scale, y + s.nabe[1] * a.scale]; }, hand = (a: Actor): P2 => { const [x, y] = a.at(0), s = von(a); return [x + s.glatt[0] * a.scale, y + s.glatt[1] * a.scale]; };
 
+/** Ein Zahn aus Licht: Krone und zwei Wurzeln. */
+export function zahn(st: Stage, x: number, y: number, s: number, c: Pal, amp: number, rot: number): void {
+  const u = Math.cos(rot), v = Math.sin(rot), q = (a: number, b: number): P2 => [x + (a * u - b * v) * s, y + (a * v + b * u) * s], A = st.r.add, L = st.r.lines, z = (a: P2, b: P2, w: number) => L.seg(K.LINE, a[0], a[1], b[0], b[1], s * w, 5, ...c, amp); A.glow(x, y, s * 3.2, c[1], .30 * amp);
+  z(q(-.42, -.45), q(.42, -.45), .85); z(q(-.40, .15), q(.40, .15), .75); for (const d of [-1, 1]) { z(q(.50 * d, .3), q(.58 * d, 1.0), .48); z(q(.58 * d, 1.0), q(.46 * d, 1.55), .26); }
+}
 /** Zähne fliegen nacheinander von a nach b. `gold`: Sie werden unterwegs golden, sonst umgekehrt. */
 function zaehne(st: Stage, a: P2, b: () => P2, n: number, dur: number, gold: boolean): void {
   const Z = Array.from({ length: n }, (_, i) => ({ d: n > 1 ? .4 * i / (n - 1) : 0, h: 90 + 70 * ((i * .618) % 1), o: (i * .381 % 1 - .5) * 70, w: 3 + 3 * ((i * .53) % 1) }));
