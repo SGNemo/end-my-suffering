@@ -160,9 +160,9 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
-  hexe:       { id: 'hexe', name: 'Die Knusperhexe', hp: 595, dmg: 13, every: 4.6, hinweis: 'Mästet deine Truppen und holt sich die stärkste. Brich den Ofen auf' },
+  hexe:       { id: 'hexe', name: 'Die Knusperhexe', hp: 575, dmg: 13, every: 4.6, hinweis: 'Mästet deine Truppen und holt sich die stärkste. Brich den Ofen auf' },
   rumpel:     { id: 'rumpel', name: 'Rumpelstilzchen', hp: 650, dmg: 16, every: 4.2, hinweis: 'Spinnt deine Zähne zu Gold, das ihn heilt. Kritische Treffer reißen den Faden' },
-  tod:        { id: 'tod', name: 'Gevatter Tod', hp: 760, dmg: 14, every: 5.6, hinweis: 'Löscht ein Lebenslicht nach dem anderen. Triffst du ihn hart genug, geht eins wieder an' },
+  tod:        { id: 'tod', name: 'Gevatter Tod', hp: 960, dmg: 15.5, every: 5.6, hinweis: 'Löscht ein Lebenslicht nach dem anderen. Triffst du ihn hart genug, geht eins wieder an' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -200,11 +200,11 @@ export const B = {
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. */
-  langweg: { tempo: .62, tod: .55, wucht: 1.21 },
+  langweg: { tempo: .62, tod: .36, wucht: 1.21 },
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
   tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35, /* Scherbenschloss */ 3.4, 3.65, 3.95, 4.2, 4.5, 4.9, 5.25, 1, 5.5, /* Stille Stadt */ 7.7, 8.2, 8.8, 9.3, 9.9, 10.5, 11.3, 1, 13.7, /* Kerzenhöhle */ 13, 14, 15, 1, 17.2],
-  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75, 2.5, 2.6, 2.7, 2.8, 2.9, 3, 3.1, 1, 4.6, 4.2, 4.45, 4.65, 4.85, 4.95, 5.1, 5.35, 1, 6.05, 5.7, 5.9, 6.1, 1, 6.8],
+  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75, 2.25, 2.35, 2.45, 2.5, 2.6, 2.7, 2.8, 1, 4.15, 3.7, 3.9, 4.1, 4.3, 4.35, 4.5, 4.7, 1, 5.3, 5, 5.2, 5.4, 1, 6.8],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
