@@ -1,0 +1,43 @@
+/** Das Spiel als Windows-Programm: ein eigenes Fenster um dieselben Dateien, die auch der Doppelklick auf "Spiel starten.html" zeigt.
+ *  Fehler landen in %APPDATA%/End My Suffering/fehler.txt. Neue Fassungen lädt es im Hintergrund und richtet sie beim Beenden ein. */
+const { app, BrowserWindow, Menu, shell } = require('electron');
+const { appendFileSync, existsSync, statSync, rmSync } = require('node:fs');
+const { join } = require('node:path');
+
+const protokoll = join(app.getPath('userData'), 'fehler.txt');
+function merke(art, text) { try { appendFileSync(protokoll, `${new Date().toISOString()} ${app.getVersion()} ${art}: ${text}\n`); } catch { /* ohne Protokoll spielbar */ } }
+
+// Laptops mit zwei Grafikkarten sollen die schnelle nehmen
+app.commandLine.appendSwitch('force_high_performance_gpu');
+let fenster;
+
+function oeffne() {
+  fenster = new BrowserWindow({ width: 1600, height: 900, minWidth: 960, minHeight: 540, show: false, backgroundColor: '#000000', title: 'End My Suffering', autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  const w = fenster.webContents;
+  fenster.once('ready-to-show', () => { fenster.maximize(); fenster.show(); });
+  fenster.on('page-title-updated', e => e.preventDefault());
+  w.on('before-input-event', (e, t) => { if (t.type === 'keyDown' && t.key === 'F11') { e.preventDefault(); fenster.setFullScreen(!fenster.isFullScreen()); } });
+  w.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) void shell.openExternal(url); return { action: 'deny' }; });
+  w.on('will-navigate', e => { if (!e.url.startsWith('file://')) e.preventDefault(); });
+  w.on('console-message', e => { if (e.level === 'error') merke('Konsole', `${e.message} (${e.sourceId.split('/').pop()}:${e.lineNumber})`); });
+  w.on('render-process-gone', (_, d) => merke('Spiel abgestürzt', JSON.stringify(d)));
+  void w.loadFile(join(__dirname, 'spiel', 'index.html'));
+}
+
+function aktualisiere() {
+  if (!app.isPackaged) return;
+  const { autoUpdater } = require('electron-updater');
+  autoUpdater.on('error', e => merke('Aktualisierung', e.message));
+  autoUpdater.checkForUpdatesAndNotify({ title: 'Neue Fassung geladen', body: 'Sie ist da, sobald du das Spiel beendest und neu startest.' }).catch(() => {});
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (fenster) { if (fenster.isMinimized()) fenster.restore(); fenster.focus(); } });
+  app.on('child-process-gone', (_, d) => merke('Prozess beendet', JSON.stringify(d)));
+  app.on('window-all-closed', () => app.quit());
+  void app.whenReady().then(() => {
+    if (existsSync(protokoll) && statSync(protokoll).size > 1e6) rmSync(protokoll);
+    app.setAppUserModelId('de.sgnemo.endmysuffering'); Menu.setApplicationMenu(null); oeffne(); aktualisiere();
+  });
+}
