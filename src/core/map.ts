@@ -59,7 +59,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle';
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -80,7 +80,7 @@ export const BOSSE = {
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'], bereit: true },
   zahnfee:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['zahnfee'], einkaeufe: ERWACHEN, tarnung: 'shop', bereit: true },
-  fee:         { stufe: 2, name: 'Das schlafende Schloss', ort: 'stadt', fights: DORNEN, boss: ['fee'] },
+  fee:         { stufe: 2, name: 'Das schlafende Schloss', ort: 'schlaf', fights: DORNEN, boss: ['fee'] },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },
 } as const satisfies Partial<Record<EnemyId, Etappe>>;
 export type ChefId = keyof typeof BOSSE;

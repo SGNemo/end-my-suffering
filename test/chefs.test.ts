@@ -115,7 +115,7 @@ test('Fee: es schläft die Karte ein, die am meisten Schaden gemacht hat', () =>
 test('Blaubart: jede Karte und Truppe öffnet je Tür nur einen Riegel, hinter den ersten zwei Türen helfen Schatten', () => {
   for (const o of [{}, { cards: ['klinge', 'wunde'] as CardId[], troops: [] }, { cards: ['flink', 'rausch'] as CardId[], troops: [] }]) {
     const c = zaeh(make('blaubart', o)); let riegel = 0, offen = 0, schatten = 0; const war = new Set<string>();
-    lauf(c, 400, S => { assert.ok(S.filter(s => s.was === 'schatten').length <= Math.min(2, offen)); for (const s of S) {
+    lauf(c, 400, S => { assert.ok(S.filter(s => s.was === 'schatten').length <= Math.min(2, offen)); assert.ok(S.filter(s => s.was === 'riegel').length <= 2); for (const s of S) {
       if (s.was === 'tuerzu') { riegel = s.wert!; war.clear(); assert.ok(riegel >= 1 && riegel <= Math.min(5, Math.max(1, c.cards.length + c.troops.length))); }
       if (s.was === 'riegel') { const w = s.wen ?? s.karten?.[0]; if (w) { assert.ok(!war.has(w), w); war.add(w); } assert.equal(s.wert, --riegel); }
       if (s.was === 'tuer') { assert.equal(riegel, 0); assert.equal(s.wert, ++offen); }
