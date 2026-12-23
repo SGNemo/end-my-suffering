@@ -19,6 +19,7 @@ import { HELDEN, HELD_IDS, heldId, type HeldEintrag, type HeldId } from './helde
 import { figurenLeinwand, raeumeFiguren, type Held3D } from './held3d.ts';
 import { prinzMenue } from './intro_prinz.ts';
 import { wirf } from './muenze.ts';
+import { ladeGefaehrten } from './gefaehrten.ts';
 import { Fight, ORT, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
 import { CARD_ICONS, COL, icon } from './icons.ts';
@@ -358,7 +359,7 @@ async function start(): Promise<void> {
   try {
     if ((globalThis as { __FEHLT?: number }).__FEHLT) { dbg.errors.push('spieldaten fehlt'); $('#lade').innerHTML = '<p>Der Ordner „spieldaten“ fehlt. Er muss neben „Spiel starten.html“ liegen. Hol dir am besten den ganzen Ordner neu.</p>'; return; }
     const imgs = await loadImages(p => { $('#lade i').style.width = `${80 + p * 20}%`; }); const wer = heldId(save.set.held), held = await figur(wer); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); for (const c of [r.canvas, figurenLeinwand()]) c.addEventListener('webglcontextlost', () => { dbg.errors.push('Grafik verloren'); panne('Die Grafik ist ausgefallen', 'Meist war der Grafikspeicher voll. Dein Run ist gespeichert, nach dem Neuladen kommst du mit „Weiterspielen“ zurück auf die Karte.'); }); lahm = r.ohneKarte(); nachschub(r, () => !fight); stage = new Stage(r, ATLAS, held); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); if (location.hash === '#alles') await alles(); await r.bereit(); await new Promise(gut => setTimeout(gut)); stage.update(0); stage.draw(); /* einmal zeichnen, solange der Ladebalken steht, sonst stockt es beim ersten Klick */ $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); for (const c of [r.canvas, figurenLeinwand()]) c.addEventListener('webglcontextlost', () => { dbg.errors.push('Grafik verloren'); panne('Die Grafik ist ausgefallen', 'Meist war der Grafikspeicher voll. Dein Run ist gespeichert, nach dem Neuladen kommst du mit „Weiterspielen“ zurück auf die Karte.'); }); lahm = r.ohneKarte(); nachschub(r, () => !fight); stage = new Stage(r, ATLAS, held); await ladeGefaehrten(stage).catch(e => { dbg.errors.push(String(e)); }); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); if (location.hash === '#alles') await alles(); await r.bereit(); await new Promise(gut => setTimeout(gut)); stage.update(0); stage.draw(); /* einmal zeichnen, solange der Ladebalken steht, sonst stockt es beim ersten Klick */ $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
   } catch (e) { dbg.errors.push(String(e)); if (!$('#lade')) panne('Da ist etwas schiefgegangen', 'Dein Run ist seit der letzten Karte gespeichert. Lade das Spiel neu und mach dort weiter.', String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;
