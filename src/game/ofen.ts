@@ -28,34 +28,22 @@ function lebkuchen(st: Stage, x: number, y: number, r: number, w: number): void 
   const P: [number, number][] = [[0, 1], [-.95, .1], [-.85, -.55], [-.4, -.75], [0, -.35], [.4, -.75], [.85, -.55], [.95, .1], [0, 1]], c = .72 + .28 * Math.cos(w * .35), q = P.map(([a, b]) => [x + a * r * c, y + b * r] as const);
   st.r.add.glow(x, y, r * 2.8, ZUCKER[1], .5); st.r.add.glow(x, y, r, KRUME[1], 1.1); q.slice(1).forEach((b, i) => { const a = q[i]!; st.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.2, 9, ...ZUCKER, 1); });
 }
-/** Zuckerstange aus Licht vom Stock der Hexe bis zum Haken an der Truppe, rosa und weiß gestreift. */
-function stange(st: Stage, a: [number, number], b: [number, number], k: number, al: number): void {
-  const n = 34, P: [number, number][] = []; for (let i = 0; i <= n; i++) { const u = i / n * k, h = 120 * Math.sin(u * Math.PI); P.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - h]); }
-  const e = P[n]!, H = 26; for (let i = 1; i <= 9; i++) { const w = -Math.PI / 2 - i * .38; P.push([e[0] + H * Math.cos(w), e[1] + H + H * Math.sin(w)]); }
-  for (let i = 1; i < P.length; i++) { const [p, q] = [P[i - 1]!, P[i]!], hell = i % 4 < 2; st.r.lines.seg(K.LINE, p[0], p[1], q[0], q[1], 6, 9, hell ? [1, .97, .98] : [.95, .10, .38], hell ? [.8, .5, .62] : [.8, .06, .30], ZUCKER[2], al); }
-}
 /** Der Ofen schiebt sich aus dem Boden. */
 export function waechst(st: Stage, o: Actor): void {
   const [x, y] = w2s(o.x, o.y); const g = o.scale; o.scale = .1; st.run(.30, (_, p) => { o.scale = g * (.1 + .9 * weich(p)); }); st.after(.31, () => { o.scale = g; }); st.mod(o, .6, (p, _, q) => { q.sq *= 1 + .07 * Math.sin(p * 9.4) * (1 - p); }); st.dust(o.x - .5, o.y - .3, 0); st.dust(o.x + .5, o.y - .3, .06); st.sparks(x, y, 20, KRUME, { sp: [80, 460], ang: [-2.6, -.5], grav: 1300 }); st.flash(x, y - 60, 190, ZUCKER[1], 1, .5, 1.1); st.shake(6);
 }
-/** Gewöhnlicher Angriff: Die Zuckerstange schnellt vor und schlägt zu. */
-export function stangenhieb(st: Stage, hexe: Actor, z: Actor, hit: number): void {
-  const a = hexe.at(1.7), b = z.at(z.size * .55); st.act(hexe, hit * .6, .35, .15); st.run(hit + .22, q => stange(st, a, [b[0] + 20, b[1]], weich(clamp(q / hit)), clamp((hit + .22 - q) / .16)));
-}
-/** Die Stange hakt die Truppe ein und zieht sie im Bogen in den Ofen. Danach ist sie verborgen, der Ofen voll. Dauert ziehenS. */
-export const ziehenS = 1.75;
-export function ziehen(st: Stage, hexe: Actor, w: Actor, ofen: Actor): void {
-  const a = hexe.at(1.7), W = w.at(w.size * .7), T = tuer(ofen), groesse = w.scale, von = { x: w.x, y: w.y }; let los = false; hexe.clip = null; st.act(hexe, .3, .4, .9);
-  st.after(.25, () => { ofen.fest = 'ofen_a1'; }); st.after(.36, () => { ofen.fest = 'ofen_a2'; });
-  // Wurf der Stange, Haken, Zug
-  st.run(1.5, q => { const wurf = clamp((q - .2) / .28), zug = weich(clamp((q - .62) / .72)); if (q < .2) return; const p: [number, number] = [W[0] + (T[0] - W[0]) * zug, W[1] + (T[1] - W[1]) * zug - 130 * Math.sin(zug * Math.PI)]; stange(st, a, p, wurf, clamp((1.42 - q) / .1)); });
-  st.after(.48, () => { st.flash(W[0], W[1], 130, ZUCKER[1], 1.2, .3, 1.1); st.sparks(W[0], W[1], 14, ZUCKER, { sp: [80, 480] }); st.flinch(w, .8); st.shake(5); });
-  st.after(.62, () => { los = true; w.schein = [.62, .12, .32]; });
-  // Ziel in Weltmaßen vor der Tür, dabei schrumpft die Figur in den Ofen hinein
-  st.mod(w, 1.4, (_, q, o) => { if (!los) return; const k = weich(clamp((q - .62) / .72)); o.x += (ofen.x - .32 - von.x) * k; o.y += (ofen.y - .9 - von.y) * k; o.z += .55 * k + 2.0 * Math.sin(k * Math.PI); o.rot += 1.5 * k; });
-  st.run(1.4, q => { const k = clamp((q - 1.0) / .34); w.scale = groesse * (1 - .72 * k); w.al = 1 - clamp((q - 1.24) / .1); });
-  st.after(1.34, () => { w.al = 0; w.schein = null; ofen.voll = true; ofen.klopft = st.t; ofen.fest = 'ofen_a1'; st.flash(T[0], T[1], 220, ZUCKER[1], 1.5, .4, 1.5); st.sparks(T[0], T[1], 34, ZUCKER, { sp: [120, 760] }); const [x, y] = schlot(ofen); for (let i = 0; i < 4; i++) st.smoke(x, y, 1.8, DUNST, .34, 20 + 6 * i, 150 + 40 * i); });
-  st.after(1.44, () => { ofen.fest = 'ofen_0'; st.halt(.05); st.shake(8); st.mod(ofen, .35, (p, _, o) => { o.sq *= 1 + .06 * Math.sin(p * 9.4) * (1 - p); }); st.after(.1, () => { w.scale = groesse; }); });
+/** Der Ofen bricht unter der Truppe hervor, wirft sie hoch, verschluckt sie, versinkt und kommt neben der Hexe wieder hoch. Danach ist sie verborgen, der Ofen voll. Dauert schluckS. */
+export const schluckS = 1.7;
+export function verschlucken(st: Stage, hexe: Actor, w: Actor, ofen: Actor): void {
+  const heim = { x: ofen.x, y: ofen.y }, g = ofen.scale, groesse = w.scale, [bx, by] = w2s(w.x, w.y); hexe.clip = null; st.act(hexe, .3, .5, .7); ofen.scale = .02; ofen.al = 0;
+  // Der Boden glüht auf, die Truppe spürt es
+  st.run(.42, (_, p) => { st.r.lights.push({ x: bx, y: by, r: 340, s: 1.1 * p, c: [1, .26, .50] }); st.r.add.glow(bx, by, 60 + 110 * p, ZUCKER[1], .9 * p, .28); }); st.mod(w, .36, (p, q, o) => { if (!st.calm) o.x += .05 * p * Math.sin(q * 70); }); st.dust(w.x, w.y, .12);
+  st.after(.34, () => { ofen.x = w.x + .32 * g; ofen.y = w.y + .85 * g; ofen.al = 1; ofen.fest = 'ofen_a2'; w.schein = [.62, .12, .32]; st.run(.2, (_, p) => { ofen.scale = g * (.1 + .9 * weich(p)); }); st.sparks(bx, by, 34, KRUME, { sp: [140, 760], ang: [-2.8, -.3], grav: 1500, w: 5 }); st.flash(bx, by - 70, 230, ZUCKER[1], 1.3, .4, 1.3); st.shake(9); st.stoss(.02, bx, by); });
+  // Hochgeworfen, dann kopfüber in die offene Tür
+  st.mod(w, .72, (p, _, o) => { const k = weich(clamp((p - .35) / .65)); o.z += 2.5 * Math.sin(Math.min(1, p * 1.02) * Math.PI) + .55 * k; o.rot += 2.6 * k; }, .36); st.run(.72, (_, p) => { w.scale = groesse * (1 - .66 * clamp((p - .55) / .45)); w.al = 1 - clamp((p - .92) / .08); }, .36);
+  st.after(1.08, () => { const T = tuer(ofen); w.al = 0; w.schein = null; ofen.fest = 'ofen_0'; st.halt(.07); st.shake(10); st.flash(T[0], T[1], 240, ZUCKER[1], 1.5, .4, 1.5); st.sparks(T[0], T[1], 34, ZUCKER, { sp: [120, 760] }); st.mod(ofen, .22, (p, _, o) => { o.sq *= 1 - .16 * Math.sin(p * Math.PI); }); });
+  st.after(1.26, () => { w.scale = groesse; st.run(.14, (_, p) => { ofen.scale = g * (1 - .92 * weich(p)); }); st.dust(ofen.x, ofen.y - .3, 0); });
+  st.after(1.42, () => { ofen.x = heim.x; ofen.y = heim.y; ofen.scale = g; ofen.voll = true; ofen.klopft = st.t; waechst(st, ofen); const [x, y] = schlot(ofen); for (let i = 0; i < 4; i++) st.smoke(x, y, 1.8, DUNST, .34, 20 + 6 * i, 150 + 40 * i); });
 }
 /** Der Ofen birst, die Truppe springt heraus und läuft an ihren Platz zurück. */
 export function geborsten(st: Stage, ofen: Actor, w: Actor | null, wieder: number): void {
