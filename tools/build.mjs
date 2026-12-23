@@ -13,10 +13,12 @@ export async function make() {
   const r = await build({ entryPoints: [root + 'src/game/main.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, legalComments: 'none', define: { __DATEIEN__: 'globalThis.__D' } });
   const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const css = `@font-face{font-family:Pixel;src:url(data:font/ttf;base64,${b64('pixel.ttf')})}@font-face{font-family:'Grenze Gotisch';src:url(data:font/ttf;base64,${b64('gg.ttf')});font-weight:100 900}@font-face{font-family:Grenze;src:url(data:font/ttf;base64,${b64('gr.ttf')});font-weight:100 900}\n` + readFileSync(root + 'web/style.css', 'utf8');
-  const lader = `<script>globalThis.__D={};globalThis.__N=0;function __L(){document.querySelector('#lade i').style.width=++__N/${teile.size}*80+'%'}function __F(){globalThis.__FEHLT=1}</script>\n` + [...teile.keys()].map(t => `<script src="spieldaten/${t}" onload="__L()" onerror="__F()"></script>`).join('\n');
+  // Musik lädt das Spiel erst, wenn sie gebraucht wird (nachladen in assets.ts), alles andere beim Start
+  const sofort = [...teile.keys()].filter(t => !t.startsWith('musik_')), spaeter = [...teile].reduce((n, [t, i]) => n + (t.startsWith('musik_') ? i.length : 0), 0);
+  const lader = `<script>globalThis.__D={};globalThis.__N=0;function __L(){document.querySelector('#lade i').style.width=++__N/${sofort.length}*80+'%'}function __F(){globalThis.__FEHLT=1}</script>\n` + sofort.map(t => `<script src="spieldaten/${t}" onload="__L()" onerror="__F()"></script>`).join('\n');
   const html = readFileSync(root + 'web/index.html', 'utf8').replace('/*CSS*/', () => css).replace('<!--DATEN-->', () => lader).replace('/*JS*/', () => js);
   const lizenz = `\n<!--\n${readFileSync(root + 'LIZENZEN.md', 'utf8').replaceAll('--', '')}\n-->\n`; writeFileSync(root + 'dist/index.html', html + lizenz);
-  console.log('dist/index.html', MB(html.length), '+ spieldaten', MB(summe), `in ${teile.size} Dateien`);
+  console.log('dist/index.html', MB(html.length), '+ spieldaten', MB(summe), `in ${teile.size} Dateien, davon beim Start ${MB(summe - spaeter)}`);
 }
 await make();
 // Spielbare Datei ganz oben im Ordner, für den Doppelklick.
