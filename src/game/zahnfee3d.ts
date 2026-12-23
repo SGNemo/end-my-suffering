@@ -70,6 +70,15 @@ export class Zahnfee3D extends Held3D {
   /** Beide Enden der Zange in Bildpunkten vom Fußpunkt aus: Dornspitze und Mitte zwischen den Backen. */
   rohr(): [number, number][] { return [-1.52, .47].map(y => this.punkt(this.axt.localToWorld(v([0, y, 0])))); }
   override nimm(): void { const z = zange(); this.backen = z.backen; this.axt.clear(); this.axt.add(z.g); }
+  /** Nur der Kopf der Zange, liegend mit dem Maul nach links, in `n` Stufen von offen bis zu. Die Mitte des Mauls liegt auf dem Fußpunkt des Ausschnitts, der Stab läuft nach rechts aus. */
+  zangenbilder(n: number, S: number, a: Parameters<Held3D['male']>[6], f: (i: number, c: HTMLCanvasElement) => void): void {
+    this.male(Z_POSEN.ruhe, 0, 0, 1 / 60, 0, S, a, 0); const z = zange(), G = new T.Group(); z.g.scale.setScalar(3.4); z.g.position.set(3.4 * .43, 0, 0); z.g.rotation.z = Math.PI / 2; G.add(z.g); G.position.copy(this.basis); G.traverse(q => { q.frustumCulled = false; }); const weg = this.scene.children.filter(o => o.visible && !(o as T.Light).isLight); for (const o of weg) o.visible = false; this.scene.add(G);
+    for (let i = 0; i < n; i++) { z.backen.forEach((b, k) => { b.rotation.z = (k ? -1 : 1) * (-.34 + .56 * i / Math.max(1, n - 1)); }); G.updateMatrixWorld(true); this.bild(Math.max(1, S * .8)); f(i, this.leinwand); }
+    this.scene.remove(G); for (const o of weg) o.visible = true;
+  }
+  /** 0 hängend, 1 aufgespannt. */ spannung = 0;
+  /** Mitte zwischen den Backen und Halsansatz in Bildpunkten vom Fußpunkt aus. */
+  orte(): { maul: [number, number]; hals: [number, number] } { return { maul: this.rohr()[1]!, hals: this.knochen('neck') }; }
   private fluegelbild: { vorn: T.Texture; hinten: T.Texture } = {} as never;
   override async lade(buf: ArrayBuffer): Promise<void> { const L = new T.TextureLoader(); [this.fluegelbild.vorn, this.fluegelbild.hinten] = await Promise.all(['vorn', 'hinten'].map(async n => { const t = await L.loadAsync(BILD['p_fee_fluegel_' + n]!); t.anisotropy = 8; return t; })) as [T.Texture, T.Texture]; await super.lade(buf); for (const m of [this.mantel.mesh, this.mantel.innen, this.mantel.rand]) this.scene.remove(m); }
   protected override schmuck(k: T.Vector3): void {
@@ -118,7 +127,7 @@ export class Zahnfee3D extends Held3D {
     super.setze(p, t); const h = this.bone('hips')!.position, x = this.root.position.x; this.schwung += ((this.vorX - x) * 4 - this.schwung) * .2; this.vorX = x; this.saum.position.set(-h.x, h.y, -h.z); this.saum.rotation.set(.010 * Math.sin(t * 1.3), 0, .015 * Math.sin(t * 1.1) + Math.max(-.25, Math.min(.25, this.schwung)));
     this.backen.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (.16 * this.zange - .02); });
     // Die Flügel atmen langsam, die unteren etwas später
-    this.schwingen.forEach(({ m, s, unten }) => { const a = Math.sin(t * 1.15 - unten * .7); m.quaternion.copy(m.userData.ruhe as T.Quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, s * (.05 + .07 * a), s * (.012 + .018 * a)))); });
+    this.schwingen.forEach(({ m, s, unten }) => { const a = Math.sin(t * 1.15 - unten * .7); m.quaternion.copy(m.userData.ruhe as T.Quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, s * (.05 + .07 * a), s * (.012 + .018 * a + (.42 - .22 * unten) * this.spannung)))); });
     const e = this.vrm.expressionManager, M = MIENE[this.miene]; for (const n of ['relaxed', 'angry', 'sad', 'ih']) e?.setValue(n, M[n] ?? 0); e?.setValue('blink', Math.max(this.lid, M.blink ?? 0));
   }
 }

@@ -114,6 +114,8 @@ export class Held3D {
   /** Weg der Schneide an der Waffe, k von 0 bis 1. */
   protected schneide(k: number): T.Vector3 { return new T.Vector3(.024 - .075 * k * k, .09 + 1.24 * k, 0); }
   /** Weltpunkt in Bildpunkten vom Fußpunkt aus. */
+  /** Ein Knochen in Bildpunkten vom Fußpunkt aus. */
+  knochen(n: string): [number, number] { return this.punkt((this.welt(n) ?? this.welt('head')).getWorldPosition(new T.Vector3())); }
   protected punkt(q: T.Vector3): [number, number] { q.sub(this.basis); return [q.x * PPM, -(q.y * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   schritt(dt: number, wind = 0) { this.vrm.update(dt); this.root.updateMatrixWorld(true); if (!this.mantel.init) this.haar.init = false; this.mantel.schritt(this, dt, wind); this.haar.schritt(dt, wind, this.boden); }

@@ -24,7 +24,7 @@ const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = 
 const nabe = (a: Actor): P2 => { const [x, y] = a.at(0), s = von(a); return [x + s.nabe[0] * a.scale, y + s.nabe[1] * a.scale]; }, hand = (a: Actor): P2 => { const [x, y] = a.at(0), s = von(a); return [x + s.glatt[0] * a.scale, y + s.glatt[1] * a.scale]; };
 
 /** Ein Zahn aus Licht: Krone und zwei Wurzeln. */
-function zahn(st: Stage, x: number, y: number, s: number, c: Pal, amp: number, rot: number): void {
+export function zahn(st: Stage, x: number, y: number, s: number, c: Pal, amp: number, rot: number): void {
   const u = Math.cos(rot), v = Math.sin(rot), q = (a: number, b: number): P2 => [x + (a * u - b * v) * s, y + (a * v + b * u) * s], A = st.r.add, L = st.r.lines, z = (a: P2, b: P2, w: number) => L.seg(K.LINE, a[0], a[1], b[0], b[1], s * w, 5, ...c, amp); A.glow(x, y, s * 3.2, c[1], .30 * amp);
   z(q(-.42, -.45), q(.42, -.45), .85); z(q(-.40, .15), q(.40, .15), .75); for (const d of [-1, 1]) { z(q(.50 * d, .3), q(.58 * d, 1.0), .48); z(q(.58 * d, 1.0), q(.46 * d, 1.55), .26); }
 }

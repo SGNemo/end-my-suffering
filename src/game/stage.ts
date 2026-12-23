@@ -421,6 +421,10 @@ export class Stage {
     const [x, y] = w2s(this.hero.x, this.hero.y), H = this.held, p: Haltung3D = { ...this.w.ruhe, y: 0, h: [0, 0, 0], hr: [0, 0, 0], cr: [0, 0, 0], kr: [0, 0, 0], fr: [-.24, 0, 0], frr: [-24, 0, 0], fl: [.24, 0, 0], flr: [24, 0, 0], g: [-.62, 1.16, .06], l: [.62, 1.16, .06], lf: 1, er: [-.6, -.6, -.2], elb: [.6, -.6, -.2] };
     H.axt.visible = false; const bild = H.male(p, x, y, .4, this.t, 1, HB, 0); H.axt.visible = true; return { bild, augen: H.leuchten().augen };
   }
+  /** Der Held in seiner Ruhehaltung, dazu die Orte seiner Knochen, Augen und Klinge (Bildpunkte ab Fuß). S: Bildpunkte je Spielbildpunkt. */
+  heldRuhig(S: number): { bild: HTMLCanvasElement; ort: (n: string) => [number, number]; augen: [number, number][]; klinge: [number, number][] } {
+    const [x, y] = w2s(this.hero.x, this.hero.y), H = this.held, bild = H.male(this.w.ruhe, x, y, .4, this.t, S, HB, 0), l = H.leuchten(); return { bild, ort: n => H.knochen(n), augen: l.augen, klinge: l.schneide.filter(q => q[2]).map(([u, v]) => [u, v]) };
+  }
   private malen(p: Stand, x: number, y: number): void {
     const s = `${this.move?.t0 ?? 0}|${p.blatt}|${Math.floor(this.t * 12)}`; const halte = p.blatt + '|' + (this.move?.t0 ?? 0), neu = halte !== this.halte; if (!neu && (s === this.blatt || this.t - this.pics[this.pic]!.t < .12)) return; this.blatt = s; this.halte = halte;
     this.pic = (this.pic + 1) % HB.n; const S = Math.max(.6, 1.5 * this.r.quality), b = this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement; this.held.dehn = p.dehn ?? 1;
