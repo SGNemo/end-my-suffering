@@ -48,7 +48,7 @@ export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
   const { power = 1, big = false, krit = false } = o, pal = krit ? KRIT : o.pal ?? STAHL, [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0), w = o.winkel ?? rnd(-.9, .5), k = big ? Math.min(1.45, .9 + .25 * power) : .55;
   if (big) { einschlag(st, x, y, pal[1], krit ? .085 : .05 * power); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
   st.shake(big ? 17 * power : 6);
-  schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); }
+  schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); for (let i = 0; i < 5; i++) schnitt(st, x + rnd(-70, 70), y + rnd(-60, 50), rnd(260, 420), rnd(-1.5, 1.5), pal, .14 + .045 * i, .75); }
   stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); st.licht(x, y, big ? 700 : 380, pal[1], big ? 1.15 * k : .7, big ? .45 : .25);
   st.sparks(x, y, big ? 46 : 14, pal, { sp: [260, big ? 1700 : 800], ang: [w - 1.0, w + 1.0], life: [.16, .55], grav: 1300, drag: 3.2, w: big ? 3.4 : 2.4 });
   if (big) { st.sparks(x, y, 14, pal, { sp: [400, 1300], ang: [w + 2.4, w + 3.8], life: [.12, .34], drag: 4 }); risse(st, gx, gy, 170 * k, pal[1], .9); brocken(st, gx, gy, gy, 11 * k, k); rauch(st, gx, gy, 5, 58 * k, [.26, .23, .30], .42, .75, { weit: 170 * k, rise: 22 }); st.ring(gx, gy, 40, 330 * k, pal[1], .3, .40, 1.1); }

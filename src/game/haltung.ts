@@ -8,7 +8,7 @@ export interface Pose {
 const RUHE: Pose = { x: 0, y: 48, h: [.035, -.03, 0], hr: [-16, -2, 4], cr: [-4, -6, -5], kr: [-26, 6, -8], fr: [-.13, 0, -.06], frr: [-42, 0, 0], fl: [.14, 0, .13], flr: [14, 0, 0], g: [-.13, 1.2, .3], az: -6, el: 152, ro: 0, l: [.2, .93, .06], lf: 1, sep: .3, er: [-.75, -.7, .1], elb: [.8, 0, -.7], faust: .5, wut: .15 };
 const p = (o: Partial<Pose>): Pose => ({ ...RUHE, y: 74, hr: [0, 0, 0], cr: [0, 0, 0], kr: [-14, 0, 0], h: [0, -.05, 0], lf: 0, sep: .34, er: [-.8, -.7, -.2], elb: [.7, -.8, 0], faust: 1, wut: 1, az: 0, ...o });
 export type Key = [number, Pose];
-export interface Waffe { ruhe: Pose; /** Kunststück in der Ruhe, Sekunden ab Beginn. */ kunst: Key[]; hiebe: Key[][]; ende: Key[]; spur: [[number, number], [number, number]]; zurueck: Pose[]; }
+export interface Waffe { ruhe: Pose; /** Kunststück in der Ruhe, Sekunden ab Beginn. */ kunst: Key[]; hiebe: Key[][]; ende: Key[]; /** Kritischer Treffer: lauern, durchgezogen, Klinge abschlagen. */ krit: Pose[]; spur: [[number, number], [number, number]]; zurueck: Pose[]; }
 /** Zeitachse aller Hiebe: 1.13 Anlauf, 1.30 Absprung, 1.74 Einschlag, 2.40 Rücksprung, 3.15 Stand. */
 const HIEBE: Key[][] = [
   [ // von oben, aus dem Sprung
@@ -90,11 +90,13 @@ const S_ZURUECK: Pose[] = [
   s({ h: [0, -.62, -.12], hr: [-26, 34, 0], cr: [-40, 52, 0], kr: [-4, -34, 0], g: [-.52, .84, -.40], el: 166, lf: 1, l: [.20, .08, .40], elb: [.8, .2, -.2], faust: .2, fr: [-.22, 0, -.36], frr: [-50, 30, 0], fl: [.22, 0, .52] }),
   s({ h: [0, -.34, -.08], hr: [-24, 14, 0], cr: [-40, 20, 0], kr: [-8, -10, 0], g: [-.46, .98, .20], el: 60, az: -30, lf: 1, l: [.32, .84, .20], fr: [-.18, 0, -.30], frr: [-46, 10, 0], fl: [.17, 0, .36] }),
   s({ y: 58, h: [.02, -.08, 0], hr: [-22, 0, 2], cr: [-34, -4, 0], kr: [-14, 4, -4], g: [-.56, .98, .20], el: -40, az: -40, lf: 1, l: [.26, .84, .02], elb: [.8, 0, -.6], fr: [-.15, 0, -.14], frr: [-44, 0, 0], fl: [.15, 0, .20], flr: [10, 0, 0], faust: .5, wut: .4 })];
+const S_KRIT: Pose[] = [
+  s({ h: [0, -.46, .06], hr: [30, 26, 0], cr: [58, 44, 0], kr: [-24, -26, 0], g: [.20, .82, .10], el: 190, az: 14, ro: 180, lf: 1, l: [.26, .82, -.10], er: [-.6, -.4, .8], fr: [-.16, 0, .50], frr: [0, 0, 0], fl: [.17, 0, -.66], flr: [40, 44, 0] }),
+  s({ h: [0, -.54, .14], hr: [-24, 26, 0], cr: [-52, 40, 0], kr: [6, 16, 0], g: [-.40, .74, .78], el: -4, az: -12, ro: 180, lf: 1, l: [.30, .84, -.42], elb: [.6, .4, -.6], fr: [-.16, 0, .62], frr: [0, 0, 0], fl: [.17, 0, -.84], flr: [40, 54, 0] }),
+  s({ h: [0, -.10, .02], hr: [-14, 2, 0], cr: [-26, -4, 0], kr: [-6, 14, 0], g: [-.56, .98, .10], el: -48, az: -30, lf: 1, l: [.26, .84, .02], elb: [.8, 0, -.6], fr: [-.15, 0, .22], frr: [0, 0, 0], fl: [.16, 0, -.24], flr: [36, 6, 0], wut: .5 })];
 const S_KUNST: Key[] = [[0, S_RUHE], [.45, { ...S_RUHE, cr: [-20, -2, 0], g: [-.46, 1.20, .22], az: 20, el: 80, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [.75, { ...S_RUHE, cr: [-20, -2, 0], g: [-.46, 1.12, .30], az: 0, el: -100, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [1.05, { ...S_RUHE, cr: [-20, -2, 0], g: [-.46, 1.16, .28], az: 0, el: -280, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [1.6, { ...S_RUHE, cr: [-24, -4, 0], g: [-.52, 1.00, .22], az: -30, el: -390, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [2.3, { ...S_RUHE, el: S_RUHE.el - 360 }]];
-/** Überzeichnet eine Haltung: mehr Neigung, weiterer Stand, tiefere Hüfte. */
-export function wuchtig(p: Pose, k = 1): Pose { const f = 1 + .28 * k, V3 = (a: V, s = f): V => [a[0] * s, a[1] * s, a[2] * s]; return { ...p, h: [p.h[0], p.h[1] < -.1 ? p.h[1] * (1 + .16 * k) : p.h[1], p.h[2] * f], hr: V3(p.hr, 1 + .14 * k), cr: V3(p.cr, 1 + .16 * k), fr: [p.fr[0], p.fr[1], p.fr[2] * f], fl: [p.fl[0], p.fl[1], p.fl[2] * f] }; }
 /** spur: wo die Lichtspur an der Waffe ansetzt, je [Höhe am Stiel, Richtung Schneide], innen und außen. */
-export const WAFFEN = { axt: { ruhe: RUHE, kunst: KUNST, hiebe: HIEBE, ende: ENDE, spur: [[.72, .08], [.88, .36]], zurueck: S_ZURUECK }, schwert: { ruhe: S_RUHE, kunst: S_KUNST, hiebe: S_HIEBE, ende: ENDE, spur: [[.92, .02], [1.30, .02]], zurueck: S_ZURUECK } } satisfies Record<string, Waffe>;
+export const WAFFEN = { axt: { ruhe: RUHE, kunst: KUNST, hiebe: HIEBE, ende: ENDE, krit: S_KRIT, spur: [[.72, .08], [.88, .36]], zurueck: S_ZURUECK }, schwert: { ruhe: S_RUHE, kunst: S_KUNST, hiebe: S_HIEBE, ende: ENDE, krit: S_KRIT, spur: [[.92, .02], [1.30, .02]], zurueck: S_ZURUECK } } satisfies Record<string, Waffe>;
 export type WaffenId = keyof typeof WAFFEN;
 
 const F = Object.keys(RUHE) as (keyof Pose)[], flach = (z: Pose): number[] => F.flatMap(k => z[k] as number | V), rund = (a: number[]): Pose => { let i = 0; const o: Record<string, unknown> = {}; for (const k of F) o[k] = Array.isArray(RUHE[k]) ? [a[i++], a[i++], a[i++]] : a[i++]; return o as unknown as Pose; };
