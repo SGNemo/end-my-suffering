@@ -1,6 +1,6 @@
 /** Der Lahme Wolf: drei Bilder des Auftraggebers (Kopf von nah, Seite im Wald, Umriss vor dem Mond), nur zugeschnitten, bewegt, beleuchtet und vernebelt.
  *  Einzig die Augen sind unsere (wolfsauge.ts): der Streifen am Anfang ganz gemalt, im Kopfbild unsere Iris, überall weißer Rauch aus den Augen. */
-import { BILD } from './assets.ts'; import { Wolfsblick, glanz, iris as malWolf, rauch } from './wolfsauge.ts';
+import { BILD } from './assets.ts'; import { sfx } from './audio.ts'; import { Wolfsblick, glanz, iris as malWolf, rauch } from './wolfsauge.ts';
 import { H, W, breit, ladeBild, lage, name, nebel, rand, sanft, schein, seite, seiten } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = [number, number, number];
@@ -42,7 +42,7 @@ async function baue(): Promise<Einstellung[]> {
     { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.12, .8, u), z = 1.03 + .04 * u, hoch = 212 * z; g.drawImage(blick.male(t + 2, sanft(.05, .42, u), an), W / 2 - 960 * z, H / 2 - hoch, 1920 * z, hoch * 2);
       for (const [a, b] of [[H / 2 - hoch - 1, 1], [H / 2 + hoch + 1, -1]] as const) { const w = g.createLinearGradient(0, a, 0, a + b * 90); w.addColorStop(0, '#000'); w.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = w; g.fillRect(0, Math.min(a, a + b * 90), W, 90); } rand(g, .8, NACHT); g.save(); g.translate(W / 2 - 960 * z, H / 2 - hoch); g.scale(z, z); blick.dampf(g, t + 2, 1.15 * an); g.restore(); } },
     // Naht oben, verbundenes Hinterbein unten; der Kopf bleibt links im Dunkeln
-    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(545, 893, W / 2, H / 2, 2.42 - .05 * u); g.drawImage(hinten, -200, 0); breit(g, seit, L, 150); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#7f93ab'; g.fillRect(0, 0, W, H); g.restore(); { const v = g.createLinearGradient(W * .72, 0, W, 0); v.addColorStop(0, 'rgba(2,4,9,0)'); v.addColorStop(.55, 'rgba(2,4,9,.88)'); v.addColorStop(1, 'rgba(2,4,9,.95)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    { s: .75, ein: 'schnitt', ton: () => sfx.knurrt(), male(g, t, u) { const L = lage(545, 893, W / 2, H / 2, 2.42 - .05 * u); g.drawImage(hinten, -200, 0); breit(g, seit, L, 150); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#7f93ab'; g.fillRect(0, 0, W, H); g.restore(); { const v = g.createLinearGradient(W * .72, 0, W, 0); v.addColorStop(0, 'rgba(2,4,9,0)'); v.addColorStop(.55, 'rgba(2,4,9,.88)'); v.addColorStop(1, 'rgba(2,4,9,.95)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
       const [nx, ny] = L.p(488, 762), [bx, by] = L.p(640, 1050); schein(g, nx, ny, 420, [170, 200, 230], .34); schein(g, bx, by, 300, [170, 200, 230], .30);
       seite(g, W * .46, .97, NACHT); rand(g, .7, NACHT); boden(g, t, H * .72, H * .5, .6, 80); boden(g, t + 6, H * .84, H * .34, .7, 130); } },
     { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(400, 760 - 128 * u, W / 2, H / 2, 1.62 - .74 * u); g.drawImage(fern, -180 + 60 * u, 0); breit(g, nah, L, 150 * L.s); g.save(); auf(g, L); augen(g, t, 1); g.restore(); rand(g, .7, NACHT); boden(g, t, H * .62, H * .6, .7, 60); boden(g, t + 7, H * .80, H * .4, .6, 100); } },
