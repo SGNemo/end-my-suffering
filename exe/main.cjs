@@ -1,5 +1,5 @@
 /** Das Spiel als Windows-Programm: ein eigenes Fenster um dieselben Dateien, die auch der Doppelklick auf "Spiel starten.html" zeigt.
- *  Fehler landen in %APPDATA%/End My Suffering/fehler.txt. Neue Fassungen lädt es im Hintergrund und richtet sie beim Beenden ein. */
+ *  Fehler und die benutzte Grafikkarte stehen in %APPDATA%/End My Suffering/fehler.txt. Neue Fassungen lädt es im Hintergrund und richtet sie beim Beenden ein. */
 const { app, BrowserWindow, Menu, shell } = require('electron');
 const { appendFileSync, existsSync, readFileSync, renameSync, statSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
@@ -7,7 +7,8 @@ const { join } = require('node:path');
 const protokoll = join(app.getPath('userData'), 'fehler.txt');
 function merke(art, text) { try { appendFileSync(protokoll, `${new Date().toISOString()} ${app.getVersion()} ${art}: ${text}\n`); } catch { /* ohne Protokoll spielbar */ } }
 
-// Laptops mit zwei Grafikkarten sollen die schnelle nehmen
+// Immer die Grafikkarte nutzen, bei zweien die schnelle, auch wenn Chromium den Treiber für alt hält
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 let fenster;
 
@@ -22,6 +23,8 @@ function oeffne() {
   w.on('console-message', e => { if (e.level === 'error') merke('Konsole', `${e.message} (${e.sourceId.split('/').pop()}:${e.lineNumber})`); });
   w.on('render-process-gone', (_, d) => merke('Spiel abgestürzt', JSON.stringify(d)));
   w.once('dom-ready', () => void uebernimm(w));
+  w.once('did-finish-load', () => { w.executeJavaScript(`(() => { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return 'kein WebGL 2'; const e = g.getExtension('WEBGL_debug_renderer_info'), n = g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); g.getExtension('WEBGL_lose_context')?.loseContext(); return n; })()`)
+    .then(n => merke(/swiftshader|basic render|warp|kein/i.test(n) ? 'Grafik OHNE GRAFIKKARTE' : 'Grafik', n)).catch(e => merke('Grafik', e.message)); });
   void w.loadFile(join(__dirname, 'spiel', 'index.html'));
 }
 

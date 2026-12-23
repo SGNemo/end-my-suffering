@@ -42,4 +42,4 @@ try {
   await druecke('.feld.opt.kampf'); await bis('Erster Kampf', `window.__spiel.dbg.state === 'kampf' && !!window.__spiel.fight`); await warte(5000); await bild('7-kampf'); console.log('im Kampf', await js('window.__mess()'));
   const eigene = await js('window.__spiel.dbg.errors'); if (fehler.length || eigene.length) throw Error('Fehler im Spiel: ' + [...fehler, ...eigene].join('\n')); code = 0; console.log('Alles gut');
 } catch (e) { console.error(e.message); try { await bild('fehler'); } catch { /* kein Fenster */ } }
-p.kill(); process.exit(code);
+p.kill(); await warte(500); process.exit(code);
