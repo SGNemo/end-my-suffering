@@ -5,9 +5,9 @@ const TAU = Math.PI * 2, zufall = (i: number, k: number) => Math.abs(Math.sin(i 
 const mix = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const verlauf = (g: G, y0: number, y1: number, F: readonly (readonly [number, string])[]) => { const f = g.createLinearGradient(0, y0, 0, y1); for (const [s, q] of F) f.addColorStop(s, q); return f; };
 /** Weiche Kurve durch alle Punkte (Catmull-Rom). */
-function kurve(g: G, p: P[], weiter = false): void { if (!weiter) g.moveTo(...p[0]!); else g.lineTo(...p[0]!); for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)]!, b = p[i]!, c = p[i + 1]!, d = p[Math.min(p.length - 1, i + 2)]!; g.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); } }
+export function kurve(g: G, p: P[], weiter = false): void { if (!weiter) g.moveTo(...p[0]!); else g.lineTo(...p[0]!); for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)]!, b = p[i]!, c = p[i + 1]!, d = p[Math.min(p.length - 1, i + 2)]!; g.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); } }
 /** Punkt auf einem Linienzug, t 0..1. */
-function auf(p: P[], t: number): P { const x = Math.min(.9999, Math.max(0, t)) * (p.length - 1), i = Math.floor(x), u = x - i, a = p[Math.max(0, i - 1)]!, b = p[i]!, c = p[i + 1]!, d = p[Math.min(p.length - 1, i + 2)]!, f = (k: 0 | 1) => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u); return [f(0), f(1)]; }
+export function auf(p: P[], t: number): P { const x = Math.min(.9999, Math.max(0, t)) * (p.length - 1), i = Math.floor(x), u = x - i, a = p[Math.max(0, i - 1)]!, b = p[i]!, c = p[i + 1]!, d = p[Math.min(p.length - 1, i + 2)]!, f = (k: 0 | 1) => .5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u); return [f(0), f(1)]; }
 
 /** #rrggbb mit Deckkraft. */
 export const fa = (h: string, a = 1): string => `rgba(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',')},${a})`;
@@ -75,9 +75,9 @@ export function iris(): HTMLCanvasElement {
   return c;
 }
 
-const TINTE = '#0b0312';
+export const TINTE = '#0b0312';
 /** Spitz zulaufendes Haar von a über k nach b, d = halbe Dicke am Ansatz. */
-function haar(g: G, a: P, k: P, b: P, d: number): void { const n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / n * d, y = (b[0] - a[0]) / n * d; g.beginPath(); g.moveTo(a[0] + x, a[1] + y); g.quadraticCurveTo(k[0] + x * .6, k[1] + y * .6, b[0], b[1]); g.quadraticCurveTo(k[0] - x * .6, k[1] - y * .6, a[0] - x, a[1] - y); g.fill(); }
+export function haar(g: G, a: P, k: P, b: P, d: number): void { const n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / n * d, y = (b[0] - a[0]) / n * d; g.beginPath(); g.moveTo(a[0] + x, a[1] + y); g.quadraticCurveTo(k[0] + x * .6, k[1] + y * .6, b[0], b[1]); g.quadraticCurveTo(k[0] - x * .6, k[1] - y * .6, a[0] - x, a[1] - y); g.fill(); }
 /** Stellung eines Auges. zu: 0 offen .. 1 geschlossen, unter 0 aufgerissen. x, y: Blick in Irisradien (x nach rechts im Bild). pup: Größe der Pupille, 1 normal. dreh: Drehung der Strahlen in der Iris. */
 export interface Stellung { zu: number; x: number; y: number; pup: number; dreh: number; }
 export const RUHIG: Stellung = { zu: 0, x: 0, y: 0, pup: 1, dreh: 0 };
@@ -122,20 +122,21 @@ export function braue(g: G, art = HELD): void {
   for (let i = 0; i < 16; i++) { const t = i / 17, [x, y] = auf(p, t), [X, Y] = auf(p, Math.min(1, t + .16)); haar(g, [x, y + b(t) * .5], [(x + X) / 2, (y + Y) / 2 - b(t) * .7], [X + .05, Y - b(t) * (.9 + .5 * zufall(i, 5))], .05); }
   g.fillStyle = misch(art.haar.bahn, art.haar.hell, .2); for (let i = 1; i < 9; i++) { const t = i / 11, [x, y] = auf(p, t), [X, Y] = auf(p, t + .11); haar(g, [x, y + .05], [(x + X) / 2, (y + Y) / 2 - .06], [X, Y - b(t) * .6], .018); }
 }
-type Strang = { p: P[]; b: number };
-const rand = (s: Strang, t: number, k: number, plus = 0): P => { const [x, y] = auf(s.p, t), [X, Y] = auf(s.p, Math.min(1, t + .02)), [U, V] = auf(s.p, Math.max(0, t - .02)), n = Math.hypot(X - U, Y - V) || 1, w = s.b * (1 - t ** 2.2) * k + plus * (1 - t ** 8); return [x - (Y - V) / n * w, y + (X - U) / n * w]; };
-const flaeche = (g: G, s: Strang, a: number, b: number, plus = 0) => { g.beginPath(); for (let i = 0; i <= 26; i++) g.lineTo(...rand(s, i / 26, a, -plus)); for (let i = 26; i >= 0; i--) g.lineTo(...rand(s, i / 26, b, plus)); g.closePath(); };
+/** wurzel: die Strähne beginnt spitz statt breit. */
+export type Strang = { p: P[]; b: number; wurzel?: boolean };
+const rand = (s: Strang, t: number, k: number, plus = 0): P => { const [x, y] = auf(s.p, t), [X, Y] = auf(s.p, Math.min(1, t + .02)), [U, V] = auf(s.p, Math.max(0, t - .02)), n = Math.hypot(X - U, Y - V) || 1, w = s.b * (1 - t ** 2.2) * (s.wurzel ? Math.sin(Math.min(1, t * 2.4 + .1) * Math.PI / 2) : 1) * k + plus * (1 - t ** 8); return [x - (Y - V) / n * w, y + (X - U) / n * w]; };
+export const flaeche = (g: G, s: Strang, a: number, b: number, plus = 0) => { g.beginPath(); for (let i = 0; i <= 26; i++) g.lineTo(...rand(s, i / 26, a, -plus)); for (let i = 26; i >= 0; i--) g.lineTo(...rand(s, i / 26, b, plus)); g.closePath(); };
 /** Bahn innerhalb der Strähne, an beiden Enden spitz. */
 const bahn = (g: G, s: Strang, m: number, d: number, von: number, bis: number) => { g.beginPath(); for (let i = 0; i <= 22; i++) g.lineTo(...rand(s, von + (bis - von) * i / 22, m - d * Math.sin(Math.PI * i / 22))); for (let i = 22; i >= 0; i--) g.lineTo(...rand(s, von + (bis - von) * i / 22, m + d * Math.sin(Math.PI * i / 22))); g.closePath(); };
 /** Haarsträhne: feiner Tuscherand, dunkle Fläche, hellere Bahn, wenige scharfe Lichtkanten. */
-function straehne(g: G, s: Strang, k: number, fein: number, H: Augenart['haar']): void {
+export function straehne(g: G, s: Strang, k: number, fein: number, H: Augenart['haar']): void {
   flaeche(g, s, -1, 1, 2.6 * fein); g.fillStyle = TINTE; g.fill(); flaeche(g, s, -1, 1); g.fillStyle = k % 3 === 1 ? misch(H.dunkel, TINTE, .3) : H.dunkel; g.fill();
   if (s.b < 14 * fein) { bahn(g, s, .3, .4, .2, .9); g.fillStyle = misch(H.bahn, H.hell, .7); g.fill(); return; }
   bahn(g, s, .38, .46, .06, 1); g.fillStyle = H.bahn; g.fill(); bahn(g, s, .62, .20, .30 + .2 * zufall(k, 1), .92); g.fillStyle = H.hell; g.fill(); bahn(g, s, .80, .075, .42 + .2 * zufall(k, 2), .86); g.fillStyle = H.kante; g.fill();
   g.fillStyle = TINTE; bahn(g, s, -.42, .05, .1, .95); g.fill(); if (k % 2) { bahn(g, s, -.05, .035, .3, 1); g.fill(); }
 }
 /** Aus einer Leitsträhne wird ein Büschel: sie selbst und dünne Ausreißer daneben. */
-function bueschel(leit: Strang[]): Strang[] {
+export function bueschel(leit: Strang[]): Strang[] {
   return leit.flatMap((s, i) => { const aus: Strang[] = []; for (let k = 0; k < 2; k++) { const v = (k - .5) * s.b * 2.2 + (zufall(i, k + 20) - .5) * s.b, q = zufall(i, k + 30), n = s.p.length - 1; aus.push({ p: s.p.map(([x, y], j): P => [x + v * (.6 + .9 * j / n * (q - .1)) + (j === n ? (q - .5) * s.b * 2.6 : 0), y - (j === n ? s.b * (1.4 * q - .3) : 0)]), b: s.b * (.10 + .22 * zufall(i, k + 40)) }); } return [aus[0]!, s, aus[1]!]; });
 }
 /** Wind im Haar: Phase, Stärke und wie weit das Licht die Spitzen hebt. */

@@ -15,13 +15,21 @@ void main(){ vec4 s=vec4(0.); vec2 g=u/px*.03, q=u+wackel*px*vec2(sin(g.y*1.7+wu
 export class Tusche {
   private farbe?: T.WebGLRenderTarget; private form?: T.WebGLRenderTarget; private nm = new T.MeshNormalMaterial({ side: T.DoubleSide }); private szene = new T.Scene(); private cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mat = new T.ShaderMaterial({ uniforms: { uF: { value: null }, uN: { value: null }, uT: { value: null }, px: { value: new T.Vector2() }, dicke: { value: 1 }, wackel: { value: 0 }, wurf: { value: 0 }, weite: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, blending: T.NoBlending });
+  private loch = new Map<T.Texture, T.Material>();
+  /** Zeichnet nur die Form. Durchsichtige Stellen der Kleidung (oberer Kragenrand, Wimpern) bleiben frei, sonst bekämen sie Linien. */
+  private formen(r: T.WebGLRenderer, s: T.Scene, c: T.Camera): void {
+    const alt: [T.Mesh, T.Material | T.Material[]][] = []; s.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; const q = [m.material].flat()[0] as T.Material & { map?: T.Texture }; alt.push([m, m.material]); let n: T.Material = this.nm;
+      if (q.map?.image && (q.alphaTest > 0 || q.transparent)) { const k = this.loch.get(q.map); if (k) n = k; else { const t = q.map; n = new T.MeshNormalMaterial({ side: T.DoubleSide }); n.onBeforeCompile = h => { h.uniforms.loch = { value: t }; h.vertexShader = 'varying vec2 vL;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=uv;'); h.fragmentShader = 'varying vec2 vL;uniform sampler2D loch;\n' + h.fragmentShader.replace('void main() {', 'void main() { if(texture2D(loch,vL).a<.5) discard;'); }; this.loch.set(t, n); } }
+      m.material = n; });
+    r.render(s, c); for (const [m, q] of alt) m.material = q;
+  }
   constructor() { this.szene.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.mat)); }
   /** dicke: Strichstärke in Bildpunkten der fertigen Leinwand. */
   male(r: T.WebGLRenderer, s: T.Scene, c: T.Camera, w: number, h: number, dicke: number, wackel = 0, wurf = 0): void {
     const W = w * FAKTOR, H = h * FAKTOR; if (!this.farbe || this.farbe.width !== W || this.farbe.height !== H) {
       this.farbe?.dispose(); this.form?.dispose(); this.farbe = new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace }); (this.farbe as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true; // Farben so ausgeben wie auf den Bildschirm
       this.form = new T.WebGLRenderTarget(W, H, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(W, H, T.FloatType) }); }
-    r.setRenderTarget(this.farbe); r.clear(); r.render(s, c); s.overrideMaterial = this.nm; r.setRenderTarget(this.form!); r.clear(); r.render(s, c); s.overrideMaterial = null; r.setRenderTarget(null);
+    r.setRenderTarget(this.farbe); r.clear(); r.render(s, c); r.setRenderTarget(this.form!); r.clear(); this.formen(r, s, c); r.setRenderTarget(null);
     const u = this.mat.uniforms; u.uF!.value = this.farbe.texture; u.uN!.value = this.form!.texture; u.uT!.value = this.form!.depthTexture; u.px!.value.set(1 / W, 1 / H); u.dicke!.value = dicke * FAKTOR * .5; u.wackel!.value = wackel * dicke; u.wurf!.value = wurf; const p = c as T.PerspectiveCamera; u.weite!.value.set(p.isPerspectiveCamera ? p.near : 0, p.far); r.render(this.szene, this.cam);
   }
 }
