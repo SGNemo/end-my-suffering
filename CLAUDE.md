@@ -3,7 +3,7 @@
 Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheidet. Konzept und Entscheidungen: https://claude.ai/artifact/SYhs4tWDDkcjJnBCGE84yb
 
 ## Aufbau
-- `src/core/` Regeln ohne Grafik. `data.ts` enthält alle Karten, Truppen, Gegner und Zahlen (Balancing nur dort), `combat.ts` Kampf und Ketten, `map.ts` verzweigte Map (Felder und Wege), `run.ts` Angebote, Ereignisse, Fortschritt, `pace.ts` wie lange Schritte auf dem Bildschirm dauern.
+- `src/core/` Regeln ohne Grafik. `data.ts` enthält alle Karten, Truppen, Gegner und Zahlen (Balancing nur dort), `combat.ts` Kampf und Ketten, `map.ts` verzweigte Map (Felder und Wege), `run.ts` Angebote, Ereignisse, Fortschritt, `pace.ts` wie lange Schritte auf dem Bildschirm dauern, `fusion.ts` welche Schritte zusammen gezeigt werden.
 - `src/game/` Darstellung. `fight.ts` spielt Schritte aus `combat.ts` ab, `stage.ts` Figuren und Effekte, `gl.ts`/`shaders.ts` Zeichner, `ui.ts` HTML-Anzeige, `main.ts` Ablauf, `mapview.ts` Map mit Wegen und Feldern, `orte.ts` Zeichner für Map-Landschaft und Ereignisorte.
 - Held: `anime.ts` zeichnet ihn jedes Bild neu als Anime-Figur (keine Textur). Haltungen, Hiebe und die Idle-Haltung hängen an der Waffe: neue Waffe = neuer Eintrag in `WAFFEN` (Muster: `axt`). Ansehen: `node tools/held.mjs bild.png bogen|ruhe|kopf|gross`.
 - Effekte: `fx.ts` (Einschlagbild, Schnitt, Blitz, Blut, Gift, Feuer), Zustände an der Figur in `anhaltend`. Höchstens drei Einschlagbilder je Sekunde (`darfBlitzen` in `stage.ts`), das nicht umgehen.
@@ -23,6 +23,7 @@ Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheid
 - Bedienung nur mit Klicks und großen Flächen, nie Zeitdruck.
 - Karten: `stufe` ist die Seltenheit, `ab` die Freischaltung (eine Bedingung genügt), `staerkt` nur bei Episch und höher. Leeres `wenn` heißt „wirkt immer". Kommt eine Karte dazu, braucht sie ein Zeichen in `icons.ts` und einen Platz in `combat.ts`.
 - Jedes Glied läuft über `once`/`fresh`+`mark`, damit keine Kette endlos wird. Diese Sperre nie umgehen.
+- Fusionen (`fusion.ts`) fassen nur die Anzeige zusammen, `combat.ts` weiß nichts davon. Schaden und Wirkungen sind immer die Summe der Teile, deshalb bleibt die Siegkurve gleich. Neue Fusion: Eintrag in `FUSIONEN` und in `FUSION_BILD` (`fight.ts`), nur wenige und klar erkennbare Paare.
 
 ## Branches und Ausgabe
 - `main` ist der aktuelle, spielbare Stand. Neue Arbeit auf eigenem Branch, Pull Request gegen `main`.
