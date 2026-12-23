@@ -3,7 +3,7 @@
 import { Held3D, Mantel } from './held3d.ts';
 import { augenart, irisAus } from './auge.ts';
 import { bemale, besatz, type Stoff, type Tracht } from './prinz.ts';
-import type { Pose, V } from './haltung.ts';
+import type { Pose, Szene, V } from './haltung.ts';
 import * as T from 'three';
 const D = Math.PI / 180, TAU = Math.PI * 2, v = (a: V) => new T.Vector3(...a), sanft = (a: number, b: number, x: number) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
@@ -65,6 +65,11 @@ function schaufel(): T.Group {
 export class Graeber3D extends Held3D {
   protected override tracht: Tracht = { jacke: kittel, hose: () => HOSE, haende: p => Math.abs(p.x) > .5 && p.y > 1.2 ? HAUT : Math.abs(p.x) < .2 && p.y > 1.3 ? HAUTTIEF : null, haar: HAAR, iris: ART_GRAB, haut: 0x5b5468, brauen: 0x4a5058, kante: [.05, .30, .62], stoff: UMHANG };
   protected override neuerMantel(): Mantel { return new Umhang(this); }
+  override readonly blank = false;
+  /** Auch in der Nahaufnahme bleiben die Lider schwer. */
+  override szene(ziel: HTMLCanvasElement, s: Szene, farbe: number): void { super.szene(ziel, { ...s, zu: Math.max(.34, s.zu) }, farbe); }
+  /** Nur der Rand des Blatts leuchtet: links hinunter, um die Spitze, rechts hinauf. */
+  protected override schneide(k: number): T.Vector3 { const x = k * 2 - 1, a = Math.abs(x), w = a > .7 ? .62 * (1 - (a - .7) / .3) : 1 - .38 * (a / .7) ** 2.4; return new T.Vector3(Math.sign(x) * .098 * Math.min(1, a / .7), .925 + .325 * w, 0); }
   override nimm(): void { this.axt.clear(); this.axt.add(schaufel()); }
   protected override schmuck(k: T.Vector3): void {
     this.vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; const M = [m.material].flat()[0] as unknown as { name: string; map?: T.Texture; shadeMultiplyTexture?: T.Texture }; if (!/Face_00_SKIN/.test(M.name) || !M.map) return; const n = bemale(m, M.map, gesicht(k), 2048, false); M.map = n; M.shadeMultiplyTexture = n; });
