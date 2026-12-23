@@ -1,0 +1,83 @@
+# Baut nach jedem neuen Stand auf main das Windows-Programm und legt es unter "Releases" ab.
+# Fertig installierte Programme holen sich die neue Fassung von dort selbst.
+name: Exe
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'sim/**', 'test/**']
+  pull_request:
+    paths: ['exe/**', '.github/workflows/exe.yml', 'tools/build.mjs']
+  workflow_dispatch:
+concurrency:
+  group: exe-${{ github.ref }}
+permissions:
+  contents: read
+jobs:
+  bauen:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      FASSUNG: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci
+        working-directory: exe
+      - run: npm run exe -- -c.extraMetadata.version=$FASSUNG
+        working-directory: exe
+      - name: Installieren und bis in den ersten Kampf spielen
+        env:
+          GRAFIK: d3d11-warp
+        run: |
+          powershell -Command "Start-Process -Wait -FilePath dist-exe/End-My-Suffering.exe -ArgumentList '/S'"
+          node exe/probe.mjs "$(find "$(cygpath -u "$LOCALAPPDATA")/Programs" -name "End My Suffering.exe" | head -1 | xargs -d "\n" cygpath -w)" probe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: probe
+          path: probe
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: exe
+          path: dist-exe/End-My-Suffering.exe
+          retention-days: 5
+      - name: Veröffentlichen
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$FASSUNG" dist-exe/End-My-Suffering.exe dist-exe/End-My-Suffering.exe.blockmap dist-exe/latest.yml --target "$GITHUB_SHA" --latest --title "End My Suffering $FASSUNG" --notes "End-My-Suffering.exe herunterladen und doppelklicken. Das Programm ist nicht signiert, deshalb warnt Windows beim ersten Mal: Weitere Informationen, dann Trotzdem ausführen."
+          # nur die letzten fünf Fassungen behalten
+          gh release list --limit 100 --json tagName --jq '[.[].tagName | select(startswith("v0.1."))] | .[5:][]' | tr -d '\r' | while read -r alt; do gh release delete "$alt" --yes --cleanup-tag; done
+      # Vorige Fassung einrichten, starten, beenden: Danach muss die neue da sein
+      - name: Aktualisierung prüfen
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $alt = gh release list --limit 2 --json tagName --jq '.[1].tagName'
+          if (-not $alt) { Write-Host 'Keine vorige Fassung'; exit 0 }
+          gh release download $alt --pattern End-My-Suffering.exe --dir alt
+          Get-Process 'End My Suffering' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process -Wait alt/End-My-Suffering.exe -ArgumentList '/S'
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'End My Suffering.exe' | Select-Object -First 1).FullName
+          function Fassung { (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion }
+          Write-Host "Eingerichtet: $(Fassung)"
+          Start-Process $exe
+          $geladen = "$env:LOCALAPPDATA/end-my-suffering-updater/pending/update-info.json"
+          foreach ($i in 1..60) { Start-Sleep 3; if (Test-Path $geladen) { break } }
+          if (-not (Test-Path $geladen)) { throw 'Neue Fassung wurde nicht geladen' }
+          Start-Sleep 5; taskkill /IM 'End My Suffering.exe'
+          foreach ($i in 1..60) { Start-Sleep 2; if ("$(Fassung)".StartsWith($env:FASSUNG)) { Write-Host "Aktualisiert auf $(Fassung)"; exit 0 } }
+          throw "Nicht aktualisiert, noch $(Fassung)"

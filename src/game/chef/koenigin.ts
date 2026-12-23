@@ -3,8 +3,8 @@ import { ding, ladeDinge, legeDinge, schiess, wirf } from '../dinge.ts';
 import type { V3 } from '../gl.ts';
 import { INTRO_SPIEGEL } from '../intro_glocke_spiegel.ts';
 import * as N from '../natur.ts';
-import { FIGUR, figur, ladeFigur, ort } from '../puppenspiel.ts';
-import { ladeSpiegel, spiegelbild } from '../spiegel.ts';
+import { FIGUR, figur, ladeFigur, raeumeFigur, ort } from '../puppenspiel.ts';
+import { ladeSpiegel, raeumeSpiegel, spiegelbild } from '../spiegel.ts';
 import { w2s } from '../stage.ts';
 import type { Actor, Pal, Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
@@ -35,6 +35,7 @@ export function heilt(st: Stage, m: Actor, dur: number): void {
 }
 export const KOENIGIN_BILD: Chefbild = {
   look: { sprite: 'koenigin', size: 3.9, shadow: 112 }, intro: INTRO_SPIEGEL,
+  raeume: () => { raeumeFigur('koenigin'); raeumeSpiegel(); },
   lade: async () => { await Promise.all([ladeDinge('scherben'), ladeFigur('koenigin'), ladeSpiegel()]); },
   aufbau(f) { const st = f.st, F = FIGUR.koenigin; legeDinge(st, 'scherben'); F.ruf = null; F.wild = 0; F.seit = -9; F.blatt = ''; for (const a of st.actors.values()) if (a.sprite === 'koenigin') a.zeichner = figur('koenigin'); else if (a.sprite === 'spiegel') a.zeichner = spiegelbild; },
   /** Scherben lösen sich aus der Luft vor ihr und schießen ins Ziel. */

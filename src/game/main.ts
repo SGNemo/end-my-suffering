@@ -7,7 +7,7 @@ import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
 import { auftakt, bossMusik, danach, kampfMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
-import { alles, brauche, istDa, nachschub, vorrat } from './nachschub.ts';
+import { alles, brauche, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
 import { Faenger3D } from './faenger3d.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
@@ -15,7 +15,7 @@ import { HeldGross } from './held_gross.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
 import { sandHeld } from './intro_sandmann.ts';
 import { HELDEN, HELD_IDS, heldId, type HeldEintrag, type HeldId } from './helden.ts';
-import type { Held3D } from './held3d.ts';
+import { figurenLeinwand, raeumeFiguren, type Held3D } from './held3d.ts';
 import { prinzMenue } from './intro_prinz.ts';
 import { wirf } from './muenze.ts';
 import { Fight, ORT, placeTroops } from './fight.ts';
@@ -27,13 +27,15 @@ import { CHEFBILD } from './chef/index.ts';
 import { CHEFTEXT, ORTTEXT, bilanz } from './chef/texte.ts';
 import { SPEEDS, freshSettings, load, store } from './save.ts';
 import { Stage } from './stage.ts';
-import { UI, bild, cardHtml, chip, stufeCls, troopHtml } from './ui.ts';
+import { UI, bild, cardHtml, chip, reliktHtml, reliktIcon, reliktReihe, reliktText, stufeCls, troopHtml } from './ui.ts';
+import { RELIKTE, RELIKTE_AN } from '../core/relikte.ts';
+import type { RelikId } from '../core/relikte.ts';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const save = load(), ui = new UI(), orte = new Orte($<HTMLCanvasElement>('#ort-bild')); let stage: Stage, fight: Fight | null = null, run: Run | null = null, paused = false, saved = true, giveUp = false;
 /** Zugang für automatische Tests: window.__spiel.auto = true spielt von selbst. */
 const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, errors: [] as string[] };
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, natur, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, id), shop: () => shop(run!), alles, intro: async (kurz: boolean, wer = 'prinz') => { await alles(); await vorstellen(wer === 'faenger' ? INTRO_FAENGER : CHEFBILD[wer === 'wolf' ? 'altwolf' : wer]?.intro ?? HELDEN[heldId(wer)].intro, kurz); }, held: nimmHeld, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, natur, save, ui, musikStand, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run!, { ...run!.map.find(n => n.col === 2)!, enemies: [], event: id }), hinterhalt: () => hinterhalt(run!, { ...run!.map.find(n => n.col === 2)!, enemies: [] }), shop: () => shop(run!), alles, intro: async (kurz: boolean, wer = 'prinz') => { await alles(); await vorstellen(wer === 'faenger' ? INTRO_FAENGER : CHEFBILD[wer === 'wolf' ? 'altwolf' : wer]?.intro ?? HELDEN[heldId(wer)].intro, kurz); }, held: nimmHeld, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 
@@ -54,9 +56,9 @@ async function loop(ms: number): Promise<void> {
   if (ticks.length && !paused) ticks = ticks.filter(f => f(Math.min(.05, real) * dbg.fast));
   if (orte.on) orte.draw(paused ? 0 : Math.min(.05, real), stage.r.quality); else if (!menueAn) stage.draw(); if (fight) ui.frame(fight, stage.ready);
   // Zu langsam? Dann die innere Auflösung senken.
-  if (save.set.quality === 'auto' && !document.hidden && !dbg.auto) { frames++; slow += real; if (frames >= 90) { const f = slow / frames; if (f > 1 / 42 && stage.r.quality > .5) { stage.r.quality = Math.max(.5, stage.r.quality - .17); stage.r.resize(); } frames = 0; slow = 0; } }
+  if (save.set.quality === 'auto' && !document.hidden && !dbg.auto) { frames++; slow += real; if (frames >= 90 || slow >= 2.5) { const f = slow / frames; if (f > 1 / 42 && stage.r.quality > (lahm ? .34 : .5)) { stage.r.quality = Math.max(lahm ? .34 : .5, stage.r.quality - .17); stage.r.resize(); } frames = 0; slow = 0; } }
 }
-function quality(): void { const q = save.set.quality === 'niedrig' ? .55 : 1; if (stage.r.quality !== q) { stage.r.quality = q; stage.r.resize(); } }
+let lahm = false; /* der Prozessor zeichnet statt der Grafikkarte */ function quality(): void { const q = save.set.quality === 'niedrig' ? .55 : lahm && save.set.quality === 'auto' ? .5 : 1; if (stage.r.quality !== q) { stage.r.quality = q; stage.r.resize(); } }
 /** Tempo setzen: Anzeige, Lautstärke und Lichtblitze gehen mit, damit schnelles Spulen nicht flackert oder dröhnt. */
 function speed(v = save.set.speed): void {
   save.set.speed = v; ui.speed(v); stage.calm = save.set.calm || v >= 4; orte.calm = save.set.calm; volume(save.set.vol * (v >= 8 ? .35 : v >= 4 ? .6 : 1));
@@ -73,8 +75,8 @@ let faengerLaedt: Promise<void> | null = null;
 const ladeFaenger = (): Promise<void> => faengerLaedt ??= (async () => { const f = new Faenger3D(); await f.lade(datei('held.glb')); stage.faenger = f; })();
 /** Intro einer Figur: beim ersten Mal ganz, danach und im ruhigen Modus nur die Kurzfassung. Bei hohem Tempo entfällt es, ein Klick überspringt es. */
 async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.includes(intro.id)): Promise<void> {
-  if (save.set.speed >= 4 || dbg.auto) return; const klang = await auftakt(intro.id); let aus: (() => void) | undefined;
-  if (await spiele($<HTMLCanvasElement>('#auftritt'), intro, kurz, () => performance.now() / 1000, () => sleep(1 / 60), () => { aus = klang?.(kurz); })) aus?.();
+  if (save.set.speed >= 4 || dbg.auto) return; const [klang] = await gleich(Promise.all([auftakt(intro.id), intro.lade()])); let aus: (() => void) | undefined;
+  if (await spiele($<HTMLCanvasElement>('#auftritt'), intro, kurz, () => performance.now() / 1000, () => sleep(1 / 60), () => { aus = klang?.(kurz); })) aus?.(); intro.frei();
   if (!save.set.intros.includes(intro.id)) { save.set.intros.push(intro.id); keep(); }
 }
 /** Münzwurf des Rußgängers. Das Ergebnis bleibt den Kampf über oben stehen. */
@@ -82,15 +84,24 @@ async function muenzwurf(c: Combat): Promise<void> {
   const m = c.muenze!, e = $('#glueck'); if (save.set.speed < 4 && !dbg.auto) { await sleep(.25); await wirf($<HTMLCanvasElement>('#muenze'), m, save.set.speed, save.set.calm, sleep); }
   e.className = m; e.textContent = m === 'kopf' ? `Kopf: ${Math.round(B.glueck.krit * 100)} % mehr kritische Treffer` : 'Zahl: dieser Kampf läuft wie immer'; e.hidden = false;
 }
+/** Erst weiter, wenn das Fenster den Klick auch gezeigt hat, danach darf es kurz rechnen. */
+const gezeichnet = (): Promise<void> => new Promise(gut => requestAnimationFrame(() => setTimeout(gut)));
+/** Zeigt „Einen Moment …“, solange etwas lädt. Erst nach einer Viertelsekunde, außer es dauert sicher (`sofort`). */
+async function gleich<T>(p: Promise<T>, sofort = false): Promise<T> {
+  const w = document.createElement('p'); w.id = 'warte'; w.textContent = 'Einen Moment …'; if (sofort) $('#spiel').append(w); const spaet = setTimeout(() => $('#spiel').append(w), 250); try { return await p; } finally { clearTimeout(spaet); w.remove(); }
+}
+/** Wenn gar nichts mehr geht: sagen, was los ist, und neu laden. Der Run ist seit der letzten Karte gespeichert. */
+function panne(titel: string, text: string, fehler = ''): void {
+  if ($('#panne')) return; const e = document.createElement('div'); e.id = 'panne'; e.innerHTML = `<h2>${titel}</h2><p>${text}</p><small></small><button class="btn">Neu laden</button>`; e.querySelector('small')!.textContent = fehler; e.querySelector('button')!.onclick = () => location.reload(); $('#spiel').append(e); paused = true;
+}
 /** Alles für diese Etappe da? Meistens ja, sie lädt schon während der Etappe davor. Sonst kurz warten. */
 async function bereit(c: R.ChefId): Promise<void> {
-  if (istDa(c)) return; const w = document.createElement('p'); w.id = 'warte'; w.textContent = 'Einen Moment …'; const spaet = setTimeout(() => $('#spiel').append(w), 250);
-  for (;;) { try { await brauche(c); break; } catch { clearTimeout(spaet); w.remove(); await ui.choose({ title: 'Hier fehlt noch etwas', sub: 'Die Bilder dieser Etappe konnten nicht geladen werden. Prüf kurz deine Verbindung.', cls: 'ergebnis', opts: [{ html: 'Nochmal versuchen', cls: 'btn' }] }); } }
-  clearTimeout(spaet); w.remove();
+  if (istDa(c)) return;
+  for (;;) { try { await gleich(brauche(c)); break; } catch { await ui.choose({ title: 'Hier fehlt noch etwas', sub: 'Die Bilder dieser Etappe konnten nicht geladen werden. Prüf kurz deine Verbindung.', cls: 'ergebnis', opts: [{ html: 'Nochmal versuchen', cls: 'btn' }] }); } }
 }
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   $('#glueck').hidden = true; stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1]; const chef = R.chef(r), B_ = CHEFTEXT[chef], E = R.etappe(chef), station = r.stage - r.akt * R.STAGES, eigen = c.enemies.map(e => CHEFBILD[e.id]).find(Boolean);
-  await bereit(chef); if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); await eigen?.lade?.(stage); ui.show('hud', true); ui.route(station, R.felder(chef)); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${E.name}: ${station + 1} von ${R.felder(chef)}`;
+  await bereit(chef); if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); await eigen?.lade?.(stage); ui.show('hud', true); $('#relikte').innerHTML = reliktReihe(r.relikte ?? []); ui.route(station, R.felder(chef)); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${E.name}: ${station + 1} von ${R.felder(chef)}`;
   ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto, E.ort); dbg.state = 'kampf'; const lied = p.kind === 'boss' ? bossMusik(chef) : kampfMusik(E.ort), spaeter = lied === 'boss' && !!eigen?.intro; if (!spaeter) musik(lied); // Ein eigenes Stück beginnt schon unter dem Intro, das allgemeine erst danach
   if (p.kind === 'boss') { if (chef === 'faenger') await vorstellen(INTRO_FAENGER); else if (eigen?.intro) { await vorstellen(eigen.intro); if (spaeter) musik(lied); } ui.banner(B_.name, B_.auftritt); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
@@ -107,15 +118,41 @@ $('#strike').addEventListener('pointerdown', () => { unlock(); fight?.click(); }
 const foes = (e: EnemyId[]) => { const n = new Map<EnemyId, number>(); for (const x of e) n.set(x, (n.get(x) ?? 0) + 1); return [...n]; };
 function nodeHtml(n: MapNode): string {
   const ev = n.event && R.EVENTS.find(e => e.id === n.event), neu = n.kind === 'besonders' && n.reward && !save.meta.unlocked.includes(n.reward);
-  if (ev) return `<div><h3>${ev.titel}</h3><p>Ein Ereignis ohne Kampf. Die Chance siehst du, bevor du dich entscheidest.</p></div><span class="lohn"><small>Danach</small> eine Karte</span>`;
-  if (n.kind === 'shop' || n.tarnung === 'shop') return `<div><h3>Shop der Zahnfee</h3><p>Tausche Zähne aus Kämpfen gegen Karten, Heilung oder eine Truppe. Du hast ${run?.zaehne ?? 0}.</p></div>`;
+  if (n.raetsel) return '<div><h3>Rätsel</h3><p>Ein Ereignis oder ein Hinterhalt. Was es ist, siehst du erst dort.</p></div>';
+  if (ev) return `<div><h3>${ev.titel}</h3><p>Ein Ereignis. Was jede Antwort bringt, siehst du, bevor du dich entscheidest.</p></div>`;
+  if (n.kind === 'shop' || n.tarnung === 'shop') return `<div><h3>Shop der Zahnfee</h3><p>Tausche Zähne aus Kämpfen gegen Karten, Heilung und mehr. Du hast ${run?.zaehne ?? 0}.</p></div>`;
   if (n.kind === 'feuer') return `<div><h3>Lagerfeuer</h3><p>Ausruhen, jemanden dazurufen oder eine Karte tauschen.</p></div>`;
   if (n.kind === 'boss') { const c = run ? R.chef(run) : 'gloeckner'; return `<div><h3>${CHEFTEXT[c].name}</h3><p>${CHEFTEXT[c].weg}</p></div><span class="mini">${bild(c)}</span>`; }
-  return `<div><h3>${n.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3><p>${foes(n.enemies).map(([id, k]) => `${k > 1 ? `${k} × ` : ''}${ENEMIES[id].name}`).join(', ')}</p></div><span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Lohn</small> eine Karte, ${R.lohn(n, run?.akt)} Zähne${n.reward ? ` und ${chip(n.reward)}` : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`;
+  return `<div><h3>${n.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3><p>${foes(n.enemies).map(([id, k]) => `${k > 1 ? `${k} × ` : ''}${ENEMIES[id].name}`).join(', ')}</p></div><span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Lohn</small> eine Karte, ${run ? R.verdienst(run, n, run.akt) : R.lohn(n)} Zähne${n.kind === 'besonders' || run && R.paktGilt(run, n) ? ', eine verbesserte Karte' : ''}${run && R.paktGilt(run, n) ? ' (Herausforderung, stärkere Gegner)' : ''}${n.reward ? ` und ${chip(n.reward)}` : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`;
 }
-function camp(r: Run): void { musik('walzer'); stage.reset(); const c = R.chef(r); danach(kampfMusik(R.etappe(c).ort)); if (r.stage - r.akt * R.STAGES >= R.felder(c) - 2) vorladen(bossMusik(c)); const ort = ORT[R.etappe(c).ort]; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); void vorrat(c).then(async () => { await (c === 'faenger' ? Promise.all([ladeFaenger(), INTRO_FAENGER.lade()]) : Promise.all([CHEFBILD[c]?.lade?.(stage), CHEFBILD[c]?.intro?.lade()])); const n = r.route[r.akt + 1]; if (n && R.chef(r) === c) await vorrat(n); }).catch(() => {}); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
-async function cardPick(r: Run, title = 'Wähle eine Karte', sub = ''): Promise<void> {
-  const ids = R.offer(r); if (!ids.length) return; const i = await ui.pickCard(title, sub || `Karte ${r.cards.length + 1}`, ids, syn(r)); r.cards.push(ids[i]!); sfx.karte();
+let letzte = -1;
+function camp(r: Run): void { musik('walzer'); stage.reset(); const c = R.chef(r); danach(kampfMusik(R.etappe(c).ort)); if (r.stage - r.akt * R.STAGES >= R.felder(c) - 2) vorladen(bossMusik(c)); const ort = ORT[R.etappe(c).ort]; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); const n = r.route[r.akt + 1]; raeume(n ? [c, n] : [c]); for (const [k, b] of Object.entries(CHEFBILD)) if (k !== c) { b?.intro?.frei(); b?.raeume?.(); } if (c !== 'faenger') INTRO_FAENGER.frei(); if (letzte !== r.akt) { letzte = r.akt; raeumeFiguren(stage.held); } void vorrat(c).then(async () => { await (c === 'faenger' ? Promise.all([ladeFaenger(), INTRO_FAENGER.lade()]) : Promise.all([CHEFBILD[c]?.lade?.(stage), CHEFBILD[c]?.intro?.lade()])); if (n && R.chef(r) === c) await vorrat(n); }).catch(() => {}); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
+/** Ob eine Karte schon verbessert ist, für `cardHtml`. */
+const ist = (r: Run, c: CardId) => !!r.besser?.includes(c) && 'ist' as const;
+async function reliktPick(r: Run, title = 'Wähle ein Relikt'): Promise<void> {
+  if (!RELIKTE_AN) return verbessern(r, title);
+  const ids = R.reliktOffer(r); if (!ids.length) return; sfx.neu();
+  const i = await ui.choose({ title, sub: 'Du behältst es bis zum Ende des Runs.', cls: 'cards relikte', opts: ids.map(id => ({ html: reliktHtml(id), col: RELIKTE[id].haken ? '#ff5d72' : '#d8b25a', cls: 'card' })) }); R.nimmRelikt(r, ids[i]!); sfx.karte();
+}
+async function verbessern(r: Run, title = 'Welche Karte wird besser?'): Promise<void> {
+  const l = R.verbesserbar(r); if (!l.length) return; const k = await ui.choose({ title, sub: 'Wähle, welche Karte besser wird. Jede geht nur einmal.', cls: `cards viele ${l.length > 8 ? 'eng' : ''}`, opts: l.map(c => ({ html: cardHtml(c, null, false, 'wird'), cls: `card klein ${stufeCls(c)}`, col: COL[CARDS[c].farbe] })) }); R.verbessere(r, l[k]!); sfx.neu();
+}
+async function cardPick(r: Run, title = 'Wähle eine Karte', sub = '', ids = R.offer(r)): Promise<void> {
+  if (!ids.length) return; const i = await ui.pickCard(title, sub || `Karte ${r.cards.length + 1}`, ids, syn(r)); r.cards.push(ids[i]!); sfx.karte();
+}
+/** Eine eigene Karte weggeben. Liefert, welche es war. */
+async function karteWeg(r: Run, title: string): Promise<CardId> {
+  const k = await ui.choose({ title, cls: `cards viele ${r.cards.length > 8 ? 'eng' : ''}`, opts: r.cards.map(c => ({ html: cardHtml(c, null, false, ist(r, c)), cls: `card klein ${stufeCls(c)}`, col: '#8a8398' })) }), id = r.cards[k]!; R.gibKarte(r, id); return id;
+}
+async function tauschen(r: Run): Promise<void> { const alt = await karteWeg(r, 'Welche Karte gibst du her?'); await cardPick(r, 'Wähle die neue Karte', `Für ${CARDS[alt].name}`, R.tauschOffer(r, alt)); }
+const WUNSCH: Record<R.Familie, [string, Parameters<typeof icon>[0]]> = { blutung: ['Blut', 'tropfen'], blitz: ['Blitz', 'blitz'], feuer: ['Feuer', 'feuer'], gift: ['Gift', 'gift'], schild: ['Schutz', 'schild'], treffer: ['Schläge', 'axt'] };
+/** Was nach einem Ereignis noch zu wählen ist. */
+async function einloesen(r: Run, x: R.Effect): Promise<void> {
+  if (x.t === 'card') await cardPick(r, 'Eine zusätzliche Karte', '', x.ab ? R.offerAb(r, x.ab) : undefined);
+  else if (x.t === 'tausch') await tauschen(r); else if (x.t === 'besser') await verbessern(r); else if (x.t === 'relikt') await reliktPick(r); else if (x.t === 'weg') await karteWeg(r, 'Welche Karte gibst du her?');
+  else if (x.t === 'wunsch') { const l = R.wuensche(r), i = await ui.choose({ title: 'Was wünschst du dir?', cls: 'cards viele', opts: l.map(f => ({ html: `<span class="flow"><span class="sig">${icon(WUNSCH[f][1])}</span></span><h3>${WUNSCH[f][0]}</h3>`, col: COL[f], cls: 'card klein' })) }); await cardPick(r, 'Eine zusätzliche Karte', WUNSCH[l[i]!][0], R.wunschOffer(r, l[i]!)); }
+  else if (x.t === 'truppe') await troopPick(r, 'Wer kommt mit?', '');
+  else if (x.t === 'truppeWeg') { const i = await ui.choose({ title: 'Wer bleibt zurück?', cls: 'cards viele', opts: r.troops.map(t => ({ html: `<span class="por">${bild(t.id)}</span><h3>${TROOPS[t.id].name}</h3><p>bleibt hier</p>`, cls: 'card klein troop' })) }); r.troops.splice(i, 1); placeTroops(stage, r.troops); }
 }
 async function troopPick(r: Run, title: string, sub: string): Promise<void> { const ids = R.troopOffer(r); if (!ids.length) return; const i = await ui.pickTroop(title, sub, ids, tsyn(r)); R.addTroop(r, ids[i]!); placeTroops(stage, r.troops); sfx.karte(); }
 
@@ -127,12 +164,12 @@ async function nimmHeld(id: HeldId): Promise<void> { const f = await figur(id); 
 const wer = (): HeldEintrag => HELDEN[heldId(save.set.held)];
 /** Vor jedem Run: Wer zieht los? Liefert false, wenn die Person zurück ans Herdfeuer will. */
 async function heldWaehlen(): Promise<boolean> {
-  if (dbg.auto) return true; for (const id of HELD_IDS) { void HELDEN[id].intro.lade(); void auftakt(HELDEN[id].intro.id); } void (async () => { for (const id of HELD_IDS) { await sleep(.3); await figur(id); } })();
+  if (dbg.auto) return true; for (const id of HELD_IDS) { void auftakt(HELDEN[id].intro.id); } void HELDEN[heldId(save.set.held)].intro.lade(); void (async () => { for (const id of HELD_IDS) { await sleep(.3); await figur(id); } })();
   const i = await ui.choose({ title: 'Wer zieht los?', sub: 'Karten und Truppen sind für alle gleich.', cls: 'cards helden', opts: [...HELD_IDS.map(id => { const h = HELDEN[id]; return { html: `<span class="hbild"><img src="${BILD[h.bild]}" alt=""></span><h3>${h.name}</h3><p>${h.satz}</p>`, col: h.farbe, cls: `card held ${id === save.set.held ? 'zuletzt' : ''}` }; }), { html: 'Zurück', cls: 'btn leise' }] });
-  if (i >= HELD_IDS.length) return false; sfx.karte(); await nimmHeld(HELD_IDS[i]!); return true;
+  if (i >= HELD_IDS.length) return false; sfx.karte(); await gleich(gezeichnet().then(() => nimmHeld(HELD_IDS[i]!)), true); return true;
 }
 async function playRun(alt: Run | null = null, lang = false): Promise<void> {
-  if (alt) { await nimmHeld(heldId(save.runHeld ?? save.set.held)); run = alt; ui.logLeer(); return weiter(alt); }
+  if (alt) { await gleich(gezeichnet().then(() => nimmHeld(heldId(save.runHeld ?? save.set.held))), true); run = alt; ui.logLeer(); return weiter(alt); }
   if (!await heldWaehlen()) return; await vorstellen(HELDEN[heldId(save.set.held)].intro);
   const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0, { lang, glueck: !!wer().glueck }); ui.logLeer(); camp(r);
   { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
@@ -145,11 +182,16 @@ async function weiter(r: Run): Promise<void> {
   while (!r.done) {
     save.run = R.packe(r); save.runHeld = save.set.held; keep(); await bereit(R.chef(r)); camp(r); const p = await showMap(r, { orte, held: HELDEN[heldId(save.set.held)], info: nodeHtml, karten: () => deck(r), auto: () => dbg.auto, tick: f => ticks.push(f) }); sfx.karte();
     R.enter(r, p);
-    if (p.kind === 'ereignis') await event(r, p.event!); else if (p.kind === 'feuer') await fireplace(r); else if (p.kind === 'shop') await shop(r);
-    else {
+    if (p.kind === 'ereignis') await (p.event ? event(r, p) : hinterhalt(r, p)); else if (p.kind === 'feuer') await fireplace(r); else if (p.kind === 'shop') await shop(r);
+    else await kampf(r, p);
+  }
+  await finish(r);
+}
+/** Ein ganzer Kampf mit allem, was danach kommt. `beute` gibt es zusätzlich, wenn er in einem Ereignis steckt. */
+async function kampf(r: Run, p: R.Path, beute: R.Effect[] = []): Promise<void> {
       if (p.kind === 'boss' && r.map.some(n => n.tarnung)) await erwachen(r);
       const vorher = r.zaehne, c = await battle(r, p), res = R.settle(r, p, c, save.meta), f = fight!; fight = null; if (res.unlocked) keep();
-      if (r.done) break; camp(r);
+      if (r.done) return; camp(r);
       if (p.kind === 'boss') { keep(); sfx.sieg(); const o = ORTTEXT[R.etappe(R.chef(r)).ort]; await ui.choose({ title: CHEFTEXT[r.route[r.akt - 1]!].sieg, sub: o.text, cls: 'ergebnis gut', opts: [{ html: o.los, cls: 'btn' }], foot: `Du hast dich ausgeruht: Leben ${r.hp} von ${r.maxHp}. Deine Truppen sind geheilt.` }); }
       const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [`+${r.zaehne - vorher} Zähne.`, res.fell.length ? `Gefallen: ${res.fell.map(t => TROOPS[t].name).join(', ')}.` : '', long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
       if (res.joins && p.reward) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} will mitkommen`, sub: res.unlocked ? 'Kommt sofort mit und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: 'card troop', col: '#5fe0c8' }] }); placeTroops(stage, r.troops); }
@@ -157,21 +199,42 @@ async function weiter(r: Run): Promise<void> {
         const j = res.joins, i = await ui.choose({ title: 'Wer macht Platz?', sub: `Mehr als drei passen nicht ans Feuer. ${TROOPS[j].name} wartet auf deine Antwort.`, cls: `cards viele ${r.cards.length > 8 ? 'eng' : ''}`, opts: [...r.troops.map(t => ({ html: `<span class="por">${bild(t.id)}</span><h3>${TROOPS[t.id].name}</h3><p>geht</p>`, cls: 'card klein troop' })), { html: `<span class="por">${bild(j)}</span><h3>Niemand</h3><p>${TROOPS[j].name} zieht weiter</p>`, cls: 'card klein troop', col: '#9fb3d8' }] });
         const out = r.troops[i]; if (out) { R.swapTroop(r, out.id, j); camp(r); }
       }
+      if (res.relikt) await reliktPick(r, p.kind === 'boss' ? 'Sein Tod macht dich stärker' : p.kind === 'besonders' ? 'Davon hast du gelernt' : 'Herausforderung bestanden');
+      for (const x of beute) { R.applyEffect(r, x); await einloesen(r, x); }
       await cardPick(r, 'Gewonnen. Wähle eine Karte', sub);
       if (r.stage === 1) await troopPick(r, 'Wer kommt mit?', 'Truppen kämpfen von selbst und lösen deine Karten mit aus. Höchstens drei, nur für diesen Run.');
-    }
+}
+/** Hinter dem Fragezeichen steckt kein Ereignis. */
+async function hinterhalt(r: Run, n: MapNode): Promise<void> {
+  camp(r); sfx.autsch(); const p = R.ereignisKampf(r, n), l = R.HINTERHALT.saetze;
+  await ui.choose({ title: R.HINTERHALT.titel, sub: l[(r.seed + r.stage) % l.length]!, cls: 'ergebnis', extra: `<span class="mini">${foes(p.enemies).map(([e]) => bild(e)).join('')}</span>`, opts: [{ html: 'Kämpfen', cls: 'btn' }], foot: `Danach: eine Karte, ${R.verdienst(r, { kind: 'kampf', col: n.col }, r.akt)} Zähne und ${R.HINTERHALT.beute.map(fxText).join(', ')}.` });
+  await kampf(r, p, R.HINTERHALT.beute);
+}
+async function event(r: Run, n: MapNode): Promise<void> {
+  const id = n.event!; camp(r); musik('ereignis'); const e = R.EVENTS.find(x => x.id === id)!, st = STILE[id]!; await orte.show(st.ort); await heldGross([1, 3, 5].map(k => parseInt(st.hex.slice(k, k + 2), 16)) as [number, number, number]);
+  const antwort = (w: R.Choice): string => {
+    const k = R.chance(r, w), zu = R.fehlt(r, w), preis = w.preis ? `<em>Kostet:</em> ${w.preis} Zähne<br>` : '';
+    return `<span class="kopf"><h3>${w.text}</h3>${w.chance < 1 ? `<b>${Math.round(k * 100)} %</b>` : ''}</span><p>${preis}${w.chance < 1 ? `<em>Klappt es:</em> ${fxListe(w.win)}<br><em>Sonst:</em> ${fxListe(w.lose)}${R.gibtNochKarte(w.lose) && !R.gibtNochKarte(w.win) ? ', aber eine normale Karte' : ''}${k > w.chance ? `<br><em>Dein Glück:</em> ${Math.round((k - w.chance) * 100)} % mehr Chance` : ''}` : fxListe(w.win)}${R.gibtNochKarte(w.win) ? '<br><em>Danach:</em> eine normale Karte' : ''}${zu ? `<br><em>${zu}</em>` : ''}</p>`;
+  };
+  const i = await ui.choose({ title: e.titel, sub: e.text, cls: `buehne o-${id}`, opts: e.wahl.map(w => ({ html: antwort(w), col: st.hex, off: !!R.fehlt(r, w), cls: R.fehlt(r, w) ? 'teuer' : '' })), foot: stand(r) });
+  const w = e.wahl[i]!, ok = r.rng.chance(R.chance(r, w)), folgen = ok ? w.win : w.lose; r.zaehne -= w.preis ?? 0; gross.leuchte(); if (ok) sfx.neu(); else sfx.autsch();
+  for (const x of folgen) R.applyEffect(r, x);
+  await ui.choose({ title: w.chance < 1 ? ok ? 'Geklappt' : 'Danebengegangen' : 'Erledigt', sub: `${ok ? w.winText : w.loseText}<br><small>${fxListe(folgen)}</small>`, cls: `buehne o-${id} danach ${ok ? 'gut' : 'schlecht'}`, opts: [{ html: 'Weiter', cls: 'los', col: st.hex }], foot: stand(r) });
+  gross.weg(); orte.dim = .8; const duell = folgen.find(x => x.t === 'kampf'); if (duell?.t === 'kampf') { orte.hide(); return kampf(r, R.ereignisKampf(r, n), duell.beute); }
+  for (const x of folgen) await einloesen(r, x); if (R.gibtNochKarte(folgen)) await cardPick(r); orte.hide();
+}
+const fxText = (e: R.Effect): string => {
+  switch (e.t) {
+    case 'heal': return `heilt ${Math.round(e.pct * 100)} % Leben`; case 'hurt': return `kostet ${Math.round(e.pct * 100)} % Leben`;
+    case 'maxHp': return `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Höchstleben für diesen Run`; case 'zaehne': return `${e.n} Zähne`; case 'troopHeal': return 'heilt deine Truppen';
+    case 'card': return e.ab ? `eine zusätzliche Karte, möglichst ${STUFEN[e.ab === 1 ? 'rare' : 'epic'].name} oder besser` : 'eine zusätzliche Karte';
+    case 'tausch': return 'eine deiner Karten gegen eine seltenere'; case 'weg': return 'du gibst eine Karte her'; case 'truppe': return 'jemand schließt sich dir an'; case 'truppeWeg': return 'eine Truppe bleibt zurück';
+    case 'pakt': return `der nächste Kampf ist schwerer (${Math.round((B.pakt.hp - 1) * 100)} % mehr Leben, ${Math.round((B.pakt.dmg - 1) * 100)} % mehr Schaden), gibt aber doppelt Zähne und verbessert eine Karte. Bosse zählen nicht`; case 'besser': return 'eine deiner Karten wird besser'; case 'relikt': return 'ein Relikt, eins aus dreien'; case 'nothing': return 'nichts passiert';
+    case 'wunsch': return 'du nennst eine Art, etwa Feuer oder Blut, und wählst aus drei Karten davon'; case 'zaehneMal': return e.k > 1 ? 'verdoppelt deine Zähne' : 'die Hälfte deiner Zähne ist weg'; case 'blick': return `deine nächsten ${e.n} Kartenwahlen zeigen fünf Karten`;
+    case 'zurueck': return 'volles Leben, aber deine zuletzt genommene Karte ist weg'; case 'kampf': return `du kämpfst sofort${e.beute.length ? `. Beute: ${e.beute.map(fxText).join(', ')}` : ''}, dazu Zähne und eine Karte wie nach jedem Kampf`;
   }
-  await finish(r);
-}
-async function event(r: Run, id: string): Promise<void> {
-  camp(r); musik('ereignis'); const e = R.EVENTS.find(x => x.id === id)!, st = STILE[id]!; await orte.show(st.ort); await heldGross([1, 3, 5].map(k => parseInt(st.hex.slice(k, k + 2), 16)) as [number, number, number]);
-  const i = await ui.choose({ title: e.titel, sub: e.text, cls: `buehne o-${id}`, opts: e.wahl.map(w => ({ html: `<span class="kopf"><h3>${w.text}</h3><b>${Math.round(R.chance(r, w) * 100)} %</b></span><p>${w.chance < 1 ? `<em>Klappt es:</em> ${w.win.map(fxText).join(', ')}<br><em>Sonst:</em> ${w.lose.map(fxText).join(', ')}${R.chance(r, w) > w.chance ? `<br><em>Dein Glück:</em> ${Math.round((R.chance(r, w) - w.chance) * 100)} % mehr Chance` : ''}` : w.win.map(fxText).join(', ')}</p>`, col: st.hex })), foot: stand(r) });
-  const w = e.wahl[i]!, ok = r.rng.chance(R.chance(r, w)); gross.leuchte(); if (ok) sfx.neu(); else sfx.autsch(); let extra = 0;
-  for (const x of ok ? w.win : w.lose) { R.applyEffect(r, x); if (x.t === 'card') extra++; }
-  await ui.choose({ title: w.chance < 1 ? ok ? 'Geklappt' : 'Danebengegangen' : 'Erledigt', sub: `${ok ? w.winText : w.loseText}<br><small>${(ok ? w.win : w.lose).map(fxText).join(', ')}</small>`, cls: `buehne o-${id} danach ${ok ? 'gut' : 'schlecht'}`, opts: [{ html: 'Weiter', cls: 'los', col: st.hex }], foot: stand(r) });
-  gross.weg(); orte.dim = .8; for (; extra > 0; extra--) await cardPick(r, 'Eine zusätzliche Karte'); await cardPick(r); orte.hide();
-}
-const fxText = (e: R.Effect): string => e.t === 'heal' ? `heilt ${Math.round(e.pct * 100)} % Leben` : e.t === 'hurt' ? `kostet ${Math.round(e.pct * 100)} % Leben` : e.t === 'maxHp' ? `${e.n > 0 ? '+' : '−'}${Math.abs(e.n)} Höchstleben für diesen Run` : e.t === 'card' ? 'eine zusätzliche Karte' : e.t === 'glut' ? `${e.n} Glut` : e.t === 'troopHeal' ? 'heilt deine Truppen' : 'nichts passiert';
+};
+const fxListe = (l: R.Effect[]): string => l.map(fxText).join(', ');
 /** Leben und Zähne oben rechts, in Shop und Ereignissen gleich. */
 const stand = (r: Run): string => `<span>${icon('herz')}${r.hp} von ${r.maxHp}</span><span>${icon('milchzahn')}${r.zaehne}</span>`;
 /** Zeigt den gewählten Helden groß im Bild des Orts. */
@@ -185,14 +248,14 @@ async function shop(r: Run): Promise<void> {
   /** Eine Ware: Zeichen oder Figur und Preis, darunter Name und Wirkung. */
   const auslage = (w: R.Ware): string => {
     const [bld, name, text] = w.t === 'card' ? [icon(CARD_ICONS[w.id][1]), CARDS[w.id].name, CARDS[w.id].wenn ? `Wenn ${CARDS[w.id].wenn}, dann ${CARDS[w.id].dann}.` : `Immer ${CARDS[w.id].dann}.`]
-      : w.t === 'troop' ? [bild(w.id), TROOPS[w.id].name, TROOPS[w.id].kette] : [icon('herz'), 'Zahnfeensirup', `Heilt ${Math.round(LADEN.heilt * 100)} % Leben und alle Truppen ganz.`];
+      : w.t === 'troop' ? [bild(w.id), TROOPS[w.id].name, TROOPS[w.id].kette] : w.t === 'relikt' ? [reliktIcon(w.id), RELIKTE[w.id].name, reliktText(w.id)] : w.t === 'besser' ? [icon('krit'), 'Politur', 'Mach eine deiner Karten besser. Jede geht nur einmal.'] : w.t === 'tausch' ? [icon('kette'), 'Umtausch', 'Gib eine deiner Karten her und wähle eine seltenere.'] : [icon('herz'), 'Zahnfeensirup', `Heilt ${Math.round(LADEN.heilt * 100)} % Leben und alle Truppen ganz.`];
     const da = !weg.has(w);
-    return `${da && w.t === 'card' ? `<small style="color:${STUFEN[CARDS[w.id].stufe].farbe}">${STUFEN[CARDS[w.id].stufe].name}</small>` : ''}<span class="kopf">${da ? bld : ''}${da ? `<b>${w.preis}${icon('milchzahn')}</b>` : ''}</span><h3>${da ? name : 'Verkauft'}</h3><p>${da ? text : ''}</p>`;
+    return `${da && w.t === 'card' ? `<small style="color:${STUFEN[CARDS[w.id].stufe].farbe}">${STUFEN[CARDS[w.id].stufe].name}</small>` : da && w.t === 'relikt' ? '<small style="color:#d8b25a">Relikt</small>' : ''}<span class="kopf">${da ? bld : ''}${da ? `<b>${w.preis}${icon('milchzahn')}</b>` : ''}</span><h3>${da ? name : 'Verkauft'}</h3><p>${da ? text : ''}</p>`;
   };
   for (;;) {
     const i = await ui.choose({ title: 'Nachtkiosk', sub: '<small>Die Zahnfee</small>' + (weg.size ? '„Gute Wahl! Pass gut auf dich auf, ja?“' : ws.some(w => w.preis <= r.zaehne) ? '„Da bist du ja! Such dir in Ruhe etwas Schönes aus.“' : '„Zu wenig Zähne? Nicht schlimm, die wachsen nach.“'), cls: `buehne o-shop ${weg.size ? 'weiter' : ''}`,
       opts: [...ws.map(w => ({ html: auslage(w), cls: weg.has(w) ? 'leer' : w.preis > r.zaehne ? 'teuer' : '', off: weg.has(w) || w.preis > r.zaehne })), { html: 'Weitergehen', cls: 'los' }], foot: stand(r) });
-    const w = ws[i]; if (!w) break; R.kaufen(r, w, save.meta); weg.add(w); gross.leuchte(); if (w.t === 'heal') sfx.heil(2); else sfx.karte(); placeTroops(stage, r.troops);
+    const w = ws[i]; if (!w) break; R.kaufen(r, w, save.meta); weg.add(w); gross.leuchte(); if (w.t === 'heal') sfx.heil(2); else sfx.karte(); if (w.t === 'tausch') await tauschen(r); else if (w.t === 'besser') await verbessern(r); placeTroops(stage, r.troops);
   }
   if (weg.size) keep(); gross.weg(); gegen.weg(); orte.hide();
 }
@@ -211,9 +274,10 @@ async function fireplace(r: Run): Promise<void> {
   const i = await ui.choose({ title: 'Lagerfeuer', sub: `${r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 2 && !R.etappe(R.chef(r)).tarnung ? `Morgen wartet ${CHEFTEXT[R.chef(r)].kurz}. ` : 'Kurz durchatmen. '}Leben ${r.hp} von ${r.maxHp}`, cls: 'wege', opts: [
     { html: `<h3>Ausruhen</h3>${icon('herz', 'gross')}<p>Heilt die Hälfte deines Lebens und alle Truppen ganz.</p>`, col: '#6fe05f' },
     { html: `<h3>Jemanden rufen</h3><span class="reihe">${bild('egel')}${bild('priesterin')}${bild('kroete')}</span><p>${full ? 'Dein Trupp ist schon voll.' : 'Hol eine weitere Truppe dazu.'}</p>`, col: '#6f9dff', off: full },
-    { html: `<h3>Karte tauschen</h3>${icon('axt', 'gross')}<p>Leg eine Karte ab und nimm eine neue.</p>`, col: '#ffb45a' }] });
-  if (i === 0) { R.campHeal(r); sfx.heil(2); stage.heal(stage.hero); await sleep(.8); } else if (i === 1) await troopPick(r, 'Wer setzt sich ans Feuer?', '');
-  else { const k = await ui.choose({ title: 'Welche Karte legst du ab?', cls: 'cards viele', opts: r.cards.map(c => ({ html: cardHtml(c), cls: `card klein ${stufeCls(c)}`, col: '#8a8398' })) }); const old = r.cards.splice(k, 1)[0]!; r.pity.add(old); await cardPick(r, 'Wähle die neue Karte'); }
+    { html: `<h3>Karte tauschen</h3>${icon('axt', 'gross')}<p>Leg eine Karte ab und nimm eine neue.</p>`, col: '#ffb45a' },
+    { html: `<h3>Karte verbessern</h3>${icon('krit', 'gross')}<p>${R.verbesserbar(r).length ? 'Eine deiner Karten wird deutlich stärker. Jede geht nur einmal.' : 'Alle deine Karten sind schon verbessert.'}</p>`, col: '#ffd884', off: !R.verbesserbar(r).length }] });
+  if (i === 0) { R.campHeal(r); sfx.heil(2); stage.heal(stage.hero); await sleep(.8); } else if (i === 1) await troopPick(r, 'Wer setzt sich ans Feuer?', ''); else if (i === 3) await verbessern(r);
+  else { await karteWeg(r, 'Welche Karte legst du ab?'); await cardPick(r, 'Wähle die neue Karte'); }
   stage.fire = 1;
 }
 async function finish(r: Run): Promise<void> {
@@ -245,7 +309,7 @@ async function home(): Promise<void> {
       ...(R.langFrei(m) ? [{ html: alt ? 'Der lange Weg' : 'Der lange Weg <small>alle Bosse, über 30 Minuten</small>', cls: `btn leise ${alt ? 'halb' : ''}` }] : []),
       { html: `<span class="hf"><b>Herdfeuer</b><span class="stufen">${stufen}</span><span>${next ? `+${next.hp} Leben, +${next.axt} Schaden je Hieb, dauerhaft` : 'Es brennt so hell es kann.'}</span></span><span class="preis">${icon('glut')}${m.glut}${next ? ` / ${next.cost}` : ''}</span>`, cls: 'btn feuer', off: !next || m.glut < next.cost },
       { html: 'Einstellungen', cls: 'btn leise' }],
-      foot: alt ? '' : m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
+      foot: lahm ? 'Dein Browser spielt gerade ohne Grafikkarte, deshalb läuft alles langsamer und unschärfer. Schalte in seinen Einstellungen unter „System“ die Grafikbeschleunigung ein und starte ihn neu.' : alt ? '' : m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' });
     unlock(); speed(); const was = [...(alt ? ['alt'] : []), 'neu', ...(R.langFrei(m) ? ['lang'] : []), 'herd', 'set'][i];
     if (was !== 'herd' && was !== 'set') { stage.fire = 1; void menue(false); await playRun(was === 'alt' ? alt : null, was === 'lang'); } else if (was === 'herd') { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
   }
@@ -269,12 +333,12 @@ $('#tempo').onclick = e => {
 $('#pause').onclick = () => { if (!fight || paused) return; paused = true; settings(() => { paused = false; }, '<h2>Pause</h2>', true); };
 $('#chainbox').onclick = () => { if (!fight || paused) return; paused = true; ui.protokoll(() => { paused = false; }); };
 /** Alle Karten und Truppen des Runs. */
-function deck(r: Run): void { if (paused) return; paused = true; ui.sheet(`<h2>Deine Karten</h2><div class="liste ${r.cards.length > 8 ? 'eng' : ''}">${r.cards.map(c => `<div class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c, null)}</div>`).join('')}</div>${r.troops.length ? `<div class="tliste">${r.troops.map(t => `<div>${bild(t.id)}<p><b>${TROOPS[t.id].name}</b><br>${TROOPS[t.id].kette}</p></div>`).join('')}</div>` : ''}`, () => { paused = false; }); }
+function deck(r: Run): void { if (paused) return; paused = true; ui.sheet(`<h2>Deine Karten</h2><div class="liste ${r.cards.length > 8 ? 'eng' : ''}">${r.cards.map(c => `<div class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c, null, false, ist(r, c))}</div>`).join('')}</div>${r.relikte?.length ? `<div class="reihe-relikte">${r.relikte.map(id => `<p>${reliktIcon(id)}<span><b>${RELIKTE[id].name}</b><br>${reliktText(id)}</span></p>`).join('')}</div>` : ''}${r.troops.length ? `<div class="tliste">${r.troops.map(t => `<div>${bild(t.id)}<p><b>${TROOPS[t.id].name}</b><br>${TROOPS[t.id].kette}</p></div>`).join('')}</div>` : ''}`, () => { paused = false; }); }
 $('#karten').onclick = () => { if (fight && run) deck(run); };
 
 /** Nur für Tests und Screenshots: ein bestimmter Kampf. */
-async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean; chef?: R.ChefId; zaehne?: number; seed?: number }): Promise<void> {
-  await alles(); $('#screens').replaceChildren(); void menue(false); const r = run = R.startRun(save.meta, o.seed ?? 5, { glueck: !!wer().glueck }); r.stage = o.tier; r.akt = Math.min(3, Math.floor(o.tier / R.STAGES)); const c = o.chef ?? o.enemies.find((e): e is R.ChefId => e in R.BOSSE); r.route = ['gloeckner', 'koenigin', 'faenger', 'tod']; if (c) r.route[r.akt] = c; r.cards = o.cards; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150; r.zaehne = o.zaehne ?? 0;
+async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean; chef?: R.ChefId; zaehne?: number; seed?: number; relikte?: RelikId[]; besser?: CardId[] }): Promise<void> {
+  await alles(); $('#screens').replaceChildren(); void menue(false); const r = run = R.startRun(save.meta, o.seed ?? 5, { glueck: !!wer().glueck }); r.stage = o.tier; r.akt = Math.min(3, Math.floor(o.tier / R.STAGES)); const c = o.chef ?? o.enemies.find((e): e is R.ChefId => e in R.BOSSE); r.route = ['gloeckner', 'koenigin', 'faenger', 'tod']; if (c) r.route[r.akt] = c; r.cards = o.cards; if (o.relikte) r.relikte = o.relikte; if (o.besser) r.besser = o.besser; r.troops = o.troops.map(id => ({ id, hp: TROOPS[id].hp })); r.hp = r.maxHp = o.hp ?? 150; r.zaehne = o.zaehne ?? 0;
   await battle(r, { kind: o.boss ? 'boss' : 'kampf', enemies: o.enemies }); dbg.state = 'fertig';
 }
 
@@ -285,7 +349,7 @@ async function start(): Promise<void> {
   try {
     if ((globalThis as { __FEHLT?: number }).__FEHLT) { dbg.errors.push('spieldaten fehlt'); $('#lade').innerHTML = '<p>Der Ordner „spieldaten“ fehlt. Er muss neben „Spiel starten.html“ liegen. Hol dir am besten den ganzen Ordner neu.</p>'; return; }
     const imgs = await loadImages(p => { $('#lade i').style.width = `${80 + p * 20}%`; }); const wer = heldId(save.set.held), held = await figur(wer); await document.fonts.ready;
-    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); nachschub(r, () => !fight); stage = new Stage(r, ATLAS, held); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); if (location.hash === '#alles') await alles(); $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
-  } catch (e) { dbg.errors.push(String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
+    const r = new Renderer($<HTMLCanvasElement>('#bild'), imgs, ATLAS); for (const c of [r.canvas, figurenLeinwand()]) c.addEventListener('webglcontextlost', () => { dbg.errors.push('Grafik verloren'); panne('Die Grafik ist ausgefallen', 'Meist war der Grafikspeicher voll. Dein Run ist gespeichert, nach dem Neuladen kommst du mit „Weiterspielen“ zurück auf die Karte.'); }); lahm = r.ohneKarte(); nachschub(r, () => !fight); stage = new Stage(r, ATLAS, held); stage.setzeHeld(held, HELDEN[wer]); speed(); musikLaut(save.set.musik); quality(); if (location.hash === '#alles') await alles(); await r.bereit(); await new Promise(gut => setTimeout(gut)); stage.update(0); stage.draw(); /* einmal zeichnen, solange der Ladebalken steht, sonst stockt es beim ersten Klick */ $('#lade').remove(); requestAnimationFrame(t => { prev = t; void loop(t); }); await home();
+  } catch (e) { dbg.errors.push(String(e)); if (!$('#lade')) panne('Da ist etwas schiefgegangen', 'Dein Run ist seit der letzten Karte gespeichert. Lade das Spiel neu und mach dort weiter.', String(e)); const l = document.querySelector('#lade'); if (l) l.innerHTML = `<p>Das Spiel konnte nicht starten. Es braucht einen aktuellen Browser mit WebGL 2, zum Beispiel Chrome, Edge oder Firefox.</p><small></small>`; const sm = document.querySelector('#lade small'); if (sm) sm.textContent = String(e); throw e; }
 }
 void start(); void CARDS;

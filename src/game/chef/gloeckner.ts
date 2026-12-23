@@ -6,7 +6,7 @@ import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
 import { INTRO_GLOCKE } from '../intro_glocke_spiegel.ts';
 import * as N from '../natur.ts';
-import { FIGUR, figur, ladeFigur, ort } from '../puppenspiel.ts';
+import { FIGUR, figur, ladeFigur, raeumeFigur, ort } from '../puppenspiel.ts';
 import { clamp, w2s } from '../stage.ts';
 import type { Actor, Pal, Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
@@ -49,6 +49,7 @@ const handglocke = (st: Stage, A: Actor): [number, number] => ort(st, 'gloeckner
 
 export const GLOECKNER_BILD: Chefbild = {
   look: { sprite: 'gloeckner', size: 4.4, shadow: 104 }, intro: INTRO_GLOCKE,
+  raeume: () => raeumeFigur('gloeckner'),
   lade: async () => { await Promise.all([laedt ??= lade(), ladeFigur('gloeckner')]); },
   schlag(f, A, ziel, hit) {
     const st = f.st; st.jab(A, hit * .8, .5); sfx.glocke(); if (st.tempo < 4) schwingt(st, ziel, hit);

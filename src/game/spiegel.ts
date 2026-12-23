@@ -8,6 +8,7 @@ type P = [number, number];
 const PLATZ = HB.n + 74, W = 658, H = 1036, KLEIN = .40, ROT: V3 = [1, .12, .18];
 let rahmen: HTMLImageElement | null = null, laedt: Promise<void> | null = null, blatt = ''; const c = typeof document === 'undefined' ? null : document.createElement('canvas');
 export const ladeSpiegel = (): Promise<void> => laedt ??= ladeBild(BILD.p_spiegel_rahmen!).then(b => { rahmen = b; });
+export const raeumeSpiegel = (): void => { rahmen = null; laedt = null; blatt = ''; if (c) c.width = c.height = 1; };
 const rnd = (i: number): number => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 /** Sechs Risse, jeder mit Sprungpunkt und Ästen. Fest gewürfelt, damit derselbe Riss immer gleich aussieht. */
 const RISSE: P[][][] = ([[330, 420], [210, 690], [450, 620], [240, 280], [430, 860], [440, 300]] as P[]).map((m, i) => Array.from({ length: 6 }, (_, k) => { const w0 = k * 1.05 + rnd(i * 9 + k) * .7, L: P[] = [m]; let [x, y] = m, w = w0; for (let j = 0; j < 7; j++) { const l = 26 + 46 * rnd(i * 70 + k * 8 + j); w = w0 + (rnd(i * 50 + k * 13 + j) - .5) * .8; x += Math.cos(w) * l; y += Math.sin(w) * l; L.push([x, y]); } return L; }));

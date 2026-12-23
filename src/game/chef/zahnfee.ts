@@ -121,6 +121,7 @@ function packen(st: Stage, z: Actor, k: number): void {
 }
 export const FEE_BILD: Chefbild = {
   look: { sprite: 'zahnfee', size: 3.5, scale: 1.12, shadow: 70 }, platz: id => id === 'zahnfee' ? [7.0, .4] : undefined, intro: INTRO_ZAHNFEE,
+  raeume: () => karten.clear(),
   lade: st => laedt ??= (async () => { const f = new Zahnfee3D(); await f.lade(datei('held.glb')); await dinge(st); figur = f; st.maler.set('zahnfee', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   aufbau(f) { blatt = -1; void aufnehmen(f.st, f.c.troops.map(t => t.id)); for (const c of f.c.cards) void karte(c); },
   schlag(f, A, ziel, hit) { const st = f.st; st.act(A, hit, .45, .40); sfx.zange(hit); zugriff(st, A, () => brust(ziel), hit, .40, .30, griff(ziel)); st.after(hit, () => { durchleuchten(st, ziel, .44); packen(st, ziel, .8); }); },

@@ -88,4 +88,4 @@ async function baue(): Promise<Einstellung[]> {
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_TOD: Intro = { id: 'tod', lade: () => fertig ??= baue() };
+export const INTRO_TOD: Intro = { id: 'tod', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };

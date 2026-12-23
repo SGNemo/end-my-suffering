@@ -91,16 +91,25 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
   }
+  /** Gibt ein Bild wieder frei, fehlende Bilder zeichnen einfach nichts. */
+  loese(k: string): void { const t = this.tex[k]; if (t) { this.gl.deleteTexture(t); delete this.tex[k]; } }
   private prog(vs: string, fs: string): Prog {
     const gl = this.gl, p = gl.createProgram()!;
-    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-      const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h);
-      if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(h)); gl.attachShader(p, h);
-    }
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Shader: ' + gl.getProgramInfoLog(p));
-    const u: Prog['u'] = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i)!.name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n)!; }
-    return { p, u };
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); }
+    gl.linkProgram(p); return { p, u: {} };
   }
+  /** Wartet, bis die Grafikkarte alle Programme übersetzt hat, ohne das Fenster einzufrieren. Beim allerersten Start dauert das je nach Rechner einige Sekunden. */
+  async bereit(): Promise<void> {
+    const gl = this.gl, ext = gl.getExtension('KHR_parallel_shader_compile');
+    for (const { p, u } of Object.values(this.pr)) {
+      while (ext && !gl.isContextLost() && !gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR)) await new Promise(gut => setTimeout(gut, 30));
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Shader: ' + (gl.getProgramInfoLog(p) || (gl.getAttachedShaders(p) ?? []).map(h => gl.getShaderInfoLog(h)).join(' ')));
+      for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i)!.name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n)!; }
+      await new Promise(gut => setTimeout(gut));
+    }
+  }
+  /** Rechnet der Prozessor statt der Grafikkarte? Dann ist im Browser die Grafikbeschleunigung aus. */
+  ohneKarte(): boolean { const gl = this.gl, e = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); return /swiftshader|basic render|llvmpipe|software/i.test(n); }
   private target(k: string, w: number, h: number, hdr: boolean): void {
     const gl = this.gl, old = this.t[k]; if (old) { gl.deleteTexture(old.tex); gl.deleteFramebuffer(old.fb); }
     const tex = gl.createTexture()!, fb = gl.createFramebuffer()!; gl.bindTexture(gl.TEXTURE_2D, tex);

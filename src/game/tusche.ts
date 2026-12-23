@@ -12,8 +12,10 @@ vec4 punkt(vec2 p){ vec4 f=texture2D(uF,p); float a=f.a, d=tief(p), k=0.; vec3 n
   vec3 c=a>.01?f.rgb/a:vec3(0.); float h=dot(c,vec3(.3,.5,.2)); c=mix(c,mix(c*1.35+kante,vec3(1.),.10),r*(1.-smoothstep(.55,.85,h))); float haut=smoothstep(.10,.15,c.r-c.b)*(1.-smoothstep(.30,.36,c.r-c.b))*step(.6,h); /* auf heller Haut braune statt schwarze Linien, sonst werden Finger zu Klumpen */ c=mix(c,mix(c*.10+vec3(.018,.012,.04),c*vec3(.50,.32,.40),haut),k*(1.-.25*haut)); return vec4(c*a,a); }
 void main(){ vec4 s=vec4(0.); vec2 g=u/px*.03, q=u+wackel*px*vec2(sin(g.y*1.7+wurf*2.4)+.6*sin(g.y*4.1+g.x+wurf*5.),sin(g.x*1.9+wurf*3.1)+.6*sin(g.x*4.7-g.y+wurf*1.3)); for(int i=0;i<4;i++) s+=punkt(q+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)*px); gl_FragColor=s*.25; }`;
 
+/** Zwischenbilder, für alle Figuren dieselben. */
+let farbe: T.WebGLRenderTarget | undefined, form: T.WebGLRenderTarget | undefined;
 export class Tusche {
-  private farbe?: T.WebGLRenderTarget; private form?: T.WebGLRenderTarget; private nm = new T.MeshNormalMaterial({ side: T.DoubleSide }); private szene = new T.Scene(); private cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private nm = new T.MeshNormalMaterial({ side: T.DoubleSide }); private szene = new T.Scene(); private cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mat = new T.ShaderMaterial({ uniforms: { uF: { value: null }, uN: { value: null }, uT: { value: null }, px: { value: new T.Vector2() }, dicke: { value: 1 }, kante: { value: new T.Vector3(.20, .16, .34) }, wackel: { value: 0 }, wurf: { value: 0 }, weite: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: FS, depthTest: false, depthWrite: false, blending: T.NoBlending });
   /** Farbe des Kantenlichts. */ get kante(): T.Vector3 { return this.mat.uniforms.kante!.value as T.Vector3; }
   private loch = new Map<T.Texture, T.Material>();
@@ -27,11 +29,11 @@ export class Tusche {
   constructor() { this.szene.add(new T.Mesh(new T.PlaneGeometry(2, 2), this.mat)); }
   /** dicke: Strichstärke in Bildpunkten der fertigen Leinwand. */
   male(r: T.WebGLRenderer, s: T.Scene, c: T.Camera, w: number, h: number, dicke: number, wackel = 0, wurf = 0): void {
-    const W = w * FAKTOR, H = h * FAKTOR; if (!this.farbe || this.farbe.width !== W || this.farbe.height !== H) {
-      this.farbe?.dispose(); this.form?.dispose(); this.farbe = new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace }); (this.farbe as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true; // Farben so ausgeben wie auf den Bildschirm
-      this.form = new T.WebGLRenderTarget(W, H, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(W, H, T.FloatType) }); }
-    r.setRenderTarget(this.farbe); r.clear(); r.render(s, c); r.setRenderTarget(this.form!); r.clear(); this.formen(r, s, c); r.setRenderTarget(null);
-    const u = this.mat.uniforms; u.uF!.value = this.farbe.texture; u.uN!.value = this.form!.texture; u.uT!.value = this.form!.depthTexture; u.px!.value.set(1 / W, 1 / H); u.dicke!.value = dicke * FAKTOR * .5; u.wackel!.value = wackel * dicke; u.wurf!.value = wurf; const p = c as T.PerspectiveCamera; u.weite!.value.set(p.isPerspectiveCamera ? p.near : 0, p.far); r.render(this.szene, this.cam);
+    const W = w * FAKTOR, H = h * FAKTOR; if (!farbe || farbe.width !== W || farbe.height !== H) {
+      farbe?.dispose(); form?.dispose(); farbe = new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace }); (farbe as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true; // Farben so ausgeben wie auf den Bildschirm
+      form = new T.WebGLRenderTarget(W, H, { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: new T.DepthTexture(W, H, T.FloatType) }); }
+    r.setRenderTarget(farbe); r.clear(); r.render(s, c); r.setRenderTarget(form!); r.clear(); this.formen(r, s, c); r.setRenderTarget(null);
+    const u = this.mat.uniforms; u.uF!.value = farbe.texture; u.uN!.value = form!.texture; u.uT!.value = form!.depthTexture; u.px!.value.set(1 / W, 1 / H); u.dicke!.value = dicke * FAKTOR * .5; u.wackel!.value = wackel * dicke; u.wurf!.value = wurf; const p = c as T.PerspectiveCamera; u.weite!.value.set(p.isPerspectiveCamera ? p.near : 0, p.far); r.render(this.szene, this.cam);
   }
 }
 

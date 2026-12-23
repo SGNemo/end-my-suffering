@@ -49,4 +49,4 @@ async function baue(): Promise<Einstellung[]> {
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_HEXE: Intro = { id: 'hexe', lade: () => fertig ??= baue() };
+export const INTRO_HEXE: Intro = { id: 'hexe', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };

@@ -6,6 +6,7 @@ import { BOSSE, freshMeta } from '../src/core/run.ts';
 import type { ChefId } from '../src/core/run.ts';
 import { auslosen } from '../src/core/map.ts';
 import type { Meta } from '../src/core/run.ts';
+import { RELIK_IDS } from '../src/core/relikte.ts';
 import { playRun } from './player.ts';
 import type { RunLog } from './player.ts';
 
@@ -56,3 +57,6 @@ const late = [...at.get(20)!, ...at.get(50)!], boss = late.filter(r => r.fights.
 console.log(`Schnitt ${pct(base)}`);
 for (const { c, b, w } of CARD_IDS.map(c => { const b = boss.filter(r => r.picked.includes(c)); return { c, b, w: avg(b.map(r => +r.glocke)) }; }).sort((a, b) => b.w - a.w))
   console.log(`${c.padEnd(13)} ${CARDS[c].stufe.padEnd(9)} ${pct(w)} | ${((w - base) * 100).toFixed(0).padStart(4)} | ${pct(b.length / boss.length)}`);
+// Wer länger lebt, findet mehr. Vergleichbar sind Relikte deshalb nur untereinander, nicht mit Runs ganz ohne.
+console.log(`\nRelikte je Run nach 20 und 50 Runs: ${avg(late.map(r => r.relikte.length)).toFixed(1)}, bei vollem Sieg ${avg(late.filter(r => r.won).map(r => r.relikte.length)).toFixed(1)}. Danach: Siege über den ersten Boss mit Relikt | alle Bosse | so oft dabei`);
+for (const { id, b } of RELIK_IDS.map(id => ({ id, b: late.filter(r => r.relikte.includes(id)) })).sort((x, y) => avg(y.b.map(r => +r.won)) - avg(x.b.map(r => +r.won)))) console.log(`${id.padEnd(10)} ${pct(avg(b.map(r => +r.glocke)))} | ${pct(avg(b.map(r => +r.won)))} | ${b.length}`);

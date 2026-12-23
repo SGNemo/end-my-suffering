@@ -101,4 +101,4 @@ async function baue(art: Augenart): Promise<Einstellung[]> {
   ];
 }
 let fertig: { art: Augenart; E: Promise<Einstellung[]> } | undefined;
-export const INTRO_SANDMANN: Intro = { id: 'sandmann', lade: () => (fertig?.art === gegner ? fertig : fertig = { art: gegner, E: baue(gegner) }).E };
+export const INTRO_SANDMANN: Intro = { id: 'sandmann', lade: () => (fertig?.art === gegner ? fertig : fertig = { art: gegner, E: baue(gegner) }).E, frei: () => { fertig = undefined; } };

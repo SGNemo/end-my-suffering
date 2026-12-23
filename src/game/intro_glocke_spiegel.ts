@@ -47,5 +47,5 @@ const SPIEGEL: Plan = {
   augen: [{ x: 258, y: 578, R: 33, s: -1, f: -.1, m: [[222, 569], [250, 568], [272, 573], [288, 583], [291, 592], [283, 603], [262, 609], [241, 604], [227, 592]] }, { x: 503, y: 576, R: 33, s: 1, f: .1, m: [[470, 583], [490, 574], [518, 569], [537, 568], [537, 585], [526, 600], [503, 608], [484, 603], [473, 593]] }],
   ganzAugen: [[395, 260.5], [432, 269]], ganzR: 7, detail: { aus: 'ganz', von: [330, 330], bis: [322, 322], s: 3.1, blitz: [284, 306] }, nah: { y0: 590, y1: 560, s0: 1.7, s1: 1.16 }, ganz: { x: 400, y: H / 2, s: .845 }, name: ['Die', 'Spiegelkönigin'], schrift: '#fbeaec',
 };
-const intro = (o: Plan): Intro => { let fertig: Promise<Einstellung[]> | undefined; return { id: o.id, lade: () => fertig ??= baue(o) }; };
+const intro = (o: Plan): Intro => { let fertig: Promise<Einstellung[]> | undefined; return { id: o.id, lade: () => fertig ??= baue(o), frei: () => { fertig = undefined; } }; };
 export const INTRO_GLOCKE = intro(GLOCKE), INTRO_SPIEGEL = intro(SPIEGEL);

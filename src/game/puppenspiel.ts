@@ -59,6 +59,7 @@ const macht = (N: unknown, klein: number): Figur => ({ p: new Puppe(N as Puppenn
 export const FIGUR = { gloeckner: macht(G, .285), koenigin: macht(Q, .345) };
 const laedt: Partial<Record<keyof typeof FIGUR, Promise<void>>> = {};
 export const ladeFigur = (n: keyof typeof FIGUR): Promise<void> => laedt[n] ??= FIGUR[n].p.lade(BILD[`p_puppe_${n}`]!);
+export const raeumeFigur = (n: keyof typeof FIGUR): void => { if (!laedt[n]) return; delete laedt[n]; FIGUR[n].blatt = ''; FIGUR[n].p.frei(); };
 /** Größe im Kampf gegenüber der Zeichenfläche. */ export const MASS = { gloeckner: 1.08, koenigin: 1.0 };
 const LICHT: Record<keyof typeof FIGUR, V3> = { gloeckner: [.80, 1, .16], koenigin: [1, .10, .16] };
 const AURA: Record<keyof typeof FIGUR, number[]> = { gloeckner: [.26, .10, .36, .42, .12, .56, .02, .06, .05], koenigin: [.62, .20, .78, .02, .10, .03, .05, .12, .09] };

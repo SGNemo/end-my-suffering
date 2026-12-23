@@ -19,3 +19,8 @@ npm run sim:builds   # Vergleich der gedachten Builds, ohne und mit Build-Unlock
 Technik: TypeScript und WebGL 2 im Browser, weil dieselbe Kampflogik so ohne Grafik simuliert werden kann und Agenten das Spiel selbst starten und ansehen können.
 
 Alle Kampfgeräusche werden im Code berechnet (`src/game/klang.ts`), es gibt keine fremden Tonquellen.
+
+## Windows-Programm (.exe)
+- Herunterladen: https://github.com/SGNemo/end-my-suffering/releases/latest/download/End-My-Suffering.exe . Doppelklick richtet das Spiel ein, legt ein Symbol auf den Desktop und startet es.
+- Danach holt es sich jeden neuen Stand selbst, eingerichtet wird er beim Beenden.
+- Es ist nicht signiert, deshalb warnt Windows beim ersten Mal: „Weitere Informationen“, dann „Trotzdem ausführen“.

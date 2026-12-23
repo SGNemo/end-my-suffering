@@ -20,11 +20,13 @@ export function misch(a: Haltung, b: Haltung, k: number): Haltung {
 export function dazu(a: Haltung, b: Haltung): Haltung { const o = { ...a }; for (const n in b) { const p = a[n] ?? {}, q = b[n]!; o[n] = { r: (p.r ?? 0) + (q.r ?? 0), x: (p.x ?? 0) + (q.x ?? 0), y: (p.y ?? 0) + (q.y ?? 0), sx: (p.sx ?? 1) * (q.sx ?? 1), sy: (p.sy ?? 1) * (q.sy ?? 1) }; } return o; }
 
 export class Puppe {
-  readonly c = document.createElement('canvas'); private g = this.c.getContext('2d')!; private gc = document.createElement('canvas'); private gl!: WebGL2RenderingContext; private n = 0; private ort!: WebGLBuffer; private namen: string[]; private pos: Float32Array; private mat = new Map<string, M>(); private al!: WebGLUniformLocation; private von: { name: string; a: number; n: number }[] = [];
+  readonly c = document.createElement('canvas'); private g = this.c.getContext('2d')!; private gc = document.createElement('canvas'); private gl?: WebGL2RenderingContext; private n = 0; private ort!: WebGLBuffer; private namen: string[]; private pos: Float32Array; private mat = new Map<string, M>(); private al!: WebGLUniformLocation; private von: { name: string; a: number; n: number }[] = [];
   readonly N: Puppennetz; readonly klein: number;
   constructor(N: Puppennetz, klein: number) { this.N = N; this.klein = klein; this.namen = Object.keys(N.knochen); this.pos = new Float32Array(N.teile.reduce((s, t) => s + t.v.length, 0)); }
+  /** Gibt Zeichner und Leinwände frei, `lade` baut sie neu. */
+  frei(): void { this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); this.gc = document.createElement('canvas'); this.c.width = this.c.height = 1; this.von = []; }
   async lade(bild: string): Promise<void> {
-    const b = await ladeBild(bild), N = this.N, gl = this.gl = this.gc.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true })!;
+    const b = await ladeBild(bild); this.von = []; const N = this.N, gl = this.gl = this.gc.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true })!;
     const sh = (a: number, s: string) => { const x = gl.createShader(a)!; gl.shaderSource(x, s); gl.compileShader(x); return x; }, p = gl.createProgram()!;
     gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 a,b; out vec2 v; uniform vec2 g; void main(){ v=b/g; gl_Position=vec4(a,0.,1.); }')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float; in vec2 v; out vec4 o; uniform sampler2D t; uniform float al; void main(){ o=texture(t,v)*al; }')); gl.linkProgram(p); gl.useProgram(p);
     gl.uniform2f(gl.getUniformLocation(p, 'g'), N.w, N.h); this.al = gl.getUniformLocation(p, 'al')!;
@@ -42,7 +44,7 @@ export class Puppe {
   }
   /** Zeichnet die Haltung in Kampfgröße. box: Fläche mit Fußpunkt, sicht: Deckkraft je Teil (0 lässt es weg). */
   male(H: Haltung, S: number, box: { x: number; y: number; w: number; h: number }, sicht: Record<string, number> = {}): HTMLCanvasElement {
-    this.stelle(H); const W = Math.round(box.w * S), Hh = Math.round(box.h * S), gl = this.gl, m = this.klein * S, ox = box.x * S - this.N.fuss[0]! * m, oy = box.y * S - this.N.fuss[1]! * m;
+    this.stelle(H); const W = Math.round(box.w * S), Hh = Math.round(box.h * S), gl = this.gl!, m = this.klein * S, ox = box.x * S - this.N.fuss[0]! * m, oy = box.y * S - this.N.fuss[1]! * m;
     if (this.c.width !== W || this.c.height !== Hh) { this.c.width = this.gc.width = W; this.c.height = this.gc.height = Hh; }
     const Q = this.namen.map(n => this.mat.get(n)!), a = this.pos; let o = 0;
     for (const t of this.N.teile) { for (let i = 0; i < t.v.length; i += 2) { const x = t.v[i]!, y = t.v[i + 1]!, j = i / 2 * 3; let X = 0, Y = 0; for (let q = 0; q < 3; q++) { const g = t.g[j + q]!; if (!g) continue; const K = Q[t.k[j + q]!]!; X += g * (K[0] * x + K[2] * y + K[4]); Y += g * (K[1] * x + K[3] * y + K[5]); } a[o++] = (X * m + ox) / W * 2 - 1; a[o++] = 1 - (Y * m + oy) / Hh * 2; } }
