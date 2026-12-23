@@ -37,7 +37,7 @@ jobs:
       - name: Installieren und bis zur Map spielen
         run: |
           powershell -Command "Start-Process -Wait -FilePath dist-exe/End-My-Suffering.exe -ArgumentList '/S'"
-          node exe/probe.mjs "$LOCALAPPDATA/Programs/end-my-suffering/End My Suffering.exe" probe
+          node exe/probe.mjs "$(find "$(cygpath -u "$LOCALAPPDATA")/Programs" -name "End My Suffering.exe" | head -1 | xargs -d "\n" cygpath -w)" probe
       - uses: actions/upload-artifact@v7
         if: always()
         with:
