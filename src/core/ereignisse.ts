@@ -8,8 +8,10 @@ export type Effect =
   /** Eine zusätzliche Karte, mit `ab` mindestens so selten (Rang wie in `STUFEN`). */
   | { t: 'card'; ab?: number }
   /** weg: eine Karte abgeben. tausch: eine Karte gegen eine seltenere. truppe: jemand kommt mit. truppeWeg: jemand bleibt zurück. */
+  /** besser: eine eigene Karte verbessern. relikt: eins von dreien. */
+  | { t: 'besser' } | { t: 'relikt' }
   | { t: 'weg' } | { t: 'tausch' } | { t: 'truppe' } | { t: 'truppeWeg' }
-  /** Der nächste Kampf ohne Boss ist schwerer, gibt doppelt Zähne und eine zusätzliche seltene Karte. */
+  /** Der nächste Kampf ohne Boss ist schwerer, gibt doppelt Zähne und ein Relikt. */
   | { t: 'pakt' };
 export interface Choice { text: string; /** Kosten in Zähnen, fällig bei der Wahl. */ preis?: number; chance: number; win: Effect[]; lose: Effect[]; winText: string; loseText: string; }
 export interface GameEvent { id: string; titel: string; text: string; wahl: Choice[]; }
@@ -37,15 +39,15 @@ export const EVENTS: GameEvent[] = [
     { text: 'Den Gehängten abschneiden', chance: .55, win: [{ t: 'truppe' }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Hinter ihm hat jemand gewartet, der jetzt lieber mit dir geht.', loseText: 'Er war noch nicht fertig mit Hängen und nimmt es persönlich.' } ] },
 
   { id: 'schuster', titel: 'Der Schuster im Keller', text: '„Ich mache aus Altem Neues. Woraus das Leder ist, fragen nur Leute mit zu viel Zeit.“', wahl: [
-    { text: 'Eine Karte umarbeiten lassen', preis: 8, chance: 1, win: [{ t: 'tausch' }], lose: [], winText: 'Er zieht drei Stiche und beißt den Faden ab. Sie passt jetzt besser.', loseText: '' },
+    { text: 'Eine Karte nachnähen lassen', preis: 8, chance: 1, win: [{ t: 'besser' }], lose: [], winText: 'Er zieht drei Stiche und beißt den Faden ab. Sie hält jetzt mehr aus als du.', loseText: '' },
     { text: 'Ihm Haut verkaufen', chance: 1, win: [{ t: 'maxHp', n: -12 }, { t: 'zaehne', n: 20 }], lose: [], winText: 'Nur ein kleines Stück vom Rücken. „Da sehen Sie es ja nicht.“', loseText: '' },
     { text: 'Die Stiefel anprobieren', chance: .6, win: [{ t: 'maxHp', n: 14 }], lose: [{ t: 'hurt', pct: .14 }], winText: 'Sie sitzen wie angewachsen. Du prüfst das lieber nicht nach.', loseText: 'Sie sitzen wie angewachsen. Sie waren es kurz auch.' } ] },
   { id: 'grab', titel: 'Das Grab mit deinem Namen', text: 'Der Stein ist frisch gehauen. Das Datum ist von heute, die Uhrzeit fehlt noch.', wahl: [
-    { text: 'Weitergraben', chance: .5, win: [{ t: 'card', ab: 2 }], lose: [{ t: 'hurt', pct: .25 }], winText: 'Der Sarg ist leer bis auf das, was man dir mitgeben wollte.', loseText: 'Der Sarg ist nicht leer. Er hat deine Hände und mehr Kraft darin.' },
+    { text: 'Weitergraben', chance: .5, win: [{ t: 'relikt' }], lose: [{ t: 'hurt', pct: .25 }], winText: 'Der Sarg ist leer bis auf das, was man dir mitgeben wollte.', loseText: 'Der Sarg ist nicht leer. Er hat deine Hände und mehr Kraft darin.' },
     { text: 'Den Namen wegkratzen', chance: 1, win: [{ t: 'hurt', pct: .1 }, { t: 'maxHp', n: 12 }], lose: [], winText: 'Deine Nägel brechen vor dem Stein. Aber dann ist da kein Name mehr.', loseText: '' },
     { text: 'Kurz Probe liegen', chance: 1, win: [{ t: 'heal', pct: .22 }], lose: [], winText: 'Es ist beunruhigend bequem.', loseText: '' } ] },
   { id: 'wiege', titel: 'Die leere Wiege', text: 'Sie schaukelt von allein. Die Amme daneben hat kein Gesicht und legt einen Finger dorthin, wo ihr Mund wäre.', wahl: [
-    { text: 'Jemanden hineinlegen', chance: 1, win: [{ t: 'truppeWeg' }, { t: 'card', ab: 2 }, { t: 'maxHp', n: 12 }], lose: [], winText: 'Die Wiege hört auf zu schaukeln. Du gehst, bevor sie wieder anfängt.', loseText: '' },
+    { text: 'Jemanden hineinlegen', chance: 1, win: [{ t: 'truppeWeg' }, { t: 'relikt' }, { t: 'heal', pct: .2 }], lose: [], winText: 'Die Wiege hört auf zu schaukeln. Die Amme drückt dir etwas in die Hand. Du gehst, bevor sie wieder anfängt.', loseText: '' },
     { text: 'Ein Schlaflied summen', chance: .6, win: [{ t: 'truppe' }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Unter dem Bett kriecht jemand hervor, dem das Lied gefallen hat.', loseText: 'Du triffst einen Ton nicht. Die Amme trifft dich.' },
     { text: 'Leise wieder gehen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'zaehne', n: 5 }], lose: [], winText: 'Im Flur liegt eine Dose mit Milchzähnen. Alle sind beschriftet.', loseText: '' } ] },
   { id: 'ritter', titel: 'Der Ritter ohne Kopf', text: 'Er versperrt die Brücke und fordert dich heraus. Womit er spricht, bleibt unklar.', wahl: [
@@ -53,21 +55,21 @@ export const EVENTS: GameEvent[] = [
     { text: 'Ihm suchen helfen', chance: .5, win: [{ t: 'card', ab: 1 }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Der Kopf lag im Fluss. Er schenkt dir, was er im Mund hatte.', loseText: 'Du findest einen Kopf. Es ist der falsche, und er beißt.' },
     { text: 'Mit ihm schweigen', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: 'Darin ist er wirklich gut.', loseText: '' } ] },
   { id: 'markt', titel: 'Der Markt der Schatten', text: 'Die Händler sind nur Umrisse. Ihre Ware wirft Licht, wo sie Schatten werfen sollte.', wahl: [
-    { text: 'Das Verhüllte kaufen', preis: 18, chance: 1, win: [{ t: 'card', ab: 2 }], lose: [], winText: 'Das Tuch bleibt beim Händler. Er friert schnell.', loseText: '' },
+    { text: 'Das Verhüllte kaufen', preis: 20, chance: 1, win: [{ t: 'relikt' }], lose: [], winText: 'Das Tuch bleibt beim Händler. Er friert schnell.', loseText: '' },
     { text: 'Deinen Schatten verkaufen', chance: 1, win: [{ t: 'maxHp', n: -15 }, { t: 'zaehne', n: 25 }], lose: [], winText: 'Er geht, ohne sich umzudrehen. Dir ist seitdem etwas kälter.', loseText: '' },
     { text: 'Etwas mitgehen lassen', chance: .45, win: [{ t: 'card' }, { t: 'zaehne', n: 6 }], lose: [{ t: 'hurt', pct: .18 }], winText: 'Niemand ruft dir nach. Sie haben wohl keine Münder.', loseText: 'Schatten sind schneller als du. Immer schon gewesen.' },
     { text: 'Nur schauen', chance: 1, win: [{ t: 'zaehne', n: 4 }], lose: [], winText: 'Unter einem Tisch liegt Wechselgeld.', loseText: '' } ] },
   { id: 'beichte', titel: 'Der Beichtstuhl', text: 'Hinter dem Gitter öffnen sich Augen, eins nach dem anderen. Es sind zu viele. „Sprich, wir haben Zeit.“', wahl: [
     { text: 'Eine Karte beichten', chance: 1, win: [{ t: 'weg' }, { t: 'heal', pct: .4 }, { t: 'maxHp', n: 10 }], lose: [], winText: 'Es fällt dir vom Herzen und durch das Gitter. Drüben kaut jemand.', loseText: '' },
     { text: 'Lügen', chance: .5, win: [{ t: 'zaehne', n: 20 }], lose: [{ t: 'maxHp', n: -12 }], winText: 'Alle Augen glauben dir. Du bekommst sogar etwas für deine Tugend.', loseText: 'Ein Auge schließt sich. Etwas in dir auch.' },
-    { text: 'Buße tun', chance: 1, win: [{ t: 'hurt', pct: .15 }, { t: 'card', ab: 1 }], lose: [], winText: 'Die Geißel liegt bereit. Der Griff ist schon warm.', loseText: '' } ] },
+    { text: 'Buße tun', chance: 1, win: [{ t: 'hurt', pct: .15 }, { t: 'besser' }], lose: [], winText: 'Die Geißel liegt bereit. Der Griff ist schon warm.', loseText: '' } ] },
   { id: 'karren', titel: 'Der Totenkarren', text: 'Er rumpelt im Schritt vorbei. Unter den Tüchern winkt jemand. Der Kutscher hebt höflich den Hut, darunter ist nichts.', wahl: [
     { text: 'Den Winkenden herunterziehen', chance: .65, win: [{ t: 'truppe' }], lose: [{ t: 'hurt', pct: .16 }], winText: '„Ich habe denen gleich gesagt, dass ich noch lebe.“', loseText: 'Du hast nur den Arm. Er winkt nicht mehr, er greift.' },
     { text: 'Die Taschen durchsuchen', chance: .7, win: [{ t: 'zaehne', n: 14 }], lose: [{ t: 'hurt', pct: .14 }], winText: 'Die Toten haben nichts dagegen. Fast alle.', loseText: 'Einer hatte etwas dagegen.' },
     { text: 'Ein Stück mitfahren', chance: 1, win: [{ t: 'heal', pct: .18 }], lose: [], winText: 'Man liegt weich. Du steigst vor der letzten Station aus.', loseText: '' } ] },
   { id: 'kerze', titel: 'Die letzte Kerze', text: 'Sie steht allein in einem Saal ohne Wände. Hinter ihr wartet etwas Großes darauf, dass sie ausgeht.', wahl: [
     { text: 'Sie ausblasen', chance: 1, win: [{ t: 'pakt' }], lose: [], winText: 'Du hörst, wie es aufsteht. Es geht schon voraus.', loseText: '' },
-    { text: 'Die Hand in die Flamme halten', chance: 1, win: [{ t: 'hurt', pct: .15 }, { t: 'card', ab: 1 }], lose: [], winText: 'Im Rauch deiner Haut steht etwas geschrieben. Du merkst es dir.', loseText: '' },
+    { text: 'Die Hand in die Flamme halten', chance: 1, win: [{ t: 'hurt', pct: .15 }, { t: 'besser' }], lose: [], winText: 'Im Rauch deiner Haut steht etwas geschrieben. Du trägst es nach.', loseText: '' },
     { text: 'Dich an ihr wärmen', chance: 1, win: [{ t: 'heal', pct: .2 }], lose: [], winText: 'Sie wird dabei kürzer. Du tust so, als hättest du es nicht gesehen.', loseText: '' } ] },
   { id: 'hochzeit', titel: 'Die Hochzeit der Krähen', text: 'Ein Platz an der Tafel ist noch frei. Vor ihm steht ein Schild mit deinem Namen und dem Wort „Hauptgang“.', wahl: [
     { text: 'Mit der Braut tanzen', chance: .5, win: [{ t: 'maxHp', n: 26 }], lose: [{ t: 'maxHp', n: -12 }], winText: 'Sie führt. Unter dem Schleier ist es sehr still, und du kommst größer heraus.', loseText: 'Sie führt. Du trittst ihr auf die Kralle.' },

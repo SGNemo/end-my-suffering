@@ -8,6 +8,8 @@ import type { Setup } from './combat.ts';
 import { Rng } from './rng.ts';
 import { EVENTS } from './ereignisse.ts';
 import type { Choice, Effect } from './ereignisse.ts';
+import { RB, RELIKTE, RELIK_IDS } from './relikte.ts';
+import type { RelikId } from './relikte.ts';
 
 export { BOSSE, BOSS_COL, EVENTS, STAGES, etappe, felder };
 export type { ChefId, Choice, Effect, MapNode, Path };
@@ -75,6 +77,7 @@ export interface Run {
   /** Die Zahnfee ist besiegt: Am nächsten Lagerfeuer liegt ihr Geschenk. */ geschenk?: boolean;
   /** Schon besuchte Ereignisse. Sie kommen erst wieder, wenn alle dran waren. */ gesehen?: string[];
   /** Pakt aus einem Ereignis: Der nächste Kampf ohne Boss ist schwerer und zahlt doppelt. */ pakt?: boolean;
+  /** Gefundene Relikte und verbesserte Karten, beides nur für diesen Run. */ relikte?: RelikId[]; besser?: CardId[];
 }
 export interface Startwahl { lang?: boolean; glueck?: boolean; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
 export const langFrei = (m: Meta): boolean => !!m.tod;
@@ -89,11 +92,11 @@ export const stationen = (r: Run): number => r.route.reduce((a, c) => a + felder
 /** Zu welcher Station des normalen Wegs die laufende passt. Der lange Weg streckt die ersten drei Etappen über sieben. */
 const passend = (r: Run): number => r.lang ? (chef(r) === 'tod' ? 3 : Math.min(2, Math.floor(r.akt * 3 / Math.max(1, r.route.length - 1)))) * STAGES + r.stage - r.akt * STAGES : r.stage;
 /** Gegnerstärke. Auf dem langen Weg steigt sie je Etappe langsamer, dafür über die normale dritte Etappe hinaus weiter. Kommt ein Boss dazu, verteilt sich derselbe Anstieg auf mehr Etappen. */
-export function kraft(r: Run): { hp: number; dmg: number } {
+export function kraft(r: Run): { hp: number; dmg: number; eile?: number } {
   const s = passend(r), hp = B.tierHp[s]!, dmg = B.tierDmg[s]!; if (!r.lang) return { hp, dmg };
   const col = r.stage - r.akt * STAGES, tod = chef(r) === 'tod', dehnt = 7 / Math.max(7, r.route.length - 1), x = (tod ? r.akt - 1 : r.akt) * B.langweg.tempo * dehnt, a = Math.min(1, Math.floor(x)), k = x - a, o = tod ? BOSS_COL : col;
-  const f = (l: number[]) => l[a * STAGES + o]! * (l[(a + 1) * STAGES + o]! / l[a * STAGES + o]!) ** k, mehr = (l: number[]) => Math.max(1, f(l) / l[2 * STAGES + o]!), w = B.langweg.wucht ** Math.max(0, r.akt * dehnt - 2);
-  return tod ? { hp: hp * Math.max(1, mehr(B.tierHp) * B.langweg.tod), dmg: dmg * mehr(B.tierDmg) * w } : { hp: f(B.tierHp), dmg: f(B.tierDmg) * w };
+  const f = (l: number[]) => l[a * STAGES + o]! * (l[(a + 1) * STAGES + o]! / l[a * STAGES + o]!) ** k, mehr = (l: number[]) => Math.max(1, f(l) / l[2 * STAGES + o]!), w = B.langweg.wucht ** Math.max(0, r.akt * dehnt - 2), eile = B.langweg.eile ** Math.max(0, r.akt * dehnt - 1);
+  return tod ? { hp: hp * Math.max(1, mehr(B.tierHp) * B.langweg.tod), dmg: dmg * mehr(B.tierDmg) * w, eile } : { hp: f(B.tierHp), dmg: f(B.tierDmg) * w, eile };
 }
 export const startOffer = (r: Run): CardId[] => r.rng.shuffle(START_CARDS.filter(c => r.open.has(c))).slice(0, 3);
 
@@ -105,7 +108,7 @@ function draw(r: Run, from: CardId[], score?: (c: CardId) => number): CardId | u
   return undefined;
 }
 /** Drei Karten: eine passt zur Kette, eine öffnet einen anderen Weg, eine ist zufällig. Ab Etappe 4 liegt einmal sicher ein passender Build-Unlocker dabei. */
-export function offer(r: Run, n = 3): CardId[] {
+export function offer(r: Run, n = traegt(r, 'blatt') ? RB.karten : 3): CardId[] {
   const ids = r.troops.map(t => t.id), free = r.rng.shuffle(CARD_IDS.filter(c => r.open.has(c) && !r.cards.includes(c)));
   const live = free.filter(c => works(c, r.cards, ids));
   const score = (c: CardId) => { const s = cardSynergy(c, r); return s.cards.length + s.troops.length; }, some = (c: CardId) => Math.min(2, score(c));
@@ -118,6 +121,21 @@ export function offer(r: Run, n = 3): CardId[] {
   for (const c of out) { r.pity.add(c); if (STUFEN[CARDS[c].stufe].rang >= 2) r.epic = true; }
   return r.rng.shuffle(out);
 }
+// ---------- Relikte und Verbesserungen ----------
+export const traegt = (r: Run, id: RelikId): boolean => !!r.relikte?.includes(id);
+/** Relikte zur Wahl: keins doppelt, nur solche, die etwas zu tun haben, und höchstens eins mit Haken. */
+export function reliktOffer(r: Run, n = 3): RelikId[] {
+  const da = new Set<Sig>([...r.cards.flatMap(c => CARDS[c].makes), ...r.troops.flatMap(t => TROOPS[t.id].makes)]), out: RelikId[] = [];
+  for (const id of r.rng.shuffle(RELIK_IDS.filter(x => !traegt(r, x)))) { const x = RELIKTE[id]; if (out.length < n && (!x.braucht || da.has(x.braucht)) && !(x.haken && out.some(o => RELIKTE[o].haken))) out.push(id); }
+  return out;
+}
+export function nimmRelikt(r: Run, id: RelikId): void {
+  if (traegt(r, id)) return; (r.relikte ??= []).push(id); if (id === 'herz') { r.maxHp = Math.max(20, Math.round(r.maxHp * (1 - RB.herz))); r.hp = Math.min(r.hp, r.maxHp); }
+}
+/** Karten, die sich noch verbessern lassen. Jede geht nur einmal. */
+export const verbesserbar = (r: Run): CardId[] => r.cards.filter(c => !r.besser?.includes(c));
+export function verbessere(r: Run, id: CardId): void { if (r.cards.includes(id) && !r.besser?.includes(id)) (r.besser ??= []).push(id); }
+
 /** Drei Karten ab einer Seltenheit (Rang wie in `STUFEN`). Ist so hoch nichts mehr frei, füllt die nächstniedrigere auf. */
 export function offerAb(r: Run, rang: number): CardId[] {
   const ids = r.troops.map(t => t.id), free = r.rng.shuffle(CARD_IDS.filter(c => r.open.has(c) && !r.cards.includes(c))), wert = (c: CardId) => +works(c, r.cards, ids), out: CardId[] = [];
@@ -128,7 +146,7 @@ export function offerAb(r: Run, rang: number): CardId[] {
   for (const c of out) { r.pity.add(c); if (STUFEN[CARDS[c].stufe].rang >= 2) r.epic = true; } return out;
 }
 /** Eine eigene Karte weggeben, zum Beispiel um sie einzutauschen. */
-export function gibKarte(r: Run, id: CardId): void { const i = r.cards.indexOf(id); if (i >= 0) r.cards.splice(i, 1); r.pity.add(id); }
+export function gibKarte(r: Run, id: CardId): void { const i = r.cards.indexOf(id); if (i >= 0) r.cards.splice(i, 1); if (r.besser) r.besser = r.besser.filter(c => c !== id); r.pity.add(id); }
 /** Was man für eine Karte im Tausch bekommt: drei Karten, mindestens eine Stufe seltener. */
 export const tauschOffer = (r: Run, id: CardId): CardId[] => offerAb(r, Math.min(4, STUFEN[CARDS[id].stufe].rang + 1));
 export function troopOffer(r: Run): TroopId[] {
@@ -148,10 +166,12 @@ export function enter(r: Run, n: MapNode): void { r.way.push(n.id); r.stage = r.
 export const paktGilt = (r: Run, p: { kind: Path['kind'] }): boolean => !!r.pakt && p.kind !== 'boss';
 export function setup(r: Run, p: Path): Setup {
   const k = kraft(r), pakt = paktGilt(r, p) ? B.pakt : { hp: 1, dmg: 1 };
-  return { hp: r.hp, maxHp: r.maxHp, cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: { hp: k.hp * pakt.hp, dmg: k.dmg * pakt.dmg }, zaehne: r.zaehne, ...(r.glueck ? { muenze: r.rng.chance(B.glueck.kopf) ? 'kopf' as const : 'zahl' as const } : {}) };
+  return { hp: traegt(r, 'kranz') ? Math.max(1, Math.round(r.hp - r.maxHp * RB.kranzPreis)) : r.hp, maxHp: r.maxHp, ...(r.relikte && { relikte: r.relikte }), ...(r.besser && { besser: r.besser }), cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: { ...k, hp: k.hp * pakt.hp, dmg: k.dmg * pakt.dmg }, zaehne: r.zaehne, ...(r.glueck ? { muenze: r.rng.chance(B.glueck.kopf) ? 'kopf' as const : 'zahl' as const } : {}) };
 }
 /** Chance einer Wahl im Ereignis. Was ohnehin sicher ist, bleibt sicher. */
-export const chance = (r: Run, w: { chance: number }): number => r.glueck && w.chance < 1 ? Math.max(w.chance, Math.min(B.glueck.hoechstens, w.chance + B.glueck.ereignis)) : w.chance;
+export const chance = (r: Run, w: { chance: number }): number => {
+  const mehr = (r.glueck ? B.glueck.ereignis : 0) + (traegt(r, 'wuerfel') ? RB.chance : 0); return mehr && w.chance < 1 ? Math.max(w.chance, Math.min(B.glueck.hoechstens, w.chance + mehr)) : w.chance;
+};
 /** Was fehlt für diese Wahl? Leer, wenn sie möglich ist. */
 export function fehlt(r: Run, w: Choice): string {
   if (w.preis && r.zaehne < w.preis) return `Dafür brauchst du ${w.preis} Zähne.`;
@@ -159,35 +179,39 @@ export function fehlt(r: Run, w: Choice): string {
   if (alle.some(e => e.t === 'truppeWeg') && !r.troops.length) return 'Dafür brauchst du eine Truppe.';
   if (alle.some(e => e.t === 'truppe') && r.troops.length >= MAX_TROOPS) return 'Deine Truppe ist schon voll.';
   if (alle.some(e => e.t === 'weg' || e.t === 'tausch') && r.cards.length < 2) return 'Dafür brauchst du mindestens zwei Karten.';
+  if (alle.some(e => e.t === 'besser') && !verbesserbar(r).length) return 'Alle deine Karten sind schon verbessert.';
   return r.pakt && alle.some(e => e.t === 'pakt') ? 'Eine Herausforderung wartet schon auf dich.' : '';
 }
 export const fight = (r: Run, p: Path): Combat => new Combat(setup(r, p));
 
 /** Zähne für einen gewonnenen Kampf. */
 export const lohn = (n: { kind: Path['kind']; col: number }, akt = 0): number => (ZAEHNE[akt * STAGES + n.col] ?? 0) + (n.kind === 'besonders' ? LADEN.besonders : 0);
-export type Ware = { t: 'card'; id: CardId; preis: number } | { t: 'troop'; id: TroopId; preis: number } | { t: 'heal'; preis: number } | { t: 'tausch'; preis: number };
-/** Was im Shop liegt: vier Karten, Heilung, ein Kartentausch und, wenn Platz ist, eine Truppe. Jedes nur einmal. */
+/** Was ein Sieg in diesem Run wirklich bringt, mit Pakt und Relikten. */
+export const verdienst = (r: Run, n: { kind: Path['kind']; col: number }, akt = 0): number => Math.round(lohn(n, akt) * (paktGilt(r, n) ? 2 : 1) * (traegt(r, 'beutel') ? RB.zaehne : 1));
+export type Ware = { t: 'card'; id: CardId; preis: number } | { t: 'troop'; id: TroopId; preis: number } | { t: 'heal'; preis: number } | { t: 'tausch'; preis: number } | { t: 'besser'; preis: number } | { t: 'relikt'; id: RelikId; preis: number };
+/** Was im Shop liegt: vier Karten, zwei Relikte, Heilung, ein Kartentausch, eine Verbesserung und, wenn Platz ist, eine Truppe. Jedes nur einmal. */
 export function waren(r: Run): Ware[] {
   const epic = r.epic, out: Ware[] = offer(r, LADEN.karten).map(id => ({ t: 'card', id, preis: LADEN.karte[CARDS[id].stufe] })); r.epic = epic;
+  for (const id of reliktOffer(r, LADEN.relikte)) out.push({ t: 'relikt', id, preis: RELIKTE[id].haken ? LADEN.haken : LADEN.relikt });
   out.push({ t: 'heal', preis: LADEN.heilung }); const t = r.troops.length < MAX_TROOPS ? troopOffer(r)[0] : undefined; if (t) out.push({ t: 'troop', id: t, preis: LADEN.truppe });
-  if (r.cards.length > 1) out.push({ t: 'tausch', preis: LADEN.tausch }); return out;
+  if (r.cards.length > 1) out.push({ t: 'tausch', preis: LADEN.tausch }); if (verbesserbar(r).length) out.push({ t: 'besser', preis: LADEN.besser }); return out;
 }
-/** Kauft eine Ware und zählt den Einkauf dauerhaft in `m` mit. Beim Tausch wählt danach die Person (`gibKarte`, `tauschOffer`). */
+/** Kauft eine Ware und zählt den Einkauf dauerhaft in `m` mit. Beim Tausch und beim Verbessern wählt danach die Person (`gibKarte`, `tauschOffer`, `verbessere`). */
 export function kaufen(r: Run, w: Ware, m: Meta): boolean {
   if (r.zaehne < w.preis) return false; r.zaehne -= w.preis; m.einkaeufe = (m.einkaeufe ?? 0) + 1;
-  if (w.t === 'card') { r.cards.push(w.id); if (STUFEN[CARDS[w.id].stufe].rang >= 2) r.epic = true; } else if (w.t === 'troop') addTroop(r, w.id); else if (w.t === 'heal') { applyEffect(r, { t: 'heal', pct: LADEN.heilt }); applyEffect(r, { t: 'troopHeal' }); }
+  if (w.t === 'card') { r.cards.push(w.id); if (STUFEN[CARDS[w.id].stufe].rang >= 2) r.epic = true; } else if (w.t === 'troop') addTroop(r, w.id); else if (w.t === 'relikt') nimmRelikt(r, w.id); else if (w.t === 'heal') { applyEffect(r, { t: 'heal', pct: LADEN.heilt }); applyEffect(r, { t: 'troopHeal' }); }
   return true;
 }
 
 const GLUT = [4, 5, 5, 6, 7, 7, 8, 0, 25, 1, 1, 1, 2, 2, 2, 2, 0, 10, 2, 2, 2, 2, 3, 3, 3, 0, 14, 3, 3, 3, 0, 20];
 /** Ergebnis eines Kampfs in den Run übernehmen. */
-export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null; joins: TroopId | null; /** Pakt erfüllt: Es gibt eine zusätzliche, mindestens seltene Karte. */ pakt: boolean } {
+export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null; joins: TroopId | null; /** Es gibt ein Relikt: nach einem Boss, einem besonderen Gegner oder einem erfüllten Pakt. */ relikt: boolean } {
   r.longest = Math.max(r.longest, c.longest.length); r.kills += c.enemies.filter(e => e.hp <= 0).length;
-  if (c.revived) r.cards = r.cards.filter(x => x !== 'zweites');
-  const fell = c.troops.filter(t => t.hp <= 0).map(t => t.id);
-  r.troops = c.troops.filter(t => t.hp > 0).map(t => ({ id: t.id, hp: Math.min(t.maxHp, Math.round(t.hp + t.maxHp * .4)) }));
-  if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { fell, unlocked: null, joins: null, pakt: false }; }
-  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1)); r.glut += GLUT[passend(r)]!; const pakt = paktGilt(r, p); r.zaehne += lohn({ kind: p.kind, col: passend(r) }) * (pakt ? 2 : 1); if (pakt) delete r.pakt;
+  if (c.revived) gibKarte(r, 'zweites');
+  const ruhe = traegt(r, 'laterne') ? RB.ruhe : 1, fell = c.troops.filter(t => t.hp <= 0).map(t => t.id);
+  r.troops = c.troops.filter(t => t.hp > 0).map(t => ({ id: t.id, hp: Math.min(t.maxHp, Math.round(t.hp + t.maxHp * .4 * ruhe)) }));
+  if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { fell, unlocked: null, joins: null, relikt: false }; }
+  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1 * ruhe)); r.glut += GLUT[passend(r)]!; const pakt = paktGilt(r, p); r.zaehne += verdienst(r, { kind: p.kind, col: passend(r) }); if (pakt) delete r.pakt;
   let unlocked: TroopId | null = null;
   if (p.kind === 'besonders' && p.reward) {
     r.glut += 4;
@@ -197,7 +221,7 @@ export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; 
   let joins: TroopId | null = null; const have = r.troops.find(t => t.id === p.reward);
   if (have) have.hp = TROOPS[have.id].hp; else if (p.reward) { if (r.troops.length < MAX_TROOPS) addTroop(r, p.reward); joins = p.reward; }
   if (p.kind === 'boss') { if (chef(r) === 'zahnfee') r.geschenk = true; if (r.akt === r.route.length - 1) { r.done = true; r.won = true; } else weiter(r, m); }
-  return { fell, unlocked, joins, pakt };
+  return { fell, unlocked, joins, relikt: !r.done && (pakt || p.kind === 'boss' || p.kind === 'besonders') };
 }
 /** Ereignisse, die noch nicht dran waren. Reichen sie nicht für eine Karte, beginnt es von vorn. */
 function neueEvents(r: Run): string[] {
@@ -208,7 +232,7 @@ function weiter(r: Run, m: Meta): void {
   r.akt++; r.way = []; r.map = buildMap(r.seed, r.pool, m.unlocked, neueEvents(r), chef(r), r.akt); r.hp = Math.max(r.hp, Math.round(r.maxHp * .8)); for (const t of r.troops) t.hp = TROOPS[t.id].hp;
 }
 export function swapTroop(r: Run, out: TroopId, id: TroopId): void { r.troops = r.troops.filter(t => t.id !== out); addTroop(r, id); }
-/** Alles, was ohne weitere Wahl geht. Karten und Truppen (`card`, `tausch`, `weg`, `truppe`, `truppeWeg`) wählt danach die Person. */
+/** Alles, was ohne weitere Wahl geht. Karten und Truppen (`card`, `tausch`, `weg`, `besser`, `relikt`, `truppe`, `truppeWeg`) wählt danach die Person. */
 export function applyEffect(r: Run, e: Effect): void {
   if (e.t === 'heal') r.hp = Math.min(r.maxHp, Math.round(r.hp + r.maxHp * e.pct));
   else if (e.t === 'hurt') r.hp = Math.max(1, Math.round(r.hp - r.maxHp * e.pct));
@@ -245,7 +269,7 @@ export function entpacke(t: string | undefined): Run | null {
   if (!t) return null;
   try {
     const { fassung, ...o } = JSON.parse(t) as Omit<Run, 'rng' | 'seen' | 'pity' | 'open'> & { fassung: number; rng: number; seen: string[]; pity: CardId[]; open: CardId[] };
-    if (fassung !== RUN_FASSUNG || o.done || !o.route.every(c => c in BOSSE) || !o.cards.every(c => c in CARDS) || !o.troops.every(x => x.id in TROOPS) || !o.map.length) return null;
+    if (fassung !== RUN_FASSUNG || o.done || !o.route.every(c => c in BOSSE) || !o.cards.every(c => c in CARDS) || !o.troops.every(x => x.id in TROOPS) || !o.map.length || o.relikte?.some(x => !(x in RELIKTE))) return null;
     const rng = new Rng(0); rng.s = o.rng; return { ...o, rng, seen: new Set(o.seen), pity: new Set(o.pity), open: new Set(o.open) };
   } catch { return null; }
 }
