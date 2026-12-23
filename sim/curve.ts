@@ -1,6 +1,6 @@
 /** Schwierigkeitskurve: Wie weit kommt ein Spielstand nach 0, 5, 20, 50 Runs? */
 import { CARD_IDS } from '../src/core/data.ts';
-import { freshMeta } from '../src/core/run.ts';
+import { STAGES, freshMeta } from '../src/core/run.ts';
 import type { Meta } from '../src/core/run.ts';
 import { playRun } from './player.ts';
 import type { RunLog } from './player.ts';
@@ -23,7 +23,7 @@ for (const n of marks) {
 }
 const all = [...at.values()].flat();
 console.log('\nKämpfe: Etappe | gewonnen | Bildschirm s | Kampfuhr s | längste Kette | Leben verloren');
-for (let s = 0; s < 7; s++) {
+for (let s = 0; s < STAGES; s++) {
   const f = all.flatMap(r => r.fights).filter(x => x.stage === s); if (!f.length) continue;
   console.log(`${s + 1} | ${pct(avg(f.map(x => +x.won)))} | ${avg(f.map(x => x.screen)).toFixed(0)} | ${avg(f.map(x => x.sim)).toFixed(0)} | ${avg(f.map(x => x.chain)).toFixed(1)} | ${avg(f.map(x => x.hpLost)).toFixed(0)}`);
 }
@@ -32,6 +32,6 @@ if (process.argv.includes('--enc')) {
   for (const [k, f] of [...g].sort()) console.log(k, pct(avg(f.map(x => +x.won))), avg(f.map(x => x.screen)).toFixed(0) + 's', '-' + avg(f.map(x => x.hpLost)).toFixed(0));
 }
 console.log('\nKarte: Siegquote mit Karte (nur Runs bis zum Boss) | Anteil an Siegen');
-const boss = all.filter(r => r.stage >= 6), wins = all.filter(r => r.won);
+const boss = all.filter(r => r.stage >= STAGES - 1), wins = all.filter(r => r.won);
 for (const c of CARD_IDS.map(c => ({ c, b: boss.filter(r => r.cards.includes(c)) })).sort((a, b) => avg(b.b.map(r => +r.won)) - avg(a.b.map(r => +r.won))))
   console.log(`${c.c.padEnd(13)} ${pct(avg(c.b.map(r => +r.won)))} | ${pct(wins.filter(r => r.cards.includes(c.c)).length / Math.max(1, wins.length))}`);

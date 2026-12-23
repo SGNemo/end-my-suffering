@@ -48,8 +48,8 @@ function hint(k: string, t: string): void { if (save.set.hints.includes(k)) retu
 
 // ---------- Kampf ----------
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
-  stage.reset(); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1];
-  ui.show('hud', true); ui.route(r.stage, [5]); $('#ort').textContent = p.kind === 'boss' ? 'Der Glöckner im Moor' : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `Etappe ${r.stage + 1} von 7`;
+  stage.reset(); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1];
+  ui.show('hud', true); ui.route(r.stage, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? 'Der Glöckner im Moor' : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `Etappe ${r.stage + 1} von ${R.STAGES}`;
   fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf';
   if (p.kind === 'boss') { sfx.glocke(); ui.banner('Der Glöckner im Moor', 'Erst schickt er seine Meute. Solange sie steht, ist er unantastbar.'); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
@@ -72,22 +72,26 @@ async function playRun(): Promise<void> {
   const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0); camp(r);
   { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
   while (!r.done) {
-    const ps = R.paths(r, save.meta); let p = ps[0]!;
+    const ps = R.paths(r); let p = ps[0]!;
     if (ps.length > 1) {
-      camp(r); const i = await ui.choose({ title: 'Wohin gehst du?', sub: `Etappe ${r.stage + 1} von 7 · Leben ${r.hp} von ${r.maxHp}`, cls: 'wege', opts: ps.map(q => q.kind === 'ereignis'
+      camp(r); const i = await ui.choose({ title: 'Wohin gehst du?', sub: `Etappe ${ps[0]!.col + 1} von ${R.STAGES} · Leben ${r.hp} von ${r.maxHp}`, cls: 'wege', opts: ps.map(q => q.kind === 'ereignis'
         ? { html: `<h3>Ereignis</h3><span class="wuerfel">?</span><p>Etwas Seltsames am Wegrand. Kein Kampf, aber vielleicht ein Würfelwurf. Die Chance siehst du vorher.</p><span class="lohn"><small>Danach</small> eine Karte</span>`, col: '#b48cff' }
         : { html: `<h3>${q.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3>${foeHtml(q.enemies)}<span class="lohn"><small>Lohn</small> eine Karte${q.reward ? ` und ${chip(q.reward)}${q.kind === 'besonders' && !save.meta.unlocked.includes(q.reward) ? '<small>ab jetzt dauerhaft freigeschaltet</small>' : ''}` : ''}</span>`, col: q.kind === 'besonders' ? '#5fe0c8' : '#ff8a3c' }) }); p = ps[i]!; sfx.karte();
     }
+    R.enter(r, p);
     if (p.kind === 'ereignis') await event(r, p.event!); else if (p.kind === 'feuer') await fireplace(r);
     else {
       const before = r.cards.length, c = await battle(r, p), res = R.settle(r, p, c, save.meta), f = fight!; fight = null; if (res.unlocked) keep();
       if (r.done) break; camp(r); void before;
       const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [res.fell.length ? `Gefallen: ${res.fell.map(t => TROOPS[t].name).join(', ')}.` : '', long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
-      if (p.reward) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} kommt mit`, sub: res.unlocked ? 'Kommt sofort mit und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: 'card troop', col: '#5fe0c8' }] }); placeTroops(stage, r.troops); }
+      if (res.joins && p.reward) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} will mitkommen`, sub: res.unlocked ? 'Kommt sofort mit und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: 'card troop', col: '#5fe0c8' }] }); placeTroops(stage, r.troops); }
+      if (res.joins && !r.troops.some(t => t.id === res.joins)) {
+        const j = res.joins, i = await ui.choose({ title: 'Wer macht Platz?', sub: `Mehr als drei passen nicht ans Feuer. ${TROOPS[j].name} wartet auf deine Antwort.`, cls: 'cards viele', opts: [...r.troops.map(t => ({ html: `<span class="por">${bild(t.id)}</span><h3>${TROOPS[t.id].name}</h3><p>geht</p>`, cls: 'card klein troop' })), { html: `<span class="por">${bild(j)}</span><h3>Niemand</h3><p>${TROOPS[j].name} zieht weiter</p>`, cls: 'card klein troop', col: '#9fb3d8' }] });
+        const out = r.troops[i]; if (out) { R.swapTroop(r, out.id, j); camp(r); }
+      }
       await cardPick(r, 'Gewonnen. Wähle eine Karte', sub);
       if (r.stage === 1) await troopPick(r, 'Wer kommt mit?', 'Truppen kämpfen von selbst und lösen deine Karten mit aus. Höchstens drei, nur für diesen Run.');
     }
-    r.stage++;
   }
   await finish(r);
 }
@@ -114,8 +118,8 @@ async function finish(r: Run): Promise<void> {
   const next = HEARTH[save.meta.hearth], build = `<span class="chips">${[...r.troops.map(t => t.id), ...r.cards].map(chip).join('')}</span>`;
   dbg.state = 'ende';
   await ui.choose({ title: r.won ? 'Der Glöckner schweigt' : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ${r.won ? 'gut' : ''}`,
-    sub: r.won ? 'Seine Glocke liegt im Moor. Eines Tages trägst vielleicht du sie als Waffe. Nicht in dieser Demo.' : r.stage >= 6 ? 'Du standest schon vor dem Glöckner. Mehr Leben vom Herdfeuer hilft hier sehr.' : 'Dein Held bleibt dir erhalten. Truppen und Karten gehörten nur zu diesem Run.',
-    extra: `<div class="werte"><span><b>${Math.min(7, r.stage + (r.won ? 1 : 0))}<small> von 7</small></b>Etappen geschafft</span><span><b>${r.longest}</b>Glieder in der längsten Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut für das Herdfeuer</span></div>${build}`,
+    sub: r.won ? 'Seine Glocke liegt im Moor. Eines Tages trägst vielleicht du sie als Waffe. Nicht in dieser Demo.' : r.stage >= R.BOSS_COL ? 'Du standest schon vor dem Glöckner. Mehr Leben vom Herdfeuer hilft hier sehr.' : 'Dein Held bleibt dir erhalten. Truppen und Karten gehörten nur zu diesem Run.',
+    extra: `<div class="werte"><span><b>${Math.min(R.STAGES, r.stage + (r.won ? 1 : 0))}<small> von ${R.STAGES}</small></b>Etappen geschafft</span><span><b>${r.longest}</b>Glieder in der längsten Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut für das Herdfeuer</span></div>${build}`,
     foot: next ? `${save.meta.glut >= next.cost ? 'Genug Glut für die nächste Stufe am Herdfeuer.' : `Noch ${next.cost - save.meta.glut} Glut bis zur nächsten Stufe.`}` : '', opts: [{ html: 'Zum Herdfeuer', cls: 'btn' }] });
   void before; run = null;
 }

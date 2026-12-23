@@ -35,11 +35,9 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
   const pickTroop = () => { const t = R.troopOffer(r).sort((a, b) => tval(b) - tval(a))[0]; if (t) R.addTroop(r, t); };
   pickCard(R.startOffer(r));
   while (!r.done) {
-    const ps = R.paths(r, m); let p = ps[0]!;
-    if (ps.length > 1) {
-      if (r.stage === 2) p = rng.chance(.5) ? ps[0]! : ps[1]!;
-      else p = r.hp / r.maxHp > .45 && (ps[1]!.reward && !m.unlocked.includes(ps[1]!.reward) ? rng.chance(.75) : rng.chance(.4)) ? ps[1]! : ps[0]!;
-    }
+    const low = r.hp / r.maxHp < .45, worth = (n: R.MapNode): number => (n.kind === 'feuer' ? low ? 5 : .5 : n.kind === 'ereignis' ? low ? 2.5 : 1.8 : n.kind === 'besonders' ? low ? -2 : m.unlocked.includes(n.reward!) ? 1.6 : 3 : low ? 0 : 1.5) + (n.reward && r.troops.length < 3 ? 1.5 : 0);
+    const deep = (n: R.MapNode): number => worth(n) + (n.next.length ? .7 * Math.max(...n.next.map(i => worth(r.map[i]!))) : 0);
+    const p = R.paths(r).map(n => ({ n, v: deep(n) + rng.next() * 3 })).sort((a, b) => b.v - a.v)[0]!.n; R.enter(r, p);
     if (p.kind === 'ereignis') {
       const ev = R.EVENTS.find(e => e.id === p.event)!, w = r.hp / r.maxHp > .5 ? ev.wahl[0]! : ev.wahl[1]!;
       for (const e of rng.chance(w.chance) ? w.win : w.lose) { R.applyEffect(r, e); if (e.t === 'card') pickCard(R.offer(r)); }
@@ -48,12 +46,12 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
       if (r.hp / r.maxHp < .6 || (r.troops.length >= 3)) R.campHeal(r); else pickTroop();
     } else {
       const hp0 = r.hp, c = R.fight(r, p), { screen } = playFight(c, r.seen, rng, o.clicks), stage = r.stage;
-      R.settle(r, p, c, m);
+      const joins = R.settle(r, p, c, m).joins;
       fights.push({ stage, kind: p.kind, won: c.over === 'sieg', screen, sim: c.t, chain: c.longest.length, hpLost: hp0 - Math.max(0, c.hp), enemies: p.enemies.join(',') });
       if (r.done) break;
+      if (joins && !r.troops.some(t => t.id === joins)) { const w = r.troops.map(t => t.id).sort((a, b) => tval(a) - tval(b))[0]!; if (tval(joins) > tval(w)) R.swapTroop(r, w, joins); }
       pickCard(R.offer(r)); if (r.stage === 1) pickTroop();
     }
-    r.stage++;
   }
   const stage = r.won ? R.STAGES : r.stage; R.finishRun(r, m);
   while (R.buyHearth(m)) { /* so früh wie möglich */ }

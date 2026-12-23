@@ -21,7 +21,7 @@ for (const [name, b] of Object.entries(BUILDS)) {
   for (const [f, en] of Object.entries(FOES)) {
     let w = 0, left = 0, s = 0; const rng = new Rng(7), seen = new Set<string>();
     for (let i = 0; i < N; i++) {
-      const c = new Combat({ hp, maxHp: hp, cards: b.cards, troops: b.troops.map(id => ({ id, hp: TROOPS[id].hp })), enemies: [...en], tier: f === 'BOSS' ? 6 : 4, seed: i * 7 + 1, boss: f === 'BOSS' });
+      const c = new Combat({ hp, maxHp: hp, cards: b.cards, troops: b.troops.map(id => ({ id, hp: TROOPS[id].hp })), enemies: [...en], tier: f === 'BOSS' ? 8 : 5, seed: i * 7 + 1, boss: f === 'BOSS' });
       s += playFight(c, seen, rng, .6).screen; if (c.over === 'sieg') { w++; left += c.hp / hp; }
     }
     row.push(`${(100 * w / N).toFixed(0)}% ${(100 * left / Math.max(1, w)).toFixed(0)} ${(s / N).toFixed(0)}s`.padStart(20));

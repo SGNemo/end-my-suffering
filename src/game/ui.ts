@@ -61,7 +61,7 @@ export class UI {
   banner(a: string, b: string): void { const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); }
   hurt(p: number): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); }
   hint(t: string): void { const e = $('#hint'); e.textContent = t; e.hidden = !t; }
-  route(stage: number, fires: number[]): void { $('#route').innerHTML = Array.from({ length: 7 }, (_, i) => `<i class="${i < stage ? 'done' : i === stage ? 'now' : ''} ${i === 6 ? 'boss' : fires.includes(i) ? 'fire' : ''}"></i>`).join(''); }
+  route(stage: number, n: number): void { $('#route').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < stage ? 'done' : i === stage ? 'now' : ''} ${i === n - 1 ? 'boss' : i === n - 2 ? 'fire' : ''}"></i>`).join(''); }
 
   // ---------- Auswahl ----------
   /** Zeigt große Flächen und wartet auf einen Klick. Liefert die Nummer. */

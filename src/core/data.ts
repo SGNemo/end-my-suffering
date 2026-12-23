@@ -84,12 +84,12 @@ export const B = {
   troopTarget: .28,
   maxReactions: 20,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [.85, 1.05, 1.35, 1.65, 2, 1, 1.5], tierDmg: [.95, 1.15, 1.35, 1.5, 1.8, 1, 1.45],
+  tierHp: [.85, 1.1, 1.45, 1.75, 2.1, 2.4, 2.7, 1, 2.05], tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75],
 };
 
 /** Herdfeuer: dauerhaftes Upgrade in drei Stufen. */
 export const HEARTH = [
   { cost: 25, hp: 30, axt: 1 },
   { cost: 130, hp: 40, axt: 2 },
-  { cost: 480, hp: 60, axt: 4 },
+  { cost: 480, hp: 80, axt: 5 },
 ];
