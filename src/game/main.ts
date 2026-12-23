@@ -4,7 +4,7 @@ import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
-import { bossMusik, musik, musikLaut, musikStand, musikWach } from './musik.ts';
+import { bossMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
 import { AUFTRITT_S, Auftritt } from './auftritt.ts';
 import { Faenger3D } from './faenger3d.ts';
@@ -106,7 +106,7 @@ function nodeHtml(n: MapNode): string {
   if (n.kind === 'boss') { const c = run ? R.chef(run) : 'gloeckner'; return `<div><h3>${CHEFTEXT[c].name}</h3><p>${CHEFTEXT[c].weg}</p></div><span class="mini">${bild(c)}</span>`; }
   return `<div><h3>${n.kind === 'besonders' ? 'Besonderer Gegner' : 'Kampf'}</h3><p>${foes(n.enemies).map(([id, k]) => `${k > 1 ? `${k} × ` : ''}${ENEMIES[id].name}`).join(', ')}</p></div><span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Lohn</small> eine Karte, ${R.lohn(n, run?.akt)} Zähne${n.reward ? ` und ${chip(n.reward)}` : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`;
 }
-function camp(r: Run): void { musik('walzer'); stage.reset(); const c = R.chef(r), ort = ORT[R.etappe(c).ort]; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); if (c === 'faenger') { void ladeFaenger(); void INTRO_FAENGER.lade(); } else { void CHEFBILD[c]?.lade?.(stage); void CHEFBILD[c]?.intro?.lade(); } stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
+function camp(r: Run): void { musik('walzer'); stage.reset(); const c = R.chef(r); if (r.stage - r.akt * R.STAGES >= R.felder(c) - 2) vorladen(bossMusik(c)); const ort = ORT[R.etappe(c).ort]; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); if (c === 'faenger') { void ladeFaenger(); void INTRO_FAENGER.lade(); } else { void CHEFBILD[c]?.lade?.(stage); void CHEFBILD[c]?.intro?.lade(); } stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, r.troops); ui.show('hud', false); dbg.state = 'wahl'; }
 async function cardPick(r: Run, title = 'Wähle eine Karte', sub = ''): Promise<void> {
   const ids = R.offer(r); if (!ids.length) return; const i = await ui.pickCard(title, sub || `Karte ${r.cards.length + 1}`, ids, syn(r)); r.cards.push(ids[i]!); sfx.karte();
 }

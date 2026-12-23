@@ -2,7 +2,7 @@
  * Hintergrundmusik: ein Stück je Ort, nahtlos in Schleife, weich gewechselt. Eigener Regler, getrennt von den Geräuschen.
  * tools/musik/schnitt.py schneidet die fertigen Stücke zu Schleifen und nennt `ab` und `lang`.
  */
-import { datei } from './assets.ts';
+import { nachladen } from './assets.ts';
 import { klangkasten, lauscher } from './audio.ts';
 /** ab: davor liegt ein Anfang, der nur einmal läuft. lang: Schleife danach in Sekunden. ein: mögliche Einstiege, reihum, damit nicht jeder Kampf gleich beginnt. g: Lautstärke am Ort. weiter: macht dort weiter, wo es aufgehört hat. */
 export const STUECKE = {
@@ -29,7 +29,7 @@ export function einstieg(n: Stueck): number {
   const s = STUECKE[n]; if (s.weiter) return stelle.get(n) ?? 0; const i = dran.get(n) ?? 0; dran.set(n, (i + 1) % s.ein.length); return s.ein[i]!;
 }
 function lade(c: AudioContext, n: Stueck): Promise<AudioBuffer> {
-  let p = puffer.get(n); if (!p) { p = c.decodeAudioData(datei(`musik_${n}.mp3`)); p.catch(() => puffer.delete(n)); }
+  let p = puffer.get(n); if (!p) { p = nachladen(`musik_${n}.mp3`).then(d => c.decodeAudioData(d)); p.catch(() => puffer.delete(n)); }
   // Entpackte Musik ist groß: höchstens drei Stücke behalten
   puffer.delete(n); puffer.set(n, p); for (const k of puffer.keys()) { if (puffer.size <= 3) break; if (k !== n && k !== lauf?.n) puffer.delete(k); } return p;
 }
@@ -46,6 +46,8 @@ async function abgleich(): Promise<void> {
   const q = c.createBufferSource(), g = c.createGain(); q.buffer = b; q.loop = true; q.loopStart = RAND + s.ab; q.loopEnd = RAND + s.ab + s.lang; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(s.g, t + (hart ? .06 : 1)); q.connect(g); g.connect(duck!); q.start(t, RAND + von); lauf = { n, q, g, seit: t, von };
   if (n === 'walzer') setTimeout(() => { void lade(c, 'kampf').catch(() => {}); }, 1500);   // der nächste Kampf soll ohne Pause beginnen
 }
+/** Lädt ein Stück vor, das bald gebraucht wird, damit es ohne Pause beginnt. */
+export function vorladen(n: Stueck): void { const c = klangkasten(); if (c && vol) void lade(c, n).catch(() => {}); }
 /** Welches Stück jetzt laufen soll. Mehrere Aufrufe im selben Moment: der letzte zählt. */
 export function musik(n: Stueck | null): void { wunsch = n; queueMicrotask(() => void abgleich()); }
 export function musikLaut(v: number): void { vol = v; const c = klangkasten(); if (c && bus) bus.gain.setTargetAtTime(v, c.currentTime, .05); void abgleich(); }
