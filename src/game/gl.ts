@@ -12,7 +12,7 @@ export interface Sprite {
 export interface Atlas { w: number; h: number; f: Record<string, [number, number, number, number, number, number]>; }
 
 /** Bildausschnitt des gezeichneten Helden rund um seinen Fußpunkt. */
-export const HB = { x: 290, y: 385, w: 560, h: 500, n: 5 };
+export const HB = { x: 320, y: 460, w: 640, h: 580, n: 5 };
 const FLOATS = 19;
 const KUL_TEX: [string, string][] = [['uC', 'umg_c'], ['uS', 'umg_s'], ['uT_', 'umg_t'], ['uL_', 'umg_l'], ['uX', 'umg_x'], ['uY', 'umg_y']];
 const FIG_TEX: [string, string][] = [['uC', 'fig_c'], ['uS', 'fig_s'], ['uT', 'fig_t'], ['uL_', 'fig_l'], ['uX', 'fig_x'], ['uY', 'fig_y'], ['uR', 'rauschen']];
