@@ -131,7 +131,7 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
   else if(k==1){ c=v0*pow(clamp(1.-length(vL),0.,1.),2.4); }
   else if(k==2){ float R=vQ.x,a0=vQ.y,a1=vQ.z,er=vQ.w; float r=length(vL),th=degrees(atan(vL.y,vL.x)); th=th>150.?th-360.:th; float u=clamp((th-a0)/(a1-a0+.001),0.,1.),ins=step(a0,th)*step(th,a1);
     float tp=clamp((u-.80)/.20,0.,1.),w=R*.58*pow(u,.75)*sqrt(clamp(1.-tp*tp,0.,1.))+1.,n=N(vec2(r*1.7+91.,th*1.1+37.)).b,nb=N(vec2(r*2.5+50.,th*3.)).r; float wob=R*(1.+.05*(n-.5)),vv=w>3.?(r-(wob-w))/max(w,1.):9.;
-    float body=sst(0.,.75,vv)*(1.-sst(.97,1.03,vv))*ins,i=body*(.25+.75*pow(u,1.1))*(.45+.85*n),e=exp(-pow((vv-.93)/.045,2.))*ins*sqrt(u),dis=er>0.?sst(er-.12,er+.05,nb*.75+.25*u+.02):1.;
+    float fd=N(vec2(vv*170.+13.,th*1.6-uT*90.)).r*.6+N(vec2(vv*420.+77.,th*3.4-uT*170.)).b*.4, body=sst(0.,.75,vv)*(1.-sst(.97,1.03,vv))*ins,i=body*(.25+.75*pow(u,1.1))*(.10+1.75*pow(sst(.28,.78,fd),1.4))*(.6+.6*n),e=exp(-pow((vv-.93)/.045,2.))*ins*sqrt(u),dis=er>0.?sst(er-.12,er+.05,nb*.75+.25*u+.02):1.;
     float I=clamp(i+e*.95,0.,1.15)*dis,tf=exp(-pow((u-.86)/.12,2.))*body*.6; c=ramp(clamp(I+tf*.6*dis,0.,1.2)); }
   else if(k==3){ vec2 q=vL; float t=uT+vQ.x; float n=N(vec2(q.x*70.+400.,q.y*150.-t*330.)).r,n2=N(vec2(q.x*60.+100.,q.y*90.-t*210.)).g; float f=clamp(1.-abs(q.x+(n2-.5)*q.y*1.3)/(pow(clamp(1.-q.y,0.,1.),.7)*.95+.02),0.,1.)*clamp(1.2-q.y*1.15,0.,1.)*sst(-.02,.1,q.y); f=clamp(f*(.5+1.1*n)-.12*q.y,0.,1.); c=ramp(f*1.15); }
   else if(k==4){ float r=length(vL),th=atan(vL.y,vL.x),n=N(vec2(cos(th)*110.+500.+r*.4,sin(th)*110.+500.-uT*260.)).g; float s=pow(.5+.5*sin(th*3.+r*.045+uT*15.+n*3.5),3.)*exp(-pow((r-70.-14.*sin(uT*9.))/48.,2.))*(.35+n); c=ramp(clamp(s*.95,0.,1.))*.75; }
@@ -164,9 +164,10 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
   else if(k==20){ // Bildfolge: q = Blatt, Buch (0 Feuerball, 1 Flamme, 2 Staub), 0 Rauch / 1 Glut, Zufall
     int a=int(vQ.y+.5); vec2 u=vL*vec2(.5,.5)+.5; vec3 n=N(vL*95.+vQ.w*370.+vec2(0.,uT*14.)),n2=N(vL*210.+vQ.w*190.); u+=((n.rg-.5)*.030+(n2.rg-.5)*.012)*(a==1?vec2(.6,1.):vec2(1.)); vec3 b=buch(a,vQ.x,u);
     if(vQ.z>.5){ float e=b.r*b.r*(a==1?1.55*sst(1.,.94,vL.y*.5+.5):1.75); e*=.82+.36*n2.b; c=v2*sst(.015,.42,e)*.85+v1*pow(sst(.14,.95,e),1.25)*1.35+v0*pow(sst(.62,1.45,e),1.6)*1.5; }
-    else { float d=b.g*(a==2?sst(1.,.70,vL.y*.5+.5):1.); d*=sst(0.,.55,d+.55*(n.b-.42)); al=d*vA; if(al<.004) discard; vec3 L=hier(vP),q=v0*(.10+.13*b.b+L*(.14+1.75*b.b*b.b))+v1*b.b*.10; o=vec4(min(q,vec3(1.))*al,al); return; } }
+    else { float d=b.g*(a==2?sst(1.,.70,vL.y*.5+.5)*sst(1.,.80,abs(vL.x)):sst(1.,.50,length(vL)+(n.r-.5)*.35)); d*=sst(0.,.55,d+.55*(n.b-.42)); al=d*vA; if(al<.004) discard; vec3 L=hier(vP),q=v0*(.10+.13*b.b+L*(.14+1.75*b.b*b.b))+v1*b.b*.10; o=vec4(min(q,vec3(1.))*al,al); return; } }
   else if(k==21){ // Flüssigkeit: q = Blatt, Glanz, Spiegelung (±1), Durchlicht
-    vec3 b=buch(3,vQ.x,vL*.5+.5); al=sst(.28,.62,b.b); if(al<.01) discard; vec3 m=vec3((b.rg*2.-1.)*vec2(vQ.z,1.),0.); m.z=sqrt(max(.02,1.-dot(m.xy,m.xy))); vec3 L=hier(vP)+vec3(.16,.17,.21); float h=max(0.,dot(m,normalize(vec3(-.5,-.62,.62)))),g=max(0.,dot(m,normalize(vec3(-.32,-.42,.86))));
+    vec3 b=buch(3,vQ.x,vL*.5+.5); float ps=vQ.x/63.,nr=N(vL*150.+v0.rb*300.+vQ.w*77.).g*.65+N(vL*420.).b*.35,rd=length(vL-vec2(-.52,.32)); // reißt von der Austrittsstelle her auf und zerfällt in Tropfen
+    al=sst(.28,.62,b.b-1.5*sst(.10,-.45,rd-1.75*ps+.35+(nr-.5)*1.5)); if(al<.01) discard; vec3 m=vec3((b.rg*2.-1.)*vec2(vQ.z,1.),0.); m.z=sqrt(max(.02,1.-dot(m.xy,m.xy))); vec3 L=hier(vP)+vec3(.16,.17,.21); float h=max(0.,dot(m,normalize(vec3(-.5,-.62,.62)))),g=max(0.,dot(m,normalize(vec3(-.32,-.42,.86))));
     vec3 q=v0*L*(.22+1.25*h)+v0*vQ.w*(1.-m.z)*.8+(vec3(.5)+v1*.5)*L*vQ.y*(pow(g,26.)*1.5+pow(1.-m.z,3.)*.22); al*=vA; o=vec4(min(q,vec3(1.))*al,al); return; }
   else if(k==22){ // Bruchstück: q = Zufall, Drehung, Glanz, Form (0 kantig, 1 Span, 2 Krume, 3 Fetzen)
     float an=atan(vL.y,vL.x),r=length(vL),f=vQ.w; float ek=f<.5?.8976:f<1.5?1.5708:.6283,w1=N(vec2(floor((an+3.1416)/ek)*83.+vQ.x*50.,vQ.x*31.)).r; float R=f>1.5?.70+.34*(N(vL*34.+vQ.x*60.).g-.5)*(f>2.5?2.2:1.):.60+.42*w1; float d=f>1.5?r/R:r*cos(mod(an+3.1416,ek)-ek*.5)/R; al=(1.-sst(.90,1.02,d))*vA; if(al<.01) discard;
