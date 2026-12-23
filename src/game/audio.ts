@@ -116,6 +116,7 @@ export const sfx = {
   /** Faden schnellt vor, trifft nach `hit` Sekunden. */ peitsche: (_hit: number) => {},
   /** Gespannter Faden wird gezupft (Intro). */ zupf: () => {},
   /** Blaubart: Schwerer Schlüssel dreht sich in der Luft, rastet nach `at` Sekunden ein. */ schluessel: (_at: number) => {}, /** Riegel springt auf. */ riegel: () => {}, /** Schwere Tür öffnet sich, bei 3 ist dahinter nichts. */ tuer: (_n: number) => {}, /** Schlüssel wird auf Stein abgesetzt. */ absetzen: () => {},
+  /** Sandmann, noch stumm: Sand rieselt, einmal zu Beginn des Kampfs, darf leise wiederholt werden. */ sand: () => {}, /** Das Bild schließt sich wie ein Lid, `at` Sekunden bis zum Treffer. */ blinzeln: (_at: number) => {}, /** Ein Auge wird gestohlen, nach `at` Sekunden ist es weg. */ auge: (_at: number) => {}, /** Der Sack reißt auf, Sand bricht heraus. */ sackriss: () => {},
   /** Zahnfee: Große Zange schnellt vor und schnappt nach `at` Sekunden zu. */ zange: (_at: number) => {}, /** Karte hängt am Halsband, Zähne klappern. */ halsband: () => {}, /** Ein Zahn springt vom Halsband, krit: gleich zwei. */ locker: (_krit: boolean) => {}, /** Halsband reißt, Zähne prasseln. */ perlen: () => {},
   /** Er angelt sich `n` Zähne, 0: keine da. */ klau: (_n: number) => {},
   /** `n` Zähne landen wieder beim Helden. */ zaehne: (_n: number) => {},

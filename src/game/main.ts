@@ -12,6 +12,7 @@ import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
 import { HeldGross } from './held_gross.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
+import { sandHeld } from './intro_sandmann.ts';
 import { HELDEN, HELD_IDS, heldId, type HeldEintrag, type HeldId } from './helden.ts';
 import type { Held3D } from './held3d.ts';
 import { prinzMenue } from './intro_prinz.ts';
@@ -115,7 +116,7 @@ async function troopPick(r: Run, title: string, sub: string): Promise<void> { co
 const figuren = new Map<HeldId, Promise<Held3D>>();
 /** Figur eines Helden, jede wird höchstens einmal geladen. */
 const figur = (id: HeldId): Promise<Held3D> => { let p = figuren.get(id); if (!p) { p = (async () => { const f = HELDEN[id].figur(); f.waffe = HELDEN[id].waffe; await f.lade(datei('held.glb')); return f; })(); figuren.set(id, p); } return p; };
-async function nimmHeld(id: HeldId): Promise<void> { const f = await figur(id); stage.setzeHeld(f, HELDEN[id]); if (save.set.held !== id) { save.set.held = id; keep(); } }
+async function nimmHeld(id: HeldId): Promise<void> { const f = await figur(id); stage.setzeHeld(f, HELDEN[id]); sandHeld(HELDEN[id].augen); if (save.set.held !== id) { save.set.held = id; keep(); } }
 const wer = (): HeldEintrag => HELDEN[heldId(save.set.held)];
 /** Vor jedem Run: Wer zieht los? Liefert false, wenn die Person zurück ans Herdfeuer will. */
 async function heldWaehlen(): Promise<boolean> {
