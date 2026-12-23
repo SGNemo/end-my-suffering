@@ -20,11 +20,12 @@ export class Held3D {
   async lade(buf: ArrayBuffer) {
     const l = new GLTFLoader(); l.register(p => new VRMLoaderPlugin(p)); l.register(p => { p.textureLoader = new T.TextureLoader(); return { name: 'bilder' }; }); // Bilder als <img> laden: Im Demo-Link ist fetch gesperrt, sonst bleibt der Held weiß.
     const g = await l.parseAsync(buf, ''); this.vrm = g.userData.vrm; const s = this.vrm.scene; s.rotation.y = Math.PI; this.root.add(s); s.traverse(o => { o.frustumCulled = false; });
-    this.form(); this.root.add(this.axt); this.nimm(this.waffe); this.mantel = new Mantel(this.tracht.stoff); if (this.tracht.kante) this.tusche.kante.set(...this.tracht.kante); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand);
+    this.form(); this.root.add(this.axt); this.nimm(this.waffe); this.mantel = this.neuerMantel(); if (this.tracht.kante) this.tusche.kante.set(...this.tracht.kante); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand);
   }
   waffe: WaffenId = 'schwert'; nimm(w: WaffenId): void { this.waffe = w; this.axt.clear(); this.axt.add(w === 'axt' ? axt() : schwert()); }
   /** Macht aus dem Grundmodell unsere Figur: schmale Ärmel und Hose, schwarzer Stoff mit Goldlinien, glühende Augen. Haar, Krone und Stiefel kommen aus prinz.ts. */
   /** Farben und Stoffe dieser Figur, andere Figuren überschreiben sie. */ protected tracht: Tracht = PRINZ;
+  protected neuerMantel(): Mantel { return new Mantel(this.tracht.stoff); }
   /** Alles, was fest an Kopf und Gliedern sitzt. kopf ist der Ort des Kopfknochens. */
   protected schmuck(kopf: T.Vector3): void {
     const B = (n: string) => this.welt(n); besatz(B, this.scene); const K = krone(); K.g.position.set(kopf.x, kopf.y + .178, kopf.z - .006); K.g.rotation.x = -.16; this.scene.add(K.g); K.g.updateMatrixWorld(true); B('head').attach(K.g); this.krone = K.g; this.kerzen = K.flammen;
@@ -124,11 +125,11 @@ export class Held3D {
   welt(n: string) { return this.vrm.humanoid.getRawBoneNode(n as 'hips')!; }
 }
 /** Langer offener Mantel als Stoff: Punkte mit Abstand, Schwerkraft, Wind; Beine und Boden schieben ihn weg. */
-const SP = 25, ZE = 13;
 const MANTEL: Stoff = { aussen: 'vec3(.14,.132,.21)', aussenTief: 'vec3(.078,.067,.157)', innen: 'vec3(.16,.10,.32)', innenTief: 'vec3(.08,.05,.17)', naht: 'vec3(.87,.64,.26)', nahtInnen: 'vec3(.80,.58,.24)', laenge: .82 };
-class Mantel {
-  p: T.Vector3[] = []; o: T.Vector3[] = []; mesh: T.Mesh; innen: T.Mesh; rand: T.Mesh; private geo = new T.BufferGeometry(); init = false; private rest = 0; private len: number; private weit: number;
-  constructor(F: Stoff = MANTEL) {
+export class Mantel {
+  p: T.Vector3[] = []; o: T.Vector3[] = []; mesh: T.Mesh; innen: T.Mesh; rand: T.Mesh; private geo = new T.BufferGeometry(); init = false; private rest = 0; protected len: number; private weit: number;
+  /** Punkte rundum und von oben nach unten. */ protected SP: number; protected ZE: number;
+  constructor(F: Stoff = MANTEL, SP = 25, ZE = 13) { this.SP = SP; this.ZE = ZE;
     this.len = F.laenge; this.weit = F.weit ?? 0; const weg = F.weg ? `if(${F.weg})discard;` : '';
     for (let i = 0; i < SP * ZE; i++) { this.p.push(new T.Vector3()); this.o.push(new T.Vector3()); }
     const ix: number[] = [], uv: number[] = [], id = (s: number, z: number) => z * SP + s; for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { uv.push(s / (SP - 1), z / (ZE - 1)); if (z < ZE - 1 && s < SP - 1) ix.push(id(s, z), id(s, z + 1), id(s + 1, z), id(s + 1, z), id(s, z + 1), id(s + 1, z + 1)); }
@@ -140,17 +141,25 @@ class Mantel {
     if (weg) { const f = new T.MeshNormalMaterial({ side: T.DoubleSide }); f.onBeforeCompile = h => { h.vertexShader = 'varying vec2 u;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nu=uv;'); h.fragmentShader = 'varying vec2 u;\n' + h.fragmentShader.replace('void main() {', 'void main() {' + weg); }; f.defines = { USE_UV: '' }; this.mesh.userData.form = this.innen.userData.form = f; }
     for (const m of [this.mesh, this.innen, this.rand]) m.frustumCulled = false;
   }
-  private anker(h: T.Matrix4, s: number, z: number) { const k = z / (ZE - 1), w = 176 - 9 * Math.min(1, k * 2.5), a = (-w + 2 * w * s / (SP - 1)) * D, r = (1 + .75 * k) * ([.80, .97][z] ?? 1); return new T.Vector3(Math.sin(a) * .162 * r, .17 - k * this.len, .005 - Math.cos(a) * .128 * r).applyMatrix4(h); }
-  schritt(H: Held3D, dt: number, wind: number) {
-    const hb = H.bone('hips')!, m = new T.Matrix4().multiplyMatrices(H.root.matrixWorld, new T.Matrix4().compose(new T.Vector3(-hb.position.x, hb.position.y, -hb.position.z), new T.Quaternion(-hb.quaternion.x, hb.quaternion.y, -hb.quaternion.z, hb.quaternion.w), new T.Vector3(1, 1, 1)));
+  /** Ort eines Punkts am ruhenden Körper, die obersten zwei Reihen hängen dort fest. */
+  protected anker(h: T.Matrix4, s: number, z: number) { const { SP, ZE } = this, k = z / (ZE - 1), w = 176 - 9 * Math.min(1, k * 2.5), a = (-w + 2 * w * s / (SP - 1)) * D, r = (1 + .75 * k) * ([.80, .97][z] ?? 1); return new T.Vector3(Math.sin(a) * .162 * r, .17 - k * this.len, .005 - Math.cos(a) * .128 * r).applyMatrix4(h); }
+  /** Lage des Körperteils, an dem der Stoff hängt. */
+  protected traeger(H: Held3D): T.Matrix4 { const hb = H.bone('hips')!, m = new T.Matrix4().multiplyMatrices(H.root.matrixWorld, new T.Matrix4().compose(new T.Vector3(-hb.position.x, hb.position.y, -hb.position.z), new T.Quaternion(-hb.quaternion.x, hb.quaternion.y, -hb.quaternion.z, hb.quaternion.w), new T.Vector3(1, 1, 1))); return m; }
+  /** Abstand zweier Nachbarn in Reihe z. */
+  protected breite(z: number): number { return (1 + .75 * z / (this.ZE - 1)) * .148 * 338 * D / (this.SP - 1); }
+  /** Was den Stoff wegschiebt: Strecken mit Halbmesser. */
+  protected koerper(H: Held3D): [T.Vector3, T.Vector3, number][] { return this.beine(H); }
+  protected beine(H: Held3D): [T.Vector3, T.Vector3, number][] {
+    const bein: [T.Vector3, T.Vector3, number][] = []; for (const s of ['left', 'right']) { const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); H.welt(s + 'UpperLeg').getWorldPosition(a); H.welt(s + 'LowerLeg').getWorldPosition(b); H.welt(s + 'Foot').getWorldPosition(c); bein.push([a, b, .108], [b, c, .112]); } return bein; }
+  schritt(H: Held3D, dt: number, wind: number) { const { SP, ZE } = this, m = this.traeger(H);
     if (!this.init) { this.init = true; for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { const q = this.anker(m, s, z); this.p[z * SP + s].copy(q); this.o[z * SP + s].copy(q); } }
-    const bein: [T.Vector3, T.Vector3, number][] = []; for (const s of ['left', 'right']) { const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); H.welt(s + 'UpperLeg').getWorldPosition(a); H.welt(s + 'LowerLeg').getWorldPosition(b); H.welt(s + 'Foot').getWorldPosition(c); bein.push([a, b, .108], [b, c, .112]); }
+    const bein = this.koerper(H);
     this.rest += Math.min(dt, .1); const h = 1 / 120, dy = this.len / (ZE - 1), ab = new T.Vector3(), q = new T.Vector3();
     while (this.rest >= h) { this.rest -= h; this.t += h;
       for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { const i = z * SP + s, p = this.p[i], o = this.o[i]; if (z < 2) { p.copy(this.anker(m, s, z)); o.copy(p); continue; }
         const w = Math.sin(this.t * 2.3 + s * .35 - z * .5) * .5 + Math.sin(this.t * 3.7 + s * .8) * .3 + 1; q.copy(p).sub(o).multiplyScalar(.985).clampLength(0, .015); /* Haltungen springen von Blatt zu Blatt, der Stoff soll dabei nicht über den Kopf schlagen */ if (q.y > .006) q.y = .006; o.copy(p); p.add(q); p.y -= 7.5 * h * h; p.x -= (wind * w + .25 * (w - 1) - this.weit * (2 * s / (SP - 1) - 1) ** 3 * z / ZE) * h * h; p.z += .5 * (w - 1) * h * h; }
       const zug = (a: number, b: number, L: number, hart: number, fa: boolean) => { const A = this.p[a], B = this.p[b]; ab.copy(B).sub(A); const l = ab.length() || 1e-5, f = (l - L) / l * hart; if (fa) B.addScaledVector(ab, -f); else { A.addScaledVector(ab, f * .5); B.addScaledVector(ab, -f * .5); } };
-      for (let k = 0; k < 4; k++) { for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const i = z * SP + s; zug(i - SP, i, dy, 1, z === 2); if (s) zug(i - 1, i, (1 + .75 * z / (ZE - 1)) * .148 * 338 * D / (SP - 1), .5, false); if (s > 1) zug(i - 2, i, (1 + .75 * z / (ZE - 1)) * .148 * 628 * D / (SP - 1), .15, false); if (z > 3) zug(i - 2 * SP, i, 2 * dy, .12, false); }
+      for (let k = 0; k < 4; k++) { for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const i = z * SP + s; zug(i - SP, i, dy, 1, z === 2); if (s) zug(i - 1, i, this.breite(z), .5, false); if (s > 1) zug(i - 2, i, this.breite(z) * 628 / 338, .15, false); if (z > 3) zug(i - 2 * SP, i, 2 * dy, .12, false); }
         for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const p = this.p[z * SP + s]; for (const [a, b, r] of bein) { ab.copy(b).sub(a); const u = clamp(q.copy(p).sub(a).dot(ab) / ab.lengthSq()); q.copy(a).addScaledVector(ab, u); const d = p.distanceTo(q); if (d < r) p.sub(q).multiplyScalar(r / Math.max(d, .001)).add(q); } if (p.y < H.boden + .03) p.y = H.boden + .03; } } }
     const a = this.geo.getAttribute('position') as T.BufferAttribute; this.p.forEach((p, i) => a.setXYZ(i, p.x, p.y, p.z)); a.needsUpdate = true; this.geo.computeVertexNormals();
   }
