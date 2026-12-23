@@ -15,8 +15,11 @@ export interface Atlas { w: number; h: number; f: Record<string, [number, number
 /** Bildausschnitt des gezeichneten Helden rund um seinen Fußpunkt. */
 export const HB = { x: 320, y: 460, w: 640, h: 580, n: 5 };
 const FLOATS = 19;
-const KUL_TEX: [string, string][] = [['uC', 'umg_c'], ['uS', 'umg_s'], ['uT_', 'umg_t'], ['uL_', 'umg_l'], ['uX', 'umg_x'], ['uY', 'umg_y']];
-const FIG_TEX: [string, string][] = [['uC', 'fig_c'], ['uS', 'fig_s'], ['uT', 'fig_t'], ['uL_', 'fig_l'], ['uX', 'fig_x'], ['uY', 'fig_y'], ['uR', 'rauschen']];
+const kulTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + '_s'], ['uT_', a + '_t'], ['uL_', a + '_l'], ['uX', a + '_x'], ['uY', a + '_y']];
+const figTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + '_s'], ['uT', a + '_t'], ['uL_', a + '_l'], ['uX', a + '_x'], ['uY', a + '_y'], ['uR', 'rauschen']];
+/** Kulissen je Ort und Figuren je Etappe liegen in eigenen Atlanten. */
+export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg' } as const, FIGUREN = ['fig', 'sfig'] as const;
+const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig') };
 /** Sammelt Vierecke für einen Zeichenaufruf. */
 export class Batch {
   a = new Float32Array(FLOATS * 6 * 1024); n = 0;
@@ -53,7 +56,7 @@ export class Renderer {
   gl: WebGL2RenderingContext; canvas: HTMLCanvasElement; quality = 1; time = 0;
   lights: Light[] = []; shadows: [number, number, number, number][] = []; sprites: Sprite[] = [];
   /** Kulissen in vier Tiefen, je Ding 13 Zahlen (siehe VS_KUL). */
-  kul: number[][] = [[], [], [], []]; ort: 'wald' | 'moor' = 'wald'; /** Farbe des Mondlichts im Dunst. */ mond: V3 = [0, 0, 0]; stoss: [number, number, number, number][] = [];
+  kul: number[][] = [[], [], [], []]; ort: keyof typeof KULISSEN = 'wald'; /** Farbe des Mondlichts im Dunst. */ mond: V3 = [0, 0, 0]; stoss: [number, number, number, number][] = [];
   private kvao: WebGLVertexArrayObject; private kvbo: WebGLBuffer;
   img = new Batch(); front = new Batch(); add = new Batch(); lines = new Batch();
   dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: [number, number, number, number] = [0, 0, 0, 0]; impactC: V3 = [1, 1, 1]; /** Bild zerschnitten: höchstens zweimal, je Punkt, Winkel, Versatz in Bildpunkten. */ schnitt: [number, number, number, number][] = []; waves: [number, number, number, number][] = []; ab = 0; fade = 1; dark = 0;
@@ -76,7 +79,7 @@ export class Renderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
     }
-    this.heroTex = Array.from({ length: HB.n }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
+    this.heroTex = Array.from({ length: HB.n + 2 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
     this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); let o = 0;
     [2, 2, 1, 4, 3, 3, 3, 1].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, o * 4); o += n; });
@@ -125,8 +128,8 @@ export class Renderer {
     const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   }
   private sprite(s: Sprite, mode: number): void {
-    const gl = this.gl, H = s.atlas === 'hero', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[s.atlas]!, f = A.f[s.f]; if (!f) return;
-    const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!]]) : this.use('fig', FIG_TEX);
+    const gl = this.gl, H = s.atlas === 'hero', pack = FIGUREN.find(k => this.atlas[k]!.f[s.f]) ?? 'fig', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[pack]!, f = A.f[s.f]; if (!f) return;
+    const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!]]) : this.use('fig', FIG[pack]);
     const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
     f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);
     f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost);
@@ -137,7 +140,7 @@ export class Renderer {
   }
   private get lb(): [string, WebGLTexture][] { return [['uLa', this.t.la!.tex], ['uLb', this.t.lb!.tex]]; }
   private kulisse(n: number): void {
-    const a = this.kul[n]!; if (!a.length) return; const gl = this.gl, A = this.atlas.umg!, u = this.use('kul', [...KUL_TEX, ...this.lb]);
+    const a = this.kul[n]!; if (!a.length) return; const gl = this.gl, satz = KULISSEN[this.ort], A = this.atlas[satz]!, u = this.use('kul', [...KUL[satz], ...this.lb]);
     gl.uniform2f(u.uAtlas!, A.w, A.h); gl.uniform1f(u.uT!, this.time % 3600); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
     gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, a.length / 13);
   }
