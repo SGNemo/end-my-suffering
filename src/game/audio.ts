@@ -85,7 +85,9 @@ export const sfx = {
   schild: (n: number) => spiel('schild', { g: .8, r: step(n) ** .5, pan: -.2, nass: .25, streu: 0 }),
   scherben: () => spiel('scherben', { g: .9, nass: .2 }),
   /** Seine Flöte: das Lockmotiv, eine kleine Tonfolge, die am Ende offen bleibt. */
-  lied: () => { [0, 3, 7, 10, 8, 7, 3, 2].forEach((k, i) => { const f = 587 * 2 ** (k / 12); tone(f * .985, f, .30, .060, 'sine', i * .17); tone(f * 2, f * 2.01, .22, .012, 'triangle', i * .17); }); },
+  lied: () => { [0, 3, 7, 10, 8, 7, 3, 2].forEach((k, i) => spiel('floete', { g: .42, r: 2 ** (k / 12), at: i * .17, nass: .4, streu: 0, pause: .05 })); },
+  /** Ein einzelner Ton, im Intro auf den Schnitt. */
+  floete: () => spiel('floete', { g: .8, nass: .5, streu: 0 }),
   pfiff: () => { tone(880, 1760, .16, .05, 'sine'); tone(1320, 620, .22, .03, 'triangle', .10); },
   ton: (n: number) => { spiel('scherben', { g: .28, r: 1.9, nass: .3 }); tone(587 * 2 ** (n * 2 / 12), 420 * 2 ** (n * 2 / 12), .22, .05, 'sine'); },
   befreit: () => { spiel('hieb', { g: .7, r: .8 }); spiel('scherben', { g: .5, r: 1.2, nass: .4 }); [7, 3, 0, -5].forEach((k, i) => tone(587 * 2 ** (k / 12), 587 * 2 ** ((k - 1.5) / 12), .3, .05, 'triangle', i * .07)); },
