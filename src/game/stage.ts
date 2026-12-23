@@ -386,13 +386,15 @@ export class Stage {
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot * .3, sq: 1, scale: m, flip: 1, al: a.al * k, hi: Math.max(o.hi, .8), wh: o.wh, die: 0, tint: o.tint, rim: [.30, .34, .46], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .36, weiss: true });
   }
   /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
-  note(x: number, y: number, s: number, c: Pal, amp: number, rot = 0): void {
+  /** Zeichnet Noten als echte Gegenstände (Rattenfänger, `chef/faenger.ts`). */ echteNote: ((x: number, y: number, s: number, amp: number, rot: number, dreh: number) => void) | null = null;
+  note(x: number, y: number, s: number, c: Pal, amp: number, rot = 0, dreh = 0): void {
+    if (this.echteNote) return this.echteNote(x, y, s, amp, rot, dreh);
     const A = this.r.add, u = Math.cos(rot), v = Math.sin(rot), q = (a: number, b: number): [number, number] => [x + (a * u - b * v) * s, y + (a * v + b * u) * s], h0 = q(.42, 0), h1 = q(.42, -2.3), f = q(1.25, -1.5), g = q(1.05, -.95);
     A.box(K.GLOW, x, y, s * 1.25, s * .95, 1, 1, [], c[0], undefined, undefined, 2.2 * amp, rot - .4); A.glow(x, y - s, s * 3.4, c[1], .22 * amp); this.r.lines.seg(K.LINE, h0[0], h0[1], h1[0], h1[1], s * .22, 9, ...c, amp); this.r.lines.seg(K.LINE, h1[0], h1[1], f[0], f[1], s * .30, 9, ...c, amp); this.r.lines.seg(K.LINE, f[0], f[1], g[0], g[1], s * .16, 9, ...c, amp * .8);
   }
   /** Noten ziehen in einer Welle von a nach b. */
   noten(a: [number, number], b: () => [number, number], n: number, dur: number, c: Pal, delay = 0, hoch = 90): void {
-    const N = Array.from({ length: n }, (_, i) => ({ d: .45 * i / n, o: rnd(-1, 1), g: rnd(8, 13), p: rnd(0, 6) })); this.run(dur, (_, p) => { const e = b(); for (const s of N) { const k = (p - s.d) / .55; if (k <= 0 || k >= 1) continue; const w = ease(k); this.note(a[0] + (e[0] - a[0]) * w, a[1] + (e[1] - a[1]) * w - hoch * Math.sin(k * 3.14) + 34 * s.o * Math.sin(k * 9 + s.p), s.g, c, Math.min(1, 5 * k, 5 * (1 - k)), .25 * Math.sin(k * 8 + s.p)); } }, delay);
+    const N = Array.from({ length: n }, (_, i) => ({ d: .45 * i / n, o: rnd(-1, 1), g: rnd(8, 13), p: rnd(0, 6) })); this.run(dur, (_, p) => { const e = b(); for (const s of N) { const k = (p - s.d) / .55; if (k <= 0 || k >= 1) continue; const w = ease(k); this.note(a[0] + (e[0] - a[0]) * w, a[1] + (e[1] - a[1]) * w - hoch * Math.sin(k * 3.14) + 34 * s.o * Math.sin(k * 9 + s.p), s.g, c, Math.min(1, 5 * k, 5 * (1 - k)), .25 * Math.sin(k * 8 + s.p), s.p); } }, delay);
   }
   /** Truppe wechselt den Platz und schaut in die andere Richtung. */
   wechsle(a: Actor, x: number, y: number, links: boolean, dur: number, delay = 0): void {
@@ -405,7 +407,7 @@ export class Stage {
     if (a.schein) { const c = a.schein, k = (1 - die) * (.85 + .15 * Math.sin(t * 5)); this.r.lights.push({ x, y: y - a.size * 30, r: 380, s: .75 * k, c }); this.r.add.glow(x, y - a.size * 28, a.size * 58, c, .34 * k, 1.1); }
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
     if (!a.dead && (a.bleed || a.gift || a.brand)) anhaltend(this, a, x, y, this.adt);
-    if (a.toene && !a.dead) for (let i = 0; i < a.toene; i++) { const w = t * 1.5 + i * 6.283 / Math.max(3, a.toene), k = .72 + .28 * Math.sin(w); this.note(x + 62 * Math.cos(w), y - a.size * 58 - 34 + 15 * Math.sin(w), 9 * (.8 + .3 * k), LIED, .55 + .45 * k); }
+    if (a.toene && !a.dead) for (let i = 0; i < a.toene; i++) { const w = t * 1.5 + i * 6.283 / Math.max(3, a.toene), k = .72 + .28 * Math.sin(w); this.note(x + 62 * Math.cos(w), y - a.size * 58 - 34 + 15 * Math.sin(w), 9 * (.8 + .3 * k), LIED, .55 + .45 * k, 0, i); }
     if (eigen) return eigen(a, x, y, sy, o, die, born);
     if (a.zeichner) return a.zeichner(this, a, x, y, sy, o, die, born);
     if (a.sprite === 'ofen') ofenGlut(this, a, (1 - die) * born, 0, 0);

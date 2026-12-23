@@ -1,8 +1,10 @@
 import type { ChefId } from '../../core/run.ts';
 import type { Chefbild, Look } from './art.ts';
+import { FAENGER_BILD } from './faenger.ts';
 import { GLOECKNER_BILD } from './gloeckner.ts';
 import { HEXE_BILD } from './hexe.ts';
 import { IRRLICHT_BILD, LICHT_LOOK } from './irrlicht.ts';
+import { KOENIGIN_BILD } from './koenigin.ts';
 import { RUMPEL_BILD } from './rumpel.ts';
 import { TOD_BILD } from './tod.ts';
 import { WOLF_BILD } from './wolf.ts';
@@ -10,4 +12,4 @@ import { WOLF_BILD } from './wolf.ts';
 export const NEUE = { altwolf: WOLF_BILD, dasirrlicht: IRRLICHT_BILD, hexe: HEXE_BILD, rumpel: RUMPEL_BILD, tod: TOD_BILD } as const satisfies Partial<Record<ChefId, Chefbild>>;
 /** Gegenstände in Bosskämpfen, die Leben haben. */
 export const DINGE = { koeder: LICHT_LOOK, ofen: { sprite: 'ofen', size: 2.6, shadow: 95 } } as const satisfies Record<string, Look>;
-export const CHEFBILD: Partial<Record<string, Chefbild>> = { ...NEUE, gloeckner: GLOECKNER_BILD };
+export const CHEFBILD: Partial<Record<string, Chefbild>> = { ...NEUE, gloeckner: GLOECKNER_BILD, koenigin: KOENIGIN_BILD, faenger: FAENGER_BILD };

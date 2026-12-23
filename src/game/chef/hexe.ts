@@ -1,4 +1,5 @@
 /** Die Knusperhexe im Kampf: Was am Ofen zu sehen ist, steht in `ofen.ts`, ihr Angriff (sie bricht das Opfer als Lebkuchenfigur durch) in `lebkuchen.ts`, ihre Figur in `hexe3d.ts`. */
+import { ladeDinge, legeDinge } from '../dinge.ts';
 import { B, TROOPS } from '../../core/data.ts';
 import type { TroopId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -27,8 +28,8 @@ function rest(f: Fight, o: Actor, fest: string, s: number): Actor {
 
 export const HEXE_BILD: Chefbild = {
   look: { sprite: 'hexe', size: 3.2, scale: 1.02, shadow: 70 }, platz: id => id === 'hexe' ? [8.2, -.6] : id === 'ofen' ? [4.7, 1.2] : undefined,
-  intro: INTRO_HEXE, lade,
-  aufbau(f) { stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
+  intro: INTRO_HEXE, lade: async st => { await Promise.all([lade(st), ladeDinge('herz')]); },
+  aufbau(f) { legeDinge(f.st, 'herz'); stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
   schlag(f, A, ziel, hit) { sfx.figur(hit); durchbrechen(f.st, A, ziel, hit); },
   schritt(f, s, A, vor) {
     const st = f.st, M = stand.get(f)!, w = s.wen ? st.actor(s.wen) : null, name = s.wen ? TROOPS[s.wen].name : '';
