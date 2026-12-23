@@ -1,0 +1,41 @@
+/** Alle Texte zu den Bossen und den Orten dazwischen. */
+import type { ChefId, Run } from '../../core/run.ts';
+import type { Schauplatz } from '../../core/map.ts';
+
+export interface Cheftext {
+  name: string; kurz: string;
+  /** Unter dem Namen beim Auftritt, am Bossfeld der Karte, einmaliger Hinweis im Kampf. */ auftritt: string; weg: string; tipp?: string;
+  /** Überschrift nach dem Sieg über ihn. */ sieg: string;
+  /** Rat, wenn man an ihm gescheitert ist. */ rat: string;
+}
+export const CHEFTEXT: Record<ChefId, Cheftext> = {
+  gloeckner: { name: 'Der Glöckner im Moor', kurz: 'der Glöckner', auftritt: 'Erst schickt er seine Meute. Solange sie steht, ist er unantastbar.', weg: 'Hier endet jeder Weg im Moor. Erst schickt er seine Meute, dann kommt er selbst.', sieg: 'Der Glöckner schweigt', rat: 'Mehr Leben vom Herdfeuer hilft hier sehr.' },
+  altwolf: { name: 'Der Lahme Wolf', kurz: 'der Lahme Wolf', auftritt: 'Er hinkt, aber er beißt. Reiß seine Naht auf.', weg: 'Er hinkt und beißt schwer. Unter deinen Treffern reißt seine Naht auf. Dann steckt er mehr ein, wird aber schneller.', tipp: 'Jeder Treffer zerrt an der Naht. Ist sie offen, steckt der Wolf mehr ein, beißt aber schneller.', sieg: 'Der Wolf legt sich hin', rat: 'Reißt seine Naht auf, wird er schneller. Heb dir Schild und Heilung für dann auf.' },
+  dasirrlicht: { name: 'Das Irrlicht', kurz: 'das Irrlicht', auftritt: 'Viele Lichter, nur eines ist echt.', weg: 'Seine kleinen Lichter sind Köder, und deine Truppen fallen darauf herein. Ketten über viele Gegner finden das echte.', tipp: 'Deine Truppen schlagen auf Köder. Trifft eine Kette viele Lichter zugleich, zeigt sich das echte und ist kurz schutzlos.', sieg: 'Das Moor ist wieder dunkel', rat: 'Ketten, die viele Gegner zugleich treffen, finden das echte Licht.' },
+  koenigin: { name: 'Die Spiegelkönigin', kurz: 'die Spiegelkönigin', auftritt: 'Ihr Spiegel schützt sie. Zerbrich ihn mit langen Ketten.', weg: 'Ihr Spiegel schützt sie und wirft deine Karten zurück. Lange Ketten zerbrechen ihn.', tipp: 'Lange Ketten machen Risse in den Spiegel. Ist er zerbrochen, ist die Königin kurz schutzlos. Danach setzt er sich wieder zusammen.', sieg: 'Der Spiegel ist blind', rat: 'Lange Ketten zerbrechen ihren Spiegel.' },
+  hexe: { name: 'Die Knusperhexe', kurz: 'die Knusperhexe', auftritt: 'Sie füttert deine Truppen. Rate, warum.', weg: 'Sie mästet deine Truppen, bis sie stark sind, und holt sich dann die stärkste. Brich den Ofen auf, bevor er zugeht.', tipp: 'Lebkuchen macht deine Truppen wirklich stärker. Landet eine im Ofen, befreien Treffer auf den Ofen sie wieder.', sieg: 'Der Ofen ist aus', rat: 'Viel Schaden auf den Ofen holt deine Truppe zurück, und sie bleibt stark.' },
+  faenger: { name: 'Der Rattenfänger', kurz: 'der Rattenfänger', auftritt: 'Sein Lied lockt deine Truppen zu ihm. Lange Ketten bringen es zum Verstummen.', weg: 'Wer sein Lied hört, folgt ihm, auch deine Truppen. Lange Ketten brechen den Bann.', tipp: 'Folgt eine Truppe dem Lied, kreisen Noten über ihr. Lange Ketten löschen die Noten. Sind alle weg, kommt sie zurück und er ist kurz benommen.', sieg: 'Das Lied ist aus', rat: 'Lange Ketten bringen sein Lied zum Verstummen.' },
+  rumpel: { name: 'Rumpelstilzchen', kurz: 'Rumpelstilzchen', auftritt: 'Er zählt schon deine Zähne.', weg: 'Er klaut dir Zähne und spinnt sie zu Gold, das ihn heilt. Kritische Treffer reißen den Faden. Oder du gibst vorher alles aus.', tipp: 'Kritische Treffer reißen den Goldfaden. Gewinnst du, bekommst du alle Zähne zurück.', sieg: 'Jetzt weiß es jeder', rat: 'Kritische Treffer reißen seinen Goldfaden. Ohne Zähne in der Tasche hat er wenig zu spinnen.' },
+  tod: { name: 'Gevatter Tod', kurz: 'Gevatter Tod', auftritt: 'Er hat Zeit. Deine Lichter nicht.', weg: 'Jeder von euch hat hier ein Lebenslicht, und er löscht eins nach dem anderen. Triffst du ihn hart genug, geht eines wieder an.', tipp: 'Mit jedem Viertel, das er verliert, geht ein Licht wieder an.', sieg: 'Der Tod lässt dich gehen', rat: 'Mit jedem Viertel, das er verliert, geht ein Lebenslicht wieder an.' },
+};
+/** Der Weg zum nächsten Ort: Text und Knopf nach einem Sieg. */
+export const ORTTEXT: Record<Schauplatz, { text: string; los: string }> = {
+  wald: { text: 'Der Weg führt tiefer in den Wald. Die Bäume rücken zusammen, als hätten sie etwas zu besprechen.', los: 'Tiefer in den Wald' },
+  schloss: { text: 'Hinter dem Moor steht ein Schloss aus Scherben. In allen Fenstern brennt Licht, und in jedem Spiegel steht schon jemand, der so aussieht wie du.', los: 'Ins Scherbenschloss' },
+  lebkuchen: { text: 'Es riecht nach Zimt. Die Bäume sind mit Zuckerguss geflickt, und jemand hat dir einen Teller hingestellt.', los: 'In den Lebkuchenwald' },
+  stadt: { text: 'Der Weg endet in einer Stadt. Es ist Markttag, aber niemand steht auf dem Markt. Hinter einem Fenster zählt jemand leise mit.', los: 'In die stille Stadt' },
+  hoehle: { text: 'Unter der Stadt liegt eine Höhle voller Kerzen, für jeden Menschen eine. Deine brennt gleich am Eingang.', los: 'In die Kerzenhöhle' },
+};
+const SCHLUSS: Partial<Record<ChefId, string>> = {
+  tod: 'Er hält dir die Tür auf und nickt. Man sieht sich, sagt er. Es klingt fast höflich.',
+  faenger: 'In der Stadt gehen die Fenster auf, eins nach dem anderen, und jemand beschwert sich über den Lärm.',
+};
+const reihe = (n: string[]): string => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`, gross = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
+/** Titel und Text am Ende eines Runs. */
+export function bilanz(r: Run, vorBoss: boolean): { titel: string; text: string } {
+  const c = r.route[r.akt]!, T = CHEFTEXT[c], weg = r.route.slice(0, r.akt).map(x => CHEFTEXT[x].kurz);
+  if (r.won) return { titel: T.sieg, text: `Alle Bosse dieses Wegs sind besiegt. ${SCHLUSS[c] ?? ''}`.trim() };
+  if (vorBoss) return { titel: '', text: `Diesmal war ${T.kurz} stärker. ${T.rat}` };
+  if (weg.length) return { titel: '', text: `Besiegt: ${gross(reihe(weg))}. Als Nächstes wartet ${T.kurz}.` };
+  return { titel: '', text: 'Dein Held bleibt dir erhalten. Truppen und Karten gehörten nur zu diesem Run.' };
+}

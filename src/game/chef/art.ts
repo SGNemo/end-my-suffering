@@ -1,0 +1,21 @@
+/** Wie ein Boss auf dem Bildschirm aussieht: je Boss eine Datei in diesem Ordner, eingetragen in `index.ts`. Die Regeln dazu stehen in `src/core/chef/`. */
+import type { EnemyId } from '../../core/data.ts';
+import type { Step } from '../../core/combat.ts';
+import type { Fight } from '../fight.ts';
+import type { Intro } from '../intro.ts';
+import type { Actor, Stage } from '../stage.ts';
+
+export interface Look { sprite: string; size: number; scale?: number; shadow?: number; flip?: number; float?: boolean }
+export interface Chefbild {
+  look: Look;
+  /** Wo Figuren in seinem Kampf stehen. Ohne Antwort der gewöhnliche Platz. */
+  platz?(id: EnemyId, slot: number): [number, number] | undefined;
+  /** Läuft vor dem Kampf, `intro.lade` schon beim Betreten der Etappe. */
+  intro?: Intro;
+  /** Eigenes Modell laden und an die Bühne hängen. Wird beim Betreten der Etappe angestoßen und vor dem Kampf abgewartet. */
+  lade?(st: Stage): Promise<void>;
+  /** Einmal, wenn alle Figuren stehen. */
+  aufbau?(f: Fight): void;
+  /** Zeigt einen eigenen Schritt (`s.was`). `vor`: Sekunden bis zum Einschlag, `A`: wer sich bewegt. Nur lesen, was im Schritt steht. */
+  schritt?(f: Fight, s: Step, A: Actor, vor: number): void;
+}
