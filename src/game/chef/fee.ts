@@ -31,7 +31,7 @@ async function dinge(st: Stage): Promise<void> {
 /** `platz`: Bildplatz, `da`: ab wann sie auf der Tafel steht. */
 interface Stand { karten: { id: CardId; platz: number; da: number }[]; fluchBis: number; tellerZurueck: number; fort: boolean }
 const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { karten: [], fluchBis: -1, tellerZurueck: -1, fort: false }); return s; };
-const KM = 1.12, stelle = (i: number, n: number): P2 => w2s(TAFEL.x + (i - (n - 1) / 2) * 1.75, TAFEL.y - .1, TAFEL.h + 1.02);
+const KM = 1.12, stelle = (i: number, n: number): P2 => w2s(TAFEL.x + (i - (n - 1) / 2) * 1.75, TAFEL.y - .1, TAFEL.h + 1.28);
 /** Karte mit Mitte bei p. `zu` 0..1: wie weit die Dornen sie umschließen, `wach` 1: hell wie eine wache Karte. */
 function zeige(st: Stage, platz: number, p: P2, m: number, rot: number, z: number, al: number, zu: number, wach = 0): void {
   const o = 58.5 * m; ding(st, KARTE + platz, p[0] + Math.sin(rot) * o, p[1] - Math.cos(rot) * o, z, m, rot, al, .34 + .66 * wach);
