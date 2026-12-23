@@ -1,13 +1,14 @@
 /** Spielt einen Kampf auf der Bühne ab: holt Anstöße aus der Kampflogik und zeigt sie Glied für Glied. */
 import { Combat } from '../core/combat.ts';
-import type { EnemyState, Impulse, Source, Step } from '../core/combat.ts';
+import type { EnemyState, Impulse, Step } from '../core/combat.ts';
 import { B, CARDS, ENEMIES, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import { WAIT, flott, plan, signature, tempo } from '../core/pace.ts';
-import { FUSION, fuse } from '../core/fusion.ts';
-import type { FusionId, Glied } from '../core/fusion.ts';
+import { fuse } from '../core/fusion.ts';
+import type { Glied } from '../core/fusion.ts';
 import { sfx } from './audio.ts';
-import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
+import { COL } from './icons.ts';
+import { gliedLabel } from './log.ts';
 import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
 import type { UI } from './ui.ts';
@@ -27,22 +28,6 @@ const place = (slot: number, id: EnemyId, all: EnemyId[]): [number, number] => {
   return ENEMY_POS[slot]!;
 };
 const ek = (uid: number) => 'e' + uid;
-export interface Label { name: string; icon: string; col: string; zwei?: string; }
-/** Zwei Zeichen und eine Farbe je Fusion. */
-const FUSION_BILD: Record<FusionId, [string, string, string]> = {
-  roterblitz: ['blitz', 'feuer', '#ff4526'], pestblitz: ['blitz', 'gift', '#c77dff'], blutfeuer: ['feuer', 'tropfen', '#ff3a1c'], pestfeuer: ['feuer', 'gift', '#d45cff'],
-  flammenhieb: ['axt', 'feuer', COL.feuer], donnerhieb: ['axt', 'blitz', COL.blitz], blitzsturm: ['blitz', 'blitz', COL.blitz], hiebserie: ['axt', 'axt', COL.treffer],
-};
-const gliedLabel = (g: Glied): Label => { if (!g.fusion) return label(g.by, g); const [a, b, col] = FUSION_BILD[g.fusion]; return { name: FUSION[g.fusion].name, icon: a, zwei: b, col }; };
-export function label(by: Source, s?: Step): Label {
-  if (by === 'main') return { name: 'Schwert', icon: 'axt', col: COL.treffer }; if (by === 'takt') return { name: 'Blutung', icon: 'tropfen', col: COL.blutung };
-  if (by === 'gifttakt') return { name: 'Gift', icon: 'gift', col: COL.gift };
-  if (by === 'feuertakt') return { name: 'Feuer', icon: 'feuer', col: COL.feuer }; if (by === 'feuerstoss') return { name: 'Feuerstoß', icon: 'feuer', col: COL.feuer };
-  if (by === 'gegner') return s?.kind === 'ruf' ? { name: s.phase ? 'Zweite Phase' : 'Verstärkung', icon: 'schaedel', col: COL.tod } : s?.troop && !s.onMain ? { name: `Treffer: ${TROOPS[s.troop.id].name}`, icon: 'getroffen', col: '#b9672f' } : { name: s?.onMain?.guarded ? 'Abgefangen' : 'Du wirst getroffen', icon: 'getroffen', col: '#b9672f' };
-  if (by in TROOPS) { const t = TROOPS[by as TroopId]; return { name: t.name, icon: TROOP_ICON[t.id], col: COL[t.farbe] }; }
-  const c = CARDS[by as CardId]; return { name: c.name, icon: CARD_ICONS[c.id][1], col: COL[c.farbe] };
-}
-
 export class Fight {
   c: Combat; st: Stage; ui: UI; seen: Set<string>; all: EnemyId[]; wantClick = false; skip = false; clicks = 0; newChains = 0;
   hp = new Map<string, { hp: number; max: number; bleed: number; gift: number; brand: number; zunder: number; left: boolean }>(); mainHp: number; mainShield = 0; ended = false;
@@ -62,7 +47,7 @@ export class Fight {
   async play(): Promise<void> {
     const c = this.c; await this.sleep(.9);
     while (!c.over) {
-      if (this.skip) { const i = c.next(); if (!i) break; this.seen.add(signature(i)); continue; }
+      if (this.skip) { const i = c.next(); if (!i) break; this.seen.add(signature(i)); const G = fuse(i.steps); this.ui.log.impuls(G, false); for (const g of G) this.ui.log.glied(g); continue; }
       const wait = Math.max(0, (c.peek() - c.t) * WAIT); let el = 0;
       while (el < wait && !this.skip && !(this.wantClick && c.canClickAt(c.t + el / WAIT))) { const d = Math.min(.05, wait - el); await this.sleep(d); el += d; this.st.ready = c.canClickAt(c.t + el / WAIT); }
       if (this.skip) continue;
@@ -75,16 +60,16 @@ export class Fight {
 
   private async show(imp: Impulse): Promise<void> {
     const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
-    this.ui.chainStart(isNew); if (isNew) { this.newChains++; sfx.neu(); }
-    const G = fuse(imp.steps), P = plan(G, rate, this.st.nahBereit()); let t = 0; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && !g0.krit && (!!g0.fusion || G.length >= 5);
+    if (isNew) { this.newChains++; sfx.neu(); }
+    const G = fuse(imp.steps), P = plan(G, rate, this.st.nahBereit()); let t = 0; this.ui.chainStart(G, isNew); let notiert = 0; const notiere = (bis: number) => { while (notiert <= bis) this.ui.chainStep(G[notiert++]!); }; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && !g0.krit && (!!g0.fusion || G.length >= 5);
     if (wild) { const b = this.st.blick(g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(); await this.sleep(b); } } this.stand.clear();
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
-      const vor = this.vor = P.treffer[i]! - P.start[i]!; this.st.after(vor, () => { this.ui.chainStep(gliedLabel(s), s); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
+      const vor = this.vor = P.treffer[i]! - P.start[i]!; this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
       if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
     }
     if (!this.skip) await this.sleep(P.ende - t);
-    if (this.skip) { this.st.dimTo = 0; return; }
+    notiere(G.length - 1); if (this.skip) { this.st.dimTo = 0; return; }
     if (long && sum > 0 && (isNew || imp.steps.length >= 6)) this.ui.chainSum(sum, imp.steps.length);
     if (isNew) await this.sleep(.35); this.st.dimTo = 0;
   }
@@ -92,7 +77,7 @@ export class Fight {
   /** Eine Fusion ist ein einziger Angriff mit eigenem Bild und Ton. Schaden und Werte sind die Summe ihrer Teile. */
   private fusion(g: Glied, rate: number): void {
     const st = this.st, id = g.fusion!, hieb = g.parts!.find(p => p.kind === 'schlag' && p.actor === 'main'), T = g.hits.map(h => st.actor(ek(h.uid))), hit = this.vor, t0 = T[0]!;
-    if (hieb) { if (hieb.mods.length) this.ui.mods(hieb.mods.map(m => label(m))); st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1, !!hieb.krit); this.schwung(!!hieb.krit, hit); }
+    if (hieb) { st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1, !!hieb.krit); this.schwung(!!hieb.krit, hit); }
     const w = st.actors.get('priesterin'); if (w && g.parts!.some(p => p.by === 'priesterin')) st.priestCharge(w, .5);
     T.forEach((a, k) => st.after(hit + .045 * k, () => {
       if (hieb && id !== 'hiebserie') { fx.treffer(st, a, { big: !k, power: 1.3, pal: id === 'flammenhieb' ? fx.FEUER : fx.DONNER, krit: !!hieb.krit }); fx.bluten(st, a, k ? .4 : .9); }
@@ -121,7 +106,7 @@ export class Fight {
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {
-          if (s.mods.length) this.ui.mods(s.mods.map(m => label(m))); const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); this.schwung(!!s.krit, hit);
+          const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); this.schwung(!!s.krit, hit);
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12, 1.1, -.85][st.hieb]!, viele = T.length > 3;
           if (!s.krit && st.macht > .45) st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
           each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w }); sfx.hieb(true, !!s.krit); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));

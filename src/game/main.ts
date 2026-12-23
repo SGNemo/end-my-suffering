@@ -56,10 +56,10 @@ function hint(k: string, t: string): void { if (save.set.hints.includes(k)) retu
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1];
   ui.show('hud', true); ui.route(r.stage, R.STAGES); $('#ort').textContent = p.kind === 'boss' ? 'Der Glöckner im Moor' : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `Etappe ${r.stage + 1} von ${R.STAGES}`;
-  fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf';
+  ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto); dbg.state = 'kampf';
   if (p.kind === 'boss') { sfx.glocke(); ui.banner('Der Glöckner im Moor', 'Erst schickt er seine Meute. Solange sie steht, ist er unantastbar.'); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
-  else if (r.stage === 1) hint('kette', 'Unten siehst du deine Kette: was was ausgelöst hat. Neue Ketten laufen langsam, bekannte schneller.'); else ui.hint('');
+  else if (r.stage === 1) hint('kette', 'Unten links steht, was du austeilst und was dabei was ausgelöst hat. Rechts steht, was du einsteckst. Ein Klick darauf zeigt das ganze Log.'); else ui.hint('');
   giveUp = false; await fight.play(); ui.hint(''); if (c.over === 'sieg') { sfx.karte(); await sleep(.4); } else { sfx.aus(); await sleep(1.4); }
   return c;
 }
@@ -82,7 +82,7 @@ async function cardPick(r: Run, title = 'Wähle eine Karte', sub = ''): Promise<
 async function troopPick(r: Run, title: string, sub: string): Promise<void> { const ids = R.troopOffer(r); if (!ids.length) return; const i = await ui.pickTroop(title, sub, ids, tsyn(r)); R.addTroop(r, ids[i]!); placeTroops(stage, r.troops); sfx.karte(); }
 
 async function playRun(): Promise<void> {
-  const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0); camp(r);
+  const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0); ui.logLeer(); camp(r);
   { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
   while (!r.done) {
     camp(r); const p = await showMap(r, { orte, info: nodeHtml, karten: () => deck(r), auto: () => dbg.auto, tick: f => ticks.push(f) }); sfx.karte();
@@ -179,6 +179,7 @@ $('#tempo').onclick = e => {
   if (b.dataset.v) { speed(+b.dataset.v); keep(); } else { fight.skip = true; ui.hint(''); }
 };
 $('#pause').onclick = () => { if (!fight || paused) return; paused = true; settings(() => { paused = false; }, '<h2>Pause</h2>', true); };
+$('#chainbox').onclick = () => { if (!fight || paused) return; paused = true; ui.protokoll(() => { paused = false; }); };
 /** Alle Karten und Truppen des Runs. */
 function deck(r: Run): void { if (paused) return; paused = true; ui.sheet(`<h2>Deine Karten</h2><div class="liste ${r.cards.length > 8 ? 'eng' : ''}">${r.cards.map(c => `<div class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c, null)}</div>`).join('')}</div>${r.troops.length ? `<div class="tliste">${r.troops.map(t => `<div>${bild(t.id)}<p><b>${TROOPS[t.id].name}</b><br>${TROOPS[t.id].kette}</p></div>`).join('')}</div>` : ''}`, () => { paused = false; }); }
 $('#karten').onclick = () => { if (fight && run) deck(run); };

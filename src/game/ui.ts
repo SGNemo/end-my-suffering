@@ -1,9 +1,10 @@
 /** Anzeige über der Bühne: Leisten, Kettenzeile, Karten und Auswahlbildschirme. Alles HTML, große Flächen, nur Klicks. */
-import type { Step } from '../core/combat.ts';
 import type { Glied } from '../core/fusion.ts';
 import { CARDS, STUFEN, TROOPS } from '../core/data.ts';
-import type { CardId, TroopId } from '../core/data.ts';
-import type { Fight, Label } from './fight.ts';
+import type { CardId, EnemyId, TroopId } from '../core/data.ts';
+import type { Fight } from './fight.ts';
+import { Buch } from './log.ts';
+import type { Label, Zeile } from './log.ts';
 import { BILD } from './assets.ts';
 import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
 
@@ -26,10 +27,22 @@ export function troopHtml(id: TroopId, syn?: CardId[]): string {
 export const stufeCls = (id: CardId): string => `st-${CARDS[id].stufe}`;
 export interface Opt { html: string; col?: string; cls?: string; off?: boolean; }
 
+/** Eine Zeile des Logs. Links die Kette mit Schaden, rechts wer wen trifft. */
+function zeileHtml(z: Zeile): string {
+  const mal = z.mal > 1 ? `<i class="mal">${z.mal}×</i>` : '';
+  if (z.seite === 'ein') return `${mal}<span class="wer">${z.text}</span>${z.tot ? `<em class="tot">${z.tot}</em>` : ''}${z.block ? `<span class="plus sch">${icon('schild')}${z.block}</span>` : ''}${z.dmg ? `<b class="zahl">−${z.dmg}</b>` : ''}`;
+  const kette = z.links.map((k, i) => `<span class="link${i === z.an ? ' on' : ''}${k.l.zwei ? ' fusion' : ''}${k.krit ? ' krit' : ''}" style="--c:${k.krit ? COL.krit : k.l.col}">${icon(k.l.icon)}${k.l.zwei ? icon(k.l.zwei) : ''}<span>${k.l.name}</span>${k.n > 1 ? `<b>×${k.n}</b>` : ''}${k.mods.map(m => `<i class="mod" title="${m.name}">${icon(m.icon)}</i>`).join('')}</span>`).join('<i class="arr"></i>');
+  return `${mal}<span class="kette">${kette}</span>${z.heal ? `<span class="plus hei">${icon('herz')}+${z.heal}</span>` : ''}${z.schild ? `<span class="plus sch">${icon('schild')}+${z.schild}</span>` : ''}${z.dmg ? `<b class="zahl">${z.dmg}</b>` : ''}`;
+}
+
+/** Passt eine Kette nicht in die Zeile, verlieren von links her Glieder ihren Namen und behalten ihr Zeichen. */
+function passend(e: HTMLElement): void { const k = e.querySelector('.kette'); if (k) for (const l of k.querySelectorAll('.link:not(.on)')) { if (k.scrollWidth <= k.clientWidth) return; l.classList.add('kurz'); } if (k) k.scrollLeft = 1e5; }
+
 export class UI {
-  root = $('#ui'); private bars = $('#bars'); private pops = $('#pops'); private chain = $('#chain'); private barEls = new Map<string, HTMLElement>(); private last: { by: string; el: HTMLElement; n: number } | null = null; private nChips = 0;
+  root = $('#ui'); private bars = $('#bars'); private pops = $('#pops'); private barEls = new Map<string, HTMLElement>();
+  /** Mitschrift des ganzen Runs. Unten im Kampf stehen die letzten Zeilen, auf Klick alles. */ log = new Buch(); private zeilen = new Map<Zeile, HTMLElement>();
   auto: () => boolean = () => false; delay = 60;
-  show(k: 'hud', on: boolean): void { $('#' + k).hidden = !on; if (!on) { this.barEls.clear(); this.bars.replaceChildren(); this.chain.replaceChildren(); this.pops.replaceChildren(); } }
+  show(k: 'hud', on: boolean): void { $('#' + k).hidden = !on; if (!on) { this.barEls.clear(); this.bars.replaceChildren(); this.pops.replaceChildren(); } }
 
   /** Tempo der Einblendungen, passend zum Tempo des Kampfs. */
   private v = 1;
@@ -52,14 +65,26 @@ export class UI {
     const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 36}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 20)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
   }
   bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
-  chainStart(isNew: boolean): void { this.chain.replaceChildren(); this.last = null; this.nChips = 0; $('#chainbox').classList.toggle('neu', isNew); }
-  chainStep(l: Label, s: Glied): void {
-    const n = s.fusion ? s.fusion === 'blitzsturm' || s.fusion === 'hiebserie' ? s.parts!.length : 1 : Math.max(1, s.hits.length), key = l.name; for (const c of this.chain.querySelectorAll('.link.on')) c.classList.remove('on');
-    if (this.last?.by === key) { this.last.n += n; const b = this.last.el.querySelector('b')!; b.textContent = `×${this.last.n}`; this.last.el.classList.add('on'); return; }
-    if (this.nChips) this.chain.append(el('arr')); const e = el(`link on${l.zwei ? ' fusion' : ''}`, `${icon(l.icon)}${l.zwei ? icon(l.zwei) : ''}<span>${l.name}</span><b>${n > 1 && s.kind !== 'angriff' ? `×${n}` : ''}</b>`); e.style.setProperty('--c', l.col); this.chain.append(e); this.last = { by: key, el: e, n }; this.nChips++;
-    this.chain.classList.toggle('eng', this.nChips > 5); this.chain.scrollLeft = 1e5;
+  /** Neuer Run: Mitschrift leeren. */
+  logLeer(): void { this.log.leer(); this.zeilen.clear(); for (const c of document.querySelectorAll('.spalte .rolle')) c.replaceChildren(); }
+  /** Neuer Kampf: Die letzten Zeilen des vorigen bleiben über einem Strich stehen, auch wenn er übersprungen wurde. */
+  logKampf(titel: string, gegner: { uid: number; id: EnemyId }[]): void {
+    const vorher = this.log.kaempfe.at(-1)?.zeilen ?? []; this.log.kampf(titel, gegner); this.zeilen.clear(); $('#chainbox').classList.remove('neu');
+    for (const seite of ['aus', 'ein'] as const) {
+      const c = $(`.spalte.${seite} .rolle`), alt = vorher.filter(z => z.seite === seite).slice(-3); c.replaceChildren();
+      for (const z of alt) { const e = el('zl alt', zeileHtml(z)); c.append(e); passend(e); } if (alt.length) c.append(el('strich', '<span>Neuer Kampf</span>'));
+    }
   }
-  mods(ls: Label[]): void { for (const l of ls) { if (this.nChips) this.last?.el.insertAdjacentHTML('beforeend', `<i class="mod" title="${l.name}">${icon(l.icon)}</i>`); } }
+  chainStart(G: Glied[], isNew: boolean): void { this.log.impuls(G, isNew); for (const e of document.querySelectorAll('.zl.jetzt')) e.classList.remove('jetzt'); $('#chainbox').classList.toggle('neu', isNew); }
+  chainStep(g: Glied): void {
+    const z = this.log.glied(g), c = $(`.spalte.${z.seite} .rolle`); let e = this.zeilen.get(z); if (!e) { e = el('zl'); this.zeilen.set(z, e); c.append(e); while (c.children.length > 9) c.firstElementChild!.remove(); }
+    e.className = 'zl jetzt'; e.innerHTML = zeileHtml(z); passend(e);
+  }
+  /** Die ganze Mitschrift als Fenster, neueste Zeile unten. */
+  protokoll(onClose: () => void): void {
+    const s = this.sheet(`<h2>Kampf-Log</h2><div class="prot"><div class="kopf"><b class="aus">Du teilst aus</b><b class="ein">Du steckst ein</b></div><div class="lauf">${this.log.kaempfe.map(k => `<section><h3>${k.titel}<small>${k.aus} ausgeteilt, ${k.ein} eingesteckt</small></h3>${k.zeilen.map(z => `<div class="zl ${z.seite}">${zeileHtml(z)}</div>`).join('')}</section>`).join('')}</div></div>`, onClose);
+    const l = s.querySelector('.lauf')!; l.scrollTop = l.scrollHeight;
+  }
   chainSum(n: number, links: number): void { const e = $('#sum'); e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500 / this.v ** .5, easing: 'ease-out' }); }
   banner(a: string, b: string): void { const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); }
   hurt(p: number): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); }
