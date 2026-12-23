@@ -50,7 +50,8 @@ for _ in range(3): # glätten, damit Übergänge an Schulter und Hüfte weich si
     N = G.tocsr(); N.data = np.ones_like(N.data); Wt = .5 * Wt + .5 * (N @ Wt) / np.asarray(N.sum(1))
 o = np.argsort(-Wt, 1)[:, :4]; wo = np.take_along_axis(Wt, o, 1); wo /= wo.sum(1, keepdims=True)
 json.dump(dict(w=w, h=hh, knochen={k: [list(p) for p in v] for k, v in J.items()}, v=V.astype(int).ravel().tolist(), t=T, b=o.ravel().tolist(), g=np.round(wo * 255).astype(int).ravel().tolist()), open(R + 'src/game/altwolf.json', 'w'), separators=(',', ':'))
-# Bild für Karte und Texte
-hint = np.dstack([bild, a * 255])[180:460, 40:544]; ab('p_altwolf.webp', cv2.resize(hint[..., :3], (360, 200), interpolation=cv2.INTER_AREA), cv2.resize(hint[..., 3], (360, 200), interpolation=cv2.INTER_AREA) / 255, 88)
+# Bild für Karte und Texte: Kopf und Schulter, Schwarz angehoben, helle Kante gegen den dunklen Grund
+aus = np.dstack([bild, a * 255])[40:440, 20:420]; al = aus[..., 3] / 255; kante = np.clip(al - cv2.GaussianBlur(al, (0, 0), 5), 0, 1) * 2.4; rgb = aus[..., :3] * 1.05 + np.array([44, 33, 26]) + kante[..., None] * np.array([190, 165, 145])
+ab('p_altwolf.webp', cv2.resize(rgb, (360, 360), interpolation=cv2.INTER_AREA), cv2.resize(al, (360, 360), interpolation=cv2.INTER_AREA), 88)
 print(len(V), 'Punkte', os.path.getsize(R + 'src/game/altwolf.json'))
 v = lambda n: (lambda i: (i[..., :3] * (i[..., 3:] / 255.) + np.array([70, 90, 60]) * (1 - i[..., 3:] / 255.)))(cv2.imread(R + 'assets/' + n, -1)); q = v('p_altwolf_koerper.webp'); q[:280, :230] = v('p_altwolf_kopf.webp'); cv2.imwrite('/tmp/altwolf.png', q)
