@@ -1,0 +1,157 @@
+/** Ablauf eines Runs: Etappen, Angebote, Ereignisse, Belohnungen. Ohne Grafik. */
+import { BASE_TROOPS, B, CARDS, CARD_IDS, HEARTH, MAX_TROOPS, START_CARDS, TROOPS } from './data.ts';
+import type { CardId, EnemyId, Sig, TroopId } from './data.ts';
+import { Combat } from './combat.ts';
+import type { Setup } from './combat.ts';
+import { Rng } from './rng.ts';
+
+// ---------- Dauerhafter Fortschritt ----------
+export interface Meta { v: 1; glut: number; hearth: number; unlocked: TroopId[]; runs: number; wins: number; best: number; bestChain: number; }
+export const freshMeta = (): Meta => ({ v: 1, glut: 0, hearth: 0, unlocked: [], runs: 0, wins: 0, best: 0, bestChain: 0 });
+export const metaHp = (m: Meta): number => B.mainHp + HEARTH.slice(0, m.hearth).reduce((a, h) => a + h.hp, 0);
+export const metaAxe = (m: Meta): number => HEARTH.slice(0, m.hearth).reduce((a, h) => a + h.axt, 0);
+export function buyHearth(m: Meta): boolean {
+  const h = HEARTH[m.hearth]; if (!h || m.glut < h.cost) return false;
+  m.glut -= h.cost; m.hearth++; return true;
+}
+
+// ---------- Zusammenspiel ----------
+/** Welche der eigenen Karten und Truppen spielen mit dieser Karte zusammen? */
+export function synergy(on: Sig[], makes: Sig[], cards: CardId[], troops: TroopId[]): { cards: CardId[]; troops: TroopId[] } {
+  const strong = (a: Sig[], b: Sig[]) => a.some(s => s !== 'treffer' && b.includes(s));
+  const fits = (o: { on: Sig[]; makes: Sig[] }) => strong(on, o.makes) || strong(makes, o.on)
+    // Zusätzliche Schläge zählen nur, wenn jemand auf Treffer wartet.
+    || (makes.includes('treffer') && o.on.includes('treffer')) || (on.includes('treffer') && o.makes.includes('treffer'));
+  return { cards: cards.filter(c => fits(CARDS[c])), troops: troops.filter(t => fits(TROOPS[t])) };
+}
+export function cardSynergy(id: CardId, r: { cards: CardId[]; troops: { id: TroopId }[] }): { cards: CardId[]; troops: TroopId[] } {
+  const c = CARDS[id]; return synergy(c.on, c.makes, r.cards.filter(x => x !== id), r.troops.map(t => t.id));
+}
+/** Hat die Karte überhaupt etwas, worauf sie reagieren kann? */
+export function works(id: CardId, cards: CardId[], troops: TroopId[]): boolean {
+  const need = CARDS[id].on.filter(s => s !== 'treffer' && s !== 'tod');
+  const made = new Set<Sig>([...cards.filter(c => c !== id).flatMap(c => CARDS[c].makes), ...troops.flatMap(t => TROOPS[t].makes)]);
+  // Adern und Henker erzeugen Blutung nur aus Blutung.
+  return need.every(s => made.has(s));
+}
+
+// ---------- Ereignisse ----------
+export type Effect =
+  | { t: 'heal'; pct: number } | { t: 'hurt'; pct: number } | { t: 'maxHp'; n: number } | { t: 'card' } | { t: 'glut'; n: number } | { t: 'troopHeal' } | { t: 'nothing' };
+export interface Choice { text: string; chance: number; win: Effect[]; lose: Effect[]; winText: string; loseText: string; }
+export interface GameEvent { id: string; titel: string; text: string; wahl: Choice[]; }
+export const EVENTS: GameEvent[] = [
+  { id: 'brunnen', titel: 'Der Wunschbrunnen', text: 'Unten im Brunnen räuspert sich jemand. „Eine Münze, ein Wunsch. Umtausch ausgeschlossen.“', wahl: [
+    { text: 'Münze werfen', chance: .6, win: [{ t: 'heal', pct: .45 }], lose: [{ t: 'hurt', pct: .12 }], winText: 'Das Wasser leuchtet warm. Du trinkst dich satt.', loseText: 'Die Münze kommt zurück. Schnell. An deinen Kopf.' },
+    { text: 'Nur kurz trinken', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: 'Schmeckt nach Moos und schlechtem Gewissen.', loseText: '' } ] },
+  { id: 'riesenkind', titel: 'Das schlafende Riesenkind', text: 'Es schnarcht mit offenem Mund. Aus seiner Schürzentasche ragt etwas Glänzendes.', wahl: [
+    { text: 'In die Tasche greifen', chance: .5, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .22 }], winText: 'Du ziehst eine zusätzliche Karte heraus. Es schmatzt nur.', loseText: 'Es umarmt dich im Schlaf. Du hörst deine Rippen.' },
+    { text: 'Zudecken und weitergehen', chance: 1, win: [{ t: 'glut', n: 8 }], lose: [], winText: 'Unter der Decke lag noch etwas warme Glut. Du steckst sie ein.', loseText: '' } ] },
+  { id: 'suppe', titel: 'Suppe bei der Hexe', text: '„Iss, Kind. Ist fast nichts Lebendiges mehr drin.“ Der Löffel rührt sich von selbst.', wahl: [
+    { text: 'Den Teller leeren', chance: .7, win: [{ t: 'maxHp', n: 20 }], lose: [{ t: 'maxHp', n: -10 }], winText: 'Du fühlst dich zwei Köpfe größer. Es ist nur einer.', loseText: 'Etwas darin hat zurückgegessen.' },
+    { text: 'Höflich nippen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'heal', pct: .08 }], lose: [], winText: 'Deine Truppe bekommt den Rest und ist wieder munter.', loseText: '' } ] },
+  { id: 'fuchs', titel: 'Der Fuchs mit den Karten', text: '„Eine Runde? Ich betrüge nie. Also, selten. Also, nicht oft genug.“', wahl: [
+    { text: 'Um eine Karte spielen', chance: .6, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .18 }], winText: 'Er schiebt dir eine zusätzliche Karte hin und bestellt Tee.', loseText: 'Er gewinnt. Der Einsatz war offenbar ein Stück von dir.' },
+    { text: 'Ihn bezahlen lassen', chance: .85, win: [{ t: 'glut', n: 12 }], lose: [{ t: 'nothing' }], winText: 'Er legt Glut auf den Tisch, damit du niemandem davon erzählst.', loseText: 'Er ist weg. Der Tisch auch.' } ] },
+  { id: 'galgen', titel: 'Der höfliche Galgenvogel', text: 'Ein Rabe verbeugt sich. „Ein Tropfen Blut gegen guten Rat. Sehr fairer Kurs heute.“', wahl: [
+    { text: 'Blut geben', chance: 1, win: [{ t: 'hurt', pct: .2 }, { t: 'card' }], lose: [], winText: 'Der Rat ist eine zusätzliche Karte. Der Tropfen war ein großer Tropfen.', loseText: '' },
+    { text: 'Handeln', chance: .4, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .12 }], winText: '„Umsonst? Na gut. Aber sagen Sie es nicht dem Galgen.“', loseText: 'Er hackt. Höflich, aber gründlich.' } ] },
+];
+
+// ---------- Etappen ----------
+export type NodeKind = 'kampf' | 'ereignis' | 'besonders' | 'feuer' | 'boss';
+export interface Path { kind: NodeKind; enemies: EnemyId[]; reward?: TroopId; event?: string; }
+export const STAGES = 7;
+
+const FIGHTS: EnemyId[][][] = [
+  [['ratte', 'ratte'], ['scheuche'], ['ratte', 'ratte']],
+  [['ratte', 'ratte', 'ratte'], ['scheuche', 'ratte'], ['moorkroete', 'ratte']],
+  [['ratte', 'ratte', 'ratte', 'ratte'], ['scheuche', 'scheuche'], ['moorkroete', 'ratte', 'ratte'], ['scheuche', 'ratte', 'ratte']],
+  [['ratte', 'ratte', 'ratte', 'ratte', 'ratte'], ['riese'], ['moorkroete', 'scheuche'], ['moorkroete', 'moorkroete']],
+  [['riese', 'ratte'], ['ratte', 'ratte', 'scheuche', 'scheuche'], ['moorkroete', 'moorkroete', 'ratte'], ['scheuche', 'moorkroete', 'ratte', 'ratte']],
+];
+const BOSS: EnemyId[] = ['ratte', 'scheuche', 'ratte', 'ratte', 'gloeckner'];
+
+export interface Run {
+  seed: number; rng: Rng; hp: number; maxHp: number; cards: CardId[]; troops: { id: TroopId; hp: number }[];
+  stage: number; glut: number; seen: Set<string>; pool: TroopId[]; longest: number; kills: number; done: boolean; won: boolean; killer: string;
+  pity: Set<CardId>; axt: number;
+}
+export function startRun(m: Meta, seed: number): Run {
+  const hp = metaHp(m);
+  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool: [...BASE_TROOPS, ...m.unlocked], longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m) };
+}
+export const startOffer = (r: Run): CardId[] => r.rng.shuffle(START_CARDS).slice(0, 3);
+
+/** Drei Karten: eine passt zur Kette, eine öffnet einen anderen Weg, eine ist zufällig. */
+export function offer(r: Run): CardId[] {
+  const ids = r.troops.map(t => t.id), free = r.rng.shuffle(CARD_IDS.filter(c => !r.cards.includes(c)));
+  const live = free.filter(c => works(c, r.cards, ids));
+  const score = (c: CardId) => { const s = cardSynergy(c, r); return s.cards.length + s.troops.length; };
+  const out: CardId[] = [];
+  const add = (c?: CardId) => { if (c && !out.includes(c)) out.push(c); };
+  const fit = live.filter(c => score(c) > 0);
+  add(fit.find(c => !r.pity.has(c)) ?? fit[0]);
+  add(live.find(c => !out.includes(c) && score(c) <= 1));
+  while (out.length < 3) { const c = live.find(x => !out.includes(x)) ?? free.find(x => !out.includes(x)); if (!c) break; add(c); }
+  for (const c of out) r.pity.add(c);
+  return r.rng.shuffle(out);
+}
+export function troopOffer(r: Run): TroopId[] {
+  return r.rng.shuffle(r.pool.filter(t => !r.troops.some(x => x.id === t))).slice(0, 3);
+}
+export function addTroop(r: Run, id: TroopId): void {
+  if (r.troops.length < MAX_TROOPS && !r.troops.some(t => t.id === id)) r.troops.push({ id, hp: TROOPS[id].hp });
+}
+
+/** Die Wege der aktuellen Etappe. Eine Etappe ohne Wahl hat genau einen Weg. */
+export function paths(r: Run, m: Meta): Path[] {
+  const s = r.stage, f = () => r.rng.pick(FIGHTS[Math.min(s, 4)]!);
+  if (s === 2) return [{ kind: 'kampf', enemies: f() }, { kind: 'ereignis', enemies: [], event: r.rng.pick(EVENTS).id }];
+  if (s === 3) {
+    const have = r.troops.map(t => t.id), special: TroopId[] = (['wolf', 'irrlicht'] as TroopId[]).filter(t => !have.includes(t));
+    const locked = special.filter(t => !m.unlocked.includes(t)), sp = r.rng.pick(locked.length ? locked : special);
+    const known = troopOffer(r).find(t => t !== sp);
+    return [{ kind: 'kampf', enemies: f(), ...(known ? { reward: known } : {}) },
+      ...(sp ? [{ kind: 'besonders' as const, enemies: sp === 'wolf' ? ['wolfG' as const, 'ratte' as const] : ['ratte' as const, 'irrlichtG' as const], reward: sp }] : [])];
+  }
+  if (s === 5) return [{ kind: 'feuer', enemies: [] }];
+  if (s === 6) return [{ kind: 'boss', enemies: BOSS }];
+  return [{ kind: 'kampf', enemies: f() }];
+}
+export function setup(r: Run, p: Path): Setup {
+  return { hp: r.hp, maxHp: r.maxHp, cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt };
+}
+export const fight = (r: Run, p: Path): Combat => new Combat(setup(r, p));
+
+const GLUT = [4, 5, 6, 7, 8, 0, 25];
+/** Ergebnis eines Kampfs in den Run übernehmen. */
+export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null } {
+  r.longest = Math.max(r.longest, c.longest.length); r.kills += c.enemies.filter(e => e.hp <= 0).length;
+  const fell = c.troops.filter(t => t.hp <= 0).map(t => t.id);
+  r.troops = c.troops.filter(t => t.hp > 0).map(t => ({ id: t.id, hp: Math.min(t.maxHp, Math.round(t.hp + t.maxHp * .4)) }));
+  if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { fell, unlocked: null }; }
+  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1)); r.glut += GLUT[r.stage]!;
+  let unlocked: TroopId | null = null;
+  if (p.kind === 'besonders' && p.reward) {
+    r.glut += 4;
+    if (!m.unlocked.includes(p.reward)) { m.unlocked.push(p.reward); r.pool.push(p.reward); unlocked = p.reward; }
+  }
+  if (p.reward) { if (r.troops.length >= MAX_TROOPS) r.troops.shift(); addTroop(r, p.reward); }
+  if (p.kind === 'boss') { r.done = true; r.won = true; }
+  return { fell, unlocked };
+}
+export function applyEffect(r: Run, e: Effect): void {
+  if (e.t === 'heal') r.hp = Math.min(r.maxHp, Math.round(r.hp + r.maxHp * e.pct));
+  else if (e.t === 'hurt') r.hp = Math.max(1, Math.round(r.hp - r.maxHp * e.pct));
+  else if (e.t === 'maxHp') { r.maxHp += e.n; r.hp = Math.min(r.maxHp, Math.max(1, r.hp + Math.max(0, e.n))); }
+  else if (e.t === 'glut') r.glut += e.n;
+  else if (e.t === 'troopHeal') for (const t of r.troops) t.hp = TROOPS[t.id].hp;
+}
+export const campHeal = (r: Run): void => { r.hp = Math.min(r.maxHp, Math.round(r.hp + r.maxHp * .5)); for (const t of r.troops) t.hp = TROOPS[t.id].hp; };
+
+/** Run beenden: Glut gibt es immer, auch nach einer Niederlage. */
+export function finishRun(r: Run, m: Meta): void {
+  m.runs++; m.glut += r.glut; if (r.won) m.wins++;
+  m.best = Math.max(m.best, r.won ? STAGES : r.stage); m.bestChain = Math.max(m.bestChain, r.longest);
+}

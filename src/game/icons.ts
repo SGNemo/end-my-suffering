@@ -1,0 +1,28 @@
+/** Handgezeichnete Zeichen für Signale und Karten. */
+import type { CardId, Sig, TroopId } from '../core/data.ts';
+const P: Record<string, string> = {
+  axt: '<path d="M29 10 33 13 15 41 11 38Z" fill="#8a5a34"/><path d="M24 7c8-5 17-2 20 4-1 7-6 13-13 14-1-5-5-8-11-9 1-4 2-7 4-9Z" fill="#dfe7f2"/><path d="M44 11c-1 7-6 13-13 14" fill="none" stroke="#fff" stroke-width="2"/>',
+  tropfen: '<path d="M24 4c7 11 13 17 13 26a13 13 0 0 1-26 0C11 21 17 15 24 4Z" fill="#e3202c"/><path d="M17 30c0 5 3 8 7 9" fill="none" stroke="#ffc4b8" stroke-width="3" stroke-linecap="round"/>',
+  blitz: '<path d="M28 3 10 27h11l-4 18 21-27H26Z" fill="#ffc533"/><path d="M28 3 26 18h12" fill="none" stroke="#fff3c4" stroke-width="2"/>',
+  herz: '<path d="M24 42C8 31 5 23 7 16c3-8 13-8 17 0 4-8 14-8 17 0 2 7-1 15-17 26Z" fill="#5fd65a"/><path d="M13 17c1-3 3-4 5-4" fill="none" stroke="#eaffdd" stroke-width="3" stroke-linecap="round"/>',
+  schild: '<path d="M24 4 41 10c1 17-4 28-17 35C11 38 6 27 7 10Z" fill="#17b8ab"/><path d="M24 9v30M12 20h24" stroke="#d8fffa" stroke-width="2.5"/>',
+  bruch: '<path d="M22 5 7 10c-1 15 3 25 12 32l3-13-7-7 9-6Z" fill="#17b8ab"/><path d="m28 6 13 4c1 13-2 23-11 30l-1-11 5-8-8-4Z" fill="#0f8f8a"/>',
+  schaedel: '<path d="M24 5c11 0 18 7 18 17 0 6-3 9-6 11v8H12v-8c-3-2-6-5-6-11C6 12 13 5 24 5Z" fill="#e9e2cf"/><circle cx="17" cy="23" r="5" fill="#15111c"/><circle cx="31" cy="23" r="5" fill="#15111c"/><path d="M24 28v4M19 36v5M24 36v5M29 36v5" stroke="#15111c" stroke-width="2.4"/>',
+  scherben: '<path d="M24 24 6 14l4 14ZM24 24 22 3l10 7ZM24 24l20-9-3 13ZM24 24l14 17-13 3ZM24 24 9 41l1-10Z" fill="#7ff2e8"/>',
+  getroffen: '<path d="M24 3l5 11 12-5-5 12 11 5-12 4 4 13-12-6-6 9-3-11-13 2 7-10L2 20l13-1-2-13Z" fill="#ff8a3c"/><circle cx="23" cy="24" r="6" fill="#fff0d8"/>',
+  irr: '<path d="M24 5c8 9 11 16 9 24-2 8-8 9-9 16-1-7-7-8-9-16-2-8 1-15 9-24Z" fill="#8df5dd"/><circle cx="20" cy="25" r="2.6" fill="#0c1010"/><circle cx="28" cy="25" r="2.6" fill="#0c1010"/>',
+  schirm: '<path d="M4 25C6 11 15 5 24 5s18 6 20 20c-4-3-8-3-10 0-3-3-7-3-10 0-3-3-7-3-10 0-2-3-6-3-10 0Z" fill="#6f9dff"/><path d="M24 25v14c0 5 7 5 7 0" fill="none" stroke="#dfe7ff" stroke-width="3"/>',
+  beil: '<path d="M12 6h22l3 20H12Z" fill="#c3cede"/><path d="M12 6v36" stroke="#8a5a34" stroke-width="5" stroke-linecap="round"/>',
+  zahn: '<path d="M6 12c10-6 26-6 36 0l-5 9-4-5-3 14-4-14h-4l-4 14-3-14-4 5Z" fill="#fff3d6"/>',
+  egel: '<path d="M7 34c0-13 9-18 17-18 5 0 6-8 13-8 5 0 7 7 3 12-5 6-6 20-18 21C13 42 7 40 7 34Z" fill="#e0525e"/><circle cx="37" cy="13" r="3" fill="#15111c"/>',
+  kroete: '<path d="M6 36c0-13 7-20 16-20 1-5 10-7 12 0 7 2 10 8 9 13-1 4-5 5-9 5l3 6H12Z" fill="#9aa0b0"/><circle cx="29" cy="16" r="4" fill="#15111c"/>',
+  glut: '<path d="M25 3c2 9 13 14 13 27a14 14 0 0 1-28 0c0-7 5-10 7-16 3 3 4 5 4 8 4-5 5-12 4-19Z" fill="#ff7a2a"/><path d="M24 24c4 5 6 8 6 12a6 6 0 0 1-12 0c0-4 4-6 6-12Z" fill="#ffe08a"/>',
+};
+export const icon = (k: string, cls = ''): string => `<svg class="i ${cls}" viewBox="0 0 48 48" aria-hidden="true">${P[k] ?? ''}</svg>`;
+export const CARD_ICONS: Record<CardId, [string, string, string?, string?]> = {
+  klinge: ['axt', 'tropfen'], adern: ['tropfen', 'tropfen', '', '+1'], durst: ['tropfen', 'herz'], henker: ['axt', 'tropfen', '5', '!'], ansteckung: ['schaedel', 'tropfen', '', '×2'], gewitter: ['axt', 'blitz', '3'],
+  himmel: ['tropfen', 'blitz', '', 'alle'], wunde: ['blitz', 'tropfen'], groll: ['blitz', 'axt', '', '+'], funke: ['schaedel', 'blitz'], rausch: ['schaedel', 'axt'], ernte: ['schaedel', 'herz'], vergeltung: ['getroffen', 'axt'],
+  haut: ['getroffen', 'schild'], ueberfluss: ['herz', 'schild'], funkenpanzer: ['schild', 'blitz'], schwer: ['schild', 'axt', '', '+'], scherben: ['bruch', 'scherben', '', 'alle'],
+};
+export const TROOP_ICON: Record<TroopId, string> = { egel: 'egel', priesterin: 'schirm', knecht: 'beil', kroete: 'kroete', wolf: 'zahn', irrlicht: 'irr' };
+export const COL: Record<Sig, string> = { treffer: '#e8813a', blutung: '#e3202c', blitz: '#ffc533', schild: '#1fd0c0', heilung: '#6fe05f', tod: '#cfc7b4' };

@@ -1,0 +1,15 @@
+# Für Agenten
+
+Das Spiel ist auf Deutsch, der Auftraggeber codet nicht, er testet und entscheidet. Konzept und Entscheidungen: https://claude.ai/artifact/SYhs4tWDDkcjJnBCGE84yb
+
+## Aufbau
+- `src/core/` Regeln ohne Grafik. `data.ts` enthält alle Karten, Truppen, Gegner und Zahlen (Balancing nur dort), `combat.ts` Kampf und Ketten, `run.ts` Etappen, Angebote, Ereignisse, Fortschritt, `pace.ts` wie lange Schritte auf dem Bildschirm dauern.
+- `src/game/` Darstellung. `fight.ts` spielt Schritte aus `combat.ts` ab, `stage.ts` Figuren und Effekte, `gl.ts`/`shaders.ts` Zeichner, `ui.ts` HTML-Anzeige, `main.ts` Ablauf.
+- `sim/` Simulation mit gedachtem Spieler. `tools/shots.mjs` startet das Spiel und macht Bilder: `node tools/shots.mjs kampf|panzer|boss|run <ordner> <auflösung 0.15..1> <bilder oder sekunden> [stark|sieg|tod]`. Kleine Auflösung ist ohne Grafikkarte viel schneller.
+- `assets/` fertige Texturen, gebaut mit `tools/art/build.py` aus Blender-Bildern (Quellen in `tools/art/quellen`).
+
+## Regeln
+- Die Darstellung liest nur, was in den Schritten steht (Werte nach dem Schritt), nie den schon weitergerechneten Kampfzustand.
+- Nach Änderungen an Zahlen: `npm run sim` und `npm run sim:builds`. Ziel für Siege nach 0/5/20/50 Runs: unter 5, etwa 15, 45, 70 %.
+- Look: alles schwarz und gestochen, Farbe kommt nur mit dem Licht. Bildschirm ruhig halten, Ketten nacheinander zeigen. Blutung rot, Blitz gelb, Priesterin blau, Schild türkis, Heilung grün.
+- Bedienung nur mit Klicks und großen Flächen, nie Zeitdruck.

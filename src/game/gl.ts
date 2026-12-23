@@ -1,0 +1,136 @@
+/** WebGL2-Zeichner: Welt, Figuren, Effekte, Leuchten. Rechnet immer in 1920 × 1080 Punkten. */
+import * as S from './shaders.ts';
+import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
+
+export type V3 = readonly [number, number, number];
+export interface Light { x: number; y: number; r: number; s: number; c: V3; }
+export interface Sprite {
+  atlas: 'fig' | 'hero'; f: string; x: number; y: number; z: number; rot: number; sq: number; scale: number; flip: number;
+  al: number; hi: number; wh: number; die: number; tint: [number, number, number, number]; rim: V3; left: boolean; ghost: number;
+}
+export interface Atlas { w: number; h: number; f: Record<string, [number, number, number, number, number, number]>; }
+
+const FLOATS = 19;
+/** Sammelt Vierecke für einen Zeichenaufruf. */
+export class Batch {
+  a = new Float32Array(FLOATS * 6 * 1024); n = 0;
+  clear(): void { this.n = 0; }
+  private v(x: number, y: number, u: number, w: number, k: number, q: readonly number[], c0: V3, c1: V3, c2: V3, amp: number): void {
+    if ((this.n + 1) * FLOATS > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
+    const a = this.a; let i = this.n++ * FLOATS;
+    a[i++] = x; a[i++] = y; a[i++] = u; a[i++] = w; a[i++] = k; a[i++] = q[0] ?? 0; a[i++] = q[1] ?? 0; a[i++] = q[2] ?? 0; a[i++] = q[3] ?? 0;
+    a[i++] = c0[0]; a[i++] = c0[1]; a[i++] = c0[2]; a[i++] = c1[0]; a[i++] = c1[1]; a[i++] = c1[2]; a[i++] = c2[0]; a[i++] = c2[1]; a[i++] = c2[2]; a[i++] = amp;
+  }
+  /** Viereck um (x,y) mit Halbachsen rx, ry; lokale Koordinaten laufen von -lx..lx, -ly..ly. */
+  box(kind: number, x: number, y: number, rx: number, ry: number, lx: number, ly: number, q: readonly number[], c0: V3, c1: V3 = c0, c2: V3 = c0, amp = 1, rot = 0): void {
+    if (amp <= .002) return;
+    const s = Math.sin(rot), k = Math.cos(rot);
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) this.v(x + a * rx * k - b * ry * s, y + a * rx * s + b * ry * k, a * lx, b * ly, kind, q, c0, c1, c2, amp);
+  }
+  glow(x: number, y: number, r: number, c: V3, amp: number, sq = 1): void { this.box(K.GLOW, x, y, r, r * sq, 1, 1, [], c, c, c, amp); }
+  seg(kind: number, x0: number, y0: number, x1: number, y1: number, w: number, reach: number, c0: V3, c1: V3, c2: V3, amp: number): void {
+    const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || .01, ux = dx / l, uy = dy / l, q = [l, w, reach];
+    for (const [a, b] of [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]] as const) {
+      const al = a ? l + reach : -reach, ac = b * reach; this.v(x0 + ux * al - uy * ac, y0 + uy * al + ux * ac, al, ac, kind, q, c0, c1, c2, amp);
+    }
+  }
+}
+
+interface Prog { p: WebGLProgram; u: Record<string, WebGLUniformLocation>; }
+interface Target { fb: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number; }
+
+export class Renderer {
+  gl: WebGL2RenderingContext; canvas: HTMLCanvasElement; quality = 1; time = 0;
+  lights: Light[] = []; shadows: [number, number, number, number][] = []; decals: [number, number, number, number][] = []; sprites: Sprite[] = [];
+  img = new Batch(); front = new Batch(); add = new Batch(); lines = new Batch();
+  dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: V3 = [0, 0, 0]; fade = 1; dark = 0;
+  private tex: Record<string, WebGLTexture> = {}; private atlas: Record<string, Atlas>;
+  private pr: Record<string, Prog>; private vbo: WebGLBuffer; private vao: WebGLVertexArrayObject; private empty: WebGLVertexArrayObject;
+  private t: Record<string, Target> = {}; private half: boolean;
+
+  constructor(canvas: HTMLCanvasElement, images: Record<string, TexImageSource>, atlas: Record<string, Atlas>) {
+    this.canvas = canvas; this.atlas = atlas;
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    if (!gl) throw new Error('WebGL2 fehlt'); this.gl = gl;
+    this.half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+    this.pr = {
+      world: this.prog(S.VS_FULL, S.FS_WORLD), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
+      blur: this.prog(S.VS_FULL, S.FS_BLUR), copy: this.prog(S.VS_FULL, S.FS_COPY), post: this.prog(S.VS_FULL, S.FS_POST),
+    };
+    for (const [k, im] of Object.entries(images)) {
+      const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); const w = k === 'rauschen' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
+    }
+    this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
+    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); let o = 0;
+    [2, 2, 1, 4, 3, 3, 3, 1].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, o * 4); o += n; });
+    this.resize();
+  }
+  private prog(vs: string, fs: string): Prog {
+    const gl = this.gl, p = gl.createProgram()!;
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
+      const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h);
+      if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(h)); gl.attachShader(p, h);
+    }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Shader: ' + gl.getProgramInfoLog(p));
+    const u: Prog['u'] = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i)!.name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n)!; }
+    return { p, u };
+  }
+  private target(k: string, w: number, h: number, hdr: boolean): void {
+    const gl = this.gl, old = this.t[k]; if (old) { gl.deleteTexture(old.tex); gl.deleteFramebuffer(old.fb); }
+    const tex = gl.createTexture()!, fb = gl.createFramebuffer()!; gl.bindTexture(gl.TEXTURE_2D, tex);
+    if (hdr && this.half) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); this.t[k] = { fb, tex, w, h };
+  }
+  resize(): void {
+    const w = Math.round(1920 * this.quality), h = Math.round(1080 * this.quality); this.canvas.width = w; this.canvas.height = h;
+    this.target('img', w, h, false); this.target('add', w, h, true);
+    [[480, 270], [160, 90], [64, 36]].forEach(([a, b], i) => { this.target(`b${i}`, a!, b!, true); this.target(`c${i}`, a!, b!, true); });
+  }
+  private use(k: string, tex: [string, string | WebGLTexture][]): Prog['u'] {
+    const gl = this.gl, p = this.pr[k]!; gl.useProgram(p.p);
+    tex.forEach(([u, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, typeof t === 'string' ? this.tex[t]! : t); gl.uniform1i(p.u[u]!, i); });
+    if (p.u.uNL) {
+      const L = this.lights.slice().sort((a, b) => b.s - a.s).slice(0, MAX_LIGHTS); gl.uniform1i(p.u.uNL, L.length);
+      if (L.length) { gl.uniform4fv(p.u.uL!, L.flatMap(l => [l.x, l.y, l.r, l.s])); gl.uniform3fv(p.u.uLC!, L.flatMap(l => [...l.c])); }
+    }
+    return p.u;
+  }
+  private full(t: Target | null): void { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.fb : null); gl.viewport(0, 0, t ? t.w : this.canvas.width, t ? t.h : this.canvas.height); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  private batch(b: Batch): void {
+    if (!b.n) return; const gl = this.gl, u = this.use('fx', [['uR', 'rauschen']]); gl.uniform1f(u.uT!, this.time % 600);
+    gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, b.a.subarray(0, b.n * FLOATS), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, b.n);
+  }
+  private sprite(s: Sprite, mode: number): void {
+    const gl = this.gl, A = this.atlas[s.atlas]!, f = A.f[s.f]; if (!f) return;
+    const u = this.use(s.atlas === 'hero' ? 'hero' : 'fig', [['uC', s.atlas + '_c'], ['uD', s.atlas + '_d'], ['uN', s.atlas + '_n'], ['uR', 'rauschen']]);
+    const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
+    f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);
+    f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost);
+    if (u.uTintC) gl.uniform4fv(u.uTintC, s.tint); if (u.uRim) gl.uniform3fv(u.uRim, s.rim); if (u.uMode) gl.uniform1i(u.uMode, mode);
+    gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.decals = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0]; }
+  end(): void {
+    const gl = this.gl; gl.disable(gl.BLEND);
+    let u = this.use('world', [['uC', 'welt_c'], ['uD', 'welt_d'], ['uN', 'rauschen']]);
+    gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint);
+    const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat());
+    gl.uniform4fv(u.uDecal!, [0, 1, 2, 3].flatMap(i => this.decals[i] ?? [0, 0, 1, 0])); this.full(this.t.img!);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.batch(this.img);
+    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); for (const s of sp) this.sprite(s, 0); this.batch(this.front);
+    const ad = this.t.add!; gl.bindFramebuffer(gl.FRAMEBUFFER, ad.fb); gl.viewport(0, 0, ad.w, ad.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); this.batch(this.lines); gl.blendEquation(gl.FUNC_ADD); this.batch(this.add);
+    for (const s of sp) if (!s.ghost) this.sprite(s, 1);
+    gl.disable(gl.BLEND); let src = ad;
+    for (let i = 0; i < 3; i++) {
+      const b = this.t[`b${i}`]!, c = this.t[`c${i}`]!; u = this.use('copy', [['uC', src.tex]]); gl.uniform2f(u.uDir!, .5 / b.w, .5 / b.h); this.full(b);
+      u = this.use('blur', [['uC', b.tex]]); gl.uniform2f(u.uDir!, 1 / b.w, 0); this.full(c); u = this.use('blur', [['uC', c.tex]]); gl.uniform2f(u.uDir!, 0, 1 / b.h); this.full(b); src = b;
+    }
+    u = this.use('post', [['uI', this.t.img!.tex], ['uA', ad.tex], ['uB1', this.t.b0!.tex], ['uB2', this.t.b1!.tex], ['uB3', this.t.b2!.tex], ['uR', 'rauschen']]);
+    gl.uniform4f(u.uCam!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform3f(u.uCam2!, this.cam.dx, this.cam.dy, 0); gl.uniform3fv(u.uImpact!, this.impact); gl.uniform1f(u.uFade!, this.fade); gl.uniform1f(u.uDark!, this.dark); this.full(null);
+  }
+}
