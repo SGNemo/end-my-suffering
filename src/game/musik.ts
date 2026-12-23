@@ -24,6 +24,7 @@ export const STUECKE = {
   rumpel: { ab: 5.496009, lang: 96, ein: [0], g: .78, weiter: false },
   zahnfee: { ab: 15.2, lang: 115.2, ein: [0], g: .78, weiter: false },
   sandmann: { ab: 6.79102, lang: 145.115986, ein: [0], g: .78, weiter: false },
+  fee: { ab: 24.1, lang: 90.352993, ein: [0], g: .78, weiter: false },
   tod: { ab: 10.844989, lang: 150.857007, ein: [0], g: .78, weiter: false },
 } as const;
 export type Stueck = keyof typeof STUECKE;
