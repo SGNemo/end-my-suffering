@@ -91,12 +91,9 @@ export const sfx = {
   pfiff: () => { tone(880, 1760, .16, .05, 'sine'); tone(1320, 620, .22, .03, 'triangle', .10); },
   ton: (n: number) => { spiel('scherben', { g: .28, r: 1.9, nass: .3 }); tone(587 * 2 ** (n * 2 / 12), 420 * 2 ** (n * 2 / 12), .22, .05, 'sine'); },
   befreit: () => { spiel('hieb', { g: .7, r: .8 }); spiel('scherben', { g: .5, r: 1.2, nass: .4 }); [7, 3, 0, -5].forEach((k, i) => tone(587 * 2 ** (k / 12), 587 * 2 ** ((k - 1.5) / 12), .3, .05, 'triangle', i * .07)); },
-  /** Der Lahme Wolf: ein einzelnes tiefes Knurren (Intro, schwerer Biss), Heulen bei offener Naht, reißender Stich, Lecken. */
-  knurrt: (g = 1) => spiel('knurren', { g, r: .92, nass: .35, streu: 0, pause: .6, pan: 0 }),
+  /** Der Lahme Wolf: noch stumm, die Aufnahmen kommen vom Auftraggeber aus einer Ton-KI. Knurren (Intro beim Schnitt auf die Naht, schwerer Biss), Heulen bei offener Naht, reißender Stich, Lecken. */
+  knurrt: (_g = 1) => {}, heult: () => {}, naht: () => {}, leckt: () => {},
   wolfsbiss: () => spiel('biss', { g: 1, r: .7, nass: .2, pan: -.1 }),
-  heult: () => spiel('heult', { g: .8, nass: .5, pan: .2, pause: .5 }),
-  naht: () => spiel('naht', { g: .7, nass: .15, pan: .2 }),
-  leckt: () => spiel('leckt', { g: .5, nass: .1, pan: .2, pause: .5 }),
   riss: () => spiel('scherben', { g: .4, r: 1.5, nass: .15 }),
   bruch: () => { spiel('scherben', { g: 1.15, r: .7, nass: .45 }); spiel('scherben', { g: .7, r: 1.1, nass: .3, at: .09 }); spiel('hieb', { g: .8, r: .7 }); },
   spiegel: () => { spiel('scherben', { g: .3, r: .42, nass: .6 }); [0, 3, 6, 10].forEach((k, i) => tone(784 * 2 ** (k / 12), 790 * 2 ** (k / 12), .5, .035, 'sine', i * .07)); },
