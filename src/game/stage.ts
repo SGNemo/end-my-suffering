@@ -454,6 +454,7 @@ export class Stage {
   /** Was am Helden selbst leuchtet: Kerzen, Augen und Klinge. Der Körper bleibt sonst im Dunkeln. */
   /** Anteil der Kerzen in seiner Krone, die brennen. Gevatter Tod löscht sie. */ krone = 1;
   private glimmen(p: Stand, x: number, y: number): void {
+    if (this.hero.al < .3) return; // ganz verdeckt, etwa in der Knospe der Fee
     if (this.heroDown || p.wisch || p.strich) return; const A = this.r.add, k = this.macht, zu = 1 - this.blink * .9, { augen, schneide: s, kerzen } = this.glut;
     kerzen.forEach(([u, v], i) => { const f = this.calm ? 1 : .86 + .09 * Math.sin(this.t * 11 + i * 2.1) + .05 * Math.sin(this.t * 23 + i * 4.7); A.glow(x + u, y + v - 2, 24 * f, [1, .5, .14], .55 * f, .6); A.glow(x + u, y + v - 2, 5.5, [1, .84, .45], 1.7 * f, .9); });
     // Dünne graue Fahne, die beim Steigen breiter wird und verblasst
