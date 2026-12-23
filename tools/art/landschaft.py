@@ -1,9 +1,10 @@
 """Nachtlandschaft hinter der Map: echter Mondhimmel (Foto), davor Berge, Wald und Glockenturm als schwarzer Stich, gebaut aus den Bildern des Kampfplatzes.
-python landschaft.py <assets> <himmel.jpg> <ausgabe>. Himmel: kloppenheim_07_puresky von Poly Haven (CC0),
+python landschaft.py <assets> <himmel.jpg> <ausgabe> [karte|schloss]. Himmel: kloppenheim_07_puresky von Poly Haven (CC0),
 https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kloppenheim_07_puresky.jpg
-Ergebnis: ort_karte.webp (so steht es im Mondlicht) und ort_karte_l.webp (Farbe, die erst im Licht der Felder erscheint)."""
+karte: Wald und Moor mit dem Glockenturm. schloss: das Scherbenschloss mit dem Spiegelturm.
+Ergebnis: ort_<name>.webp (so steht es im Mondlicht) und ort_<name>_l.webp (Farbe, die erst im Licht der Felder erscheint)."""
 import sys, json, numpy as np, cv2
-A, HIMMEL, OUT = sys.argv[1:4]; f32 = np.float32; W, H = 1920, 1080; rng = np.random.default_rng(11)
+A, HIMMEL, OUT = sys.argv[1:4]; ORT = sys.argv[4] if len(sys.argv) > 4 else 'karte'; SCHLOSS = ORT == 'schloss'; f32 = np.float32; W, H = 1920, 1080; rng = np.random.default_rng(11)
 sst = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); G = lambda im, s: cv2.GaussianBlur(im, (0, 0), s)
 yy, xx = np.mgrid[0:H, 0:W].astype(f32); hx = lambda h: np.array([int(h[i:i+2], 16)/255 for i in (1, 3, 5)], f32)
 def fbm1(seed, n=W, w=300, o=5):
@@ -16,12 +17,14 @@ def fbm2(seed, beta):
 NZ = fbm2(1, 1.5); FELS = fbm2(7, 2.1); FELS = G(1-np.abs(FELS), 2); FELS = (FELS-np.roll(np.roll(FELS, -7, 1), 5, 0)); FELS /= FELS.std()*2.2
 
 # --- Himmel: Blick nach oben zum Mond, aus dem Rundumfoto herausgerechnet
-pan = cv2.imread(HIMMEL)[..., ::-1]; PH, PW = pan.shape[:2]; f = W/2/np.tan(np.radians(47)); az, el = np.radians(35-26), np.radians(17)
+pan = cv2.imread(HIMMEL)[..., ::-1]; PH, PW = pan.shape[:2]; f = W/2/np.tan(np.radians(47)); az, el = np.radians(35+20 if SCHLOSS else 35-26), np.radians(24 if SCHLOSS else 17)
 x, y, z = xx-W/2, -(yy-330), np.full((H, W), f, f32); y, z = y*np.cos(el)+z*np.sin(el), z*np.cos(el)-y*np.sin(el); lon = np.arctan2(x, z)+az; lat = np.arctan2(y, np.hypot(x, z))
 sky = cv2.remap(pan, ((lon/2/np.pi+.5) % 1*PW).astype(f32), ((.5-np.clip(lat, .05, 1.5)/np.pi)*PH).astype(f32), cv2.INTER_AREA).astype(f32)/255
 l = sky.mean(2, keepdims=True); sky = np.clip((l-.30)/.62, 0, 1)**1.9*(np.array([.62, .74, 1.0], f32)*.82+sky/np.maximum(l, .05)*.18); mond = sst(.72, .98, G(l[..., 0], 14)); sky += mond[..., None]*np.array([.24, .28, .34], f32)
 hell = sst(1300, 150, np.hypot(xx-1290, (yy-120)*1.5)); sky *= (.38+.62*hell)[..., None]
-bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.105, .135, .20], f32)
+
+if SCHLOSS: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.62, .30, .56], f32)+np.array([.30, .46, .50], f32)*sst(.18, .62, sky.mean(2))[..., None])*1.05+sky*.10, 0, 1.2)
+bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.125, .075, .15] if SCHLOSS else [.105, .135, .20], f32)
 
 # --- Bausteine des Kampfplatzes
 at = json.load(open(f'{A}/atlas.json'))['umg']; rd = lambda k, fl=cv2.IMREAD_COLOR: cv2.resize(cv2.imread(f'{A}/umg_{k}.webp', fl), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
@@ -46,9 +49,6 @@ def huegel(oben, dunst, tint, schr=1., k=1., fels=0):
     bild[:] = bild*(1-a)+(col*(1-dn)+NEBEL*dn)*a; farbe[:] = farbe*(1-a)+(tint*(.10+.30*licht+.32*strich*licht)[..., None])*(1-.4*dunst)*a
 
 GRUEN, GRAU = np.array([.36, .62, .40], f32), np.array([.44, .46, .66], f32)
-# Berge
-for i, (b, h, du) in enumerate(((330, 120, .80), (352, 84, .66))):
-    r = 1-np.abs(fbm1(20+i, w=430, o=2)); r = r**1.6+.34*(1-np.abs(fbm1(30+i, w=120, o=3)))-.2; o = b-h*r*(.62+.38*np.sin(np.arange(W)/W*3.1+i))-9*fbm1(40+i, w=26, o=3); huegel(o.astype(f32), du, GRAU, .9, .8, 1)
 # Waldstufen, von fern nach nah. Rechts wird der Wald kahl, dort liegt das Moor.
 STUFEN = [(392, 16, 34, .58, 260), (436, 20, 46, .47, 200), (492, 24, 62, .37, 150), (560, 28, 84, .27, 116), (648, 30, 112, .18, 86), (752, 30, 150, .10, 60), (868, 26, 205, .04, 40), (990, 24, 270, .0, 24)]
 def turm():
@@ -63,31 +63,129 @@ def setze_turm(x, y):
     fuss = sst(400, 470, Yl); li = li*(1-.85*fuss); rand = rand*(1-fuss)
     v = (.020+.05*li+.13*sch*li+.34*rand)[..., None]; col = v*np.array([.62, .72, .95], f32)*1.6; bild[z] = bild[z]*(1-a)+(col*.84+NEBEL*.16)*a+k*np.array([1.0, .62, .22], f32); farbe[z] = farbe[z]*(1-a)+np.array([.55, .50, .66], f32)*(.12+.5*li+.3*sch*li)[..., None]*a+k*np.array([1, .6, .2], f32)
 def see(y0, y1, mitte, breit):
-    """Wasser: spiegelt den Himmel und den Mond."""
+    """Wasser oder blanker Spiegelboden: spiegelt den Himmel und den Mond."""
     d = (yy-(y0+y1)/2)/((y1-y0)/2); e = 1-((xx-mitte)/breit)**2-d**2+NZ*.10; a = sst(0, .07, e)[..., None]; w = np.sin(yy*1.15+NZ*5+np.sin(xx*.021)*2.4)
     sp = cv2.remap(sky, (xx+w*7).astype(f32), np.clip(2*330-yy*.9+60, 0, 330).astype(f32), cv2.INTER_LINEAR); g = np.exp(-((xx-1290-w*22)/86)**2)*sst(-.1, .75, w+NZ*.3)
     col = sp*.42+np.array([.012, .022, .036], f32)+g[..., None]*np.array([.46, .56, .72], f32)*.75; bild[:] = bild*(1-a)+col*a; farbe[:] = farbe*(1-a)+np.array([.16, .34, .40], f32)*(.35+.4*(w > .6))[..., None]*a
     ufer = np.exp(-(e/.05)**2)[..., None]; bild[:] += ufer*np.array([.05, .065, .09], f32)*.8
-for i, (b, amp, th, du, n) in enumerate(STUFEN):
-    o = b+amp*fbm1(60+i, w=700, o=4)+(10 if i > 2 else 0)*np.sin(np.arange(W)/W*np.pi)
-    huegel(o.astype(f32), du, GRUEN if i else GRUEN*.8, 1, .8+.12*i)
-    if i == 3: setze_turm(1738, 548)
-    if i == 4: see(664, 742, 1120, 520)
-    pos = sorted((rng.uniform(-60, W+60), rng.uniform(-.2, 1)) for _ in range(n))
-    for x, v in sorted(pos, key=lambda p: p[1]):
-        xi = int(np.clip(x, 0, W-1)); moor = sst(1150, 1500, x); mitte = np.exp(-((x-960)/560)**2)
-        if i >= 5 and rng.random() < mitte*(.35+.2*(i-5)): continue
-        if i in (4, 5) and 640 < x < 1590 and rng.random() < .72: continue
-        if x < 330 and i in (3, 4, 5): continue
-        h = th*rng.uniform(.62, 1.15); y = o[xi]+v*amp*1.4+4
-        if rng.random() < moor*.8: lege(rng.choice(['baum0', 'baum1', 'baum2', 'baum3']), x, y, h*1.05, du, 1, rng.random() < .5) if rng.random() < .34 else (i > 3 and lege(rng.choice(['schilf0', 'schilf1', 'stein0', 'strauch0', 'grab0', 'grab1', 'gras2']), x, y, h*.30, du))
-        else: lege(rng.choice(['tanne0', 'tanne1', 'tanne2']), x, y, h, du, 1, rng.random() < .5)
-    if i == 3: lege('bogen', 1010, o[1010]+6, 92, du); lege('pfahl', 560, o[560]+8, 60, du)
-    if i == 4: lege('karren', 122, 520, 150, .02, 1.3); lege('feuerstelle', 214, 566, 40, .0, 1.2)
-    if i == 5: [lege(n_, x_, o[x_]+10, h_, du) for n_, x_, h_ in (('zaun0', 420, 50), ('zaun1', 500, 48), ('grab0', 1380, 54), ('grab1', 1440, 50), ('grab2', 1490, 46))]
-# Rahmen vorn: zwei alte Bäume fassen das Bild ein.
-lege('baum2', 1880, 1120, 760, 0, .9, True); lege('baum0', 20, 1130, 620, 0, .9)
+
+# --- Scherbenschloss
+GLAS = [hx(h) for h in ('#ff4a6a', '#ffb43a', '#3ad0ff', '#8a5aff', '#4aff9a', '#ff7ad0')]
+def flaeche(pts, s=3):
+    """Weiche Maske eines Vielecks."""
+    P = np.array(pts, f32); x0, y0 = np.floor(P.min(0)).astype(int)-3; x1, y1 = np.ceil(P.max(0)).astype(int)+3; x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
+    if x1 <= x0 or y1 <= y0: return None
+    m = np.zeros(((y1-y0)*s, (x1-x0)*s), np.uint8); cv2.fillPoly(m, [((P-[x0, y0])*s).astype(np.int32)], 255); return np.s_[y0:y1, x0:x1], cv2.resize(m, (x1-x0, y1-y0), interpolation=cv2.INTER_AREA).astype(f32)[..., None]/255
+def linie(pts, br, farb, k=1.):
+    P = np.array(pts, f32); x0, y0 = np.maximum(np.floor(P.min(0)-br-3).astype(int), 0); x1, y1 = np.minimum(np.ceil(P.max(0)+br+3).astype(int), [W, H])
+    if x1 <= x0 or y1 <= y0: return
+    m = np.zeros((y1-y0, x1-x0), np.uint8); cv2.polylines(m, [((P-[x0, y0])*8).astype(np.int32)], False, 255, max(1, round(br)), cv2.LINE_AA, 3); a = m[..., None].astype(f32)/255*k; z = np.s_[y0:y1, x0:x1]; bild[z] = bild[z]*(1-a)+np.array(farb, f32)*a
+def scherbe(x, y, h, w, neig, dunst):
+    """Splitter eines riesigen Spiegels: schmal, gezackt, der Himmel spiegelt sich in jedem Bruchstück anders. Der Fuß verschwindet im Boden."""
+    li = [(x-w*.40, y+24)]+[(x-w*.40+(neig+w*.40)*t+w*rng.uniform(-.09, .05), y-h*t) for t in (.22, .45, .7)]; re = [(x+w*.40, y+24)]+[(x+w*.40+(neig-w*.40)*t+w*rng.uniform(-.05, .10), y-h*t) for t in (.18, .5, .66)]; sp = (x+neig, y-h); mi = [(x+neig*t+w*rng.uniform(-.14, .14), y-h*t) for t in (.0, .34, .62)]
+    q = flaeche(li+[sp]+re[::-1])
+    if q is None: return
+    z, a = q; qx, qy = xx[z], yy[z]; hoch = np.clip((y-qy)/h, 0, 1); T = np.zeros(qx.shape, np.int32); n = [np.array(p, f32) for p in mi]
+    s1 = (qx-x-neig*hoch)/w+.12*np.sin(hoch*9+x); s2 = hoch-.42-s1*.7; s3 = hoch-.70+s1*.9; T = (s1 > 0)*1+(s2 > 0)*2+(s3 > 0)*4; col = np.zeros(qx.shape+(3,), f32)
+    for i in np.unique(T):
+        dx, dy, k = rng.uniform(-700, 700), rng.uniform(20, 280), rng.uniform(.55, 1.35); ref = cv2.remap(sky, np.abs((qx*1.5+dx) % (2*W-2)-(W-1)).astype(f32), np.clip(dy+(y-qy)*.5, 0, 420).astype(f32), cv2.INTER_LINEAR); g = ref.mean(2, keepdims=True); c_ = (ref*.35+g*np.array([.62, .74, .98], f32)*.75)*k+.02; col = np.where((T == i)[..., None], c_, col)
+    naht = np.minimum(np.minimum(np.abs(s1)*w, np.abs(s2)*h*.8), np.abs(s3)*h*.8); col = col*(1-.45*np.exp(-(naht/1.6)**2)[..., None])+.20*np.exp(-((naht-2.4)/1.1)**2)[..., None]*hoch[..., None]
+    st = sst(.10, .32, np.abs(((qx*.5+qy*.85)/7 % 1)*2-1)); col = col*(.80+.20*st)[..., None]; streif = np.exp(-(((s1+.18-hoch*.12)*w/ (w*.05+1))**2))[..., None]*hoch[..., None]; col = col+streif*np.array([.22, .26, .36], f32); fuss = sst(.0, .30, hoch+.05*NZ[z])[..., None]
+    grund = NEBEL if dunst > .3 else np.array([.022, .018, .028], f32); col = grund*(1-fuss)+col*fuss; aa = a*(sst(-.02, .22, hoch) if dunst > .3 else sst(.015, .17, hoch+.05*NZ[z]))[..., None]; bild[z] = bild[z]*(1-aa)+(col*(1-dunst)+NEBEL*dunst)*aa; farbe[z] = farbe[z]*(1-aa)+np.array([.55, .56, .72], f32)*(.15+.6*hoch)[..., None]*aa
+    k = .75*(1-dunst); linie(li[2:]+[sp], 1.8, (.74, .80, .98), k); linie(li[1:3], 1.3, (.60, .64, .84), k*.6); linie([sp]+re[:1:-1], 1.2, (.50, .46, .66), k*.6)
+def fenster(x, y, w, h, hell=1.):
+    """Spitzbogenfenster aus buntem Glas."""
+    t = np.linspace(0, 1, 9); bogen = [(x-w/2*(1-k**1.9), y-h*.55-h*.45*k) for k in t]+[(x+w/2*(1-k**1.9), y-h*.55-h*.45*k) for k in t[::-1]]; q = flaeche([(x-w/2, y)]+bogen+[(x+w/2, y)])
+    if q is None: return
+    z, a = q; qx, qy = (xx[z]-x)/w, (y-yy[z])/h; c1 = np.floor((qx+qy*.6)*2.2+10).astype(int); c2 = np.floor((qx-qy*1.1)*2.2+20).astype(int); idx = (c1*7+c2*3+int(x)) % len(GLAS); col = np.stack(GLAS)[idx]; blei = np.minimum(np.abs(((qx+qy*.6)*2.2 % 1)-.5), np.abs(((qx-qy*1.1)*2.2 % 1)-.5)) if w > 9 else np.zeros_like(qx)
+    st = (.62+.5*np.exp(-((qx*2)**2+((qy-.45)*2)**2)))[..., None]*hell; col = (col*.8+np.array([.24, .12, .03], f32))*st*(1-.8*sst(.40, .46, blei))[..., None]; bild[z] = bild[z]*(1-a)+col*a; farbe[z] = farbe[z]*(1-a)+col*.7*a; GLUEHEN.append((x, y-h*.5, h*1.5, col.mean((0, 1)), hell))
+GLUEHEN = []
+def mauer(pts, dunst, tint=(.50, .44, .66)):
+    q = flaeche(pts); 
+    if q is None: return
+    z, a = q; P = np.array(pts); x0, x1 = P[:, 0].min(), P[:, 0].max(); qx, qy = xx[z], yy[z]; u = np.clip((qx-x0)/(x1-x0), 0, 1); li = np.clip(.10+.85*(u**2.2)+NZ[z]*.10, 0, 1); reihe = np.floor(qy/9); fuge = np.minimum(np.abs((qy/9 % 1)*2-1), np.abs((((qx+reihe % 2*8)/16) % 1)*2-1)*1.7); str_ = sst(.30, -.22, np.abs((qy/4.6 % 1)*2-1)-li*1.1)
+    v = (.014+.045*li+.11*str_*li)*(.55+.45*sst(.0, .22, fuge)); rand = np.clip(a[..., 0]-np.roll(a[..., 0], -2, 1), 0, 1)*.42; col = (v+rand)[..., None]*np.array(tint, f32)*2; bild[z] = bild[z]*(1-a)+(col*(1-dunst)+NEBEL*dunst)*a; farbe[z] = farbe[z]*(1-a)+np.array([.56, .46, .62], f32)*(.10+.5*li+.3*str_*li)[..., None]*a
+def turmchen(x, y, w, h, dach, dunst, kipp=0., fen=1, bruch=False):
+    """Turm mit Zinnenkranz und Spitzdach. kipp neigt ihn, bruch lässt die Spitze fehlen."""
+    k = lambda px, py: (x+px+(y-py)*kipp, py); o = y-h
+    if bruch: mauer([k(-w/2, y+30), k(-w/2, o+h*.12), k(-w*.28, o-6), k(-w*.05, o+h*.10), k(w*.14, o-h*.07), k(w*.34, o+h*.05), k(w/2, o+h*.2), k(w/2, y+30)], dunst)
+    else:
+        mauer([k(-w*.42, y+30), k(-w*.42, o), k(w*.42, o), k(w*.5, y+30)], dunst); mauer([k(-w*.56, o), k(-w*.60, o-w*.22), k(w*.60, o-w*.22), k(w*.56, o)], dunst)
+        mauer([k(-w*.66, o-w*.20), k(-w*.30, o-dach*.42), k(-w*.06, o-dach), k(w*.06, o-dach), k(w*.30, o-dach*.42), k(w*.66, o-w*.20)], dunst, (.60, .30, .52))
+    for j in range(fen): fenster(*k(0, o+h*(.16+j*.27)+w*.62), w*.34, w*.78, 1-dunst*.55)
+def rose(x, y, r_):
+    for i, (q_, c_) in enumerate(((1, '#22040a'), (.82, '#4c0a16'), (.62, '#741424'), (.42, '#38060f'), (.24, '#8e2030'))):
+        n = 7; pts = [(x+np.cos(t_)*r_*q_*(1+.13*np.cos(n*t_+i*1.7))+i*.4, y+np.sin(t_)*r_*q_*.9*(1+.13*np.cos(n*t_+i*1.7))-i*.5) for t_ in np.linspace(0, 6.283, 40)]; m = flaeche(pts)
+        if m: z, a = m; bild[z] = bild[z]*(1-a)+hx(c_)*(.62+.5*(yy[z] < y)[..., None])*a; farbe[z] = farbe[z]*(1-a)+hx(c_)*1.5*a
+def ranke(pts, dick, rosen=3, dunst=0.):
+    """Dornenranke entlang der Punkte."""
+    P = np.array(pts, f32); t = np.linspace(0, len(P)-1, 60*len(P)); from_ = lambda k: np.interp(t, np.arange(len(P)), P[:, k]); X, Y = (cv2.GaussianBlur(from_(k)[None].astype(f32), (0, 0), 22, borderType=cv2.BORDER_REPLICATE)[0] for k in (0, 1)); n = len(X); X = X+np.sin(np.arange(n)*.055)*dick*1.1; Y = Y+np.cos(np.arange(n)*.047)*dick*.9; br = dick*(1-.72*np.arange(n)/n)
+    for i in range(0, n-9, 7):
+        w_ = br[i]; nx, ny = -(Y[i+7]-Y[i]), X[i+7]-X[i]; q = max(np.hypot(nx, ny), .01); nx, ny = nx/q, ny/q; linie([(X[i], Y[i]), (X[i+8], Y[i+8])], w_*2+3, (.012, .008, .016)); linie([(X[i], Y[i]), (X[i+8], Y[i+8])], w_*2, (.10*(1-dunst), .055, .075)); linie([(X[i]+nx*w_*.45, Y[i]+ny*w_*.45), (X[i+7]+nx*w_*.45, Y[i+7]+ny*w_*.45)], max(1, w_*.4), (.34, .24, .36), .7)
+        if i % 21 == 0: s_ = 1 if i % 42 else -1; linie([(X[i]+nx*w_*s_, Y[i]+ny*w_*s_), (X[i]+nx*(w_+dick*1.3)*s_+4, Y[i]+ny*(w_+dick*1.3)*s_)], max(1.4, w_*.45), (.26, .17, .25))
+        if i % 28 == 14: s_ = 1 if i % 56 == 14 else -1; bx, by = X[i]+nx*s_*w_, Y[i]+ny*s_*w_; g_ = dick*2.2; m = flaeche([(bx, by), (bx+nx*s_*g_*.6-ny*g_*.5, by+ny*s_*g_*.6+nx*g_*.5), (bx+nx*s_*g_*1.5, by+ny*s_*g_*1.5), (bx+nx*s_*g_*.6+ny*g_*.5, by+ny*s_*g_*.6-nx*g_*.5)]); 
+        if i % 28 == 14 and m: z, a = m; bild[z] = bild[z]*(1-a)+np.array([.045, .085, .070], f32)*(.7+.8*(np.sin((xx[z]+yy[z])*1.3) > .3)[..., None])*a; farbe[z] = farbe[z]*(1-a)+np.array([.12, .34, .2], f32)*a
+    for j in range(rosen): i = int(n*(.18+.74*j/max(1, rosen-1))) if rosen > 1 else n//2; rose(X[min(i, n-1)], Y[min(i, n-1)], dick*rng.uniform(1.3, 1.9))
+def spiegelturm(x, y):
+    """Der Turm der Spiegelkönigin mit dem großen Spiegel."""
+    turmchen(x-104, y, 58, 250, 120, .12, -.03, 2); turmchen(x+112, y, 62, 300, 140, .12, .03, 2); mauer([(x-108, y+60), (x-92, y-330), (x+92, y-330), (x+112, y+60)], .05); mauer([(x-106, y-326), (x-112, y-352), (x+112, y-352), (x+106, y-326)], .05)
+    mauer([(x-116, y-350), (x-64, y-400), (x-26, y-462), (x-5, y-530), (x+5, y-530), (x+26, y-462), (x+64, y-400), (x+116, y-350)], .05, (.62, .30, .54)); E = [(np.cos(t_), np.sin(t_)) for t_ in np.linspace(0, 6.283, 50)]; cy = y-252
+    z, a = flaeche([(x+c_*74, cy+s_*96) for c_, s_ in E]); bild[z] = bild[z]*(1-a)+np.array([.30, .21, .10], f32)*(.5+.9*sst(-1, 1, (xx[z]-x)/74-(yy[z]-cy)/96)[..., None])*a; z, a = flaeche([(x+c_*62, cy+s_*83) for c_, s_ in E]); ref = cv2.remap(sky, (W-1-(xx[z]*1.9 % W)).astype(f32), np.clip((yy[z]-cy)*1.2+130, 0, 300).astype(f32), cv2.INTER_LINEAR)
+    g_ = np.exp(-(((xx[z]-x+22)/26)**2+((yy[z]-cy+30)/40)**2))[..., None]; bild[z] = bild[z]*(1-a)+(ref*.9+np.array([.20, .26, .38], f32)*.8+g_*.45)*a; farbe[z] = farbe[z]*(1-a)+.5*a; [linie([(x+8, cy-10), (x+8+np.cos(w_)*l_*.62, cy-10+np.sin(w_)*l_*.86)], 1.8, (.04, .03, .07), .9) for w_, l_ in ((.3, 96), (1.2, 104), (2.0, 90), (2.9, 100), (3.8, 98), (4.6, 88), (5.5, 84))]
+    GLUEHEN.append((x, cy, 260, np.array([.42, .52, .85], f32), .8)); ranke([(x-120, y+10), (x-96, y-120), (x-84, y-230), (x-60, y-352), (x+10, y-366)], 6, 4)
+def schloss():
+    for x, h, du in ((70, 250, .60), (250, 330, .54), (430, 210, .64), (610, 300, .58), (1270, 270, .58), (1430, 350, .54), (1590, 230, .62), (1890, 260, .6)):
+        for k in (-1, 1, 0): scherbe(x+k*h*.26+rng.uniform(-9, 9), 452, h*(1 if k == 0 else rng.uniform(.45, .75)), h*(.40 if k == 0 else .27), k*h*.16+rng.uniform(-.08, .08)*h, du)
+    for i, (x, w, h, d_, k_, f_, br) in enumerate(((742, 44, 120, 70, -.02, 1, False), (1112, 46, 130, 76, .03, 1, False), (800, 60, 190, 100, -.05, 2, False), (1052, 58, 200, 0, .06, 2, True), (866, 74, 235, 130, .0, 2, False), (984, 70, 215, 118, .05, 2, False))): turmchen(x, 452, w, h, d_, .30-.02*i, k_, f_, br)
+    mauer([(700, 500), (712, 372), (880, 372), (898, 356), (912, 372), (926, 366), (926, 500)], .22); mauer([(944, 510), (936, 384), (1000, 366), (1130, 378), (1146, 510)], .22); fenster(925-22, 470, 44, 92); [fenster(x, 448, 20, 46, .9) for x in (742, 782, 824, 988, 1030, 1072, 1108)]
+    for x, y, g, w_ in ((1050, 214, 26, .3), (1082, 186, 17, -.5), (1034, 168, 13, .9), (1070, 148, 9, .2), (948, 330, 11, .7), (934, 300, 15, -.3), (916, 322, 8, .4), (1098, 226, 10, -.8)):
+        mauer([(x+np.cos(w_+t_)*g*q_, y+np.sin(w_+t_)*g*q_*.8) for t_, q_ in ((0, 1), (1.1, .8), (2.2, 1.05), (3.5, .75), (4.7, 1.1))], .2)
+    for b_, k_ in (((925, 366), .8), ((866, 232), .5)):
+        x, y = b_
+        for _ in range(5): x2, y2 = x+rng.uniform(-13, 13), y+rng.uniform(10, 19); linie([(x, y), (x2, y2)], 3, (.02, .01, .03)); linie([(x, y), (x2, y2)], 1.2, (.75, .42, .85), k_); x, y = x2, y2
+    for i, (b, amp, du) in enumerate(((452, 14, .30), (520, 22, .20), (612, 24, .12))):
+        o = b+amp*fbm1(80+i, w=600, o=4); huegel(o.astype(f32), du, np.array([.42, .34, .50], f32), 1, .8+.15*i)
+        for _ in range((15, 13, 9)[i]):
+            x = rng.uniform(300, W); xi = int(np.clip(x, 0, W-1)); h = (34, 54, 84)[i]*rng.uniform(.6, 1.2)
+            if rng.random() < .6: [scherbe(x+k*h*.3, o[xi]+8, h*(1.25 if k == 0 else rng.uniform(.5, .8)), h*.36, (k*.3+rng.uniform(-.1, .1))*h, du*.7) for k in (-1, 1, 0)]
+            else: lege(rng.choice(['bogen', 'grab0', 'grab1', 'stein0', 'stein1', 'strauch0', 'baum3']), x, o[xi]+8, h, du)
+        if i == 1: spiegelturm(1738, 600); [lege('stein'+str(k % 2), x, 634, h, .1) for k, (x, h) in enumerate(((1640, 46), (1724, 34), (1800, 52), (1880, 38)))]
+    see(664, 742, 1120, 520); lege('karren', 122, 520, 150, .02, 1.3); lege('feuerstelle', 214, 566, 40, .0, 1.2)
+    for i, (b, amp, th, n) in enumerate(((764, 22, 120, 12), (880, 24, 170, 10), (1000, 20, 210, 8))):
+        o = b+amp*fbm1(90+i, w=700, o=4); huegel(o.astype(f32), .08*(i < 1), np.array([.40, .32, .46], f32), 1, 1.1+.2*i)
+        for j in range(n):
+            x = (j+rng.uniform(.1, .9))*W/n; xi = int(np.clip(x, 0, W-1)); h = th*rng.uniform(.6, 1.1); y = o[xi]+14
+            if j % 3 == 0: [scherbe(x+k*h*.27, y, h*(1.05 if k == 0 else rng.uniform(.45, .75)), h*.34, (k*.32+rng.uniform(-.1, .1))*h, .02) for k in (-1, 1, 0)]
+            elif j % 3 == 1: s_ = rng.choice([-1, 1]); ranke([(x-s_*h*.9, y+14), (x-s_*h*.3, y-h*.38), (x+s_*h*.4, y-h*.30), (x+s_*h*1.0, y-h*.05)], 4+i*1.4, 2)
+            else: lege(rng.choice(['bogen', 'grab0', 'grab1', 'baum3', 'baum1']), x, y, h*(.9 if i else .8), 0)
+    ranke([(-30, 1100), (60, 980), (40, 850), (130, 740), (60, 660)], 15, 5); ranke([(-20, 1040), (190, 1010), (330, 930), (400, 1010), (560, 1060)], 12, 4); ranke([(1950, 1100), (1850, 960), (1890, 820), (1800, 720), (1850, 640)], 16, 5); ranke([(1940, 1030), (1740, 1000), (1600, 930), (1500, 1020), (1340, 1070)], 12, 4)
+    for x, y, r_, c_, k_ in GLUEHEN: bild[:] += np.exp(-((xx-x)**2+(yy-y)**2)/(r_*.62)**2)[..., None]*c_*.13*k_
+
+def moor():
+    # Berge
+    for i, (b, h, du) in enumerate(((330, 120, .80), (352, 84, .66))):
+        r = 1-np.abs(fbm1(20+i, w=430, o=2)); r = r**1.6+.34*(1-np.abs(fbm1(30+i, w=120, o=3)))-.2; o = b-h*r*(.62+.38*np.sin(np.arange(W)/W*3.1+i))-9*fbm1(40+i, w=26, o=3); huegel(o.astype(f32), du, GRAU, .9, .8, 1)
+    for i, (b, amp, th, du, n) in enumerate(STUFEN):
+        o = b+amp*fbm1(60+i, w=700, o=4)+(10 if i > 2 else 0)*np.sin(np.arange(W)/W*np.pi)
+        huegel(o.astype(f32), du, GRUEN if i else GRUEN*.8, 1, .8+.12*i)
+        if i == 3: setze_turm(1738, 548)
+        if i == 4: see(664, 742, 1120, 520)
+        pos = sorted((rng.uniform(-60, W+60), rng.uniform(-.2, 1)) for _ in range(n))
+        for x, v in sorted(pos, key=lambda p: p[1]):
+            xi = int(np.clip(x, 0, W-1)); moor = sst(1150, 1500, x); mitte = np.exp(-((x-960)/560)**2)
+            if i >= 5 and rng.random() < mitte*(.35+.2*(i-5)): continue
+            if i in (4, 5) and 640 < x < 1590 and rng.random() < .72: continue
+            if x < 330 and i in (3, 4, 5): continue
+            h = th*rng.uniform(.62, 1.15); y = o[xi]+v*amp*1.4+4
+            if rng.random() < moor*.8: lege(rng.choice(['baum0', 'baum1', 'baum2', 'baum3']), x, y, h*1.05, du, 1, rng.random() < .5) if rng.random() < .34 else (i > 3 and lege(rng.choice(['schilf0', 'schilf1', 'stein0', 'strauch0', 'grab0', 'grab1', 'gras2']), x, y, h*.30, du))
+            else: lege(rng.choice(['tanne0', 'tanne1', 'tanne2']), x, y, h, du, 1, rng.random() < .5)
+        if i == 3: lege('bogen', 1010, o[1010]+6, 92, du); lege('pfahl', 560, o[560]+8, 60, du)
+        if i == 4: lege('karren', 122, 520, 150, .02, 1.3); lege('feuerstelle', 214, 566, 40, .0, 1.2)
+        if i == 5: [lege(n_, x_, o[x_]+10, h_, du) for n_, x_, h_ in (('zaun0', 420, 50), ('zaun1', 500, 48), ('grab0', 1380, 54), ('grab1', 1440, 50), ('grab2', 1490, 46))]
+    # Rahmen vorn: zwei alte Bäume fassen das Bild ein.
+    lege('baum2', 1880, 1120, 760, 0, .9, True); lege('baum0', 20, 1130, 620, 0, .9)
+(schloss if SCHLOSS else moor)()
 # Dort, wo die Felder liegen, ruhiger und dunkler.
 ruhe = np.exp(-((yy-500)/300)**4)*sst(210, 380, xx)*sst(1720, 1560, xx); bild *= (1-.34*ruhe)[..., None]; bild *= (1-.35*sst(880, 1080, yy))[..., None]
 def sichern(n, im, q, sz=None): im = im if sz is None else cv2.resize(im, sz, interpolation=cv2.INTER_AREA); cv2.imwrite(f'{OUT}/{n}.webp', (np.clip(im, 0, 1)**(1/1.12)*255+rng.uniform(-.5, .5, im.shape)+.5).clip(0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
-sichern('ort_karte', bild, 88); sichern('ort_karte_l', farbe, 82, (1280, 720))
+sichern('ort_'+ORT, bild, 88); sichern(f'ort_{ORT}_l', farbe, 82, (1280, 720))
