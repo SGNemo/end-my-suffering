@@ -19,8 +19,8 @@ const FLOATS = 19;
 const kulTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + '_s'], ['uT_', a + '_t'], ['uL_', a + '_l'], ['uX', a + '_x'], ['uY', a + '_y']];
 const figTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + '_s'], ['uT', a + '_t'], ['uL_', a + '_l'], ['uX', a + '_x'], ['uY', a + '_y'], ['uR', 'rauschen']];
 /** Kulissen je Ort und Figuren je Etappe liegen in eigenen Atlanten. */
-export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg', stadt: 'tumg', lebkuchen: 'lumg', hoehle: 'humg', gang: 'gumg', dach: 'dumg' } as const, FIGUREN = ['fig', 'sfig', 'tfig', 'lfig', 'hfig'] as const;
-const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg'), tumg: kulTex('tumg'), lumg: kulTex('lumg'), humg: kulTex('humg'), gumg: kulTex('gumg'), dumg: kulTex('dumg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig'), tfig: figTex('tfig'), lfig: figTex('lfig'), hfig: figTex('hfig') };
+export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg', stadt: 'tumg', lebkuchen: 'lumg', hoehle: 'humg', schlaf: 'fumg', gang: 'gumg', dach: 'dumg' } as const, FIGUREN = ['fig', 'sfig', 'tfig', 'lfig', 'hfig', 'dfig'] as const;
+const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg'), tumg: kulTex('tumg'), lumg: kulTex('lumg'), humg: kulTex('humg'), fumg: kulTex('fumg'), gumg: kulTex('gumg'), dumg: kulTex('dumg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig'), tfig: figTex('tfig'), lfig: figTex('lfig'), hfig: figTex('hfig'), dfig: figTex('dfig') };
 /** Sammelt Vierecke für einen Zeichenaufruf. */
 export class Batch {
   a = new Float32Array(FLOATS * 6 * 1024); n = 0;
@@ -74,20 +74,22 @@ export class Renderer {
       world: this.prog(S.VS_FULL, S.FS_WORLD), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
       blur: this.prog(S.VS_FULL, S.FS_BLUR), copy: this.prog(S.VS_FULL, S.FS_COPY), post: this.prog(S.VS_FULL, S.FS_POST),
     };
-    for (const [k, im] of Object.entries(images)) {
-      const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      if (/_[stlxyg]$/.test(k)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); const w = k === 'rauschen' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
-    }
-    // Danach zwei für den Doppelgänger, eins für die Bossfigur und zwölf feste Bilder für bewegte Teile eines Bosses (Spinnrad), dann drei für die Lichter des Irrlichts und zuletzt zwei für die Lebenslichter des Todes, fünfzehn für die Zahnfee, zum Schluss fünfzehn für die echten Gegenstände (dinge.ts, Glocke), die jeder Boss vor seinem Kampf neu belegt. Danach fünf für Blaubart (Türrahmen, Schatten, Schlüsselloch) und fünf für die Augen im Sack des Sandmanns, eins für den Spiegel der Königin. Sonst: Kein Boss teilt feste Bilder mit einem anderen, sie werden nur einmal geladen
-    this.heroTex = Array.from({ length: HB.n + 61 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
+    for (const [k, im] of Object.entries(images)) this.lege(k, im);
+    // Danach zwei für den Doppelgänger, eins für die Bossfigur und zwölf feste Bilder für bewegte Teile eines Bosses (Spinnrad), dann drei für die Lichter des Irrlichts und zuletzt zwei für die Lebenslichter des Todes, fünfzehn für die Zahnfee, zum Schluss fünfzehn für die echten Gegenstände (dinge.ts, Glocke), die jeder Boss vor seinem Kampf neu belegt. Danach fünf für Blaubart (Türrahmen, Schatten, Schlüsselloch) und fünf für die Augen im Sack des Sandmanns. Ab HB.n + 60 vierzehn für die Dreizehnte Fee, dann eins für den Spiegel der Königin. Sonst: Kein Boss teilt feste Bilder mit einem anderen, sie werden nur einmal geladen
+    this.heroTex = Array.from({ length: HB.n + 75 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
     this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); let o = 0;
     [2, 2, 1, 4, 3, 3, 3, 1].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, o * 4); o += n; });
     this.kvao = gl.createVertexArray()!; this.kvbo = gl.createBuffer()!; gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); o = 0;
     [2, 4, 2, 2, 3].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 52, o * 4); gl.vertexAttribDivisor(i, 1); o += n; });
     this.target('la', 240, 135, true); this.target('lb', 240, 135, true); this.target('ls', 320, 180, true); this.resize();
+  }
+  /** Legt ein Bild in den Bildspeicher, beim Start oder später (nachschub.ts). */
+  lege(k: string, im: TexImageSource): void {
+    const gl = this.gl, t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    if (/_[stlxyg]$/.test(k)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); const w = k === 'rauschen' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
   }
   private prog(vs: string, fs: string): Prog {
     const gl = this.gl, p = gl.createProgram()!;
@@ -113,7 +115,7 @@ export class Renderer {
   }
   private use(k: string, tex: [string, string | WebGLTexture][]): Prog['u'] {
     const gl = this.gl, p = this.pr[k]!; gl.useProgram(p.p);
-    tex.forEach(([u, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, typeof t === 'string' ? this.tex[t]! : t); gl.uniform1i(p.u[u]!, i); });
+    tex.forEach(([u, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, typeof t === 'string' ? this.tex[t] ?? null : t); gl.uniform1i(p.u[u]!, i); });
     if (p.u.uNL) { // uLH: Höhe über dem Boden, dort liegen Lichtpfütze und Spiegelung
       const L = this.lights.slice().sort((a, b) => +!!b.fest - +!!a.fest || b.s - a.s).slice(0, MAX_LIGHTS); gl.uniform1i(p.u.uNL, L.length);
       if (L.length) { gl.uniform4fv(p.u.uL!, L.flatMap(l => [l.x, l.y, l.r, l.s])); gl.uniform3fv(p.u.uLC!, L.flatMap(l => [...l.c])); if (p.u.uLH) gl.uniform1fv(p.u.uLH, L.map(l => l.h ?? 70)); }
@@ -146,13 +148,13 @@ export class Renderer {
     gl.uniform2f(u.uAtlas!, A.w, A.h); gl.uniform1f(u.uT!, this.time % 3600); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
     gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, a.length / 13);
   }
-  private nebel(y0: number, y1: number, v: number, k: number): void { if (this.ort === 'hoehle') return; /* in der Kerzenhöhle bewegt sich nur das Feuer */ const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, k); this.gl.uniform3fv(u.uMond!, this.mond); const gl = this.gl, t = this.t.img!, h = t.h / 1080; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((1080 - y1) * h), t.w, Math.ceil((y1 - y0) * h) + 1); this.full(t); gl.disable(gl.SCISSOR_TEST); }
+  private nebel(y0: number, y1: number, v: number, k: number): void { if (this.ort === 'hoehle' || this.ort === 'schlaf') return; /* in der Kerzenhöhle bewegt sich nur das Feuer, im schlafenden Schloss nur der Staub */ const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, k); this.gl.uniform3fv(u.uMond!, this.mond); const gl = this.gl, t = this.t.img!, h = t.h / 1080; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((1080 - y1) * h), t.w, Math.ceil((y1 - y0) * h) + 1); this.full(t); gl.disable(gl.SCISSOR_TEST); }
   begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.schnitt = []; this.waves = []; this.ab = 0; }
   end(): void {
     const gl = this.gl; gl.disable(gl.BLEND);
     let u = this.use('licht', []); gl.uniform1i(u.uMode!, 0); this.full(this.t.la!); gl.uniform1i(u.uMode!, 1); this.full(this.t.lb!); gl.uniform1i(u.uMode!, 2); this.full(this.t.ls!);
     const b0 = `boden_${this.ort === 'gang' ? 'schloss' : this.ort}_`; u = this.use('world', [['uC', b0 + 'c'], ['uT_', b0 + 't'], ['uL_', b0 + 'l'], ['uX', b0 + 'x'], ['uY', b0 + 'y'], ['uG', b0 + 'g'], ['uSp', this.t.ls!.tex], ['uN', 'rauschen'], ...this.lb]);
-    gl.uniform1f(u.uT!, this.ort === 'hoehle' ? 0 : this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uNb!, this.ort === 'hoehle' ? 0 : 1); gl.uniform3fv(u.uTint!, this.tint);
+    gl.uniform1f(u.uT!, this.ort === 'hoehle' || this.ort === 'schlaf' ? 0 : this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uNb!, this.ort === 'hoehle' || this.ort === 'schlaf' ? 0 : 1); gl.uniform3fv(u.uTint!, this.tint);
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat());
     this.full(this.t.img!);
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // Kulissen zaehlen im Impact-Frame nicht als Figur

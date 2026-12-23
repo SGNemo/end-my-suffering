@@ -7,6 +7,7 @@ import { FEE_AUGEN } from './intro_zahnfee.ts';
 import { bemale, type Tracht } from './prinz.ts';
 import type { Pose, V } from './haltung.ts';
 import * as T from 'three';
+import type { VRM } from '@pixiv/three-vrm';
 const TAU = Math.PI * 2, v = (a: V) => new T.Vector3(...a), glatt = (a: number, b: number, x: number) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const zuf = (i: number, k = 0) => Math.abs(Math.sin(i * 91.7 + k * 47.3) * 43758.5) % 1;
 /** Gestreckt gegen den Grundkörper. */
@@ -63,6 +64,23 @@ function fluegel(s: number, art: keyof typeof FLUEGEL, karte: T.Texture): { m: T
 export type FeeMiene = 'mild' | 'kalt' | 'schmerz';
 const MIENE: Record<FeeMiene, Record<string, number>> = { mild: { relaxed: .55, blink: .08 }, kalt: { relaxed: .25, angry: .55, blink: .10 }, schmerz: { sad: .7, angry: .3, blink: .4 } };
 
+/** Schmale Taille, Brust und schmale Schultern: formt das Oberteil des Grundkörpers. */
+export function taille(vrm: VRM): void {
+  const fertig = new Set<T.BufferAttribute>(), p = new T.Vector3(), i4 = new T.Matrix4(), g = (a: number, b: number) => Math.exp(-((a / b) ** 2));
+  vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh || !/Tops/.test(([m.material].flat()[0] as T.Material).name)) return; const P = m.geometry.getAttribute('position') as T.BufferAttribute; if (fertig.has(P)) return; fertig.add(P); i4.copy(m.matrixWorld).invert(); const ix = m.geometry.index!, ids = new Set<number>(); for (let i = 0; i < ix.count; i++) ids.add(ix.getX(i));
+    for (const i of ids) { p.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = Math.abs(p.x), innen = 1 - glatt(.13, .19, x), t = innen * g(p.y - 1.15, .11); p.x *= 1 - .24 * t - .08 * innen * g(p.y - 1.34, .12); p.z *= 1 - .20 * t; if (p.z > 0) p.z += .030 * g(x - .058, .044) * g(p.y - 1.325, .050) * innen; if (x > .15) { const y0 = 1.415; p.y = y0 + (p.y - y0) * (1 - .16 * glatt(.15, .24, x)); p.z *= 1 - .16 * glatt(.15, .24, x); } p.applyMatrix4(i4); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true; });
+}
+/** Schmales blasses Gesicht, dunkel um die Augen. Orte bezogen auf den Kopfknochen. */
+export function antlitz(vrm: VRM, k: T.Vector3, haende: Tracht['haende'], HAUT: RGB, HOHL: RGB, LIPPE: RGB, mund = 9): void {
+  // Haut an Bauch, Hals und Fingern ist auf mehrere Netze verteilt, alle bekommen Kleid und Handschuhe
+  vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; const M = [m.material].flat()[0] as unknown as { name: string; map?: T.Texture; shadeMultiplyTexture?: T.Texture }; if (!/Body_00_SKIN/.test(M.name) || !M.map) return; const n = bemale(m, M.map, haende, 1024, false); M.map = n; M.shadeMultiplyTexture = n; });
+  const fertig = new Set<T.BufferAttribute>(), p = new T.Vector3(), i4 = new T.Matrix4(), g = (a: number, b: number) => Math.exp(-((a / b) ** 2));
+  vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return;
+    if (/Face/i.test(m.name + (m.parent?.name ?? ''))) { const P = m.geometry.getAttribute('position') as T.BufferAttribute; if (!fertig.has(P)) { fertig.add(P); i4.copy(m.matrixWorld).invert(); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = p.x - k.x, y = p.y - k.y; p.x -= x * .03 * g(y + .0, .035) * glatt(.0, .05, p.z - k.z); p.y -= .003 * glatt(.030, -.045, y); p.applyMatrix4(i4); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true; } }
+    const M = [m.material].flat()[0] as unknown as { name: string; map?: T.Texture; shadeMultiplyTexture?: T.Texture }; if (!/Face_00_SKIN/.test(M.name) || !M.map) return;
+    const n = bemale(m, M.map, q => { const X = Math.abs(q.x - k.x), y = q.y - k.y; if (q.z < k.z) return HAUT; if (X < .026 && Math.abs(y - (-.012 + mund * X * X)) < .0012) return LIPPE; return Math.hypot((X - .034) / .024, (y - .052) / .015) < 1 ? HOHL : HAUT; }, 1024, false); M.map = n; M.shadeMultiplyTexture = n; });
+}
+
 export class Zahnfee3D extends Held3D {
   protected override tracht: Tracht = { jacke: kleid, hose: () => KLEID, haende: p => p.y > 1.52 && Math.abs(p.x) < .09 ? HAUT : [27, 26, 36], haar: HAAR, iris: FEE_AUGEN, augweiss: 0xcfc6de, haut: 0x857aa0, brauen: 0x1a1420, kante: [.62, .05, .50] };
   miene: FeeMiene = 'mild'; /** 0 offen, 1 geschlossen. */ zange = 0;
@@ -76,7 +94,7 @@ export class Zahnfee3D extends Held3D {
   private fluegelbild: { vorn: T.Texture; hinten: T.Texture } = {} as never;
   override async lade(buf: ArrayBuffer): Promise<void> { const L = new T.TextureLoader(); [this.fluegelbild.vorn, this.fluegelbild.hinten] = await Promise.all(['vorn', 'hinten'].map(async n => { const t = await L.loadAsync(BILD['p_fee_fluegel_' + n]!); t.anisotropy = 8; return t; })) as [T.Texture, T.Texture]; await super.lade(buf); for (const m of [this.mantel.mesh, this.mantel.innen, this.mantel.rand]) this.scene.remove(m); }
   protected override schmuck(k: T.Vector3): void {
-    this.gesicht(k); this.figur();
+    antlitz(this.vrm, k, this.tracht.haende, HAUT, HOHL, LIPPE); taille(this.vrm);
     const w = (n: string) => this.welt(n).getWorldPosition(new T.Vector3()), fest = (o: T.Object3D, n: string) => { o.traverse(q => { q.frustumCulled = false; }); this.scene.add(o); o.updateMatrixWorld(true); this.welt(n).attach(o); };
     const h = this.bone('hips')!, mehr = (w('hips').y - .095) * (BEIN - 1), streck = (n: string, f: number) => { for (const b of [this.welt(n), this.bone(n)]) b?.position.multiplyScalar(f); };
     for (const s of ['left', 'right']) { streck(s + 'UpperArm', .90); streck(s + 'LowerLeg', BEIN); streck(s + 'Foot', BEIN); streck(s + 'LowerArm', ARM); streck(s + 'Hand', ARM); }
@@ -98,22 +116,6 @@ export class Zahnfee3D extends Held3D {
     // Flügel sitzen zwischen den Schulterblättern
     const W = w(brust); for (const u of [1, 0]) for (const s of [-1, 1]) { const { m, ort } = fluegel(s, u ? 'hinten' : 'vorn', u ? this.fluegelbild.hinten : this.fluegelbild.vorn); m.scale.setScalar(1.16); m.position.set(ort[0] * 1.16 + s * .012, ort[1] + (u ? .0 : .075), W.z - .085 - .03 * u); m.frustumCulled = false; m.renderOrder = -u; this.schwingen.push({ m, s, unten: u }); this.scene.add(m); m.updateMatrixWorld(true); this.welt(brust).attach(m); m.userData.ruhe = m.quaternion.clone(); }
     this.haar.welle = .10; this.haar.rock = .15;
-  }
-  /** Schmale Taille, Brust und schmale Schultern: formt das Oberteil des Grundkörpers. */
-  private figur(): void {
-    const fertig = new Set<T.BufferAttribute>(), p = new T.Vector3(), i4 = new T.Matrix4(), g = (a: number, b: number) => Math.exp(-((a / b) ** 2));
-    this.vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh || !/Tops/.test(([m.material].flat()[0] as T.Material).name)) return; const P = m.geometry.getAttribute('position') as T.BufferAttribute; if (fertig.has(P)) return; fertig.add(P); i4.copy(m.matrixWorld).invert(); const ix = m.geometry.index!, ids = new Set<number>(); for (let i = 0; i < ix.count; i++) ids.add(ix.getX(i));
-      for (const i of ids) { p.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = Math.abs(p.x), innen = 1 - glatt(.13, .19, x), t = innen * g(p.y - 1.15, .11); p.x *= 1 - .24 * t - .08 * innen * g(p.y - 1.34, .12); p.z *= 1 - .20 * t; if (p.z > 0) p.z += .030 * g(x - .058, .044) * g(p.y - 1.325, .050) * innen; if (x > .15) { const y0 = 1.415; p.y = y0 + (p.y - y0) * (1 - .16 * glatt(.15, .24, x)); p.z *= 1 - .16 * glatt(.15, .24, x); } p.applyMatrix4(i4); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true; });
-  }
-  /** Schmales blasses Gesicht, dunkel um die Augen. Orte bezogen auf den Kopfknochen. */
-  private gesicht(k: T.Vector3): void {
-    // Haut an Bauch, Hals und Fingern ist auf mehrere Netze verteilt, alle bekommen Kleid und Handschuhe
-    this.vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; const M = [m.material].flat()[0] as unknown as { name: string; map?: T.Texture; shadeMultiplyTexture?: T.Texture }; if (!/Body_00_SKIN/.test(M.name) || !M.map) return; const n = bemale(m, M.map, this.tracht.haende, 1024, false); M.map = n; M.shadeMultiplyTexture = n; });
-    const fertig = new Set<T.BufferAttribute>(), p = new T.Vector3(), i4 = new T.Matrix4(), g = (a: number, b: number) => Math.exp(-((a / b) ** 2));
-    this.vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return;
-      if (/Face/i.test(m.name + (m.parent?.name ?? ''))) { const P = m.geometry.getAttribute('position') as T.BufferAttribute; if (!fertig.has(P)) { fertig.add(P); i4.copy(m.matrixWorld).invert(); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = p.x - k.x, y = p.y - k.y; p.x -= x * .03 * g(y + .0, .035) * glatt(.0, .05, p.z - k.z); p.y -= .003 * glatt(.030, -.045, y); p.applyMatrix4(i4); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true; } }
-      const M = [m.material].flat()[0] as unknown as { name: string; map?: T.Texture; shadeMultiplyTexture?: T.Texture }; if (!/Face_00_SKIN/.test(M.name) || !M.map) return;
-      const n = bemale(m, M.map, q => { const X = Math.abs(q.x - k.x), y = q.y - k.y; if (q.z < k.z) return HAUT; if (X < .026 && Math.abs(y - (-.012 + 9 * X * X)) < .0012) return LIPPE; return Math.hypot((X - .034) / .024, (y - .052) / .015) < 1 ? HOHL : HAUT; }, 1024, false); M.map = n; M.shadeMultiplyTexture = n; });
   }
   override schritt(dt: number, wind = 0): void { super.schritt(dt, wind * .22); }
   override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { this.lid = a[7]; return super.male(...a); }

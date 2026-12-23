@@ -7,7 +7,7 @@ const [out, q, from, to, step, en, tr, ca, tier = '2', page = 'dist/index.html']
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 p.on('console', m => { if (m.type() === 'error') console.log('KONSOLE', m.text()); }); p.on('pageerror', e => console.log('FEHLER', e.message));
 await p.addInitScript(() => { window.__raf = null; window.requestAnimationFrame = f => { window.__raf = f; return 1; }; let n = 0; performance.now = () => n; window.__vor = ms => { n += ms; const f = window.__raf; window.__raf = null; f?.(n); }; });
-await p.goto(page.startsWith('/') ? 'file://' + page : 'file://' + root + page);
+await p.goto(page.startsWith('/') ? 'file://' + page + '#alles' : 'file://' + root + page + '#alles');
 for (let i = 0; i < 200; i++) { await p.evaluate(() => window.__vor(16)); if (await p.evaluate(() => window.__spiel?.dbg.state === 'herd' || window.__spiel?.dbg.errors.length)) break; await p.waitForTimeout(100); }
 const l = s => s ? s.split(',').filter(Boolean) : [];
 await p.evaluate(([q, f, w]) => { const s = window.__spiel; s.save.set.quality = 'hoch'; s.stage.r.quality = .1; s.stage.r.resize(); s.startFight(f); window.__q = q; if (w) { const c = s.fight.c; if (w !== 'truppen') for (const e of c.enemies) e.hp = 1; if (w !== 'gegner') for (const t of c.troops) t.hp = 1; } }, [+q, { cards: l(ca), troops: l(tr), enemies: l(en), tier: +tier }, process.env.SCHWACH]);

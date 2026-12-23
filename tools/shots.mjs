@@ -5,7 +5,7 @@ const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'
 const [mode = 'kampf', out = 'shots', q = '1'] = process.argv.slice(2), root = new URL('..', import.meta.url).pathname; mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 p.on('console', m => { if (m.type() === 'error') console.log('KONSOLE', m.text()); }); p.on('pageerror', e => console.log('FEHLER', e.message));
-await p.goto('file://' + root + 'dist/index.html'); await p.waitForFunction(() => window.__spiel?.dbg.state === 'herd' || window.__spiel?.dbg.errors.length, null, { timeout: 60000 });
+await p.goto('file://' + root + 'dist/index.html#alles'); await p.waitForFunction(() => window.__spiel?.dbg.state === 'herd' || window.__spiel?.dbg.errors.length, null, { timeout: 60000 });
 await p.evaluate(v => { const s = window.__spiel; if (v !== 1) { s.save.set.quality = 'hoch'; s.stage.r.quality = v; s.stage.r.resize(); } s.save.set.quality = 'hoch'; }, +q);
 const shot = n => p.screenshot({ path: `${out}/${n}.png` });
 const FIGHTS = {

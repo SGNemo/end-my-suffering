@@ -3,7 +3,7 @@ import { B, TROOPS } from '../../core/data.ts';
 import type { TroopId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
 import { datei } from '../assets.ts';
-import { sfx } from '../audio.ts';
+import { sfx, toeneLaden } from '../audio.ts';
 import { augenart, irisAus } from '../auge.ts';
 import type { Augenart } from '../auge.ts';
 import type { Fight } from '../fight.ts';
@@ -116,19 +116,19 @@ const rutsch = (st: Stage, x: number, y: number): void => { staub(st, x, y, { r:
 
 export const SAND_BILD: Chefbild = {
   look: { sprite: 'sandmann', size: 3.5, scale: 1.4, shadow: 112 }, platz: id => id === 'sandmann' ? [8.6, .2] : undefined, intro: INTRO_SANDMANN,
-  lade: st => laedt ??= (async () => { const f = new Sandmann3D(); await f.lade(datei('held.glb')); figur = f; held = null; st.maler.set('sandmann', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
-  aufbau(f) { sfx.sand(); blatt = -1; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } },
+  lade: st => (toeneLaden('sandmann'), laedt ??= (async () => { const f = new Sandmann3D(); await f.lade(datei('held.glb')); figur = f; held = null; st.maler.set('sandmann', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })()),
+  aufbau(f) { toeneLaden('sandmann'); f.st.after(1.2, () => sfx.sand()); blatt = -1; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } },
   /** Das Blinzeln. Der Treffer sitzt im Dunkeln, danach hockt er kurz vor dem Opfer und zerrinnt zurück an seinen Platz. */
   schlag(f, A, ziel, hit) {
-    const st = f.st, voll = st.t - S.zuletzt > 5 && st.tempo <= 2.5; if (voll) S.zuletzt = st.t; const vorn = .62, dunkel = voll ? .25 : .12; sfx.blinzeln(hit); st.blinzeln({ zu: Math.max(.16, hit - .10), dunkel, auf: .34, tief: voll ? 1 : .62 });
+    const st = f.st, voll = st.t - S.zuletzt > 5 && st.tempo <= 2.5; if (voll) S.zuletzt = st.t; const vorn = .62, dunkel = voll ? .25 : .12; sfx.blinzeln(hit / st.tempo); st.blinzeln({ zu: Math.max(.16, hit - .10), dunkel, auf: .34, tief: voll ? 1 : .62 });
     st.after(Math.max(0, hit - .05), () => st.act(A, .05, .2, vorn)); const da = hit - .03, weg = hit + dunkel + vorn, dx = ziel.x + 1.5 + ziel.size * .32 - A.x, dy = ziel.y - A.y - .1;
     st.mod(A, weg + .5, (_, q, o) => { if (q >= da && q < weg + .12) { o.x += dx; o.y += dy; o.hi = 1; } }); st.run(weg + .5, q => { A.al = q < weg ? 1 : q < weg + .12 ? 1 - (q - weg) / .12 : klemm((q - weg - .12) / .3); }); st.after(weg + .5, () => { A.al = 1; });
-    st.after(hit, () => { const [x, y] = brust(ziel), b = ziel.at(0)[1]; guss(st, x, y, b, 70, 520, [2.3, 4.6]); staub(st, x, b, { r: 170, farbe: TUCHSAND, al: .5, dur: 1.1 }); }); st.after(weg, () => { const [x, y] = [ziel.x + 1.5 + ziel.size * .32, ziel.y - .1]; const p = st.wo(x, y); rutsch(st, p[0], p[1]); }); st.after(weg + .12, () => { const p = A.at(0); staub(st, p[0], p[1], { r: 130, farbe: TUCHSAND, al: .4, dur: .8 }); });
+    st.after(hit, () => { const [x, y] = brust(ziel), b = ziel.at(0)[1]; guss(st, x, y, b, 70, 520, [2.3, 4.6]); staub(st, x, b, { r: 170, farbe: TUCHSAND, al: .5, dur: 1.1 }); }); st.after(weg, () => { sfx.zerrinnt(); const [x, y] = [ziel.x + 1.5 + ziel.size * .32, ziel.y - .1]; const p = st.wo(x, y); rutsch(st, p[0], p[1]); }); st.after(weg + .12, () => { const p = A.at(0); staub(st, p[0], p[1], { r: 130, farbe: TUCHSAND, al: .4, dur: .8 }); });
   },
   schritt(f, s, A, vor) {
     const st = f.st, w: Wer = s.wen ?? 'main', name = s.wen ? TROOPS[s.wen].name : '', z = wer(st, w);
     if (s.was === 'augeweg' && z) {
-      const platz = [0, 1, 2, 3, 4].find(p => !S.sack.some(b => b.platz === p)) ?? 0, b: Beute = { wer: w, platz, da: st.t + vor + .62, ...irisVon(w) }; st.r.heroPic(KUGEL + platz, kugelbild(b)); S.sack.push(b); st.act(A, vor, .4, .45); sfx.auge(vor);
+      const platz = [0, 1, 2, 3, 4].find(p => !S.sack.some(b => b.platz === p)) ?? 0, b: Beute = { wer: w, platz, da: st.t + vor + .62, ...irisVon(w) }; st.r.heroPic(KUGEL + platz, kugelbild(b)); S.sack.push(b); st.act(A, vor, .4, .45); sfx.auge(vor / st.tempo);
       wirbel(st, () => kopf(z), 130, 34, vor + .12); const h = (): P2 => { const [x, y] = A.at(1.7); return [x - 110, y]; }; for (let i = 0; i < 3; i++) st.run(vor, (_, u) => { const a = h(), k = kopf(z); for (let j = 0; j < 60; j++) { const t = (j / 60 + u * 1.6 + i * .33) % 1; korn(st, a[0] + (k[0] - a[0]) * t, a[1] + (k[1] - a[1]) * t - 70 * Math.sin(Math.PI * t) + 16 * Math.sin(t * 9 + i * 2 + u * 7) + 26 * (hash(j * 3 + i) - .5) * Math.sin(Math.PI * t), .9 + 1.3 * hash(j + i * 31) ** 2, j, .75 * klemm(u * 4) * Math.sin(Math.PI * t), 4, 0); } });
       for (let i = 1; i < 6; i++) st.after(vor * .12 * i, () => { const a = h(), k = kopf(z), t = i / 6; rauch(st, k[0] + (a[0] - k[0]) * t, k[1] + (a[1] - k[1]) * t - 70 * Math.sin(Math.PI * t), { r: 74, weit: 26, farbe: DUNST, al: .24, dur: .9, steig: 0, zieht: 60, n: 2, sanft: true }); });
       flieg(st, b, () => kopf(z), () => sackmund(A), .62, vor, 150); st.after(vor, () => { st.flinch(z, .8, false); const p = kopf(z); guss(st, p[0], p[1], z.at(0)[1], 26, 260, [-2.8, -.3]); f.ui.pop(z.at(z.size + .9), 'Auge weg', { name: '', icon: 'getroffen', col: '#d9b878' }, false); });

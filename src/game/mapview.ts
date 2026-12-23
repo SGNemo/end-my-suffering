@@ -16,8 +16,8 @@ export const STILE: Record<string, { ort: Ort; hex: string; /** Ausschnitt für 
 export const NAME: Record<NodeKind, string> = { kampf: 'Kampf', besonders: 'Besonderer Gegner', ereignis: 'Ereignis', shop: 'Shop', feuer: 'Lagerfeuer', boss: 'Boss' };
 const RAD: Record<NodeKind, number> = { kampf: 47, besonders: 50, ereignis: 50, shop: 46, feuer: 48, boss: 96 };
 /** Felder liegen auf festen Linien, damit jeder Weg auf einen Blick zu verfolgen ist. */
-/** Landschaft je Schauplatz. Das schlafende Schloss hat noch keine eigene. */
-const LAND = { wald: 'karte', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schloss', dach: 'schloss' } as const;
+/** Landschaft je Schauplatz. */
+const LAND = { wald: 'karte', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schlaf', dach: 'schloss' } as const;
 export const pos = (n: MapNode): P => n.kind === 'boss' ? [1738, 506] : [344 + n.col * 1162 / (n.von - 2), 506 + (n.row - 1.5) * 164];
 
 const imgs = new Map<string, HTMLImageElement>();
