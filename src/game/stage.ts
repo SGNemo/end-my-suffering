@@ -7,6 +7,8 @@ import { ARTEN, Nahbild } from './nahbild.ts';
 import { WAFFEN, haltung, klinge, mische, ruhe } from './haltung.ts';
 import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
+import { F_POSEN } from './faenger3d.ts';
+import type { Faenger3D } from './faenger3d.ts';
 import { anhaltend } from './fx.ts';
 import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
 import { World } from './world.ts';
@@ -29,6 +31,7 @@ const BLICK_S = 1;
 interface Riss { x: number; y: number; w: number; }
 interface Stand { z0: Haltung; x: number; y: number; z: number; blatt: number; /** Schraffierter Weg von/nach. */ strich?: [{ x: number; y: number }, { x: number; y: number }]; /** Wischbild. */ wisch?: boolean; /** Länge der Klinge. */ dehn?: number; }
 export const AURA: Pal = [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]];
+/** Farbe des Lieds. */ export const LIED: Pal = [[.88, 1, .94], [.20, .92, .52], [.03, .40, .22]];
 export const FIRE = w2s(-10.2, 2.6, .35);
 
 /** Vorübergehende Bewegung einer Figur. */
@@ -38,7 +41,7 @@ export class Actor {
   key: string; sprite: string; x: number; y: number; scale: number; flip: number; left: boolean; size: number; float: boolean;
   /** Anhaltende Zustände, nur für die Anzeige: Stapel Blutung und Gift, Hitze, Takte bis zum Feuerstoß. */
   bleed = 0; gift = 0; brand = 0; zunder = 0;
-  mods: Mod[] = []; /** Festes Bild statt Bewegung, zum Beispiel der Spiegel mit seinen Rissen. */ fest = ''; /** Schein um die Figur. */ schein: V3 | null = null; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0; clip: Clip | null = null;
+  mods: Mod[] = []; /** Festes Bild statt Bewegung, zum Beispiel der Spiegel mit seinen Rissen. */ fest = ''; /** Schein um die Figur. */ schein: V3 | null = null; /** Töne des Lieds, die über einer verführten Truppe kreisen. */ toene = 0; /** Rattenfänger: spielt bis, benommen bis. */ spielt = 0; benommen = 0; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0; clip: Clip | null = null;
   constructor(o: { key: string; sprite: string; x: number; y: number; left: boolean; size?: number; scale?: number; flip?: number; float?: boolean; shadow?: number }) {
     this.key = o.key; this.sprite = o.sprite; this.x = o.x; this.y = o.y; this.left = o.left; this.size = o.size ?? 1.9; this.scale = o.scale ?? 1; this.flip = o.flip ?? 1; this.float = !!o.float; this.shadow = o.shadow ?? 48;
   }
@@ -64,6 +67,7 @@ export class Stage {
   private held: Held3D; /** Wie stark der Build ist, 0..1: mehr Hiebe, größere Schweife, Aura. */ macht = 0;
   veil = 0; private veilNow = 0; heroDown = 0; fire = 1;
 
+  /** Rattenfänger, wird erst vor seinem Kampf geladen. */ faenger: Faenger3D | null = null; private fBlatt = -1; private fGlut: [number, number][] = []; private fRohr: [number, number][] = [];
   constructor(r: Renderer, atlas: Record<string, Atlas>, held: Held3D) { setTimeout(() => this.nahbild.vorbereiten(), 1200);
     this.r = r; this.held = held; this.atlas = atlas; this.world = new World(atlas, w2s);
     this.hero = new Actor({ key: 'main', sprite: '0', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
@@ -330,13 +334,40 @@ export class Stage {
     a.mods = a.mods.filter(m => this.t - m.t0 < m.dur); for (const m of a.mods) { const q = this.t - m.t0; if (q >= 0) m.f(q / m.dur, q, o); } return o;
   }
   private adt = 0;
+  /** Zeichnet den Rattenfänger live, alle 1/12 Sekunde ein neues Blatt wie beim Helden. Er leuchtet limettengrün. */
+  private drawFaenger(a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
+    const F = this.faenger; if (!F) return; const t = this.t, c = a.clip, schlag = c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, spielt = t < a.spielt, S = Math.max(.6, 1.5 * this.r.quality);
+    const b = Math.floor(t * 12) * 8 + (matt ? 1 : spielt ? 2 : schlag ? 3 : zuckt ? 4 : 0); if (b !== this.fBlatt) {
+      this.fBlatt = b; const P = matt ? F_POSEN.matt : spielt ? F_POSEN.spiel : schlag ? F_POSEN.zeig : zuckt ? F_POSEN.zuck : F_POSEN.ruhe, w = Math.sin(t * 1.7);
+      F.miene = matt || zuckt ? 'schmerz' : schlag ? 'wut' : spielt ? 'ernst' : 'grins'; const p = spielt ? { ...P, hr: [P.hr[0] + 6 * Math.sin(t * 2.6), P.hr[1], P.hr[2] + 3 * Math.sin(t * 2.6)] as typeof P.hr } : P === F_POSEN.ruhe ? { ...P, cr: [P.cr[0], P.cr[1] + 1.6 * w, P.cr[2]] as typeof P.cr } : P;
+      this.r.heroPic(HB.n + 2, F.male(p, x, y, 1 / 12, t, S, HB, spielt || (t + 1.3) % 4.7 < .09 ? 1 : 0)); this.fGlut = F.leuchten().augen; this.fRohr = F.rohr(); }
+    if (!a.dead && this.fRohr.length) { const [p, q] = this.fRohr as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.2, 12, [.90, 1, .95], [.34, .80, .56], [.04, .30, .16], spielt || schlag ? .8 : .42); }
+    if (!a.dead && !spielt && !matt) for (const [u, v] of this.fGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 15, [.16, .95, .52], .5, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 4, [.80, 1, .90], 1.1, .7); }
+    const L: V3 = [.18, .82, .38], k = (1 - die) * born; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
+    this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale, flip: 1, al: a.al * born, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .25 : .75 + (spielt ? .35 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), gruen: true });
+  }
+  /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
+  note(x: number, y: number, s: number, c: Pal, amp: number, rot = 0): void {
+    const A = this.r.add, u = Math.cos(rot), v = Math.sin(rot), q = (a: number, b: number): [number, number] => [x + (a * u - b * v) * s, y + (a * v + b * u) * s], h0 = q(.42, 0), h1 = q(.42, -2.3), f = q(1.25, -1.5), g = q(1.05, -.95);
+    A.box(K.GLOW, x, y, s * 1.25, s * .95, 1, 1, [], c[0], undefined, undefined, 2.2 * amp, rot - .4); A.glow(x, y - s, s * 3.4, c[1], .22 * amp); this.r.lines.seg(K.LINE, h0[0], h0[1], h1[0], h1[1], s * .22, 9, ...c, amp); this.r.lines.seg(K.LINE, h1[0], h1[1], f[0], f[1], s * .30, 9, ...c, amp); this.r.lines.seg(K.LINE, f[0], f[1], g[0], g[1], s * .16, 9, ...c, amp * .8);
+  }
+  /** Noten ziehen in einer Welle von a nach b. */
+  noten(a: [number, number], b: () => [number, number], n: number, dur: number, c: Pal, delay = 0, hoch = 90): void {
+    const N = Array.from({ length: n }, (_, i) => ({ d: .45 * i / n, o: rnd(-1, 1), g: rnd(8, 13), p: rnd(0, 6) })); this.run(dur, (_, p) => { const e = b(); for (const s of N) { const k = (p - s.d) / .55; if (k <= 0 || k >= 1) continue; const w = ease(k); this.note(a[0] + (e[0] - a[0]) * w, a[1] + (e[1] - a[1]) * w - hoch * Math.sin(k * 3.14) + 34 * s.o * Math.sin(k * 9 + s.p), s.g, c, Math.min(1, 5 * k, 5 * (1 - k)), .25 * Math.sin(k * 8 + s.p)); } }, delay);
+  }
+  /** Truppe wechselt den Platz und schaut in die andere Richtung. */
+  wechsle(a: Actor, x: number, y: number, links: boolean, dur: number, delay = 0): void {
+    const dx = a.x - x, dy = a.y - y; a.x = x; a.y = y; if (delay) this.mod(a, delay, (_, __, o) => { o.x += dx; o.y += dy; }); this.mod(a, dur, (p, q, o) => { const k = 1 - ease(p); o.x += dx * k; o.y += dy * k; o.z += .14 * Math.abs(Math.sin(q * 9)) * Math.min(1, 4 * k); }, delay); this.after(delay, () => { a.left = links; a.flip = links ? 1 : -1; });
+  }
   private drawActor(a: Actor): void {
     const t = this.t, o = this.pose(a), fall = a.dead ? t - a.dead : 0, die = fall > FALL ? clamp((fall - FALL) / ZERFALL, .01) : 0; if (fall > FALL + ZERFALL + .03) return; if (a.clip && clipOver(a.clip, t)) a.clip = null;
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .006 * br; if (a.float) o.z += .16 * br;
-    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const f = a.fest || frameOf(a.sprite, t, a.phase, a.clip, a.dead);
+    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const boss = a.sprite === 'faenger', f = boss ? '' : a.fest || frameOf(a.sprite, t, a.phase, a.clip, a.dead);
     if (a.schein) { const c = a.schein, k = (1 - die) * (.85 + .15 * Math.sin(t * 5)); this.r.lights.push({ x, y: y - a.size * 30, r: 380, s: .75 * k, c }); this.r.add.glow(x, y - a.size * 28, a.size * 58, c, .34 * k, 1.1); }
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
     if (!a.dead && (a.bleed || a.gift || a.brand)) anhaltend(this, a, x, y, this.adt);
+    if (a.toene && !a.dead) for (let i = 0; i < a.toene; i++) { const w = t * 1.5 + i * 6.283 / Math.max(3, a.toene), k = .72 + .28 * Math.sin(w); this.note(x + 62 * Math.cos(w), y - a.size * 58 - 34 + 15 * Math.sin(w), 9 * (.8 + .3 * k), LIED, .55 + .45 * k); }
+    if (boss) return this.drawFaenger(a, x, y, sy, o, die, born);
     if (a.key === 'irrlicht' || a.sprite === 'irrlichtG') { const g = a.sprite === 'irrlichtG'; const c: V3 = g ? [.55, 1, .35] : [.35, .95, .85]; this.r.lights.push({ x, y: y - 60, r: 280, s: .4 * (1 - die), c }); this.r.add.glow(x, y - 70, 120, c, .38 * (1 - die)); }
     if (a.sprite === 'kerze' && !a.dead) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }
     this.r.sprites.push({ atlas: 'fig', f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip, al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });

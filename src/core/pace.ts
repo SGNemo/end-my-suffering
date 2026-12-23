@@ -12,13 +12,14 @@ const LEAD: Record<StepKind, number> = {
   feuer: .3, feuertakt: .28, feuerstoss: .6,
   gift: .28, gifttakt: .28, seuche: .55, gnade: .5, strahl: .4, welle: .7,
   riss: .45, bruch: 1.5, spiegel: 1.2, zurueck: .7,
+  lied: 1.7, ton: .35, befreit: 1.3, verklungen: .8,
 };
 /** So lange braucht das Spiegelbild der Königin aus dem Spiegel bis zum Helden. */ const DOPPEL = .8;
 const einzeln = (s: Step): number => s.kind === 'angriff' && s.spiegelt ? 1.3 : s.by === 'gegner' && s.phase ? 1.8 : LEAD[s.kind] + (s.kind === 'blitz' ? .1 * Math.min(4, s.hits.length - 1) : 0);
 /** Eine Fusion dauert so lange wie ihr längster Teil, mit etwas Zugabe, damit sie wirken kann. */
 export const lead = (s: Glied): number => s.parts ? Math.max(...s.parts.map(einzeln)) + .12 * (s.parts.length - 1) : einzeln(s);
 /** Sekunden vom Beginn eines Schritts bis zum Einschlag, bei Tempo 1. */
-const VOR: Partial<Record<StepKind, number>> = { schlag: .46, gnade: .46, biss: .22, blitz: .06, blutung: .04, sprung: .22, platzen: .1, scherben: .24, seuche: .14, feuerstoss: .06, welle: .3, strahl: .1, angriff: .3, ruf: .2, riss: .1, bruch: .35, spiegel: .3, zurueck: .3 };
+const VOR: Partial<Record<StepKind, number>> = { schlag: .46, gnade: .46, biss: .22, blitz: .06, blutung: .04, sprung: .22, platzen: .1, scherben: .24, seuche: .14, feuerstoss: .06, welle: .3, strahl: .1, angriff: .3, ruf: .2, riss: .1, bruch: .35, spiegel: .3, zurueck: .3, lied: .7, ton: .1, befreit: .3, verklungen: .2 };
 /** Zweiter Hieb des Helden in derselben Kette: Er steht schon am Gegner. */
 const NOCHMAL = .22, /** Kritischer Hieb am Anfang einer Kette: erst lauern, dann durchziehen. */ KRIT = .84, /** Mit den aufschlagenden Augen davor. */ KRIT_AUGE = 1.06, KRIT_KURZ = .52, WUCHT: StepKind[] = ['schlag', 'biss', 'gnade'], HIEB: StepKind[] = ['schlag', 'gnade'];
 export const flott = (rate: number): number => Math.min(2.1, Math.max(.75, 1 / rate));

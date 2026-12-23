@@ -22,18 +22,20 @@ def auftritt(out):
     m = F.koenigin().finish(); G = dict(zip('ratd', F.koenigin_b())); v, nn = m.pose(G['r'](0)); q = v@rotm(0, 0, 205).T; s, W, H = 6.2, 1500, 1080; x, y = q[:, 0]*PPU*s, -(q[:, 1]*SE+q[:, 2]*CE)*PPU*s; top = y.min(); cx = np.median(x[y < top+.30*np.ptp(y)])
     Fr = frame(v, nn, m.done, 205, W, H, W/2-cx, 40-top, SS=2, scale=s, key=KEY, inkw=2.6, sp=9.); al = np.clip(Fr['S']*2-1, 0, 1)[..., None]
     for n, i in (('farbe', look(Fr, (-.6, .5), (.95, .8, .9))), ('stich', look(Fr))): cv2.imwrite(f'{out}/p_auftritt_{n}.webp', (np.dstack([np.clip(i, 0, 1)[..., ::-1], al])*255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 84])
-if __name__ == '__main__':
-    out, t0 = sys.argv[1], time.time(); os.makedirs('/tmp/fig', exist_ok=True); nur = sys.argv[2].split(',') if len(sys.argv) > 2 else [*FIG, 'umg', 'auftritt']; half = lambda a: cv2.resize(a, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); sv = lambda n, a, q: cv2.imwrite(f'{out}/{n}.webp', (np.clip(a, 0, 1)*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
+def bau(pre='s', ort='schloss', platte=None):
+    """pre: Anfangsbuchstabe der Atlanten, ort: Name des Bodens. stadtbau.py nutzt denselben Ablauf."""
+    out, t0 = sys.argv[1], time.time(); os.makedirs('/tmp/fig', exist_ok=True); nur = sys.argv[2].split(',') if len(sys.argv) > 2 else [*FIG, 'umg', *(['auftritt'] if pre == 's' else [])]; half = lambda a: cv2.resize(a, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA); sv = lambda n, a, q: cv2.imwrite(f'{out}/{n}.webp', (np.clip(a, 0, 1)*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
     if 'auftritt' in nur: auftritt(out)
     def weg(pre, it, width, q, hl):
         A, meta, H = B.pack(it, width); sv(pre+'_c', half(B.fill(A['rgb'], A['S']))[..., ::-1], q[0]); sv(pre+'_s', A['S'], q[1]); sv(pre+'_t', A['T'], q[2]); sv(pre+'_l', half(A['sh']) if hl else A['sh'], 60); sv(pre+'_x', half(A['nx']), q[3]); sv(pre+'_y', half(A['ny']), q[3]); j = json.load(open(f'{out}/atlas.json')); j[pre] = {'w': width, 'h': H, 'f': meta}; json.dump(j, open(f'{out}/atlas.json', 'w'), separators=(',', ':')); print(pre, width, H, len(meta), round(time.time()-t0), 's')
     with Pool(4) as p:
         if set(nur) & set(FIG):
             for n, o, por in p.imap_unordered(one, [n for n in FIG if n in nur]):
-                pickle.dump(o, open(f'/tmp/fig/s_{n}.pkl', 'wb')); print(n, round(time.time()-t0), flush=True)
+                pickle.dump(o, open(f'/tmp/fig/{pre}_{n}.pkl', 'wb')); print(n, round(time.time()-t0), flush=True)
                 if por is not None: cv2.imwrite(f'{out}/p_{n}.webp', (np.clip(por, 0, 1)*255+.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86])
-            weg('sfig', [kv for n in FIG for kv in pickle.load(open(f'/tmp/fig/s_{n}.pkl', 'rb')).items()], 4096, (88, 70, 62, 72), False)
+            weg(pre+'fig', [kv for n in FIG for kv in pickle.load(open(f'/tmp/fig/{pre}_{n}.pkl', 'rb')).items()], 4096, (88, 70, 62, 72), False)
         if 'umg' in nur:
-            weg('sumg', p.map(ding, list(U.DINGE), chunksize=1), 2048, (84, 62, 58, 64), True); m = U.boden_schloss(4).finish(); v, nn = m.pose({}); F_ = frame(v, nn, m.done, 0, 1920, 1080, 960, 540+1.3*CE*PPU, SS=2, sp=6.4, inkw=1.)
-            sv('boden_schloss_c', half(F_['rgb'])[..., ::-1], 78); sv('boden_schloss_t', F_['T'], 42); sv('boden_schloss_l', half(F_['sh']), 60); sv('boden_schloss_x', half(F_['nx']), 55); sv('boden_schloss_y', half(F_['ny']), 55); cv2.imwrite('/tmp/bd.png', (look(F_, (-.5, .5), (.6, .7, 1))[..., ::-1]*255).astype(np.uint8))
-    print({f: round(os.path.getsize(f'{out}/{f}')/1e3) for f in sorted(os.listdir(out)) if f.startswith(('sumg', 'sfig', 'boden_sch'))}, round(time.time()-t0), 's')
+            weg(pre+'umg', p.map(ding, list(U.DINGE), chunksize=1), 2048, (84, 62, 58, 64), True); m = (platte or U.boden_schloss)(4).finish(); v, nn = m.pose({}); F_ = frame(v, nn, m.done, 0, 1920, 1080, 960, 540+1.3*CE*PPU, SS=2, sp=6.4, inkw=1.)
+            sv(f'boden_{ort}_c', half(F_['rgb'])[..., ::-1], 78); sv(f'boden_{ort}_t', F_['T'], 42); sv(f'boden_{ort}_l', half(F_['sh']), 60); sv(f'boden_{ort}_x', half(F_['nx']), 55); sv(f'boden_{ort}_y', half(F_['ny']), 55); cv2.imwrite('/tmp/bd.png', (look(F_, (-.5, .5), (.6, .7, 1))[..., ::-1]*255).astype(np.uint8))
+    print({f: round(os.path.getsize(f'{out}/{f}')/1e3) for f in sorted(os.listdir(out)) if f.startswith((pre+'umg', pre+'fig', 'boden_'+ort))}, round(time.time()-t0), 's')
+if __name__ == '__main__': bau()

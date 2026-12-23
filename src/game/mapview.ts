@@ -128,7 +128,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
       const zu = !!to?.has(n.id), an = h ? zu : openIds.has(n.id), hell = done.has(n.id) ? .7 : !reach.has(n.id) ? .2 : h && !zu && !on!.has(n.id) ? .34 : 1; field(g, n, pos(n), hell, an, done.has(n.id), n === hot ? 1.13 : 1); knopf.get(n.id)?.classList.toggle('zu', !h || zu);
     }
   };
-  await Promise.all([o.orte.show(run.akt ? 'schloss' : 'karte'), ...[...new Set(run.map.flatMap(bilder))].map(img), document.fonts.load("700 64px 'Grenze Gotisch'", '?')]); lights();
+  await Promise.all([o.orte.show((['karte', 'schloss', 'stadt'] as const)[run.akt] ?? 'karte'), ...[...new Set(run.map.flatMap(bilder))].map(img), document.fonts.load("700 64px 'Grenze Gotisch'", '?')]); lights();
   o.orte.feuer = [[LAGER[0] - 8, LAGER[1] + 14, 86, 1], ...run.map.filter(n => n.kind === 'feuer').map(n => { const [x, y] = pos(n); return [x, y + 30, 62, reach.has(n.id) ? 1 : .28] as [number, number, number, number]; })];
   // Glut wandert auf den goldenen Wegen in Laufrichtung.
   const gl = el.querySelector<HTMLCanvasElement>('.glut')!.getContext('2d')!, funke = document.createElement('canvas'); funke.width = funke.height = 32; { const f = funke.getContext('2d')!, v = f.createRadialGradient(16, 16, 0, 16, 16, 16); v.addColorStop(0, '#fff3cf'); v.addColorStop(.18, '#ffb648'); v.addColorStop(.5, '#ff5a1440'); v.addColorStop(1, '#ff5a1400'); f.fillStyle = v; f.fillRect(0, 0, 32, 32); }

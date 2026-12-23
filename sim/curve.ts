@@ -28,10 +28,10 @@ const parts = await Promise.all(Array.from({ length: W }, (_, i) => new Promise<
   const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: [Math.floor(SAVES * i / W), Math.floor(SAVES * (i + 1) / W)] }); w.on('message', ok); w.on('error', no);
 })));
 const at = new Map<number, RunLog[]>(marks.map((n, i) => [n, parts.flatMap(p => p[i]!.runs)])), metas = new Map<number, Meta[]>(marks.map((n, i) => [n, parts.flatMap(p => p[i]!.metas)]));
-console.log('Runs vorher | Glöckner | alle Bosse | Etappe Ø | Bildschirmzeit Ø (Sieg) | Herdfeuer Ø | Wolf/Irrlicht frei');
+console.log('Runs vorher | Glöckner | Königin | alle Bosse | Etappe Ø | Bildschirmzeit Ø (Sieg) | Herdfeuer Ø | Wolf/Irrlicht frei');
 for (const n of marks) {
   const a = at.get(n)!, w = a.filter(r => r.won), ms = metas.get(n)!;
-  console.log(`${String(n).padStart(11)} | ${pct(avg(a.map(r => +r.glocke)))}  | ${pct(w.length / a.length)}    | ${avg(a.map(r => r.stage)).toFixed(2).padStart(8)} | ${(avg(a.map(r => r.screen)) / 60).toFixed(1)} min (${(avg(w.map(r => r.screen)) / 60).toFixed(1)}) | ${avg(ms.map(m => m.hearth)).toFixed(2)} | ${avg(ms.map(m => m.unlocked.length)).toFixed(2)}`);
+  console.log(`${String(n).padStart(11)} | ${pct(avg(a.map(r => +r.glocke)))}  | ${pct(avg(a.map(r => +(r.stage >= 18))))} | ${pct(w.length / a.length)}    | ${avg(a.map(r => r.stage)).toFixed(2).padStart(8)} | ${(avg(a.map(r => r.screen)) / 60).toFixed(1)} min (${(avg(w.map(r => r.screen)) / 60).toFixed(1)}) | ${avg(ms.map(m => m.hearth)).toFixed(2)} | ${avg(ms.map(m => m.unlocked.length)).toFixed(2)}`);
 }
 const all = [...at.values()].flat();
 console.log('\nKämpfe: Etappe | gewonnen | Bildschirm s | Kampfuhr s | längste Kette | Leben verloren');
