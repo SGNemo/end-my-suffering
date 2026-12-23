@@ -102,6 +102,11 @@ export class Held3D {
     this.cam = alt; this.vrm.expressionManager?.setValue('angry', 0); this.basis.copy(B); this.mantel.init = false; this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
   }
   /** Kopfmitte im Bild, bezogen auf den Fußpunkt. */
+  /** Was selbst leuchtet, in Bildpunkten vom Fußpunkt aus: beide Augen und die Schneide von unten nach oben, 0 als dritter Wert heißt hinter dem Kopf verborgen. */
+  leuchten(): { augen: [number, number][]; schneide: [number, number, number][] } {
+    const punkt = (q: T.Vector3): [number, number] => { q.sub(this.basis); return [q.x * PPM, -(q.y * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; };
+    const K = this.welt('head').getWorldPosition(new T.Vector3()); return { augen: ['leftEye', 'rightEye'].map(n => punkt(this.welt(n).getWorldPosition(new T.Vector3()))), schneide: Array.from({ length: 17 }, (_, i) => { const k = i / 16.5, q = this.axt.localToWorld(new T.Vector3(.024 - .075 * k * k, .09 + 1.24 * k, 0)), frei = q.z > K.z || Math.hypot(q.x - K.x, q.y - K.y - .06) > .125 ? 1 : 0; return [...punkt(q), frei]; }) };
+  }
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   schritt(dt: number, wind = 0) { this.vrm.update(dt); this.root.updateMatrixWorld(true); this.mantel.schritt(this, dt, wind); }
   private tusche = new Tusche();

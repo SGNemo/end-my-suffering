@@ -80,8 +80,8 @@ void main(){ float S=texture(uS,v).r, a=clamp(S*2.-1.,0.,1.), ol=clamp(S*2.,0.,1
   float q=1.-.55*uDim*(1.-uHi), lum=dot(rgb,vec3(.3,.55,.15)); vec3 L=lit(n,vP); float LQ=clamp(max(L.r,max(L.g,L.b)),0.,2.), tn=sh*(.66+.52*lum);
   float T=texture(uT,v).r/.8, w=sst(-.13,.13,tn+LQ*.42*(.4+.6*sh)-T)*sst(.04,.14,tn+LQ), k=sst(.06,.62,LQ);
   vec2 px=1.2/vec2(textureSize(uS,0)); float rim=clamp(ol*4.-clamp(texture(uS,v+vec2(px.x,0.)).r*2.,0.,1.)-clamp(texture(uS,v-vec2(px.x,0.)).r*2.,0.,1.)-clamp(texture(uS,v+vec2(0.,px.y)).r*2.,0.,1.)-clamp(texture(uS,v-vec2(0.,px.y)).r*2.,0.,1.),0.,1.);
-  vec3 ik=NACHT+PAPER*w*(.36+.44*clamp(tn,0.,1.))*q*a+rim*S_RAND*(1.-.5*uDim);
-  vec3 c=rgb*((uLeft>.5?vec3(.40,.36,.42):vec3(.34,.38,.52))*sh+L*1.45*(.35+.65*sh))*(.42+.72*w)*a+L*pow(sh,3.)*.10*a+rim*.22*PAPER; c=ik*(1.-k*.92)+clamp(c,0.,1.)*k;
+  vec3 ik=NACHT+PAPER*w*(.36+.44*clamp(tn,0.,1.))*q*a+rim*S_RAND*(1.-.5*uDim); float nahL=.38+.62*sst(.08,.75,LQ); ik*=nahL; // ohne Licht verschwinden Figuren fast im Dunkeln
+  vec3 c=rgb*((uLeft>.5?vec3(.40,.36,.42):vec3(.34,.38,.52))*sh+L*1.45*(.35+.65*sh))*(.42+.72*w)*a+L*pow(sh,3.)*.10*a+rim*.22*PAPER*nahL; c*=.55+.45*nahL; c=ik*(1.-k*.92)+clamp(c,0.,1.)*k;
   c=schattenT(c,hellAusForm(n)*.80+.10*clamp(lum*1.2,0.,1.)+.16*min(LQ,1.6),T); // dieselbe Schattenseite wie beim Helden
   c=mix(c,rgb,gl); c=mix(c,vec3(1.,.97,.9),uWh); c=mix(c,c*.35+uTintC.rgb*.7*(.4+w),uTintC.a); c*=1.-.6*uDie;
   float A=ol*k_*uAl; o=vec4(c*A,A); }`;
@@ -99,7 +99,9 @@ void main(){ vec4 T=texture(uC,v); float a=T.a, ol=a; for(int i=0;i<12;i++){ flo
   for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.25),0.,1.)*min(uL[i].w,2.2); if(k<.03) continue; vec2 u=r>30.?d/r:vec2(0.,-1.); float e=a*(1.-al(u*4.5))+a*(1.-al(u*9.))*.35; add+=(e*.16+.22*A)*k*uLC[i]; }
   c+=min(add*.30,vec3(.16))*sst(.02,.20,dot(A,vec3(.33))+.12); // flache Farben behalten, Licht nur als Hauch
   vec3 kante=vec3(0.); for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.1),0.,1.)*min(uL[i].w,1.6); if(k<.06||r<130.) continue; vec2 u=d/r; kante=max(kante,uLC[i]*k*step(.5,a*(1.-al(u*5.)))); } c=mix(c,min(c*.45+kante*1.5,vec3(1.)),clamp(max(kante.r,max(kante.g,kante.b))*1.5,0.,.85)); // gezeichnete Lichtkante
-  c=mix(mix(uRim,vec3(1.),.35)*(.9-.3*uDim*(1.-uHi)),c,a);
+  c=mix(mix(uRim,vec3(1.),.15)*(.55-.2*uDim*(1.-uHi)),c,a);
+  // Der Körper bleibt dunkel, bis Licht darauf fällt. Klinge, Augen und Aura leuchten selbst, die kommen aus stage.ts dazu.
+  vec3 H=lit0(vP); float hq=max(H.r,max(H.g,H.b)); c*=.34+.66*sst(.12,1.1,hq)+.25*uHi;
   c=mix(c,vec3(1.),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); float q=ol*uAl; o=vec4(min(c,vec3(1.))*q,q); }`;
 
 /** Effekte. Ein Stapel aus Vierecken, `kind` wählt die Form. */
