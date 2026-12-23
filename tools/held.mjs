@@ -19,6 +19,7 @@ await p.evaluate(async ([art, daten, wf]) => {
   const nah = (w, h, S, x, y, grund) => { size(w, h, grund); for (let i = 0; i < 90; i++) H.male(W.ruhe, 0, 0, 1 / 60, i / 60, .2, box, 0); g.drawImage(H.male(W.ruhe, 0, 0, 1 / 60, 1.5, S, { x, y, w: w / S, h: h / S }, 0), 0, 0); };
   if (art === 'gross') nah(1000, 1400, 4.6, 118, 275, true);
   if (art === 'kopf') nah(1400, 1200, 20, 26, 236, true);
+  if (art === 'karte') nah(720, 784, 2.6, 138, 283, false);
   if (art === 'portrait') nah(686, 840, 5.6, 60, 246, false);
 }, [art, readFileSync(root + 'assets/held.glb').toString('base64'), process.argv[4] || 'schwert']);
 await p.locator('canvas').screenshot({ path: out, omitBackground: true }); await b.close();

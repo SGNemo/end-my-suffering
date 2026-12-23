@@ -3,7 +3,8 @@ import * as S from './shaders.ts';
 import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
 
 export type V3 = readonly [number, number, number];
-export interface Light { x: number; y: number; r: number; s: number; c: V3; }
+/** `fest`: gehört zum Ort und fällt nie weg, auch wenn viele Effekte leuchten. */
+export interface Light { x: number; y: number; r: number; s: number; c: V3; fest?: boolean; }
 export interface Sprite {
   /** Bei 'hero' ist f die Nummer der gezeichneten Heldenbilder (siehe Renderer.heroPic). */
   atlas: 'fig' | 'hero'; f: string; x: number; y: number; z: number; rot: number; sq: number; scale: number; flip: number;
@@ -52,7 +53,7 @@ export class Renderer {
   gl: WebGL2RenderingContext; canvas: HTMLCanvasElement; quality = 1; time = 0;
   lights: Light[] = []; shadows: [number, number, number, number][] = []; sprites: Sprite[] = [];
   /** Kulissen in vier Tiefen, je Ding 13 Zahlen (siehe VS_KUL). */
-  kul: number[][] = [[], [], [], []]; ort: 'wald' | 'moor' = 'wald'; stoss: [number, number, number, number][] = [];
+  kul: number[][] = [[], [], [], []]; ort: 'wald' | 'moor' = 'wald'; /** Farbe des Mondlichts im Dunst. */ mond: V3 = [0, 0, 0]; stoss: [number, number, number, number][] = [];
   private kvao: WebGLVertexArrayObject; private kvbo: WebGLBuffer;
   img = new Batch(); front = new Batch(); add = new Batch(); lines = new Batch();
   dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: [number, number, number, number] = [0, 0, 0, 0]; impactC: V3 = [1, 1, 1]; /** Bild zerschnitten: höchstens zweimal, je Punkt, Winkel, Versatz in Bildpunkten. */ schnitt: [number, number, number, number][] = []; waves: [number, number, number, number][] = []; ab = 0; fade = 1; dark = 0;
@@ -109,7 +110,7 @@ export class Renderer {
     const gl = this.gl, p = this.pr[k]!; gl.useProgram(p.p);
     tex.forEach(([u, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, typeof t === 'string' ? this.tex[t]! : t); gl.uniform1i(p.u[u]!, i); });
     if (p.u.uNL) {
-      const L = this.lights.slice().sort((a, b) => b.s - a.s).slice(0, MAX_LIGHTS); gl.uniform1i(p.u.uNL, L.length);
+      const L = this.lights.slice().sort((a, b) => +!!b.fest - +!!a.fest || b.s - a.s).slice(0, MAX_LIGHTS); gl.uniform1i(p.u.uNL, L.length);
       if (L.length) { gl.uniform4fv(p.u.uL!, L.flatMap(l => [l.x, l.y, l.r, l.s])); gl.uniform3fv(p.u.uLC!, L.flatMap(l => [...l.c])); }
     }
     return p.u;
@@ -140,7 +141,7 @@ export class Renderer {
     gl.uniform2f(u.uAtlas!, A.w, A.h); gl.uniform1f(u.uT!, this.time % 3600); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
     gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, a.length / 13);
   }
-  private nebel(y0: number, y1: number, v: number, k: number): void { const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, k); const gl = this.gl, t = this.t.img!, h = t.h / 1080; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((1080 - y1) * h), t.w, Math.ceil((y1 - y0) * h) + 1); this.full(t); gl.disable(gl.SCISSOR_TEST); }
+  private nebel(y0: number, y1: number, v: number, k: number): void { const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, k); this.gl.uniform3fv(u.uMond!, this.mond); const gl = this.gl, t = this.t.img!, h = t.h / 1080; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((1080 - y1) * h), t.w, Math.ceil((y1 - y0) * h) + 1); this.full(t); gl.disable(gl.SCISSOR_TEST); }
   begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.schnitt = []; this.waves = []; this.ab = 0; }
   end(): void {
     const gl = this.gl; gl.disable(gl.BLEND);
