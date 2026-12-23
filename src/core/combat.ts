@@ -56,10 +56,12 @@ export interface Step {
 }
 export interface Impulse { dt: number; t: number; cause: 'main' | 'klick' | 'trupp' | 'gegner' | 'takt' | 'ruf' | 'glocke' | 'spiegel' | 'lied' | 'chef'; steps: Step[]; }
 
+export type Muenze = 'kopf' | 'zahl';
 export interface Setup {
   hp: number; maxHp: number; cards: CardId[]; troops: { id: TroopId; hp: number }[];
   enemies: EnemyId[]; tier: number; seed: number; boss?: boolean; axt?: number;
   /** Gegnerstärke. Ohne Angabe die der Station `tier`. */ kraft?: { hp: number; dmg: number }; zaehne?: number;
+  /** Münzwurf des Rußgängers vor dem Kampf, steht mit dem Kampf schon fest. */ muenze?: Muenze;
 }
 export interface Ev {
   step: Step; hits: number[]; bleeds: number[]; bolts: number[]; deaths: { uid: number; slot: number; bleed: number; gift: number }[]; gifts: number[]; fires: number[]; blasts: number[];
@@ -84,7 +86,9 @@ export class Combat {
   killer = ''; longest: Step[] = []; damageBy: Partial<Record<Source, number>> = {}; triggers: Partial<Record<Source, number>> = {};
   private uid = 1; private steps: Step[] = []; private queue: Ev[] = []; private used = new Map<string, number>();
 
+  readonly muenze: Muenze | undefined;
   constructor(s: Setup) {
+    this.muenze = s.muenze;
     this.hp = s.hp; this.maxHp = s.maxHp; this.cards = s.cards.slice(); this.rng = new Rng(s.seed);
     this.tier = s.tier; this.boss = !!s.boss; this.axt = s.axt ?? 0; this.zaehne = s.zaehne ?? 0; this.kraft = s.kraft ?? { hp: B.tierHp[s.tier]!, dmg: B.tierDmg[s.tier]! };
     for (const x of s.troops) {
@@ -120,7 +124,7 @@ export class Combat {
   tickEvery(): number { return B.bleedTick / (this.has('aderlass') ? 2 : 1); }
   troopEvery(id: TroopId): number { return TROOPS[id].every / (this.has('trommel') ? B.trommel : 1); }
   critChance(): number {
-    return (this.has('auge') ? B.auge : 0) + (this.has('schnitt') ? B.kritKarte : 0) + (this.has('donnerauge') ? B.kritKarte : 0) + (this.has('scharfrichter') ? B.scharf : 0) + (this.chef?.krit ?? 0);
+    return (this.has('auge') ? B.auge : 0) + (this.has('schnitt') ? B.kritKarte : 0) + (this.has('donnerauge') ? B.kritKarte : 0) + (this.has('scharfrichter') ? B.scharf : 0) + (this.chef?.krit ?? 0) + (this.muenze === 'kopf' ? B.glueck.krit : 0);
   }
   private power(ev: Ev): number {
     return (this.has('crescendo') ? 1 + B.crescendo * ev.step.i : 1) * (this.has('schwarz') ? 2 - Math.max(0, this.hp) / this.maxHp : 1);

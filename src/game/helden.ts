@@ -1,7 +1,9 @@
 /** Alle spielbaren Helden. Wer dazukommt, braucht hier einen Eintrag (HELDEN) und ein Auswahlbild (tools/wahlbild.mjs), Auswahl, Kampf und Intro richten sich danach.
- *  Die Helden unterscheiden sich bisher nur im Aussehen, die Regeln in src/core kennen sie nicht. */
+ *  Die Helden unterscheiden sich im Aussehen und in höchstens einer eigenen Spielweise (`glueck`). Die Regeln in src/core kennen nur die Spielweise, nicht den Helden. */
 import { Held3D } from './held3d.ts';
 import { ART_GRAB, Graeber3D } from './graeber3d.ts';
+import { Russ3D } from './russ3d.ts';
+import { ART_RUSS, INTRO_RUSS } from './intro_russ.ts';
 import { HELD, type Augenart } from './auge.ts';
 import { INTRO_PRINZ } from './intro_prinz.ts';
 import { INTRO_GRAB } from './intro_grab.ts';
@@ -18,7 +20,7 @@ export interface Schein {
   /** Rauch aus den Augen in der Nahaufnahme, von außen nach innen und die Nebenflamme, als „r,g,b“. */ rauch: [string, string, string, string];
   /** Schein ums Auge in der Nahaufnahme: innen, Mitte, außen, Stern. */ hof: [string, string, string, string];
 }
-export interface HeldEintrag { name: string; /** Ein Satz für die Auswahl. */ satz: string; /** Hintergrundfarbe der Auswahl. */ farbe: string; /** Bild für die Auswahl, ohne Endung. */ bild: string; /** Kleine Figur auf der Map (held.mjs, Art karte, beschnitten auf 400 Höhe). */ karte: string; figur: () => Held3D; waffe: WaffenId; augen: Augenart; intro: Intro; schein: Schein; }
+export interface HeldEintrag { name: string; /** Ein Satz für die Auswahl. */ satz: string; /** Hintergrundfarbe der Auswahl. */ farbe: string; /** Bild für die Auswahl, ohne Endung. */ bild: string; /** Kleine Figur auf der Map (held.mjs, Art karte, beschnitten auf 400 Höhe). */ karte: string; figur: () => Held3D; waffe: WaffenId; augen: Augenart; intro: Intro; schein: Schein; /** Münzwurf vor jedem Kampf und bessere Chancen in Ereignissen (`B.glueck` in data.ts). */ glueck?: boolean; }
 export const HELDEN = {
   prinz: {
     name: 'Der Kerzenprinz', satz: 'Trägt sein Licht als Krone und das Schwert ganz beiläufig.', farbe: '#a878ff', bild: 'p_wahl_prinz', karte: 'p_heldkarte', figur: () => new Held3D(), waffe: 'schwert', augen: HELD, intro: INTRO_PRINZ,
@@ -27,6 +29,10 @@ export const HELDEN = {
   grab: {
     name: 'Der Totengräber', satz: 'Hebt die Gräber aus, bevor der Kampf beginnt. Das spart Zeit.', farbe: '#5aa0ff', bild: 'p_wahl_grab', karte: 'p_heldkarte_grab', figur: () => new Graeber3D(), waffe: 'schaufel', augen: ART_GRAB, intro: INTRO_GRAB,
     schein: { hieb: [[1, 1, 1], [.34, .52, 1], [.06, .16, .95]], aura: [.3, .3, 0, 0, .4, .45, 0, 0, 1], auge: [[.10, .42, 1], [.62, .88, 1]], klinge: [[.86, .95, 1], [.24, .48, 1], [.05, .16, .75]], licht: [.30, .50, 1], rauch: ['60,60,255', '30,120,255', '190,235,255', '70,160,255'], hof: ['90,180,255', '40,110,255', '50,50,255', '80,170,255'] },
+  },
+  russ: {
+    name: 'Der Rußgänger', satz: 'Wirft vor jedem Kampf eine Münze und hat bei Ereignissen mehr Glück.', farbe: '#c46cff', bild: 'p_wahl_russ', karte: 'p_heldkarte_russ', figur: () => new Russ3D(), waffe: 'besen', augen: ART_RUSS, intro: INTRO_RUSS, glueck: true,
+    schein: { hieb: [[1, 1, 1], [.78, .36, 1], [.42, .05, .85]], aura: [1.25, .1, .02, 0, .75, 0, .05, 0, .9], auge: [[.62, .12, 1], [.95, .72, 1]], klinge: [[.97, .88, 1], [.66, .30, 1], [.34, .06, .75]], licht: [.66, .34, 1], rauch: ['120,40,255', '190,60,255', '250,215,255', '215,110,255'], hof: ['205,120,255', '150,50,255', '90,30,255', '200,110,255'] },
   },
 } satisfies Record<string, HeldEintrag>;
 export type HeldId = keyof typeof HELDEN;

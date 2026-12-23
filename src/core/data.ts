@@ -180,6 +180,8 @@ export const B = {
   egel: 5, knecht: 18, wolf: 12,
   troopTarget: .28,
   flink: .35, schleif: 7, fell: 4, trommel: 1.33, fahrt: .1, fahrtMax: .8, gnade: .14,
+  /** Rußgänger: Chance auf Kopf beim Münzwurf vor jedem Kampf, Chance auf Krits bei Kopf, Aufschlag auf Chancen in Ereignissen und ihre Obergrenze. */
+  glueck: { kopf: .5, krit: .15, ereignis: .1, hoechstens: .95 },
   krit: 2, kritScharf: 3, auge: .34, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1, giftCap: 60, giftklinge: 2, krallen: 6, eiter: 2,
   tanz: .5, sturmauge: .7, zehren: 2, crescendo: .15, blutmond: .7, zornAlle: 6, himmelszorn: 14, pestAb: 10, pestbombe: 5, zweites: .5,

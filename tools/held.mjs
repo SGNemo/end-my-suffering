@@ -1,4 +1,4 @@
-/** Zeichnet den Helden ohne Spiel: node tools/held.mjs <ausgabe.png> bogen|ruhe|gross|stand|kopf|portrait|nah:<größe>:<x>:<y>:<b>:<h> [schwert|schaufel]
+/** Zeichnet den Helden ohne Spiel: node tools/held.mjs <ausgabe.png> bogen|ruhe|gross|stand|kopf|portrait|nah:<größe>:<x>:<y>:<b>:<h> [schwert|schaufel|besen]
  *  faenger:<haltung>:<maßstab>:<x>:<y>:<breite>:<höhe> zeichnet den Rattenfänger (faenger3d.ts), z. B. faenger:ruhe oder faenger:ruhe:16:32:222:1400:1200. Ein siebter Wert (:frei) lässt den Grund weg, so entsteht p_faenger.webp.
  *  hexe:<haltung>:… genauso für die Knusperhexe (hexe3d.ts).
  *  bogen: alle Hiebe (Zeilen) zu festen Zeiten, ruhe: das Kunststück mit der Axt, portrait: Bild für die Karte (danach als assets/p_held.webp sichern). */
@@ -6,10 +6,10 @@ import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'), root = new URL('..', import.meta.url).pathname, [out = 'held.png', art = 'bogen'] = process.argv.slice(2);
-const r = await build({ stdin: { contents: `import * as A from './src/game/haltung.ts'; import { Held3D } from './src/game/held3d.ts'; import { Augenfilm } from './src/game/augenfilm.ts'; import { Graeber3D } from './src/game/graeber3d.ts'; import { Hexe3D, H_POSEN } from './src/game/hexe3d.ts'; import { Faenger3D, F_POSEN, F_AUGEN } from './src/game/faenger3d.ts'; window.A={...A,Hexe3D,H_POSEN,Held3D,Augenfilm,Faenger3D,F_POSEN,F_AUGEN,Graeber3D};`, resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'iife' });
+const r = await build({ stdin: { contents: `import * as A from './src/game/haltung.ts'; import { Held3D } from './src/game/held3d.ts'; import { Augenfilm } from './src/game/augenfilm.ts'; import { Graeber3D } from './src/game/graeber3d.ts'; import { Russ3D } from './src/game/russ3d.ts'; import { Hexe3D, H_POSEN } from './src/game/hexe3d.ts'; import { Faenger3D, F_POSEN, F_AUGEN } from './src/game/faenger3d.ts'; window.A={...A,Hexe3D,H_POSEN,Held3D,Augenfilm,Faenger3D,F_POSEN,F_AUGEN,Graeber3D,Russ3D};`, resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'iife', define: { __DATEIEN__: '{}' } });
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1800, height: 1500 } }); p.on('pageerror', e => console.log('FEHLER', e.message)); await p.setContent('<body style="margin:0;background:transparent"><canvas></canvas>'); await p.addScriptTag({ content: r.outputFiles[0].text });
 await p.evaluate(async ([art, daten, wf]) => {
-  const A = window.A, X = art.startsWith('hexe'), F = X || art.startsWith('faenger'), PO = X ? A.H_POSEN : A.F_POSEN, H = X ? new A.Hexe3D() : F ? new A.Faenger3D() : wf === 'schaufel' ? new A.Graeber3D() : new A.Held3D(), c = document.querySelector('canvas'), g = c.getContext('2d'), w = wf, W = A.WAFFEN[w]; H.waffe = w; await H.lade(Uint8Array.from(atob(daten), x => x.charCodeAt(0)).buffer);
+  const A = window.A, X = art.startsWith('hexe'), F = X || art.startsWith('faenger'), PO = X ? A.H_POSEN : A.F_POSEN, H = X ? new A.Hexe3D() : F ? new A.Faenger3D() : wf === 'besen' ? new A.Russ3D() : wf === 'schaufel' ? new A.Graeber3D() : new A.Held3D(), c = document.querySelector('canvas'), g = c.getContext('2d'), w = wf, W = A.WAFFEN[w]; H.waffe = w; await H.lade(Uint8Array.from(atob(daten), x => x.charCodeAt(0)).buffer);
   const size = (w, h, grund = true) => { c.width = w; c.height = h; if (grund) { g.fillStyle = '#0b0a12'; g.fillRect(0, 0, w, h); } }, box = { x: 230, y: 330, w: 460, h: 400 };
   /** Bilder zu den Zeiten T, dazwischen läuft der Stoff weiter. */
   const lauf = (z, T, setz) => { H.mantel.init = false; let t = T[0] - .5, i = 0; while (i < T.length) { t += 1 / 90; const bild = H.male(z(t), 0, 0, 1 / 90, t, 1, box, 0); if (t >= T[i]) setz(bild, i++); } };
@@ -24,7 +24,7 @@ await p.evaluate(async ([art, daten, wf]) => {
   if (art.startsWith('nah:')) { const [, S, x, y, B, Ho] = art.split(':').map(Number); nah(B, Ho, S, x, y, true); }
   if (art === 'gross') nah(1000, 1400, 4.6, 118, 275, true);
   if (art === 'kopf') nah(1400, 1200, 20, 26, 236, true);
-  if (art === 'karte') nah(720, 784, 2.6, 138, 283, false);
+  if (art === 'karte') nah(960, 960, 2.6, 118, 330, false);
   if (art === 'portrait') nah(686, 840, 5.6, 60, 246, false);
 }, [art, readFileSync(root + 'assets/held.glb').toString('base64'), process.argv[4] || 'schwert']);
 await p.locator('canvas').screenshot({ path: out, omitBackground: true }); await b.close();
