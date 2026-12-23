@@ -125,7 +125,7 @@ export const TROOPS: Record<TroopId, Troop> = {
   knecht:     { id: 'knecht', name: 'Henkersknecht', selbst: 'Schlägt selten, aber hart.', kette: 'Ein Gegner hat fünf Blutungen: schlägt sofort auf ihn.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer'], hp: 44, every: 6.2, farbe: 'treffer' },
   kroete:     { id: 'kroete', name: 'Steinkröte', selbst: 'Fängt jeden dritten Treffer für dich ab. Er zählt trotzdem als Treffer gegen dich.', kette: 'Dein Schild bricht: gibt sofort einen neuen.', on: ['trupp', 'schild'], makes: ['trupp', 'schild'], hp: 90, every: 0, farbe: 'schild' },
   wolf:       { id: 'wolf', name: 'Lahmer Wolf', selbst: 'Beißt schnell und schwach.', kette: 'Ein Gegner stirbt: springt sofort den nächsten an.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer'], hp: 38, every: 2.9, unlock: 'Besiege den Lahmen Wolf im Wald.', farbe: 'treffer' },
-  irrlicht:   { id: 'irrlicht', name: 'Irrlicht', selbst: 'Wiederholt alle paar Sekunden die letzte Karte.', kette: 'Ein Gegner stirbt: wiederholt sofort.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], hp: 26, every: 4.2, unlock: 'Besiege das Irrlicht im Moor.', farbe: 'heilung' },
+  irrlicht:   { id: 'irrlicht', name: 'Moorfunke', selbst: 'Wiederholt alle paar Sekunden die letzte Karte.', kette: 'Ein Gegner stirbt: wiederholt sofort.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], hp: 26, every: 4.2, unlock: 'Besiege den Moorfunken im Moor.', farbe: 'heilung' },
 };
 export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];
 export const BASE_TROOPS: TroopId[] = ['egel', 'priesterin', 'knecht', 'kroete'];
@@ -141,7 +141,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   moorkroete: { id: 'moorkroete', name: 'Moorkröte', hp: 100, dmg: 8, every: 5.4, hinweis: 'Nass und zäh: Blitze und Feuer wirken nur halb', boltRes: .5, fireRes: .5 },
   riese:      { id: 'riese', name: 'Hungriger Riese', hp: 215, dmg: 18, every: 6.8, hinweis: 'Schlägt selten, aber hart' },
   wolfG:      { id: 'wolfG', name: 'Lahmer Wolf', hp: 230, dmg: 9, every: 2.9, hinweis: 'Beißt schnell. Besiegt kommt er mit dir' },
-  irrlichtG:  { id: 'irrlichtG', name: 'Irrlicht', hp: 170, dmg: 9, every: 3.6, hinweis: 'Ruft Ratten ins Moor. Besiegt kommt es mit dir' },
+  irrlichtG:  { id: 'irrlichtG', name: 'Moorfunke', hp: 170, dmg: 9, every: 3.6, hinweis: 'Ruft Ratten ins Moor. Besiegt kommt er mit dir' },
   gloeckner:  { id: 'gloeckner', name: 'Der Glöckner im Moor', hp: 620, dmg: 14, every: 5.0, hinweis: 'Läutet erst eine Meute herbei, dann schützt ihn die Glocke: Hiebe, Blutung und Gift wirken schwächer', armor: 2, bleedRes: .75, giftRes: .8 },
   // Zweite Etappe: das Scherbenschloss
   apfel:      { id: 'apfel', name: 'Bissiger Apfel', hp: 34, dmg: 4.5, every: 4.0, hinweis: 'Selbst vergiftet: Gift wirkt nur halb', giftRes: .5 },
