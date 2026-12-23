@@ -10,11 +10,16 @@ STUECKE = {
     'walzer': dict(datei='Nocturne_Puppet.wav', art='ausklang', teile=[(0, 135.865)], ziel=.2, laut=-16.5),   # 138/min im Dreivierteltakt, 104 Takte
     'nachtbeat': dict(datei='Night_Shop.wav', art='blende', teile=[(0, 131.70)], ziel=14.635, laut=-16.4),   # 82/min, 40 Takte
     'kampf': dict(datei='Shattered_Porcelain_Knight.mp3', art='blende', teile=[(0, 168.86)], ziel=21.66),   # 150/min, 92 Takte
-    'boss': dict(datei='Requiem_for_the_Unfallen.mp3', art='ausklang', teile=[(6.4, 76.8), (89.6, 115.2), (118.4, 145.6)], ziel=6.4, schneller=2 ** (1 / 12)),   # 150/min, durch schneller 159/min
+    'boss': dict(datei='Der_Gloeckner_mit_Chor.flac', art='ausklang', teile=[(10.229, 101.994)], ziel=11.641),   # 170/min; der Chor ist aus dem ersten Glöckner-Stück herausgelöst und dazugemischt
+    'kampf_schloss': dict(datei='Shattered_Mirror_Duel.flac', art='ausklang', teile=[(0, 141.047)], ziel=13.047),   # 150/min
+    'kampf_stadt': dict(datei='Emerald_Alley.flac', art='ausklang', teile=[(0, 134.42)], ziel=44.82),   # 150/min, ab Takt 56 wiederholt es sich
+    'kampf_lebkuchen': dict(datei='Sugarfang.flac', art='ausklang', teile=[(1.627, 153.627)], ziel=51.227),   # 150/min, ab Takt 64 wiederholt es sich
+    'ereignis': dict(datei='Midnight_Bargain.flac', art='blende', teile=[(0, 84.615)], ziel=1.137),   # 138/min im Dreiertakt
+    'niederlage': dict(datei='Candlelit_Return.flac', art='ausklang', teile=[(0, 62.652)], ziel=0.043),   # 92/min im Dreivierteltakt
     'koenigin': dict(datei='Shattered_Reflection.wav', art='ausklang', teile=[(9.665, 49.438), (64.524, 109.782), (131.726, 197.556)], ziel=15.151),   # 175/min; vor dem Einsatz der Band bleiben vier Takte
     'faenger': dict(datei='Pipe_of_Bones.wav', art='ausklang', teile=[(26.734, 42.386), (52.821, 94.56), (115.43, 198.908)], ziel=52.821),   # 184/min; vier Takte Flöte allein
     'altwolf': dict(datei='Gaunt_King.flac', art='ausklang', teile=[(0, 4.172), (13.172, 28.172), (64.172, 160.172)], ziel=64.172),   # 160/min
-    'dasirrlicht': dict(datei='Cold_Flame.flac', art='blende', teile=[(0, 25.604), (38.404, 51.204), (102.404, 115.204), (128.004, 192.004)], ziel=38.404),   # 150/min
+    'dasirrlicht': dict(datei='Pale_Fire.flac', art='blende', teile=[(0, 6.693), (25.893, 153.893)], ziel=25.893),   # 150/min
     'hexe': dict(datei='Hags_Hearth.flac', art='ausklang', teile=[(0, 6.003), (36.003, 60.003), (84.003, 132.003), (156.003, 204.003)], ziel=36.003),   # 160/min
     'rumpel': dict(datei='Faustian_Wheel.flac', art='blende', teile=[(0, 5.408), (16.075, 112.075)], ziel=16.075),   # 180/min
     'tod': dict(datei='Patient_Shadow.flac', art='ausklang', teile=[(0, 157.714)], ziel=6.857, laut=-17.5),   # 70/min, mit Absicht ruhig
