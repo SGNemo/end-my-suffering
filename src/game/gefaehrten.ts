@@ -1,6 +1,7 @@
 /** Die Gefährten hinter dem Helden: Bilder des Auftraggebers als bewegliche Netze (`tools/art/gefaehrten/bauen.py`), nie nachgezeichnet.
  *  Aufladung zeigt sich an der Figur selbst: `ladung` 0..1 lässt ihre leuchtenden Stellen nacheinander angehen. Der große Moment steht in `moment()`. */
 import egel from './gefaehrten/egel.json' with { type: 'json' }; import priesterin from './gefaehrten/priesterin.json' with { type: 'json' }; import knecht from './gefaehrten/knecht.json' with { type: 'json' }; import kroete from './gefaehrten/kroete.json' with { type: 'json' }; import irrlicht from './gefaehrten/irrlicht.json' with { type: 'json' };
+import wolf from './gefaehrten/wolf.json' with { type: 'json' };
 import type { TroopId } from '../core/data.ts';
 import { BILD } from './assets.ts';
 import * as blitz from './blitz.ts';
@@ -50,6 +51,16 @@ const ARTEN: Record<string, Art> = {
       holt: { rumpf: [3, -10, 34], kopf: [7, -6, 10], kiefer: [2] }, los: { rumpf: [-6, 14, -22], kopf: [-15, 6, -10], kiefer: [27, 0, 6] },
       au: { rumpf: [-3, -14, 16], kopf: [-8], kiefer: [8] }, aus: { rumpf: [2, 0, 84], kopf: [11, 4, 44], kiefer: [4], arm: [6, 0, 20], knie: [0, -10, 40] }, moment: { rumpf: [-4, 0, -8], kopf: [-22, -4, -14], kiefer: [40, -4, 8] },
     }, { rumpf: [.5 * Math.sin(l.t * 1.1), 0, 5 * Math.sin(l.t * 1.1), 1 + .012 * Math.sin(l.t * 1.1)], kopf: [1.3 * Math.sin(l.t * 1.1 - .7)], kiefer: [1.2 + 1.2 * Math.sin(l.t * 2.2)] }) },
+  // Lauert geduckt, springt mit offenem Fang. Das Mondlicht läuft vom Schwanz über den Rücken zum Kopf, zuletzt die Augen. Im großen Moment heult er.
+  wolf: { netz: wolf as unknown as Netz, m: .215, farbe: [.56, .70, 1], hell: [.95, .98, 1], licht: [['kopf', 1067, 242, 22], ['hals', 850, 190, 60], ['rumpf', 520, 210, 70]],
+    pose: l => { const f = Math.min(1, l.luft / .5) * (1 - l.aus), a = Math.sin(l.t * 1.7); return misch({ ...l, los: l.los * (1 - l.moment) ** 2 }, {
+      holt: { rumpf: [3, -26, 34], hals: [10], kopf: [-6], kiefer: [6], schwanz: [16], hoberN: [22], hunterN: [-42], hpfoteN: [17], hoberF: [22], hunterF: [-42], hpfoteF: [17], voberN: [34], vunterN: [-58], vpfoteN: [21], voberF: [34], vunterF: [-58], vpfoteF: [21] },
+      los: { rumpf: [-7, 26, -18], hals: [4], kopf: [-12, 6, 0], kiefer: [30], schwanz: [34], spitze: [12], hoberN: [30], hunterN: [12], hpfoteN: [26], hoberF: [24], hunterF: [12], hpfoteF: [26], voberN: [-46], vunterN: [-14], voberF: [-58], vunterF: [-10] },
+      au: { rumpf: [-4, -18, 8], hals: [-8], kopf: [-12], kiefer: [12], schwanz: [-14] },
+      aus: { rumpf: [2, 0, 196], hals: [34], kopf: [-8], schwanz: [16], spitze: [20], hoberN: [-52], hunterN: [-16], hpfoteN: [20], hoberF: [-60], hunterF: [-18], hpfoteF: [20], voberN: [-74], vunterN: [-6], vpfoteN: [40], voberF: [-82], vunterF: [2], vpfoteF: [40], kette1: [40], kette2: [20] },
+      moment: { rumpf: [-4, 0, 4], hals: [-30], kopf: [-32], kiefer: [20], schwanz: [-10], kette1: [30] },
+    }, { rumpf: [0, 0, 3 * a, 1 + .008 * a], hals: [1.6 * Math.sin(l.t * .9)], kopf: [1.8 * Math.sin(l.t * .9 - .8)], schwanz: [4 * Math.sin(l.t * 1.1) + 16 * f], spitze: [6 * Math.sin(l.t * 1.1 - .9)], kette1: [5 * Math.sin(l.t * 1.6)], kette2: [5 * Math.sin(l.t * 1.6 - .8)],
+      hoberN: [20 * f], hunterN: [14 * f], hoberF: [12 * f], hunterF: [10 * f], voberN: [-24 * f], vunterN: [20 * f], voberF: [-34 * f], vunterF: [24 * f] }); } },
   // Schwebende Grablaterne, die Kette schwingt nach. Glied für Glied wird die Kette grün.
   irrlicht: { netz: irrlicht as unknown as Netz, m: .275, farbe: [.25, 1, .34], hell: [.82, 1, .72], licht: [['flamme', 672, 380, 70], ['g3', 824, 400, 26]],
     pose: l => { const w = (i: number) => Math.sin(l.t * 1.7 - i * .6), z = l.holt * 16 - l.los * 26 + l.au * 14; return misch(l, {
@@ -98,7 +109,7 @@ class Figur {
   }
 }
 const figuren = new Map<string, Figur>();
-/** Kleiner Gegner mit demselben Aussehen. */ const GLEICH: Record<string, string> = { irrlichtG: 'irrlicht' };
+/** Kleiner Gegner mit demselben Aussehen. */ const GLEICH: Record<string, string> = { irrlichtG: 'irrlicht', wolfG: 'wolf' };
 
 // ---------- Im Kampf ----------
 interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number }
@@ -109,7 +120,7 @@ const artVon = (a: Actor): Figur | undefined => figuren.get(GLEICH[a.sprite] ?? 
 const herz = (a: Actor, i = 0): P => { const F = artVon(a), s = stand.get(a); if (!F || !s) return a.at(a.size * .6); const [k, x, y] = F.art.licht[i]!, p = F.ort(k, x, y); return [s.ort[0] + p[0] * s.flip * a.scale, s.ort[1] + p[1] * a.scale]; };
 
 function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
-  const F = artVon(a)!, s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, flip = a.flip * (o.dreh ?? 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)); s.ort = [x, y]; s.flip = flip; s.zuletzt = t;
+  const F = artVon(a)!, s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, flip = a.flip * (o.dreh ?? 1) * (GLEICH[a.sprite] ? -1 : 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)); s.ort = [x, y]; s.flip = flip; s.zuletzt = t;
   if (a.dead && !s.tot) { s.tot = true; s.moment = null; s.ziel = 0; } if (!a.dead) s.tot = false;
   if (!a.left) s.ziel = s.ladung = .5; else { const d = s.ziel - s.ladung; s.ladung += d * Math.min(1, dt * (d > 0 ? 9 : 5)); if (Math.abs(d) < .003) s.ladung = s.ziel; }
   let holt = 0, los = 0, au = 0, mo = 0; if (c?.n === 'a' && !a.dead) { const q = t - c.t0, u = q / c.hit; holt = stufe(0, .5, u) * (1 - stufe(.68, 1, u)); los = stufe(.7, 1, u) * (1 - stufe(c.hit + c.hold + c.back * .3, c.hit + c.hold + c.back, q)); }
@@ -121,10 +132,10 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   const k = born * a.al * (1 - aus) * (tot ? 0 : 1), voll = s.ladung > .985 ? 1 : 0, puls = st.calm ? 1 : 1 + (.05 + .13 * voll) * Math.sin(t * (voll ? 6.5 : 2.6) + a.phase), glut = (.16 + .62 * s.ladung + .35 * voll + 1.1 * mo) * puls;
   if (k > .02) { A.licht.forEach(([n, u, v, r], i) => { const p = F.ort(n, u, v), X = x + p[0] * flip * m, Y = y + p[1] * m; st.r.add.glow(X, Y, r * (1 + .6 * mo) * m, A.farbe, (i ? .05 : .09) * glut * k, .9); if (!i) st.r.lights.push({ x: X, y: Y, r: 170 + 130 * s.ladung + 300 * mo, s: Math.min(1.5, .20 * glut + .05) * k, c: A.farbe, h: Math.max(20, sy - Y) }); }); }
   const farbig = [0, 1, 2].flatMap(i => [.36, .10, .50].map(q => q * A.farbe[i]!)), al = a.al * born * (tot ? 1 - aus : 1), gemein = { atlas: 'hero' as const, x, y, rot: o.rot * (a.dead ? .25 : .75), sq: o.sq, scale: m, flip, wh: o.wh, die: 0, tint: o.tint, rim: A.farbe.map(q => q * (.10 + .10 * voll + .5 * mo)) as unknown as V3, left: false };
-  st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + .4 * mo) * puls * (1 - aus), auraM: farbig });
+  st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo) * puls * (1 - aus), auraM: farbig });
   if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0 });
 }
-/** Lädt alle fünf und meldet sie auf der Bühne an. Bis dahin (und für den Wolfswelpen) stehen die alten Bilder da. */
+/** Lädt alle sechs und meldet sie auf der Bühne an. Bis dahin stehen die alten Bilder da. */
 export async function ladeGefaehrten(st: Stage): Promise<void> {
   const B = await Promise.all(Object.keys(ARTEN).map(async n => [n, await bild('p_gef_' + n), await bild(`p_gef_${n}_l`)] as const)); if (!gl) vorbereiten(); for (const [n, c, l] of B) if (!figuren.has(n)) figuren.set(n, new Figur(ARTEN[n]!, c, l));
   for (const n of [...Object.keys(ARTEN), ...Object.keys(GLEICH)]) st.maler.set(n, (a, x, y, sy, o, die, born) => zeichne(st, a, x, y, sy, o, born * (a.left ? 1 : 1 - die)));
@@ -160,7 +171,7 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     return;
   }
   st.act(a, vor, .35, .35);
-  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = 1; }); }
+  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = id === 'wolf' ? .55 : 1; }); }
   const nun = (): P => herz(a);
   if (id === 'egel') {
     // Alle Wunden brechen auf, das Blut fliegt in seinen Bauch
@@ -182,6 +193,6 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     st.run(dauer - .15, q => { const [x, y] = nun(), k = stufe(vor * .8, vor, q) * (1 - stufe(dauer - .5, dauer - .15, q)); if (k > .02) N.feuer(st, x, y + 40, 250 * k, { breite: 74 * k, pal, amp: .9 * k, saat: .37 }); });
   } else {
     // Wolfswelpe: heult, und alle hören es
-    st.after(vor, () => { const [x, y] = ganz ? w2s(-2.6, -1.2, a.size) : a.at(a.size); st.ring(x, y, 30, 620, farbe, .8, .8, .8); st.ring(x, y, 30, 460, farbe, .8, .8, .6, .16); st.welle(x, y, 760, 14, .7); licht(x, y, 1000, 1.6, 1); N.rauch(st, x + 40, y - 10, { r: 40, n: 4, weit: 26, al: .55, farbe: [.70, .78, .92], steig: 50, zieht: 70, dur: 1.5, sanft: true }); st.shake(7); });
+    st.after(vor, () => { const [x, y] = ganz ? w2s(-2.6, -1.2, a.size) : a.at(a.size); st.ring(x, y, 30, 620, farbe, .8, .8, .8); st.ring(x, y, 30, 460, farbe, .8, .8, .6, .16); st.welle(x, y, 760, 14, .7); licht(x, y, 1000, 1.6, 1); const [u, v] = F ? herz(a) : [x + 26, y + 6]; N.rauch(st, u + 26, v - 34, { r: 40, n: 4, weit: 26, al: .55, farbe: [.70, .78, .92], steig: 50, zieht: 70, dur: 1.5, sanft: true }); st.shake(7); });
   }
 }
