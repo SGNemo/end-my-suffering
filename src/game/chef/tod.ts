@@ -19,6 +19,8 @@ export const TOD_BILD: Chefbild = {
   look: { sprite: 'tod', size: 5.4, scale: 1.5, shadow: 96 }, platz: id => id === 'tod' ? [9.2, .8] : undefined, intro: INTRO_TOD,
   async lade(st) { laedt ??= (async () => { const h = new Tod3D(); await h.lade(datei('held.glb')); return h; })(); const [h] = await Promise.all([laedt, ladeLichter(st.wer.bild)]); st.tod = h; },
   aufbau(f) { const L = new Lichter(f.st, f.c.troops.filter(t => t.hp > 0).map(t => t.id), id => (f.hp.get(id)?.hp ?? 0) > 0); lichter.set(f, L); },
+  /** Ein stiller weißer Ring zieht sich um das Ziel zusammen. */
+  schlag(f, A, ziel, hit) { const p = ziel.at(1.2); f.st.act(A, hit, .5, .25); f.st.ring(p[0], p[1], 190, 16, [.78, .86, 1], hit + .1, .9, 1); sfx.loeschen(.6); },
   schritt(f, s, A, vor) {
     const L = lichter.get(f), st = f.st; if (!L) return;
     if (s.was === 'sechs') { L.reihe.forEach((_, i) => { const d = vor * .3 + i * .16; L.zuendeAn(i, d); st.after(d, () => sfx.zuenden(i)); }); return; }

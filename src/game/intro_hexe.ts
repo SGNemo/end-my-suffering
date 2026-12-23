@@ -1,5 +1,6 @@
 /** Die Knusperhexe: 1 Augen glimmen auf (unsere gemalten Augen in Rosa, alt und schwer), 2 harter Schnitt auf die Hand mit dem Lebkuchenmann, 3 langsam nach außen, 4 Häuschen mit Namen.
  *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). Fenster und Ofen pulsieren als eigene Ebene, gerechnet aus der Vorlage. */
+import { sfx } from './audio.ts';
 import { BILD } from './assets.ts';
 import { malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
@@ -38,7 +39,7 @@ async function baue(): Promise<Einstellung[]> {
     { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 280 * z, unten = H / 2 + 280 * z; so.clearRect(0, 0, 1920, 560); film.zeichne(so, .34 + .28 * Math.min(1, u), 1.6, FARBE, false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 560 * z); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
       g.save(); g.beginPath(); g.rect(0, oben, W, unten - oben); g.clip(); dunst(g, t, H * .44, H * .32, .22 * an, 60); g.restore();
       for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 70); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 70), W, 70); } rand(g, .5, NACHT); funken(g, t, 7, 5, an * .5); } },
-    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(318, 990, W / 2, H / 2, 1.9 - .04 * u), [X, Y] = L.p(431, 1050), k = 1 - sanft(0, .7, u); himmel(g); breit(g, nah, L, 260);
+    { s: .75, ein: 'schnitt', ton: sfx.keks, male(g, t, u) { const L = lage(318, 990, W / 2, H / 2, 1.9 - .04 * u), [X, Y] = L.p(431, 1050), k = 1 - sanft(0, .7, u); himmel(g); breit(g, nah, L, 260);
       // Der eine Akzent: Licht springt auf den Lebkuchen und klingt ab
       schein(g, X, Y, 420, [255, 120, 170], .20 + .45 * k); schein(g, X, Y - 150, 200, [255, 214, 190], .5 * k); rand(g, .7, NACHT); dunst(g, t, H * .60, H * .60, .5, 70); funken(g, t, 14, 11); } },
     { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 1.5 - .6 * u, L = lage(384, 440 + 168 * u, W / 2, H / 2, s); himmel(g); breit(g, nah, L, 190 * s); fensterNah(g, L, glueht(t) * .55); augen(g, L, t); rand(g, .7, NACHT); dunst(g, t, H * .52, H * .64, .6, 60); dunst(g, t + 7, H * .30, H * .5, .2, 34); funken(g, t, 20, 17); } },

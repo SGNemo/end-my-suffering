@@ -31,7 +31,7 @@ export const openCards = (m: Meta): CardId[] => CARD_IDS.filter(c => cardOpen(m,
 export function nextUnlock(m: Meta): { n: number; text: string } | null {
   const zu = CARD_IDS.filter(c => !cardOpen(m, c)); if (!zu.length) return null;
   const left = Math.min(...zu.map(c => (CARDS[c].ab!.runs ?? Infinity) - m.runs)), n = zu.filter(c => CARDS[c].ab!.runs! - m.runs === left).length;
-  const text = zu.some(c => CARDS[c].ab!.etappe) ? 'Legendäre Karten, sobald du vor dem Glöckner stehst.' : zu.some(c => STUFEN[CARDS[c].stufe].rang === 4) && left > 5 ? 'Eine mythische Karte mit dem nächsten Sieg über den Glöckner.' : '';
+  const text = zu.some(c => CARDS[c].ab!.etappe) ? 'Legendäre Karten, sobald du vor dem ersten Boss stehst.' : zu.some(c => STUFEN[CARDS[c].stufe].rang === 4) && left > 5 ? 'Eine mythische Karte mit dem nächsten Sieg über den ersten Boss.' : '';
   return { n, text: text || `${n} neue ${n === 1 ? 'Karte' : 'Karten'} nach ${left === 1 ? 'dem nächsten Run' : `${left} weiteren Runs`}.` };
 }
 
@@ -90,12 +90,13 @@ export interface Run {
   /** Die Bosse dieses Runs der Reihe nach, einer je Etappe. */ route: ChefId[]; /** Der lange Weg mit allen Bossen. */ lang: boolean;
   /** Währung im Run: Zähne aus Kämpfen, ausgegeben im Shop. */
   zaehne: number;
+  /** Glück des Rußgängers: Münzwurf vor jedem Kampf, bessere Chancen in Ereignissen. */ glueck?: boolean;
 }
-export interface Startwahl { lang?: boolean; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
+export interface Startwahl { lang?: boolean; glueck?: boolean; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
 export const langFrei = (m: Meta): boolean => !!m.tod;
 export function startRun(m: Meta, seed: number, o: Startwahl = {}): Run {
   const route = o.route ?? auslosen(seed, o.lang), hp = metaHp(m), pool = [...BASE_TROOPS, ...m.unlocked];
-  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id), route[0]), way: [], akt: 0, route, lang: !!o.lang, zaehne: 0 };
+  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id), route[0]), way: [], akt: 0, route, lang: !!o.lang, zaehne: 0, ...(o.glueck ? { glueck: true } : {}) };
 }
 /** Der Boss am Ende der laufenden Etappe. */
 export const chef = (r: Run): ChefId => r.route[r.akt]!;
@@ -147,8 +148,10 @@ export function paths(r: Run): MapNode[] {
 /** Ein Feld betreten. */
 export function enter(r: Run, n: MapNode): void { r.way.push(n.id); r.stage = r.akt * STAGES + n.col; }
 export function setup(r: Run, p: Path): Setup {
-  return { hp: r.hp, maxHp: r.maxHp, cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: kraft(r), zaehne: r.zaehne };
+  return { hp: r.hp, maxHp: r.maxHp, cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: kraft(r), zaehne: r.zaehne, ...(r.glueck ? { muenze: r.rng.chance(B.glueck.kopf) ? 'kopf' as const : 'zahl' as const } : {}) };
 }
+/** Chance einer Wahl im Ereignis. Was ohnehin sicher ist, bleibt sicher. */
+export const chance = (r: Run, w: { chance: number }): number => r.glueck && w.chance < 1 ? Math.max(w.chance, Math.min(B.glueck.hoechstens, w.chance + B.glueck.ereignis)) : w.chance;
 export const fight = (r: Run, p: Path): Combat => new Combat(setup(r, p));
 
 /** Zähne für einen gewonnenen Kampf. */

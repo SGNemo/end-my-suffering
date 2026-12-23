@@ -95,7 +95,30 @@ export const sfx = {
   floete: () => spiel('floete', { g: .8, nass: .5, streu: 0 }),
   pfiff: () => { tone(880, 1760, .16, .05, 'sine'); tone(1320, 620, .22, .03, 'triangle', .10); },
   ton: (n: number) => { spiel('scherben', { g: .28, r: 1.9, nass: .3 }); tone(587 * 2 ** (n * 2 / 12), 420 * 2 ** (n * 2 / 12), .22, .05, 'sine'); },
+  // Knusperhexe: Stellen für Töne aus der Ton-KI, bis dahin still. at: Sekunden bis zum Einschlag.
+  /** Intro, harter Schnitt auf den Lebkuchen: ein trockener Knacks, danach leises Krümeln. */ keks: () => {},
+  /** Lebkuchen landet bei einer Truppe: kurzer, satter Biss. */ mast: (_at: number) => {},
+  /** Ofen wächst aus dem Boden und geht an: Stein schabt, Feuer faucht auf. */ ofen: () => {},
+  /** Zuckerstange schnellt vor (at + .2), hakt ein (at + .48), zieht die Truppe zurück (bis at + 1.3). */ stange: (_at: number) => {},
+  /** Eiserne Ofentür fällt zu: schwer, dumpf, kurzes Nachklirren. */ ofenzu: (_at: number) => {},
+  /** Ofen birst: Lebkuchen und Stein brechen, die Tür fliegt scheppernd weg. */ ofenauf: (_at: number) => {},
+  /** Sie frisst: Tür quietscht auf, drei gierige Bissen, tiefes Schlucken. */ frisst: (_at: number) => {},
   befreit: () => { spiel('hieb', { g: .7, r: .8 }); spiel('scherben', { g: .5, r: 1.2, nass: .4 }); [7, 3, 0, -5].forEach((k, i) => tone(587 * 2 ** (k / 12), 587 * 2 ** ((k - 1.5) / 12), .3, .05, 'triangle', i * .07)); },
+  /** Irrlicht: Lichter gehen nacheinander an. Stumm, bis der Auftraggeber die Töne aus seiner Ton-KI liefert. */
+  lichter: () => {},
+  /** Irrlicht: das echte lodert auf. Ebenso stumm. */
+  echt: () => {},
+  /** Der Lahme Wolf: noch stumm, die Aufnahmen kommen vom Auftraggeber aus einer Ton-KI. Knurren (Intro beim Schnitt auf die Naht, schwerer Biss), Heulen bei offener Naht, reißender Stich, Lecken. */
+  knurrt: (_g = 1) => {}, heult: () => {}, naht: () => {}, leckt: () => {},
+  wolfsbiss: () => spiel('biss', { g: 1, r: .7, nass: .2, pan: -.1 }),
+  // Rumpelstilzchen: noch stumm, die Geräusche liefert der Auftraggeber aus einer Ton-KI. Die Aufrufe sitzen schon an der richtigen Stelle.
+  /** Faden schnellt vor, trifft nach `hit` Sekunden. */ peitsche: (_hit: number) => {},
+  /** Gespannter Faden wird gezupft (Intro). */ zupf: () => {},
+  /** Er angelt sich `n` Zähne, 0: keine da. */ klau: (_n: number) => {},
+  /** `n` Zähne landen wieder beim Helden. */ zaehne: (_n: number) => {},
+  /** Das Rad surrt los (Intro und Kampf). */ spinnen: () => {},
+  /** Der Goldfaden reißt. */ fadenriss: () => {},
+  /** Gold fertig gesponnen, er heilt sich. */ gold: () => {},
   riss: () => spiel('scherben', { g: .4, r: 1.5, nass: .15 }),
   bruch: () => { spiel('scherben', { g: 1.15, r: .7, nass: .45 }); spiel('scherben', { g: .7, r: 1.1, nass: .3, at: .09 }); spiel('hieb', { g: .8, r: .7 }); },
   spiegel: () => { spiel('scherben', { g: .3, r: .42, nass: .6 }); [0, 3, 6, 10].forEach((k, i) => tone(784 * 2 ** (k / 12), 790 * 2 ** (k / 12), .5, .035, 'sine', i * .07)); },

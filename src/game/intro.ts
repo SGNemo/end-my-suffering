@@ -70,9 +70,10 @@ export function zeichne(g: Ctx, E: Einstellung[], t: number, kurz: boolean): voi
   if (kurz || i && e.ein === 'dunkel') dunkel = Math.max(dunkel, 1 - sanft(0, HELL, seit)); if (!kurz && E[i + 1]?.ein === 'dunkel') dunkel = Math.max(dunkel, sanft(e.s - DUNKEL, e.s, seit));
   if (dunkel > 0) { g.fillStyle = `rgba(0,0,0,${dunkel})`; g.fillRect(0, 0, W, H); }
 }
-/** Spielt auf der Leinwand c ab, bis es zu Ende ist oder jemand klickt. uhr: Sekunden, warte: bis zum nächsten Bild. */
-export async function spiele(c: HTMLCanvasElement, intro: Intro, kurz: boolean, uhr: () => number, warte: () => Promise<void>): Promise<void> {
+/** Spielt auf der Leinwand c ab, bis es zu Ende ist oder jemand klickt. uhr: Sekunden, warte: bis zum nächsten Bild, los: im Augenblick des ersten Bilds. Liefert true, wenn es übersprungen wurde. */
+export async function spiele(c: HTMLCanvasElement, intro: Intro, kurz: boolean, uhr: () => number, warte: () => Promise<void>, los?: () => void): Promise<boolean> {
   const [E] = await Promise.all([intro.lade(), document.fonts.load(`138px ${SCHRIFT}`)]), g = c.getContext('2d')!; let weg = false; c.onclick = () => { weg = true; }; zeichne(g, E, 0, kurz); c.hidden = false;
-  try { const t0 = uhr(), ende = dauer(E, kurz); let n = 0, ab = 0; for (let t = 0; t < ende && !weg; t = uhr() - t0) { zeichne(g, E, t, kurz); while (!kurz && n < E.length && t >= ab) { E[n]!.ton?.(); ab += E[n++]!.s; } await warte(); } }
+  try { const t0 = uhr(), ende = dauer(E, kurz); los?.(); let n = 0, ab = 0; for (let t = 0; t < ende && !weg; t = uhr() - t0) { zeichne(g, E, t, kurz); while (!kurz && n < E.length && t >= ab) { E[n]!.ton?.(); ab += E[n++]!.s; } await warte(); } }
   finally { c.hidden = true; c.onclick = null; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); }
+  return weg;
 }
