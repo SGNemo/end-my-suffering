@@ -7,6 +7,8 @@ import { Buch } from './log.ts';
 import type { Label, Zeile } from './log.ts';
 import { BILD } from './assets.ts';
 import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
+import { PLUS, RELIKTE } from '../core/relikte.ts';
+import type { RelikId } from '../core/relikte.ts';
 
 const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!;
 const el = (cls: string, html = '', tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
@@ -14,11 +16,18 @@ export const bild = (n: string, cls = ''): string => `<img class="${cls}" src="$
 const sigIcon = (k: string, badge?: string): string => `<span class="sig">${icon(k)}${badge ? `<b>${badge}</b>` : ''}</span>`;
 export const chip = (id: CardId | TroopId): string => id in TROOPS ? `<span class="chip">${icon(TROOP_ICON[id as TroopId])}${TROOPS[id as TroopId].name}</span>` : `<span class="chip ${stufeCls(id as CardId)}">${icon(CARD_ICONS[id as CardId][1])}${CARDS[id as CardId].name}</span>`;
 
-export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false): string {
+export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false, /** Schon verbessert (`ist`) oder gerade zur Wahl (`wird`). */ plus?: 'ist' | 'wird' | false): string {
   const c = CARDS[id], [a, b, na, nb] = CARD_ICONS[id], s = syn ? [...syn.troops, ...syn.cards] : [];
-  return `<span class="glow"></span><span class="stufe">${STUFEN[c.stufe].name}</span><span class="flow">${a ? `${sigIcon(a, na ? `${na}.` : '')}<i class="arrow"></i>` : ''}${sigIcon(b, nb)}</span><h3>${c.name}</h3><p>${c.wenn ? `<em>Wenn</em> ${c.wenn},<br><em>dann</em> ${c.dann}.` : `<em>Immer</em> ${c.dann}.`}</p>${c.staerkt ? `<span class="staerkt">Entfesselt: ${c.staerkt}</span>` : ''}`
+  return `<span class="glow"></span><span class="stufe">${STUFEN[c.stufe].name}</span><span class="flow">${a ? `${sigIcon(a, na ? `${na}.` : '')}<i class="arrow"></i>` : ''}${sigIcon(b, nb)}</span><h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${c.wenn ? `<em>Wenn</em> ${c.wenn},<br><em>dann</em> ${c.dann}.` : `<em>Immer</em> ${c.dann}.`}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}${c.staerkt ? `<span class="staerkt">Entfesselt: ${c.staerkt}</span>` : ''}`
     + (syn ? `<span class="syn">${s.length ? `<small>Spielt zusammen mit</small>${s.slice(0, 3).map(chip).join('')}${s.length > 3 ? `<small>und ${s.length - 3} weiteren</small>` : ''}` : `<small>${first ? 'Damit beginnt deine Kette' : c.wenn || c.makes.length ? 'Eröffnet einen neuen Weg' : 'Hilft jedem Build'}</small>`}</span>` : '');
 }
+/** Zeichen je Relikt. Platzhalter, bis die echten Gegenstände gezeichnet sind. */
+const RELIK_ICON: Record<RelikId, string> = { uhr: 'tempo', stummel: 'feuer', schuh: 'zahn', fingerhut: 'tropfen', zahnrad: 'tempo', spiegel: 'scherben', pfeife: 'zahn', nagel: 'krit', puppe: 'schild', flakon: 'gift', zunder: 'feuer', gabel: 'blitz', beutel: 'milchzahn', laterne: 'glut', blatt: 'kette', wuerfel: 'krit', herz: 'herz', maske: 'schaedel', kranz: 'herzdunkel', augen: 'krit', blei: 'axt' };
+export const reliktIcon = (id: RelikId): string => icon(RELIK_ICON[id]);
+export const reliktText = (id: RelikId): string => { const x = RELIKTE[id]; return `${x.text}${x.haken ? ` <em class="haken">${x.haken}</em>` : ''}`; };
+export const reliktHtml = (id: RelikId): string => `<span class="glow"></span><span class="stufe">Relikt</span><span class="flow"><span class="sig">${reliktIcon(id)}</span></span><h3>${RELIKTE[id].name}</h3><p>${RELIKTE[id].text.replaceAll(" %", "&nbsp;%")}</p>${RELIKTE[id].haken ? `<p class="haken">${RELIKTE[id].haken}</p>` : ''}`;
+/** Kleine Reihe der getragenen Relikte, der Text erscheint beim Darüberfahren. */
+export const reliktReihe = (l: RelikId[]): string => l.map(id => `<span class="relikt${RELIKTE[id].haken ? ' stark' : ''}">${reliktIcon(id)}<span><b>${RELIKTE[id].name}</b>${reliktText(id)}</span></span>`).join('');
 export function troopHtml(id: TroopId, syn?: CardId[]): string {
   const t = TROOPS[id];
   return `<span class="glow"></span><span class="por">${bild(id)}</span><h3>${t.name}</h3><p>${t.selbst}</p><p class="ket">${icon(TROOP_ICON[id])}<span><em>Kette:</em> ${t.kette}</span></p>${syn?.length ? `<span class="syn"><small>Spielt zusammen mit</small>${syn.slice(0, 3).map(chip).join('')}</span>` : ''}`;
