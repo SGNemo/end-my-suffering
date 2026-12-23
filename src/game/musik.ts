@@ -8,8 +8,8 @@ import { klangkasten, lauscher } from './audio.ts';
 export const STUECKE = {
   walzer: { lang: 83.478254, ein: [0], g: .9, weiter: true },
   nachtbeat: { lang: 70.243900, ein: [0], g: .85, weiter: true },
-  kampf: { lang: 76.363628, ein: [0, 10.909, 32.727, 54.545], g: .7, weiter: false },
-  boss: { lang: 61.276599, ein: [0], g: .78, weiter: false },
+  kampf: { lang: 65.454535, ein: [0, 10.909, 38.182], g: .7, weiter: false },
+  boss: { lang: 78.367347, ein: [0], g: .78, weiter: false },
 } as const;
 export type Stueck = keyof typeof STUECKE;
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */
