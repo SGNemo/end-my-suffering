@@ -3,7 +3,7 @@
 **Neuesten Stand holen:** in diesem Ordner `git pull` ausführen, oder in GitHub Desktop auf „Pull origin“ klicken.
 **Spielen:** Doppelklick auf [`Spiel starten.html`](Spiel%20starten.html), das Spiel öffnet sich im Browser und braucht keine Installation und kein Internet. Der Ordner `spieldaten` muss daneben liegen bleiben.
 
-Einhand-Roguelite mit Kettenreaktionen. Der Held kämpft von selbst, du wählst Karten und Truppen, die sich gegenseitig auslösen. Dies ist die Demo: ein Run mit neun Etappen auf einer verzweigten Map, 61 Karten in fünf Seltenheiten, sechs Truppen, ein Boss, ein dauerhaftes Upgrade.
+Einhand-Roguelite mit Kettenreaktionen. Der Held kämpft von selbst, du wählst Karten und Truppen, die sich gegenseitig auslösen. Dies ist die Demo: ein Run mit zwei Etappen zu je neun Stationen auf verzweigten Maps, 61 Karten in fünf Seltenheiten, sechs Truppen, zwei Bosse, ein dauerhaftes Upgrade.
 
 ```
 npm install

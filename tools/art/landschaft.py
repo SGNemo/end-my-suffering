@@ -4,6 +4,7 @@ https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kloppenheim
 karte: Wald und Moor mit dem Glockenturm. schloss: das Scherbenschloss mit dem Spiegelturm.
 Ergebnis: ort_<name>.webp (so steht es im Mondlicht) und ort_<name>_l.webp (Farbe, die erst im Licht der Felder erscheint)."""
 import sys, json, numpy as np, cv2
+from schatten import schatten, S as SW
 A, HIMMEL, OUT = sys.argv[1:4]; ORT = sys.argv[4] if len(sys.argv) > 4 else 'karte'; SCHLOSS = ORT == 'schloss'; f32 = np.float32; W, H = 1920, 1080; rng = np.random.default_rng(11)
 sst = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); G = lambda im, s: cv2.GaussianBlur(im, (0, 0), s)
 yy, xx = np.mgrid[0:H, 0:W].astype(f32); hx = lambda h: np.array([int(h[i:i+2], 16)/255 for i in (1, 3, 5)], f32)
@@ -29,11 +30,12 @@ bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.125, .07
 # --- Bausteine des Kampfplatzes
 at = json.load(open(f'{A}/atlas.json'))['umg']; rd = lambda k, fl=cv2.IMREAD_COLOR: cv2.resize(cv2.imread(f'{A}/umg_{k}.webp', fl), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
 C, S, T, L = rd('c')[..., ::-1], rd('s')[..., 0], rd('t')[..., 0]/.8, rd('l')[..., 0]/.8; S = np.clip(S*2-1, 0, 1)
+NX, NY = rd('x')[..., 0]*2-1, rd('y')[..., 0]*2-1; HELL = np.clip(.5+.5*(SW['licht'][0]*NX+SW['licht'][1]*NY+.30), 0, 1)
 def teil(n, h, spiegel=False):
     x0, y0, w, hh, ox, oy = at['f'][n][:6]; s = h/hh; sl = np.s_[y0:y0+hh, x0:x0+w]; sz = (max(2, round(w*s)), max(2, round(h))); k = lambda a: cv2.resize(a[sl], sz, interpolation=cv2.INTER_AREA)
-    c, a, li, t = k(C), k(S), k(L), k(T); 
-    if spiegel: c, a, li, t, ox = c[:, ::-1], a[:, ::-1], li[:, ::-1], t[:, ::-1], w-ox
-    return c, a, np.minimum(li, 1), t, ox*s, oy*s
+    c, a, li, t, he = k(C), k(S), k(L), k(T), k(HELL)
+    if spiegel: c, a, li, t, he, ox = c[:, ::-1], a[:, ::-1], li[:, ::-1], t[:, ::-1], k(np.clip(HELL-SW['licht'][0]*NX, 0, 1))[:, ::-1], w-ox
+    return schatten(c, he, 1), a, np.minimum(li, 1)*(.35+.65*sst(.40, .62, he)), t, ox*s, oy*s
 def lege(n, x, y, h, dunst, mond=1., spiegel=False):
     """Setzt ein Teil mit dem Fuß auf (x, y). dunst 0..1: wie tief es im Nebel steht."""
     c, a, li, t, ox, oy = teil(n, h, spiegel); hh, w = a.shape; X, Y = int(x-ox), int(y-oy); x0, y0, x1, y1 = max(X, 0), max(Y, 0), min(X+w, W), min(Y+hh, H)
@@ -90,7 +92,7 @@ def scherbe(x, y, h, w, neig, dunst):
     for i in np.unique(T):
         dx, dy, k = rng.uniform(-700, 700), rng.uniform(20, 280), rng.uniform(.55, 1.35); ref = cv2.remap(sky, np.abs((qx*1.5+dx) % (2*W-2)-(W-1)).astype(f32), np.clip(dy+(y-qy)*.5, 0, 420).astype(f32), cv2.INTER_LINEAR); g = ref.mean(2, keepdims=True); c_ = (ref*.35+g*np.array([.62, .74, .98], f32)*.75)*k+.02; col = np.where((T == i)[..., None], c_, col)
     naht = np.minimum(np.minimum(np.abs(s1)*w, np.abs(s2)*h*.8), np.abs(s3)*h*.8); col = col*(1-.45*np.exp(-(naht/1.6)**2)[..., None])+.20*np.exp(-((naht-2.4)/1.1)**2)[..., None]*hoch[..., None]
-    st = sst(.10, .32, np.abs(((qx*.5+qy*.85)/7 % 1)*2-1)); col = col*(.80+.20*st)[..., None]; streif = np.exp(-(((s1+.18-hoch*.12)*w/ (w*.05+1))**2))[..., None]*hoch[..., None]; col = col+streif*np.array([.22, .26, .36], f32); fuss = sst(.0, .30, hoch+.05*NZ[z])[..., None]
+    col = schatten(col, np.clip(.74-s1*1.5+(T == 6)*.2, 0, 1), 1) if dunst < .3 else col*(1-.5*sst(-.05, .05, s1))[..., None]; streif = np.exp(-(((s1+.18-hoch*.12)*w/ (w*.05+1))**2))[..., None]*hoch[..., None]; col = col+streif*np.array([.22, .26, .36], f32); fuss = sst(.0, .30, hoch+.05*NZ[z])[..., None]
     grund = NEBEL if dunst > .3 else np.array([.022, .018, .028], f32); col = grund*(1-fuss)+col*fuss; aa = a*(sst(-.02, .22, hoch) if dunst > .3 else sst(.015, .17, hoch+.05*NZ[z]))[..., None]; bild[z] = bild[z]*(1-aa)+(col*(1-dunst)+NEBEL*dunst)*aa; farbe[z] = farbe[z]*(1-aa)+np.array([.55, .56, .72], f32)*(.15+.6*hoch)[..., None]*aa
     k = .75*(1-dunst); linie(li[2:]+[sp], 1.8, (.74, .80, .98), k); linie(li[1:3], 1.3, (.60, .64, .84), k*.6); linie([sp]+re[:1:-1], 1.2, (.50, .46, .66), k*.6)
 def fenster(x, y, w, h, hell=1.):
@@ -103,8 +105,8 @@ GLUEHEN = []
 def mauer(pts, dunst, tint=(.50, .44, .66)):
     q = flaeche(pts); 
     if q is None: return
-    z, a = q; P = np.array(pts); x0, x1 = P[:, 0].min(), P[:, 0].max(); qx, qy = xx[z], yy[z]; u = np.clip((qx-x0)/(x1-x0), 0, 1); li = np.clip(.10+.85*(u**2.2)+NZ[z]*.10, 0, 1); reihe = np.floor(qy/9); fuge = np.minimum(np.abs((qy/9 % 1)*2-1), np.abs((((qx+reihe % 2*8)/16) % 1)*2-1)*1.7); str_ = sst(.30, -.22, np.abs((qy/4.6 % 1)*2-1)-li*1.1)
-    v = (.014+.045*li+.11*str_*li)*(.55+.45*sst(.0, .22, fuge)); rand = np.clip(a[..., 0]-np.roll(a[..., 0], -2, 1), 0, 1)*.42; col = (v+rand)[..., None]*np.array(tint, f32)*2; bild[z] = bild[z]*(1-a)+(col*(1-dunst)+NEBEL*dunst)*a; farbe[z] = farbe[z]*(1-a)+np.array([.56, .46, .62], f32)*(.10+.5*li+.3*str_*li)[..., None]*a
+    z, a = q; P = np.array(pts); x0, x1 = P[:, 0].min(), P[:, 0].max(); qx, qy = xx[z], yy[z]; u = np.clip((qx-x0)/(x1-x0), 0, 1); li = np.clip(.10+.85*((1-u)**1.8)+NZ[z]*.10, 0, 1); reihe = np.floor(qy/9); fuge = np.minimum(np.abs((qy/9 % 1)*2-1), np.abs((((qx+reihe % 2*8)/16) % 1)*2-1)*1.7); str_ = sst(.30, -.22, np.abs((qy/4.6 % 1)*2-1)-li*1.1)
+    v = (.014+.045*li+.11*str_*li)*(.55+.45*sst(.0, .22, fuge)); rand = np.clip(a[..., 0]-np.roll(a[..., 0], 2, 1), 0, 1)*.42; col = (v+rand)[..., None]*np.array(tint, f32)*2; bild[z] = bild[z]*(1-a)+(col*(1-dunst)+NEBEL*dunst)*a; farbe[z] = farbe[z]*(1-a)+np.array([.56, .46, .62], f32)*(.10+.5*li+.3*str_*li)[..., None]*a
 def turmchen(x, y, w, h, dach, dunst, kipp=0., fen=1, bruch=False):
     """Turm mit Zinnenkranz und Spitzdach. kipp neigt ihn, bruch lässt die Spitze fehlen."""
     k = lambda px, py: (x+px+(y-py)*kipp, py); o = y-h

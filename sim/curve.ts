@@ -2,7 +2,7 @@
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { CARDS, CARD_IDS } from '../src/core/data.ts';
-import { STAGES, freshMeta } from '../src/core/run.ts';
+import { GESAMT, freshMeta } from '../src/core/run.ts';
 import type { Meta } from '../src/core/run.ts';
 import { playRun } from './player.ts';
 import type { RunLog } from './player.ts';
@@ -28,14 +28,14 @@ const parts = await Promise.all(Array.from({ length: W }, (_, i) => new Promise<
   const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: [Math.floor(SAVES * i / W), Math.floor(SAVES * (i + 1) / W)] }); w.on('message', ok); w.on('error', no);
 })));
 const at = new Map<number, RunLog[]>(marks.map((n, i) => [n, parts.flatMap(p => p[i]!.runs)])), metas = new Map<number, Meta[]>(marks.map((n, i) => [n, parts.flatMap(p => p[i]!.metas)]));
-console.log('Runs vorher | Siege   | Etappe Ø | Bildschirmzeit Ø (Sieg) | Herdfeuer Ø | Wolf/Irrlicht frei');
+console.log('Runs vorher | Glöckner | alle Bosse | Etappe Ø | Bildschirmzeit Ø (Sieg) | Herdfeuer Ø | Wolf/Irrlicht frei');
 for (const n of marks) {
   const a = at.get(n)!, w = a.filter(r => r.won), ms = metas.get(n)!;
-  console.log(`${String(n).padStart(11)} | ${pct(w.length / a.length)} | ${avg(a.map(r => r.stage)).toFixed(2).padStart(8)} | ${(avg(a.map(r => r.screen)) / 60).toFixed(1)} min (${(avg(w.map(r => r.screen)) / 60).toFixed(1)}) | ${avg(ms.map(m => m.hearth)).toFixed(2)} | ${avg(ms.map(m => m.unlocked.length)).toFixed(2)}`);
+  console.log(`${String(n).padStart(11)} | ${pct(avg(a.map(r => +r.glocke)))}  | ${pct(w.length / a.length)}    | ${avg(a.map(r => r.stage)).toFixed(2).padStart(8)} | ${(avg(a.map(r => r.screen)) / 60).toFixed(1)} min (${(avg(w.map(r => r.screen)) / 60).toFixed(1)}) | ${avg(ms.map(m => m.hearth)).toFixed(2)} | ${avg(ms.map(m => m.unlocked.length)).toFixed(2)}`);
 }
 const all = [...at.values()].flat();
 console.log('\nKämpfe: Etappe | gewonnen | Bildschirm s | Kampfuhr s | längste Kette | Leben verloren');
-for (let s = 0; s < STAGES; s++) {
+for (let s = 0; s < GESAMT; s++) {
   const f = all.flatMap(r => r.fights).filter(x => x.stage === s); if (!f.length) continue;
   console.log(`${s + 1} | ${pct(avg(f.map(x => +x.won)))} | ${avg(f.map(x => x.screen)).toFixed(0)} | ${avg(f.map(x => x.sim)).toFixed(0)} | ${avg(f.map(x => x.chain)).toFixed(1)} | ${avg(f.map(x => x.hpLost)).toFixed(0)}`);
 }
@@ -43,8 +43,8 @@ if (process.argv.includes('--enc')) {
   const g = Map.groupBy(all.flatMap(r => r.fights), x => `${x.stage + 1} ${x.enemies}`);
   for (const [k, f] of [...g].sort()) console.log(k, pct(avg(f.map(x => +x.won))), avg(f.map(x => x.screen)).toFixed(0) + 's', '-' + avg(f.map(x => x.hpLost)).toFixed(0));
 }
-console.log('\nKarte (nach 20 und 50 Runs, nur Runs bis zum Boss): Siege mit Karte | Abstand zum Schnitt | so oft dabei');
-const late = [...at.get(20)!, ...at.get(50)!], boss = late.filter(r => r.fights.some(f => f.kind === 'boss')), base = avg(boss.map(r => +r.won));
+console.log('\nKarte (nach 20 und 50 Runs, nur Runs bis zum Glöckner): Siege über ihn mit Karte | Abstand zum Schnitt | so oft dabei');
+const late = [...at.get(20)!, ...at.get(50)!], boss = late.filter(r => r.fights.some(f => f.kind === 'boss')), base = avg(boss.map(r => +r.glocke));
 console.log(`Schnitt ${pct(base)}`);
-for (const { c, b, w } of CARD_IDS.map(c => { const b = boss.filter(r => r.picked.includes(c)); return { c, b, w: avg(b.map(r => +r.won)) }; }).sort((a, b) => b.w - a.w))
+for (const { c, b, w } of CARD_IDS.map(c => { const b = boss.filter(r => r.picked.includes(c)); return { c, b, w: avg(b.map(r => +r.glocke)) }; }).sort((a, b) => b.w - a.w))
   console.log(`${c.padEnd(13)} ${CARDS[c].stufe.padEnd(9)} ${pct(w)} | ${((w - base) * 100).toFixed(0).padStart(4)} | ${pct(b.length / boss.length)}`);

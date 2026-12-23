@@ -1,18 +1,18 @@
 /** Nimmt eine Szene Bild für Bild auf, unabhängig von der Rechnerleistung:
  *  node tools/film.mjs <ordner> <szene> [auflösung .25..1] [bilder/s] [sekunden] [ab sekunde]
  *  Szenen stehen unten. Danach z. B.: node tools/klang.ts mix ordner/ton.json ton.wav 3 && ffmpeg -framerate 60 -i ordner/%04d.jpg -i ton.wav film.mp4 *  Umgebung KAMPF='{"cards":[…],"troops":[…],"enemies":[…],"tier":2}' wählt einen anderen Kampf,
- *  TEMPO=1|2|4|8 stellt das Kampftempo ein. ton.json hält fest, was wann erklingt. */
+ *  SCHARF=2 verdoppelt die Bildpunkte, TEMPO=1|2|4|8 stellt das Kampftempo ein. ton.json hält fest, was wann erklingt. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
 const [out = 'film', szene = 'held', q = '1', fps = '60', dur = '3', ab = '0'] = process.argv.slice(2), root = new URL('..', import.meta.url).pathname; mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: Math.round(1920 * q), height: Math.round(1080 * q) } });
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ deviceScaleFactor: +(process.env.SCHARF ?? 1), viewport: { width: Math.round(1920 * q), height: Math.round(1080 * q) } });
 p.on('pageerror', e => console.log('FEHLER', e.message)); p.on('console', m => { if (m.type() === 'error') console.log('KONSOLE', m.text()); });
 // Eigene Uhr: requestAnimationFrame läuft nur auf Befehl
 await p.addInitScript(() => { let q = [], t = 0; window.__ton = []; window.requestAnimationFrame = f => q.push(f); window.__tick = ms => { t += ms; const a = q; q = []; for (const f of a) f(t); }; performance.now = () => t; });
 await p.goto('file://' + root + 'dist/index.html'); await p.waitForFunction(() => window.__spiel?.dbg.state === 'herd' || window.__spiel?.dbg.errors.length, null, { timeout: 20000, polling: 100 });
 await p.evaluate(v => { const s = window.__spiel; s.save.set.quality = 'hoch'; s.stage.r.quality = v; s.stage.r.resize(); }, +q);
-const F = process.env.KAMPF ? JSON.parse(process.env.KAMPF) : { cards: ['klinge', 'himmel', 'wunde', 'haut', 'groll', 'funke'], troops: ['priesterin', 'wolf', 'egel'], enemies: ['ratte', 'scheuche', 'ratte', 'ratte', 'moorkroete'], tier: 2 };
+const F = process.env.KAMPF ? JSON.parse(process.env.KAMPF) : /^(bruch|spiegel.*|auftritt)$/.test(szene) ? { cards: ['klinge', 'himmel', 'wunde', 'haut', 'groll', 'funke'], troops: ['priesterin', 'wolf', 'egel'], enemies: ['kerze', 'kerze', 'koenigin'], tier: 17 } : { cards: ['klinge', 'himmel', 'wunde', 'haut', 'groll', 'funke'], troops: ['priesterin', 'wolf', 'egel'], enemies: ['ratte', 'scheuche', 'ratte', 'ratte', 'moorkroete'], tier: 2 };
 await p.evaluate(([f, sz]) => { const s = window.__spiel; s.startFight({ ...f, ...(window.__F ?? {}) }); if (sz !== 'kampf') { s.fight.play = async () => {}; s.fight.show = async () => {}; } window.__sz = sz; }, [F, szene]);
 // Einzelne Effekte ohne Kampf: hält den Kampf an und ruft den Schritt direkt auf
 const EINZEL = { hieb: 'schlag', krit: 'schlag', blitz: 'blitz', priesterin: 'blitz', blut: 'blutung', platzen: 'platzen', bluttakt: 'takt', gift: 'gift', gifttakt: 'gifttakt', seuche: 'seuche', strahl: 'strahl', welle: 'welle', feuer: 'feuer', feuertakt: 'feuertakt', feuerstoss: 'feuerstoss', schild: 'schild', heilung: 'heilung' };
@@ -29,6 +29,13 @@ await p.evaluate(id => { const f = window.__spiel.fight, st = window.__spiel.sta
   // kritische Hiebe: krit0 quer, krit1 von oben, krit2 viele Schnitte
   if (/^krit\d$/.test(id)) { const z = Math.random; st.kritArt = +id[4] + 2; Math.random = () => 0; f.vor = .84; try { f.step({ ...basis, krit: true, amount: 68, kind: 'schlag', actor: 'main', hits: [{ ...H(0), dmg: 68 }] }, 1, 0); } finally { Math.random = z; } }
   if (/^(roterblitz|pestblitz|flammenhieb|donnerhieb|blutfeuer|pestfeuer|blitzsturm|hiebserie)$/.test(id)) { const axt = /hieb/.test(id); f.vor = axt ? .46 : .06; const q = { ...basis, hits: [H(0), H(1)] }; f.fusion({ ...q, fusion: id, parts: [{ ...q, kind: axt ? 'schlag' : 'blitz', actor: axt ? 'main' : null }] }, 1); } }, szene);
+// Spiegelkönigin (braucht KAMPF mit ihr): bruch, spiegelbild, spiegelzu, spiegelheil
+await p.evaluate(id => { const f = window.__spiel.fight, e = f.c.enemies, q = e.find(x => x.id === 'koenigin'); if (!q) return; const H = x => ({ uid: x.uid, dmg: 30, hp: 200, bleed: 0, gift: 0, brand: 0, zunder: 0, dead: false }), basis = { i: 0, parent: -1, amount: 0, by: 'gegner', actor: q.uid, hits: [], mods: [], main: { hp: 120, shield: 0, charge: 0 } };
+  if (id === 'bruch') { f.spiegel(5); f.vor = .35; f.step({ ...basis, kind: 'bruch', risse: 6, hits: e.map(H) }, 1, 0); }
+  if (id === 'spiegelbild') { f.spiegel(2); f.vor = .8; f.step({ ...basis, kind: 'angriff', spiegelt: 'himmel', amount: 22, onMain: { dmg: 22, blocked: 0, broke: false, guarded: false } }, 1, 0); }
+  if (id === 'spiegelzu') { f.spiegel(6, true); f.vor = .3; f.step({ ...basis, kind: 'spiegel', risse: 0 }, 1, 0); }
+  if (id === 'spiegelheil') { f.vor = .3; f.step({ ...basis, kind: 'zurueck', spiegelt: 'durst', amount: 24, risse: 1, hits: [{ ...H(q), dmg: 0 }] }, 1, 0); } }, szene);
+if (szene === 'auftritt') { p.evaluate(() => window.__spiel.auftreten('Die Spiegelkönigin')).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
 const start = await p.evaluate(() => performance.now() / 1000);
 for (let i = 0; i < +dur * +fps; i++) { await p.evaluate(ms => window.__tick(ms), step); writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 92 })); }
 writeFileSync(`${out}/ton.json`, JSON.stringify((await p.evaluate(() => window.__ton)).map(k => ({ ...k, t: k.t - start })).filter(k => k.t > -1)));

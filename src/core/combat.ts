@@ -14,7 +14,9 @@ export type StepKind =
   /** gift: Gift kommt dazu. gifttakt: Gift schadet. seuche: Gift platzt auf alle. gnade: Todesstoß. strahl: Heilung brennt. welle: Glocke trifft alle. */
   | 'gift' | 'gifttakt' | 'seuche' | 'gnade' | 'strahl' | 'welle'
   /** feuer: fängt Feuer oder wird heißer. feuertakt: brennt. feuerstoss: geht hoch und trifft die Nachbarn. */
-  | 'feuer' | 'feuertakt' | 'feuerstoss';
+  | 'feuer' | 'feuertakt' | 'feuerstoss'
+  /** Spiegelkönigin. riss: eine lange Kette macht Risse. bruch: der Spiegel zerspringt. spiegel: er setzt sich neu zusammen. zurueck: sie heilt sich oder flickt den Spiegel mit deiner Karte. */
+  | 'riss' | 'bruch' | 'spiegel' | 'zurueck';
 
 export interface EnemyState {
   uid: number; id: EnemyId; slot: number; hp: number; maxHp: number; dmg: number;
@@ -41,8 +43,10 @@ export interface Step {
   onMain?: { dmg: number; blocked: number; broke: boolean; guarded: boolean };
   spawned?: EnemyState[];
   phase?: number;
+  /** Risse im Spiegel nach dem Schritt, und welche deiner Karten er zurückwirft. */
+  risse?: number; spiegelt?: CardId;
 }
-export interface Impulse { dt: number; t: number; cause: 'main' | 'klick' | 'trupp' | 'gegner' | 'takt' | 'ruf' | 'glocke'; steps: Step[]; }
+export interface Impulse { dt: number; t: number; cause: 'main' | 'klick' | 'trupp' | 'gegner' | 'takt' | 'ruf' | 'glocke' | 'spiegel'; steps: Step[]; }
 
 export interface Setup {
   hp: number; maxHp: number; cards: CardId[]; troops: { id: TroopId; hp: number }[];
@@ -59,6 +63,8 @@ export class Combat {
   cards: CardId[]; rng: Rng; tier: number; boss: boolean; phase = 1; axt: number;
   nextMain = 1.2; nextTick = B.bleedTick; nextCall = Infinity; clickReady = 0; nextGift = B.giftTick; nextFire = B.brandTick; nextBell = Infinity;
   /** Eigene Schläge (nicht die aus Ketten), Einschläge von Blitzen, ob das zweite Leben verbraucht ist. */
+  /** Spiegelkönigin: Risse im Spiegel, und wann er wieder ganz ist (unendlich: er steht). */
+  risse = 0; nextMirror = Infinity;
   swings = 0; boltCount = 0; revived = false;
   totalHits = 0; onMainCount = 0; lastCard: CardId | null = null;
   over: 'sieg' | 'niederlage' | null = null;
@@ -106,7 +112,7 @@ export class Combat {
   // ---------- Ablauf ----------
   /** Wann passiert das Nächste? */
   peek(): number {
-    let t = Math.min(this.nextMain, this.nextCall, this.nextBell);
+    let t = Math.min(this.nextMain, this.nextCall, this.nextBell, this.nextMirror);
     if (this.alive().some(e => e.bleed > 0)) t = Math.min(t, this.nextTick);
     if (this.alive().some(e => e.gift > 0)) t = Math.min(t, this.nextGift);
     if (this.alive().some(e => e.brand > 0)) t = Math.min(t, this.nextFire);
@@ -128,6 +134,7 @@ export class Combat {
   next(): Impulse | null {
     if (this.over) return null;
     const at = this.peek(), dt = at - this.t; this.t = at;
+    if (this.nextMirror <= at) return this.run('spiegel', dt, () => this.mend());
     if (this.nextCall <= at) return this.run('ruf', dt, () => this.call());
     if (this.nextTick <= at && this.alive().some(e => e.bleed > 0)) {
       this.nextTick = at + this.tickEvery();
@@ -147,19 +154,20 @@ export class Combat {
     const e = this.alive().find(q => q.next <= at)!;
     if (this.phase === 2 && e.id === 'gloeckner') e.dmg *= B.zorn; // Er wird wütender, Aussitzen lohnt nicht.
     e.next = at + ENEMIES[e.id].every * (this.phase === 2 && e.id === 'gloeckner' ? .82 : 1) * this.rng.range(.93, 1.07);
-    return this.run('gegner', dt, () => this.attack(e));
+    return this.run('gegner', dt, () => e.id === 'koenigin' ? this.reflect(e) : this.attack(e));
   }
 
   private run(cause: Impulse['cause'], dt: number, start: () => void): Impulse {
     this.steps = []; this.queue = []; this.used.clear();
     const hadBleed = this.alive().some(e => e.bleed > 0), hadGift = this.alive().some(e => e.gift > 0), hadFire = this.alive().some(e => e.brand > 0);
     start();
-    while (this.queue.length && this.steps.length < B.maxReactions && this.hp > 0) this.react(this.queue.shift()!);
+    const settle = () => { while (this.queue.length && this.steps.length < B.maxReactions && this.hp > 0) this.react(this.queue.shift()!); }; settle();
+    const own = this.steps; if (own.length > this.longest.length) this.longest = own.slice();
+    if (this.crack()) settle();
     if (!hadBleed && this.alive().some(e => e.bleed > 0)) this.nextTick = this.t + this.tickEvery();
     if (!hadGift && this.alive().some(e => e.gift > 0)) this.nextGift = this.t + B.giftTick;
     if (!hadFire && this.alive().some(e => e.brand > 0)) this.nextFire = this.t + B.brandTick;
     const imp = { dt, t: this.t, cause, steps: this.steps };
-    if (this.steps.length > this.longest.length) this.longest = this.steps;
     this.finish(imp);
     return imp;
   }
@@ -172,7 +180,7 @@ export class Combat {
       const ev = this.ev('ruf', 'gegner', g.uid, -1); ev.step.phase = 2; imp.steps.push(ev.step);
     }
     // Ein Anführer ohne Leben nimmt seine Helfer mit.
-    if (this.enemies.some(e => e.hp <= 0 && (e.id === 'gloeckner' || e.id === 'irrlichtG' || e.id === 'wolfG'))) for (const e of this.enemies) e.hp = Math.min(e.hp, 0);
+    if (this.enemies.some(e => e.hp <= 0 && (e.id === 'gloeckner' || e.id === 'irrlichtG' || e.id === 'wolfG' || e.id === 'koenigin'))) for (const e of this.enemies) e.hp = Math.min(e.hp, 0);
     if (!this.alive().length) this.over = 'sieg';
   }
 
@@ -189,7 +197,7 @@ export class Combat {
   }
   private hurt(ev: Ev, e: EnemyState, dmg: number, physical: boolean): number {
     if (e.hp <= 0) return 0;
-    dmg *= this.power(ev);
+    dmg *= this.power(ev); if (e.id === 'koenigin') dmg *= this.offen ? B.spiegel.auf : B.spiegel.zu;
     if (physical) dmg = Math.max(1, dmg - e.armor);
     dmg = Math.max(1, Math.round(dmg));
     const real = Math.min(dmg, e.hp);
@@ -367,8 +375,38 @@ export class Combat {
     for (const e of this.targets()) this.hurt(ev, e, B.scherben, false);
     if (ev.step.hits.length) this.push(ev);
   }
-  private attack(e: EnemyState): void {
-    const ev = this.ev('angriff', 'gegner', e.uid, -1), living = this.troops.filter(x => x.hp > 0);
+  // ---------- Spiegelkönigin ----------
+  get offen(): boolean { return this.nextMirror < Infinity; }
+  private queen(): EnemyState | undefined { return this.alive().find(e => e.id === 'koenigin'); }
+  /** Nach einer langen Kette bekommt der Spiegel Risse. Beim letzten zerspringt er, und die Scherben treffen alle Gegner. */
+  private crack(): boolean {
+    const q = this.queen(), n = Math.floor(this.steps.filter(s => s.by !== 'gegner').length / B.spiegel.kette); if (!q || this.offen || !n || this.hp <= 0) return false;
+    this.risse = Math.min(B.spiegel.risse, this.risse + Math.min(2, n));
+    const ev = this.ev('riss', 'gegner', q.uid, this.steps.length - 1); ev.step.risse = this.risse; this.push(ev); if (this.risse < B.spiegel.risse) return false;
+    this.nextMirror = this.t + B.spiegel.offen; q.next = this.nextMirror + 1.4;
+    const b = this.ev('bruch', 'gegner', q.uid, ev.step.i); b.step.risse = this.risse;
+    for (const e of this.targets()) this.hurt(b, e, B.spiegel.scherben, false);
+    this.push(b); return true;
+  }
+  /** Der Spiegel setzt sich wieder zusammen, und sie wird wütender. Ein Platz frei? Dann rollt ein Apfel herein. */
+  private mend(): void {
+    this.nextMirror = Infinity; this.risse = 0; const q = this.queen(); if (!q) return; q.dmg *= B.spiegel.zorn;
+    const ev = this.ev('spiegel', 'gegner', q.uid, -1), frei = [0, 1, 2, 3].filter(s => !this.alive().some(e => e.slot === s)); ev.step.risse = 0;
+    if (frei.length > 1) ev.step.spawned = [{ ...this.spawn('apfel', frei[0]!, .8) }];
+    this.push(ev);
+  }
+  /** Sie benutzt deine letzte Karte: Heilung heilt sie, Schild flickt einen Riss, alles andere trifft dich. */
+  private reflect(q: EnemyState): void {
+    const c = this.lastCard, art = c ? CARDS[c].farbe : null;
+    if (c && (art === 'heilung' && q.hp < q.maxHp || art === 'schild' && this.risse > 0)) {
+      const ev = this.ev('zurueck', 'gegner', q.uid, -1); ev.step.spiegelt = c;
+      if (art === 'schild') this.risse--; else { const n = Math.min(q.maxHp - q.hp, Math.round(q.maxHp * B.spiegel.heilt)); q.hp += n; ev.step.amount = n; }
+      ev.step.risse = this.risse; ev.step.hits.push({ uid: q.uid, dmg: 0, hp: q.hp, bleed: q.bleed, gift: q.gift, brand: q.brand, zunder: q.zunder, dead: false }); this.push(ev); return;
+    }
+    this.attack(q, c ?? undefined);
+  }
+  private attack(e: EnemyState, spiegelt?: CardId): void {
+    const ev = this.ev('angriff', 'gegner', e.uid, -1), living = this.troops.filter(x => x.hp > 0); if (spiegelt) ev.step.spiegelt = spiegelt;
     const dmg = Math.max(1, Math.round(e.dmg * this.rng.range(.85, 1.15))), own = this.has('fell') ? Math.max(1, dmg - B.fell) : dmg;
     if (living.length && this.rng.chance(B.troopTarget)) {
       const x = this.rng.pick(living); x.hp = Math.max(0, x.hp - dmg);
