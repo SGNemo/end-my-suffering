@@ -163,7 +163,7 @@ export class Fight {
       case 'ladung': { const p = st.hero.at(1.0); st.flash(p[0] + 30, p[1], 130, [1, .7, .2], 1.3, .35, 1); st.sparks(p[0] + 30, p[1], 14, GOLD, { sp: [60, 420] }); this.main(s); break; }
       case 'scherben': st.shards(irr ? st.actor('irrlicht') : st.hero, T); sfx.scherben(); each(.24, 0, a => st.flinch(a, .8)); break;
       case 'ruf': {
-        const p = A.at(A.size * .7); st.act(A, .12, .5, .3); if (A.sprite === 'gloeckner') { sfx.glocke(); for (let i = 0; i < 3; i++) st.ring(p[0] + 60, p[1], 60, 620, [1, .75, .3], .9, .9, .9, i * .16); st.mod(A, .9, (q, _, o) => { o.rot += .1 * Math.sin(q * 19) * (1 - q); o.hi = 1; }); st.shake(8); } else st.flash(p[0], p[1], 260, [.5, 1, .35], 1.6, .5, 1.6);
+        const p = A.at(A.size * .7); st.act(A, .12, .5, .3); if (this.bild?.ruf && A.sprite === this.bild.look.sprite) this.bild.ruf(this, A, !!s.phase); else st.flash(p[0], p[1], 260, [.5, 1, .35], 1.6, .5, 1.6);
         if (s.phase) { this.ui.banner('Zweite Phase', 'Jetzt kämpft er selbst. Seine Glocke schwächt Hiebe, Blutung und Gift.'); const x0 = A.x; st.run(1.2, (_, q) => { A.x = x0 - 2.2 * q * q * (3 - 2 * q); }); }
         for (const e of s.spawned ?? []) this.enter(e, .2); break;
       }
@@ -203,11 +203,11 @@ export class Fight {
   }
 
   private attack(s: Step, A: Actor, sp: number): void {
-    const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (big ? .36 : .26) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'gloeckner' || A.sprite === 'faenger' || A.sprite === 'licht';
+    const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (big ? .36 : .26) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'faenger' || A.sprite === 'licht';
     if (karte) { const m = st.actor('spiegel'), c = this.kartenfarbe(karte), p = m.at(2.1); st.act(A, hit * .5, .4); st.flash(p[0], p[1], 230, c, 1.5, .5, 1.6); st.ring(p[0], p[1], 120, 24, c, .3, 1.3, .9); st.doppel(m, tgt, hit, c); sfx.spiegel(); st.after(hit * .75, () => sfx.schwung()); this.ui.pop(m.at(4.4), CARDS[karte].name, { name: '', icon: 'getroffen', col: COL[CARDS[karte].farbe] }, false); }
     else if (this.bild?.schlag && A.sprite === this.bild.look.sprite) this.bild.schlag(this, A, tgt, hit);
     else if (far || A.sprite === 'koenigin') st.jab(A, hit, .5); else if (big) { st.lunge(A, tgt, hit, .4 / sp, .5, A.sprite === 'altwolf' ? 1.7 : 0); } else st.lunge(A, tgt, hit, .32 / sp, .8);
-    if (A.sprite === 'gloeckner') { const p = A.at(3); sfx.glocke(); st.ring(p[0], p[1], 40, 1100, [1, .72, .3], .7, .8, 1.2); } else if (A.sprite === 'faenger') { A.spielt = 0; const p = A.at(2.1); sfx.pfiff(); st.noten([p[0] - 90, p[1]], () => tgt.at(1.4), 6, hit + .2, LIED, 0, 40); st.ring(p[0] - 90, p[1], 20, 300, LIED[1], .4, .9, 1); } else if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far) st.stream(A.at(1.5), () => tgt.at(1.3), A.sprite === 'licht' ? TEAL : LEAF, 18, hit + .12);
+    if (A.sprite === 'faenger') { A.spielt = 0; const p = A.at(2.1); sfx.pfiff(); st.noten([p[0] - 90, p[1]], () => tgt.at(1.4), 6, hit + .2, LIED, 0, 40); st.ring(p[0] - 90, p[1], 20, 300, LIED[1], .4, .9, 1); } else if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far) st.stream(A.at(1.5), () => tgt.at(1.3), A.sprite === 'licht' ? TEAL : LEAF, 18, hit + .12);
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     st.after(hit, () => {
       const [x, y] = tgt.at(tgt.size * .5), om = s.onMain; sfx.autsch(); st.shake(big ? 14 : 7); st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, big ? 34 : 16, om?.blocked ? TEAL : GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); st.flinch(tgt, big ? 1.1 : .6);
