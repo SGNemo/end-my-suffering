@@ -115,7 +115,7 @@ export const sfx = {
   // Rumpelstilzchen: noch stumm, die Geräusche liefert der Auftraggeber aus einer Ton-KI. Die Aufrufe sitzen schon an der richtigen Stelle.
   /** Faden schnellt vor, trifft nach `hit` Sekunden. */ peitsche: (_hit: number) => {},
   /** Gespannter Faden wird gezupft (Intro). */ zupf: () => {},
-  /** Sandmann, noch stumm: Das Bild schließt sich wie ein Lid, `at` Sekunden bis zum Treffer. */ blinzeln: (_at: number) => {}, /** Ein Auge wird gestohlen, nach `at` Sekunden ist es weg. */ auge: (_at: number) => {}, /** Der Sack reißt auf, Sand bricht heraus. */ sackriss: () => {},
+  /** Sandmann, noch stumm: Sand rieselt, einmal zu Beginn des Kampfs, darf leise wiederholt werden. */ sand: () => {}, /** Das Bild schließt sich wie ein Lid, `at` Sekunden bis zum Treffer. */ blinzeln: (_at: number) => {}, /** Ein Auge wird gestohlen, nach `at` Sekunden ist es weg. */ auge: (_at: number) => {}, /** Der Sack reißt auf, Sand bricht heraus. */ sackriss: () => {},
   /** Zahnfee: Große Zange schnellt vor und schnappt nach `at` Sekunden zu. */ zange: (_at: number) => {}, /** Karte hängt am Halsband, Zähne klappern. */ halsband: () => {}, /** Ein Zahn springt vom Halsband, krit: gleich zwei. */ locker: (_krit: boolean) => {}, /** Halsband reißt, Zähne prasseln. */ perlen: () => {},
   /** Er angelt sich `n` Zähne, 0: keine da. */ klau: (_n: number) => {},
   /** `n` Zähne landen wieder beim Helden. */ zaehne: (_n: number) => {},

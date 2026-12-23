@@ -81,13 +81,13 @@ export class Fight {
   async play(): Promise<void> {
     const c = this.c; await this.sleep(.9);
     while (!c.over) {
-      if (this.skip) { const i = c.next(); if (!i) break; this.seen.add(signature(i)); const G = fuse(i.steps); this.ui.log.impuls(G, false); for (const g of G) this.ui.log.glied(g); continue; }
+      if (this.skip) { const i = c.next(); if (!i) break; if (!i.steps.length) continue; this.seen.add(signature(i)); const G = fuse(i.steps); this.ui.log.impuls(G, false); for (const g of G) this.ui.log.glied(g); continue; }
       const wait = Math.max(0, (c.peek() - c.t) * WAIT); let el = 0;
       while (el < wait && !this.skip && !(this.wantClick && c.canClickAt(c.t + el / WAIT))) { const d = Math.min(.05, wait - el); await this.sleep(d); el += d; this.st.ready = c.canClickAt(c.t + el / WAIT); }
       if (this.skip) continue;
       let imp: Impulse | null = null; const at = Math.min(c.peek(), c.t + el / WAIT);
       if (this.wantClick || (this.auto() && Math.random() < .3)) { if (c.canClickAt(at)) { imp = c.click(at); this.clicks++; } this.wantClick = false; }
-      imp ??= c.next(); if (!imp) break; this.st.ready = c.canClick(); await this.show(imp);
+      imp ??= c.next(); if (!imp) break; /* Ein Boss kann aussetzen, wenn er nichts zu tun findet. */ if (!imp.steps.length) continue; this.st.ready = c.canClick(); await this.show(imp);
     }
     this.ended = true; this.st.ready = false; this.st.dimTo = 0; await this.sleep(c.over === 'sieg' ? .7 : .3);
   }
