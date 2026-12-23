@@ -33,28 +33,37 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
   const tval = (t: TroopId): number => o.want ? (o.want.troops.includes(t) ? 50 : 0) + rng.next()
     : R.synergy(R_T(t).on, R_T(t).makes, r.cards, []).cards.length + rng.next() * 2.5;
   const pickTroop = () => { const t = R.troopOffer(r).sort((a, b) => tval(b) - tval(a))[0]; if (t) R.addTroop(r, t); };
+  const schwach = (): CardId => r.cards.slice().sort((a, b) => val(a) - val(b))[0]!, tausche = (): void => { const k = schwach(); R.gibKarte(r, k); pickCard(R.tauschOffer(r, k)); };
   pickCard(R.startOffer(r));
   while (!r.done) {
     const low = r.hp / r.maxHp < .45, worth = (n: R.MapNode): number => (n.kind === 'feuer' ? low ? 5 : .5 : n.kind === 'shop' ? r.zaehne >= 22 ? 2.6 : r.zaehne >= 9 ? 1.2 : -1 : n.kind === 'ereignis' ? low ? 2.5 : 1.8 : n.kind === 'besonders' ? low ? -2 : m.unlocked.includes(n.reward!) ? 1.6 : 3 : low ? 0 : 1.5) + (n.reward && r.troops.length < 3 ? 1.5 : 0);
     const deep = (n: R.MapNode): number => worth(n) + (n.next.length ? .7 * Math.max(...n.next.map(i => worth(r.map[i]!))) : 0);
     const p = R.paths(r).map(n => ({ n, v: deep(n) + rng.next() * 3 })).sort((a, b) => b.v - a.v)[0]!.n; R.enter(r, p);
     if (p.kind === 'ereignis') {
-      const ev = R.EVENTS.find(e => e.id === p.event)!, w = r.hp / r.maxHp > .5 ? ev.wahl[0]! : ev.wahl[1]!;
-      for (const e of rng.chance(R.chance(r, w)) ? w.win : w.lose) { R.applyEffect(r, e); if (e.t === 'card') pickCard(R.offer(r)); }
+      // Gedachter Spieler: rechnet grob aus, was eine Antwort im Schnitt wert ist (10 Punkte sind etwa eine gewöhnliche Karte).
+      const ev = R.EVENTS.find(e => e.id === p.event)!, voll = r.hp / r.maxHp, leben = (x: number) => x * (voll < .4 ? 60 : voll < .7 ? 35 : 15);
+      const wert = (e: R.Effect): number => e.t === 'heal' ? leben(Math.min(e.pct, 1 - voll)) : e.t === 'hurt' ? voll - e.pct < .25 ? -30 : -leben(e.pct) * 1.4 : e.t === 'maxHp' ? e.n * .5 : e.t === 'zaehne' ? e.n * .5 : e.t === 'card' ? 10 + (e.ab ?? 0) * 3
+        : e.t === 'tausch' ? 6 : e.t === 'weg' ? -9 : e.t === 'truppe' ? 14 : e.t === 'truppeWeg' ? -13 : e.t === 'pakt' ? voll > .75 ? 14 : -10 : e.t === 'troopHeal' ? 2 : 0;
+      const summe = (l: R.Effect[]) => l.reduce((x, e) => x + wert(e), 0), v = (w: R.Choice) => { const k = R.chance(r, w); return k * summe(w.win) + (1 - k) * summe(w.lose) - (w.preis ?? 0) * .5 + rng.next() * 5; };
+      const w = ev.wahl.filter(x => !R.fehlt(r, x)).map(x => ({ x, v: v(x) })).sort((x, y) => y.v - x.v)[0]!.x; r.zaehne -= w.preis ?? 0;
+      for (const e of rng.chance(R.chance(r, w)) ? w.win : w.lose) {
+        R.applyEffect(r, e); if (e.t === 'card') pickCard(e.ab ? R.offerAb(r, e.ab) : R.offer(r)); else if (e.t === 'truppe') pickTroop(); else if (e.t === 'tausch') tausche();
+        else if (e.t === 'weg') R.gibKarte(r, schwach()); else if (e.t === 'truppeWeg') r.troops = r.troops.filter(t => t !== r.troops.slice().sort((x, y) => tval(x.id) - tval(y.id))[0]);
+      }
       pickCard(R.offer(r));
     } else if (p.kind === 'shop') {
-      const ws = R.waren(r), w = (x: R.Ware) => x.t === 'heal' ? r.hp / r.maxHp < .5 ? 9 : r.hp / r.maxHp < .75 ? 2 : -9 : x.t === 'troop' ? 4 + tval(x.id) * .5 : val(x.id);
-      for (;;) { const k = ws.filter(x => x.preis <= r.zaehne && w(x) > 0).sort((a, b) => w(b) - w(a))[0]; if (!k) break; R.kaufen(r, k, m); ws.splice(ws.indexOf(k), 1); if (k.t === 'card') picked.push(k.id); }
+      const ws = R.waren(r), w = (x: R.Ware) => x.t === 'heal' ? r.hp / r.maxHp < .5 ? 9 : r.hp / r.maxHp < .75 ? 2 : -9 : x.t === 'troop' ? 4 + tval(x.id) * .5 : x.t === 'tausch' ? r.cards.length > 3 ? 2 : -1 : val(x.id);
+      for (;;) { const k = ws.filter(x => x.preis <= r.zaehne && w(x) > 0).sort((a, b) => w(b) - w(a))[0]; if (!k) break; R.kaufen(r, k, m); ws.splice(ws.indexOf(k), 1); if (k.t === 'card') picked.push(k.id); else if (k.t === 'tausch') tausche(); }
     } else if (p.kind === 'feuer') {
       const g = R.geschenk(r).sort((a, b) => val(b) - val(a))[0]; if (g) { R.nimmGeschenk(r, g); picked.push(g); }
       if (r.hp / r.maxHp < .6 || (r.troops.length >= 3)) R.campHeal(r); else pickTroop();
     } else {
       const hp0 = r.hp, c = R.fight(r, p), { screen } = playFight(c, r.seen, rng, o.clicks), stage = r.stage;
-      const joins = R.settle(r, p, c, m).joins;
+      const { joins, pakt } = R.settle(r, p, c, m);
       fights.push({ stage, kind: p.kind, won: c.over === 'sieg', screen, sim: c.t, chain: c.longest.length, hpLost: hp0 - Math.max(0, c.hp), enemies: p.enemies.join(',') });
       if (r.done) break;
       if (joins && !r.troops.some(t => t.id === joins)) { const w = r.troops.map(t => t.id).sort((a, b) => tval(a) - tval(b))[0]!; if (tval(joins) > tval(w)) R.swapTroop(r, w, joins); }
-      pickCard(R.offer(r)); if (r.stage === 1) pickTroop();
+      if (pakt) pickCard(R.offerAb(r, 1)); pickCard(R.offer(r)); if (r.stage === 1) pickTroop();
     }
   }
   const stage = r.won ? R.stationen(r) : r.stage, bosse = r.akt + (r.won ? 1 : 0), glocke = r.akt > 0; R.finishRun(r, m);

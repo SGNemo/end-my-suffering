@@ -11,7 +11,11 @@ type P = [number, number]; type Ctx = CanvasRenderingContext2D;
 const LAGER: P = [222, 548], HELD0: P = [138, 652], WARM = [1, .62, .26] as const, TINTE = '#060509', BEIN = '#d9d1c3', GOLD = '#ffc46a', GLUT = '#ff9a3a';
 /** Ort und Farbe jedes Ereignisses und des Shops. Gilt nur im Ereignis, nicht auf der Map. */
 export const STILE: Record<string, { ort: Ort; hex: string; /** Ausschnitt für das Fenster auf der Map: Mitte und Breite im Bild. */ fenster: [number, number, number] }> = {
-  brunnen: { ort: 'brunnen', hex: '#ffd884', fenster: [750, 560, 420] }, riesenkind: { ort: 'riesenkind', hex: '#d8c39a', fenster: [680, 610, 560] }, suppe: { ort: 'suppe', hex: '#a6e85a', fenster: [720, 420, 480] }, fuchs: { ort: 'fuchs', hex: '#ff9a3a', fenster: [690, 400, 440] }, galgen: { ort: 'galgen', hex: '#b09aff', fenster: [850, 420, 420] }, shop: { ort: 'shop', hex: '#ff5ac0', fenster: [1215, 455, 440] },
+  brunnen: { ort: 'brunnen', hex: '#ffd884', fenster: [750, 560, 420] }, riesenkind: { ort: 'riesenkind', hex: '#d8c39a', fenster: [680, 610, 560] }, suppe: { ort: 'suppe', hex: '#a6e85a', fenster: [720, 420, 480] }, fuchs: { ort: 'fuchs', hex: '#ff9a3a', fenster: [690, 400, 440] }, galgen: { ort: 'galgen', hex: '#b09aff', fenster: [850, 420, 420] },
+  // Platzhalter: Diese Ereignisse haben noch kein eigenes Bild und leihen sich eins.
+  schuster: { ort: 'suppe', hex: '#e0774a', fenster: [720, 420, 480] }, grab: { ort: 'galgen', hex: '#a9c4ea', fenster: [850, 420, 420] }, wiege: { ort: 'riesenkind', hex: '#d99aa6', fenster: [680, 610, 560] }, ritter: { ort: 'galgen', hex: '#7fa3c9', fenster: [850, 420, 420] }, markt: { ort: 'fuchs', hex: '#9a6cff', fenster: [690, 400, 440] },
+  beichte: { ort: 'brunnen', hex: '#e8a050', fenster: [750, 560, 420] }, karren: { ort: 'suppe', hex: '#c3cf62', fenster: [720, 420, 480] }, kerze: { ort: 'brunnen', hex: '#fff0d2', fenster: [750, 560, 420] }, hochzeit: { ort: 'galgen', hex: '#c2435a', fenster: [850, 420, 420] }, uhrmacher: { ort: 'fuchs', hex: '#d8b25a', fenster: [690, 400, 440] },
+  shop: { ort: 'shop', hex: '#ff5ac0', fenster: [1215, 455, 440] },
 };
 export const NAME: Record<NodeKind, string> = { kampf: 'Kampf', besonders: 'Besonderer Gegner', ereignis: 'Ereignis', shop: 'Shop', feuer: 'Lagerfeuer', boss: 'Boss' };
 const RAD: Record<NodeKind, number> = { kampf: 47, besonders: 50, ereignis: 50, shop: 46, feuer: 48, boss: 96 };

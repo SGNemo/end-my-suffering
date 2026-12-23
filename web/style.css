@@ -116,7 +116,7 @@ em{font-style:normal;color:#ffc98a}
 /* Bühne: ein festes Gerüst für Shop und Ereignisse. Links der Held, rechts der Ort, unten Gespräch und Auswahl. Je Ort wechselt nur die Lichtfarbe --l. */
 .buehne{--l:#ffcf80;color:#ece4d6}
 .buehne:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#040309 25%,#040309d8 36%,#04030940 56%,transparent 74%);-webkit-mask:linear-gradient(90deg,#0003 300px,#000 660px);mask:linear-gradient(90deg,#0003 300px,#000 660px)}
-.o-brunnen{--l:#ffd884}.o-riesenkind{--l:#d8c39a}.o-suppe{--l:#a6e85a}.o-fuchs{--l:#ff9a3a}.o-galgen{--l:#b09aff}.o-shop{--l:#ff60be}
+.o-brunnen{--l:#ffd884}.o-riesenkind{--l:#d8c39a}.o-suppe{--l:#a6e85a}.o-fuchs{--l:#ff9a3a}.o-galgen{--l:#b09aff}.o-shop{--l:#ff60be}.o-schuster{--l:#e0774a}.o-grab{--l:#a9c4ea}.o-wiege{--l:#d99aa6}.o-ritter{--l:#7fa3c9}.o-markt{--l:#9a6cff}.o-beichte{--l:#e8a050}.o-karren{--l:#c3cf62}.o-kerze{--l:#fff0d2}.o-hochzeit{--l:#c2435a}.o-uhrmacher{--l:#d8b25a}
 .buehne.weiter{animation:none}.buehne header{position:static;max-width:none;text-align:left}
 .buehne h2{position:absolute;left:90px;bottom:66px;width:500px;font-size:46px;font-weight:500;line-height:1.05;letter-spacing:.5px;text-shadow:0 0 18px #000,0 0 6px #000}
 .buehne header p{position:absolute;left:640px;right:90px;bottom:396px;margin:0;font-size:40px;line-height:1.22;color:#ece4d6;text-shadow:0 0 16px #000,0 0 6px #000}.buehne:has(.los) header p{right:400px}.buehne header small{display:block;font-size:27px;margin-bottom:8px;color:var(--l)}

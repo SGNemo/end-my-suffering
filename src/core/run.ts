@@ -6,9 +6,12 @@ import type { ChefId, MapNode, Path } from './map.ts';
 import { Combat } from './combat.ts';
 import type { Setup } from './combat.ts';
 import { Rng } from './rng.ts';
+import { EVENTS } from './ereignisse.ts';
+import type { Choice, Effect } from './ereignisse.ts';
 
-export { BOSSE, BOSS_COL, STAGES, etappe, felder };
-export type { ChefId, MapNode, Path };
+export { BOSSE, BOSS_COL, EVENTS, STAGES, etappe, felder };
+export type { ChefId, Choice, Effect, MapNode, Path };
+export type { GameEvent } from './ereignisse.ts';
 
 // ---------- Dauerhafter Fortschritt ----------
 export interface Meta { v: 1; glut: number; hearth: number; unlocked: TroopId[]; runs: number; wins: number; best: number; bestChain: number;
@@ -56,29 +59,6 @@ export function works(id: CardId, cards: CardId[], troops: TroopId[]): boolean {
   return need.every(s => made.has(s));
 }
 
-// ---------- Ereignisse ----------
-export type Effect =
-  | { t: 'heal'; pct: number } | { t: 'hurt'; pct: number } | { t: 'maxHp'; n: number } | { t: 'card' } | { t: 'glut'; n: number } | { t: 'troopHeal' } | { t: 'nothing' };
-export interface Choice { text: string; chance: number; win: Effect[]; lose: Effect[]; winText: string; loseText: string; }
-export interface GameEvent { id: string; titel: string; text: string; wahl: Choice[]; }
-export const EVENTS: GameEvent[] = [
-  { id: 'brunnen', titel: 'Der Wunschbrunnen', text: 'Auf seinen Augen liegen zwei Münzen. „Noch eine, und du darfst dir etwas wünschen. Umtausch ausgeschlossen.“', wahl: [
-    { text: 'Münze werfen', chance: .6, win: [{ t: 'heal', pct: .45 }], lose: [{ t: 'hurt', pct: .12 }], winText: 'Das Wasser wird warm. Du trinkst, und er sieht dir dabei zu.', loseText: 'Seine Hand schließt sich um dein Gelenk. Sie lässt lange nicht los.' },
-    { text: 'Nur kurz trinken', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: 'Es schmeckt nach Eisen und altem Moos.', loseText: '' } ] },
-  { id: 'riesenkind', titel: 'Das schlafende Riesenkind', text: 'Sein Gesicht ist aus Porzellan und hat Sprünge bekommen. Unter seinen Fingern glimmt etwas.', wahl: [
-    { text: 'Unter die Finger greifen', chance: .5, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .22 }], winText: 'Du ziehst eine zusätzliche Karte heraus. Ein Lid zuckt, mehr nicht.', loseText: 'Die Hand schließt sich im Schlaf. Du hörst deine Rippen.' },
-    { text: 'Zudecken und weitergehen', chance: 1, win: [{ t: 'glut', n: 8 }], lose: [], winText: 'Unter der Decke lag noch etwas warme Glut. Du steckst sie ein.', loseText: '' } ] },
-  { id: 'suppe', titel: 'Suppe bei der Hexe', text: '„Iss, Kind. Ist fast nichts Lebendiges mehr drin.“ Der Löffel rührt sich von selbst.', wahl: [
-    { text: 'Den Teller leeren', chance: .7, win: [{ t: 'maxHp', n: 20 }], lose: [{ t: 'maxHp', n: -10 }], winText: 'Etwas in dir wächst. Du fragst nicht, was.', loseText: 'Etwas darin hat zurückgegessen.' },
-    { text: 'Höflich nippen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'heal', pct: .08 }], lose: [], winText: 'Deine Truppe leert den Rest. Niemand spricht dabei.', loseText: '' } ] },
-  { id: 'fuchs', titel: 'Der Fuchs mit den Karten', text: '„Eine Runde? Ich betrüge nie. Also, selten. Also, nicht oft genug.“', wahl: [
-    { text: 'Um eine Karte spielen', chance: .6, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .18 }], winText: 'Er schiebt dir eine zusätzliche Karte hin. Seine Augen lächeln nicht mit.', loseText: 'Er gewinnt. Der Einsatz war offenbar ein Stück von dir.' },
-    { text: 'Ihn bezahlen lassen', chance: .85, win: [{ t: 'glut', n: 12 }], lose: [{ t: 'nothing' }], winText: 'Er legt Glut auf den Tisch, damit du niemandem davon erzählst.', loseText: 'Die Kerze geht aus. Als du Licht hast, ist der Stuhl leer.' } ] },
-  { id: 'galgen', titel: 'Der höfliche Galgenvogel', text: 'Ein Rabe verbeugt sich. „Ein Tropfen Blut gegen guten Rat. Sehr fairer Kurs heute.“', wahl: [
-    { text: 'Blut geben', chance: 1, win: [{ t: 'hurt', pct: .2 }, { t: 'card' }], lose: [], winText: 'Der Rat ist eine zusätzliche Karte. Der Tropfen war ein großer Tropfen.', loseText: '' },
-    { text: 'Handeln', chance: .4, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .12 }], winText: '„Umsonst? Na gut. Aber sagen Sie es nicht dem Galgen.“', loseText: 'Er hackt. Höflich, aber gründlich.' } ] },
-];
-
 // ---------- Etappen ----------
 export interface Run {
   seed: number; rng: Rng; hp: number; maxHp: number; cards: CardId[]; troops: { id: TroopId; hp: number }[];
@@ -93,6 +73,8 @@ export interface Run {
   zaehne: number;
   /** Glück des Rußgängers: Münzwurf vor jedem Kampf, bessere Chancen in Ereignissen. */ glueck?: boolean;
   /** Die Zahnfee ist besiegt: Am nächsten Lagerfeuer liegt ihr Geschenk. */ geschenk?: boolean;
+  /** Schon besuchte Ereignisse. Sie kommen erst wieder, wenn alle dran waren. */ gesehen?: string[];
+  /** Pakt aus einem Ereignis: Der nächste Kampf ohne Boss ist schwerer und zahlt doppelt. */ pakt?: boolean;
 }
 export interface Startwahl { lang?: boolean; glueck?: boolean; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
 export const langFrei = (m: Meta): boolean => !!m.tod;
@@ -123,7 +105,7 @@ function draw(r: Run, from: CardId[], score?: (c: CardId) => number): CardId | u
   return undefined;
 }
 /** Drei Karten: eine passt zur Kette, eine öffnet einen anderen Weg, eine ist zufällig. Ab Etappe 4 liegt einmal sicher ein passender Build-Unlocker dabei. */
-export function offer(r: Run): CardId[] {
+export function offer(r: Run, n = 3): CardId[] {
   const ids = r.troops.map(t => t.id), free = r.rng.shuffle(CARD_IDS.filter(c => r.open.has(c) && !r.cards.includes(c)));
   const live = free.filter(c => works(c, r.cards, ids));
   const score = (c: CardId) => { const s = cardSynergy(c, r); return s.cards.length + s.troops.length; }, some = (c: CardId) => Math.min(2, score(c));
@@ -132,10 +114,23 @@ export function offer(r: Run): CardId[] {
   const fit = live.filter(c => score(c) > 0), sure = r.stage >= 3 && !r.epic ? fit.filter(c => CARDS[c].stufe === 'epic') : [];
   add(draw(r, sure.length ? sure : fit, some));
   add(draw(r, rest(live).filter(c => score(c) <= 1)));
-  while (out.length < 3) { const c = draw(r, rest(live)) ?? draw(r, rest(free)); if (!c) break; add(c); }
+  while (out.length < n) { const c = draw(r, rest(live)) ?? draw(r, rest(free)); if (!c) break; add(c); }
   for (const c of out) { r.pity.add(c); if (STUFEN[CARDS[c].stufe].rang >= 2) r.epic = true; }
   return r.rng.shuffle(out);
 }
+/** Drei Karten ab einer Seltenheit (Rang wie in `STUFEN`). Ist so hoch nichts mehr frei, füllt die nächstniedrigere auf. */
+export function offerAb(r: Run, rang: number): CardId[] {
+  const ids = r.troops.map(t => t.id), free = r.rng.shuffle(CARD_IDS.filter(c => r.open.has(c) && !r.cards.includes(c))), wert = (c: CardId) => +works(c, r.cards, ids), out: CardId[] = [];
+  const gut = free.filter(c => STUFEN[CARDS[c].stufe].rang >= rang).sort((a, b) => wert(b) - wert(a)); let k: CardId | undefined;
+  // Erst würfelt die Seltenheit, was sofort wirkt, geht vor.
+  while (out.length < 3 && (k = draw(r, gut.filter(c => !out.includes(c) && wert(c) > 0)) ?? draw(r, gut.filter(c => !out.includes(c))))) out.push(k);
+  for (let s = rang - 1; s >= 0 && out.length < 3; s--) out.push(...free.filter(c => STUFEN[CARDS[c].stufe].rang === s).sort((a, b) => wert(b) - wert(a)).slice(0, 3 - out.length));
+  for (const c of out) { r.pity.add(c); if (STUFEN[CARDS[c].stufe].rang >= 2) r.epic = true; } return out;
+}
+/** Eine eigene Karte weggeben, zum Beispiel um sie einzutauschen. */
+export function gibKarte(r: Run, id: CardId): void { const i = r.cards.indexOf(id); if (i >= 0) r.cards.splice(i, 1); r.pity.add(id); }
+/** Was man für eine Karte im Tausch bekommt: drei Karten, mindestens eine Stufe seltener. */
+export const tauschOffer = (r: Run, id: CardId): CardId[] => offerAb(r, Math.min(4, STUFEN[CARDS[id].stufe].rang + 1));
 export function troopOffer(r: Run): TroopId[] {
   return r.rng.shuffle(r.pool.filter(t => !r.troops.some(x => x.id === t))).slice(0, 3);
 }
@@ -148,38 +143,51 @@ export function paths(r: Run): MapNode[] {
   const at = r.way.at(-1); return at === undefined ? r.map.filter(n => n.col === 0) : r.map[at]!.next.map(i => r.map[i]!);
 }
 /** Ein Feld betreten. */
-export function enter(r: Run, n: MapNode): void { r.way.push(n.id); r.stage = r.akt * STAGES + n.col; }
+export function enter(r: Run, n: MapNode): void { r.way.push(n.id); r.stage = r.akt * STAGES + n.col; if (n.event) (r.gesehen ??= []).push(n.event); }
+/** Gilt der Pakt in diesem Kampf? Bei Bossen nie, dann wartet er auf den nächsten. */
+export const paktGilt = (r: Run, p: { kind: Path['kind'] }): boolean => !!r.pakt && p.kind !== 'boss';
 export function setup(r: Run, p: Path): Setup {
-  return { hp: r.hp, maxHp: r.maxHp, cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: kraft(r), zaehne: r.zaehne, ...(r.glueck ? { muenze: r.rng.chance(B.glueck.kopf) ? 'kopf' as const : 'zahl' as const } : {}) };
+  const k = kraft(r), pakt = paktGilt(r, p) ? B.pakt : { hp: 1, dmg: 1 };
+  return { hp: r.hp, maxHp: r.maxHp, cards: r.cards, troops: r.troops, enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: { hp: k.hp * pakt.hp, dmg: k.dmg * pakt.dmg }, zaehne: r.zaehne, ...(r.glueck ? { muenze: r.rng.chance(B.glueck.kopf) ? 'kopf' as const : 'zahl' as const } : {}) };
 }
 /** Chance einer Wahl im Ereignis. Was ohnehin sicher ist, bleibt sicher. */
 export const chance = (r: Run, w: { chance: number }): number => r.glueck && w.chance < 1 ? Math.max(w.chance, Math.min(B.glueck.hoechstens, w.chance + B.glueck.ereignis)) : w.chance;
+/** Was fehlt für diese Wahl? Leer, wenn sie möglich ist. */
+export function fehlt(r: Run, w: Choice): string {
+  if (w.preis && r.zaehne < w.preis) return `Dafür brauchst du ${w.preis} Zähne.`;
+  const alle = [...w.win, ...w.lose];
+  if (alle.some(e => e.t === 'truppeWeg') && !r.troops.length) return 'Dafür brauchst du eine Truppe.';
+  if (alle.some(e => e.t === 'truppe') && r.troops.length >= MAX_TROOPS) return 'Deine Truppe ist schon voll.';
+  if (alle.some(e => e.t === 'weg' || e.t === 'tausch') && r.cards.length < 2) return 'Dafür brauchst du mindestens zwei Karten.';
+  return r.pakt && alle.some(e => e.t === 'pakt') ? 'Eine Herausforderung wartet schon auf dich.' : '';
+}
 export const fight = (r: Run, p: Path): Combat => new Combat(setup(r, p));
 
 /** Zähne für einen gewonnenen Kampf. */
 export const lohn = (n: { kind: Path['kind']; col: number }, akt = 0): number => (ZAEHNE[akt * STAGES + n.col] ?? 0) + (n.kind === 'besonders' ? LADEN.besonders : 0);
-export type Ware = { t: 'card'; id: CardId; preis: number } | { t: 'troop'; id: TroopId; preis: number } | { t: 'heal'; preis: number };
-/** Was im Shop liegt: zwei Karten, Heilung und, wenn Platz ist, eine Truppe. Jedes nur einmal. */
+export type Ware = { t: 'card'; id: CardId; preis: number } | { t: 'troop'; id: TroopId; preis: number } | { t: 'heal'; preis: number } | { t: 'tausch'; preis: number };
+/** Was im Shop liegt: vier Karten, Heilung, ein Kartentausch und, wenn Platz ist, eine Truppe. Jedes nur einmal. */
 export function waren(r: Run): Ware[] {
-  const epic = r.epic, out: Ware[] = offer(r).slice(0, 2).map(id => ({ t: 'card', id, preis: LADEN.karte[CARDS[id].stufe] })); r.epic = epic;
-  out.push({ t: 'heal', preis: LADEN.heilung }); const t = r.troops.length < MAX_TROOPS ? troopOffer(r)[0] : undefined; if (t) out.push({ t: 'troop', id: t, preis: LADEN.truppe }); return out;
+  const epic = r.epic, out: Ware[] = offer(r, LADEN.karten).map(id => ({ t: 'card', id, preis: LADEN.karte[CARDS[id].stufe] })); r.epic = epic;
+  out.push({ t: 'heal', preis: LADEN.heilung }); const t = r.troops.length < MAX_TROOPS ? troopOffer(r)[0] : undefined; if (t) out.push({ t: 'troop', id: t, preis: LADEN.truppe });
+  if (r.cards.length > 1) out.push({ t: 'tausch', preis: LADEN.tausch }); return out;
 }
-/** Kauft eine Ware und zählt den Einkauf dauerhaft in `m` mit. */
+/** Kauft eine Ware und zählt den Einkauf dauerhaft in `m` mit. Beim Tausch wählt danach die Person (`gibKarte`, `tauschOffer`). */
 export function kaufen(r: Run, w: Ware, m: Meta): boolean {
   if (r.zaehne < w.preis) return false; r.zaehne -= w.preis; m.einkaeufe = (m.einkaeufe ?? 0) + 1;
-  if (w.t === 'card') { r.cards.push(w.id); if (STUFEN[CARDS[w.id].stufe].rang >= 2) r.epic = true; } else if (w.t === 'troop') addTroop(r, w.id); else { applyEffect(r, { t: 'heal', pct: LADEN.heilt }); applyEffect(r, { t: 'troopHeal' }); }
+  if (w.t === 'card') { r.cards.push(w.id); if (STUFEN[CARDS[w.id].stufe].rang >= 2) r.epic = true; } else if (w.t === 'troop') addTroop(r, w.id); else if (w.t === 'heal') { applyEffect(r, { t: 'heal', pct: LADEN.heilt }); applyEffect(r, { t: 'troopHeal' }); }
   return true;
 }
 
 const GLUT = [4, 5, 5, 6, 7, 7, 8, 0, 25, 1, 1, 1, 2, 2, 2, 2, 0, 10, 2, 2, 2, 2, 3, 3, 3, 0, 14, 3, 3, 3, 0, 20];
 /** Ergebnis eines Kampfs in den Run übernehmen. */
-export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null; joins: TroopId | null } {
+export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null; joins: TroopId | null; /** Pakt erfüllt: Es gibt eine zusätzliche, mindestens seltene Karte. */ pakt: boolean } {
   r.longest = Math.max(r.longest, c.longest.length); r.kills += c.enemies.filter(e => e.hp <= 0).length;
   if (c.revived) r.cards = r.cards.filter(x => x !== 'zweites');
   const fell = c.troops.filter(t => t.hp <= 0).map(t => t.id);
   r.troops = c.troops.filter(t => t.hp > 0).map(t => ({ id: t.id, hp: Math.min(t.maxHp, Math.round(t.hp + t.maxHp * .4)) }));
-  if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { fell, unlocked: null, joins: null }; }
-  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1)); r.glut += GLUT[passend(r)]!; r.zaehne += lohn({ kind: p.kind, col: passend(r) });
+  if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { fell, unlocked: null, joins: null, pakt: false }; }
+  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1)); r.glut += GLUT[passend(r)]!; const pakt = paktGilt(r, p); r.zaehne += lohn({ kind: p.kind, col: passend(r) }) * (pakt ? 2 : 1); if (pakt) delete r.pakt;
   let unlocked: TroopId | null = null;
   if (p.kind === 'besonders' && p.reward) {
     r.glut += 4;
@@ -189,18 +197,24 @@ export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; 
   let joins: TroopId | null = null; const have = r.troops.find(t => t.id === p.reward);
   if (have) have.hp = TROOPS[have.id].hp; else if (p.reward) { if (r.troops.length < MAX_TROOPS) addTroop(r, p.reward); joins = p.reward; }
   if (p.kind === 'boss') { if (chef(r) === 'zahnfee') r.geschenk = true; if (r.akt === r.route.length - 1) { r.done = true; r.won = true; } else weiter(r, m); }
-  return { fell, unlocked, joins };
+  return { fell, unlocked, joins, pakt };
+}
+/** Ereignisse, die noch nicht dran waren. Reichen sie nicht für eine Karte, beginnt es von vorn. */
+function neueEvents(r: Run): string[] {
+  const neu = EVENTS.map(e => e.id).filter(e => !r.gesehen?.includes(e)); if (neu.length >= 5) return neu; r.gesehen = []; return EVENTS.map(e => e.id);
 }
 /** Nach einem Boss: neue Etappe mit eigener Karte. Eine Nacht Ruhe gibt es dazu. */
 function weiter(r: Run, m: Meta): void {
-  r.akt++; r.way = []; r.map = buildMap(r.seed, r.pool, m.unlocked, EVENTS.map(e => e.id), chef(r), r.akt); r.hp = Math.max(r.hp, Math.round(r.maxHp * .8)); for (const t of r.troops) t.hp = TROOPS[t.id].hp;
+  r.akt++; r.way = []; r.map = buildMap(r.seed, r.pool, m.unlocked, neueEvents(r), chef(r), r.akt); r.hp = Math.max(r.hp, Math.round(r.maxHp * .8)); for (const t of r.troops) t.hp = TROOPS[t.id].hp;
 }
 export function swapTroop(r: Run, out: TroopId, id: TroopId): void { r.troops = r.troops.filter(t => t.id !== out); addTroop(r, id); }
+/** Alles, was ohne weitere Wahl geht. Karten und Truppen (`card`, `tausch`, `weg`, `truppe`, `truppeWeg`) wählt danach die Person. */
 export function applyEffect(r: Run, e: Effect): void {
   if (e.t === 'heal') r.hp = Math.min(r.maxHp, Math.round(r.hp + r.maxHp * e.pct));
   else if (e.t === 'hurt') r.hp = Math.max(1, Math.round(r.hp - r.maxHp * e.pct));
-  else if (e.t === 'maxHp') { r.maxHp += e.n; r.hp = Math.min(r.maxHp, Math.max(1, r.hp + Math.max(0, e.n))); }
-  else if (e.t === 'glut') r.glut += e.n;
+  else if (e.t === 'maxHp') { r.maxHp = Math.max(20, r.maxHp + e.n); r.hp = Math.min(r.maxHp, Math.max(1, r.hp + Math.max(0, e.n))); }
+  else if (e.t === 'zaehne') r.zaehne = Math.max(0, r.zaehne + e.n);
+  else if (e.t === 'pakt') r.pakt = true;
   else if (e.t === 'troopHeal') for (const t of r.troops) t.hp = TROOPS[t.id].hp;
 }
 /** Geschenk der besiegten Zahnfee: drei epische Karten zur Wahl, zuerst freigeschaltete. Leer, wenn keins wartet. `nimmGeschenk` nimmt eine davon. */

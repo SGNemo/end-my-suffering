@@ -177,6 +177,8 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
 
 /** Stellschrauben des Kampfs. */
 export const B = {
+  /** Pakt aus einem Ereignis: so viel stärker ist der nächste Kampf. */
+  pakt: { hp: 1.35, dmg: 1.25 },
   mainHp: 100, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
@@ -242,4 +244,4 @@ export const ERWACHEN = 5;
 /** Zähne je gewonnenem Kampf, nach Etappe. */
 export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8, 0, 12, 7, 7, 8, 8, 8, 9, 9, 0, 14, 9, 9, 9, 10, 10, 10, 11, 0, 16, 11, 12, 12, 0, 0];
 /** Preise im Shop in Zähnen. `besonders` ist der Zuschlag für besondere Gegner, `heilt` der Anteil am Höchstleben. */
-export const LADEN = { karte: { common: 13, rare: 18, epic: 25, legendary: 32, mythic: 40 } as Record<Stufe, number>, heilung: 12, heilt: .3, truppe: 22, besonders: 4 };
+export const LADEN = { karte: { common: 13, rare: 18, epic: 25, legendary: 32, mythic: 40 } as Record<Stufe, number>, karten: 4, heilung: 12, heilt: .3, truppe: 22, tausch: 14, besonders: 4 };
