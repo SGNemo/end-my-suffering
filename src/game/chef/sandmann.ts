@@ -30,6 +30,12 @@ const S: Stand = { sack: [], sand: [], augen: [], orte: [], riss: -9, zuletzt: -
 const kopf = (a: Actor): P2 => a.at(a.size * (a.key === 'main' ? .93 : .74)), brust = (a: Actor): P2 => a.at(a.size * .52);
 
 // ---------- Augen ----------
+/** Die Leuchtfarbe eines Auges: der Mittelwert der unteren, hellen Hälfte seiner Iris. */
+function leuchtet(art: Augenart): V3 {
+  const b = irisbild(art, false), n = b.width, d = b.getContext('2d')!.getImageData(0, n / 2, n, n / 2).data, c: V3 = [0, 0, 0]; let w = 0;
+  for (let i = 0; i < d.length; i += 16) { const [r, g, u, a] = [d[i]!, d[i + 1]!, d[i + 2]!, d[i + 3]!], hell = Math.max(r, g, u), k = a > 200 ? (hell - Math.min(r, g, u)) * hell : 0; c[0] += r * k; c[1] += g * k; c[2] += u * k; w += k; }
+  const m = Math.max(...c); return w && m ? c.map(v => v / m * 255) as V3 : [255, 200, 90];
+}
 const irisse = new Map<string, HTMLCanvasElement>();
 function irisVon(wer: Wer): { iris: HTMLCanvasElement; f: V3 } {
   if (wer === 'main') return { iris: irisbild(sandGegner(), false), f: helf };
@@ -77,7 +83,7 @@ function lidzeichen(st: Stage, a: Actor, b: Beute): void {
 
 // ---------- Figur ----------
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
-  const F = figur; if (!F) return; const t = st.t, c = a.clip, q = c?.n === 'a' ? t - c.t0 : -1, greift = !!c && q >= 0 && q < c.hit + c.hold + c.back * .5, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, n = S.sack.filter(b => t > b.da).length;
+  const F = figur; if (!F) return; if (held !== sandGegner()) { held = sandGegner(); helf = leuchtet(held); F.auge(held); } const t = st.t, c = a.clip, q = c?.n === 'a' ? t - c.t0 : -1, greift = !!c && q >= 0 && q < c.hit + c.hold + c.back * .5, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, n = S.sack.filter(b => t > b.da).length;
   const b = Math.floor(t * (greift ? 24 : 12)) * 8 + (matt ? 1 : greift ? 3 : zuckt ? 4 : 0); if (b !== blatt) {
     blatt = b; const w = Math.sin(t * 1.2), R = Math.floor(t / 7) % 2 ? S_POSEN.lauer : S_POSEN.ruhe; F.miene = matt ? 'blind' : zuckt ? 'schmerz' : greift || n > 1 ? 'gier' : 'ruhig';
     F.voll += (.12 + .26 * Math.min(3, n) - F.voll) * .16; const leer = t < S.riss ? 0 : t < a.benommen || a.dead ? 1 : 0; F.leer += (leer - F.leer) * (leer ? .4 : .08); F.drin = S.sack.map(e => ({ iris: e.iris, f: e.f, auf: klemm((t - e.da) * 5) }));
@@ -97,7 +103,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
 }
 /** Besiegt zerfällt er zu Sand, die übrigen Augen fliegen nach Hause. */
 function zerfall(st: Stage, a: Actor): void {
-  const [x, y] = a.at(0); heim(st, a, S.sack, 0, .7); S.sack = []; for (let i = 0; i < 6; i++) guss(st, x + 60 * (hash(i) - .5), y - 70 - 32 * i, y, 60, 130, [-2.6, -.5], .12 + .16 * i, 1.1);
+  const [x, y] = a.at(0); heim(st, a, S.sack, 0, .7); S.sack = []; for (let i = 0; i < 6; i++) { const d = .10 + .13 * (5 - i); guss(st, x + 24, y - 24 - 44 * i, y, 74, 60, [-3.1, 0], d, 1, 170); st.after(d, () => rauch(st, x + 24, y - 24 - 44 * i, { r: 105, weit: 40, farbe: DUNST, al: .5, dur: 1.3, steig: -34, n: 3 })); }
   staub(st, x, y, { r: 230, farbe: TUCHSAND, al: .6, dur: 2.2, delay: .35 }); staub(st, x, y - 90, { r: 170, farbe: TUCHSAND, al: .4, dur: 1.8, delay: .1 });
 }
 
@@ -111,7 +117,7 @@ const rutsch = (st: Stage, x: number, y: number): void => { staub(st, x, y, { r:
 export const SAND_BILD: Chefbild = {
   look: { sprite: 'sandmann', size: 3.5, scale: 1.4, shadow: 112 }, platz: id => id === 'sandmann' ? [8.6, .2] : undefined, intro: INTRO_SANDMANN,
   lade: st => laedt ??= (async () => { const f = new Sandmann3D(); await f.lade(datei('held.glb')); figur = f; held = null; st.maler.set('sandmann', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
-  aufbau(f) { sfx.sand(); blatt = -1; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; const h = sandGegner(); helf = zahl(h.iris.lauf[3]!); if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; if (held !== h) { held = h; figur.auge(h); } } },
+  aufbau(f) { sfx.sand(); blatt = -1; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } },
   /** Das Blinzeln. Der Treffer sitzt im Dunkeln, danach hockt er kurz vor dem Opfer und zerrinnt zurück an seinen Platz. */
   schlag(f, A, ziel, hit) {
     const st = f.st, voll = st.t - S.zuletzt > 5 && st.tempo <= 2.5; if (voll) S.zuletzt = st.t; const vorn = .62, dunkel = voll ? .25 : .12; sfx.blinzeln(hit); st.blinzeln({ zu: Math.max(.16, hit - .10), dunkel, auf: .34, tief: voll ? 1 : .62 });
