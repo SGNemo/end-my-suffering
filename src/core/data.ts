@@ -26,7 +26,7 @@ export type CardId =
 export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht';
 export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
-  | 'apfel' | 'kerze' | 'ritter' | 'koenigin'
+  | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
   | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'koeder' | 'ofen';
 
@@ -148,6 +148,10 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   kerze:      { id: 'kerze', name: 'Kerzendiener', hp: 88, dmg: 7, every: 4.8, hinweis: 'Aus Wachs: blutet nur halb, brennt aber lichterloh', bleedRes: .5, fireRes: 1.5 },
   ritter:     { id: 'ritter', name: 'Hohler Ritter', hp: 165, dmg: 14, every: 6.2, hinweis: 'Niemand drin: Blutung und Gift wirken nur halb, Blitze umso mehr', armor: 2, bleedRes: .5, giftRes: .5, boltRes: 1.4 },
   koenigin:   { id: 'koenigin', name: 'Die Spiegelkönigin', hp: 640, dmg: 13, every: 4.6, hinweis: 'Ihr Spiegel schluckt Schaden und wirft deine letzte Karte zurück. Nur lange Ketten machen Risse' },
+  // Zweite Etappe, anderer Weg: der Lebkuchenwald
+  lebmann:    { id: 'lebmann', name: 'Angebissener Lebkuchenmann', hp: 32, dmg: 4.5, every: 3.9, hinweis: 'Trocken wie Zunder: Feuer wirkt stärker, bluten kann er kaum', fireRes: 1.4, bleedRes: .5 },
+  gummi:      { id: 'gummi', name: 'Gummibär', hp: 98, dmg: 7, every: 4.9, hinweis: 'Zäh und klebrig: Blitze wirken nur halb, Gift umso mehr', boltRes: .5, giftRes: 1.4 },
+  nussknacker: { id: 'nussknacker', name: 'Nussknacker', hp: 160, dmg: 14, every: 6.1, hinweis: 'Aus Hartholz: Blutung und Gift wirken nur halb, dafür brennt er gut', armor: 2, bleedRes: .5, giftRes: .5, fireRes: 1.4 },
   // Dritte Etappe: die stille Stadt
   pfeifratte: { id: 'pfeifratte', name: 'Pfeifratte', hp: 36, dmg: 4.5, every: 3.9, hinweis: 'Trägt Frack und pfeift falsch. Kommt in Scharen' },
   waechter:   { id: 'waechter', name: 'Nachtwächter', hp: 120, dmg: 9, every: 5.2, hinweis: 'Schläft im Stehen, seine Laterne nicht: Feuer wirkt nur halb, Blitze umso mehr', fireRes: .5, boltRes: 1.4 },
@@ -156,7 +160,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
-  hexe:       { id: 'hexe', name: 'Die Knusperhexe', hp: 640, dmg: 13, every: 4.6, hinweis: 'Mästet deine Truppen und holt sich die stärkste. Brich den Ofen auf' },
+  hexe:       { id: 'hexe', name: 'Die Knusperhexe', hp: 595, dmg: 13, every: 4.6, hinweis: 'Mästet deine Truppen und holt sich die stärkste. Brich den Ofen auf' },
   rumpel:     { id: 'rumpel', name: 'Rumpelstilzchen', hp: 650, dmg: 16, every: 4.2, hinweis: 'Spinnt deine Zähne zu Gold, das ihn heilt. Kritische Treffer reißen den Faden' },
   tod:        { id: 'tod', name: 'Gevatter Tod', hp: 760, dmg: 14, every: 5.6, hinweis: 'Löscht ein Lebenslicht nach dem anderen. Triffst du ihn hart genug, geht eins wieder an' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },

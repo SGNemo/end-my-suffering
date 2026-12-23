@@ -1,9 +1,9 @@
 /** Bilder hinter Map und Ereignissen: ein eigener kleiner Zeichner. Jeder Ort hat seinen eigenen Stil und lebt ein wenig. */
 import { BILD } from './assets.ts';
 
-export type Ort = 'karte' | 'schloss' | 'stadt' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen' | 'shop';
+export type Ort = 'karte' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen' | 'shop';
 export interface Licht { x: number; y: number; r: number; s: number; c: readonly [number, number, number]; }
-const STIL: Record<Ort, number> = { karte: 0, schloss: 0, stadt: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5, shop: 6 }, MAX = 40;
+const STIL: Record<Ort, number> = { karte: 0, schloss: 0, stadt: 0, lebkuchen: 0, hoehle: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5, shop: 6 }, MAX = 40;
 
 const VS = `#version 300 es
 out vec2 v; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
