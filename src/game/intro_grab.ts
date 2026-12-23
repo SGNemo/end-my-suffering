@@ -9,7 +9,7 @@ import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type RGB = readonly [number, number, number]; type P = readonly [number, number]; const TAU = Math.PI * 2, LICHT: RGB = [30, 130, 255], KERN: RGB = [150, 225, 255], NEBEL: RGB = [44, 122, 200], STAHL: RGB = [170, 225, 255];
 /** Iris in der Vorlage (Mitte, Halbmesser, Seite) und die Öffnung zwischen den Lidern. */
 interface Auge { x: number; y: number; R: number; s: 1 | -1; m: P[] }
-const AUGEN: Auge[] = [{ x: 303.7, y: 481, R: 17.6, s: -1, m: [[281.7, 477], [325, 482.3], [325, 496.5], [311.7, 497.5], [295, 494], [281.7, 488.5]] }, { x: 487.5, y: 481, R: 17.6, s: 1, m: [[468, 481.8], [486.7, 478.7], [508.5, 477], [508.5, 490], [493.3, 496.6], [480, 497.5], [468, 496]] }];
+export const AUGEN: Auge[] = [{ x: 303.7, y: 481, R: 17.6, s: -1, m: [[281.7, 477], [325, 482.3], [325, 496.5], [311.7, 497.5], [295, 494], [281.7, 488.5]] }, { x: 487.5, y: 481, R: 17.6, s: 1, m: [[468, 481.8], [486.7, 478.7], [508.5, 477], [508.5, 490], [493.3, 496.6], [480, 497.5], [468, 496]] }];
 /** Im Friedhofsbild sitzt das Gesicht aus der Nahaufnahme, auf .3 verkleinert (gesicht.py bei den Quellen). */
 const AUGEN_GANZ: Auge[] = AUGEN.map(a => { const p = (x: number, y: number): P => [387 + (x - 400) * .3, 334 + (y - 755) * .3], [x, y] = p(a.x, a.y); return { x, y, R: a.R * .3, s: a.s, m: a.m.map(q => p(...q)) }; });
 /** Umriss des Schaufelblatts in der Nahaufnahme, darin läuft das Aufblitzen. */
