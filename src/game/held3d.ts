@@ -92,13 +92,6 @@ export class Held3D {
     const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 1; i <= n; i++) { this.basis.set(nx - dx * (1 - i / n), ny - dy * (1 - i / n), 0); const weit = Math.hypot(dx, dy) > .25; this.mantel.mit(dx / n * (weit ? .95 : .82), dy / n * (weit ? 1 : .9)); this.setze(p, t); this.vrm.expressionManager?.setValue('blink', blink); this.schritt(dt / n, 2.4); }
     const c = this.cam as T.OrthographicCamera; c.left = -a.x / PPM; c.right = (a.w - a.x) / PPM; c.top = a.y / PPM; c.bottom = (a.y - a.h) / PPM; c.position.set(nx, ny + 20 * Math.sin(BLICK), 20 * Math.cos(BLICK)); c.rotation.set(-BLICK, 0, 0); c.updateProjectionMatrix(); this.bild(Math.max(1, S * .8)); return this.leinwand;
   }
-  /** Nahaufnahme der Augen als eigenes Bild. zu: 0 offen, 1 geschlossen. Der laufende Kampf merkt davon nichts, das nächste male() stellt alles zurück. */
-  nah(ziel: HTMLCanvasElement, zu: number, farbe: number): void {
-    const W = ziel.width, H = ziel.height, p: Pose = { ...WAFFEN.axt.ruhe, y: 24, kr: [-16, 9, -7], cr: [-6, 4, 0], g: [-.3, .9, .1], el: -60, wut: .75 }, L = this.licht.position.clone(), I = this.licht.intensity, a = this.scene.children.find(o => (o as T.AmbientLight).isAmbientLight) as T.AmbientLight, A = a.intensity, F = a.color.clone();
-    this.setze(p, 0); this.vrm.expressionManager?.setValue('blink', zu); this.vrm.update(0); this.root.updateMatrixWorld(true); this.licht.position.set(this.basis.x + 2.6, this.basis.y + 2.4, 1.1); this.licht.intensity = 2.7; a.intensity = .75; a.color.set(farbe);
-    const k = this.welt('head').getWorldPosition(new T.Vector3()), c = this.cam as T.OrthographicCamera, b = .128, h = b * H / W; c.left = -b; c.right = b; c.top = h; c.bottom = -h; c.position.set(k.x + .012, k.y + .044, k.z + 10); c.rotation.set(0, 0, 0); c.updateProjectionMatrix();
-    this.r.setSize(W, H, false); this.w = 0; this.bild(5); const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0); this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
-  }
   private weit = new T.PerspectiveCamera(60, 16 / 9, .06, 20);
   /** Ein Bild mit Weitwinkel für die Nahaufnahmen vor kritischen Hieben. Danach muss male() den Mantel neu fallen lassen. */
   szene(ziel: HTMLCanvasElement, s: Szene, farbe: number): void {
