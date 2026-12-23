@@ -1,5 +1,6 @@
 /** Der Held als 3D-Anime-Figur: lädt das Modell, formt es um, stellt es in eine Haltung und zeichnet es in eine eigene Leinwand. */
-import { BLICK, MITTE, PPM, WAFFEN, type Pose, type V } from './haltung.ts';
+import { BLICK, MITTE, PPM, WAFFEN, klinge, type Pose, type V } from './haltung.ts';
+import { Tusche, bogen, schraffur } from './tusche.ts';
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, type VRM } from '@pixiv/three-vrm';
@@ -32,7 +33,7 @@ export class Held3D {
         else continue; p.applyMatrix4(inv); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true;
       for (const q of mt) { const M = q as unknown as { shadeColorFactor?: T.Color; parametricRimColorFactor?: T.Color; parametricRimFresnelPowerFactor?: number; parametricRimLiftFactor?: number; rimLightingMixFactor?: number; shadingToonyFactor?: number; shadingShiftFactor?: number; emissive?: T.Color; emissiveMap?: T.Texture; map?: T.Texture; outlineColorFactor?: T.Color; outlineWidthFactor?: number; name: string };
         if (!M.shadeColorFactor) continue; const haut = /SKIN/.test(M.name), haar = /HAIR/.test(M.name); M.shadingToonyFactor = .96; M.shadingShiftFactor = haut ? -.12 : -.02; if (/_EYE|FaceMouth|Brow|Eyel/.test(M.name)) { M.shadeColorFactor.set(0xffffff); if (/Iris/.test(M.name)) { M.emissive!.set(0xffffff); M.emissiveMap = M.map; } continue; }
-        if (haut) M.shadeColorFactor.set(0x8a5fb0); if (haar) M.shadeColorFactor.set(0x4a3fb8); M.parametricRimColorFactor!.set(haut ? 0x5a40c0 : 0x8f78ff); M.parametricRimFresnelPowerFactor = haar ? 4 : 5.5; M.parametricRimLiftFactor = 0; M.rimLightingMixFactor = 0; M.outlineColorFactor?.set(0x080414); } });
+        const F = M as unknown as { color: T.Color; shadeMultiplyTexture: T.Texture | null; matcapTexture: T.Texture | null }; M.shadingToonyFactor = 1; F.matcapTexture = null; if (haut) M.shadeColorFactor.set(0x9a62a8); if (haar) { M.map = undefined; F.shadeMultiplyTexture = null; F.color.set(0x4a34cc); M.shadeColorFactor.set(0x1a1050); M.shadingShiftFactor = -.42; } if (/CLOTH/.test(M.name)) { F.color.setRGB(2.3, 2.1, 2.5); M.shadeColorFactor.setRGB(.85, .72, 1.25); M.shadingShiftFactor = -.3; } M.parametricRimColorFactor!.set(0); M.parametricRimLiftFactor = 0; M.rimLightingMixFactor = 0; M.outlineColorFactor?.set(0x080414); } });
     this.stacheln(kopf);
   }
   private done = new Map<T.BufferAttribute, Set<number>>();
@@ -84,20 +85,29 @@ export class Held3D {
   male(p: Pose, x: number, y: number, dt: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, blink: number): HTMLCanvasElement {
     const W = Math.round(a.w * S), H = Math.round(a.h * S); if (W !== this.w || H !== this.hh) { this.w = W; this.hh = H; this.r.setPixelRatio(1); this.r.setSize(W, H, false); }
     const nx = x / PPM, ny = -y / PPM, dx = nx - this.basis.x, dy = ny - this.basis.y; if (Math.hypot(dx, dy) > 6) this.mantel.init = false;
-    const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 1; i <= n; i++) { this.basis.set(nx - dx * (1 - i / n), ny - dy * (1 - i / n), 0); this.mantel.mit(dx / n * .82, dy / n * .9); this.setze(p, t); this.vrm.expressionManager?.setValue('blink', blink); this.schritt(dt / n, 2.4); }
-    const c = this.cam as T.OrthographicCamera; c.left = -a.x / PPM; c.right = (a.w - a.x) / PPM; c.top = a.y / PPM; c.bottom = (a.y - a.h) / PPM; c.position.set(nx, ny + 20 * Math.sin(BLICK), 20 * Math.cos(BLICK)); c.rotation.set(-BLICK, 0, 0); c.updateProjectionMatrix(); this.bild(); return this.leinwand;
+    const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 1; i <= n; i++) { this.basis.set(nx - dx * (1 - i / n), ny - dy * (1 - i / n), 0); const weit = Math.hypot(dx, dy) > .25; this.mantel.mit(dx / n * (weit ? .95 : .82), dy / n * (weit ? 1 : .9)); this.setze(p, t); this.vrm.expressionManager?.setValue('blink', blink); this.schritt(dt / n, 2.4); }
+    const c = this.cam as T.OrthographicCamera; c.left = -a.x / PPM; c.right = (a.w - a.x) / PPM; c.top = a.y / PPM; c.bottom = (a.y - a.h) / PPM; c.position.set(nx, ny + 20 * Math.sin(BLICK), 20 * Math.cos(BLICK)); c.rotation.set(-BLICK, 0, 0); c.updateProjectionMatrix(); this.bild(Math.max(1, S * .8)); return this.leinwand;
   }
   /** Nahaufnahme der Augen als eigenes Bild. zu: 0 offen, 1 geschlossen. Der laufende Kampf merkt davon nichts, das nächste male() stellt alles zurück. */
   nah(ziel: HTMLCanvasElement, zu: number, farbe: number): void {
     const W = ziel.width, H = ziel.height, p: Pose = { ...WAFFEN.axt.ruhe, y: 24, kr: [-16, 9, -7], cr: [-6, 4, 0], g: [-.3, .9, .1], el: -60, wut: .75 }, L = this.licht.position.clone(), I = this.licht.intensity, a = this.scene.children.find(o => (o as T.AmbientLight).isAmbientLight) as T.AmbientLight, A = a.intensity, F = a.color.clone();
     this.setze(p, 0); this.vrm.expressionManager?.setValue('blink', zu); this.vrm.update(0); this.root.updateMatrixWorld(true); this.licht.position.set(this.basis.x + 2.6, this.basis.y + 2.4, 1.1); this.licht.intensity = 2.7; a.intensity = .75; a.color.set(farbe);
     const k = this.welt('head').getWorldPosition(new T.Vector3()), c = this.cam as T.OrthographicCamera, b = .128, h = b * H / W; c.left = -b; c.right = b; c.top = h; c.bottom = -h; c.position.set(k.x + .012, k.y + .044, k.z + 10); c.rotation.set(0, 0, 0); c.updateProjectionMatrix();
-    this.r.setSize(W, H, false); this.w = 0; this.bild(); const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0); this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
+    this.r.setSize(W, H, false); this.w = 0; this.bild(5); const g = ziel.getContext('2d')!; g.clearRect(0, 0, W, H); g.drawImage(this.leinwand, 0, 0); this.licht.position.copy(L); this.licht.intensity = I; a.intensity = A; a.color.copy(F);
   }
   /** Kopfmitte im Bild, bezogen auf den Fußpunkt. */
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   schritt(dt: number, wind = 0) { this.vrm.update(dt); this.root.updateMatrixWorld(true); this.mantel.schritt(this, dt, wind); }
-  bild() { this.r.render(this.scene, this.cam); }
+  private tusche = new Tusche();
+  bild(dicke = 1) { const q = this.r.getSize(new T.Vector2()); this.tusche.male(this.r, this.scene, this.cam, q.x, q.y, dicke); }
+  private blatt = document.createElement('canvas');
+  /** Wischbild: frühere Haltungen als Schraffur, der Weg der Waffe als gemalter Bogen, darüber die Figur. */
+  wische(p: Pose, alt: Pose[], weg: Pose[], x: number, y: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, farben: [string, string, string]): HTMLCanvasElement {
+    const c = this.blatt, W = Math.round(a.w * S), H = Math.round(a.h * S); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d')!; g.clearRect(0, 0, W, H);
+    alt.forEach((q, i) => { g.drawImage(this.male(q, x, y, 1 / 60, t, S, a, 0), 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(schraffur(W, H, S, .5 + .5 * i / alt.length, i), 0, 0); g.globalCompositeOperation = 'source-over'; });
+    const ort = ([u, v]: [number, number]): [number, number] => [(a.x + u) * S, (a.y + v) * S]; bogen(g, weg.map(q => { const [i, o] = klinge(q); return [ort(i), ort(o)]; }), farben);
+    g.drawImage(this.male(p, x, y, 1 / 60, t, S, a, 0), 0, 0); return c;
+  }
   welt(n: string) { return this.vrm.humanoid.getRawBoneNode(n as 'hips')!; }
 }
 /** Langer offener Mantel als Stoff: Punkte mit Abstand, Schwerkraft, Wind; Beine und Boden schieben ihn weg. */
@@ -109,8 +119,8 @@ class Mantel {
     const ix: number[] = [], uv: number[] = [], id = (s: number, z: number) => z * SP + s; for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { uv.push(s / (SP - 1), z / (ZE - 1)); if (z < ZE - 1 && s < SP - 1) ix.push(id(s, z), id(s, z + 1), id(s + 1, z), id(s + 1, z), id(s, z + 1), id(s + 1, z + 1)); }
     this.geo.setAttribute('position', new T.BufferAttribute(new Float32Array(SP * ZE * 3), 3)); this.geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); this.geo.setIndex(ix);
     const mat = (c: string, f: string, side: T.Side, naht: string, vz = side === T.BackSide ? '-1.' : '1.') => new T.ShaderMaterial({ side, uniforms: { L: { value: new T.Vector3(.4, .55, .73).normalize() } }, vertexShader: 'varying vec3 n,w;varying vec2 u;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);vec4 q=modelMatrix*vec4(position,1.);w=cameraPosition-q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
-      fragmentShader: `varying vec3 n,w;varying vec2 u;uniform vec3 L;void main(){vec3 N=normalize(n)*${vz};float d=smoothstep(.02,.12,dot(N,L)),r=pow(1.-abs(dot(N,normalize(w))),3.);vec3 c=mix(${f},${c},d);float e=min(min(u.x,1.-u.x)*3.,1.-u.y);c=mix(${naht},c,smoothstep(.006,.014,abs(e-.035)));c+=vec3(.5,.4,1.)*r*.35;gl_FragColor=vec4(c,1.);}` });
-    this.mesh = new T.Mesh(this.geo, mat('mix(vec3(.15,.135,.27),vec3(.3,.25,.52),pow(max(0.,dot(N,L)),2.5))', 'vec3(.035,.028,.08)', T.BackSide, 'vec3(.95,.72,.28)')); this.innen = new T.Mesh(this.geo, mat('mix(vec3(.42,.12,.95),vec3(.05,.72,.86),u.y*u.y)', 'mix(vec3(.17,.03,.46),vec3(.02,.24,.42),u.y*u.y)', T.FrontSide, 'vec3(1.,.8,.35)'));
+      fragmentShader: `varying vec3 n,w;varying vec2 u;uniform vec3 L;void main(){vec3 N=normalize(n)*${vz};float d=step(.30,dot(N,L));vec3 c=mix(${f},${c},d);float e=min(min(u.x,1.-u.x)*3.,1.-u.y);c=mix(${naht},c,smoothstep(.006,.014,abs(e-.035)));gl_FragColor=vec4(c,1.);}` });
+    this.mesh = new T.Mesh(this.geo, mat('vec3(.24,.205,.46)', 'vec3(.085,.068,.18)', T.BackSide, 'vec3(.95,.72,.28)')); this.innen = new T.Mesh(this.geo, mat('vec3(.52,.24,.98)', 'vec3(.24,.08,.56)', T.FrontSide, 'vec3(1.,.8,.35)'));
     this.rand = new T.Mesh(this.geo, new T.ShaderMaterial({ side: T.BackSide, vertexShader: 'void main(){vec4 q=modelMatrix*vec4(position+normal*.004,1.);gl_Position=projectionMatrix*viewMatrix*q;}', fragmentShader: 'void main(){gl_FragColor=vec4(.01,.005,.03,1.);}' })); this.rand.visible = false;
     for (const m of [this.mesh, this.innen, this.rand]) m.frustumCulled = false;
   }
@@ -123,7 +133,7 @@ class Mantel {
     this.rest += Math.min(dt, .1); const h = 1 / 120, dy = LEN / (ZE - 1), ab = new T.Vector3(), q = new T.Vector3();
     while (this.rest >= h) { this.rest -= h; this.t += h;
       for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { const i = z * SP + s, p = this.p[i], o = this.o[i]; if (z < 2) { p.copy(this.anker(m, s, z)); o.copy(p); continue; }
-        const w = Math.sin(this.t * 2.3 + s * .35 - z * .5) * .5 + Math.sin(this.t * 3.7 + s * .8) * .3 + 1; q.copy(p).sub(o).multiplyScalar(.985); o.copy(p); p.add(q); p.y -= 7.5 * h * h; p.x -= (wind * w + .25 * (w - 1)) * h * h; p.z += .5 * (w - 1) * h * h; }
+        const w = Math.sin(this.t * 2.3 + s * .35 - z * .5) * .5 + Math.sin(this.t * 3.7 + s * .8) * .3 + 1; q.copy(p).sub(o).multiplyScalar(.985).clampLength(0, .015); /* Haltungen springen von Blatt zu Blatt, der Stoff soll dabei nicht über den Kopf schlagen */ if (q.y > .006) q.y = .006; o.copy(p); p.add(q); p.y -= 7.5 * h * h; p.x -= (wind * w + .25 * (w - 1)) * h * h; p.z += .5 * (w - 1) * h * h; }
       const zug = (a: number, b: number, L: number, hart: number, fa: boolean) => { const A = this.p[a], B = this.p[b]; ab.copy(B).sub(A); const l = ab.length() || 1e-5, f = (l - L) / l * hart; if (fa) B.addScaledVector(ab, -f); else { A.addScaledVector(ab, f * .5); B.addScaledVector(ab, -f * .5); } };
       for (let k = 0; k < 4; k++) { for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const i = z * SP + s; zug(i - SP, i, dy, 1, z === 2); if (s) zug(i - 1, i, (1 + .75 * z / (ZE - 1)) * .148 * 314 * D / (SP - 1), .5, false); if (s > 1) zug(i - 2, i, (1 + .75 * z / (ZE - 1)) * .148 * 628 * D / (SP - 1), .15, false); if (z > 3) zug(i - 2 * SP, i, 2 * dy, .12, false); }
         for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const p = this.p[z * SP + s]; for (const [a, b, r] of bein) { ab.copy(b).sub(a); const u = clamp(q.copy(p).sub(a).dot(ab) / ab.lengthSq()); q.copy(a).addScaledVector(ab, u); const d = p.distanceTo(q); if (d < r) p.sub(q).multiplyScalar(r / Math.max(d, .001)).add(q); } if (p.y < H.boden + .03) p.y = H.boden + .03; } } }

@@ -16,7 +16,7 @@ const einzeln = (s: Step): number => s.by === 'gegner' && s.phase ? 1.8 : LEAD[s
 /** Eine Fusion dauert so lange wie ihr längster Teil, mit etwas Zugabe, damit sie wirken kann. */
 export const lead = (s: Glied): number => s.parts ? Math.max(...s.parts.map(einzeln)) + .12 * (s.parts.length - 1) : einzeln(s);
 /** Sekunden vom Beginn eines Schritts bis zum Einschlag, bei Tempo 1. */
-const VOR: Partial<Record<StepKind, number>> = { schlag: .35, gnade: .35, biss: .22, blitz: .06, blutung: .04, sprung: .22, platzen: .1, scherben: .24, seuche: .14, feuerstoss: .06, welle: .3, strahl: .1, angriff: .3, ruf: .2 };
+const VOR: Partial<Record<StepKind, number>> = { schlag: .46, gnade: .46, biss: .22, blitz: .06, blutung: .04, sprung: .22, platzen: .1, scherben: .24, seuche: .14, feuerstoss: .06, welle: .3, strahl: .1, angriff: .3, ruf: .2 };
 /** Zweiter Hieb des Helden in derselben Kette: Er steht schon am Gegner. */
 const NOCHMAL = .22, WUCHT: StepKind[] = ['schlag', 'biss', 'gnade'], HIEB: StepKind[] = ['schlag', 'gnade'];
 export const flott = (rate: number): number => Math.min(2.1, Math.max(.75, 1 / rate));
