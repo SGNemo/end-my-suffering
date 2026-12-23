@@ -25,7 +25,8 @@ export type CardId =
   | 'nachhall' | 'glocke' | 'schwarz';
 export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht';
 export type EnemyId =
-  | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner';
+  | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
+  | 'apfel' | 'kerze' | 'ritter' | 'koenigin';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -140,6 +141,11 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   wolfG:      { id: 'wolfG', name: 'Lahmer Wolf', hp: 230, dmg: 9, every: 2.9, hinweis: 'Beißt schnell. Besiegt kommt er mit dir' },
   irrlichtG:  { id: 'irrlichtG', name: 'Irrlicht', hp: 170, dmg: 9, every: 3.6, hinweis: 'Ruft Ratten ins Moor. Besiegt kommt es mit dir' },
   gloeckner:  { id: 'gloeckner', name: 'Der Glöckner im Moor', hp: 620, dmg: 14, every: 5.0, hinweis: 'Läutet erst eine Meute herbei, dann schützt ihn die Glocke: Hiebe, Blutung und Gift wirken schwächer', armor: 2, bleedRes: .75, giftRes: .8 },
+  // Zweite Etappe: das Scherbenschloss
+  apfel:      { id: 'apfel', name: 'Bissiger Apfel', hp: 34, dmg: 4.5, every: 4.0, hinweis: 'Selbst vergiftet: Gift wirkt nur halb', giftRes: .5 },
+  kerze:      { id: 'kerze', name: 'Kerzendiener', hp: 88, dmg: 7, every: 4.8, hinweis: 'Aus Wachs: blutet nur halb, brennt aber lichterloh', bleedRes: .5, fireRes: 1.5 },
+  ritter:     { id: 'ritter', name: 'Hohler Ritter', hp: 165, dmg: 14, every: 6.2, hinweis: 'Niemand drin: Blutung und Gift wirken nur halb, Blitze umso mehr', armor: 2, bleedRes: .5, giftRes: .5, boltRes: 1.4 },
+  koenigin:   { id: 'koenigin', name: 'Die Spiegelkönigin', hp: 640, dmg: 13, every: 4.6, hinweis: 'Ihr Spiegel schluckt Schaden und wirft deine letzte Karte zurück. Nur lange Ketten machen Risse' },
 };
 
 /** Stellschrauben des Kampfs. */
@@ -160,9 +166,12 @@ export const B = {
   tanz: .5, sturmauge: .7, zehren: 2, crescendo: .15, blutmond: .7, zornAlle: 6, himmelszorn: 14, pestAb: 10, pestbombe: 5, zweites: .5,
   brandTick: 2.4, lunte: 3, brandCap: 20, hitze: 2, fackel: 5, kurz: 2, brandDmg: 1.7, feuerstoss: 11, stossNachbar: .5, stichflamme: 6, phoenix: 16,
   glockeEvery: 10, glocke: 14,
+  /** Spiegelkönigin: Glieder für einen Riss (doppelt so viele machen zwei), Risse bis zum Bruch, Sekunden ohne Spiegel, Schaden mit und ohne Spiegel, Scherben beim Bruch. */
+  spiegel: { kette: 6, risse: 6, offen: 7, zu: .4, auf: 1.5, scherben: 30, heilt: .03, zorn: 1.12 },
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35], tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75],
+  tierHp: [.9, 1.15, 1.5, 1.75, 2, 2.4, 2.75, 1, 2.35, /* Scherbenschloss */ 3.5, 3.8, 4.1, 4.4, 4.7, 5.1, 5.5, 1, 6.0],
+  tierDmg: [1, 1.25, 1.45, 1.6, 1.8, 1.95, 2.1, 1, 1.75, 2.5, 2.6, 2.7, 2.8, 2.9, 3, 3.1, 1, 4.8],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
@@ -178,6 +187,6 @@ export const HEARTH = [
 
 // ---------- Shop ----------
 /** Zähne je gewonnenem Kampf, nach Etappe. */
-export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8];
+export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8, 0, 12, 7, 7, 8, 8, 8, 9, 9];
 /** Preise im Shop in Zähnen. `besonders` ist der Zuschlag für besondere Gegner, `heilt` der Anteil am Höchstleben. */
 export const LADEN = { karte: { common: 13, rare: 18, epic: 25, legendary: 32, mythic: 40 } as Record<Stufe, number>, heilung: 12, heilt: .3, truppe: 22, besonders: 4 };
