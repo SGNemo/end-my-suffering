@@ -166,6 +166,42 @@ def galgen():
     for i in range(14): x=R.uniform(-9,11); sph((x,R.uniform(-4.5,-2.5),.35),.17,mat(R.choice(['#ff5a5a','#ffe07a','#ff9ad0'])),seg=8)
     shoot('galgen',(2.3,-15.5,4.2),(2.1,0,4.1),37)
 
+def shop():  # Nachtkiosk der Zahnfee
+    world('#0a0a1e',.3); ground('#101024'); light('SUN',(-6,-6,9),.6,'#8f9cff',.05,(0,0,0)); light('POINT',(0,-1.2,4.2),420,'#ff9ad8',.3); light('POINT',(-3,-5,3),160,'#5ad8ff',.6)
+    pk=mat('#ff3fa8');cy=mat('#2fe0ff');vi=mat('#8a4aff');dk=mat('#2a1c54');wh=mat('#fff2ff');gn=mat('#5affa0');go=mat('#ffd24a')
+    # Bude: Theke, Pfosten, Rückwand, Markise, Dach
+    plate([(-3.1,0),(3.1,0),(3.1,1.75),(-3.1,1.75)],.2,dk,None,(0,-1.2,0)); plate([(-3.35,-.45),(3.35,-.45),(3.35,.45),(-3.35,.45)],.16,cy,None,(0,-1.25,1.8),(-90,0,0))
+    for k in range(5): plate([(-.46,0),(.46,0),(.46,1.15),(-.46,1.15)],.06,mat('#3a2470'),None,(-2.4+1.2*k,-1.34,.3))
+    plate([(-3.0,0),(3.0,0),(3.0,5),(-3.0,5)],.1,mat('#1a1238'),None,(0,1.4,0))
+    for x in(-3.05,3.05): plate([(-.12,0),(.12,0),(.12,5.2),(-.12,5.2)],.2,vi,None,(x,-1.1,0))
+    for k in range(9): plate([(-.37,0),(.37,0),(.37,1.25),(-.37,1.25)],.07,pk if k%2 else wh,None,(-2.96+.74*k,-2.05,4.6),(-48,0,0)); sph((-2.96+.74*k,-2.08,4.6),(.37,.08,.2),pk if k%2 else wh,seg=16)
+    plate([(-3.4,0),(3.4,0),(3.0,.5),(-3.0,.5)],.3,vi,None,(0,-.6,5.42))
+    # Schild: großer Zahn mit Flügeln
+    z=[(-.55,1.5),(-.85,1.25),(-.9,.8),(-.7,.35),(-.6,-.35),(-.4,-.6),(-.22,-.35),(-.12,.1),(0,.22),(.12,.1),(.22,-.35),(.4,-.6),(.6,-.35),(.7,.35),(.9,.8),(.85,1.25),(.55,1.5),(.2,1.42),(0,1.34),(-.2,1.42)]
+    plate(z,.16,wh,None,(0,-.8,6.62),bev=.03)
+    for sg in(-1,1):
+        for k,(l,h,a) in enumerate(((1.9,.36,24),(1.6,.32,4),(1.15,.28,-16))): plate([(0,0),(l*.5*sg,h*.55),(l*sg,h*.3),(l*.9*sg,0),(l*.5*sg,-h*.35)],.08,cy,None,(.95*sg,-.8,7.32-.28*k),(0,-a*sg,0))
+    # Regal mit Gläsern voller Zähne
+    for zz in(2.75,3.75): plate([(-2.8,-.3),(2.8,-.3),(2.8,.3),(-2.8,.3)],.08,vi,None,(0,1.0,zz),(-90,0,0))
+    for i,(x,zz,m) in enumerate(((-2.45,2.8,cy),(-1.8,2.8,gn),(1.75,2.8,pk),(2.4,2.8,go),(-2.4,3.8,pk),(-1.75,3.8,go),(1.8,3.8,cy),(2.45,3.8,gn))): lathe([(.24,0),(.27,.08),(.27,.5),(.17,.6),(.17,.68)],m,None,(x,.95,zz),seg=18); lathe([(.2,.68),(.2,.78),(0,.8)],wh,None,(x,.95,zz),seg=16)
+    # Zahnfee: Dutt, Brille, breites Lückengrinsen, Flügel
+    sk=mat('#ffb48a');ha=mat('#b48aff');kl=mat('#ff5ab0')
+    for sg in(-1,1): plate([(0,0),(.7*sg,.95),(1.35*sg,1.05),(1.5*sg,.55),(1.0*sg,.05),(1.2*sg,-.45),(.7*sg,-.6)],.06,mat('#7af0ff'),None,(.42*sg,.45,2.75),(0,0,0))
+    sph((0,.1,2.05),(.98,.75,.95),kl); sph((0,-.1,3.35),(.86,.74,.76),sk); sph((0,.18,3.62),(.95,.75,.72),ha); sph((.05,.15,4.42),(.42,.4,.36),ha); tube([(-.42,-.05,4.55),(.55,.0,4.35)],.045,go)
+    for x in(-.36,.36): sph((x,-.78,3.42),(.27,.1,.27),mat('#e8fbff')); sph((x+.03,-.88,3.4),.085,mat('#1a0f2a')); tube([(x+.3*math.cos(t*math.pi/8),-.86,3.42+.3*math.sin(t*math.pi/8)) for t in range(17)],.04,go)
+    tube([(-.07,-.9,3.44),(.07,-.9,3.44)],.035,go); sph((0,-.86,3.14),(.13,.14,.11),mat('#ff8a78'))
+    sph((0,-.66,2.86),(.46,.16,.15),mat('#4a0f34')); [plate([(-.055,0),(.055,0),(.05,.13),(-.05,.13)],.04,wh,None,(x,-.83,2.85),bev=.01) for x in(-.27,-.13,.15,.28)]
+    for sg in(-1,1): limb((.8*sg,-.1,2.45),(1.25*sg,-.95,2.1),.22,.17,kl,None); limb((1.25*sg,-.95,2.1),(.85*sg,-1.5,2.05),.15,.12,sk,None); sph((.78*sg,-1.55,2.06),(.2,.17,.15),sk)
+    # Auf der Theke: Waage, Kasse, Zahnhaufen
+    for i in range(16): sph((-2.2+R.uniform(-.45,.45),-1.45+R.uniform(-.2,.2),1.98+.1*(i%4)),(.1,.08,.13),wh,None,(R.uniform(-60,60),R.uniform(-60,60),0),seg=10)
+    plate([(-.5,0),(.5,0),(.42,.62),(-.42,.62)],.5,vi,None,(2.15,-1.3,1.9)); plate([(-.32,0),(.32,0),(.32,.26),(-.32,.26)],.1,gn,None,(2.15,-1.6,2.5)); [sph((1.9+.17*k,-1.62,2.12),.055,(pk,go,cy,pk)[k],seg=8) for k in range(4)]
+    # Laternenketten, Hocker, Wald, Pfützen
+    for k in range(11): x=-6.2+1.24*k; zz=6.0-.9*math.cos((k-5)*.34) if abs(x)>3.2 else 6.05; sph((x,-1.6,zz-.45),(.16,.16,.2),(pk,cy,go,gn)[k%4],seg=12)
+    for x in(-4.4,4.5): lathe([(.5,1.0),(.5,1.14),(0,1.16)],pk,None,(x,-2.2,0)); tube([(x,-2.2,0),(x,-2.2,1.0)],.07,cy); lathe([(.42,0),(.4,.06),(0,.08)],cy,None,(x,-2.2,0))
+    for x,y,h in((-8,5,8),(-5.4,6,9.5),(-11,7,10),(5.6,6,9),(8.2,5,8),(11,7,10),(14,8,10),(-14,9,11),(17,9,11),(-2,9,11),(2.5,9,11)): fir((x,y,0),h,R.choice(['#1a2a6a','#2a1f6a','#143a6a']),5)
+    grass(90,(-11,14),(-1,5),['#2a3a8a','#3a2a8a'],(.2,.5),lambda x,y:abs(x)>3.8)
+    shoot('shop',(2.4,-15.5,4.4),(2.7,0,4.15),33)
+
 def karte():
     """Die ganze Reise von oben: links der Karren, rechts der Glockenturm im Moor."""
     world('#7a88b8',.3); light('SUN',(-7,-4,9),2.4,'#ffffff',.04,(0,0,0)); ground('#3c6a58',-.1)
@@ -213,4 +249,4 @@ def karte():
     grass(800,(-38,36),(-26,17),['#4a8a70','#5a9a7c','#3a7560'],(.2,.45))
     shoot('karte',(.5,-52,46),(.5,-.8,0),36)
 
-for n in(['brunnen','riesenkind','suppe','fuchs','galgen','karte'] if which=='all' else which.split(',')): clear(); globals()[n]()
+for n in(['brunnen','riesenkind','suppe','fuchs','galgen','shop','karte'] if which=='all' else which.split(',')): clear(); globals()[n]()

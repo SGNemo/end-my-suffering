@@ -178,6 +178,6 @@ export const HEARTH = [
 
 // ---------- Shop ----------
 /** Zähne je gewonnenem Kampf, nach Etappe. */
-export const ZAEHNE = [4, 5, 5, 6, 6, 7, 7];
+export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8];
 /** Preise im Shop in Zähnen. `besonders` ist der Zuschlag für besondere Gegner, `heilt` der Anteil am Höchstleben. */
 export const LADEN = { karte: { common: 13, rare: 18, epic: 25, legendary: 32, mythic: 40 } as Record<Stufe, number>, heilung: 12, heilt: .3, truppe: 22, besonders: 4 };

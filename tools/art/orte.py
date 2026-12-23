@@ -134,7 +134,7 @@ def shop():  # Neonröhren in der Nacht, gespiegelt auf nassem Boden
     y0 = 1022*0+int(H*.965); base = np.clip((z < .30)*(yy < y0), 0, 1); line = sst(H*.79, H*.93, yy)*(np.abs(a-hx('#101024')).max(2) < .06); q = np.clip(2*H*.955-yy, 0, H-1)
     wob = (NZ[3]-.5)*22+np.sin(yy*.55)*3; ref = cv2.remap(c, (xx+wob).astype(f32), (q-(yy-H*.80)*.6).clip(0, H-1).astype(f32), cv2.INTER_LINEAR); ref = cv2.GaussianBlur(ref, (0, 0), sigmaX=2, sigmaY=13); wet = G(line.astype(f32), 1.5)*(.35+.65*sst(.35, .6, NZ[1])); c = c+ref*wet[..., None]*.62
     c = c*(1-.10*(np.abs((yy/3.2) % 1*2-1) > .55))[..., None]; c = 1-np.exp(-np.clip(c, 0, None)*1.25); c = np.clip(c+hx('#05030f'), 0, 1)
-    sign = G(((yy < H*.33) & (near_ > .5) & (np.abs(xx-W*.325) < W*.2)).astype(f32), 8); save('shop', c, np.dstack([sign, near_, wet]), 86)
+    sign = G(((yy < H*.33) & (near_ > .5) & (np.abs(xx-W*.325) < W*.2)).astype(f32), 8); save('shop', c, np.dstack([sign, G(near_, 14), wet]), 86)
 
 def karte():  # Schwarzer Stich, Farbe liegt im Farbbild bereit und erscheint nur im Licht
     a, n, l, z = load('karte'); L = lum(l)*1.15; q = a**1.05; sh = q*np.array([.20, .17, .34], f32)+np.array([.012, .008, .035], f32); c = mix(sh, q*np.array([.72, .68, .84], f32), sst(.36, .46, L)); c = mix(c, np.clip(q*1.15, 0, 1), sst(.62, .72, L))*(.72+.56*NZ[0])[..., None]
