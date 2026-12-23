@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -163,6 +163,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   hexe:       { id: 'hexe', name: 'Die Knusperhexe', hp: 575, dmg: 13, every: 4.6, hinweis: 'Mästet deine Truppen und holt sich die stärkste. Brich den Ofen auf' },
   rumpel:     { id: 'rumpel', name: 'Rumpelstilzchen', hp: 650, dmg: 16, every: 4.2, hinweis: 'Spinnt deine Zähne zu Gold, das ihn heilt. Kritische Treffer reißen den Faden' },
   tod:        { id: 'tod', name: 'Gevatter Tod', hp: 960, dmg: 15.5, every: 5.6, hinweis: 'Löscht ein Lebenslicht nach dem anderen. Triffst du ihn hart genug, geht eins wieder an' },
+  zahnfee:    { id: 'zahnfee', name: 'Die Zahnfee', hp: 630, dmg: 14, every: 4.4, hinweis: 'Zieht dir Karten und trägt sie als Halsband. Deine Hiebe, vor allem Klicks, reißen es ab' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Truppen an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -199,6 +200,8 @@ export const B = {
   hexe: { erstes: 3, abstand: 3.5, pause: 6, backzeit: 11, gaenge: 2, stark: .3, leben: 10, heilt: .12, selbst: .07, zorn: 1.15, zu: .7, auf: 1.5, benommen: 5 },
   /** Rumpelstilzchen: Sekunden bis zum ersten Griff, Spinnzeit, Pause; Anteil der Zähne und mindestens; Heilung mit Stroh, je Zahn, höchstens; Chance auf Krits gegen ihn und wie viele den Faden reißen; Sekunden baff und Schaden dann. */
   rumpel: { erstes: 4, dauer: 4.5, pause: 3, anteil: .34, mindestens: 3, stroh: .02, jeZahn: .006, hoechstens: .12, krit: .06, faden: 2, baff: 4, auf: 1.5 },
+  /** Zahnfee: Karten am Halsband (höchstens, und nie mehr als ein Drittel), Sekunden bis zur ersten Zange, Abstand, Pause nach dem Riss; Halt des Halsbands, so viel nehmen Hieb und Klick; Schaden auf sie mit Halsband und baff, Sekunden baff, Zorn je Karte. */
+  zahnfee: { karten: 3, erstes: 3, abstand: 4, pause: 1.5, halt: 5, hieb: 1, klick: 2, zu: .75, auf: 1.5, baff: 4, zorn: 1.06 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. */
@@ -221,6 +224,8 @@ export const HEARTH = [
 ];
 
 // ---------- Shop ----------
+/** Ab so vielen Einkäufen bei ihr, über alle Runs gezählt, kann die Zahnfee als Boss kommen. */
+export const ERWACHEN = 5;
 /** Zähne je gewonnenem Kampf, nach Etappe. */
 export const ZAEHNE = [4, 5, 6, 6, 7, 7, 8, 0, 12, 7, 7, 8, 8, 8, 9, 9, 0, 14, 9, 9, 9, 10, 10, 10, 11, 0, 16, 11, 12, 12, 0, 0];
 /** Preise im Shop in Zähnen. `besonders` ist der Zuschlag für besondere Gegner, `heilt` der Anteil am Höchstleben. */

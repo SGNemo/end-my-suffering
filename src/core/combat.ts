@@ -52,7 +52,7 @@ export interface Step {
   /** Risse im Spiegel nach dem Schritt, und welche deiner Karten er zurückwirft. */
   risse?: number; spiegelt?: CardId;
   /** Truppe, die dem Lied folgt, zurückkommt oder dich gerade angreift. */ gelockt?: TroopId; /** Töne des Lieds, die noch klingen. */ toene?: number;
-  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[];
+  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[]; /** Karten, um die es geht. */ karten?: CardId[];
 }
 export interface Impulse { dt: number; t: number; cause: 'main' | 'klick' | 'trupp' | 'gegner' | 'takt' | 'ruf' | 'glocke' | 'spiegel' | 'lied' | 'chef'; steps: Step[]; }
 
@@ -189,7 +189,7 @@ export class Combat {
     const settle = () => { while (this.queue.length && this.steps.length < B.maxReactions && this.hp > 0) this.react(this.queue.shift()!); }; settle();
     const own = this.steps; if (own.length > this.longest.length) this.longest = own.slice();
     if (this.crack()) settle();
-    this.brechen(own); if (this.hp > 0 && this.chef?.kette?.(own)) settle();
+    this.brechen(own); if (this.hp > 0 && this.chef?.kette?.(own, cause)) settle();
     if (!hadBleed && this.alive().some(e => e.bleed > 0)) this.nextTick = this.t + this.tickEvery();
     if (!hadGift && this.alive().some(e => e.gift > 0)) this.nextGift = this.t + B.giftTick;
     if (!hadFire && this.alive().some(e => e.brand > 0)) this.nextFire = this.t + B.brandTick;
@@ -323,22 +323,24 @@ export class Combat {
     else if (id === 'irrlicht') this.repeat(parent);
   }
   /** Das Irrlicht wiederholt die letzte Karte auf den vordersten Gegner. */
-  private repeat(parent: number): void {
-    const ts = this.targets(), e = ts[0], c = this.lastCard ?? this.cards[0]; if (!e || !c) return;
-    const me = 'irrlicht' as const, last = c;
-    if (c === 'klinge' || c === 'wunde' || c === 'adern' || c === 'ansteckung') this.bleed('blutung', me, me, parent, ts.slice(0, 2).map(q => ({ e: q, n: 1 })));
-    else if (c === 'gewitter' || c === 'funke' || c === 'funkenpanzer' || c === 'groll') this.bolt(me, me, parent, [e], B.boltDmg);
-    else if (c === 'himmel') this.bolt(me, me, parent, ts.some(q => q.bleed) ? ts.filter(q => q.bleed) : [e], B.himmel);
-    else if (c === 'henker') { const q = ts.slice().sort((a, b) => b.bleed - a.bleed)[0]!; if (q.bleed) this.burst(me, parent, q); else this.bolt(me, me, parent, [e], B.boltDmg); }
-    else if (c === 'durst' || c === 'ernte') this.heal(me, parent, B.ernte);
-    else if (c === 'haut' || c === 'ueberfluss' || c === 'schwer') this.gainShield(me, me, parent, B.haut);
-    else if (c === 'scherben') this.shards(me, parent);
-    else if (CARDS[c].farbe === 'feuer') this.ignite(me, me, parent, [{ e, n: B.hitze }]);
-    else if (CARDS[c].makes.includes('gift')) this.poison(me, me, parent, [{ e, n: B.giftklinge }]);
-    else if (c === 'donnerauge' || c === 'himmelszorn' || c === 'sturmauge') this.bolt(me, me, parent, [e], B.boltDmg);
-    else if (c === 'schnitt') this.bleed('blutung', me, me, parent, [{ e, n: 1 }]);
-    else if (c === 'zweites' || c === 'zehren') this.heal(me, parent, B.ernte);
-    else this.mainStrike(me, parent);
+  private repeat(parent: number): void { const c = this.lastCard ?? this.cards[0]; if (c) this.zuenden(c, parent, 'irrlicht'); }
+  /** Löst den Effekt einer Karte ohne ihre Bedingung aus, als sie selbst oder als Irrlicht. */
+  zuenden(c: CardId, parent: number, wer: CardId | 'irrlicht' = c): void {
+    const ts = this.targets(), e = ts[0]; if (!e) return;
+    const by: Source = wer, me = wer === 'irrlicht' ? wer : null, last = c;
+    if (c === 'klinge' || c === 'wunde' || c === 'adern' || c === 'ansteckung') this.bleed('blutung', by, me, parent, ts.slice(0, 2).map(q => ({ e: q, n: 1 })));
+    else if (c === 'gewitter' || c === 'funke' || c === 'funkenpanzer' || c === 'groll') this.bolt(by, me, parent, [e], B.boltDmg);
+    else if (c === 'himmel') this.bolt(by, me, parent, ts.some(q => q.bleed) ? ts.filter(q => q.bleed) : [e], B.himmel);
+    else if (c === 'henker') { const q = ts.slice().sort((a, b) => b.bleed - a.bleed)[0]!; if (q.bleed) this.burst(by, parent, q); else this.bolt(by, me, parent, [e], B.boltDmg); }
+    else if (c === 'durst' || c === 'ernte') this.heal(by, parent, B.ernte);
+    else if (c === 'haut' || c === 'ueberfluss' || c === 'schwer') this.gainShield(by, me, parent, B.haut);
+    else if (c === 'scherben') this.shards(by, parent);
+    else if (CARDS[c].farbe === 'feuer') this.ignite(by, me, parent, [{ e, n: B.hitze }]);
+    else if (CARDS[c].makes.includes('gift')) this.poison(by, me, parent, [{ e, n: B.giftklinge }]);
+    else if (c === 'donnerauge' || c === 'himmelszorn' || c === 'sturmauge') this.bolt(by, me, parent, [e], B.boltDmg);
+    else if (c === 'schnitt') this.bleed('blutung', by, me, parent, [{ e, n: 1 }]);
+    else if (c === 'zweites' || c === 'zehren') this.heal(by, parent, B.ernte);
+    else this.mainStrike(by, parent);
     this.lastCard = last;
   }
   private burst(by: Source, parent: number, e: EnemyState): void {
