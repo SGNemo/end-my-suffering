@@ -1,9 +1,9 @@
 /** Bilder hinter Map und Ereignissen: ein eigener kleiner Zeichner. Jeder Ort hat seinen eigenen Stil und lebt ein wenig. */
 import { BILD } from './assets.ts';
 
-export type Ort = 'karte' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen' | 'shop';
+export type Ort = 'karte' | 'schloss' | 'brunnen' | 'riesenkind' | 'suppe' | 'fuchs' | 'galgen' | 'shop';
 export interface Licht { x: number; y: number; r: number; s: number; c: readonly [number, number, number]; }
-const STIL: Record<Ort, number> = { karte: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5, shop: 6 }, MAX = 40;
+const STIL: Record<Ort, number> = { karte: 0, schloss: 0, brunnen: 1, riesenkind: 2, suppe: 3, fuchs: 4, galgen: 5, shop: 6 }, MAX = 40;
 
 const VS = `#version 300 es
 out vec2 v; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
@@ -55,12 +55,12 @@ export class Orte {
     const f = n === 'ort_fuchs' ? gl.NEAREST : gl.LINEAR; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); this.tex.set(n, t);
   }
   /** Wechselt weich zu einem Ort. */
-  async show(o: Ort): Promise<void> { this.next = o; await Promise.all([this.load('ort_' + o), this.load(o === 'karte' ? 'ort_karte_l' : `ort_${o}_m`)]); if (this.next !== o) return; this.ort = o; this.a = 0; this.dim = this.dimNow = 0; this.canvas.hidden = false; }
+  async show(o: Ort): Promise<void> { this.next = o; await Promise.all([this.load('ort_' + o), this.load(`ort_${o}_${STIL[o] ? 'm' : 'l'}`)]); if (this.next !== o) return; this.ort = o; this.a = 0; this.dim = this.dimNow = 0; this.canvas.hidden = false; }
   hide(): void { this.next = null; this.ort = null; this.licht = []; this.feuer = []; this.canvas.hidden = true; }
   draw(dt: number, quality: number): void {
     const gl = this.gl, o = this.ort; if (!gl || !o) return; this.t += dt; this.a = Math.min(1, this.a + dt * 3); this.dimNow += (this.dim - this.dimNow) * Math.min(1, dt * 6); this.px += (this.mx - this.px) * Math.min(1, dt * 3); this.py += (this.my - this.py) * Math.min(1, dt * 3);
     const w = Math.round(1920 * quality), h = Math.round(1080 * quality); if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = h; } gl.viewport(0, 0, w, h); const u = this.u, L = this.licht.slice(0, MAX);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.get('ort_' + o)!); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.get(o === 'karte' ? 'ort_karte_l' : `ort_${o}_m`)!); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.get('ort_' + o)!); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.get(`ort_${o}_${STIL[o] ? 'm' : 'l'}`)!); gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.uC!, 0); gl.uniform1i(u.uM!, 1); gl.uniform1f(u.uT!, this.t); gl.uniform1f(u.uA!, this.a); gl.uniform1f(u.uDim!, this.dimNow); gl.uniform1f(u.uCalm!, this.calm ? 1 : 0); gl.uniform1i(u.uS!, STIL[o]); gl.uniform1i(u.uN!, L.length); gl.uniform2f(u.uP!, this.px, this.py);
     if (L.length) { const fl = (i: number) => 1 + (this.calm ? 0 : .06 * Math.sin(this.t * 7 + i * 2) + .05 * Math.sin(this.t * 11.3 + i)); gl.uniform4fv(u.uL!, L.flatMap((l, i) => [l.x, l.y, l.r, l.s * fl(i)])); gl.uniform3fv(u.uF!, L.flatMap(l => [...l.c])); }
     gl.uniform1i(u.uK!, Math.min(8, this.feuer.length)); if (this.feuer.length) gl.uniform4fv(u.uW!, this.feuer.slice(0, 8).flat());
