@@ -1,0 +1,79 @@
+/** Der Rattenfänger: Boss auf demselben Grundkörper wie der Held (assets/held.glb), Aussehen nach dem Ganzkörperbild der Person:
+ *  breiter Hut mit Feder, langer zerfetzter Mantel mit Rautenfutter, helles Haar, lange weiße Flöte. Dunkel, nur Kanten und Augen glimmen grün. */
+import { Held3D } from './held3d.ts';
+import { augenart, irisAus } from './auge.ts';
+import { bemale, besatz, type Tracht } from './prinz.ts';
+import type { Pose, V } from './haltung.ts';
+import * as T from 'three';
+const D = Math.PI / 180, v = (a: V) => new T.Vector3(...a);
+
+const P0: Pose = { x: 0, y: -14, h: [-.03, -.012, 0], hr: [6, 0, -3], cr: [4, -3, 4], kr: [16, 4, 7], fr: [-.15, 0, .06], frr: [-22, 0, 0], fl: [.17, 0, -.03], flr: [30, 0, 0], g: [-.35, .90, .13], az: 62, el: -60, ro: 0, l: [.34, .84, .05], lf: 1, sep: .3, er: [-1, 0, -.35], elb: [.8, 0, -.6], faust: .3, wut: 0 };
+/** Haltungen: gelassen mit gesenkter Flöte, spielen, mit der Flöte zeigen, getroffen, benommen. */
+export const F_POSEN = {
+  ruhe: P0,
+  spiel: { ...P0, hr: [4, 0, 0], cr: [2, -4, 2], kr: [6, 12, -3], g: [-.13, 1.17, .30], az: -34, el: -58, lf: 0, sep: -.17, er: [-.9, -.5, 0], elb: [.9, -.4, .1] },
+  lauer: { ...P0, y: -10, h: [0, -.10, .04], cr: [10, 14, 5], kr: [12, 18, 8], fr: [-.18, 0, .20], fl: [.20, 0, -.18], g: [-.40, 1.05, .30], az: 40, el: -20 },
+  zeig: { ...P0, h: [0, -.03, .04], hr: [-6, 2, 0], cr: [-10, 4, -4], kr: [2, 6, 6], g: [-.38, 1.27, .40], az: -14, el: 6, fr: [-.15, 0, .18], fl: [.14, 0, -.12] },
+  zuck: { ...P0, h: [.04, -.08, -.07], hr: [16, -12, 5], cr: [6, -20, 9], kr: [14, -8, 14], g: [-.38, 1.0, .20], az: 50, el: -30 },
+  matt: { ...P0, h: [0, -.42, .02], hr: [10, 20, 4], cr: [6, 28, 8], kr: [10, 28, 14], fr: [-.18, 0, .30], frr: [-20, 0, 0], fl: [.20, 0, -.34], flr: [24, 50, 0], g: [-.30, .78, .34], az: 10, el: -78, l: [.22, .92, .34], faust: .4 },
+} satisfies Record<string, Pose>;
+
+/** Zwei Töne nach dem Licht. zusatz: GLSL, das c ändert (u = uv, d = 1 im Licht). */
+const flach = (hell: number, dunkel: number, zusatz = '', schwelle = .5) => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { L: { value: v([-.52, .62, .58]).normalize() }, a: { value: new T.Color(hell).convertLinearToSRGB() }, b: { value: new T.Color(dunkel).convertLinearToSRGB() } },
+  vertexShader: 'varying vec3 n;varying vec2 u;void main(){u=uv;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 n;varying vec2 u;uniform vec3 L,a,b;void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;float d=step(${schwelle.toFixed(2)},dot(N,L));vec3 c=mix(b,a,d);${zusatz}gl_FragColor=vec4(c,1.);}` });
+
+/** Seine Augen am Modell, Farben aus der Nahaufnahme. */
+export const F_AUGEN = augenart({ iris: irisAus('#2fe58a', '#0a6a48'), pupille: 'ringe', form: { hoch: .80, schraeg: .30, wimpern: 1, braue: .8 }, haar: { dunkel: '#4d565c', bahn: '#8d989c', hell: '#cfd8d8', kante: '#5ff0a8' }, schimmer: '#5ff0a8' });
+type RGB = [number, number, number];
+const TUCH: RGB = [34, 38, 40], NAHT: RGB = [74, 90, 84], WESTE: RGB = [24, 27, 29], HEMD: RGB = [118, 128, 124], KNOPF: RGB = [196, 206, 198];
+/** Gehrock: offenes Revers mit Halstuch, Weste mit zwei Reihen Silberknöpfen. */
+const rock = (p: T.Vector3): RGB => { const x = Math.abs(p.x), y = p.y; if (p.z < 0 || x > .2 || y < 1.1) return TUCH; const o = .012 + Math.max(0, y - 1.24) * .30; // halbe Breite der Öffnung
+  if (y > 1.515) return TUCH; for (const h of [1.38, 1.32, 1.26, 1.20]) if (Math.hypot(x - .034, y - h) < .0075) return KNOPF;
+  if (y > 1.40 && x < (y - 1.40) * .42) return (y * 60 + x * 40) % 1 < .18 ? NAHT : HEMD; if (x < o) return x < .003 ? TUCH : WESTE; if (x < o + .005 || Math.abs(x - o - .045) < .0022 && y > 1.36) return NAHT; return TUCH; };
+const HAAR = { licht: 0xa9b6b6, schatten: 0x4c5b5c, lang: [[-60, .024, .30, .3], [61, .024, .33, .3], [-74, .030, .36, 1.2], [75, .030, .34, 1.4], [-90, .044, .42, 1.8], [91, .044, .46, 1.9], [-108, .052, .44, 2.0], [109, .052, .50, 2.2], [-122, .024, .34, 3.2], [123, .022, .40, 3.6], [-134, .058, .48, 1.6], [135, .058, .54, 1.9], [-156, .060, .50, .8], [157, .060, .52, .9]] as [number, number, number, number][] };
+
+/** Fläche aus Ringen: f(Winkel 0..1, Höhe 0..1) liefert den Ort. */
+const flaeche = (n: number, m: number, f: (u: number, w: number) => V) => { const P: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { P.push(...f(i / n, j / m)); U.push(i / n, j / m); if (i < n && j < m) { const a = j * (n + 1) + i, b = a + n + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
+/** Breiter Filzhut: weite Krempe, links tief, rechts hochgeschlagen, eingedrückte Krone, Band und eine große Feder. */
+function hut(): T.Group {
+  const G = new T.Group(), TAU = Math.PI * 2, F: [number, number] = [0x24292b, 0x0b0e10];
+  G.add(new T.Mesh(flaeche(64, 12, (u, w) => { const a = u * TAU, s = Math.sin(a), c = Math.cos(a), r = .108 + (.235 + .05 * Math.abs(s)) * w; return [s * r, (s > 0 ? .070 * s * s : -.030 * s * s) * w * w - (.030 * Math.max(0, c) + .010) * w * w + .006 * Math.sin(a * 3 + 1) * w, c * r * .92]; }), flach(...F, 'c=mix(vec3(.12,.46,.28)*(.45+.55*d),c,smoothstep(.0,.030,1.-u.y));')));
+  G.add(new T.Mesh(flaeche(40, 14, (u, w) => { const a = u * TAU, s = Math.sin(a), c = Math.cos(a), k = Math.max(0, w - .62) / .38, r = (.116 - .016 * w) * Math.sqrt(Math.max(0, 1 - k ** 2.6)) + .001; return [s * r, .135 * Math.min(1, w / .8) + .012 * Math.sin(k * 1.57) - .040 * k * Math.exp(-((s * r / .035) ** 2)), c * r * 1.05]; }), flach(...F)));
+  G.add(new T.Mesh(flaeche(40, 1, (u, w) => { const a = u * TAU, r = .1185 - .003 * w; return [Math.sin(a) * r, .004 + .038 * w, Math.cos(a) * r * 1.05]; }), flach(0x3a4346, 0x161b1d)));
+  // Federbusch: schmale Fahnen stecken rechts im Band, steigen auf und fallen nach außen über
+  const feder = (l: number, b: number, hoch: number, z: number, x0 = .104) => { const K = new T.CubicBezierCurve3(v([x0, .015, z]), v([x0 - .005, hoch * .75, z]), v([x0 + l * .45, hoch * 1.35, z - .02]), v([x0 + l, hoch * .92, z - .05])), o = new T.Mesh(flaeche(4, 40, (u, w) => { const P = K.getPoint(w), t = K.getTangent(w), q = b * Math.sin(Math.PI * Math.min(1, w * .86 + .13)) ** .75, e = (u - .5) * 2, k = q * e * (e < 0 ? 1.25 : .8); return [P.x - t.y * k - t.x * Math.abs(k) * .9, P.y + t.x * k - t.y * Math.abs(k) * .9, P.z + .25 * Math.abs(k)]; }), flach(0x2f9f6c, 0x125038, 'float m=abs(u.x-.5)*2.;c*=.62+.62*u.y;c=mix(c,vec3(.55,.98,.76),smoothstep(.72,1.,m)*(.35+.65*u.y));c=mix(vec3(.04,.18,.12),c,smoothstep(.03,.10,m));', .15)); o.userData.ohneLinie = true; G.add(o); };
+  feder(.25, .034, .150, .035); feder(.20, .026, .185, .025); feder(.29, .022, .095, .045); feder(.13, .022, .15, .05);
+  return G;
+}
+/** Lange weiße Querflöte, y entlang des Rohrs (0 = rechte Hand, unten das Mundstück). */
+function floete(): T.Group {
+  const G = new T.Group(), rohr = (r0: number, r1: number, y0: number, y1: number, m: T.Material, x = 0) => { const o = new T.Mesh(new T.CylinderGeometry(r1, r0, y1 - y0, 14), m); o.position.set(x, (y0 + y1) / 2, 0); G.add(o); return o; }, W = flach(0xf1f6f0, 0x93a8a2, '', .1), S = flach(0x3c4a48, 0x121a1a), Z = flach(0xcfdad4, 0x6d807a);
+  rohr(.0135, .0135, -.42, .50, W); rohr(.0135, .021, .50, .555, W); for (const y of [-.41, -.30, -.285, .10, .43]) rohr(.0165, .0165, y - .005, y + .005, Z);
+  for (let i = 0; i < 9; i++) { const o = new T.Mesh(new T.CylinderGeometry(.0085, .0085, .007, 10), i % 3 === 1 ? Z : S); o.rotation.z = Math.PI / 2; o.position.set(.015, .135 + .032 * i, 0); G.add(o); } rohr(.0028, .0028, .12, .41, S, .0175);
+  return G;
+}
+export type Miene = 'grins' | 'ernst' | 'wut' | 'schmerz';
+const MIENE: Record<Miene, Record<string, number>> = { grins: { relaxed: .45, angry: .35, ih: .22, blink: .22 }, ernst: { angry: .2, blink: .25 }, wut: { angry: .9, ih: .35 }, schmerz: { sad: .7, blink: .45, ih: .3 } };
+
+export class Faenger3D extends Held3D {
+  protected override tracht: Tracht = { jacke: rock, hose: () => WESTE, haende: p => Math.abs(p.x) > .5 && p.y > 1.2 ? [226, 214, 206] : null, haar: HAAR, iris: F_AUGEN, haut: 0x5f6a72, brauen: 0x6d7779, kante: [.05, .34, .20],
+    stoff: { aussen: 'vec3(.105,.118,.125)', aussenTief: 'vec3(.035,.045,.050)', innen: 'vec3(.10,.17,.135)', innenTief: 'vec3(.045,.085,.068)', naht: 'c', nahtInnen: 'c', laenge: .92, weit: 5,
+      futter: 'vec2 z=vec2(u.x*15.+u.y*8.,u.x*15.-u.y*8.);vec2 q=abs(fract(z)-.5);c=mix(c,mix(vec3(.16,.30,.22),vec3(.34,.56,.42),d),smoothstep(.455,.475,max(q.x,q.y)));',
+      weg: 'u.y>.985-(.04+.27*(.5+.5*sin(u.x*23.+1.))*(.4+.6*sin(u.x*9.+2.)*sin(u.x*9.+2.)))*pow(1.-abs(fract(u.x*11.+.35*sin(u.x*19.))-.5)*2.,.8)-.03*sin(u.y*60.+u.x*90.)*step(.75,u.y)' } };
+  miene: Miene = 'grins';
+  override nimm(): void { this.axt.clear(); this.axt.add(floete()); }
+  protected override schmuck(k: T.Vector3): void {
+    // Schatten der Krempe auf Stirn und Augen, wie in der Nahaufnahme
+    this.vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; const M = [m.material].flat()[0] as unknown as { name: string; map?: T.Texture; shadeMultiplyTexture?: T.Texture }; if (!/Face_00_SKIN/.test(M.name) || !M.map) return; const n = bemale(m, M.map, p => p.z > -.02 && p.y > k.y + .034 + .10 * p.x ? [118, 98, 96] : null, 1024, false); M.map = n; M.shadeMultiplyTexture = n; });
+    besatz(n => this.welt(n), this.scene, 0x1b1f21, 0x39423f, 0x000000);
+    const h = hut(); h.position.set(k.x, k.y + .158, k.z - .004); h.rotation.set(-17 * D, 0, 13 * D, 'ZXY'); h.scale.setScalar(1.05); h.traverse(q => { q.frustumCulled = false; }); this.scene.add(h); h.updateMatrixWorld(true); this.welt('head').attach(h);
+  }
+  /** Beide Enden der Flöte in Bildpunkten vom Fußpunkt aus. */
+  rohr(): [number, number][] { return [-.42, .55].map(y => this.punkt(this.axt.localToWorld(v([0, y, 0])))); }
+  /** Kaum Wind in der Gasse: Der lange Mantel soll beide Beine umrahmen, statt ganz zur Seite zu wehen. */
+  override schritt(dt: number, wind = 0): void { super.schritt(dt, wind * .4); }
+  private lid = 0;
+  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { this.lid = a[7]; return super.male(...a); }
+  override setze(p: Pose, t: number): void { super.setze(p, t); const e = this.vrm.expressionManager; const M = MIENE[this.miene]; for (const n of ['relaxed', 'angry', 'sad', 'ih']) e?.setValue(n, M[n] ?? 0); e?.setValue('blink', Math.max(this.lid, M.blink ?? 0)); }
+}
