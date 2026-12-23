@@ -3,9 +3,10 @@
  *  Eine neue Datei in assets/ (webp, glb, mp3, ogg, wav) ist ohne weiteres Zutun dabei. Mit --serve zusätzlich ein kleiner Server. */
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { paketVon } from '../src/game/pakete.ts';
-const root = new URL('..', import.meta.url).pathname, b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 60_000, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
+const root = fileURLToPath(new URL('..', import.meta.url)), b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 60_000, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
 export async function make() {
   const namen = readdirSync(root + 'assets').filter(f => /\.(webp|glb|mp3|ogg|wav)$/.test(f)).sort(), teile = new Map(), pakete = {};
   for (const f of namen) { const p = paketVon(f), teil = statSync(root + 'assets/' + f).size < KLEIN && !SPAETER.test(f) ? (p ? `klein_${p}.js` : 'klein.js') : f.replaceAll('.', '_') + '.js'; if (p) (pakete[p] ??= new Set()).add(teil); teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]="${b64(f)}";
