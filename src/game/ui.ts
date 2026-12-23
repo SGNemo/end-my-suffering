@@ -1,6 +1,6 @@
 /** Anzeige über der Bühne: Leisten, Kettenzeile, Karten und Auswahlbildschirme. Alles HTML, große Flächen, nur Klicks. */
 import type { Step } from '../core/combat.ts';
-import { CARDS, TROOPS } from '../core/data.ts';
+import { CARDS, STUFEN, TROOPS } from '../core/data.ts';
 import type { CardId, TroopId } from '../core/data.ts';
 import type { Fight, Label } from './fight.ts';
 import { BILD } from './assets.ts';
@@ -10,17 +10,19 @@ const $ = <T extends HTMLElement>(s: string): T => document.querySelector<T>(s)!
 const el = (cls: string, html = '', tag = 'div'): HTMLElement => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 export const bild = (n: string, cls = ''): string => `<img class="${cls}" src="${BILD['p_' + n] ?? ''}" alt="" draggable="false">`;
 const sigIcon = (k: string, badge?: string): string => `<span class="sig">${icon(k)}${badge ? `<b>${badge}</b>` : ''}</span>`;
-export const chip = (id: CardId | TroopId): string => id in TROOPS ? `<span class="chip">${icon(TROOP_ICON[id as TroopId])}${TROOPS[id as TroopId].name}</span>` : `<span class="chip">${icon(CARD_ICONS[id as CardId][1])}${CARDS[id as CardId].name}</span>`;
+export const chip = (id: CardId | TroopId): string => id in TROOPS ? `<span class="chip">${icon(TROOP_ICON[id as TroopId])}${TROOPS[id as TroopId].name}</span>` : `<span class="chip ${stufeCls(id as CardId)}">${icon(CARD_ICONS[id as CardId][1])}${CARDS[id as CardId].name}</span>`;
 
 export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false): string {
   const c = CARDS[id], [a, b, na, nb] = CARD_ICONS[id], s = syn ? [...syn.troops, ...syn.cards] : [];
-  return `<span class="glow"></span><span class="flow">${sigIcon(a, na ? `${na}.` : '')}<i class="arrow"></i>${sigIcon(b, nb)}</span><h3>${c.name}</h3><p><em>Wenn</em> ${c.wenn},<br><em>dann</em> ${c.dann}.</p>`
-    + (syn ? `<span class="syn">${s.length ? `<small>Spielt zusammen mit</small>${s.slice(0, 3).map(chip).join('')}${s.length > 3 ? `<small>und ${s.length - 3} weiteren</small>` : ''}` : `<small>${first ? 'Damit beginnt deine Kette' : 'Eröffnet einen neuen Weg'}</small>`}</span>` : '');
+  return `<span class="glow"></span><span class="stufe">${STUFEN[c.stufe].name}</span><span class="flow">${a ? `${sigIcon(a, na ? `${na}.` : '')}<i class="arrow"></i>` : ''}${sigIcon(b, nb)}</span><h3>${c.name}</h3><p>${c.wenn ? `<em>Wenn</em> ${c.wenn},<br><em>dann</em> ${c.dann}.` : `<em>Immer</em> ${c.dann}.`}</p>${c.staerkt ? `<span class="staerkt">Entfesselt: ${c.staerkt}</span>` : ''}`
+    + (syn ? `<span class="syn">${s.length ? `<small>Spielt zusammen mit</small>${s.slice(0, 3).map(chip).join('')}${s.length > 3 ? `<small>und ${s.length - 3} weiteren</small>` : ''}` : `<small>${first ? 'Damit beginnt deine Kette' : c.wenn || c.makes.length ? 'Eröffnet einen neuen Weg' : 'Hilft jedem Build'}</small>`}</span>` : '');
 }
 export function troopHtml(id: TroopId, syn?: CardId[]): string {
   const t = TROOPS[id];
   return `<span class="glow"></span><span class="por">${bild(id)}</span><h3>${t.name}</h3><p>${t.selbst}</p><p class="ket">${icon(TROOP_ICON[id])}<span><em>Kette:</em> ${t.kette}</span></p>${syn?.length ? `<span class="syn"><small>Spielt zusammen mit</small>${syn.slice(0, 3).map(chip).join('')}</span>` : ''}`;
 }
+/** Farbe des Rahmens und Klasse für die Seltenheit. */
+export const stufeCls = (id: CardId): string => `st-${CARDS[id].stufe}`;
 export interface Opt { html: string; col?: string; cls?: string; off?: boolean; }
 
 export class UI {
@@ -37,9 +39,9 @@ export class UI {
     const seen = new Set<string>();
     for (const b of f.bars()) {
       seen.add(b.key); let e = this.barEls.get(b.key);
-      if (!e) { e = el(`bar ${b.left ? 'l' : 'r'} ${b.key === 'main' ? 'm' : ''}`, `<i class="sh"></i><i class="lag"></i><i class="hp"></i><span class="bl">${icon('tropfen')}<b></b></span>${b.key === 'main' ? '<span class="num"></span>' : ''}`); e.style.width = b.w + 'px'; this.bars.append(e); this.barEls.set(b.key, e); }
+      if (!e) { e = el(`bar ${b.left ? 'l' : 'r'} ${b.key === 'main' ? 'm' : ''}`, `<i class="sh"></i><i class="lag"></i><i class="hp"></i><span class="zst"><span class="bl">${icon('tropfen')}<b></b></span><span class="bl gi">${icon('gift')}<b></b></span><span class="bl fe">${icon('feuer')}<b></b></span></span>${b.key === 'main' ? '<span class="num"></span>' : ''}`); e.style.width = b.w + 'px'; this.bars.append(e); this.barEls.set(b.key, e); }
       e.style.transform = `translate(${Math.round(b.x - b.w / 2)}px,${Math.round(b.y)}px)`; const p = `${Math.max(0, b.p) * 100}%`; (e.children[2] as HTMLElement).style.width = p; (e.children[1] as HTMLElement).style.width = p; (e.children[0] as HTMLElement).style.width = `${b.sh * 100}%`;
-      const bl = e.children[3] as HTMLElement; bl.style.display = b.bleed ? '' : 'none'; const q = bl.lastChild as HTMLElement; if (q.textContent !== String(b.bleed)) q.textContent = String(b.bleed);
+      [b.bleed, b.gift, b.brand].forEach((v, k) => { const q = e.children[3]!.children[k] as HTMLElement, t = q.lastChild as HTMLElement; q.style.display = v ? '' : 'none'; if (t.textContent !== String(v)) t.textContent = String(v); if (k === 2) q.classList.toggle('bald', b.zunder === 1); });
       if (b.key === 'main') { const n = e.children[4] as HTMLElement, t = `${Math.max(0, f.mainHp)}${f.mainShield ? ` + ${f.mainShield}` : ''}`; if (n.textContent !== t) n.textContent = t; }
     }
     for (const [k, e] of this.barEls) if (!seen.has(k)) { e.remove(); this.barEls.delete(k); }
@@ -48,7 +50,7 @@ export class UI {
   pop(at: [number, number], text: string, l: Label, big: boolean): void {
     const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 36}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 20)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
   }
-  bleedPulse(key: string): void { const e = this.barEls.get(key)?.children[3]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
+  bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   chainStart(isNew: boolean): void { this.chain.replaceChildren(); this.last = null; this.nChips = 0; $('#chainbox').classList.toggle('neu', isNew); }
   chainStep(l: Label, s: Step): void {
     const n = Math.max(1, s.hits.length), key = l.name; for (const c of this.chain.querySelectorAll('.link.on')) c.classList.remove('on');
@@ -74,7 +76,7 @@ export class UI {
     });
   }
   pickCard(title: string, sub: string, ids: CardId[], syn: (c: CardId) => { cards: CardId[]; troops: TroopId[] }, first = false): Promise<number> {
-    return this.choose({ title, sub, cls: 'cards', opts: ids.map(c => ({ html: cardHtml(c, syn(c), first), col: COL[CARDS[c].farbe], cls: 'card' })) });
+    return this.choose({ title, sub, cls: 'cards', opts: ids.map(c => ({ html: cardHtml(c, syn(c), first), col: COL[CARDS[c].farbe], cls: `card ${stufeCls(c)}` })) });
   }
   pickTroop(title: string, sub: string, ids: TroopId[], syn: (t: TroopId) => CardId[]): Promise<number> {
     return this.choose({ title, sub, cls: 'cards', opts: ids.map(t => ({ html: troopHtml(t, syn(t)), col: COL[TROOPS[t].farbe], cls: 'card troop' })) });

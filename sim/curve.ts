@@ -1,5 +1,7 @@
 /** Schwierigkeitskurve: Wie weit kommt ein Spielstand nach 0, 5, 20, 50 Runs? */
-import { CARD_IDS } from '../src/core/data.ts';
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { CARDS, CARD_IDS } from '../src/core/data.ts';
 import { STAGES, freshMeta } from '../src/core/run.ts';
 import type { Meta } from '../src/core/run.ts';
 import { playRun } from './player.ts';
@@ -7,15 +9,25 @@ import type { RunLog } from './player.ts';
 
 const SAVES = Number(process.argv[2] ?? 400), clicks = Number(process.argv[3] ?? .6), marks = [0, 5, 20, 50];
 const pct = (x: number) => `${(100 * x).toFixed(1).padStart(5)} %`, avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
-const at = new Map<number, RunLog[]>(marks.map(m => [m, []])), metas = new Map<number, Meta[]>(marks.map(m => [m, []]));
-for (let s = 0; s < SAVES; s++) {
-  const m = freshMeta();
-  for (let n = 0; n <= 50; n++) {
-    if (at.has(n)) for (let k = 0; k < 8; k++) at.get(n)!.push(playRun(structuredClone(m), s * 7919 + n * 104729 + k * 15485863 + 5, { clicks }));
-    if (at.has(n)) metas.get(n)!.push(structuredClone(m));
-    playRun(m, s * 7919 + n * 104729 + 1, { clicks });
+/** Spielstände von..bis durchspielen. Läuft in mehreren Arbeitern gleichzeitig, das Ergebnis hängt nur vom Startwert ab. */
+function part(from: number, to: number): { n: number; runs: RunLog[]; metas: Meta[] }[] {
+  const out = marks.map(n => ({ n, runs: [] as RunLog[], metas: [] as Meta[] }));
+  for (let s = from; s < to; s++) {
+    const m = freshMeta();
+    for (let n = 0; n <= 50; n++) {
+      const o = out.find(x => x.n === n);
+      if (o) { for (let k = 0; k < 8; k++) o.runs.push(playRun(structuredClone(m), s * 7919 + n * 104729 + k * 15485863 + 5, { clicks })); o.metas.push(structuredClone(m)); }
+      playRun(m, s * 7919 + n * 104729 + 1, { clicks });
+    }
   }
+  return out;
 }
+if (!isMainThread) { const [f, t] = workerData as [number, number]; parentPort!.postMessage(part(f, t)); process.exit(0); }
+const W = Math.min(SAVES, availableParallelism());
+const parts = await Promise.all(Array.from({ length: W }, (_, i) => new Promise<ReturnType<typeof part>>((ok, no) => {
+  const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: [Math.floor(SAVES * i / W), Math.floor(SAVES * (i + 1) / W)] }); w.on('message', ok); w.on('error', no);
+})));
+const at = new Map<number, RunLog[]>(marks.map((n, i) => [n, parts.flatMap(p => p[i]!.runs)])), metas = new Map<number, Meta[]>(marks.map((n, i) => [n, parts.flatMap(p => p[i]!.metas)]));
 console.log('Runs vorher | Siege   | Etappe Ø | Bildschirmzeit Ø (Sieg) | Herdfeuer Ø | Wolf/Irrlicht frei');
 for (const n of marks) {
   const a = at.get(n)!, w = a.filter(r => r.won), ms = metas.get(n)!;
@@ -31,7 +43,8 @@ if (process.argv.includes('--enc')) {
   const g = Map.groupBy(all.flatMap(r => r.fights), x => `${x.stage + 1} ${x.enemies}`);
   for (const [k, f] of [...g].sort()) console.log(k, pct(avg(f.map(x => +x.won))), avg(f.map(x => x.screen)).toFixed(0) + 's', '-' + avg(f.map(x => x.hpLost)).toFixed(0));
 }
-console.log('\nKarte: Siegquote mit Karte (nur Runs bis zum Boss) | Anteil an Siegen');
-const boss = all.filter(r => r.stage >= STAGES - 1), wins = all.filter(r => r.won);
-for (const c of CARD_IDS.map(c => ({ c, b: boss.filter(r => r.cards.includes(c)) })).sort((a, b) => avg(b.b.map(r => +r.won)) - avg(a.b.map(r => +r.won))))
-  console.log(`${c.c.padEnd(13)} ${pct(avg(c.b.map(r => +r.won)))} | ${pct(wins.filter(r => r.cards.includes(c.c)).length / Math.max(1, wins.length))}`);
+console.log('\nKarte (nach 20 und 50 Runs, nur Runs bis zum Boss): Siege mit Karte | Abstand zum Schnitt | so oft dabei');
+const late = [...at.get(20)!, ...at.get(50)!], boss = late.filter(r => r.fights.some(f => f.kind === 'boss')), base = avg(boss.map(r => +r.won));
+console.log(`Schnitt ${pct(base)}`);
+for (const { c, b, w } of CARD_IDS.map(c => { const b = boss.filter(r => r.picked.includes(c)); return { c, b, w: avg(b.map(r => +r.won)) }; }).sort((a, b) => b.w - a.w))
+  console.log(`${c.padEnd(13)} ${CARDS[c].stufe.padEnd(9)} ${pct(w)} | ${((w - base) * 100).toFixed(0).padStart(4)} | ${pct(b.length / boss.length)}`);

@@ -5,11 +5,14 @@ import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
 export type V3 = readonly [number, number, number];
 export interface Light { x: number; y: number; r: number; s: number; c: V3; }
 export interface Sprite {
+  /** Bei 'hero' ist f die Nummer der gezeichneten Heldenbilder (siehe Renderer.heroPic). */
   atlas: 'fig' | 'hero'; f: string; x: number; y: number; z: number; rot: number; sq: number; scale: number; flip: number;
   al: number; hi: number; wh: number; die: number; tint: [number, number, number, number]; rim: V3; left: boolean; ghost: number;
 }
 export interface Atlas { w: number; h: number; f: Record<string, [number, number, number, number, number, number]>; }
 
+/** Bildausschnitt des gezeichneten Helden rund um seinen Fußpunkt. */
+export const HB = { x: 290, y: 385, w: 560, h: 500, n: 5 };
 const FLOATS = 19;
 const KUL_TEX: [string, string][] = [['uC', 'umg_c'], ['uS', 'umg_s'], ['uT_', 'umg_t'], ['uL_', 'umg_l'], ['uX', 'umg_x'], ['uY', 'umg_y']];
 const FIG_TEX: [string, string][] = [['uC', 'fig_c'], ['uS', 'fig_s'], ['uT', 'fig_t'], ['uL_', 'fig_l'], ['uX', 'fig_x'], ['uY', 'fig_y'], ['uR', 'rauschen']];
@@ -43,15 +46,15 @@ interface Target { fb: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number
 
 export class Renderer {
   gl: WebGL2RenderingContext; canvas: HTMLCanvasElement; quality = 1; time = 0;
-  lights: Light[] = []; shadows: [number, number, number, number][] = []; decals: [number, number, number, number][] = []; sprites: Sprite[] = [];
+  lights: Light[] = []; shadows: [number, number, number, number][] = []; sprites: Sprite[] = [];
   /** Kulissen in vier Tiefen, je Ding 13 Zahlen (siehe VS_KUL). */
   kul: number[][] = [[], [], [], []]; ort: 'wald' | 'moor' = 'wald'; stoss: [number, number, number, number][] = [];
   private kvao: WebGLVertexArrayObject; private kvbo: WebGLBuffer;
   img = new Batch(); front = new Batch(); add = new Batch(); lines = new Batch();
-  dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: V3 = [0, 0, 0]; fade = 1; dark = 0;
+  dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: [number, number, number, number] = [0, 0, 0, 0]; impactC: V3 = [1, 1, 1]; waves: [number, number, number, number][] = []; ab = 0; fade = 1; dark = 0;
   private tex: Record<string, WebGLTexture> = {}; private atlas: Record<string, Atlas>;
   private pr: Record<string, Prog>; private vbo: WebGLBuffer; private vao: WebGLVertexArrayObject; private empty: WebGLVertexArrayObject;
-  private t: Record<string, Target> = {}; private half: boolean;
+  private heroTex: WebGLTexture[] = []; private t: Record<string, Target> = {}; private half: boolean;
 
   constructor(canvas: HTMLCanvasElement, images: Record<string, TexImageSource>, atlas: Record<string, Atlas>) {
     this.canvas = canvas; this.atlas = atlas;
@@ -68,6 +71,7 @@ export class Renderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
     }
+    this.heroTex = Array.from({ length: HB.n }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
     this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); let o = 0;
     [2, 2, 1, 4, 3, 3, 3, 1].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, o * 4); o += n; });
@@ -111,14 +115,20 @@ export class Renderer {
     if (!b.n) return; const gl = this.gl, u = this.use('fx', [['uR', 'rauschen']]); gl.uniform1f(u.uT!, this.time % 600);
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, b.a.subarray(0, b.n * FLOATS), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, b.n);
   }
+  /** Lädt ein frisch gezeichnetes Heldenbild in Platz i. */
+  heroPic(i: number, c: HTMLCanvasElement): void {
+    const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  }
   private sprite(s: Sprite, mode: number): void {
-    const gl = this.gl, A = this.atlas[s.atlas]!, f = A.f[s.f]; if (!f) return;
-    const u = s.atlas === 'hero' ? this.use('hero', [['uC', 'hero_c'], ['uD', 'hero_d'], ['uN', 'hero_n'], ['uR', 'rauschen']]) : this.use('fig', FIG_TEX);
+    const gl = this.gl, H = s.atlas === 'hero', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[s.atlas]!, f = A.f[s.f]; if (!f) return;
+    const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!]]) : this.use('fig', FIG_TEX);
     const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
     f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);
     f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost);
     if (u.uTintC) gl.uniform4fv(u.uTintC, s.tint); if (u.uRim) gl.uniform3fv(u.uRim, s.rim); if (u.uMode) gl.uniform1i(u.uMode, mode);
-    gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // Der Held bekommt im Bild eine eigene Kennung (Deckkraft .5), damit er in Einschlagbildern farbig bleibt.
+    if (H && !mode) { gl.blendColor(0, 0, 0, .5); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
+    gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); if (H && !mode) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
   private get lb(): [string, WebGLTexture][] { return [['uLa', this.t.la!.tex], ['uLb', this.t.lb!.tex]]; }
   private kulisse(n: number): void {
@@ -126,15 +136,15 @@ export class Renderer {
     gl.uniform2f(u.uAtlas!, A.w, A.h); gl.uniform1f(u.uT!, this.time % 3600); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
     gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, a.length / 13);
   }
-  private nebel(y0: number, y1: number, v: number, k: number): void { const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, k); this.full(this.t.img!); }
-  begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.decals = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0]; }
+  private nebel(y0: number, y1: number, v: number, k: number): void { const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, k); const gl = this.gl, t = this.t.img!, h = t.h / 1080; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((1080 - y1) * h), t.w, Math.ceil((y1 - y0) * h) + 1); this.full(t); gl.disable(gl.SCISSOR_TEST); }
+  begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.waves = []; this.ab = 0; }
   end(): void {
     const gl = this.gl; gl.disable(gl.BLEND);
     let u = this.use('licht', []); gl.uniform1i(u.uMode!, 0); this.full(this.t.la!); gl.uniform1i(u.uMode!, 1); this.full(this.t.lb!);
     const b0 = `boden_${this.ort}_`; u = this.use('world', [['uC', b0 + 'c'], ['uT_', b0 + 't'], ['uL_', b0 + 'l'], ['uX', b0 + 'x'], ['uY', b0 + 'y'], ['uN', 'rauschen'], ...this.lb]);
     gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint);
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat());
-    gl.uniform4fv(u.uDecal!, [0, 1, 2, 3].flatMap(i => this.decals[i] ?? [0, 0, 1, 0])); this.full(this.t.img!);
+    this.full(this.t.img!);
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // Kulissen zaehlen im Impact-Frame nicht als Figur
     this.kulisse(0); this.nebel(60, 420, 16, .95); this.kulisse(1); this.nebel(170, 520, 22, .80); this.kulisse(2);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.batch(this.img);
@@ -148,6 +158,6 @@ export class Renderer {
       u = this.use('blur', [['uC', b.tex]]); gl.uniform2f(u.uDir!, 1 / b.w, 0); this.full(c); u = this.use('blur', [['uC', c.tex]]); gl.uniform2f(u.uDir!, 0, 1 / b.h); this.full(b); src = b;
     }
     u = this.use('post', [['uI', this.t.img!.tex], ['uA', ad.tex], ['uB1', this.t.b0!.tex], ['uB2', this.t.b1!.tex], ['uB3', this.t.b2!.tex], ['uR', 'rauschen']]);
-    gl.uniform4f(u.uCam!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform3f(u.uCam2!, this.cam.dx, this.cam.dy, 0); gl.uniform3fv(u.uImpact!, this.impact); gl.uniform1f(u.uFade!, this.fade); gl.uniform1f(u.uDark!, this.dark); this.full(null);
+    gl.uniform4f(u.uCam!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform3f(u.uCam2!, this.cam.dx, this.cam.dy, 0); gl.uniform4fv(u.uImpact!, this.impact); gl.uniform3fv(u.uImpC!, this.impactC); gl.uniform1f(u.uAb!, this.ab); gl.uniform4fv(u.uWave!, [0, 1, 2, 3].flatMap(i => this.waves[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uFade!, this.fade); gl.uniform1f(u.uDark!, this.dark); this.full(null);
   }
 }

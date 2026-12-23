@@ -27,11 +27,12 @@ function bauen(ort: Ort): Ding[][] {
   for (let i = 0; i < 9; i++) { const x = r(-14, 14), y = r(6, 9.5); L[2]!.push(D(i % 2 ? 'strauch0' : 'strauch1', x, y, r(.8, 1.15), R() < .5 ? 1 : -1, 8, .8)); }
   for (let i = 0; i < 64; i++) {
     let x = r(-15, 15), y = r(-6.2, 9); if (!frei(x, y)) { if (i % 4) { x *= 1.1; y = y < 0 ? -r(4.7, 6.4) : r(4.2, 6); } else if (Math.abs(x) < 10) continue; }
+    if (Math.abs(x + 10.6) < 3.2 && y > 1.2 && y < 5.6) y = r(6.4, 8);
     const f = i % 9 === 0 ? pick(['farn0', 'farn1']) : i % 13 === 5 ? pick(['pilze0', 'pilze1']) : moor && i % 3 === 0 ? pick(['schilf0', 'schilf1']) : i % 17 === 3 ? 'stein1' : pick(['gras0', 'gras1', 'gras2', 'gras3']);
     L[2]!.push(D(f, x, y, r(.8, 1.2), R() < .5 ? 1 : -1, f.startsWith('stein') || f.startsWith('pilz') ? 0 : f.startsWith('gras') ? 15 : f.startsWith('schilf') ? 13 : 6));
   }
   // Vorne nur Raender: niedrig, damit nichts die Figuren verdeckt
-  for (let i = 0; i < 30; i++) { const x = -15 + i * 1.03 + r(-.4, .4), y = r(-9.6, -6.6); const f = i % 7 === 2 ? 'farn0' : i % 7 === 5 ? 'farn1' : moor && i % 2 ? pick(['schilf0', 'schilf1']) : i % 11 === 4 ? 'pilze0' : pick(['gras2', 'gras0', 'gras2']); L[3]!.push(D(f, x, y, r(1.1, 1.5), R() < .5 ? 1 : -1, f.startsWith('pilz') ? 0 : 16, .8)); }
+  for (let i = 0; i < 30; i++) { const x = -15 + i * 1.03 + r(-.4, .4), y = r(-9.6, -6.6); const f = i % 7 === 2 ? 'farn0' : i % 7 === 5 ? 'farn1' : moor && i % 4 === 1 ? pick(['schilf0', 'schilf1']) : i % 11 === 4 ? 'pilze0' : pick(['gras2', 'gras0', 'gras2']); L[3]!.push(D(f, x, y, r(1.1, 1.5), R() < .5 ? 1 : -1, f.startsWith('pilz') ? 0 : 16, .8)); }
   L[3]!.push(D(moor ? 'baum1' : 'tanne1', -14.6, -7.6, moor ? .72 : .82, 1, 9, .8), D(moor ? 'baum0' : 'tanne0', 14.8, -7.8, moor ? .66 : .74, -1, 9, .8), D('strauch0', -12.2, -7.4, 1.1, 1, 9), D('strauch1', 12.6, -7.0, 1.2, -1, 9));
   for (const l of L) l.sort((a, b) => b.y - a.y); return L;
 }

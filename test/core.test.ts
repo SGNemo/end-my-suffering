@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Combat } from '../src/core/combat.ts';
 import type { Impulse, Setup } from '../src/core/combat.ts';
-import { B, CARD_IDS, TROOP_IDS, TROOPS } from '../src/core/data.ts';
+import { B, CARDS, CARD_IDS, TROOP_IDS, TROOPS } from '../src/core/data.ts';
 import type { CardId } from '../src/core/data.ts';
 import * as R from '../src/core/run.ts';
 import { Rng } from '../src/core/rng.ts';
@@ -31,6 +31,41 @@ test('Steinkröte fängt jeden dritten Treffer ab, er zählt trotzdem', () => {
   const c = make({ cards: ['vergeltung'], troops: [{ id: 'kroete', hp: 90 }], enemies: ['riese'], hp: 9999, maxHp: 9999 }); let guarded: string[] | null = null;
   while (!guarded && !c.over) { const i = c.next()!; if (i.steps[0]!.onMain?.guarded) guarded = names(i) as string[]; }
   assert.deepEqual(guarded!.slice(0, 2), ['gegner', 'vergeltung']);
+});
+test('Gift stapelt sich, tickt und verfliegt, mit Pestbeule nicht', () => {
+  const gift = (cards: CardId[]) => { const c = make({ cards, enemies: ['riese'], hp: 9999, maxHp: 9999 }); c.click(); const n: number[] = []; while (n.length < 2) { const i = c.next()!; if (i.steps[0]?.kind === 'gifttakt') n.push(i.steps[0].hits[0]!.gift); } return n; };
+  assert.equal(gift(['giftklinge'])[0], 3); assert.equal(gift(['giftklinge', 'pestbeule'])[0], 4);
+});
+test('Feuer brennt drei Takte, wird heißer und geht dann hoch', () => {
+  const lauf = (cards: CardId[]) => { const c = make({ cards, enemies: ['riese'], hp: 9999, maxHp: 9999 }); let n = 0; for (;;) { const i = c.next()!; if (i.steps[0]?.kind !== 'feuertakt') continue; n++; const b = i.steps.find(s => s.by === 'feuerstoss'); if (b) return { n, dmg: b.hits[0]!.dmg, rest: b.hits[0]!.brand }; } };
+  const a = lauf(['fackel']), o = lauf(['fackel', 'oel']), k = lauf(['fackel', 'lunte']);
+  assert.equal(a.n, 3); assert.equal(a.dmg, B.feuerstoss * B.fackel); assert.equal(a.rest, 0); assert.ok(o.dmg > a.dmg); assert.equal(k.n, 1);
+});
+test('Feuerstoß lässt Blutung platzen und springt über', () => {
+  const c = make({ cards: ['klinge', 'fackel', 'kochblut', 'funkenflug'], enemies: ['riese', 'scheuche'], hp: 9999, maxHp: 9999 }); for (;;) { const i = c.next()!; if (i.steps.some(s => s.by === 'feuerstoss')) { const n = names(i); assert.ok(n.includes('kochblut') && n.includes('funkenflug')); break; } }
+});
+test('Neue Glieder lösen in der erwarteten Reihenfolge aus', () => {
+  assert.deepEqual(names(make({ cards: ['klinge', 'eiter'] }).click()), ['main', 'klinge', 'eiter']);
+  assert.deepEqual(names(make({ cards: ['klingentanz'] }).click()), ['main', 'klingentanz']);
+  const c = make({ cards: ['doppel'], enemies: ['riese'], hp: 9999, maxHp: 9999 }), own: string[] = []; while (own.length < 3) { const i = c.next()!; if (i.cause === 'main') own.push(names(i).join()); }
+  assert.deepEqual(own, ['main', 'main', 'main,doppel']);
+  const t = make({ cards: ['leitwolf'], troops: [{ id: 'egel', hp: 34 }, { id: 'knecht', hp: 44 }], enemies: ['riese'] }); let i = t.next()!; while (i.cause !== 'trupp') i = t.next()!;
+  assert.ok(names(i).includes('egel') && names(i).includes('knecht'));
+});
+test('Nachhall: jedes Glied höchstens zweimal, sonst einmal', () => {
+  const n = (cards: CardId[]) => names(make({ cards, enemies: ['riese'] }).click()).filter(x => x === 'klinge').length;
+  assert.equal(n(['klinge', 'klingentanz']), 1); assert.equal(n(['klinge', 'klingentanz', 'nachhall']), 2);
+});
+test('Zweites Leben rettet einmal und zerbricht', () => {
+  const r = R.startRun(R.freshMeta(), 1); r.cards = ['zweites', 'klinge']; const c = make({ cards: r.cards, enemies: ['ratte'], hp: 1, tier: 0 }); let up = false;
+  while (!c.over) { const i = c.next()!; if (i.steps.some(s => s.by === 'zweites')) { up = true; assert.ok(i.steps.every(s => s.main.hp > 0)); } }
+  assert.ok(up); assert.equal(c.over, 'sieg'); R.settle(r, r.map[0]!, c, R.freshMeta()); assert.deepEqual(r.cards, ['klinge']);
+});
+test('Freischaltung: am Anfang nur gewöhnlich und selten, später alles', () => {
+  const m = R.freshMeta(), st = () => new Set(R.openCards(m).map(c => CARDS[c].stufe)); assert.deepEqual([...st()].sort(), ['common', 'rare']);
+  m.runs = 2; assert.ok(st().has('epic') && !st().has('legendary')); m.best = 8; assert.ok(st().has('legendary') && !st().has('mythic')); m.wins = 1; assert.ok(st().has('mythic'));
+  m.runs = 99; assert.equal(R.openCards(m).length, CARD_IDS.length); assert.equal(R.nextUnlock(m), null);
+  for (let s = 0; s < 200; s++) { const r = R.startRun(R.freshMeta(), s); r.cards.push(R.startOffer(r)[0]!); r.stage = s % 8; assert.ok(R.offer(r).every(c => r.open.has(c))); }
 });
 test('Keine Kette ist endlos, Werte bleiben gültig, mit allen Karten und jeder Truppe', () => {
   for (let s = 0; s < 400; s++) {
