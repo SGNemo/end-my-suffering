@@ -1,0 +1,7 @@
+/** Malt das Porträt des Irrlichts aus derselben Figur wie im Kampf: node tools/irrlicht.mjs [ziel.webp] */
+import { writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import { build } from 'esbuild';
+const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'), root = new URL('..', import.meta.url).pathname, ziel = process.argv[2] ?? root + 'assets/p_dasirrlicht.webp';
+const js = (await build({ stdin: { contents: "import { flamme, gesicht } from './src/game/chef/irrlicht.ts'; import { augenpaar } from './src/game/irrlicht.ts'; Object.assign(window, { flamme, gesicht, augenpaar });", resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'iife', loader: { '.glsl': 'text' }, define: { __DATEIEN__: '{}' } })).outputFiles[0].text;
+const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log('FEHLER', e.message)); await p.setContent('<canvas width=256 height=360></canvas>'); await p.addScriptTag({ content: js });
+const s = await p.evaluate(() => { const c = document.querySelector('canvas'), g = c.getContext('2d'), z = .92; g.setTransform(z, 0, 0, z, 128 - 320 * z, 340 - 420 * z); flamme(g, 1.35, 0, true); gesicht(g, augenpaar(), 1.35, 0, false, false); const d = document.createElement('canvas'); d.width = 256; d.height = 360; const h = d.getContext('2d'); h.filter = 'brightness(1.3)'; h.drawImage(c, 0, 0); return d.toDataURL('image/webp', .92); });
+writeFileSync(ziel, Buffer.from(s.split(',')[1], 'base64')); await b.close();

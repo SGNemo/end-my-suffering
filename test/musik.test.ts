@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 (globalThis as { __DATEIEN__?: object }).__DATEIEN__ = {};
-const { STUECKE, bossMusik, einstieg, ort } = await import('../src/game/musik.ts');
+const { AUFTAKTE, STUECKE, bossMusik, einstieg, ort } = await import('../src/game/musik.ts');
 /** Spieldauer einer mp3 mit fester Bitrate aus ihrer Größe. */
 const dauer = (n: string) => { const b = readFileSync(new URL(`../assets/musik_${n}.mp3`, import.meta.url)); return b.length * 8 / 128000; };
 test('Jede Musikdatei ist so lang, wie die Schleife im Spiel erwartet', () => {
@@ -15,3 +15,5 @@ test('Der Anfang läuft nur einmal, danach dreht sich die Schleife', () => {
   const { ab, lang } = STUECKE.kampf; assert.equal(ort('kampf', 5), 5); assert.ok(Math.abs(ort('kampf', ab + lang + 1) - ab - 1) < 1e-6); assert.ok(Math.abs(ort('kampf', ab + 3 * lang + 1) - ab - 1) < 1e-6);
 });
 test('Bosse ohne eigenes Stück bekommen das allgemeine', () => { assert.equal(bossMusik('koenigin'), 'koenigin'); assert.equal(bossMusik('faenger'), 'faenger'); assert.equal(bossMusik('gloeckner'), 'boss'); });
+test('Jeder Boss außer dem Glöckner hat ein eigenes Stück unter seinem Namen', async () => { const { BOSSE } = await import('../src/core/map.ts'); for (const b of Object.keys(BOSSE)) assert.equal(bossMusik(b), b === 'gloeckner' ? 'boss' : b); });
+test('Zu jedem Auftakt gibt es eine kurze Datei', () => { for (const n of AUFTAKTE) { const d = dauer(`auftakt_${n}`); assert.ok(d > 4 && d < 8, `${n}: ${d.toFixed(1)} s`); } });

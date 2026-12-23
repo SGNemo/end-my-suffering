@@ -16,6 +16,10 @@ export interface Chefbild {
   lade?(st: Stage): Promise<void>;
   /** Einmal, wenn alle Figuren stehen. */
   aufbau?(f: Fight): void;
+  /** Lebensleiste an einem festen Ort (Bildpunkte, Breite). null: keine Leiste, ohne Antwort die gewöhnliche unter der Figur. */
+  leiste?(a: Actor): { p: [number, number]; w: number } | null | undefined;
+  /** Eigene Bewegung für seinen normalen Angriff, `hit` Sekunden bis zum Einschlag. Der Treffer selbst (Zahl, Zucken, Funken) kommt danach von allein. */
+  schlag?(f: Fight, A: Actor, ziel: Actor, hit: number): void;
   /** Zeigt einen eigenen Schritt (`s.was`). `vor`: Sekunden bis zum Einschlag, `A`: wer sich bewegt. Nur lesen, was im Schritt steht. */
   schritt?(f: Fight, s: Step, A: Actor, vor: number): void;
 }

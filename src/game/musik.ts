@@ -9,9 +9,14 @@ export const STUECKE = {
   walzer: { ab: 4.2, lang: 135.664989, ein: [0], g: .9, weiter: true },
   nachtbeat: { ab: 14.735011, lang: 117.064989, ein: [0], g: .85, weiter: true },
   kampf: { ab: 21.76, lang: 147.2, ein: [0, 64, 118.4], g: .7, weiter: false },
-  boss: { ab: 4, lang: 145.6, ein: [0], g: .78, weiter: false },
-  koenigin: { ab: 9.506009, lang: 182.406009, ein: [0], g: .78, weiter: false },
-  faenger: { ab: 4, lang: 178.3, ein: [0], g: .78, weiter: false },
+  boss: { ab: 4, lang: 116.285306, ein: [0], g: .78, weiter: false },
+  koenigin: { ab: 9.486009, lang: 145.375011, ein: [0], g: .78, weiter: false },
+  faenger: { ab: 19.651995, lang: 125.217007, ein: [0], g: .78, weiter: false },
+  altwolf: { ab: 23.16, lang: 96, ein: [0], g: .78, weiter: false },
+  dasirrlicht: { ab: 25.691995, lang: 89.6, ein: [0], g: .78, weiter: false },
+  hexe: { ab: 9.990998, lang: 120, ein: [0], g: .78, weiter: false },
+  rumpel: { ab: 5.496009, lang: 96, ein: [0], g: .78, weiter: false },
+  tod: { ab: 10.844989, lang: 150.857007, ein: [0], g: .78, weiter: false },
 } as const;
 export type Stueck = keyof typeof STUECKE;
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
@@ -19,7 +24,7 @@ export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stu
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */
 const RAND = .25;
 interface Lauf { n: Stueck; q: AudioBufferSourceNode; g: GainNode; seit: number; von: number; }
-let wunsch: Stueck | null = null, lauf: Lauf | null = null, vol = .6, bus: GainNode | null = null, duck: GainNode | null = null;
+let wunsch: Stueck | null = null, lauf: Lauf | null = null, vol = .6, bus: GainNode | null = null, duck: GainNode | null = null, leise: GainNode | null = null;
 const puffer = new Map<Stueck, Promise<AudioBuffer>>(), stelle = new Map<Stueck, number>(), dran = new Map<Stueck, number>();
 
 /** Wo das Stück nach t Sekunden steht: erst der Anfang, dann immer wieder die Schleife. */
@@ -38,7 +43,7 @@ function stopp(c: AudioContext, aus: number): void {
 }
 async function abgleich(): Promise<void> {
   const c = klangkasten(); if (!c) return;
-  if (!bus) { bus = c.createGain(); bus.gain.value = vol; duck = c.createGain(); duck.connect(bus); bus.connect(c.destination); }
+  if (!bus) { bus = c.createGain(); bus.gain.value = vol; duck = c.createGain(); leise = c.createGain(); duck.connect(leise); leise.connect(bus); bus.connect(c.destination); }
   const n = vol ? wunsch : null; if (n === (lauf?.n ?? null)) return; if (!n) { stopp(c, .8); return; }
   let b: AudioBuffer; try { b = await lade(c, n); } catch (e) { console.warn('Musik fehlt', n, e); return; }
   if ((vol ? wunsch : null) !== n || lauf?.n === n) return;   // inzwischen etwas anderes gewünscht
@@ -48,6 +53,20 @@ async function abgleich(): Promise<void> {
 }
 /** Lädt ein Stück vor, das bald gebraucht wird, damit es ohne Pause beginnt. */
 export function vorladen(n: Stueck): void { const c = klangkasten(); if (c && vol) void lade(c, n).catch(() => {}); }
+/** Kurze Klänge zu den Intros der Helden, je Intro-Kennung eine Datei `musik_auftakt_<id>.mp3`. Ihr Schlag liegt bei SCHLAG auf dem harten Schnitt. Wer hier fehlt, hat ein stummes Intro. */
+export const AUFTAKTE = ['prinz', 'russ', 'grab', 'schneid'] as const;
+const SCHLAG = 1.05, takte = new Map<string, Promise<AudioBuffer>>();
+/** Holt den Klang zu einem Intro. Das Ergebnis startet ihn (die Kurzfassung beginnt gleich mit dem Schlag) und gibt zurück, wie man ihn vorzeitig ausblendet. Die Musik schweigt so lange. */
+export async function auftakt(id: string): Promise<((kurz: boolean) => () => void) | null> {
+  const c = klangkasten(); if (!c || !vol || !(AUFTAKTE as readonly string[]).includes(id)) return null;
+  let p = takte.get(id); if (!p) { p = nachladen(`musik_auftakt_${id}.mp3`).then(d => c.decodeAudioData(d)); p.catch(() => takte.delete(id)); takte.set(id, p); }
+  let b: AudioBuffer; try { b = await p; } catch (e) { console.warn('Auftakt fehlt', id, e); return null; }
+  return kurz => {
+    if (!bus || !leise) return () => {}; const t = c.currentTime, von = RAND + (kurz ? SCHLAG - .02 : 0), ende = t + b.duration - von, q = c.createBufferSource(), g = c.createGain(), still = leise.gain; q.buffer = b; g.gain.value = .9; q.connect(g); g.connect(bus); q.start(t, von);
+    still.cancelScheduledValues(t); still.setTargetAtTime(0, t, .08); still.setTargetAtTime(1, Math.max(t + .5, ende - 1.6), .6);
+    return () => { const j = c.currentTime; if (j > ende - 1.6) return; g.gain.setTargetAtTime(0, j, .15); q.stop(j + 1); still.cancelScheduledValues(j); still.setTargetAtTime(1, j, .3); };
+  };
+}
 /** Welches Stück jetzt laufen soll. Mehrere Aufrufe im selben Moment: der letzte zählt. */
 export function musik(n: Stueck | null): void { wunsch = n; queueMicrotask(() => void abgleich()); }
 export function musikLaut(v: number): void { vol = v; const c = klangkasten(); if (c && bus) bus.gain.setTargetAtTime(v, c.currentTime, .05); void abgleich(); }
