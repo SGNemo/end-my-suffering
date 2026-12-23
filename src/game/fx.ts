@@ -41,7 +41,7 @@ const risse = (st: Stage, x: number, y: number, r: number, c: V3, dur: number, d
   st.run(dur, (q, p) => { const g = 1 - Math.exp(-q * 34), al = .62 * aus(p, 1.5); for (const l of L) for (let i = 0; i + 1 < l.p.length; i++) { const k = l.d + i / l.p.length; if (k > g) break; const a = l.p[i]!, b = l.p[i + 1]!, am = al * clamp(1.25 - k * .55 - p * k); st.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], l.w * (1 - k * .6) * (.5 + .5 * al), 13, ...pal, am); } st.r.add.glow(x, y, r * .75, c, .55 * al, .42); }, delay);
 };
 /** Einschlagbild: ein, zwei Bilder wie mit Tusche, danach kurzer Stillstand. Läuft höchstens drei Mal je Sekunde. */
-const einschlag = (st: Stage, x: number, y: number, c: V3, halt: number) => { if (st.calm || !st.darfBlitzen()) return; st.halt(halt); st.einschlag = { x, y, c, t0: performance.now(), dur: 34 + halt * 700 }; };
+const einschlag = (st: Stage, x: number, y: number, c: V3, halt: number) => { if (st.calm || !st.darfBlitzen()) return; const k = st.kritBild; if (k) { st.halt(k.halt); st.einschlag = { x, y, c, t0: performance.now(), dur: k.halt * 1000 / st.tempo, linien: k.L }; return; } st.halt(halt); st.einschlag = { x, y, c, t0: performance.now(), dur: 34 + halt * 700 }; };
 
 // ---------- Hieb ----------
 export interface Hieb { power?: number; big?: boolean; krit?: boolean; pal?: Pal; winkel?: number; /** Hieb des Helden: bricht durch, 0..1 nach Stärke des Builds */ held?: number; }

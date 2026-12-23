@@ -69,9 +69,9 @@ const TIPX = -.19, TIPY = -.69, TIPZ = 3.72;
 export type Selbstmaler = (a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void;
 interface Fx { t0: number; dur: number; /** Einmaliger Schritt (after), der noch aussteht: darf bei hohem Tempo auf langsamen Rechnern nicht verloren gehen. */ offen?: boolean; f: (q: number, p: number) => void; }
 
-/** Anteil des Anlaufs, den ein kritischer Hieb lauert, bevor er durchzieht. Die Augen brauchen länger, der Hieb danach bleibt gleich schnell. */ const KRIT_LOS = .56, KRIT_LOS_AUGE = .65;
+/** Anteil des Anlaufs, den ein kritischer Hieb lauert, bevor er durchzieht. Die Augen brauchen länger, der Hieb danach bleibt gleich schnell. */ const KRIT_LOS = .56, KRIT_LOS_AUGE = .65; /** Wie lange die Impact-Frames eines kritischen Hiebs stehen, in Sekunden: mit Nahaufnahme davor (höchstens alle 8 s) und ohne. */ const KRIT_BILD = .46, KRIT_BILD_KURZ = .2;
 const HERO = { x: -5, y: -.3 };
-export const TROOP_POS: [number, number][] = [[-7.4, 1.5], [-7.2, -2.8], [-9.6, -1.0]];
+export const TROOP_POS: [number, number][] = [[-7.4, 2.1], [-8.4, -3.3], [-11.2, -2.4]];
 export const ENEMY_POS: [number, number][] = [[4.2, -.3], [6.2, 2.4], [6.6, -2.7], [8.8, 2.5], [9.7, -.9]];
 
 export class Stage {
@@ -105,9 +105,12 @@ export class Stage {
 
   // ---------- Kamera und Zeit für Einschläge ----------
   /** Kurzer Stillstand bei schweren Treffern, in Spielsekunden. warp() verlangsamt so lange die Uhr. */
-  private rest = 0; private blitzT = -1e9; einschlag: { x: number; y: number; c: V3; t0: number; dur: number } | null = null; private wellen: { x: number; y: number; r: number; s: number; t0: number; dur: number }[] = [];
+  private rest = 0; private blitzT = -1e9; einschlag: { x: number; y: number; c: V3; t0: number; dur: number; /** Lange Fassung beim kritischen Hieb: Linien, an denen er schneidet. */ linien?: Riss[]; } | null = null; private wellen: { x: number; y: number; r: number; s: number; t0: number; dur: number }[] = [];
   /** Wie viel schneller als normal gerade gespielt wird, setzt main.ts. */ tempo = 1;
   halt(s: number): void { if (this.tempo < 2.5) this.rest = Math.max(this.rest, s); }
+  /** Impact-Frames eines kritischen Hiebs, der gerade einschlägt: `halt` in Spielsekunden, dazu die Schnittlinien. Sonst null. */
+  get kritBild(): { L: Riss[]; halt: number } | null { const m = this.move; return m?.krit && this.kritLinien && this.tempo < 2.5 && Math.abs(this.t - m.t0 - m.hit) < .09 ? { L: this.kritLinien, halt: this.kritHalt } : null; }
+  private frei = false; private kritLinien: Riss[] | null = null; private kritHalt = 0;
   warp(dt: number): number { if (this.rest <= 0) return dt; const d = Math.min(this.rest, dt); this.rest -= d; return dt - d * .9; }
   /** Schutz vor Flackern: ganze Bildwechsel höchstens etwa dreimal je echter Sekunde. */
   darfBlitzen(): boolean { const t = performance.now(); if (t - this.blitzT < 340) return false; this.blitzT = t; return true; }
@@ -170,7 +173,9 @@ export class Stage {
     const linie = (x: number, y: number, w: number, ab: number, dauer: number, b = 2.6) => { const c = Math.cos(w), s = Math.sin(w); this.run(hit + .02 - ab, (q, p) => { const a = -1250, e = a + 2500 * Math.min(1, q / Math.max(.03, dauer)); this.r.front.seg(K.LINE, x + c * a, y + s * a, x + c * e, y + s * e, b * (1 - .45 * p), 5, [1, 1, 1], pal[1], pal[2], 1); }, ab); };
     const L: Riss[] = art === 1 ? [{ x: zx, y: zy, w: Math.PI / 2 + .10 }] : art === 2 ? [{ x: zx, y: zy, w: -.42 }, { x: zx, y: zy, w: .62 }] : [{ x: (ax + bx) / 2, y: (ay + by) / 2, w: Math.atan2(by - ay, bx - ax) - .07 }];
     if (art === 2) { for (let i = 0; i < 7; i++) { const l = i < 2 ? L[i]! : { x: zx + rnd(-130, 130), y: zy + rnd(-70, 60), w: rnd(-1.3, 1.3) }; linie(l.x, l.y, l.w, los + rest * .72 * i / 7, rest * .1, i < 2 ? 2.8 : 1.6); } } else linie(L[0]!.x, L[0]!.y, L[0]!.w, art === 1 ? hit - rest * .26 : los, rest * (art === 1 ? .2 : .3));
-    if (!this.calm) this.after(hit, () => { this.riss = { L, t0: this.t, c: pal[1], k: art === 2 ? .62 : 1 }; });
+    // Erst stehen die Impact-Frames, dann reißt das Bild auf und die Kamera fällt zurück. Während des Stillstands läuft die Uhr mit einem Zehntel.
+    this.kritLinien = L; this.kritHalt = this.nahNeu ? KRIT_BILD : KRIT_BILD_KURZ; const steht = this.tempo < 2.5 ? this.kritHalt * .1 : 0;
+    if (!this.calm) { this.after(hit + steht, () => { this.riss = { L, t0: this.t, c: pal[1], k: art === 2 ? .62 : 1 }; }); if (this.nahNeu) this.after(hit + steht, () => { this.stoss(.04, zx, zy); this.shake(20); this.welle(zx, zy, 760, 26, .42); }); }
   }
   private riss: { L: Riss[]; t0: number; c: V3; k: number } | null = null; private kritArt = 0; /** Steht vorher fest, weil die Augen mehr Zeit brauchen. */ private kritNaechste = Math.floor(Math.random() * ARTEN); private los = KRIT_LOS;
   // Nahaufnahme vor dem kritischen Hieb, nur ab und zu, damit sie etwas Besonderes bleibt.
@@ -362,7 +367,10 @@ export class Stage {
     for (const p of this.punch) zo += p.a * Math.exp(-(t - p.t0) * 9); this.punch = this.punch.filter(p => t - p.t0 < .6); zo += sh * .0012;
     this.wellen = this.wellen.filter(w => t - w.t0 < w.dur); for (const w of this.wellen.slice(-4)) { const p = (t - w.t0) / w.dur; if (p >= 0) r.waves.push([w.x, w.y, w.r * (1 - (1 - p) ** 2.2), w.s * (1 - p)]); }
     let ab = 0; for (const p of this.punch) ab += p.a * Math.exp(-(t - p.t0) * 11); r.ab = Math.min(.016, ab * .22);
-    if (this.einschlag) { const e = this.einschlag, q = performance.now() - e.t0; if (q > e.dur) this.einschlag = null; else { r.impact = [e.x, e.y, q < e.dur * .42 ? 1 : 2, Math.random()]; r.impactC = e.c; } }
+    // Lange Impact-Frames gehören dem Bild allein: Balken, Knöpfe und Log treten so lange zurück (bleiben aber anklickbar)
+    const frei = !!this.einschlag?.linien && this.einschlag.dur > 300 / this.tempo && performance.now() - this.einschlag.t0 <= this.einschlag.dur; if (frei !== this.frei) { this.frei = frei; document.querySelector('#hud')?.classList.toggle('impact', frei); }
+    if (this.einschlag) { const e = this.einschlag, q = performance.now() - e.t0; if (q > e.dur) this.einschlag = null; else { if (e.linien) { const p = q / e.dur, B = e.dur > 300 / this.tempo ? [.11, .33, .70] : [.2, .5, 1]; let i = 0; while (i < 3 && p >= B[i]!) i++; const a = i ? B[i - 1]! : 0; // Blatt für Blatt, die Tusche wechselt nur alle 1/12 s
+        r.impact = [e.x, e.y, i + 1, (Math.floor(q / 83) * .37 + .13) % 1]; r.hieb = [0, 1].map(j => { const l = e.linien![j]; return l ? [l.x, l.y, l.w, 1] : [0, 0, 0, 0]; }); r.hiebZeit = (p - a) / ((B[i] ?? 1) - a); zo += .035 * p; } else r.impact = [e.x, e.y, q < e.dur * .42 ? 1 : 2, Math.random()]; r.impactC = e.c; } }
     r.cam = { x: 1060, y: 600, z: zo, dx: sh * Math.sin(t * 72 + 1), dy: sh * .7 * Math.cos(t * 93) };
     if (this.riss) { const q = t - this.riss.t0, R = this.riss; if (q > .42) this.riss = null; else { const v = 105 * R.k * (q < .2 ? 1 - .25 * q / .2 : .75 * (1 - (q - .2) / .22) ** 2); r.schnitt = R.L.map(l => [l.x, l.y, l.w, v]); r.impactC = this.einschlag ? r.impactC : R.c; } }
     r.end();

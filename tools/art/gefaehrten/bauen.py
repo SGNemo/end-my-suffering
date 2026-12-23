@@ -4,12 +4,14 @@ und src/game/gefaehrten/<id>.json (Netz mit Knochengewichten). Alle Punkte unten
 import cv2, json, os, sys, numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
+from fell import fell
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; W, H = 1344, 756; Y, X = np.mgrid[:H, :W]
 # Umriss für die beiden Bilder, deren Hintergrund der Figur zu ähnlich ist (in 2000stel der Bildbreite), sonst genügt Fluten vom Rand
 UMRISS = dict(
   egel=[(137,1040),(175,1010),(215,960),(280,890),(370,835),(470,800),(560,787),(650,790),(760,815),(880,848),(1000,862),(1110,855),(1180,838),(1220,800),(1245,745),(1245,680),(1215,600),(1175,500),(1155,420),(1150,340),(1170,260),(1210,190),(1270,135),(1350,100),(1440,88),(1530,97),(1600,120),(1660,160),(1700,215),(1740,240),(1746,275),(1732,315),(1690,342),(1658,334),(1650,308),(1600,308),(1560,300),(1500,268),(1440,262),(1390,290),(1362,330),(1360,400),(1385,470),(1440,560),(1475,640),(1500,720),(1498,820),(1470,920),(1410,990),(1320,1040),(1200,1055),(1060,1047),(900,1028),(780,1008),(700,982),(600,965),(480,960),(390,985),(335,1015),(355,1045),(240,1062)],
   kroete=[(225,770),(235,730),(290,700),(330,690),(322,600),(345,540),(375,490),(440,470),(450,420),(478,400),(465,310),(490,288),(530,300),(560,330),(620,295),(605,255),(630,235),(665,262),(725,245),(705,150),(720,120),(770,110),(800,130),(835,230),(850,160),(885,165),(890,210),(930,185),(980,200),(1000,110),(1040,93),(1080,120),(1080,200),(1130,190),(1135,145),(1160,138),(1180,150),(1180,185),(1230,168),(1330,185),(1370,175),(1430,175),(1500,200),(1560,185),(1610,195),(1650,230),(1650,270),(1700,310),(1728,400),(1715,460),(1640,525),(1560,610),(1440,690),(1440,740),(1490,830),(1520,900),(1590,935),(1650,975),(1640,985),(1560,980),(1550,1000),(1480,990),(1440,975),(1340,985),(1330,965),(1365,925),(1330,860),(1295,790),(1200,850),(1110,890),(1135,935),(1240,985),(1325,1030),(1320,1045),(1250,1040),(1220,1075),(1150,1060),(1100,1040),(1000,1045),(975,1010),(945,965),(850,940),(700,935),(600,905),(500,935),(610,990),(610,1003),(520,990),(575,1030),(560,1045),(480,1020),(400,1000),(400,1040),(380,1047),(340,1020),(275,970),(250,880),(235,820)])
-LOCH = dict(knecht=[(730, 450), (625, 650), (730, 640), (735, 600), (708, 668), (713, 676), (700, 660)], priesterin=[(738, 295), (645, 340), (744, 260)], irrlicht=[(672, 70), (720, 150), (760, 200), (671, 15), (824, 311), (824, 368), (822, 425), (811, 483), (800, 538), (792, 603), (756, 158), (795, 193), (822, 250), (726, 112)])
+LOCH = dict(wolf=[(570, 520), (330, 600), (640, 600), (775, 560), (912, 366), (911, 420), (911, 452), (910, 480), (290, 480), (296, 430)], knecht=[(730, 450), (625, 650), (730, 640), (735, 600), (708, 668), (713, 676), (700, 660)], priesterin=[(738, 295), (645, 340), (744, 260)], irrlicht=[(672, 70), (720, 150), (760, 200), (671, 15), (824, 311), (824, 368), (822, 425), (811, 483), (800, 538), (792, 603), (756, 158), (795, 193), (822, 250), (726, 112)])
+SCHNAUZE = [(1050, 304), (1062, 308), (1075, 313), (1090, 320), (1108, 326), (1128, 329), (1150, 329)]
 MAUL = [(836, 325), (890, 323), (905, 316), (960, 303), (1000, 299), (1080, 290), (1130, 286), (1150, 291), (1165, 284)]
 KETTE = [(690, 88), (745, 160), (800, 212), (824, 290), (824, 370), (818, 440), (804, 520), (790, 610), (796, 678)]
 WURM = [(160, 690), (240, 615), (370, 585), (520, 605), (660, 630), (800, 622), (900, 562), (930, 470), (900, 370), (850, 280), (850, 180), (910, 110), (1000, 100), (1080, 135), (1150, 190)]
@@ -20,6 +22,13 @@ F = dict(
   knecht=dict(raus=(515, 38, 875, 738), mass=.9, fuss=(655, 715), knochen=dict(fuss=['', 580, 712, 635, 715], fuss2=['', 650, 690, 720, 695], bein=['', 640, 690, 650, 460], rumpf=['', 640, 400, 632, 190], kopf=['rumpf', 640, 150, 655, 80], mantel=['rumpf', 610, 420, 555, 600], schoss=['rumpf', 695, 420, 712, 610], unterarm=['rumpf', 645, 292, 745, 300], beil=['unterarm', 758, 305, 752, 700])),
   kroete=dict(raus=(160, 58, 1175, 725), mass=.66, fuss=(800, 690), knochen=dict(rumpf=['', 330, 330, 700, 330], kopf=['rumpf', 800, 240, 1110, 240], kiefer=['kopf', 842, 335, 1130, 320], vorn=['', 650, 600, 860, 695], arm=['rumpf', 610, 380, 630, 540], hinten=['', 235, 620, 375, 690], knie=['', 300, 480, 380, 570], fern=['', 960, 560, 1080, 645])),
   irrlicht=dict(raus=(520, 0, 845, 700), mass=.9, fuss=(672, 640), knochen=dict(ring=['', 672, 30, 672, 88], laterne=['ring', 672, 120, 672, 590], flamme=['laterne', 672, 432, 672, 330], **kette('g', KETTE, 'laterne'))))
+
+q_ = lambda e, *P: [e, *(round(v * .672) for v in P)]  # Knochen des Wolfs in 2000stel
+F['wolf'] = dict(raus=(132, 92, 1186, 716), mass=.66, fuss=(640, 700), knochen=dict(
+  rumpf=q_('', 560, 400, 1150, 410), hals=q_('rumpf', 1210, 420, 1370, 370), kopf=q_('hals', 1450, 320, 1720, 440), kiefer=q_('kopf', 1562, 460, 1700, 505), schwanz=q_('rumpf', 480, 390, 395, 590), spitze=q_('schwanz', 385, 610, 225, 850),
+  hoberN=q_('rumpf', 540, 500, 410, 800), hunterN=q_('hoberN', 392, 830, 392, 990), hpfoteN=q_('hunterN', 395, 1015, 460, 1030), hoberF=q_('rumpf', 690, 560, 590, 820), hunterF=q_('hoberF', 590, 850, 665, 985), hpfoteF=q_('hunterF', 670, 1000, 735, 1012),
+  voberN=q_('rumpf', 1090, 520, 1075, 740), vunterN=q_('voberN', 1075, 770, 1082, 990), vpfoteN=q_('vunterN', 1095, 1015, 1170, 1035), voberF=q_('rumpf', 1185, 600, 1185, 760), vunterF=q_('voberF', 1190, 790, 1235, 980), vpfoteF=q_('vunterF', 1250, 1000, 1335, 1018),
+  kette1=q_('hals', 1355, 540, 1355, 640), kette2=q_('kette1', 1355, 650, 1355, 750)))
 
 poly = lambda P: cv2.fillPoly(np.zeros((H, W), 'u1'), [np.round(np.array(P)).astype('i4')], 255) > 0
 scheibe = lambda r: cv2.getStructuringElement(2, (2 * r + 1,) * 2)
@@ -40,6 +49,7 @@ def maske(n, b):
         for y in range(0, H, 40): [flut(x, y, t) for x in (1, W - 2)]
         for x, y in LOCH[n]: flut(x, y, 6)
         a = (m[1:-1, 1:-1] != 255).astype('u1')
+        if n == 'wolf': a[(b.min(2) > 128) & (X > 893) & (X < 930) & (Y > 352) & (Y < 512)] = 0; a[(b.min(2) > 105) & (cv2.erode((b.min(2) > 60).astype('u1'), scheibe(9)) > 0)] = 0
         # Bodenschatten im Bild: glatt und grau
         if n == 'knecht': a[(Y > 690) & (X < 567)] = 0; a[(Y > 700) & (X > 641) & (X < 736)] = 0; a[(Y > 717) & (X > 760) & (X < 846)] = 0; a[(Y > 718) & (X > 852)] = 0; a[(Y > 640) & (X > 612) & (X < 638) & (b.max(2) > 45) & (Y < 690)] = 0
         if n == 'priesterin': a[(Y > 700) & (b.min(2) > 70)] = 0; a[(X > 759) & (Y > 690)] = 0; a[Y > 738] = 0
@@ -55,6 +65,9 @@ def lagen(n, b, a):
         rachen = poly([(845, 322), (905, 300), (1000, 280), (1120, 268), (1135, 300), (1100, 330), (980, 345), (880, 340)]); tief = np.zeros_like(b); tief[:] = (16, 14, 9)
         kief = a * u; oben = a * np.where(poly(MAUL + [(1165, 480), (900, 480), (870, 420), (850, 360)]), 1 - u, 1)
         return [(tief, weich(rachen, 2) * a, ['kopf']), (b, kief, ['kiefer', 'rumpf', 'kopf']), (b, oben, [k for k in F[n]['knochen'] if k != 'kiefer'])]
+    if n == 'wolf':
+        unten = poly(SCHNAUZE + [(1165, 334), (1165, 360), (1060, 360), (1030, 338), (1034, 316)]); u = weich(unten, .6); rachen = poly([(1048, 303), (1080, 298), (1130, 310), (1136, 326), (1110, 330), (1075, 322)]); tief = np.zeros_like(b); tief[:] = (12, 8, 26)
+        return [(tief, weich(rachen, 1.2) * a, ['kopf']), (b, a * u, ['kiefer', 'kopf']), (b, a * (1 - np.where(X > 1052, u, 0)), [k for k in F[n]['knochen'] if k != 'kiefer'])]
     if n == 'knecht':
         arm = poly([(652, 262), (672, 262), (700, 262), (712, 252), (760, 265), (805, 290), (880, 520), (880, 740), (735, 740), (719, 702), (719, 640), (742, 600), (745, 345), (728, 332), (700, 327), (668, 315), (648, 302)]); frei = poly([(662, 268), (700, 262), (712, 252), (760, 265), (805, 290), (880, 520), (880, 740), (735, 740), (721, 698), (721, 640), (738, 600), (738, 345), (730, 330), (700, 325), (672, 312)])
         fuellen = frei & (X < 716) & (a > .02); hinten = cv2.inpaint(b, cv2.dilate(fuellen.astype('u1') * 255, scheibe(2)), 9, cv2.INPAINT_TELEA); ha = np.where(frei & ~(poly([(655, 230), (700, 235), (716, 262), (712, 330), (655, 330)])), 0, a)
@@ -72,6 +85,9 @@ def entlang(P):
 def leuchten(n, bild, a):
     b, g, r = bild.astype('f').transpose(2, 0, 1); null = np.zeros((H, W), 'f'); k = lambda q, u, o: np.clip((q - u) / (o - u), 0, 1)
     if n == 'egel': m = k(r - 1.6 * g, 25, 90) * (X > 690) * (Y > 330) * (cv2.erode((a > .5).astype('u1'), scheibe(7)) > 0); return m, .06 + .94 * entlang([(700, 690), (800, 680), (900, 640), (960, 560), (965, 470), (930, 390)]), m
+    if n == 'wolf':
+        hell = bild.min(2).astype('f'); auge = weich(poly([(1050, 232), (1084, 232), (1084, 252), (1050, 252)]), 1) * k(hell, 90, 190); ruecken = [(150, 560), (165, 490), (240, 370), (290, 270), (420, 200), (640, 208), (760, 175), (860, 180), (960, 165), (1020, 105), (1100, 225), (1165, 300)]
+        m = np.maximum(auge, k(hell, 95, 190) * np.where((Y > 330) & (X > 330), .45, 1)); return m, np.where(auge > .02, 0, .04 + .94 * entlang(ruecken)), null
     if n == 'kroete':
         m = k(g - 1.35 * r, 14, 60); _, l = cv2.connectedComponents((weich(m, 3) > .06).astype('u1')); o = null.copy()
         for i in range(1, l.max() + 1): q = l == i; o[q] = np.clip(.05 + .95 * (X[q].min() - 230) / 800, .05, 1)
@@ -113,8 +129,12 @@ def netz(n, al, erlaubt, S):
     t = [k for i, j in zellen for k in (idx[(i, j)], idx[(i + 1, j)], idx[(i, j + 1)], idx[(i + 1, j)], idx[(i + 1, j + 1)], idx[(i, j + 1)])]
     return dict(v=[int(round(c)) for p in P for c in (p[0] - x0, p[1] - y0)], t=t, b=I.T.flatten().tolist(), g=np.round(g.T * 100).astype(int).flatten().tolist())
 
+def verfeinert(n, b, a, ordner):
+    if n != 'wolf': return b
+    v = cv2.imread(f'{ordner}/{n}_ganz.jpg'); return cv2.resize(fell(v, cv2.resize(a, (v.shape[1], v.shape[0])), 'ganz') * .74, (W, H), interpolation=cv2.INTER_AREA).astype('u1')
+
 def baue(n, ordner):
-    b = cv2.resize(cv2.imread(f'{ordner}/{n}_ganz.jpg'), (W, H), interpolation=cv2.INTER_AREA); a = maske(n, b); C = F[n]; x0, y0, x1, y1 = C['raus']; s = C['mass']; L = lagen(n, b, a); B_, H_ = round((x1 - x0) * s), round((y1 - y0) * s)
+    b = cv2.resize(cv2.imread(f'{ordner}/{n}_ganz.jpg'), (W, H), interpolation=cv2.INTER_AREA); a = maske(n, b); b = verfeinert(n, b, a, ordner); C = F[n]; x0, y0, x1, y1 = C['raus']; s = C['mass']; L = lagen(n, b, a); B_, H_ = round((x1 - x0) * s), round((y1 - y0) * s)
     klein = lambda q: cv2.resize(q[y0:y1, x0:x1], (B_, H_), interpolation=cv2.INTER_AREA); teile = []
     for f, al, _ in L:
         rand = cv2.erode((a > .9).astype('u1'), scheibe(2)); hell = np.clip((f.max(2).astype('f') - 80) / 60, 0, 1) * (1 - rand) * (n in ('priesterin', 'irrlicht')); f = f * (1 - .6 * hell[..., None]); teile.append(np.dstack([klein(f.astype('f')), klein(np.clip(al, 0, 1).astype('f')) * 255]))
@@ -128,7 +148,12 @@ def baue(n, ordner):
 
 def gesicht(n, ordner):
     """Nahaufnahme für Auswahl, Karte und Shop: nur ein Ausschnitt, der am Rand ins Dunkel ausläuft."""
-    B = dict(egel=(300, 60, 2300, 1512), priesterin=(150, 300, 1650, 1900), knecht=(130, 60, 1630, 1660), kroete=(150, 60, 2350, 1512), irrlicht=(494, 0, 2194, 1512))[n]; b = cv2.imread(f'{ordner}/{n}_nah.jpg')[B[1]:B[3], B[0]:B[2]]; h, w = b.shape[:2]; m = 420 / max(h, w); b = cv2.resize(b, None, fx=m, fy=m, interpolation=cv2.INTER_AREA); h, w = b.shape[:2]
+    B = dict(egel=(300, 60, 2300, 1512), priesterin=(150, 300, 1650, 1900), knecht=(130, 60, 1630, 1660), kroete=(150, 60, 2350, 1512), irrlicht=(494, 0, 2194, 1512), wolf=(560, 0, 2260, 1512))[n]; b = cv2.imread(f'{ordner}/{n}_nah.jpg')
+    if n == 'wolf':
+        q = cv2.bilateralFilter(cv2.resize(b, (W, H), interpolation=cv2.INTER_AREA), 7, 18, 5); m = np.zeros((H + 2, W + 2), 'u1')
+        for x, y in [(x, 1) for x in range(0, W, 30)] + [(W - 2, y) for y in range(0, H, 30)] + [(900, 750)]: cv2.floodFill(q.copy(), m, (x, y), 0, (4,) * 3, (4,) * 3, 4 | cv2.FLOODFILL_MASK_ONLY | (255 << 8))
+        a = cv2.resize(weich(m[1:-1, 1:-1] != 255, .8), (b.shape[1], b.shape[0])); b = fell(b, a, 'nah'); b = (b * (a + (1 - a) * .42)[..., None]).astype('u1')  # Hintergrund dunkel wie bei den anderen
+    b = b[B[1]:B[3], B[0]:B[2]]; h, w = b.shape[:2]; m = 420 / max(h, w); b = cv2.resize(b, None, fx=m, fy=m, interpolation=cv2.INTER_AREA); h, w = b.shape[:2]
     y, x = np.mgrid[:h, :w]; r = (np.abs(x / (w - 1) * 2 - 1) ** 2.6 + np.abs(y / (h - 1) * 2 - 1) ** 2.6) ** (1 / 2.6); a = np.clip((1 - r) / .42, 0, 1); a = a * a * (3 - 2 * a)
     for z in [n] + (['irrlichtG'] if n == 'irrlicht' else []): cv2.imwrite(R + f'assets/p_{z}.webp', np.dstack([b, a * 255]).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 88])
 

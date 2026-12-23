@@ -165,3 +165,5 @@ em{font-style:normal;color:#ffc98a}
 .cards:not(.viele) .opts:has(.card:nth-child(4)) .card>.kt h3{font-size:10cqw}
 .klein[class*=st-]{width:330px;aspect-ratio:auto;height:384px}.eng .klein[class*=st-]{width:310px;padding:0;height:330px}.klein[class*=st-] .kt h3{font-size:9.6cqw;margin-top:2cqw}.eng .klein[class*=st-] .kt p{font-size:20px;line-height:1.15}.klein .kf{margin-top:1.6cqw}
 .cards:not(.viele) .opts:has(.card:nth-child(5)) .kf{text-align:center}.cards:not(.viele) .opts:has(.card:nth-child(5)) .kf i{display:block}.cards:not(.viele) .opts:has(.card:nth-child(5)) .kf i:before{content:none}
+/* Impact-Frames eines kritischen Hiebs: nur Bild und Schadenszahl */
+#hud.impact>:not(#pops,#nah,#blick,#strike,#hurt){opacity:0!important;transition:none!important}
