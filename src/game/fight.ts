@@ -14,6 +14,7 @@ import * as FAENGER from './chef/faenger.ts';
 import * as KOENIGIN from './chef/koenigin.ts';
 import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, MIST, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
+import { WESEN, anlauf, trifft, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
 import type { Chefbild, Look } from './chef/art.ts';
@@ -133,7 +134,7 @@ export class Fight {
 
   private step(s: Step, rate: number, n: number): void {
     const st = this.st, A = this.actorOf(s), T = s.hits.map(h => st.actor(ek(h.uid))), sp = flott(rate), irr = s.by === 'irrlicht';
-    if (irr) { const w = st.actor('irrlicht'); st.act(w, .2, .3); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.45, .95, .82], 1.6, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), MIST, 14, .4); }
+    if (irr) { const w = st.actor('irrlicht'); st.act(w, .2, .3); wirkt(st, w); st.mod(w, .5, (p, _, o) => { o.z += .7 * Math.sin(p * 3.14); o.hi = 1; }); const p = w.at(1.6); st.flash(p[0], p[1], 170, [.45, .95, .82], 1.6, .4, 1.3); if (T[0]) st.stream(p, () => T[0]!.at(1.2), MIST, 14, .4); }
     const each = (delay: number, stag: number, f: (a: Actor, k: number) => void) => T.forEach((a, k) => st.after(delay + stag * k, () => { f(a, k); this.apply(s, k); }));
     switch (s.kind) {
       case 'schlag': {
@@ -142,10 +143,10 @@ export class Fight {
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12, 1.1, -.85][st.hieb]!, viele = T.length > 3;
           if (!s.krit && st.macht > .45) st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
           each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); sfx.hieb(true, !!s.krit); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
-        } else { const hit = .3 / sp; st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
+        } else { const hit = .3 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { if (!trifft(st, A, a)) { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); } sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
       }
-      case 'biss': { const hit = .22 / sp; st.lunge(A, T[0]!, hit, .28 / sp, A.key === 'egel' ? 1.9 : 1.1); each(hit, 0, a => { st.slash(a, false, A.key === 'egel' ? RED : GOLD); fx.treffer(st, a, { pal: A.key === 'egel' ? fx.BLUT : GOLD }); sfx.biss(); st.flinch(a, .8); fx.bluten(st, a, .35, 1, .7); }); break; }
+      case 'biss': { const hit = .22 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .28 / sp, A.key === 'egel' ? 1.9 : 1.1); each(hit, 0, a => { if (!trifft(st, A, a)) { st.slash(a, false, A.key === 'egel' ? RED : GOLD); fx.treffer(st, a, { pal: A.key === 'egel' ? fx.BLUT : GOLD }); fx.bluten(st, a, .35, 1, .7); } sfx.biss(); st.flinch(a, .8); }); break; }
       case 'blitz': {
         if (s.by === 'priesterin') { st.priestCharge(A, .55 + .1 * T.length); st.arc(() => st.priestTip(A), T, .1, .3); T.forEach((a, k) => fx.funkenschlag(st, a, .13 + .1 * k)); each(.13, .1, a => { st.flinch(a, .5); }); T.forEach((_, k) => st.after(.13 + .1 * k, () => sfx.arc(n + k))); }
         else { const stag = Math.min(.14, .1 * Math.max(1, rate)); T.forEach((a, k) => fx.himmel(st, a, .06 + stag * k, undefined, k === 0)); each(.06, stag, a => { st.flinch(a, .7); }); T.forEach((_, k) => st.after(.06 + stag * k, () => sfx.blitz(n + k))); }
@@ -161,7 +162,7 @@ export class Fight {
         const src = s.by === 'durst' ? [...this.hp].find(([k, b]) => !b.left && st.actors.has(k)) : null; if (src) st.stream(st.actor(src[0]).at(1), () => st.hero.at(1.4), LEAF, 16, .45); st.heal(st.hero, .08); sfx.heil(n);
         st.after(.15, () => { this.main(s); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'herz', col: COL.heilung }, false); }); break;
       }
-      case 'schild': { if (s.actor !== 'main' && s.actor !== null) { const w = A; st.act(w, .16, .3); st.mod(w, .4, (p, _, o) => { o.sq += .12 * Math.sin(p * 6.3); o.hi = 1; }); st.stream(w.at(1), () => st.hero.at(1.4), TEAL, 14, .3); } st.after(.1, () => { this.main(s); st.shieldUp(st.hero); sfx.schild(n); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'schild', col: COL.schild }, false); }); break; }
+      case 'schild': { if (s.actor !== 'main' && s.actor !== null) { const w = A; st.act(w, .16, .3); wirkt(st, w); st.mod(w, .4, (p, _, o) => { o.sq += .12 * Math.sin(p * 6.3); o.hi = 1; }); st.stream(w.at(1), () => st.hero.at(1.4), TEAL, 14, .3); } st.after(.1, () => { this.main(s); st.shieldUp(st.hero); sfx.schild(n); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'schild', col: COL.schild }, false); }); break; }
       case 'ladung': { const p = st.hero.at(1.0); st.flash(p[0] + 30, p[1], 130, [1, .7, .2], 1.3, .35, 1); st.sparks(p[0] + 30, p[1], 14, GOLD, { sp: [60, 420] }); this.main(s); break; }
       case 'scherben': st.shards(irr ? st.actor('irrlicht') : st.hero, T); sfx.scherben(); each(.24, 0, a => st.flinch(a, .8)); break;
       case 'ruf': {
@@ -205,14 +206,14 @@ export class Fight {
   }
 
   private attack(s: Step, A: Actor, sp: number): void {
-    const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (big ? .36 : .26) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'faenger' || A.sprite === 'licht';
+    const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (WESEN[A.sprite]?.hit ?? (big ? .36 : .26)) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'faenger' || A.sprite === 'licht';
     if (karte) { const m = st.actor('spiegel'), c = this.kartenfarbe(karte), p = m.at(2.1); st.act(A, hit * .5, .4); st.flash(p[0], p[1], 230, c, 1.5, .5, 1.6); KOENIGIN.riss(st, m); st.doppel(m, tgt, hit, c); sfx.spiegel(); st.after(hit * .75, () => sfx.schwung()); this.ui.pop(m.at(4.4), CARDS[karte].name, { name: '', icon: 'getroffen', col: COL[CARDS[karte].farbe] }, false); }
     else if (this.bild?.schlag && A.sprite === this.bild.look.sprite) this.bild.schlag(this, A, tgt, hit);
-    else if (far || A.sprite === 'koenigin') st.jab(A, hit, .5); else if (big) { st.lunge(A, tgt, hit, .4 / sp, .5, A.sprite === 'altwolf' ? 1.7 : 0); } else st.lunge(A, tgt, hit, .32 / sp, .8);
-    if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far && !this.bild?.schlag) st.stream(A.at(1.5), () => tgt.at(1.3), LEAF, 18, hit + .12);
+    else if (anlauf(st, A, tgt, hit, sp)) { /* eigener Anlauf */ } else if (far || A.sprite === 'koenigin') st.jab(A, hit, .5); else if (big) { st.lunge(A, tgt, hit, .4 / sp, .5, A.sprite === 'altwolf' ? 1.7 : 0); } else st.lunge(A, tgt, hit, .32 / sp, .8);
+    if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far && !this.bild?.schlag && !WESEN[A.sprite]) st.stream(A.at(1.5), () => tgt.at(1.3), LEAF, 18, hit + .12);
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     st.after(hit, () => {
-      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain; sfx.autsch(); st.shake(big ? 14 : 7); st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, big ? 34 : 16, om?.blocked ? TEAL : GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); st.flinch(tgt, big ? 1.1 : .6);
+      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain; sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(big ? 14 : 7); st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, big ? 34 : 16, om?.blocked ? TEAL : GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); st.flinch(tgt, big ? 1.1 : .6); }
       if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.troop.hp <= 0) { st.die(tgt, .1); this.ui.banner(`${TROOPS[s.troop.id].name} fällt`, 'Dieses Glied fehlt jetzt in deiner Kette.'); } }
       if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } fx.heldTreffer(st, Math.min(1, om.dmg / this.c.maxHp * 5 + (big ? .35 : 0)), !om.dmg); if (om.dmg) this.ui.hurt(om.dmg / this.c.maxHp); }
       this.main(s); if (this.mainHp <= 0) { st.heroAlive = false; st.run(.6, (_, p) => { st.heroDown = Math.max(st.heroDown, p); }); st.dimTo = 1; }
