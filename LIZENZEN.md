@@ -2,6 +2,7 @@
 
 - **Grundfigur des Helden** (`assets/held.glb`): AvatarSample_C vom VRoid Project (pixiv), aus dem npm-Paket `@v-idol/vidol-agent-sample-c` 1.0.0. Laut den in der Datei eingetragenen Bedingungen dürfen alle sie nutzen, verändern, weitergeben und kommerziell verwenden, ohne Namensnennung. Farben, Augen, Mantel, Haarstacheln, Axt und Bewegungen sind eigene Arbeit.
 - **Nachthimmel der Map** (in `assets/ort_karte.webp`): „Kloppenheim 07 (Pure Sky)“ von Poly Haven, CC0, frei für jede Nutzung.
+- **Schieferboden der Schlossdächer** (`assets/boden_dach_*`): „Grey Roof Tiles 02“ von Poly Haven, CC0, frei für jede Nutzung.
 - **Musik** (`assets/musik_*.mp3`): vom Auftraggeber mit einer Musik-KI erzeugt, laut Herkunftsangabe in den Dateien von Google. Ob der benutzte Tarif den Verkauf erlaubt, ist vor einer Veröffentlichung noch zu klären. Schnitt und Schleifen sind eigene Arbeit. Die älteren, selbst komponierten Stücke (`tools/musik/stuecke.py`) sind nicht mehr im Spiel; sie nutzen das SoundFont MuseScore_General (MIT, Teile CC0 oder gemeinfrei), Lizenztext unten.
 - **three.js** (MIT) und **@pixiv/three-vrm** (MIT), Lizenztexte unten.
 
