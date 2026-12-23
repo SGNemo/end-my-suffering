@@ -19,8 +19,8 @@ const FLOATS = 19;
 const kulTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + '_s'], ['uT_', a + '_t'], ['uL_', a + '_l'], ['uX', a + '_x'], ['uY', a + '_y']];
 const figTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + '_s'], ['uT', a + '_t'], ['uL_', a + '_l'], ['uX', a + '_x'], ['uY', a + '_y'], ['uR', 'rauschen']];
 /** Kulissen je Ort und Figuren je Etappe liegen in eigenen Atlanten. */
-export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg', stadt: 'tumg' } as const, FIGUREN = ['fig', 'sfig', 'tfig'] as const;
-const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg'), tumg: kulTex('tumg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig'), tfig: figTex('tfig') };
+export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg', stadt: 'tumg', lebkuchen: 'lumg', hoehle: 'humg' } as const, FIGUREN = ['fig', 'sfig', 'tfig', 'lfig'] as const;
+const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg'), tumg: kulTex('tumg'), lumg: kulTex('lumg'), humg: kulTex('humg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig'), tfig: figTex('tfig'), lfig: figTex('lfig') };
 /** Sammelt Vierecke für einen Zeichenaufruf. */
 export class Batch {
   a = new Float32Array(FLOATS * 6 * 1024); n = 0;
@@ -133,7 +133,7 @@ export class Renderer {
     const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!], ['uR', 'rauschen']]) : this.use('fig', FIG[pack]);
     const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
     f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);
-    f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost); f1('uAura', s.aura ?? 0); if (u.uAuraM) gl.uniformMatrix3fv(u.uAuraM, true, s.auraM ?? EINS); f1('uT', this.time % 600);
+    f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost); f1('uAura', s.aura ?? 0); if (u.uAuraM) gl.uniformMatrix3fv(u.uAuraM, true, s.auraM ?? EINS); if (H) f1('uT', this.time % 600); // bei 'fig' ist uT eine Textur
     if (u.uTintC) gl.uniform4fv(u.uTintC, s.tint); if (u.uRim) gl.uniform3fv(u.uRim, s.rim); if (u.uMode) gl.uniform1i(u.uMode, mode);
     // Der Held bekommt im Bild eine eigene Kennung (Deckkraft .5), damit er in Einschlagbildern farbig bleibt.
     if (H && !mode) { gl.blendColor(0, 0, 0, .5); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }

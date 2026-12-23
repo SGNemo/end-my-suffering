@@ -1,11 +1,12 @@
 """Nachtlandschaft hinter der Map: echter Mondhimmel (Foto), davor Berge, Wald und Glockenturm als schwarzer Stich, gebaut aus den Bildern des Kampfplatzes.
-python landschaft.py <assets> <himmel.jpg> <ausgabe> [karte|schloss|stadt]. Himmel: kloppenheim_07_puresky von Poly Haven (CC0),
+python landschaft.py <assets> <himmel.jpg> <ausgabe> [karte|schloss|stadt|lebkuchen|hoehle]. Himmel: kloppenheim_07_puresky von Poly Haven (CC0),
 https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kloppenheim_07_puresky.jpg
 karte: Wald und Moor mit dem Glockenturm. schloss: das Scherbenschloss mit dem Spiegelturm. stadt: die stille Stadt mit dem Rathausturm, dessen Uhr steht.
+lebkuchen: der Lebkuchenwald mit dem Knusperhaus. hoehle: die Kerzenhöhle, ganz ohne Himmel.
 Ergebnis: ort_<name>.webp (so steht es im Mondlicht) und ort_<name>_l.webp (Farbe, die erst im Licht der Felder erscheint)."""
 import sys, json, numpy as np, cv2
 from schatten import schatten, S as SW
-A, HIMMEL, OUT = sys.argv[1:4]; ORT = sys.argv[4] if len(sys.argv) > 4 else 'karte'; SCHLOSS = ORT == 'schloss'; STADT = ORT == 'stadt'; f32 = np.float32; W, H = 1920, 1080; rng = np.random.default_rng(11)
+A, HIMMEL, OUT = sys.argv[1:4]; ORT = sys.argv[4] if len(sys.argv) > 4 else 'karte'; SCHLOSS = ORT == 'schloss'; STADT = ORT == 'stadt'; LEB = ORT == 'lebkuchen'; HOEHLE = ORT == 'hoehle'; f32 = np.float32; W, H = 1920, 1080; rng = np.random.default_rng(11)
 sst = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); G = lambda im, s: cv2.GaussianBlur(im, (0, 0), s)
 yy, xx = np.mgrid[0:H, 0:W].astype(f32); hx = lambda h: np.array([int(h[i:i+2], 16)/255 for i in (1, 3, 5)], f32)
 def fbm1(seed, n=W, w=300, o=5):
@@ -18,7 +19,7 @@ def fbm2(seed, beta):
 NZ = fbm2(1, 1.5); FELS = fbm2(7, 2.1); FELS = G(1-np.abs(FELS), 2); FELS = (FELS-np.roll(np.roll(FELS, -7, 1), 5, 0)); FELS /= FELS.std()*2.2
 
 # --- Himmel: Blick nach oben zum Mond, aus dem Rundumfoto herausgerechnet
-pan = cv2.imread(HIMMEL)[..., ::-1]; PH, PW = pan.shape[:2]; f = W/2/np.tan(np.radians(47)); az, el = np.radians(35+20 if SCHLOSS else 35+4 if STADT else 35-26), np.radians(24 if SCHLOSS else 20 if STADT else 17)
+pan = cv2.imread(HIMMEL)[..., ::-1]; PH, PW = pan.shape[:2]; f = W/2/np.tan(np.radians(47)); az, el = np.radians(35+20 if SCHLOSS else 35+4 if STADT else 35-10 if LEB else 35-26), np.radians(24 if SCHLOSS else 20 if STADT else 17)
 x, y, z = xx-W/2, -(yy-330), np.full((H, W), f, f32); y, z = y*np.cos(el)+z*np.sin(el), z*np.cos(el)-y*np.sin(el); lon = np.arctan2(x, z)+az; lat = np.arctan2(y, np.hypot(x, z))
 sky = cv2.remap(pan, ((lon/2/np.pi+.5) % 1*PW).astype(f32), ((.5-np.clip(lat, .05, 1.5)/np.pi)*PH).astype(f32), cv2.INTER_AREA).astype(f32)/255
 l = sky.mean(2, keepdims=True); sky = np.clip((l-.30)/.62, 0, 1)**1.9*(np.array([.62, .74, 1.0], f32)*.82+sky/np.maximum(l, .05)*.18); mond = sst(.72, .98, G(l[..., 0], 14)); sky += mond[..., None]*np.array([.24, .28, .34], f32)
@@ -26,10 +27,12 @@ hell = sst(1300, 150, np.hypot(xx-1290, (yy-120)*1.5)); sky *= (.38+.62*hell)[..
 
 if SCHLOSS: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.62, .30, .56], f32)+np.array([.30, .46, .50], f32)*sst(.18, .62, sky.mean(2))[..., None])*1.05+sky*.10, 0, 1.2)
 if STADT: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.26, .50, .52], f32)+np.array([.26, .46, .32], f32)*sst(.16, .62, sky.mean(2))[..., None])*1.05+sky*.06, 0, 1.2)
-bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.125, .075, .15] if SCHLOSS else [.070, .125, .130] if STADT else [.105, .135, .20], f32)
+if LEB: sky = np.clip(sky.mean(2, keepdims=True)*(np.array([.50, .40, .66], f32)+np.array([.42, .22, .20], f32)*sst(.16, .62, sky.mean(2))[..., None])*1.05+sky*.08, 0, 1.2)
+if HOEHLE: sky = (np.array([.020, .021, .030], f32)*(1+.5*NZ[..., None]*.4)*np.exp(-(((xx-1000)/760)**2+((yy-330)/300)**2))[..., None]).astype(f32)
+bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.125, .075, .15] if SCHLOSS else [.070, .125, .130] if STADT else [.135, .100, .165] if LEB else [.022, .020, .026] if HOEHLE else [.105, .135, .20], f32)
 
 # --- Bausteine des Kampfplatzes
-PRE = 'tumg' if STADT else 'umg'; at = json.load(open(f'{A}/atlas.json'))[PRE]; rd = lambda k, fl=cv2.IMREAD_COLOR: cv2.resize(cv2.imread(f'{A}/{PRE}_{k}.webp', fl), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
+PRE = 'tumg' if STADT else 'lumg' if LEB else 'humg' if HOEHLE else 'umg'; at = json.load(open(f'{A}/atlas.json'))[PRE]; rd = lambda k, fl=cv2.IMREAD_COLOR: cv2.resize(cv2.imread(f'{A}/{PRE}_{k}.webp', fl), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
 C, S, T, L = rd('c')[..., ::-1], rd('s')[..., 0], rd('t')[..., 0]/.8, rd('l')[..., 0]/.8; S = np.clip(S*2-1, 0, 1)
 NX, NY = rd('x')[..., 0]*2-1, rd('y')[..., 0]*2-1; HELL = np.clip(.5+.5*(SW['licht'][0]*NX+SW['licht'][1]*NY+.30), 0, 1)
 def teil(n, h, spiegel=False):
@@ -237,7 +240,53 @@ def stadt():
     # Rahmen vorn: Häuser an beiden Rändern, dazwischen bleibt die Gasse offen
     haus(16, 1130, 250, 470, 0, .5); haus(1916, 1130, 260, 500, 0, .5); haus(228, 1150, 180, 250, 0, .3); haus(1700, 1150, 190, 260, 0, .3)
     for x, y, r_, c_, k_ in GLUEHEN: bild[:] += np.exp(-((xx-x)**2+(yy-y)**2)/(r_*.62)**2)[..., None]*c_*.13*k_
-(schloss if SCHLOSS else stadt if STADT else moor)()
+# --- Der Lebkuchenwald
+ROSA = np.array([1., .26, .50], f32)
+def scheine():
+    for x, y, r_, c_, k_ in GLUEHEN: bild[:] += np.exp(-((xx-x)**2+(yy-y)**2)/(r_*.62)**2)[..., None]*c_*.13*k_
+def lebkuchenwald():
+    TON = np.array([.42, .40, .56], f32)
+    for i, (b, h, du) in enumerate(((336, 110, .78), (360, 70, .62))):
+        o = b-h*(.5+.5*fbm1(210+i, w=520, o=3))-8*fbm1(220+i, w=60, o=3); huegel(o.astype(f32), du, np.array([.58, .50, .68], f32), .8, .8)
+    for i, (b, amp, th, du, n) in enumerate(STUFEN):
+        o = b+amp*fbm1(230+i, w=700, o=4); huegel(o.astype(f32), du, TON, .8, .8+.12*i)
+        if i == 3:
+            lege('haus', 1738, 604, 380, .0, 1.35)
+            for px, py, w_, h_ in ((1738, 540, 210, 96), (1690, 588, 70, 30), (1786, 588, 70, 30)): GLUEHEN.append((px, py, w_*1.25, ROSA, 1.5))
+        if i == 4: see(664, 742, 1120, 520)
+        for x, v in sorted(((rng.uniform(-60, W+60), rng.uniform(-.2, 1)) for _ in range(int(n*.8))), key=lambda p: p[1]):
+            xi = int(np.clip(x, 0, W-1)); mitte = np.exp(-((x-960)/560)**2); y = o[xi]+v*amp*1.4+4
+            if (i >= 5 and rng.random() < mitte*(.35+.2*(i-5))) or (i in (4, 5) and 640 < x < 1590 and rng.random() < .72) or (x < 330 and i in (3, 4, 5)) or (i in (2, 3, 4) and abs(x-1738) < 190): continue
+            h = th*rng.uniform(.62, 1.15); q = rng.random(); lege(('stange0', 'stange1', 'stange2')[rng.integers(3)] if q < .22 else 'baum2' if q < .30 else ('guss0', 'guss1')[rng.integers(2)], x, y, h*(1.05 if q < .22 else 1), du, 1, rng.random() < .5)
+        if i == 4: lege('karren', 122, 520, 150, .02, 1.3); lege('feuerstelle', 214, 566, 40, .0, 1.2)
+        if i == 5: [lege(n_, x_, o[x_]+10, h_, du) for n_, x_, h_ in (('zaun0', 420, 46), ('zaun1', 500, 46), ('grab0', 1380, 54), ('grab1', 1440, 50), ('lutscher0', 1500, 90), ('lutscher1', 700, 80), ('tropfen0', 900, 34))]
+        if i == 6: [lege(n_, x_, o[x_]+12, h_, du) for n_, x_, h_ in (('tropfen0', 520, 44), ('tropfen1', 1180, 40), ('lutscher1', 1340, 110), ('grab1', 330, 66))]
+    lege('stange2', 1868, 1130, 620, 0, .9, True); lege('stange0', 40, 1130, 540, 0, .9); scheine()
+# --- Die Kerzenhöhle
+def hoehle():
+    FL = json.load(open('../../src/game/flammen.json')); FC = np.array([[1, .62, .24], [.60, .34, 1], [.26, .50, 1], [1, .22, .20], [.24, .86, .36]], f32); LICHT = np.zeros((H, W, 3), f32)
+    def setz(n, x, y, h, dunst, mond=1., sp=False):
+        lege(n, x, y, h, dunst, mond, sp); s = h/at['f'][n][3]; a_, ox, oy = (lambda t_: (t_[1], t_[4], t_[5]))(teil(n, h, sp)); X, Y = int(x-ox), int(y-oy); x0, y0, x1, y1 = max(X, 0), max(Y, 0), min(X+a_.shape[1], W), min(Y+a_.shape[0], H)
+        if x1 > x0 and y1 > y0: LICHT[y0:y1, x0:x1] *= 1-a_[y0-Y:y1-Y, x0-X:x1-X, None]
+        for dx, dy, fh, c in FL.get(n, ()):
+            u, v = x+dx*s*(-1 if sp else 1), y+dy*s; r_ = max(1.1, fh*s*.42); R_ = int(r_*9)+3; X, Y = int(u), int(v); z = np.s_[max(0, Y-R_):max(0, min(H, Y+R_)), max(0, X-R_):max(0, min(W, X+R_))]
+            if bild[z].size == 0: continue
+            d = (xx[z]-u)**2+((yy[z]-v)*.72)**2; k = (1-.55*dunst); LICHT[z] += (np.exp(-d/(r_*r_))[..., None]*(FC[c]*.6+.4)*(.85 if dunst > .2 else .7)+np.exp(-d/(r_*r_*14))[..., None]*FC[c]*.085)*k
+    STEIN = np.array([.50, .42, .42], f32)
+    for x, y, h, du, sp in ((420, 470, 430, .72, False), (1010, 440, 470, .80, True), (1500, 470, 430, .72, False)): setz('gewoelbe', x, y, h, du, .8, sp)
+    for i, (b, th, du) in enumerate(((462, 100, .62), (516, 132, .46), (580, 168, .30))):
+        for j, x in enumerate(np.linspace(60+110*(i % 2), 1860-90*(i % 2), 5-i)): setz(('terrasse0', 'terrasse1')[(i+j) % 2], x+rng.uniform(-30, 30), b+22*np.sin(j*1.9+i), th*rng.uniform(.9, 1.15), du, 1.1, j % 2 > 0)
+    for x, h in ((640, 250), (1180, 210), (1420, 270)): setz('decke0' if x < 1000 else 'decke1', x, 330+h*.1, h, .45, .8, x > 1200)
+    o = 536+14*fbm1(310, w=600, o=4); huegel(o.astype(f32), .10, STEIN, .8, .9, 1); LICHT *= np.clip(o[None]-yy, 0, 1)[..., None]; setz('gewoelbe', 1738, 640, 560, .02, 1.25); setz('stalagmit0', 1470, 600, 170, .08, 1.1); setz('sims2', 1738, 664, 74, .0, 1.2); setz('stalagmit0', 1610, 660, 120, .0, 1.1); setz('stalagmit0', 1868, 664, 130, .0, 1.1, True)
+    setz('karren', 122, 520, 150, .02, 1.3); setz('feuerstelle', 214, 566, 40, .0, 1.2); setz('stalagmit0', 300, 480, 150, .14, 1.0)
+    for i, (b, amp, th, n) in enumerate(((640, 14, 84, 9), (760, 16, 104, 8), (880, 18, 132, 7), (1010, 16, 168, 6))):
+        o = b+amp*fbm1(320+i, w=700, o=4); huegel(o.astype(f32), .06*(i < 1), STEIN, 1, 1.0+.2*i, 1); LICHT *= np.clip(o[None]-yy, 0, 1)[..., None]
+        for j in range(n):
+            x = (j+rng.uniform(.12, .88))*W/n; y = o[int(np.clip(x, 0, W-1))]+14; n_ = ('kerzen0', 'sims0', 'stalagmit1', 'kerzen2', 'sims2', 'brocken0', 'kerzen1', 'sims1')[(j*3+i*2) % 8]
+            if i == 0 and (x < 320 or x > 1540): continue
+            setz(n_, x, y, th*{'kerzen0': .72, 'kerzen1': .66, 'kerzen2': .8, 'brocken0': .4, 'sims1': 1.25}.get(n_, 1.)*rng.uniform(.85, 1.1), 0, 1., rng.random() < .5)
+    setz('saeule0', -62, 1150, 1330, 0, .9); setz('saeule0', 1984, 1160, 1340, 0, .9, True); setz('decke1', 760, 210, 330, .06, .8); setz('decke0', 1130, 190, 300, .10, .8, True); bild[:] = bild*.8+farbe*(G(LICHT, 26)*3.4+G(LICHT, 9)*1.6)+LICHT; farbe[:] += LICHT*.7
+(schloss if SCHLOSS else stadt if STADT else lebkuchenwald if LEB else hoehle if HOEHLE else moor)()
 # Dort, wo die Felder liegen, ruhiger und dunkler.
 ruhe = np.exp(-((yy-500)/300)**4)*sst(210, 380, xx)*sst(1720, 1560, xx); bild *= (1-.34*ruhe)[..., None]; bild *= (1-.35*sst(880, 1080, yy))[..., None]
 def sichern(n, im, q, sz=None): im = im if sz is None else cv2.resize(im, sz, interpolation=cv2.INTER_AREA); cv2.imwrite(f'{OUT}/{n}.webp', (np.clip(im, 0, 1)**(1/1.12)*255+rng.uniform(-.5, .5, im.shape)+.5).clip(0, 255).astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, q])
