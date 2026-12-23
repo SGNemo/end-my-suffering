@@ -24,7 +24,7 @@ export const flach = (hell: number, dunkel: number, zusatz = '', schwelle = .5) 
   fragmentShader: `varying vec3 n;varying vec2 u;uniform vec3 L,a,b;void main(){vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;float d=step(${schwelle.toFixed(2)},dot(N,L));vec3 c=mix(b,a,d);${zusatz}gl_FragColor=vec4(c,1.);}` });
 
 /** Seine Augen am Modell, Farben aus der Nahaufnahme. */
-export const F_AUGEN = augenart({ iris: irisAus('#2fe58a', '#0a6a48'), form: { hoch: .80, schraeg: .30, wimpern: 1, braue: .8 }, haar: { dunkel: '#4d565c', bahn: '#8d989c', hell: '#cfd8d8', kante: '#5ff0a8' }, schimmer: '#5ff0a8' });
+export const F_AUGEN = augenart({ iris: irisAus('#2fe58a', '#0a6a48'), pupille: 'ringe', form: { hoch: .80, schraeg: .30, wimpern: 1, braue: .8 }, haar: { dunkel: '#4d565c', bahn: '#8d989c', hell: '#cfd8d8', kante: '#5ff0a8' }, schimmer: '#5ff0a8' });
 type RGB = [number, number, number];
 const TUCH: RGB = [34, 38, 40], NAHT: RGB = [74, 90, 84], WESTE: RGB = [24, 27, 29], HEMD: RGB = [118, 128, 124], KNOPF: RGB = [196, 206, 198];
 /** Gehrock: offenes Revers mit Halstuch, Weste mit zwei Reihen Silberknöpfen. */
