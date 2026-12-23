@@ -36,8 +36,11 @@ const LOOK: Record<EnemyId, Look> = {
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
   egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
 };
+/** Plätze der Gefährten: Hohe zuerst nach hinten neben den Helden, Flache davor, so verdeckt keiner den anderen. */
+const HOCH: TroopId[] = ['knecht', 'priesterin', 'irrlicht', 'kroete', 'egel', 'wolf'];
+const platzVon = (id: TroopId, troops: { id: TroopId }[]): [number, number] => TROOP_POS[HOCH.filter(h => troops.some(t => t.id === h)).indexOf(id)] ?? TROOP_POS[0]!;
 export function placeTroops(st: Stage, troops: { id: TroopId }[]): void {
-  troops.forEach((t, i) => { const p = TROOP_POS[i]!; if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; if (GEF.istNeu(t.id)) a.geht = 1e9; /* bleibt ohnmächtig liegen */ st.actors.set(t.id, a); } });
+  troops.forEach(t => { const p = platzVon(t.id, troops); if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; if (GEF.istNeu(t.id)) a.geht = 1e9; /* bleibt ohnmächtig liegen */ st.actors.set(t.id, a); } });
 }
 /** Wo der Spiegel der Königin steht. */
 const SPIEGEL: [number, number] = [7.2, 2.2], GLAS: typeof GOLD = [[.95, .99, 1], [.50, .78, 1], [.24, .22, .85]];
@@ -74,7 +77,7 @@ export class Fight {
   /** Der Spiegel zeigt seine Risse. 7 heißt zerbrochen: Dann ist die Königin schutzlos und leuchtet. */
   private spiegel(risse: number, offen = false): void { const a = this.st.actors.get('spiegel'); if (!a) return; a.fest = `spiegel_${offen ? 7 : Math.min(6, risse)}`; const q = this.koenigin(); if (q) q.schein = offen ? [1, .34, .52] : null; }
   /** Zurück ans Lager: Die Truppe gehört wieder dir. */
-  private heim(id: TroopId, delay = 0): void { const a = this.st.actors.get(id), b = this.hp.get(id); if (!a || !b) return; a.toene = 0; a.schein = null; b.left = true; if (a.dead || a.left) return; const p = TROOP_POS[this.c.troops.findIndex(t => t.id === id)]!; this.st.wechsle(a, p[0], p[1], true, .9, delay); }
+  private heim(id: TroopId, delay = 0): void { const a = this.st.actors.get(id), b = this.hp.get(id); if (!a || !b) return; a.toene = 0; a.schein = null; b.left = true; if (a.dead || a.left) return; const p = platzVon(id, this.c.troops); this.st.wechsle(a, p[0], p[1], true, .9, delay); }
   private koenigin(): Actor | undefined { return [...this.st.actors.values()].find(a => a.sprite === 'koenigin'); }
   /** Farbe der Karte, die gespiegelt wird. */
   private kartenfarbe(id: CardId): [number, number, number] { const h = COL[CARDS[id].farbe]; return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number]; }

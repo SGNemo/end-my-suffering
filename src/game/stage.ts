@@ -71,7 +71,7 @@ interface Fx { t0: number; dur: number; /** Einmaliger Schritt (after), der noch
 
 /** Anteil des Anlaufs, den ein kritischer Hieb lauert, bevor er durchzieht. Die Augen brauchen länger, der Hieb danach bleibt gleich schnell. */ const KRIT_LOS = .56, KRIT_LOS_AUGE = .65;
 const HERO = { x: -5, y: -.3 };
-export const TROOP_POS: [number, number][] = [[-7.4, 1.5], [-7.2, -2.8], [-9.6, -1.0]];
+export const TROOP_POS: [number, number][] = [[-7.4, 2.1], [-8.4, -3.3], [-11.2, -2.4]];
 export const ENEMY_POS: [number, number][] = [[4.2, -.3], [6.2, 2.4], [6.6, -2.7], [8.8, 2.5], [9.7, -.9]];
 
 export class Stage {
