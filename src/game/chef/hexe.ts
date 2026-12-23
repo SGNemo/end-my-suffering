@@ -36,7 +36,7 @@ export const HEXE_BILD: Chefbild = {
     }
     if (s.was === 'ofen') {
       const e = s.spawned![0]!, o = st.actor('e' + e.uid), key = o.key; M.ofen = o; o.mods = []; o.fest = 'ofen_0'; o.born = st.t - 1; waechst(st, o); sfx.ofen(); let zu = false;
-      if (w) { st.after(.05, () => ziehen(st, A, w, o)); sfx.stange(.05); st.after(.05 + ziehenS, () => { zu = true; }); sfx.ofenzu(ziehenS - .05); f.ui.banner(`${name} steckt im Ofen`, 'Brich ihn auf, bevor es gar ist.'); }
+      if (w) { st.after(.05, () => ziehen(st, A, w, o)); sfx.stange(.05); st.after(.05 + ziehenS, () => { zu = true; }); sfx.ofenzu(ziehenS - .05); f.ui.banner(`${name} steckt im Ofen`, 'Brich den Ofen auf, bevor es zu spät ist.'); }
       else { st.act(A, vor, .5); st.after(vor, () => { o.voll = true; o.klopft = Infinity; zu = true; }); f.ui.banner('Der Ofen ist an', 'Sie backt für sich selbst. Brich ihn auf, bevor sie isst.'); }
       st.run(600, () => { const b = f.hp.get(key); if (zu && o.voll && !o.dead && b) ofenBild(o, b.hp / b.max); });
     }
@@ -46,8 +46,8 @@ export const HEXE_BILD: Chefbild = {
     }
     if (s.was === 'frisst') {
       const o = M.ofen; M.ofen = null; if (w) w.al = 0; sfx.frisst(vor); if (o) { const r = rest(f, o, 'ofen_a1', 1.6); if (w) frisst(st, A, r, vor); else ausgebacken(st, A, r, vor); }
-      if (w) { st.die(w, 0); const b = f.hp.get(s.wen!); if (b) b.hp = 0; } st.after(vor, () => { if (s.amount) f.ui.pop(A.at(3.6), `+${s.amount}`, { name: '', icon: 'herz', col: '#ff8fb8' }, true); });
-      f.ui.banner(w ? `${name} ist weg` : 'Sie hat aufgegessen', w ? 'Die Hexe hat sie gefressen und sich geheilt.' : 'Die Hexe heilt sich und wird stärker.');
+      if (w) { w.dead = st.t - 9; const b = f.hp.get(s.wen!); if (b) b.hp = 0; } st.after(vor, () => { if (s.amount) f.ui.pop(A.at(3.6), `+${s.amount}`, { name: '', icon: 'herz', col: '#ff8fb8' }, true); });
+      f.ui.banner(w ? `${name} ist weg` : 'Sie hat aufgegessen', w ? 'Aufgefressen. Die Hexe hat sich damit geheilt.' : 'Die Hexe heilt sich und wird stärker.');
     }
   },
 };
