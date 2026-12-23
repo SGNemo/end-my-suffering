@@ -16,6 +16,8 @@ const F = process.env.KAMPF ? JSON.parse(process.env.KAMPF) : /^(lied|ton|befrei
 await p.evaluate(async ([f, sz]) => { const s = window.__spiel; s.startFight({ ...f, ...(window.__F ?? {}) }); while (!s.fight) await new Promise(r => setTimeout(r, 50)); if (sz !== 'kampf') { s.fight.play = async () => {}; s.fight.show = async () => {}; } window.__sz = sz; }, [F, szene]);
 // Einzelne Effekte ohne Kampf: hält den Kampf an und ruft den Schritt direkt auf
 const EINZEL = { hieb: 'schlag', krit: 'schlag', blitz: 'blitz', priesterin: 'blitz', blut: 'blutung', platzen: 'platzen', bluttakt: 'takt', gift: 'gift', gifttakt: 'gifttakt', seuche: 'seuche', strahl: 'strahl', welle: 'welle', feuer: 'feuer', feuertakt: 'feuertakt', feuerstoss: 'feuerstoss', schild: 'schild', heilung: 'heilung' };
+// HELD=grab nimmt einen anderen Helden aus helden.ts
+if (process.env.HELD) await p.evaluate(id => window.__spiel.held(id), process.env.HELD);
 if (process.env.TEMPO) await p.evaluate(v => document.querySelector(`#tempo button[data-v="${v}"]`).click(), process.env.TEMPO);
 const step = 1000 / +fps, warm = szene === 'kampf' ? +ab : .8;
 for (let i = 0; i < warm * 60; i++) { await p.evaluate(() => window.__tick(1000 / 60)); }
@@ -40,8 +42,8 @@ await p.evaluate(id => { const f = window.__spiel.fight, e = f.c.enemies, q = e.
   if (id === 'pfiff') return f.step({ ...basis, kind: 'angriff', amount: 22, onMain: { dmg: 22, blocked: 0, broke: false, guarded: false } }, 1, 0);
   f.step({ ...basis, kind: 'lied', gelockt: 'wolf', toene: 5 }, 1, 0); const T = id === 'lied' ? [] : [2.4, 2.9, 3.4, 3.9]; T.forEach((t, i) => f.st.after(t, () => f.step({ ...basis, kind: 'ton', gelockt: 'wolf', toene: 4 - i }, 1, 0))); if (id === 'befreit') f.st.after(4.5, () => { f.step({ ...basis, kind: 'ton', gelockt: 'wolf', toene: 0 }, 1, 0); f.step({ ...basis, kind: 'befreit', gelockt: 'wolf' }, 1, 0); }); }, szene);
 if (szene === 'auftritt') { p.evaluate(() => window.__spiel.auftreten('koenigin')).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
-// Intros: intro und introkurz (ab dem zweiten Mal) für den Helden, introfaenger und introfaengerkurz für den Rattenfänger
-if (/^intro/.test(szene)) { p.evaluate(s => window.__spiel.intro(s.endsWith('kurz'), s.includes('faenger') ? 'faenger' : 'prinz'), szene).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
+// Intros: intro und introkurz (ab dem zweiten Mal) für den Helden, introfaenger und introfaengerkurz für den Rattenfänger, intrograb und intrograbkurz für den Totengräber
+if (/^intro/.test(szene)) { p.evaluate(s => window.__spiel.intro(s.endsWith('kurz'), s.includes('faenger') ? 'faenger' : s.includes('grab') ? 'grab' : 'prinz'), szene).catch(() => {}); await p.waitForFunction(() => !document.querySelector('#auftritt').hidden, null, { polling: 50 }); }
 const start = await p.evaluate(() => performance.now() / 1000);
 for (let i = 0; i < +dur * +fps; i++) { await p.evaluate(ms => window.__tick(ms), step); writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, await p.screenshot({ type: 'jpeg', quality: 92 })); }
 writeFileSync(`${out}/ton.json`, JSON.stringify((await p.evaluate(() => window.__ton)).map(k => ({ ...k, t: k.t - start })).filter(k => k.t > -1)));
