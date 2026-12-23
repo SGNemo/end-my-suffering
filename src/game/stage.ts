@@ -1,4 +1,6 @@
 /** Bühne: Figuren, Posen und Effekte über der Zeit. Kennt keine Spielregeln. */
+import { lid, lidWeg, lidstand } from './lid.ts';
+import type { Blinzeln } from './lid.ts';
 import { AUF, Augenfilm } from './augenfilm.ts';
 import { K } from './shaders.ts';
 import { weg } from './blitz.ts';
@@ -89,7 +91,10 @@ export class Stage {
   wer: HeldEintrag = HELDEN.prinz;
   /** Tauscht den spielenden Helden: Figur, Waffe, Augen und Farben. */
   setzeHeld(figur: Held3D, wer: HeldEintrag): void { this.held = figur; this.wer = wer; this.waffe = wer.waffe; AURA = wer.schein.hieb; this.move = null; this.kunst = 5; this.ruht = this.t; this.nahbild = new Nahbild(wer.augen, wer.schein); const n = this.nahbild; setTimeout(() => n.vorbereiten(), 1200); this.blickFilm = undefined; }
-  reset(): void { this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  /** Das Bild schließt sich wie ein Lid (Sandmann). */ private lidB: Blinzeln | null = null;
+  blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
+  /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
+  reset(): void { this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -334,13 +339,14 @@ export class Stage {
     this.act(a, hit); const d = a.left ? 1 : -1; this.mod(a, hit + .35, (_, q, o) => { const back = q < hit * .55 ? ease(q / (hit * .55)) : 0, fw = q >= hit * .55 ? (q < hit ? ease((q - hit * .55) / (hit * .45)) : 1 - ease(clamp((q - hit) / .35))) : 0; o.x += d * (reach * fw - .35 * back); o.rot += d * (.08 * fw - .06 * back); o.sq += -.06 * back + .05 * fw; o.z += .5 * 4 * fw * (1 - fw); o.hi = 1; });
   }
   die(a: Actor, delay = 0): void {
-    this.after(delay, () => { a.dead = this.t; a.clip = null; if (a.sprite === 'tod' || a.geht) return; /* geht still, ohne Funken (drawTod) */ if (sterben(this, a, FALL)) return; const [x, y] = a.at(a.size * .4), P = Array.from({ length: 70 }, () => ({ b: rnd(FALL - .05, FALL + .5), l: rnd(.35, .75), x: x + rnd(-45, 55) * a.size * .5, y: y + rnd(-60, 70) * a.size * .5, v: rnd(50, 180), s: rnd(0, 6), w: rnd(1.5, 4.5) }));
+    this.after(delay, () => { a.dead = this.t; a.clip = null; if (a.sprite === 'tod' || a.geht || a.sprite === 'sandmann') return; /* gehen ohne Funken: der eine still, der andere als Sand */ if (sterben(this, a, FALL)) return; const [x, y] = a.at(a.size * .4), P = Array.from({ length: 70 }, () => ({ b: rnd(FALL - .05, FALL + .5), l: rnd(.35, .75), x: x + rnd(-45, 55) * a.size * .5, y: y + rnd(-60, 70) * a.size * .5, v: rnd(50, 180), s: rnd(0, 6), w: rnd(1.5, 4.5) }));
       this.run(1.6, q => { for (const p of P) { const k = q - p.b; if (k < 0 || k > p.l) continue; const f = (z: number) => [p.x + 30 * z + 18 * Math.sin(p.s + z * 6), p.y - p.v * z] as const, u = f(Math.max(0, k - .05)), v = f(k); this.r.lines.seg(K.LINE, u[0], u[1], v[0], v[1], p.w * (1 - k / p.l), 12, ...GOLD, .9); } }); });
   }
 
   // ---------- Bild ----------
   update(dt: number): void { this.adt += dt; this.t += dt; this.lastDt += dt; if (this.t > this.nextBlink) { this.blink = 1; this.nextBlink = this.t + rnd(2, 5.5); } this.blink = Math.max(0, this.blink - dt * 7); const k = 1 - Math.exp(-dt * 9); this.dimNow += (this.dimTo - this.dimNow) * k; this.veilNow += (this.veil - this.veilNow) * (1 - Math.exp(-dt * 6)); this.fx = this.fx.filter(f => this.t - f.t0 < f.dur || (f.dur <= .001 && this.t - f.t0 < (f.offen ? 2 : .2))); }
   draw(): void {
+    if (this.lidB) { const b = this.lidB; lid(lidstand(b, this.t), this.calm); if (this.t > b.t0 + b.zu + b.dunkel + b.auf) { this.lidB = null; lidWeg(); } }
     const r = this.r, t = this.t; r.begin(t); r.dim = this.dimNow; if (this.move?.krit && !this.calm) { const u = (t - this.move.t0) / this.move.hit; if (u > this.los && u < 1) { r.dim = 1; const [x, y] = w2s(this.hero.x, this.hero.y, 1); r.lights.push({ x: x - 60, y: y - 60, r: 420, s: 1.1, c: (this.klinge ?? AURA)[1] }); } } r.tint = this.stageTint; r.dark = this.veilNow;
     // Lagerfeuer
     if (this.world.ort !== 'schlaf') { const fl = 1 + .10 * Math.sin(t * 17) + .06 * Math.sin(t * 29 + 1); r.lights.push({ x: FIRE[0], y: FIRE[1] - 20, r: 640 + 120 * (this.fire - 1), s: .52 * fl * (1 - .35 * this.dimNow) * this.fire, c: [1, .54, .24], fest: true });

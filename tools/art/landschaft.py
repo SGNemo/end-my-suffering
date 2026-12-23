@@ -34,7 +34,7 @@ if SCHLAF:  # stehender Abend: unten Glut, oben Pflaume
 bild = sky.copy(); farbe = np.zeros((H, W, 3), f32); NEBEL = np.array([.125, .075, .15] if SCHLOSS else [.070, .125, .130] if STADT else [.135, .100, .165] if LEB else [.30, .115, .060] if SCHLAF else [.022, .020, .026] if HOEHLE else [.105, .135, .20], f32)
 
 # --- Bausteine des Kampfplatzes
-PRE = 'tumg' if STADT else 'lumg' if LEB else 'humg' if HOEHLE else 'dumg' if SCHLAF else 'umg'; at = json.load(open(f'{A}/atlas.json'))[PRE]; rd = lambda k, fl=cv2.IMREAD_COLOR: cv2.resize(cv2.imread(f'{A}/{PRE}_{k}.webp', fl), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
+PRE = 'tumg' if STADT else 'lumg' if LEB else 'humg' if HOEHLE else 'fumg' if SCHLAF else 'umg'; at = json.load(open(f'{A}/atlas.json'))[PRE]; rd = lambda k, fl=cv2.IMREAD_COLOR: cv2.resize(cv2.imread(f'{A}/{PRE}_{k}.webp', fl), (at['w'], at['h']), interpolation=cv2.INTER_LINEAR).astype(f32)/255
 C, S, T, L = rd('c')[..., ::-1], rd('s')[..., 0], rd('t')[..., 0]/.8, rd('l')[..., 0]/.8; S = np.clip(S*2-1, 0, 1)
 NX, NY = rd('x')[..., 0]*2-1, rd('y')[..., 0]*2-1; HELL = np.clip(.5+.5*(SW['licht'][0]*NX+SW['licht'][1]*NY+.30), 0, 1)
 def teil(n, h, spiegel=False):
