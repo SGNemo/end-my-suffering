@@ -132,6 +132,11 @@ test('Fusionen zeigen dieselbe Kette: kein Schritt, kein Schaden und keine Wirku
   }
   assert.deepEqual([...arten].sort(), FUSIONEN.map(f => f.id).sort());
 });
+test('Gleiches verschmilzt nie: jeder Blitz und jeder Hieb trifft für sich', () => {
+  const c = make({ cards: ['klingentanz', 'gewitter', 'donnerauge'], enemies: ['riese'], hp: 9999, maxHp: 9999 }); let zwei = 0;
+  for (let n = 0; n < 60 && !c.over; n++) for (const s of fuse(c.next()!.steps)) if (s.parts) { zwei++; assert.notEqual(s.parts[0]!.kind, s.parts[1]!.kind); }
+  assert.ok(zwei > 0);
+});
 test('Blitz und Feuer auf dasselbe Ziel laufen als Roter Blitz', () => {
   const c = make({ cards: ['gewitter', 'blitzbrand'], enemies: ['riese'], hp: 9999, maxHp: 9999 });
   for (;;) { const i = c.next()!, f = fuse(i.steps).find(s => s.fusion === 'roterblitz'); if (f) { assert.ok(f.hits[0]!.brand > 0 && f.hits[0]!.dmg > 0); assert.deepEqual(f.parts!.map(s => s.kind), ['blitz', 'feuer']); break; } }

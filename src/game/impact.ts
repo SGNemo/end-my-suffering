@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -63,6 +63,16 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     if(ph<1.5){ x=mix(PAPIER,TINTE,tinte_); x=mix(x,C,saum*.95); x=mix(x,C*.75,ringe*.55); x=mix(x,TINTE,fig*(1.-tinte_)); x=mix(x,kontur,rand*tinte_); }
     else if(!lang){ x=mix(TINTE,C*.82,tinte_); x=mix(x,PAPIER,saum); x=mix(x,TINTE,ringe*.7); x=mix(x,TINTE,fig); }
     else { x=TINTE*.6+C*saum*(auf?1.:.6); x=mix(x,C*(auf?.95:.5),ringe); x=mix(x,TINTE*.35,fig); x=mix(x,kontur,rand*clamp(.35+1.4*g,0.,1.)); } }
+  else if(uArt==8){ // Glocke: Der Schlag steht als Ringe in der Luft, der Boden springt
+    float w=an*6.2832, zitt=26.*sin(w*9.+s*20.)+34.*(rr(vec2(an*2048.,s*300.))-.5), R=length(d*vec2(1.,1.15))+zitt*sst(60.,500.,r), ring=0., weit=ph<1.5?760.:1500.;
+    for(int i=0;i<6;i++){ float q=(ph<1.5?90.:150.)*pow(1.62,float(i)), b=(ph<1.5?15.:26.)*(1.+.35*float(i))*(.55+.8*rb(vec2(an*1024.*2.+float(i)*200.,s*60.))); ring=max(ring,(1.-sst(b-1.5,b+1.5,abs(R-q)))*step(q,weit)); }
+    float kern=1.-sst(ph<1.5?70.:120.,ph<1.5?74.:126.,R), spr=zacken(vec2(d.x,d.y*2.2),13.,ph<1.5?12.:20.,.8,1400.)*sst(-10.,30.,d.y), strich=sst(.55,.60,rb(vec2(an*1024.*2.+s*300.,R*.02+s*90.))*.7+.3*g);
+    if(ph<1.5){ x=mix(PAPIER,TINTE,max(max(ring,spr),kern)); x=mix(x,C,strich*.55*(1.-ring)*(1.-kern)); x=mix(x,TINTE,fig); x=mix(x,PAPIER,rand*.9); }
+    else { x=mix(TINTE,C*.8,strich*.8); x=mix(x,PAPIER,max(max(ring,kern),spr)); x=mix(x,TINTE,fig*.96); x=mix(x,C,rand); } }
+  else if(uArt==9){ // Glas: Das Bild selbst ist gesprungen, jede Scherbe zeigt ein anderes Stück davon
+    vec2 z=vec2(an*17.,log(r/46.+1.)*2.7), c0=floor(z), best=vec2(0.); float d1=9.,d2=9.; for(int j=-1;j<2;j++) for(int i=-1;i<2;i++){ vec2 c=c0+vec2(float(i),float(j)), k=vec2(mod(c.x+17.,17.),c.y); vec2 o=c+.5+.75*(vec2(hz(k.x*7.+k.y*13.),hz(k.x*11.+k.y*5.+3.))-.5)-z; float l=dot(o,o); if(l<d1){ d2=d1; d1=l; best=k; } else d2=min(d2,l); }
+    float kante=1.-sst(.02,.075,(sqrt(d2)-sqrt(d1))*clamp(r/160.,.35,3.)), a=hz(best.x*3.+best.y*29.); vec2 v2=q+(vec2(a,hz(best.x+best.y*41.))-.5)*vec2(.09,.13)*(ph<1.5?.5:1.); vec4 I2=texture(uI,v2); float f2=sst(.15,.4,I2.a), hell=step(ph<1.5?.52:.66,a), ton=step(.82,hz(best.x*19.+best.y*3.)), kern=1.-sst(26.,30.,r);
+    x=mix(TINTE,PAPIER,hell); x=mix(x,C,ton); x=mix(x,mix(mix(PAPIER,C,.35),TINTE,max(hell,ton)),f2); x=mix(x,ph<1.5?TINTE:PAPIER,kante); x=mix(x,PAPIER,kern); held*=1.-sst(500.,200.,r)*.0; }
   else { // Tusche: Strahlen auf Papier, dann umgekehrt in der Farbe des Elements
     float n=rb(vec2(an*1024.+s*300.,r*.045+50.+s*90.))*.55+rr(vec2(an*2048.+600.,r*.02))*.22, strich=sst(.52,.57,n+.30*g-.02), kern=1.-sst(90.,150.,r+130.*(n-.4));
     if(ph<1.5){ x=mix(PAPIER,TINTE,max(strich*(1.-kern),0.)); x=mix(x,TINTE,fig); x=mix(x,PAPIER,clamp(m*.9-.5,0.,1.)*(1.-fig)); }
