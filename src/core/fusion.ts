@@ -5,14 +5,14 @@
  */
 import type { Hit, Step } from './combat.ts';
 
-export type FusionId = 'roterblitz' | 'pestblitz' | 'blutfeuer' | 'pestfeuer' | 'flammenhieb' | 'donnerhieb' | 'blitzsturm' | 'hiebserie';
+export type FusionId = 'roterblitz' | 'pestblitz' | 'blutfeuer' | 'pestfeuer' | 'flammenhieb' | 'donnerhieb';
 /** Ein Glied, wie es gezeigt wird. Mit `fusion` stehen in `parts` die ursprünglichen Schritte. */
 export interface Glied extends Step { fusion?: FusionId; parts?: Step[]; }
 
 const axt = (s: Step) => s.kind === 'schlag' && s.actor === 'main', blitz = (s: Step) => s.kind === 'blitz', feuer = (s: Step) => s.kind === 'feuer';
 const gift = (s: Step) => s.kind === 'gift' || s.kind === 'gifttakt', stich = (s: Step) => s.by === 'stichflamme', stoss = (s: Step) => s.kind === 'feuerstoss' && !stich(s);
 export interface Fusion { id: FusionId; name: string; a: (s: Step) => boolean; b: (s: Step) => boolean; max: number; }
-/** Reihenfolge ist Vorrang: erst Element mit Element, dann Axt mit Element, dann Gleiches mit Gleichem. */
+/** Reihenfolge ist Vorrang: erst Element mit Element, dann Axt mit Element. Gleiches mit Gleichem verschmilzt nie: Zwei Blitze schlagen zweimal ein. */
 export const FUSIONEN: Fusion[] = [
   { id: 'roterblitz', name: 'Roter Blitz', a: blitz, b: feuer, max: 2 },
   { id: 'pestblitz', name: 'Pestblitz', a: blitz, b: gift, max: 2 },
@@ -20,8 +20,6 @@ export const FUSIONEN: Fusion[] = [
   { id: 'pestfeuer', name: 'Pestfeuer', a: feuer, b: stich, max: 2 },
   { id: 'flammenhieb', name: 'Flammenhieb', a: axt, b: feuer, max: 2 },
   { id: 'donnerhieb', name: 'Donnerhieb', a: axt, b: blitz, max: 2 },
-  { id: 'blitzsturm', name: 'Blitzsturm', a: blitz, b: blitz, max: 3 },
-  { id: 'hiebserie', name: 'Hiebserie', a: axt, b: axt, max: 3 },
 ];
 export const FUSION = Object.fromEntries(FUSIONEN.map(f => [f.id, f])) as Record<FusionId, Fusion>;
 
