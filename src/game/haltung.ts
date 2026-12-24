@@ -295,7 +295,7 @@ export function haltung(w: Waffe, hieb: number, t: number): Pose {
 /** Ruhe mit Gewichtsverlagerung und Blick; kunst = Sekunden seit Beginn des Kunststücks oder -1. Atmen macht der Körper selbst. */
 export function ruhe(w: Waffe, t: number, kunst = -1): Pose {
   const [hu, ru, um, wi, tp] = w.leben, o = structuredClone(kunst >= 0 ? spur(w.kunst, kunst) : w.ruhe), a = Math.sin(t * tp), b = Math.sin(t * tp - .7), c = Math.sin(t * .37), d = Math.sin(t * tp * 2);
-  o.h[0] += hu * a; o.h[1] += wi * d; o.hr[2] += 110 * hu * a; o.cr[2] -= 130 * hu * b; o.cr[1] += ru * a; o.cr[0] += 2 * c; o.kr[0] += um * c; o.kr[1] -= ru * .7 * b; o.kr[2] += 90 * hu * b; if (w !== WAFFEN.schaufel) { o.g[0] += hu * .6 * a; o.g[1] += wi * d; o.el += 1.5 * b; if (hu > .02) { o.l[0] += hu * a; o.l[1] += wi * d; } } return o;
+  o.h[0] += hu * a; o.h[1] += wi * d; o.hr[2] += 110 * hu * a; o.cr[2] -= 130 * hu * b; o.cr[1] += ru * a; o.cr[0] += 2 * c; o.kr[0] += um * c; o.kr[1] -= ru * .7 * b; o.kr[2] += 90 * hu * b; if (w.hiebe !== G_HIEBE) { o.g[0] += hu * .6 * a; o.g[1] += wi * d; o.el += 1.5 * b; if (hu > .02) { o.l[0] += hu * a; o.l[1] += wi * d; } } return o;
 }
 
 /** Bildpunkte je Meter, Blick leicht von oben, Drehpunkt für den Überschlag. */
