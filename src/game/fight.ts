@@ -255,12 +255,12 @@ export class Fight {
     st.after(hit, () => { daneben(st, z); this.ui.pop(z.at(z.size + .6), 'daneben', { name: '', icon: 'getroffen', col: '#a9a2b8' }, false); });
   }
 
-  /** Was jeder Hieb des Bosses in diesem Kampf angerichtet hat. */ private hiebe: number[] = [];
+  /** Was jeder Hieb des Bosses in diesem Kampf angerichtet hat. */ private hiebe: number[] = []; /** Hiebe seit dem letzten starken, dazwischen liegen immer mindestens zwei gewöhnliche. */ private seitStark = 9;
   private attack(s: Step, A: Actor, sp: number): void {
     const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (this.bild?.schlag && A.sprite === this.bild.look.sprite && this.bild.hit || WESEN[A.sprite]?.hit || (big ? .36 : .26)) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'faenger' || A.sprite === 'licht';
-    // Stark ist, was deutlich mehr anrichtet als seine Hiebe bisher, jemanden fällt oder den Helden ins Wanken bringt
-    const chef = this.bild?.look.sprite === A.sprite, wucht = s.troop ? s.troop.dmg : (s.onMain?.dmg ?? 0) + (s.onMain?.blocked ?? 0), schnitt = this.hiebe.reduce((a, b) => a + b, 0) / Math.max(1, this.hiebe.length), not = this.c.maxHp * .25;
-    if (chef) { st.stark = this.hiebe.length > 0 && wucht >= schnitt * 1.3 || !!s.troop && s.troop.hp <= 0 || !!s.onMain?.dmg && s.main.hp <= not && s.main.hp + s.onMain.dmg > not; this.hiebe.push(wucht); }
+    // Stark ist, was deutlich mehr anrichtet als seine letzten drei Hiebe (höchstens jeder dritte), jemanden fällt oder den Helden ins Wanken bringt
+    const chef = this.bild?.look.sprite === A.sprite, wucht = s.troop ? s.troop.dmg : (s.onMain?.dmg ?? 0) + (s.onMain?.blocked ?? 0), zuletzt = this.hiebe.slice(-3), schnitt = zuletzt.reduce((a, b) => a + b, 0) / Math.max(1, zuletzt.length), not = this.c.maxHp * .25;
+    if (chef) { this.seitStark++; st.stark = this.hiebe.length > 0 && this.seitStark > 2 && wucht >= schnitt * 1.35 || !!s.troop && s.troop.hp <= 0 || !!s.onMain?.dmg && s.main.hp <= not && s.main.hp + s.onMain.dmg > not; this.hiebe.push(wucht); if (st.stark) this.seitStark = 0; }
     const raum = chef && !karte && raumlicht(st, A, tgt, hit, st.stark); if (raum && !st.stark) st.sachtBis = st.t + hit + .35;
     if (karte) { const m = st.actor('spiegel'), c = this.kartenfarbe(karte), p = m.at(2.1); st.act(A, hit * .5, .4); st.flash(p[0], p[1], 230, c, 1.5, .5, 1.6); KOENIGIN.riss(st, m); st.doppel(m, tgt, hit, c); sfx.spiegel(); st.after(hit * .75, () => sfx.schwung()); this.ui.pop(m.at(4.4), CARDS[karte].name, { name: '', icon: 'getroffen', col: COL[CARDS[karte].farbe] }, false); }
     else if (this.bild?.schlag && A.sprite === this.bild.look.sprite) this.bild.schlag(this, A, tgt, hit);
