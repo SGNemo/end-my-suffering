@@ -62,7 +62,7 @@ const ek = (uid: number) => 'e' + uid;
 const farbe = (h: string): [number, number, number] => /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number] : [1, .62, .16];
 /** Welches Impact-Bild zu einem Glied gehört: beim Helden das seiner Waffe, sonst das seines Elements. */
 function bildVon(s: Glied, st: Stage): Bild {
-  if (s.fusion) return s.fusion === 'hiebserie' ? st.waffenbild : /feuer|flamme/.test(s.fusion) ? 'feuer' : 'blitz';
+  if (s.fusion) return /feuer|flamme/.test(s.fusion) ? 'feuer' : 'blitz';
   switch (s.kind) {
     case 'schlag': return s.actor === 'main' ? st.waffenbild : 'tusche'; case 'gnade': return st.waffenbild;
     case 'blitz': case 'ladung': return 'blitz'; case 'feuer': case 'feuertakt': case 'feuerstoss': return 'feuer';
@@ -141,11 +141,11 @@ export class Fight {
   /** Eine Fusion ist ein einziger Angriff mit eigenem Bild und Ton. Schaden und Werte sind die Summe ihrer Teile. */
   private fusion(g: Glied, rate: number): void {
     const st = this.st, id = g.fusion!, hieb = g.parts!.find(p => p.kind === 'schlag' && p.actor === 'main'), T = g.hits.map(h => st.actor(ek(h.uid))), hit = this.vor, t0 = T[0]!;
-    let nah = false; if (hieb) { st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, id === 'hiebserie' ? 4 : -1, !!hieb.krit); nah = this.schwung(!!hieb.krit, hit); }
+    let nah = false; if (hieb) { st.strike(t0, flott(rate), hit, id === 'flammenhieb' ? fx.FEUER : id === 'donnerhieb' ? fx.DONNER : null, -1, !!hieb.krit); nah = this.schwung(!!hieb.krit, hit); }
     for (const p of g.parts!) this.gefaehrten(p);
     const w = st.actors.get('priesterin'); if (w && g.parts!.some(p => p.by === 'priesterin')) st.priestCharge(w, .5);
     T.forEach((a, k) => st.after(hit + .045 * k, () => {
-      if (hieb && id !== 'hiebserie') { fx.treffer(st, a, { big: !k, power: 1.3, pal: id === 'flammenhieb' ? fx.FEUER : fx.DONNER, krit: !!hieb.krit, held: k ? undefined : st.macht }); fx.bluten(st, a, k ? .4 : .9); }
+      if (hieb) { fx.treffer(st, a, { big: !k, power: 1.3, pal: id === 'flammenhieb' ? fx.FEUER : fx.DONNER, krit: !!hieb.krit, held: k ? undefined : st.macht }); fx.bluten(st, a, k ? .4 : .9); }
       fx.fusion(st, id, a, k); st.flinch(a, k ? 1 : 2); this.apply(g, k); if (!k) { if (hieb?.krit) this.kritton(nah, flott(rate)); sfx.fusion(id); }
     }));
     st.after(hit, () => this.main(g));

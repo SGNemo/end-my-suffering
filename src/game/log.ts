@@ -12,7 +12,7 @@ export interface Label { name: string; icon: string; col: string; zwei?: string;
 /** Zwei Zeichen und eine Farbe je Fusion. */
 const FUSION_BILD: Record<FusionId, [string, string, string]> = {
   roterblitz: ['blitz', 'feuer', '#ff4526'], pestblitz: ['blitz', 'gift', '#c77dff'], blutfeuer: ['feuer', 'tropfen', '#ff3a1c'], pestfeuer: ['feuer', 'gift', '#d45cff'],
-  flammenhieb: ['axt', 'feuer', COL.feuer], donnerhieb: ['axt', 'blitz', COL.blitz], blitzsturm: ['blitz', 'blitz', COL.blitz], hiebserie: ['axt', 'axt', COL.treffer],
+  flammenhieb: ['axt', 'feuer', COL.feuer], donnerhieb: ['axt', 'blitz', COL.blitz],
 };
 export const gliedLabel = (g: Glied): Label => { if (g.kind === 'gross') return { ...label(g.by), name: GEFAEHRTEN[g.by as TroopId].aktiv.name }; if (g.daneben) return { name: 'Daneben', icon: 'getroffen', col: '#8a8398' }; if (g.kind === 'bruch') return { name: 'Spiegel bricht', icon: 'scherben', col: '#a9dcff' }; if (g.kind === 'ton') return { name: 'Ton verstummt', icon: 'getroffen', col: '#4fe69a' }; if (g.kind === 'befreit') return { name: 'Lied gebrochen', icon: 'getroffen', col: '#4fe69a' }; if (g.kind === 'riss') return { name: `Riss ${g.risse}`, icon: 'scherben', col: '#7fb4dc' }; if (g.kind === 'chef') return { name: chefText(g), icon: 'getroffen', col: '#e8dcc0' }; if (!g.fusion) return label(g.by); const [a, b, col] = FUSION_BILD[g.fusion]; return { name: FUSION[g.fusion].name, icon: a, zwei: b, col }; };
 export function label(by: Source): Label {
@@ -24,7 +24,7 @@ export function label(by: Source): Label {
   const c = CARDS[by as CardId]; return { name: c.name, icon: CARD_ICONS[c.id][1], col: COL[c.farbe] };
 }
 
-export interface Link { l: Label; n: number; krit: boolean; mods: Label[]; }
+export interface Link { l: Label; krit: boolean; mods: Label[]; }
 export interface Zeile {
   seite: 'aus' | 'ein'; key: string; /** Wie oft dasselbe hintereinander kam. */ mal: number; neu: boolean;
   /** Links: die Kette. `an` ist das Glied, das gerade trifft. */ links: Link[]; an: number; dmg: number; heal: number; schild: number;
@@ -47,14 +47,14 @@ export class Buch {
   glied(g: Glied): Zeile {
     const k = this.kaempfe.at(-1)!; for (const e of g.spawned ?? []) this.namen.set(e.uid, e.id);
     if (!eigen(g)) return this.gegner(k, g);
-    const l = gliedLabel(g), krit = kritisch(g), n = g.fusion ? g.fusion === 'blitzsturm' || g.fusion === 'hiebserie' ? g.parts!.length : 1 : Math.max(1, g.hits.length); let z = this.reihe;
+    const l = gliedLabel(g), krit = kritisch(g); let z = this.reihe;
     if (!z) {
       // Dasselbe noch einmal: Zeile hochzählen, statt andere wegzuschieben. Einzelne Treffer und Ticks auch, wenn ein, zwei Zeilen dazwischen liegen.
       const eigene = k.zeilen.filter(x => x.seite === 'aus'), alt = eigene.slice(this.key.includes('>') ? -1 : -3).reverse().find(x => x.key === this.key && !this.neu);
       if (alt) { alt.mal++; alt.links = []; z = alt; } else k.zeilen.push(z = { seite: 'aus', key: this.key, mal: 1, neu: this.neu, links: [], an: -1, dmg: 0, heal: 0, schild: 0, text: '', block: 0, tot: '' });
-      this.reihe = z; if (this.ausloeser) z.links.push({ l: label('gegner'), n: 1, krit: false, mods: [] });
+      this.reihe = z; if (this.ausloeser) z.links.push({ l: label('gegner'), krit: false, mods: [] });
     }
-    let v = z.links.at(-1); if (v && v.l.name === l.name && v.krit === krit) v.n += n; else z.links.push(v = { l, n, krit, mods: [] });
+    const v: Link = { l, krit, mods: [] }; z.links.push(v); // Jeder Treffer ist ein eigenes Glied, auch zweimal dasselbe
     for (const m of g.mods) if (!v.mods.some(x => x.name === label(m).name)) v.mods.push(label(m));
     z.an = z.links.length - 1; const d = g.hits.reduce((a, h) => a + h.dmg, 0); z.dmg += d; k.aus += d; if (g.kind === 'heilung') z.heal += g.amount; if (g.kind === 'schild') z.schild += g.amount;
     return z;
