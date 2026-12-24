@@ -3,7 +3,7 @@
  * tools/musik/schnitt.py schneidet die fertigen Stücke zu Schleifen und nennt `ab` und `lang`.
  */
 import { nachladen } from './assets.ts';
-import { klangkasten, lauscher } from './audio.ts';
+import { beiStille, klangkasten, lauscher } from './audio.ts';
 /** ab: davor liegt ein Anfang, der nur einmal läuft. lang: Schleife danach in Sekunden. ein: mögliche Einstiege, reihum, damit nicht jeder Kampf gleich beginnt. g: Lautstärke am Ort. weiter: macht dort weiter, wo es aufgehört hat. */
 export const STUECKE = {
   walzer: { ab: 4.2, lang: 135.664989, ein: [0], g: .9, weiter: true },
@@ -36,7 +36,7 @@ export const kampfMusik = (ort: string): Stueck => ort === 'dach' ? 'kampf_schlo
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */
 const RAND = .25;
 interface Lauf { n: Stueck; q: AudioBufferSourceNode; g: GainNode; seit: number; von: number; }
-let wunsch: Stueck | null = null, lauf: Lauf | null = null, vol = .6, bus: GainNode | null = null, duck: GainNode | null = null, leise: GainNode | null = null;
+let wunsch: Stueck | null = null, lauf: Lauf | null = null, vol = .6, bus: GainNode | null = null, duck: GainNode | null = null, leise: GainNode | null = null, wasser: BiquadFilterNode | null = null;
 const puffer = new Map<Stueck, Promise<AudioBuffer>>(), stelle = new Map<Stueck, number>(), dran = new Map<Stueck, number>();
 
 /** Wo das Stück nach t Sekunden steht: erst der Anfang, dann immer wieder die Schleife. */
@@ -55,7 +55,7 @@ function stopp(c: AudioContext, aus: number): void {
 }
 async function abgleich(): Promise<void> {
   const c = klangkasten(); if (!c) return;
-  if (!bus) { bus = c.createGain(); bus.gain.value = vol; duck = c.createGain(); leise = c.createGain(); duck.connect(leise); leise.connect(bus); bus.connect(c.destination); }
+  if (!bus) { bus = c.createGain(); bus.gain.value = vol; duck = c.createGain(); leise = c.createGain(); wasser = c.createBiquadFilter(); wasser.type = 'lowpass'; wasser.Q.value = .5; wasser.frequency.value = 20000; duck.connect(wasser); wasser.connect(leise); leise.connect(bus); bus.connect(c.destination); }
   const n = vol ? wunsch : null; if (n === (lauf?.n ?? null)) return; if (!n) { stopp(c, .8); return; }
   let b: AudioBuffer; try { b = await lade(c, n); } catch (e) { console.warn('Musik fehlt', n, e); return; }
   if ((vol ? wunsch : null) !== n || lauf?.n === n) return;   // inzwischen etwas anderes gewünscht
@@ -89,5 +89,7 @@ export function musikLaut(v: number): void { vol = v; const c = klangkasten(); i
 export const musikWach = (): void => void abgleich();
 /** Für Tests: was läuft gerade und wo. */
 export const musikStand = () => ({ wunsch, laeuft: lauf?.n ?? null, stelle: lauf ? ort(lauf.n, lauf.von + (klangkasten()?.currentTime ?? 0) - lauf.seit) : 0, vol, duck: duck?.gain.value ?? 1 });
+// Im Stillstand eines schweren Treffers klingt die Musik wie unter Wasser, mit dem Aufbrechen ist sie wieder da
+beiStille(s => { const c = klangkasten(); if (!c || !wasser) return; const t = c.currentTime, f = wasser.frequency; f.cancelScheduledValues(t); f.setTargetAtTime(340, t, .012); f.setTargetAtTime(20000, t + s, .09); });
 // Treffer drücken die Musik kurz nach unten, damit sie nicht untergehen
 lauscher.push(g => { const c = klangkasten(); if (!c || !duck || g < .55) return; const t = c.currentTime, p = duck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(.62, t, .02); p.setTargetAtTime(1, t + .16, .22); });

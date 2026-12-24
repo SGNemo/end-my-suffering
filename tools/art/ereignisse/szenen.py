@@ -158,8 +158,6 @@ elif n=='markt':
         for p in me.polygons: p.use_smooth=True
         return me
     def setz(me,pos,sk=1,rot=0): o=bpy.data.objects.new('t',me); s.collection.objects.link(o); o.location=pos; o.scale=(sk,)*3; o.rotation_euler=(0,0,rot); v=o.modifiers.new('s','SUBSURF'); v.levels=v.render_levels=1; return o
-    sw=mat((.006,.005,.008),Roughness=.8,Sheen_Weight=.6); F=haube([(.62,(0,-.12,4.5),(1,1.05,1.2)),(1.0,(0,0,2.9),(1.35,.75,1.15)),(1.0,(0,0,1.4),(1.25,.8,1.5))],9.5,5.3,90,sw)
-    for i,(x,y,k,r) in enumerate(((-7.1,2.6,1,.15),(-2.5,2.9,1.1,-.1),(2.4,2.7,1.02,.2),(7.0,2.6,1.08,-.2))): setz(F,(x,y,0),k,r+(i%2)*math.pi)
     v=mat((.35,.02,.10),Roughness=.6,Transmission_Weight=.0,Sheen_Weight=.7); tt=v.node_tree; tr=tt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs[0].default_value=(1,.16,.10,1); mx=tt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value=.55; tt.links.new(tt.nodes['Principled BSDF'].outputs[0],mx.inputs[1]); tt.links.new(tr.outputs[0],mx.inputs[2]); tt.links.new(mx.outputs[0],tt.nodes['Material Output'].inputs[0])
     T=haube([(.55,(0,0,.62),(1,.9,1.3)),(.2,(.25,0,1.35),(1,1,1.6))],3.6,1.8,80,v); ti=bildmat('wood_table_worn',.13,.35,(1,.9,.85),1.6)
     for i,x in enumerate((-7.1,-2.4,2.4,7.1)): kasten(3.5,2.2,.22,ti,(x,-1.2,2.0),0,.05); kasten(3.3,.12,2.0,mat((.02,.018,.02),Roughness=.8),(x,-2.0,.95),0,.02)

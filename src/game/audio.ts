@@ -34,7 +34,7 @@ export function unlock(): void {
   try {
     ctx = new AudioContext(); out = ctx.createGain(); out.gain.value = vol; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 6; c.attack.value = .003; c.release.value = .16; out.connect(c); c.connect(ctx.destination);
     const v = ctx.createConvolver(), r = raum(), b = ctx.createBuffer(2, r[0].length, SR); r.forEach((x, i) => b.getChannelData(i).set(x)); v.buffer = b; hall = ctx.createGain(); hall.connect(v); v.connect(out);
-    toeneLaden('kampf'); noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    toeneLaden('kampf'); toeneLaden('wuchtig'); noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   } catch { ctx = null; }
 }
 export function volume(v: number): void { vol = v; if (ctx) out.gain.value = v; }
@@ -54,6 +54,11 @@ function spiel(n: string, a: Art = {}): void {
 }
 /** Aufnahme aus dem gemeinsamen Blatt `kampf`. Solange es lädt, springt der alte berechnete Klang ein (`sonst`), damit nichts stumm bleibt. */
 function auf(n: keyof typeof AUFNAHMEN.kampf, a: Art = {}, sonst?: () => void): void { if (fertig.has(`kampf.${n}`) || (globalThis as { __ton?: object[] }).__ton) spiel(`kampf.${n}`, a); else sonst?.(); }
+/** Schicht um einen schweren Treffer aus dem Blatt `wuchtig`. */
+const schicht = (n: keyof typeof AUFNAHMEN.wuchtig, a: Art = {}): void => spiel(`wuchtig.${n}`, a);
+/** Die Musik klingt so viele echte Sekunden wie unter Wasser und kommt dann zurück. */
+let filter: ((s: number) => void) | null = null; export const beiStille = (f: (s: number) => void): void => { filter = f; };
+export function dumpf(s: number): void { filter?.(s); }
 function hiss(dur: number, f0: number, f1: number, g: number, type: BiquadFilterType = 'lowpass', q = .8, at = 0): void {
   if (!ctx || !vol) return; const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain();
   s.buffer = noise; s.playbackRate.value = .8 + Math.random() * .4; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
@@ -78,6 +83,13 @@ export const sfx = {
   hieb: (big: boolean, krit = false) => spiel(krit ? 'krit' : 'hieb', { g: big ? .9 : .6, nass: krit ? .22 : .12, pause: .06 }),
   /** Kritischer Hieb: Das Schwert tobt über dem stehenden Einschlagbild (`lang` nach einer Nahaufnahme), nach `offen` echten Sekunden bricht das Bild auf und der tiefe Schlag folgt. */
   krit: (lang: boolean, offen: number) => { auf(lang ? 'kritlang' : 'kritkurz', { g: 1, schlag: .02, nass: .2, streu: .02, pan: .05, pause: .1 }, () => sfx.hieb(true, true)); auf('wucht', { g: lang ? .85 : .5, at: offen, nass: .3, streu: .03, pan: .1, pause: .1 }); },
+  // Schichten um einen Treffer. Bis das Blatt geladen ist, bleiben sie stumm.
+  /** Tiefer Schlag im Stillstand. */ bass: () => schicht('bass', { g: .8, schlag: .01, nass: .1, pause: .3, streu: .02 }),
+  /** Metallisches Einatmen, das bei `bis` Sekunden abreißt. */ sog: (bis: number) => schicht('sog', { g: .7, schlag: bis, nass: .2, pause: .5, streu: 0 }),
+  /** Die Klinge rastet ein. */ klick: (at: number) => schicht('klick', { g: .9, schlag: at, nass: .3, pause: .5, streu: 0 }),
+  /** Holz und Knochen brechen. */ bruchholz: () => schicht('holz', { g: .6, schlag: .02, nass: .12, pause: .08, streu: .08 }),
+  /** Volle Impact-Frames ohne kritischen Hieb: Musik dumpf, solange das Bild steht, dann der tiefe Schlag. */
+  finale: (steht: number) => { dumpf(steht); sfx.bass(); auf('wucht', { g: .75, at: steht, nass: .3, streu: .03, pan: .1, pause: .1 }); },
   biss: () => auf('biss', { g: .9, schlag: .02, streu: .07 }, () => spiel('biss', { g: .9 })),
   blitz: (n: number) => { auf('blitz', { g: 1, r: zug(n), nass: .3, pause: .03 }, () => spiel('blitz', { g: 1, r: zug(n), nass: .3, pause: .08 })); glied(n); },
   arc: (n: number) => { auf('arc', { g: .8, schlag: .01, r: zug(n) }, () => spiel('arc', { g: .8, r: zug(n) })); glied(n); },

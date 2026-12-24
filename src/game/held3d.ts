@@ -94,7 +94,7 @@ export class Held3D {
   protected finger(s: 'left' | 'right', k: number) { const z = s === 'left' ? -1 : 1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((g, i) => { const b = this.bone(s + f + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, 0, -1), z * k * [68, 82, 50][i] * D); });
     for (const [g, a] of [['Metacarpal', 18], ['Proximal', 34], ['Distal', 40]] as const) { const b = this.bone(s + 'Thumb' + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, -1, 0), -z * k * a * D); } }
   /** Zeichnet die Figur so, dass ihr Fußpunkt im Ausschnitt bei (fx, fy) liegt. x, y: Ort im Spielbild, davon wehen Haare und Mantel. */
-  /** dehnt die Waffe für Wischbild und Einschlag. */ dehn = 1; /** Unruhe der Linien, 0 = sauber. */ wackel = 0; private wurf = 0;
+  /** dehnt die Waffe für Wischbild und Einschlag. */ dehn = 1; /** Etwas an ihm hat sich gelöst (Hut des Rußgängers): 0 fest, bis 1 wieder da. */ los = 0; /** Unruhe der Linien, 0 = sauber. */ wackel = 0; private wurf = 0;
   male(p: Pose, x: number, y: number, dt: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, blink: number): HTMLCanvasElement {
     const W = Math.round(a.w * S), H = Math.round(a.h * S); this.groesse(W, H);
     const nx = x / PPM, ny = -y / PPM, dx = nx - this.basis.x, dy = ny - this.basis.y; if (Math.hypot(dx, dy) > 6) this.mantel.init = false;
