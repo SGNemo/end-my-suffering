@@ -1,9 +1,9 @@
-/** Bilder hinter Map und Ereignissen: ein eigener kleiner Zeichner. Jeder Ort hat seinen eigenen Stil und lebt ein wenig. */
+/** Zeichner für den Nachtkiosk: das Bild des Auftraggebers mit Neonlicht, Nebel und Nieseln darüber. */
 import { BILD } from './assets.ts';
 
-export type Ort = 'karte' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'shop';
+export type Ort = 'shop';
 export interface Licht { x: number; y: number; r: number; s: number; c: readonly [number, number, number]; }
-const STIL: Record<Ort, number> = { karte: 0, schloss: 0, stadt: 0, lebkuchen: 0, hoehle: 0, schlaf: 0, shop: 6 }, MAX = 40;
+const STIL: Record<Ort, number> = { shop: 6 }, MAX = 40;
 
 const VS = `#version 300 es
 out vec2 v0; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v0=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
@@ -14,15 +14,7 @@ float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1
 float fb(vec2 p){ return vn(p)*.5+vn(p*2.03+7.)*.3+vn(p*4.1+19.)*.2; }
 float sst(float a,float b,float x){ return smoothstep(a,b,x); }
 void main(){ v=v0; if(uS==6) v=vec2(.635,.347)+(v-vec2(.845,.28))/1.1; /* Theke rechts neben die Händlerin */ else if(uS>0) v+=vec2(-.243,.08); vec2 px=v*vec2(1920.,1080.); vec3 c; float T=uT;
-  if(uS==0){ float d=sst(.30,1.,v.y), sk=sst(.27,.12,v.y); vec2 q=v+uP*(.0012+.0085*d)*(1.-uCalm); q=(q-.5)*.985+.5;
-    q+=sk*vec2(.0035*sin(T*.05+v.y*9.),0.)+sk*(vec2(vn(px*.004+T*.05),vn(px*.004+T*.05+40.))-.5)*.010; c=texture(uC,q).rgb; vec3 e=texture(uM,q).rgb; float see=sst(1.,.80,length((px-vec2(1120.,703.))/vec2(530.,40.)));
-    c*=1.+see*(.55*sst(.55,.8,vn(vec2(px.x*.022,px.y*.32-T*1.1)))-.12); c*=1.+sst(.55,.9,c.r-c.b*.6)*.35*(vn(vec2(T*3.,px.y*.02))-.5)*(1.-uCalm);
-    vec3 a=vec3(0.); for(int i=0;i<uN;i++){ vec2 z=(px-uL[i].xy)*vec2(1.,1.25); float r=dot(z,z)/(uL[i].z*uL[i].z); a+=uF[i]*uL[i].w*(exp(-r)+.10*exp(-r*.22)); } c+=e*a*1.15;
-    float n=fb(vec2(px.x*.0019-T*.018,px.y*.0062+T*.004)), band=exp(-pow((px.y-470.)/70.,2.))*.6+exp(-pow((px.y-650.)/60.,2.))*.8+exp(-pow((px.y-860.)/80.,2.)); c+=(vec3(.085,.115,.175)+a*.22)*sst(.40,.85,n)*band*(.55+.45*sst(200.,700.,px.x));
-    for(int i=0;i<uK;i++){ vec2 z=vec2(px.x-uW[i].x,uW[i].y-px.y)/uW[i].z; if(abs(z.x)<1.&&z.y>-.2&&z.y<1.5){ float s=float(i)*7.3, n1=fb(vec2(z.x*1.7+s,z.y*1.5-T*1.7)), n2=fb(vec2(z.x*4.2-s,z.y*2.8-T*2.9)); float x=z.x+(n1-.5)*1.05*z.y+(n2-.5)*.22, w=.40*pow(max(0.,1.18-z.y),.62)*sst(-.10,.22,z.y);
-      float h=clamp(1.-abs(x)/max(w,.02),0.,1.); h=clamp(h*(1.35-z.y*.55)-n2*z.y*.95,0.,1.); c=mix(c,vec3(0.),h*.35); c+=(vec3(1.,.30,.045)*h*1.5+vec3(1.,.72,.30)*pow(h,2.2)*1.9)*uW[i].w; } }
-    float vg=sst(1.35,.45,length((v-.5)*vec2(1.6,1.75))); c*=.35+.65*vg; }
-  else { vec4 m0=texture(uM,v); vec2 par=uP*(m0.g-.45)*.0065*(1.-uCalm), q=v+par;
+  { vec4 m0=texture(uM,v); vec2 par=uP*(m0.g-.45)*.0065*(1.-uCalm), q=v+par;
     c=texture(uC,q).rgb; vec3 m=texture(uM,q).rgb; float fl=.5+.5*(sin(T*9.1)*.4+sin(T*14.7+1.)*.35+sin(T*5.3+2.)*.25);
     if(uS==6){ // Bild des Auftraggebers: bleibt, wie es ist. Darüber nur Licht der Röhre, Nebel und Nieseln.
       float z=step(.86,vn(vec2(T*1.1,9.)))*step(.45,h1(vec2(floor(T*13.),3.)))*(1.-uCalm); c*=mix(1.15,(1.75+.07*sin(T*2.1))*(1.-.45*z),m.r); c+=c*m.g*.35*(1.-z)+vec3(1.,.24,.78)*sst(520.,0.,length((px-vec2(1219.,375.))*vec2(.62,1.)))*.11*(1.-.6*z);

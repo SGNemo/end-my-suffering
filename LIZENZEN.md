@@ -1,7 +1,7 @@
 # Fremde Teile im Spiel
 
 - **Grundfigur des Helden** (`assets/held.glb`): AvatarSample_C vom VRoid Project (pixiv), aus dem npm-Paket `@v-idol/vidol-agent-sample-c` 1.0.0. Laut den in der Datei eingetragenen Bedingungen dürfen alle sie nutzen, verändern, weitergeben und kommerziell verwenden, ohne Namensnennung. Farben, Augen, Mantel, Haarstacheln, Axt und Bewegungen sind eigene Arbeit.
-- **Nachthimmel der Map** (in `assets/ort_karte.webp`): „Kloppenheim 07 (Pure Sky)“ von Poly Haven, CC0, frei für jede Nutzung.
+- **Böden der Wegkarte, Münzen und Lagerplatz** (`assets/weg_*`, `assets/lager_*`): Bodenfotos und Gegenstände von Poly Haven, CC0, frei für jede Nutzung. Welche es sind, steht in `tools/art/wege/boden.py` und `lager.py`, geholt mit `holen.py`. Die Münzen sind selbst modelliert.
 - **Schieferboden der Schlossdächer** (`assets/boden_dach_*`): „Grey Roof Tiles 02“ von Poly Haven, CC0, frei für jede Nutzung.
 - **Gegenstände und Stoffe in den Ereignissen** (`assets/p_ereignis_*`; die Hände stammen aus dem Heldenmodell): Büste „Marble Bust 01“, Kochlöffel „Wooden Spoon“, Dolch „Ornate Medieval Dagger“ sowie die Oberflächen „Brown Leather“, „Hessian 230“, „Worn Plaster Wall“, „Dark Wooden Planks“, „Wood Table Worn“ und alle Gegenstände in den Schauplätzen (Laterne, Spaten, Friedhofstor, Statue, Uhren, Werkzeug, Geschirr, Möbel, Bilderrahmen, Vasen, Kisten, Stiefel, Kronleuchter und weitere, die Namen stehen in `tools/art/ereignisse/dichte.py` und `wucht.py`) von Poly Haven, CC0, frei für jede Nutzung.
 - **Schriften der Ereignisse** (`assets/schrift_*.woff2`): Caveat, Cinzel, IM Fell English, Rye und Fredoka (SIL Open Font License 1.1), Special Elite (Apache License 2.0), Texte unten.

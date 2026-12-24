@@ -251,7 +251,7 @@ function neueEvents(r: Run): string[] {
   const neu = EVENTS.map(e => e.id).filter(e => !r.gesehen?.includes(e)); if (neu.length >= 5) return neu; r.gesehen = []; return EVENTS.map(e => e.id);
 }
 /** Nach einem Boss: neue Etappe mit eigener Karte. Eine Nacht Ruhe gibt es dazu. */
-function weiter(r: Run, m: Meta): void {
+export function weiter(r: Run, m: Meta): void {
   r.akt++; r.way = []; r.map = buildMap(r.seed, r.pool, m.unlocked, neueEvents(r), chef(r), r.akt); r.hp = Math.max(r.hp, Math.round(r.maxHp * .8)); wecken(r);
 }
 export function swapTroop(r: Run, out: TroopId, id: TroopId): void { r.troops = r.troops.filter(t => t.id !== out); addTroop(r, id); }
