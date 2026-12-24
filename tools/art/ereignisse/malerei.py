@@ -122,7 +122,7 @@ def raeume(*namen):
         schreib(n,b,86)
 def orte(*namen):
     """Ganze Orte (Vorlagen orte/<name>.png, 1344 x 768, gemalt nach groben Farbskizzen aus skizzen.py): nur vergrößern und schärfen. Zahl: wie hell"""
-    ORTE={'galgenberg':.92,'schacht':1.1,'uhr':1.15,'fuchs':1.2,'wald':.8}
+    ORTE={'galgenberg':.92,'schacht':1.1,'uhr':1.15,'fuchs':1.2,'wald':.8,'bankett':1.05}
     for n in namen or ORTE:
         b=cv2.imread(V+'orte/'+n+'.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); schreib(n,b*ORTE[n],86)
 def grab():

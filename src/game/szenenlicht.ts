@@ -226,7 +226,7 @@ vec3 bild(vec2 p){ vec2 u0 = tiefe(p, 18.); u0 = zuengel(zuengel(zuengel(zuengel
   c = truebe(c); if(e != 0.) c += c * vec3(1., .65, .3) * .5 * exp(-s * 1.5); return c; }`,
 } as const;
 /** Köpfe der Hochzeitsgäste im Bild: Mitte und Größe. Jeder ruckt wie ein Vogel, für sich */
-const GAESTE = ([[960, 540, 60]] as const).map(([x, y, r], i) => `{ float k = t * ${(.45 + i % 4 * .11).toFixed(2)} + ${i}.3, f = smoothstep(0., .12, fract(k)); vec2 v = mix(vec2(h1(vec2(floor(k) - 1., ${i}.)), h1(vec2(floor(k), ${i}.5))), vec2(h1(vec2(floor(k), ${i}.)), h1(vec2(floor(k) + 1., ${i}.5))), f) * 2. - 1.; u = zieh(u, vec2(${x}., ${y}.), vec2(${r}.), v * vec2(${(r * .16).toFixed(1)}, ${(r * .10).toFixed(1)})); }`).join('\n');
+const GAESTE = ([[1071, 535, 62], [1183, 552, 58], [1281, 555, 52], [1379, 575, 55]] as const).map(([x, y, r], i) => `{ float k = t * ${(.45 + i % 4 * .11).toFixed(2)} + ${i}.3, f = smoothstep(0., .12, fract(k)); vec2 v = mix(vec2(h1(vec2(floor(k) - 1., ${i}.)), h1(vec2(floor(k), ${i}.5))), vec2(h1(vec2(floor(k), ${i}.)), h1(vec2(floor(k) + 1., ${i}.5))), f) * 2. - 1.; u = zieh(u, vec2(${x}., ${y}.), vec2(${r}.), v * vec2(${(r * .16).toFixed(1)}, ${(r * .10).toFixed(1)})); }`).join('\n');
 export type LichtId = keyof typeof LICHT;
 /** Freigestellte Bilder mit weichem Rand: Farbe schon mit der Deckung verrechnet. */
 const PREMUL = new Set<string>(['brunnen', 'riesenkind', 'kerze', 'schuster', 'ritter', 'galgen', 'fuchs', 'karren', 'wiege', 'uhrmacher']);
