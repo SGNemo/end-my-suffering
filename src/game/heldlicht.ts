@@ -1,0 +1,24 @@
+/** Licht und Schatten für die 3D-Figuren (Held und alle Erben von Held3D), damit sie in der fotorealistischen Welt stehen, ohne ihren gezeichneten Stil zu verlieren:
+ *  Jedes Licht der Szene legt eine harte, helle Anime-Fläche auf die zugewandte Seite, die abgewandte wird tiefer, am Rand läuft eine Lichtkante. Dazu der Schlagschatten aus dem echten Umriss.
+ *  Die Richtungen stehen in einem zweiten Bild je Blatt (`form` an der Leinwand, gezeichnet in tusche.ts): Rot rechts, Grün oben, Blau zum Betrachter. */
+export type Zeichnung = HTMLCanvasElement & { /** Zeichnet die Richtungen in dieselbe Leinwand. Nur gültig, bis die Figur neu gezeichnet wird. */ form?: (() => HTMLCanvasElement) | undefined };
+
+/** Wird in FS_HERO eingesetzt. c: Farbe unter dem Licht, A: Farbe der Figur, P: Bildpunkt auf dem Schirm, M: Mitte der Figur. */
+export const FORMLICHT = `
+uniform sampler2D uF; uniform float uForm;
+vec3 formlicht(vec3 c,vec3 A,vec2 uv,vec2 P,vec2 M,float flip){ vec4 t=texture(uF,uv); if(t.a<.02) return c; vec3 n=t.rgb/t.a*2.-1.; n.x*=flip; n=length(n)<.3?vec3(0.,0.,1.):normalize(n);
+  vec3 hell=vec3(0.),kante=vec3(0.); float best=0.,schatt=0.;
+  for(int i=0;i<uNL;i++){ vec2 m=uL[i].xy-M; float w=length(m); float k=pow(clamp(1.-w/(uL[i].z*1.35),0.,1.),1.2)*min(uL[i].w,2.4)*sst(45.,150.,w); if(k<.03) continue;
+    vec3 l=normalize(vec3(uL[i].x-P.x,P.y-uL[i].y,70.+.18*w)); float d=dot(n,l), auf=sst(.36,.41,d), voll=sst(.74,.78,d), r=sst(.46,.56,1.-n.z)*sst(.30,.40,dot(normalize(n.xy+1e-4),normalize(l.xy+1e-4)));
+    hell+=uLC[i]*k*(auf*.72+voll*.38); kante+=uLC[i]*k*r; if(k>best){ best=k; schatt=1.-auf; } }
+  float tief=min(best,1.)*schatt; c*=1.-.5*tief; vec3 g=(A*1.7+.055)*hell*1.25+(A*.6+.42)*kante*1.2; // Grundfarbe bleibt erkennbar, nur die Kante darf fast weiß werden
+  return c+g/(1.+.42*max(g.r,max(g.g,g.b))); }
+`;
+
+/** Schlagschatten: der Umriss, vom Licht weg auf den Boden gelegt. uFuss: Fuß am Boden, uHoch: Höhe über dem Boden, uAchse: wohin die Höhe fällt (Bildpunkte je Bildpunkt Höhe). */
+export const VS_WURF = `#version 300 es
+uniform vec2 uFuss,uAchse,uAnk,uSize; uniform float uHoch,uScl; out vec2 v; out float h;
+void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1), q=(c*uSize-uAnk)*uScl; v=c; float o=-q.y+uHoch; h=o; vec2 p=uFuss+vec2(q.x,0.)+uAchse*o; gl_Position=vec4(p/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
+export const FS_WURF = `#version 300 es
+precision highp float; in vec2 v; in float h; out vec4 o; uniform sampler2D uC; uniform float uK;
+void main(){ float weit=clamp(h/420.,0.,1.), a=textureLod(uC,v,1.2+3.2*weit).a; o=vec4(vec3(.004,.004,.012)*0.,a*uK*(1.-.72*weit)*step(-14.,h)); }`;

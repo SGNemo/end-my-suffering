@@ -76,13 +76,13 @@ export class UI {
     $('#strike').classList.toggle('ready', ready);
   }
   /** Mehrere Treffer kurz nacheinander am selben Ziel: Jede Zahl bekommt ihren eigenen Platz, abwechselnd links und rechts, damit man sie zählen kann. */
-  private zuletzt: { x: number; y: number; t: number; n: number }[] = [];
+  private zuletzt: { x: number; y: number; t: number }[] = [];
   private platz([x, y]: [number, number]): [number, number] {
-    const t = performance.now(); this.zuletzt = this.zuletzt.filter(z => t - z.t < 620 / this.v); const z = this.zuletzt.find(z => Math.abs(z.x - x) < 90 && Math.abs(z.y - y) < 90); if (!z) { this.zuletzt.push({ x, y, t, n: 0 }); return [x, y]; }
-    z.n++; z.t = t; const k = (z.n - 1) % 6 + 1; return [z.x + (k % 2 ? 1 : -1) * (70 + 14 * k), z.y - 20 * k];
+    const t = performance.now(), frei = (u: number, v: number) => this.zuletzt.every(z => Math.abs(z.x - u) > 118 || Math.abs(z.y - v) > 52); this.zuletzt = this.zuletzt.filter(z => t - z.t < 700 / this.v);
+    let u = x, v = Math.max(70, y); for (let k = 1; k < 14 && !frei(u, v); k++) { u = x + (k % 2 ? 1 : -1) * 126 * Math.ceil(k % 6 / 2); v = Math.max(70, y - 34 * Math.floor(k / 2)); } this.zuletzt.push({ x: u, y: v, t }); return [u, v];
   }
   pop(at0: [number, number], text: string, l: Label, big: boolean): void { const at = this.platz(at0);
-    const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 36}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 20)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
+    const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 14}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 10)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
   }
   bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   /** Neuer Run: Mitschrift leeren. */

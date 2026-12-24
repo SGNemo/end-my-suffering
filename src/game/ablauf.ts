@@ -4,7 +4,7 @@
 import { WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
 /** Fester Wert oder Bewegung von, bis innerhalb des Blatts. */ export type Weg = number | readonly [number, number];
 /** Was beim Aufschlagen des Blatts passiert (heldfx.ts). */
-export type Zeichen = 'staub' | 'erde' | 'wuehlt' | 'ausbruch' | 'aufprall' | 'russ' | 'russbahn' | 'russspur' | 'rutscht' | 'pflug';
+export type Zeichen = 'staub' | 'erde' | 'wuehlt' | 'ausbruch' | 'aufprall' | 'russ' | 'russbahn' | 'russspur' | 'rutscht' | 'pflug' | /* spiel.ts */ 'kerzen' | 'zeigt' | 'stich' | 'schnipp';
 export interface Blatt {
   /** Ende des Blatts: Anteil des Abschnitts, nach dem Einschlag und bei Treffern Sekunden. */ bis: number;
   /** Zeit auf der Achse des Hiebs oder eine feste Haltung. */ p: number | Pose; /** Anderer Hieb als der laufende. */ h?: number;

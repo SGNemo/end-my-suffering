@@ -13,7 +13,7 @@ function paket(p: string): Promise<void> {
   let l = fertig.get(p); if (!l) {
     l = (async () => {
       if (!geholt.has(p)) await Promise.all(((globalThis as { __P?: Record<string, string[]> }).__P?.[p] ?? []).map(skript)); geholt.add(p); const namen = Object.keys(BILD).filter(n => paketVon(n) === p);
-      await Promise.all(namen.filter(n => !/^(p|ort)_/.test(n)).map(n => einzeln(async () => { const b = await bitmap(BILD[n]!); r.lege(n, b); b.close(); }))); da.add(p);
+      await Promise.all(namen.filter(n => !/^(p|ort|weg|lager)_/.test(n)).map(n => einzeln(async () => { const b = await bitmap(BILD[n]!); r.lege(n, b); b.close(); }))); da.add(p);
     })(); fertig.set(p, l); l.catch(() => fertig.delete(p));
   } return l;
 }

@@ -21,6 +21,10 @@ export function zeichen(st: Stage, was: Zeichen, von: { x: number; y: number }, 
     case 'wuehlt': entlang((u, v) => { N.splitter(st, u, v - 4, v, 3, { k: .5, kraft: .5, winkel: [-2.3, -.8] }); N.rauch(st, u, v - 12, { r: 44, weit: 20, n: 1, al: .8, dur: .7, steig: 24, farbe: HELL }); st.fleck(u, v, 26, 2, 0); }); break;
     case 'pflug': mit((u, v) => { N.splitter(st, u - 90, v - 4, v, 2, { k: .45, kraft: .5, winkel: [-2.6, -1.6] }); N.funken(st, u - 90, v - 4, 4, { pal: AURA, tempo: [120, 520], winkel: [-3.1, -2.1], boden: v, leben: [.1, .35] }); st.dust(st.hero.x - 1, st.hero.y, 0); }); break;
     case 'rutscht': mit((u, v) => { N.funken(st, u + 30, v - 3, 5, { pal: AURA, tempo: [160, 700], winkel: [-3.0, -2.2], boden: v, leben: [.1, .4] }); st.dust(st.hero.x, st.hero.y, 0); }); break;
+    case 'kerzen': st.run(dauer, (_, p) => { const [u, v] = st.heldOrt; st.r.lights.push({ x: u + 70, y: v - 200, r: 420, s: .9 * p, c: [1, .62, .25] }); }); N.glut(st, x, y - 150, 7, { pal: [[1, .9, .6], [1, .6, .2], [.6, .2, .05]], weit: 34, steig: 80, dur: .9 }); break;
+    case 'zeigt': st.licht(x + 150, y - 175, 420, AURA[1], .8, .4); break;
+    case 'stich': N.splitter(st, x + 30, y - 6, y, 7, { k: .6, kraft: .7, winkel: [-2.4, -.75] }); st.dust(von.x, von.y, 0); risse(st, x + 34, y, 90, AURA[1], .6); st.licht(x + 34, y - 20, 380, AURA[1], .9, .4); st.shake(3); break;
+    case 'schnipp': N.glut(st, x + 74, y - 188, 12, { pal: AURA, weit: 34, steig: 80, dur: .8 }); N.rauch(st, x + 74, y - 188, { r: 26, weit: 10, n: 1, al: .7, dur: .6, steig: 50, farbe: RUSS }); st.licht(x + 90, y - 185, 380, AURA[1], .9, .35); break;
     case 'russ': wolke(st, x, oben); break;
     case 'russbahn': entlang((u, v, k) => N.rauch(st, u, v - 80 - 110 * Math.sin(Math.PI * k), { r: 52, weit: 18, n: 1, al: .8, dur: .65, steig: 20, farbe: RUSS })); break;
     case 'russspur': for (let i = 0; i < n * 2; i++) st.after(.09 * i, () => { const [u, v] = st.heldOrt; if (st.unterwegs) { N.rauch(st, u + 50, v - 95, { r: 46, weit: 14, n: 1, al: .8, dur: .8, steig: 16, farbe: RUSS }); N.glut(st, u + 60, v - 95, 2, { pal: AURA, weit: 16, steig: 30, dur: .7 }); } }); break;
