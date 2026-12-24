@@ -23,7 +23,7 @@ import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
 import { daneben } from './chef/sandmann.ts';
 import type { Chefbild, Look } from './chef/art.ts';
 import { TREFFER } from './chef/treffer.ts';
-import { raumlicht } from './raumlicht.ts';
+import { faehigkeit, raumlicht } from './raumlicht.ts';
 import type { Schauplatz } from '../core/map.ts';
 import type { Ort } from './world.ts';
 
@@ -178,6 +178,8 @@ export class Fight {
     const each = (delay: number, stag: number, f: (a: Actor, k: number) => void) => T.forEach((a, k) => st.after(delay + stag * k, () => { f(a, k); this.apply(s, k); }));
     if (s.daneben) { this.insLeere(s, A, sp); return; }
     if (GESTE.has(s.kind) && (s.actor === null || s.actor === 'main')) st.spiele('geste'); // eine Karte wirkt: Er zeigt, dass es seine ist
+    // Jede Fähigkeit eines Bosses lässt den Raum in seiner Farbe aufgehen
+    if (this.bild && /^(chef|ruf|bruch|spiegel|zurueck|lied|ton|befreit)$/.test(s.kind)) { const C = A?.sprite === this.bild.look.sprite ? A : [...st.actors.values()].find(a => a.sprite === this.bild!.look.sprite), w = s.wen ?? s.gelockt; if (C) faehigkeit(st, C, s.kind === 'chef' ? s.was ?? '' : s.kind, w ? st.actor(w) : st.hero, this.vor); }
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {

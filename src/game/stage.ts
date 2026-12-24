@@ -193,7 +193,7 @@ export class Stage {
   private treff: { t0: number; k: number; art: 0 | 1 | 2; n: number; /** Wo er stand, Abstand zum Platz. */ von: { x: number; y: number } } | null = null; private treffN = 0; private treffT = -9;
   /** Liefert false, wenn der Treffer in einem eben gezeigten untergeht und nur klein aufblitzen soll. */ getroffen(k: number, block = false): boolean {
     if (!this.heroAlive) return true; const neu = this.t - this.treffT > .34 || this.t - this.treffT < .001 || k >= .5 && this.t - this.treffT > .2; if (neu) this.treffT = this.t; const q = this.treff ? this.t - this.treff.t0 : 9, T = this.treff, art = block ? 2 : k >= .5 ? 1 : 0, m = this.move;
-    const blitz = neu && !this.calm && this.darfBlitzen(); if (blitz) { this.mod(this.hero, .06, (_, _q, o) => { o.wh = 1; }); this.halt(art === 1 ? .10 : art === 2 ? .04 : .06); }
+    const blitz = neu && !this.calm && this.darfBlitzen(); if (blitz && this.t < this.sachtBis) this.mod(this.hero, .2, (p, _, o) => { o.wh = Math.max(o.wh, .42 * (1 - p)); }); /* gewöhnlicher Bosshieb: glimmt nur auf */ else if (blitz) { this.mod(this.hero, .06, (_, _q, o) => { o.wh = 1; }); this.halt(art === 1 ? .10 : art === 2 ? .04 : .06); }
     if (m && (!neu || this.t - m.t0 < m.hit + .2)) { this.mod(this.hero, .26, (p, _, o) => { const a = Math.sin(Math.PI * Math.min(1, p * 1.7)) * (1 - p) * (neu ? 1 : .4); o.x -= .55 * (.5 + k) * a; o.rot -= .10 * (.5 + k) * a; }); return neu; }
     if (T && q > .01 && q < (T.art === 1 ? 1.24 : .74) && !(art === 1 && T.art !== 1)) return neu;
     this.move = null; this.spiel = null; this.treff = { t0: this.t, k, art, n: ++this.treffN, von: m ? { x: this.hero.x - HERO.x, y: this.hero.y - HERO.y } : { x: 0, y: 0 } }; this.gezeigt = ''; return neu;
