@@ -6,7 +6,9 @@ import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
 import { INTRO_GLOCKE } from '../intro_glocke_spiegel.ts';
 import * as N from '../natur.ts';
-import { FIGUR, figur, ladeFigur, raeumeFigur, ort } from '../puppenspiel.ts';
+import { FIGUR, bossbild, figur, ladeFigur, neu, ort, raeumeFigur, spiele } from '../puppenspiel.ts';
+import type { Takt } from '../puppenspiel.ts';
+import { KEULE } from '../puppenblatt.ts';
 import { clamp, w2s } from '../stage.ts';
 import type { Actor, Pal, Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
@@ -45,23 +47,51 @@ function schwingt(st: Stage, ziel: Actor, hit: number): void {
   });
 }
 /** Mitte seiner Handglocke, sie ist Keule und Geläut. */
-const handglocke = (st: Stage, A: Actor): [number, number] => ort(st, 'gloeckner', A, 'haL', [134, 1110]);
+const handglocke = (st: Stage, A: Actor): [number, number] => ort(st, 'gloeckner', A, 'haL', KEULE);
+/** Welcher Angriff zuletzt kam: 0 Kettenzug, 1 Sprungschlag. */ let art = 0;
+/** Die Kette, an der er zieht: hängt aus dem Dunkel bis in seine Faust. */
+function zugkette(st: Stage, A: Actor, bis: number): void {
+  if (!kette) return; st.r.heroPic(PLATZ + 1, kette); st.run(bis + .22, q => { const p = ort(st, 'gloeckner', A, 'haR', [690, 960]), los = clamp((q - bis) / .22), z = w2s(A.x, A.y)[1] - 1; for (let k = 0; k < 2; k++) st.r.sprites.push({ atlas: 'hero', f: String(PLATZ + 1), x: p[0], y: p[1] + 50 - 578 * .62 * k - 420 * los * los, z, rot: 0, sq: 1, scale: .62, flip: 1, al: clamp(q / .05) * (1 - los), hi: .3, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: BRONZE, left: false, ghost: 0 }); });
+}
+/** Er duckt sich, springt übers halbe Feld und schlägt die Handglocke vor dem Opfer in den Boden. Danach setzt er in einem Satz zurück. */
+function springt(st: Stage, A: Actor, ziel: Actor, hit: number, T: (t: Takt[]) => Takt[]): void {
+  const s = hit / .5, weg: [number, number] = [ziel.x + 3.3 - A.x, ziel.y - .25 - A.y], b = () => w2s(A.x, A.y);
+  spiele(st, 'gloeckner', A, T([{ bis: .19, b: 'duckt', sq: .90, zittert: .8 }, { bis: .42, b: 'sprung', weg: .82, z: 1.7, rot: -.10, fliegt: true, sq: 1.12 }, { bis: .49, b: 'saust', weg: 1, z: .5, rot: -.06, fliegt: true }, { bis: .74, b: 'sitzt', weg: 1, zittert: 1.8, sq: .84 }, { bis: 1.02, b: 'sitzt', weg: 1 }, { bis: 1.10, b: 'duckt', weg: 1, sq: .92 }, { bis: 1.38, b: 'zurueck', weg: 0, z: .0, rot: .05, fliegt: true }, { bis: 1.56, b: 'duckt', sq: .86 }]), weg, .3 * s);
+  st.mod(A, .28 * s, (p, _, o) => { o.z += 4 * 1.5 * p * (1 - p); }, 1.10 * s);
+  st.after(.19 * s, () => { const [x, y] = b(); N.staub(st, x + 30, y + 4, { r: 330, al: .85, dur: 1.3, farbe: MOOR }); N.splitter(st, x, y - 8, y, 14, { k: .9, kraft: 1.1 }); N.druck(st, x, y, 420, .5, MOOR); st.shake(10); });
+  st.after(1.38 * s, () => { const [x, y] = b(); st.shake(8); N.staub(st, x, y + 4, { r: 240, al: .7, dur: 1.1, farbe: MOOR }); });
+}
+/** Das Ende: Er taumelt, sinkt auf die Knie und stützt sich auf die Keule. Die Augen gehen aus, ein letzter Schlag, dann ist nur noch Rauch da. */
+function stirbt(st: Stage, A: Actor): void {
+  spiele(st, 'gloeckner', A, [{ bis: .20, b: 'treff1', zittert: 2 }, { bis: .55, b: 'treff2', sq: .94 }, { bis: 1.35, b: 'kniet', zittert: .5, sq: .86 }, { bis: 9, b: 'sackt' }], [0, 0]);
+  st.after(.55, () => { const [x, y] = A.at(0); st.shake(14); N.staub(st, x, y + 4, { r: 330, al: .8, dur: 1.5, farbe: MOOR }); N.druck(st, x, y, 420, .6, MOOR); });
+  st.after(1.35, () => { const p = handglocke(st, A), [x, y] = A.at(0); sfx.glocke(); st.welle(p[0], p[1], 1500, 22, 1.1); st.licht(p[0], p[1], 900, BRONZE, 1.3, .9); N.staub(st, p[0], y + 6, { r: 260, al: .6, dur: 1.4, farbe: MOOR }); N.funken(st, p[0], p[1], 14, { pal: GUSS, boden: y, leben: [.3, .9] }); });
+  for (let i = 0; i < 6; i++) st.after(1.9 + i * .13, () => { const [x, y] = A.at(0); N.rauch(st, x - 90 + 180 * Math.random(), y - 40 - 40 * i, { r: 120, weit: 90, n: 3, steig: 80, al: .75, dur: 2, farbe: [.24, .27, .22] }); N.glut(st, x, y - 60 - 30 * i, 5, { pal: [[1, 1, .8], [.80, 1, .16], [.2, .4, .02]], weit: 110, dur: 1.6 }); });
+}
 
 export const GLOECKNER_BILD: Chefbild = {
   look: { sprite: 'gloeckner', size: 4.4, shadow: 104 }, intro: INTRO_GLOCKE,
   raeume: () => raeumeFigur('gloeckner'),
   lade: async () => { await Promise.all([laedt ??= lade(), ladeFigur('gloeckner')]); },
+  hit: .5, abschied: 2.7,
   schlag(f, A, ziel, hit) {
-    const st = f.st; st.jab(A, hit * .8, .5); sfx.glocke(); if (st.tempo < 4) schwingt(st, ziel, hit);
+    const st = f.st, voll = st.tempo < 4, s = hit / .5, T = (t: Takt[]) => t.map(x => ({ ...x, bis: x.bis * s })); sfx.glocke(); art = voll && !st.calm ? 1 - art : 0;
+    if (art) springt(st, A, ziel, hit, T);
+    else { // Er greift in die Kette über sich und reißt sie herunter, die große Glocke kommt
+      spiele(st, 'gloeckner', A, T([{ bis: .20, b: 'greift', sq: 1.06 }, { bis: .27, b: 'reisst' }, { bis: .62, b: 'zerrt', zittert: 1.3, sq: .92 }, { bis: 1.0, b: 'zerrt' }]), [0, 0], .32 * s);
+      st.after(.06 * s, () => { const p = A.at(4.2); if (voll) zugkette(st, A, .21 * s); N.funken(st, p[0] + 40, p[1] - 60, 10, { pal: GUSS, boden: A.at(0)[1], leben: [.2, .6] }); });
+      st.after(.27 * s, () => { const p = A.at(0); st.shake(9); N.staub(st, p[0], p[1] + 4, { r: 240, al: .7, dur: 1.1, farbe: MOOR }); N.splitter(st, p[0], p[1] - 10, p[1], 8, { k: .7 }); });
+      if (voll) st.after(.10 * s, () => schwingt(st, ziel, hit - .10 * s));
+    }
     st.after(hit, () => {
-      const [x, y] = ziel.at(ziel.size * .5), b = ziel.at(0)[1], voll = st.tempo < 4; st.shake(20); st.halt(.07); st.stoss(.05, x, y); st.welle(x + 60, y, 1100, 30, .7);
+      const [x, y] = ziel.at(ziel.size * .5), b = ziel.at(0)[1]; bossbild(st, x, art ? b - 30 : y, BRONZE, 'glocke', art ? 1.57 : 2.9); st.shake(20); st.stoss(.05, x, y); st.welle(x + (art ? 0 : 60), y, 1100, 30, .7);
       N.einschlag(st, x + 40, y, b, { kraft: voll ? 1.35 : .7, pal: GUSS, staub: MOOR }); if (!voll) return;
       // Bronze auf Stein: Funkenregen vom Schlagring, Staubwand rollt übers Feld
       N.funken(st, x + 46, y + 40, 46, { pal: GUSS, boden: b, winkel: [-2.9, -.5], tempo: [300, 1700], leben: [.4, 1.3] }); N.rauch(st, x - 30, b - 60, { r: 130, weit: 230, n: 5, steig: 30, al: .8, dur: 2.3, farbe: MOOR, zieht: -60 }); N.staub(st, x + 260, b + 40, { r: 420, al: .6, dur: 1.9, farbe: MOOR, delay: .06 }); st.licht(x + 60, y - 30, 1000, BRONZE, 1.1, 1.3, .1);
     });
   },
   ruf(f, A, phase) {
-    const st = f.st, p = handglocke(st, A), b = A.at(0)[1], n = phase ? 3 : 2; sfx.glocke(); FIGUR.gloeckner.ruf = { t0: st.t, dauer: phase ? 1.7 : 1.35 }; st.shake(phase ? 16 : 8); st.mod(A, .9, (_, __, o) => { o.hi = 1; });
+    const st = f.st, p = handglocke(st, A), b = A.at(0)[1], n = phase ? 3 : 2; sfx.glocke(); { const T: Takt[] = [{ bis: .12, b: 'laeutetA', sq: 1.05 }]; for (let i = 0; i < n; i++) T.push({ bis: .16 + i * .37, b: i ? 'laeutetA' : 'laeutetA' }, { bis: .22 + i * .37, b: 'laeutetB' }, { bis: .36 + i * .37, b: 'laeutetB', zittert: 1.6 }); T.push({ bis: phase ? 1.55 : 1.0, b: phase ? 'zerrt' : 'laeutetB', zittert: phase ? 2 : 0 }); spiele(st, 'gloeckner', A, T, [0, 0], .35); } st.shake(phase ? 16 : 8); st.mod(A, .9, (_, __, o) => { o.hi = 1; });
     // Jeder Schlag ist zu sehen: Die Luft zittert, der Moorboden springt, aus den Bäumen rieselt es
     for (let i = 0; i < n; i++) st.after(.16 + i * .37, () => { const k = 1 - .25 * i, p = handglocke(st, A); st.welle(p[0], p[1], 1700, 30 * k, .95); st.world.druck(p[0], b, 1.8 * k, st.t); N.staub(st, p[0] - 30, b + 6, { r: 330 * k, al: .75, dur: 1.5, farbe: MOOR }); st.licht(p[0], p[1] + 60, 1050, BRONZE, 1.5 * k, .55); });
     if (st.tempo < 4) for (let i = 0; i < 5; i++) { const x = 620 + 300 * i + 90 * Math.random(); N.rauch(st, x, 60, { r: 120, weit: 70, n: 3, steig: -110, al: .2, dur: 2.1, farbe: DUNST, delay: .15 + .07 * Math.abs(3 - i), sanft: true }); }
@@ -71,7 +101,7 @@ export const GLOECKNER_BILD: Chefbild = {
     if (phase) { glueht.add(A); FIGUR.gloeckner.wild = 1; FIGUR.gloeckner.seit = st.t + .9; st.after(1.15, () => { const q = A.at(0); st.shake(18); N.einschlag(st, q[0] - 40, q[1] - 60, q[1], { kraft: 1.05, pal: GUSS, staub: MOOR }); }); }
   },
   aufbau(f) {
-    const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'gloeckner'); if (!A) return; const F = FIGUR.gloeckner; F.ruf = null; F.wild = 0; F.seit = -9; F.blatt = ''; A.zeichner = figur('gloeckner'); let naechst = 0, funke = 0;
+    const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'gloeckner'); if (!A) return; neu('gloeckner'); A.geht = 3; A.zeichner = figur('gloeckner', stirbt); let naechst = 0, funke = 0;
     // Solange er lebt, liegt Moordunst um ihn. Kämpft er selbst, glüht seine Glocke von innen.
     st.run(1e9, () => {
       if (A.dead) return; const heiss = glueht.has(A), [x, y] = handglocke(st, A), b = A.at(0)[1], t = st.t;
