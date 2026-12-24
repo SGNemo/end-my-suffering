@@ -38,7 +38,7 @@ export interface Knall { r?: number; pal?: Pal; /** Farbe des Rauchs danach */ r
 /** Feuerball, der aufquillt, abkühlt und als Rauch vergeht. */
 export function explosion(st: Stage, x: number, y: number, o: Knall = {}): void {
   const r = (o.r ?? 230) * (o.k ?? 1), dur = o.dur ?? 1.25, pal = o.pal ?? GLUT, f = o.rauch ?? ASCHE, P = many(3, i => ({ s: i === 1 ? rnd(0, .49) : rnd(.51, 1), x: [0, -.52, .55][i]! * r, y: [0, .20, .12][i]! * r, r: [1, .62, .56][i]!, t: [0, .045, .08][i]!, w: [0, 1.25, -1.05][i]! + rnd(-.35, .35) }));
-  st.run(dur + .1, q => { for (const c of P) { const p = (q - c.t) / dur; if (p < 0 || p > 1) continue; const F = 63 * p ** .78, R = r * c.r * (1.12 + .25 * p), X = x + c.x, Y = y + c.y - r * .28 * p, m = raum(st, R, R, p); if (m < .01) continue;
+  st.run(dur + .1, q => { for (const c of P) { const p = (q - c.t) / dur; if (p < 0 || p > 1) continue; const F = 6 + 57 * p ** .78 /* die ersten Blätter sind noch eine glatte Kugel */, R = r * c.r * (1.12 + .25 * p) * (.62 + .38 * (1 - Math.exp(-(q - c.t) * 34))), X = x + c.x, Y = y + c.y - r * .28 * p, m = raum(st, R, R, p); if (m < .01) continue;
     blatt(st, 0, F, X, Y, R, R, RAUCH, c.s, [f, pal[1], f], .92 * (1 - klemm((p - .45) / .55)) * m, c.w); blatt(st, 0, F, X, Y, R, R, LEUCHT, c.s, pal, (st.calm ? .55 : 1.05) * (1 - klemm((p - .3) / .45)), c.w); } }, o.delay ?? 0);
   if (!o.dunkel) st.licht(x, y, r * 4.2, pal[1], 1.7, dur * .8, o.delay ?? 0);
 }
