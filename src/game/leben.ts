@@ -35,7 +35,7 @@ export function braut(g: G, l: Lage): void {
 export async function ladeLeben(id: string): Promise<void> { weich = {}; await Promise.all((TEILE[id] ?? []).map(async n => { if (bilder.has(n) || !BILD['p_ereignis_' + n]) return; const i = new Image(); i.src = BILD['p_ereignis_' + n]!; await i.decode().catch(() => {}); bilder.set(n, i); })); }
 /** Gibt den Vorrat frei, wenn das Ereignis zu ist. */
 export function leereLeben(): void { bilder.clear(); vorrat.clear(); weich = {}; }
-const TEILE: Record<string, string[]> = { uhrmacher: ['raeder', 'vorn'], suppe: ['zutat', 'ruehrer'], grab: ['hand', 'kutte'], markt: ['kutte'], karren: ['hand', 'kuthut'], galgen: ['rabe'], hochzeit: ['braut'], wiege: ['amme', 'wiege'], schuster: ['naeher', 'nadelarm'], hinterhalt: ['hand'], beichte: ['kutte'] };
+const TEILE: Record<string, string[]> = { uhrmacher: ['raeder', 'vorn'], suppe: ['zutat', 'ruehrer'], grab: ['hand', 'kutte'], markt: ['kutte'], karren: ['hand', 'kuthut'], galgen: ['rabe'], hochzeit: ['braut'], wiege: ['amme', 'wiege'], hinterhalt: ['hand'], beichte: ['kutte'] };
 
 // ---------- Bausteine ----------
 /** Weiche Schatten: klein gemalt und groß gezogen, statt teuer weichzuzeichnen. */
@@ -164,14 +164,8 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     if (l.ergebnis < 0) fallend(g, l, 5, ['#0a0c14', '#12141f'], 'feder', 1.6, 3);
     nebel(g, l, 960, 240, '70,80,105', .6, 24); fallend(g, l, 6, ['#0a0c12', '#12141c'], 'feder', 1.1, 6); const f = wob(l.t * 6, 2); licht(g, 244, 1010, 260 + 40 * f, WARM, .42 + .2 * f); falter(g, l, [[244, 990]], 3); },
   /** Er näht an dem, was du gerade liest: Der Arm folgt der Antwort, der Faden hängt an der Schrift. Schlechtes Ende: Er sticht zu. */
-  schuster: (g, l) => {
-    const X = 190, u = l.t / 1.5, p = u % 1, zug = l.ergebnis < 0 ? glatt(.2, 1.2, l.seit) : 0, y = folge('arm', klemm((l.wahl >= 0 && !l.ergebnis ? l.ziel[1] : 640) - 700, -250, 150), 5), hin = zug ? zug : l.ruhig ? 0 : glatt(0, .3, p) * (1 - glatt(.45, .95, p)), dx = X - 46 * hin, dy = y - 34 * Math.sin(p * 6.283) * (1 - zug), n = bilder.get('naeher'), a = bilder.get('nadelarm');
-    glasauge(g, l, 366, 626, 40, ['#6ab8b0', '#143c40'], 5); treiben(g, l, 44, '255,190,120', { vy: -7, a: .45, gr: 4 }); if (!n || !a) return; const at = 3 * Math.sin(l.t * 1.6);
-    g.save(); g.drawImage(n, X, at); glasauge(g, l, 1398 + X, 218 + at, 27, ['#d8a040', '#5a2c0c'], 3); licht(g, 1398 + X, 218 + at, 90, '255,170,70', .25 + .5 * l.an);
-    // Faden: von der Schrift durchs Öhr, strafft sich beim Zug
-    const ox = 1066 + dx, oy = 556 + dy, sx = 850, sy = 700 + y, durch = 150 * (1 - hin); g.lineCap = 'round'; for (const [f, b] of [['#2a0402', 9], ['#b8261a', 6], ['#f0705a', 1.8]] as const) { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); g.moveTo(sx, sy); g.bezierCurveTo(sx + 90, sy + durch * 1.4, ox - 60, oy + durch * 1.8, ox, oy); g.stroke(); }
-    g.drawImage(a, dx, dy); g.restore(); if (l.ergebnis > 0) spruehen(g, 850, 640, 30, l.seit, '#ffb060', .7, 2);
-    falter(g, l, [[1300, 120], [330, 260]], 2); },
+  /** Der Schuster selbst steht im Shader: Er zieht den Faden durch, atmet, blinzelt und sieht der Maus nach. */
+  schuster: (g, l) => { glasauge(g, l, 366, 626, 40, ['#6ab8b0', '#143c40'], 5); treiben(g, l, 54, '255,180,110', { vy: -9, a: .5, gr: 4 }); falter(g, l, [[1180, 960], [330, 260]], 4); dampf(g, l, 1040, 1080, 420, 420, '190,110,60', .12, 6, 2); if (l.ergebnis > 0) spruehen(g, 1240, 560, 26, l.seit, '#ffb060', .6, 2); },
   wiege: (g, l) => {
     g.save(); g.translate(-230, 0);
     // Äste vor dem Mond und Regen, der an der Scheibe hinabläuft: nur als Schatten in den drei Fenstern

@@ -44,9 +44,22 @@ vec3 bild(vec2 p){ vec2 d = (p - M) / vec2(1., .86); float r = length(d), in_ = 
   vec3 u = hol(M + dreh(d + g * 40., -v1 * f * 1.9) * vec2(1., .86)), b = hol(M + dreh(d + g * 40., -v1 * f2 * 1.9) * vec2(1., .86)); vec3 k = mix(u, b, abs(f * 2. - 1.)); float ang = atan(d.y, d.x), sp = fb(vec2(ang * 2.2 + log(r + 40.) * 3.4 - t * .9, r * .006)); k *= .62 + .85 * sp; k *= .72 + .5 * smoothstep(0., 520., r);
   k += vec3(.60, .85, .30) * smoothstep(.10, .55, -g.y - g.x * .7) * .55; k *= 1. - .5 * smoothstep(.1, .6, g.y + g.x * .7); k += vec3(.20, .55, .06) * smoothstep(.62, .85, sp) * .28; float q = length((p - z) / vec2(300., 170.)); k += vec3(.16, .42, .05) * an * exp(-q * q) * .55; k += vec3(.30, .55, .10) * .10 * exp(-r / 260.) * (1. + sin(t * 1.7));
   if(e < 0.) k = mix(k, k * vec3(.50, .42, .55), .85 * smoothstep(0., 1.8, s)); if(e > 0.) k += vec3(.8, .6, .1) * exp(-s * 2.) * .5; return mix(c, k, in_); }`,
-  // Leder: eine kleine Lampe wandert mit
+  // A Leder, B der Schuster (864 × 1008, rechts unten), C wie stark jeder Punkt mitgeht: R Nadelarm um den Ellbogen, G Kopf um den Nacken, B vordere Hand ums Gelenk
   schuster: `
-vec3 bild(vec2 p){ vec3 c = hol(p); float r = length((p - m) * vec2(1., 1.15)); c *= .42 + 1.5 * exp(-r * r / 260000.) + .05 * sin(t * 7.) * ns(vec2(t * 3., 1.)); return c * vec3(1., .92, .86); }`,
+const vec2 O = vec2(1056., 0.), G = vec2(864., 1080.);
+vec2 um(vec2 p, vec2 c, float a){ p -= c; float s_ = sin(a), k = cos(a); return vec2(k * p.x + s_ * p.y, k * p.y - s_ * p.x) + c; }
+float zug(){ float u = fract(t / 4.6); return smoothstep(.06, .46, u) * (1. - smoothstep(.60, .94, u)); }
+vec2 weg(vec2 q, vec2 p){ vec3 g = texture(C, clamp(q / G, .002, .998)).rgb; float hin = clamp((m.y - 420.) / 900., -.5, .5), ruhe = e < 0. ? 1. - smoothstep(0., 1.4, s) : 1., za = mix(.35, zug(), ruhe);
+  vec2 r = p; r += g.r * (um(p, vec2(520., 958.), .125 * (za - .4) + .008 * sin(t * 1.9)) - p); r += g.g * (um(p, vec2(505., 440.), .022 * sin(t * .62) + .035 * hin * an + (e < 0. ? -.05 : e > 0. ? .04 : 0.) * smoothstep(.2, 1.8, s)) - p); r += g.b * (um(p, vec2(580., 740.), -.030 * za - .010 * sin(t * 1.3)) - p);
+  float at = sin(t * 1.25); r.y += 3.2 * at * smoothstep(1000., 420., p.y); r.x += 1.2 * at * smoothstep(1000., 300., p.y); return r; }
+vec4 fig(vec2 p){ vec2 q = p - O, r = weg(q, q); r = weg(r, q); if(r.x < 0. || r.x > 864. || r.y < 0. || r.y > 1080.) return vec4(0.);
+  vec4 c = texture(B, r / G); vec2 A_ = vec2(381., 271.), d = r - A_; float ov = d.x * d.x / 700. + d.y * d.y / 210., bl = fract(t / 5.3) * 5.3, zu = bl < .30 ? 1. - abs(bl / .15 - 1.) : 0.; if(e != 0.) zu = max(zu, .45 * smoothstep(.2, 1.5, s) * (1. - .0 * e));
+  if(ov < 1.){ vec2 bk = clamp((m - O - A_) / 160., -1., 1.) * vec2(3.2, 1.6); c = mix(c, texture(B, (r - bk * smoothstep(1., .35, ov)) / G), 1.); float rand = -12. + 24. * zu - d.x * d.x * .010; if(zu > .02 && d.y < rand){ vec4 l = texture(B, vec2(r.x, 254. - (d.y + 14.) * .25) / G); c = mix(c, l * .92, smoothstep(1., .75, ov)); c.rgb *= 1. - .55 * exp(-abs(d.y - rand) * .8); } }
+  return c; }
+vec3 bild(vec2 p){ vec3 c = hol(p); float r = length((p - m) * vec2(1., 1.15)), fl = .88 + .18 * ns(vec2(t * 4.2, 1.)) + .05 * ns(vec2(t * 15., 5.)), da = e < 0. ? 1. - .42 * smoothstep(0., 1.8, s) : 1.; c *= .30 + 1.2 * exp(-r * r / 260000.); c *= vec3(1., .92, .86);
+  // Die Lampe steht unten links von ihm, wie im Bild
+  float la = length((p - vec2(1010., 1130.)) * vec2(1., .9)); c += (c * 2.2 + vec3(.10, .036, .010)) * exp(-la * la / 190000.) * fl; float sch = 0.; for(int i = 0; i < 8; i++){ float a = float(i) * .785; sch += texture(B, clamp((p - O - vec2(34., -26.) + vec2(cos(a), sin(a)) * 26.) / G, 0., 1.)).a; } c *= 1. - .085 * sch * step(O.x, p.x);
+  vec4 f = fig(p); float warm = smoothstep(.02, .30, f.r - f.b); vec3 k = f.rgb * (.90 + .22 * (fl - .9) * 4. * warm); k *= mix(1., 1.16, an * warm); if(e > 0.) k += k * vec3(1., .6, .3) * .5 * exp(-s * 1.4) * warm; k *= .78 + .30 * exp(-la / 900.); c = c * (1. - f.a) + k; return c * da; }`,
   // Der Ritter ohne Kopf: Gewitter hinter dem Torbogen, aus dem Kragen schlägt blaues Feuer. Es wächst mit der Wahl
   ritter: `
 vec3 bild(vec2 p){ float q = fract(t / 9.) * 9., bl = exp(-abs(q - 4.) * 6.) * (.5 + .5 * ns(vec2(t * 26., 0.))) + .8 * exp(-abs(q - 4.5) * 11.); if(e != 0.) bl += .5 * exp(-abs(s - .7) * 3.); float a = fb(p * vec2(.0012, .0024) + vec2(t * .03, 0.)), b = fb(p * vec2(.0026, .0050) + vec2(t * .06, a * 2.2)), wo = smoothstep(.30, .80, a * .55 + b * .5);
@@ -94,7 +107,7 @@ vec3 bild(vec2 p){ float at = sin(t * 1.1), k = exp(-pow((p.x - 960.) / 330., 2.
 } as const;
 export type LichtId = keyof typeof LICHT;
 /** Freigestellte Bilder mit weichem Rand: Farbe schon mit der Deckung verrechnet. */
-const PREMUL = new Set<string>(['brunnen', 'riesenkind', 'kerze']);
+const PREMUL = new Set<string>(['brunnen', 'riesenkind', 'kerze', 'schuster']);
 export class Flaeche {
   canvas = document.createElement('canvas'); private gl: WebGL2RenderingContext; private p = new Map<string, WebGLProgram>(); private jetzt: WebGLProgram | null = null; private tex: WebGLTexture[] = [];
   constructor(quality: number) {
