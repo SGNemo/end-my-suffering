@@ -91,7 +91,14 @@ export class Russ3D extends Held3D {
         a.setXYZ(n, c.x + x.x * r * Math.cos(t) + z.x * r * 1.08 * Math.sin(t), c.y + x.y * r * Math.cos(t) + z.y * r * 1.08 * Math.sin(t), c.z + x.z * r * Math.cos(t) + z.z * r * 1.08 * Math.sin(t)); }
       a.needsUpdate = true; g.computeVertexNormals(); });
   }
-  override setze(p: Pose, t: number): void { super.setze(p, t); this.scene.updateMatrixWorld(true); this.hosenbeine(); }
+  override setze(p: Pose, t: number): void { super.setze(p, t); this.scene.updateMatrixWorld(true); this.hosenbeine(); this.hutfliegt(); }
+  private fest: { p: T.Vector3; q: T.Quaternion } | null = null;
+  /** Ein Treffer reißt ihm den Hut vom Kopf: Er fliegt im Bogen hoch, überschlägt sich und landet wieder dort, wo der Kopf dann ist. */
+  private hutfliegt(): void {
+    const h = this.hut, k = this.los; this.fest ??= { p: h.position.clone(), q: h.quaternion.clone() }; h.position.copy(this.fest.p); h.quaternion.copy(this.fest.q); if (k <= 0 || k >= 1) return;
+    const o = h.parent!, ort = o.localToWorld(h.position.clone()), dreh = o.getWorldQuaternion(new T.Quaternion()), b = Math.sin(Math.PI * k); ort.y += .80 * b; ort.x += .22 * b;
+    h.position.copy(o.worldToLocal(ort)); h.quaternion.premultiply(dreh).premultiply(new T.Quaternion().setFromAxisAngle(v([0, 0, 1]), TAU * k)).premultiply(dreh.invert()); h.updateMatrixWorld(true);
+  }
   /** Wo der Rauch austritt, in Bildpunkten vom Fußpunkt aus. */
   override rauch(): [number, number] { return this.punkt(this.hut.localToWorld(this.rauchOrt.clone())); }
   /** Schwere Lider: müde und gelassen, im Kampf offener. */

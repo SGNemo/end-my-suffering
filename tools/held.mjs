@@ -1,4 +1,4 @@
-/** Zeichnet den Helden ohne Spiel: node tools/held.mjs <ausgabe.png> bogen|ruhe|gross|stand|kopf|portrait|nah:<größe>:<x>:<y>:<b>:<h> [schwert|schaufel|besen]
+/** Zeichnet den Helden ohne Spiel: node tools/held.mjs <ausgabe.png> bogen|zurueck|krit|treff|ruhe|gross|stand|kopf|portrait|nah:<größe>:<x>:<y>:<b>:<h> [schwert|schaufel|besen]
  *  faenger:<haltung>:<maßstab>:<x>:<y>:<breite>:<höhe> zeichnet den Rattenfänger (faenger3d.ts), z. B. faenger:ruhe oder faenger:ruhe:16:32:222:1400:1200. Ein siebter Wert (:frei) lässt den Grund weg, so entsteht p_faenger.webp.
  *  rumpel:<haltung>:… genauso für Rumpelstilzchen (rumpel3d.ts).
  *  hexe:<haltung>:… genauso für die Knusperhexe (hexe3d.ts).
@@ -20,6 +20,7 @@ await p.evaluate(async ([art, daten, wf]) => {
   /** Bilder zu den Zeiten T, dazwischen läuft der Stoff weiter. */
   const lauf = (z, T, setz) => { H.mantel.init = false; let t = T[0] - .5, i = 0; while (i < T.length) { t += 1 / 90; const bild = H.male(z(t), 0, 0, 1 / 90, t, 1, box, 0); if (t >= T[i]) setz(bild, i++); } };
   if (art === 'bogen') { size(1800, 1500); for (let h = 0; h < W.hiebe.length; h++) lauf(t => A.haltung(W, h, t), [1.15, 1.35, 1.5, 1.62, 1.74, 1.95], (b, i) => g.drawImage(b, i * 300 - 60, h * 300 - 40)); }
+  if (art === 'treff') { const n = W.treff.length; size(300 * n, 300); lauf(t => W.treff[Math.min(n - 1, Math.max(0, Math.floor(t * 2)))], W.treff.map((_, i) => .45 + i * .5), (b, i) => g.drawImage(b, i * 300 - 60, -40)); }
   if (art === 'zurueck') { size(1800, 300); lauf(t => W.zurueck[Math.min(5, Math.max(0, Math.floor(t * 2)))], [.4, .9, 1.4, 1.9, 2.4, 2.9], (b, i) => g.drawImage(b, i * 300 - 60, -40)); }
   if (art === 'krit') { size(1800, 600); lauf(t => W.krit[Math.min(2, Math.max(0, Math.floor(t)))], [.9, 1.9, 2.9], (b, i) => g.drawImage(b, i * 600 - 60, -40, 920, 800)); }
   if (art === 'szenen') { size(1920, 1080 * A.SZENEN.length / 2 | 0); A.SZENEN.forEach((s, i) => { const z = document.createElement('canvas'); z.width = 1920; z.height = 1080; if (s) H.szene(z, s, 0xff9ad0); else new A.Augenfilm(1920, 1080, true).zeichne(z.getContext('2d'), .7, .7, [1, .5, .8], false); g.drawImage(z, i % 2 * 960, (i >> 1) * 540, 960, 540); }); }

@@ -3,9 +3,10 @@ import { KRUME } from './ofen.ts';
 import { K } from './shaders.ts';
 import { TROCKEN } from './wesen.ts';
 import * as N from './natur.ts';
+import { schaufelt, verrusst } from './heldfx.ts';
 import { entladung, naechste, type BlitzArt } from './blitz.ts';
 import type { V3 } from './gl.ts';
-import { ICE, LEAF, TEAL, clamp, w2s } from './stage.ts';
+import { AURA, ICE, LEAF, TEAL, clamp, w2s } from './stage.ts';
 import type { Actor, Pal, Stage } from './stage.ts';
 
 const rnd = (a = 0, b = 1) => a + (b - a) * Math.random(), many = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: Math.round(n) }, (_, i) => f(i));
@@ -35,7 +36,7 @@ export function furche(st: Stage, a: Actor, pal: Pal, k = 1): void {
   N.staub(st, x + L * .3, y + 14, { r: 300 * k, al: .8, dur: 1.4, farbe: HELL }); N.glut(st, x + L * .3, y - 30, 16 * k, { pal, weit: L * .4, steig: 130, dur: 1.7 });
 }
 /** Risse im Boden, die nachglühen und von außen nach innen verlöschen. */
-const risse = (st: Stage, x: number, y: number, r: number, c: V3, dur: number, delay = 0) => {
+export const risse = (st: Stage, x: number, y: number, r: number, c: V3, dur: number, delay = 0) => {
   const n = 7, L: { p: [number, number][]; w: number; d: number }[] = [], pal: Pal = [[1, .93, .72], c, schwach(c, .5)];
   for (let i = 0; i < n; i++) { let w = i / n * 6.28 + rnd(-.3, .3), px = 0, py = 0; const p: [number, number][] = [[x, y]], l = r * rnd(.55, 1), k = 5; for (let j = 1; j <= k; j++) { w += rnd(-.55, .55); px += Math.cos(w) * l / k; py += Math.sin(w) * l / k; p.push([x + px, y + py * .42]); if (j > 1 && j < k && Math.random() < .55) { const u = w + (Math.random() < .5 ? -1 : 1) * rnd(.6, 1.1), m = l / k * rnd(.7, 1.3); L.push({ p: [[x + px, y + py * .42], [x + px + Math.cos(u) * m, y + (py + Math.sin(u) * m) * .42]], w: 1.6, d: j / k }); } } L.push({ p, w: 3.6, d: 0 }); }
   st.run(dur, (q, p) => { const g = 1 - Math.exp(-q * 34), al = .62 * aus(p, 1.5); for (const l of L) for (let i = 0; i + 1 < l.p.length; i++) { const k = l.d + i / l.p.length; if (k > g) break; const a = l.p[i]!, b = l.p[i + 1]!, am = al * clamp(1.25 - k * .55 - p * k); st.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], l.w * (1 - k * .6) * (.5 + .5 * al), 13, ...pal, am); } st.r.add.glow(x, y, r * .75, c, .55 * al, .42); }, delay);
@@ -46,11 +47,12 @@ const einschlag = (st: Stage, x: number, y: number, c: V3, halt: number) => { if
 // ---------- Hieb ----------
 export interface Hieb { power?: number; big?: boolean; krit?: boolean; pal?: Pal; winkel?: number; /** Hieb des Helden: bricht durch, 0..1 nach Stärke des Builds */ held?: number; }
 export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
+  const stumpf = o.held !== undefined && st.waffe !== 'schwert' && st.waffe !== 'axt'; // Schaufel und Besen schneiden nicht
   const { power = 1, big = false, krit = false } = o, pal = krit ? KRIT : o.pal ?? STAHL, [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0), w = o.winkel ?? rnd(-.9, .5), k = big ? Math.min(1.45, .9 + .25 * power) : .55;
   if (big) { einschlag(st, x, y, pal[1], krit ? .085 : .05 * power); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
   st.shake(big ? 17 * power : 6);
-  schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); for (let i = 0; i < 5; i++) schnitt(st, x + rnd(-70, 70), y + rnd(-60, 50), rnd(260, 420), rnd(-1.5, 1.5), pal, .14 + .045 * i, .75); }
-  stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); st.licht(x, y, o.held !== undefined ? 1000 : big ? 700 : 380, pal[1], o.held !== undefined ? 1.9 : big ? 1.4 * k : .7, o.held !== undefined ? .95 : big ? .65 : .25); if (o.held !== undefined) furche(st, a, pal, .82 + .42 * o.held + (krit ? .12 : 0));
+  if (!stumpf) schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit && !stumpf) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); for (let i = 0; i < 5; i++) schnitt(st, x + rnd(-70, 70), y + rnd(-60, 50), rnd(260, 420), rnd(-1.5, 1.5), pal, .14 + .045 * i, .75); }
+  stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); st.licht(x, y, o.held !== undefined ? 1000 : big ? 700 : 380, pal[1], o.held !== undefined ? 1.9 : big ? 1.4 * k : .7, o.held !== undefined ? .95 : big ? .65 : .25); if (o.held !== undefined) { const g = .82 + .42 * o.held + (krit ? .12 : 0); if (st.waffe === 'schaufel') schaufelt(st, a, pal === STAHL ? AURA : pal, g, krit); else if (st.waffe === 'besen') verrusst(st, a, pal === STAHL ? AURA : pal, g, krit, w); else { furche(st, a, pal, g); N.glut(st, x, y, 14, { pal: AURA, weit: 90, steig: 150, dur: 1.4 }); } }
   N.funken(st, x, y, big ? 80 * k : 16, { pal, tempo: [260, big ? 2100 : 900], winkel: [w - .85, w + .85], leben: [.2, big ? .95 : .5], boden: gy, w: big ? 3.4 : 2.4 });
   if (big) { N.funken(st, x, y, 16, { pal, tempo: [300, 1300], winkel: [w + 2.5, w + 3.7], leben: [.12, .4], boden: gy }); N.druck(st, gx, gy, 400 * k, .6 * k); N.splitter(st, gx, gy - 10, gy, 6 * k, { k: .8 * k, kraft: 1.05 }); N.rauch(st, x, y + 14, { r: 96 * k, weit: 84 * k, n: 3, al: .6, dur: 1.1, steig: 40, zieht: 60 * Math.cos(w), farbe: N.ERDE }); if (krit) { risse(st, gx, gy, 170 * k, pal[1], .7); N.glut(st, x, y, 22, { pal, weit: 120, steig: 120 }); } }
 }
@@ -77,7 +79,7 @@ export function funkenschlag(st: Stage, a: Actor, delay: number, pal: Pal = ICE)
 export function heldTreffer(st: Stage, schwer: number, block: boolean): void {
   const a = st.hero, [x, y] = a.at(1.35), [gx, gy] = a.at(0), k = .6 + .7 * schwer, pal: Pal = block ? SCHILD : BLUT; if (!st.getroffen(schwer, block)) { N.funken(st, x + 20, y, 7, { pal: block ? SCHILD : STAHL, tempo: [200, 700], winkel: [2.3, 4.1], boden: gy }); return; }
   stern(st, x + 26, y, 120 * k, pal, .12, { amp: .55 }); st.licht(x + 60, y, 420 + 420 * schwer, block ? [.2, .95, .9] : [1, .34, .24], .9 + .8 * schwer, .35 + .35 * schwer); N.funken(st, x + 20, y, 14 + 34 * schwer, { pal: block ? SCHILD : STAHL, tempo: [200, 900 + 700 * schwer], winkel: [2.3, 4.1], boden: gy });
-  if (!block) bluten(st, a, .35 + .75 * schwer, -1, .8); st.mod(a, .34, (q, _, o) => { o.tint = block ? [.1, .75, .7, .4 * (1 - q)] : [.85, .06, .04, (.35 + .35 * schwer) * (1 - q)]; });
+  if (!st.calm) { st.stoss(.02 + .035 * schwer, x, y); st.shake(6 + 16 * schwer); } if (st.waffe === 'besen') N.rauch(st, x, y, { r: 70 * k, weit: 50, n: 3, al: .9, dur: .9, steig: 40, zieht: -90, farbe: RUSS }); if (!block) { bluten(st, a, .35 + .75 * schwer, -1, .8); if (schwer >= .5) schnitt(st, x + 10, y, 360, -.5, pal); } st.mod(a, .34, (q, _, o) => { o.tint = block ? [.1, .75, .7, .4 * (1 - q)] : [.85, .06, .04, (.35 + .35 * schwer) * (1 - q)]; });
   if (schwer >= .5) { N.staub(st, gx - 60, gy, { r: 230 * k, al: .8, dur: 1.2 }); N.splitter(st, gx, gy - 8, gy, 8, { k: .8, winkel: [-2.8, -1.6] }); st.stoss(.035, x, y); }
 }
 const SCHILD: Pal = [[.9, 1, 1], [.15, .85, .8], [.03, .35, .4]];
