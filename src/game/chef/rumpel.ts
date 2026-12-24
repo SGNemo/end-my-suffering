@@ -22,6 +22,18 @@ const FADEN: Pal = [[1, .97, .80], [1, .74, .20], [.55, .30, .04]], ELFENBEIN: P
 /** Farbe seiner Aura als Matrix, wie LIMETTE und ROSA in stage.ts. */ const AURA = [0, 0, .589, 0, 0, .384, 0, 0, .062];
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => x * x * (3 - 2 * x);
 
+/** Goldnetz: Beim Spinnen spannen sich Fäden vom Rad über die Dächer, je voller die Spule, desto mehr. Reißt der Faden, sacken sie durch und verlöschen. In der Ruhe hängen nur drei. */
+const HAKEN: P2[] = [[1500, 96], [1180, 150], [1790, 110], [1010, 236], [1880, 250], [1340, 70], [900, 330], [1660, 66], [1250, 300]];
+function netz(st: Stage, A: Actor, z: { voll: number; spinnt: boolean; tempo: number }): void {
+  const n = nabe(A), t = Math.floor(st.t * 12) / 12, menge = 3 + (HAKEN.length - 3) * klemm(z.voll * 1.5), ende: [P2, number, number][] = [];
+  for (const [i, h] of HAKEN.entries()) {
+    const da = klemm(menge - i); if (da < .02) break; const straff = klemm(z.voll * 3), hang = (1 - straff) * (46 + 12 * i) + (st.calm ? 0 : 3 * Math.sin(t * (z.spinnt ? 23 : 1.4) + i * 2)), al = da * (.13 + .50 * straff), wuchs = i < 3 ? 1 : weich(da), e: P2 = [n[0] + (h[0] - n[0]) * wuchs, n[1] + (h[1] - n[1]) * wuchs];
+    faden(st, n, e, hang, al, 1 + .5 * straff); ende.push([e, hang, al * straff]);
+  }
+  // Querfäden wie in einem Spinnennetz, erst wenn die Spule gut gefüllt ist
+  const reihe = ende.filter(e => e[2] > .1).sort((a, b) => Math.atan2(a[0][1] - n[1], a[0][0] - n[0]) - Math.atan2(b[0][1] - n[1], b[0][0] - n[0]));
+  for (let i = 1; i < reihe.length; i++) for (const u of [.34, .62]) { const [a, ha, la] = reihe[i - 1]!, [b, hb, lb] = reihe[i]!, auf = (e: P2, h: number): P2 => [n[0] + (e[0] - n[0]) * u, n[1] + (e[1] - n[1]) * u + h * 4 * u * (1 - u)]; faden(st, auf(a, ha), auf(b, hb), 9, .7 * Math.min(la, lb) * klemm(z.voll * 3 - 1), .9); }
+}
 /** Was er gerade tut. `fuelle`: wie voll die Spule wird, je mehr Zähne, desto voller. */
 interface Stand { spinnt: boolean; seit: number; fuelle: number; voll: number; winkel: number; tempo: number; zuletzt: number; nabe: P2; hand: P2; /** Hand im letzten Blatt, geglättet für den Faden. */ glatt: P2; }
 const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { spinnt: false, seit: 0, fuelle: 0, voll: 0, winkel: 0, tempo: 0, zuletzt: 0, nabe: [-80, -50], hand: [-20, -80], glatt: [-20, -80] }); return s; };
@@ -94,6 +106,7 @@ export const RUMPEL_BILD: Chefbild = {
   lade: st => laedt ??= (async () => { await Promise.all([ladeDinge('muenze'), ladeDinge('zahn')]); const f = new Rumpel3D(); await f.lade(datei('held.glb')); f.radbilder(RAD, 1.25, HB, (i, c) => st.r.heroPic(HB.n + 3 + i, c)); figur = f; st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   aufbau(f) {
     antreten(f.st, 'rumpel'); art = 1; const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'rumpel'); legeDinge(st, 'muenze'); legeDinge(st, 'zahn'); if (!A) return; let naechst = 0;
+    st.run(1e9, () => { if (!A.dead && A.al > .5) netz(st, A, von(A)); });
     // Beim Spinnen tropft geschmolzenes Gold vom Rad und bleibt als Pfütze liegen
     st.run(1e9, () => { const z = von(A); if (A.dead || !z.spinnt || z.voll < .1 || st.t < naechst) return; naechst = st.t + (st.tempo < 4 ? .16 : .5); const p = nabe(A), b = A.at(0)[1]; N.funken(st, p[0], p[1] + 8, 3, { pal: FADEN, tempo: [60, 340], winkel: [1.9, 4.2], boden: b, leben: [.4, .9], w: 4.5 }); if (Math.random() < .3) st.fleck(p[0] - 20 + 90 * (Math.random() - .5), b + 14 * Math.random(), 9 + 12 * Math.random(), 0, .3, GOLD); });
   },

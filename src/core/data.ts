@@ -179,7 +179,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
 export const B = {
   /** Pakt aus einem Ereignis: so viel stärker ist der nächste Kampf. */
   pakt: { hp: 1.35, dmg: 1.25 },
-  mainHp: 92, mainDmg: 9, cleave: .5, mainEvery: 3.0,
+  mainHp: 88, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
   boltDmg: 15, funke: 26, himmel: 8, zorn: 1.05, priestBolt: 10,
@@ -220,10 +220,10 @@ export const B = {
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */
-  langweg: { tempo: .62, tod: .21, wucht: 1.14, eile: 1.075 },
+  langweg: { tempo: .62, tod: .21, wucht: 1.14, eile: 1.10 },
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [1.15, 1.47, 1.91, 2.24, 2.56, 3.07, 3.52, 1, 3.13, /* zweite Etappe */ 4.78, 5.14, 5.56, 5.91, 6.32, 6.88, 7.38, 1, 7.74, /* dritte Etappe */ 10.83, 11.53, 12.38, 13.07, 13.92, 14.77, 15.89, 1, 19.26, /* Kerzenhöhle */ 18.28, 19.69, 21.09, 1, 24.18],
+  tierHp: [1.17, 1.5, 1.95, 2.29, 2.61, 3.13, 3.59, 1, 3.2, /* zweite Etappe */ 4.78, 5.14, 5.56, 5.91, 6.32, 6.88, 7.38, 1, 7.74, /* dritte Etappe */ 10.83, 11.53, 12.38, 13.07, 13.92, 14.77, 15.89, 1, 19.26, /* Kerzenhöhle */ 18.28, 19.69, 21.09, 1, 24.18],
   tierDmg: [1.19, 1.49, 1.73, 1.9, 2.14, 2.32, 2.5, 1, 2.14, 2.74, 2.86, 2.98, 3.04, 3.16, 3.29, 3.41, 1, 5.05, 4.5, 4.74, 4.99, 5.23, 5.29, 5.47, 5.72, 1, 6.45, 6.08, 6.32, 6.57, 1, 8.28],
 };
 
@@ -232,10 +232,10 @@ export const CHANCE: Record<Stufe, [number, number]> = { common: [68, 34], rare:
 
 /** Herdfeuer: dauerhaftes Upgrade in vier Stufen. */
 export const HEARTH = [
-  { cost: 25, hp: 38, axt: 1 },
+  { cost: 25, hp: 42, axt: 1 },
   { cost: 85, hp: 40, axt: 2 },
   { cost: 210, hp: 45, axt: 3 },
-  { cost: 520, hp: 60, axt: 4 },
+  { cost: 620, hp: 92, axt: 5 },
 ];
 
 // ---------- Shop ----------

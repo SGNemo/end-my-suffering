@@ -89,6 +89,11 @@ void main(){ float S=texture(uS,v).r; if(S<.02) discard; float a=clamp(S*2.-1.,0
   vec3 n=vec3((texture(uX,v).r*2.-1.)*vF,texture(uY,v).r*2.-1.,0.); n.z=sqrt(max(0.,1.-dot(n.xy,n.xy))); float T=texture(uT_,v).r/.8, LQ=max(L.r,max(L.g,L.b)), s=seite(n,vP);
   float tn=sh*(.52+.45*dot(rgb,vec3(.33)))*vD, w=sst(-.12,.12,tn+LQ*.4*s-T)*sst(.03,.12,tn+LQ); vec3 ink=NACHT*.6+WELT*w*.17*vD*(1.-.45*uDim)*a; float k=sst(.03,.70,LQ);
   vec3 c=ink*(1.-k*.85)+rgb*uTint*(L*(.18+1.45*s*s+.25*s)+LQ*.03)*(.40+.80*sh)*(.50+.68*w)*a*k; c=mix(c,rgb,gl); o=vec4(c*ol,ol); }`;
+/** Krähen in den echten Orten: Das Bild trägt drei Lichter (R von links, G von rechts, B von hinten oben), das Spiel färbt und mischt sie. */
+export const FS_VOGEL = `${HEAD}
+in vec2 v,vP; flat in float vF,vD; out vec4 o; uniform sampler2D uC; uniform float uDim; uniform vec3 uTint; ${LESEN}
+void main(){ vec4 t=texture(uC,v); if(t.a<.02) discard; vec3 k=t.rgb*t.rgb, L=hell(vP); if(vF<0.) k.rg=k.gr; float r=clamp(-seite(vec3(-1.,0.,0.),vP)+seite(vec3(1.,0.,0.),vP),-1.,1.);
+  vec3 c=vec3(.30,.38,.55)*uTint*(k.b*.030+(k.r+k.g)*.003)*(1.-.45*uDim)+L*(mix(k.r,k.g,.5+.5*r)*.22+k.b*.06+.002); c/=1.+.6*max(c.r,max(c.g,c.b)); o=vec4(pow(c,vec3(.4545))*t.a,t.a); }`;
 /** Nebelband zwischen den Reihen. */
 export const FS_NEBEL = `${HEAD}
 in vec2 v; out vec4 o; uniform sampler2D uN; uniform float uT,uDim; uniform vec4 uB; uniform vec3 uMond; ${LESEN}
@@ -216,13 +221,14 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
 
 export const FS_BLUR = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v).rgb*.196; for(int i=1;i<=4;i++){ float f=float(i)*1.5; float w=i==1?.175:i==2?.121:i==3?.066:.028; c+=(texture(uC,v+uDir*f).rgb+texture(uC,v-uDir*f).rgb)*w; } o=vec4(c,1.); }`;
 export const FS_COPY = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v+uDir).rgb+texture(uC,v-uDir).rgb+texture(uC,v+vec2(uDir.x,-uDir.y)).rgb+texture(uC,v+vec2(-uDir.x,uDir.y)).rgb; o=vec4(min(c*.25,vec3(4.)),1.); }`;
-export const FS_POST = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uI,uA,uB1,uB2,uB3,uR; uniform vec4 uCam; uniform vec3 uCam2; uniform vec4 uImpact; uniform vec3 uImpC; uniform vec4 uHieb[2]; uniform float uHiebT; uniform vec4 uSchnitt[2]; uniform vec4 uWave[4]; uniform float uFade,uDark,uAb,uWinkel,uGrau,uNachK; uniform int uArt; uniform vec4 uGegen,uStille; uniform sampler2D uNach; uniform vec3 uNachC;${SCHLAG}void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); float riss=0.; for(int i=0;i<2;i++) if(uSchnitt[i].w>.05){ vec2 e=vec2(cos(uSchnitt[i].z),sin(uSchnitt[i].z)),n=vec2(-e.y,e.x); float h=dot(p-uSchnitt[i].xy,n),g=uSchnitt[i].w*.13; riss=max(riss,(1.-sst(g*.75,g,abs(h)))*clamp(g*.4-.3,0.,1.)); p-=sign(h)*(e*uSchnitt[i].w+n*g); }
+export const FS_POST = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uI,uA,uB1,uB2,uB3,uR; uniform vec4 uCam; uniform vec3 uCam2; uniform vec4 uImpact; uniform float uVorn; uniform vec3 uVornC; uniform vec3 uImpC; uniform vec4 uHieb[2]; uniform float uHiebT; uniform vec4 uSchnitt[2]; uniform vec4 uWave[4]; uniform float uFade,uDark,uAb,uWinkel,uGrau,uNachK; uniform int uArt; uniform vec4 uGegen,uStille; uniform sampler2D uNach; uniform vec3 uNachC;${SCHLAG}float eigen(vec2 q){ return 1.-sst(.022,.05,abs(texture(uI,q).a-.42)); } // Kennung des schlagenden Helden, siehe sprite() in gl.ts
+void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); float riss=0.; for(int i=0;i<2;i++) if(uSchnitt[i].w>.05){ vec2 e=vec2(cos(uSchnitt[i].z),sin(uSchnitt[i].z)),n=vec2(-e.y,e.x); float h=dot(p-uSchnitt[i].xy,n),g=uSchnitt[i].w*.13; riss=max(riss,(1.-sst(g*.75,g,abs(h)))*clamp(g*.4-.3,0.,1.)); p-=sign(h)*(e*uSchnitt[i].w+n*g); }
   p=(p-uCam.xy-uCam2.xy)/uCam.z+uCam.xy; vec2 q=vec2(p.x/1920.,1.-p.y/1080.); if(uImpact.z<=0.) for(int i=0;i<4;i++) if(uWave[i].w>0.){ vec2 d=p-uWave[i].xy; d.y*=1.25; float r=length(d)+.01,x=(r-uWave[i].z)/70.; float f=exp(-x*x)*uWave[i].w; q-=vec2(d.x,-d.y/1.25)/r*f*vec2(1./1920.,1./1080.); }
   float aus=uImpact.z<=0.&&uSchnitt[0].w>.05&&(q.x<0.||q.x>1.||q.y<0.||q.y>1.)?0.:1.; q=clamp(q,vec2(.0005),vec2(.9995));
   vec4 I=texture(uI,q); vec3 A=texture(uA,q).rgb; if(uAb>.0005){ vec2 s=(q-.5)*uAb; A.r=max(A.r*.6,texture(uA,q+s).r); A.b=max(A.b*.6,texture(uA,q-s).b); I.r=mix(I.r,texture(uI,q+s).r,.8); I.b=mix(I.b,texture(uI,q-s).b,.8); } vec3 a=A+texture(uB1,q).rgb*.22+texture(uB2,q).rgb*.16+texture(uB3,q).rgb*.10;
-  if(uGegen.w>0.){ float f=sst(.15,.4,I.a)*uGegen.w*(1.-sst(uGegen.z*.6,uGegen.z,length(p-uGegen.xy))); a*=1.-.86*f; I.rgb*=1.-.5*f; } // Licht steht hinter dem Getroffenen, seine Silhouette bleibt lesbar
+  if(uGegen.w>0.){ float f=sst(.15,.4,I.a)*uGegen.w*(1.-sst(uGegen.z*.6,uGegen.z,length(p-uGegen.xy))); a*=(1.-.86*f)*(1.-.42*uGegen.w*(1.-sst(uGegen.z*.5,uGegen.z,length(p-uGegen.xy)))*(1.-f)); I.rgb*=1.-.5*f; } // Licht steht hinter dem Getroffenen, seine Silhouette bleibt lesbar
+  float hf=1.-min(1.,abs(I.a-.5)*4.); if(uVorn>0.){ vec2 e=vec2(3./1920.,3./1080.); float innen=min(min(eigen(q+vec2(e.x,0.)),eigen(q-vec2(e.x,0.))),eigen(q-vec2(0.,e.y))), f=eigen(q)*uVorn, rand=f*(1.-innen); a*=1.-.74*f; I.rgb=mix(I.rgb*(1.-.30*f),mix(uVornC,vec3(1.),.35),rand*.85); } // Der schlagende Held steht als Umriss vor dem Feuer
   vec3 c=1.-(1.-clamp(I.rgb,0.,1.))*exp(-a*1.15);
-  float hf=1.-min(1.,abs(I.a-.5)*4.);
   if(uStille.w>0.){ float n=max(hf,1.-sst(uStille.z*.5,uStille.z,length(p-uStille.xy))*1.); float gr=dot(c,vec3(.3,.5,.2)); c=mix(c,vec3(gr)*vec3(.07,.06,.12),uStille.w*(1.-n)); c*=1.-.55*uStille.w*(1.-hf)*n; } // Stille vor dem Schlag: nur er glimmt noch
   if(uImpact.z>0.) c=schlag(c,I,max(A.r,max(A.g,A.b)),p,q);
   else { if(uGrau>0.){ float hoch=max(c.r,max(c.g,c.b)); c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.92,.94,1.06),uGrau*(1.-hf)*(1.-sst(.9,1.3,hoch)*.3)); }

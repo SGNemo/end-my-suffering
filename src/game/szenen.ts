@@ -68,7 +68,7 @@ export const SZENEN: Record<string, Szene> = {
   suppe: { bilder: ['kessel'], steht: s => { // Jeder Buchstabe treibt für sich
     const R = zufall(5); s.querySelectorAll<HTMLElement>('h2,h3').forEach(e => { e.innerHTML = (e.textContent ?? '').split(' ').map(w => `<span class="wort">${[...w].map(b => `<i style="--a:${(R() * 16 - 8).toFixed(1)}deg;--y:${(R() * 8 - 4).toFixed(1)}px;--d:${(-R() * 6).toFixed(2)}s">${b}</i>`).join('')}</span>`).join(' '); }); } },
   fuchs: { bilder: ['fuchs', 'fuchsmann'], steht: (s, l) => { // Seine Antworten sind Karten in seinen Pfoten
-    const o = s.querySelector('.opts')!; if (l.ergebnis) return; o.querySelectorAll('.opt').forEach((e, i) => e.insertAdjacentHTML('afterbegin', `<svg class="bild" viewBox="0 0 200 200">${BLATT[i]}</svg>`)); for (const q of ['links', 'rechts']) o.insertAdjacentHTML('beforeend', `<img class="pfote ${q}" src="${BILD.p_ereignis_pfote}" alt="">`); } },
+    const o = s.querySelector('.opts')!; s.style.setProperty('--karte', `url("${BILD.p_ereignis_spielkarte}")`); if (l.ergebnis) return; o.querySelectorAll('.opt').forEach((e, i) => e.insertAdjacentHTML('afterbegin', `<svg class="bild" viewBox="0 0 200 200">${BLATT[i]}</svg>`)); for (const q of ['links', 'rechts']) o.insertAdjacentHTML('beforeend', `<img class="pfote ${q}" src="${BILD.p_ereignis_pfote}" alt="">`); } },
   galgen: { bilder: ['galgenberg', 'rabe'],
     steht: s => s.querySelectorAll('.opt').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_schild}" alt="">`)) },
   schuster: { bilder: ['leder', 'schuster', 'schuster_g'], steht: s => { s.insertAdjacentHTML('afterbegin', GARN); s.querySelectorAll<HTMLElement>('h2,h3').forEach(naht); } },

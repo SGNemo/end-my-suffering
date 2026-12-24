@@ -1,0 +1,58 @@
+/** Was ein kritischer Treffer in der Welt anrichtet, sobald die Impact-Frames aufbrechen. Bis dahin steht alles still, dann entlädt es sich auf einmal.
+ *  Je Waffe ein eigener Ablauf: Das Schwert reißt die Luft entlang seiner Schnitte auf, die Schaufel lässt den Boden in einer Reihe aufbrechen, der Besen wirft einen Wirbel aus Ruß an.
+ *  Bausteine nur aus natur.ts, Licht nur über schein.ts. Im ruhigen Modus und ab Tempo 4× bleibt es beim einfachen Treffer. */
+import * as N from './natur.ts';
+import { K } from './shaders.ts';
+import { leuchte } from './schein.ts';
+import { AURA, type Actor, type Pal, type Riss, type Stage } from './stage.ts';
+import type { V3 } from './gl.ts';
+
+const rnd = (a = 0, b = 1): number => a + (b - a) * Math.random(), RUSS: V3 = [.20, .17, .25], ERDE: V3 = [N.ERDE[0] * .75, N.ERDE[1] * .72, N.ERDE[2] * .7];
+/** g ist die Stärke des Builds, etwa .8 bis 1.4. */
+export function kritfolge(st: Stage, a: Actor, pal: Pal, w: number, g: number): void {
+  if (st.calm || st.tempo > 2.5) return; const bild = st.kritBild, L = bild?.L ?? [{ x: a.at(a.size * .5)[0], y: a.at(a.size * .5)[1], w }];
+  st.after((bild?.halt ?? 0) * .1 + .004, () => {
+    const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); st.traege(.22); st.shake(30 * g); st.gegenlicht(x, y); st.welle(gx, gy - 30, 1500, 30, .75);
+    leuchte(st, 'schlag', x, y - 60, pal, { r: 1750 * g, s: 2.1, lang: 2.4, h: gy - y + 60, wetter: .9 });
+    if (st.waffe === 'schaufel') beben(st, gx, gy, pal, g); else if (st.waffe === 'besen') wirbel(st, gx, gy, pal, g); else spalt(st, L.slice(0, 3), x, y, gy, pal, g);
+  });
+}
+
+/** Schwert: Entlang jedes Schnitts steht für einen Moment ein glühender Spalt in der Luft, dann platzt er von einem Ende zum anderen auf. */
+function spalt(st: Stage, L: Riss[], mx: number, my: number, gy: number, pal: Pal, g: number): void {
+  L.forEach((l, j) => { const c = Math.cos(l.w), s = Math.sin(l.w), Z = Array.from({ length: 41 }, (_, i) => rnd(-1, 1) * (i % 40 ? 1 : 0)), len = 780, ort = (u: number): [number, number] => [l.x + c * len * u, l.y + s * len * u];
+    st.run(.85, q => { const auf = Math.min(1, q / .05), zu = Math.max(0, 1 - q / .85) ** 1.6, dick = (22 - 6 * j) * g * auf * zu * (1 + .25 * Math.sin(q * 70)); if (dick < .4) return;
+      for (let i = 0; i < 40; i++) { const u0 = i / 20 - 1, u1 = (i + 1) / 20 - 1, b = (1 - u0 * u0) ** .7, o = 10 * (1 - zu) + 3, A = ort(u0), B = ort(u1); st.r.lines.seg(K.LINE, A[0] - s * Z[i]! * o, A[1] + c * Z[i]! * o, B[0] - s * Z[i + 1]! * o, B[1] + c * Z[i + 1]! * o, dick * b * .5 + .6, dick * b * 3.2 + 6, ...pal, Math.min(1, zu * 1.6)); } }, j * .05);
+    for (let i = 0; i < 7; i++) { const u = i / 3.5 - .86, [X, Y] = ort(u), t = .05 * j + .035 * i; if (Y < 60 || Y > 960 || X < 640 || X > 1900) continue; // links stehen die Gefährten
+      N.funken(st, X, Y, 13 * g, { pal, tempo: [300, 1500], winkel: [l.w - 1.9, l.w - 1.2], leben: [.3, 1.1], boden: gy + 40, delay: t }); N.funken(st, X, Y, 9 * g, { pal, tempo: [200, 1100], winkel: [l.w + 1.2, l.w + 1.9], leben: [.25, .8], boden: gy + 40, delay: t });
+      if (i % 3 === 1) N.glut(st, X, Y, 10 * g, { pal, weit: 110, steig: 170, dur: 1.9, delay: t }); }
+    leuchte(st, 'schlag', l.x - c * 600, l.y - s * 600, pal, { r: 900, s: 1.3, vx: c * 7000, vy: s * 7000, lang: 1.6, delay: .05 * j }); });
+  // Zum Schluss läuft alles im Ziel zusammen
+  st.after(.30, () => { st.shake(24 * g); st.stoss(.045, mx, my); st.welle(mx, my, 1000, 26, .5); N.explosion(st, mx, my, { r: 215 * g, pal, rauch: [.20, .13, .19], dur: 1.15, dunkel: true }); N.funken(st, mx, my, 70 * g, { pal, tempo: [400, 2200], winkel: [-3.6, .5], leben: [.25, 1], boden: gy, w: 3 }); N.splitter(st, mx, gy - 10, gy, 12 * g, { kraft: 1.3, glut: pal[1], liegt: .3 }); leuchte(st, 'schlag', mx, my, pal, { r: 1500 * g, s: 2, lang: 1.6, h: gy - my, wetter: .7 }); });
+}
+
+/** Schaufel: Der Schlag läuft unter dem Boden weiter. Links und rechts vom Ziel bricht nacheinander die Erde auf, Licht schießt aus den Löchern, zuletzt regnet alles herunter. */
+function beben(st: Stage, x: number, y: number, pal: Pal, g: number): void {
+  for (const [i, d] of [[0, 0], [1, 1], [1, -1], [2, 1], [2, -1], [3, -1], [3, 1]] as const) {
+    const X = x + d * (60 + 170 * i) + rnd(-20, 20), Y = y + rnd(-26, 34) + 8 * i, z = (1.25 - .17 * i) * g, t = .075 * i; if (X < 200 || X > 1880) continue;
+    const kipp = d * .12 * i + rnd(-.06, .06), hoch = (430 - 60 * i) * g;
+    st.run(.62, q => { const f = Math.min(1, q / .05) * (1 - q / .62) ** 1.7; N.kegel(st, X, Y, X + Math.sin(kipp) * hoch, Y - Math.cos(kipp) * hoch, 150 * z, i % 2 ? AURA[1] : pal[1], 3.4 * f, .3); st.r.add.glow(X, Y, 130 * z, pal[0], 1.4 * f, .45); }, t);
+    for (const [e, h, r] of [[0, 40, 1], [.06, 170, .72]] as const) N.rauch(st, X + Math.sin(kipp) * h, Y - h * z, { r: 92 * r * z, weit: 26, n: 1, al: .9, dur: 1.1, steig: 150, zieht: 34 * d, farbe: ERDE, delay: t + e });
+    N.splitter(st, X, Y - 8, Y, 6 * z, { k: z, kraft: 1.45, r: [6, 24], farbe: [[.05, .045, .05], [.27, .24, .24]], winkel: [-1.95, -1.2], liegt: .3, delay: t }); N.funken(st, X, Y - 10, 12 * z, { pal, tempo: [500, 1700], winkel: [-1.85, -1.3], leben: [.3, 1], boden: Y, delay: t });
+    st.after(t, () => { st.shake(11 * z); st.fleck(X, Y, 70 * z, 2, 0); });
+  }
+  // Zum Schluss bricht der Boden genau unter dem Ziel auf
+  st.after(.38, () => { st.shake(30 * g); st.stoss(.045, x, y - 120); st.welle(x, y - 40, 1100, 28, .55); N.explosion(st, x, y - 70, { r: 200 * g, pal: AURA, rauch: ERDE, dur: 1.1, dunkel: true }); N.splitter(st, x, y - 10, y, 20 * g, { k: 1.3, kraft: 1.8, r: [10, 34], winkel: [-2.1, -1.05], glut: AURA[1], liegt: .4 }); N.funken(st, x, y - 20, 60 * g, { pal: AURA, tempo: [600, 2300], winkel: [-2, -1.15], leben: [.3, 1.2], boden: y, w: 3 });
+    st.run(.7, (q, p) => { const f = Math.min(1, q / .04) * (1 - p) ** 1.5; N.kegel(st, x, y, x, y - 820 * g, 230 * g, AURA[1], 4 * f, .45); st.r.add.glow(x, y, 300 * g, AURA[0], 1.6 * f, .35); }); leuchte(st, 'schlag', x, y - 60, AURA, { r: 1600 * g, s: 2.1, lang: 1.7, h: 60, wetter: .8 }); });
+}
+
+/** Besen: Der Hieb dreht sich weiter. Ruß und Glut steigen als Wirbel auf, ziehen sich zusammen und werden dann auseinandergeschleudert. */
+function wirbel(st: Stage, x: number, y: number, pal: Pal, g: number): void {
+  const n = 64, T = .46, P = Array.from({ length: n }, (_, i) => ({ w: rnd(0, 6.28), h: i / n, r: rnd(.75, 1.2), d: rnd(9, 13), f: i % 3 ? pal : AURA }));
+  st.run(T + .06, q => { const auf = Math.min(1, q / .10), eng = q > T - .14 ? Math.max(.15, 1 - (q - T + .14) / .17) : 1, al = Math.min(1, (T + .06 - q) / .06);
+    for (const p of P) { const h = (p.h + q * .75) % 1, R = (60 + 210 * h ** 1.3) * g * p.r * auf * eng, bei = (t: number): [number, number] => { const w = p.w + p.d * t; return [x + R * Math.cos(w), y - 24 - 430 * h * g * auf + R * .28 * Math.sin(w)]; }, vorn = .5 + .5 * Math.sin(p.w + p.d * q); for (let j = 0; j < 3; j++) { const A = bei(q - .013 * j), B = bei(q - .013 * (j + 1)); st.r.add.seg(K.LINE, B[0], B[1], A[0], A[1], (2.6 - .7 * j) * (.6 + .6 * vorn), 12, ...p.f, al * (.3 + .8 * vorn) * (1 - .28 * j)); } }
+    st.r.add.box(K.SWIRL, x, y, 270 * g * auf * eng, 100 * g * auf * eng, 270, 270, [], ...AURA, .9 * al); }, 0);
+  for (let i = 0; i < 14; i++) { const t = i * .026, w = i * 2.1, h = i / 14, R = (50 + 150 * h) * g; N.rauch(st, x + R * Math.cos(w), y - 40 - 390 * h * g + R * .25 * Math.sin(w), { r: (78 + 40 * h) * g, weit: 26, n: 1, al: .95, dur: .95, steig: 70, zieht: -260 * Math.sin(w), farbe: RUSS, delay: t }); }
+  leuchte(st, 'gift', x, y - 180, AURA, { r: 1050, s: 1.3, lang: .7, vy: -600, h: 180 });
+  st.after(T, () => { const Y = y - 170 * g; st.stoss(.04, x, Y); st.shake(20); st.welle(x, Y, 900, 24, .5); N.explosion(st, x, Y, { r: 210 * g, pal: [pal[0], AURA[1], pal[2]], rauch: RUSS, dur: 1.2, dunkel: true }); N.funken(st, x, Y, 70 * g, { pal: AURA, tempo: [400, 1900], winkel: [-3.6, .5], leben: [.3, 1.2], boden: y, w: 3 }); N.splitter(st, x, Y, y, 22 * g, { stoff: 'stroh', kraft: 1.2, winkel: [-3.4, .3], glut: pal[1] }); N.glut(st, x, Y, 30 * g, { pal, weit: 220, steig: 120, dur: 2 }); leuchte(st, 'schlag', x, Y, AURA, { r: 1500, s: 1.9, lang: 1.5, h: 170, wetter: .5 }); });
+}

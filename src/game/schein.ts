@@ -23,7 +23,7 @@ export interface Leuchten {
   /** Wetterleuchten hinter dem Platz, 0 bis 1. Nur für Blitze, kritische Hiebe und den letzten Schlag. */ wetter?: number; delay?: number;
 }
 /** Alles zusammen darf nur so hell werden, sonst brennt das Bild aus. Was schon leuchtet, macht den nächsten Schlag nicht heller, sondern bunter. */
-const GRENZE = 2.6; /** Heller Boden wirft mehr Licht zurück und brennt sonst weiß aus. */ const STEIN: Partial<Record<Ort, number>> = { dach: .8 }; export const stein = (st: Stage): number => STEIN[st.world.ort] ?? 1;
+const GRENZE = 2.6; /** Heller Boden wirft mehr Licht zurück und brennt sonst weiß aus. */ const STEIN: Partial<Record<Ort, number>> = { dach: .9 }; export const stein = (st: Stage): number => STEIN[st.world.ort] ?? 1;
 const jetzt = { t: -1, s: 0, vor: 0 };
 const anteil = (t: number, s: number): number => { if (t !== jetzt.t) { jetzt.vor = t < jetzt.t || t - jetzt.t > .2 ? 0 : jetzt.s; jetzt.s = 0; jetzt.t = t; } jetzt.s += s; return Math.min(1, GRENZE / Math.max(.01, jetzt.vor)); };
 const misch = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];

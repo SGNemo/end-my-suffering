@@ -10,6 +10,7 @@ import { G_WURF, WAFFEN, haltung, klinge, ruhe } from './haltung.ts';
 import { ABLAUF, folge, wert, type Blatt } from './ablauf.ts';
 import { SPIEL, type SpielArt, type Spielblatt } from './spiel.ts';
 import { zeichen } from './heldfx.ts';
+import type { Zeichnung } from './heldlicht.ts';
 import type { Pose as Haltung3D } from './haltung.ts';
 import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
@@ -44,7 +45,7 @@ export const GOLD: Pal = [[1, .95, .80], [1, .62, .16], [.95, .22, .05]], ICE: P
 /** Eigene Farbe des Helden: Aura und Schweif der Axt. */
 const BLICK_S = 1;
 /** Ein gezeichnetes Blatt des Helden. */
-interface Riss { x: number; y: number; w: number; }
+export interface Riss { x: number; y: number; w: number; }
 interface Stand { z0: Haltung; x: number; y: number; z: number; blatt: number; /** Schraffierter Weg von/nach. */ strich?: [{ x: number; y: number }, { x: number; y: number }]; /** Wischbild. */ wisch?: boolean; /** Länge der Klinge. */ dehn?: number; /** Hieb, dessen Bogen das Wischbild malt. */ hieb?: number; /** So tief steckt er im Boden. */ tief?: number; /** Nicht zu sehen. */ weg?: boolean; hut?: number; /** Augen zu. */ zu?: boolean; /** Anteil brennender Kerzen, Stärke der Aura, nur der Hut (spiel.ts). */ kerzen?: number; aura?: number; nurHut?: boolean; }
 /** Farbe seiner Hiebe, wechselt mit dem Helden (setzeHeld). */
 export let AURA: Pal = HELDEN.prinz.schein.hieb;
@@ -130,6 +131,7 @@ export class Stage {
   /** Bild der Waffe des Helden. */ get waffenbild(): Bild { return this.waffe === 'schaufel' ? 'schaufel' : this.waffe === 'besen' ? 'besen' : 'schwert'; }
   /** Der Getroffene bebt, solange die Zeit steht. */ private bebt = new Map<string, { t0: number; dur: number; k: number }>();
   /** Zeitlupe nach dem letzten Gegner, in echten Sekunden. Farbe hat dann nur noch der Held. */ private lupe = 0; private lupeVon = 1;
+  /** Kurze Zeitlupe nach einem kritischen Treffer, in echten Sekunden. */ traege(s: number): void { if (this.tempo < 2.5 && !this.calm && this.lupe <= 0) { this.lupe = s; this.lupeVon = 0; } }
   schluss(s = .75): void { if (this.tempo < 2.5 && !this.calm) { this.lupe = this.lupeVon = s; const [x, y] = w2s(this.hero.x + 1.4, this.hero.y, 1); this.kamera.fahrt(this.t, x, y, .14, .02, .16, .5); } }
   /** Stille vor dem Schlag: alles schwarz, nur der Held glimmt. */ private stillen: { von: number; bis: number; k: number }[] = [];
   still(in_: number, dauer: number, k = 1): void { if (this.tempo < 2.5 && !this.calm) this.stillen.push({ von: this.t + in_, bis: this.t + in_ + dauer, k }); }
@@ -408,7 +410,7 @@ export class Stage {
     // Balken und Zahlen gehen mit der Kamera mit
     const lage = L.z < 1.002 && Math.abs(L.dx) + Math.abs(L.dy) < .6 ? '' : `matrix(${L.z.toFixed(4)},0,0,${L.z.toFixed(4)},${(L.x * (1 - L.z) + L.dx).toFixed(1)},${(L.y * (1 - L.z) + L.dy).toFixed(1)})`; if (lage !== this.lagenBei) { this.lagenBei = lage; for (const e of this.lagen ??= [...document.querySelectorAll<HTMLElement>('#bars,#pops')]) e.style.transform = lage; }
     { const q = t - this.gegen.t0; if (q >= 0 && q < .34) r.gegen = [this.gegen.x, this.gegen.y, 330, 1 - (q / .34) ** 2]; }
-    this.stillen = this.stillen.filter(s => t < s.bis); for (const s of this.stillen) if (t >= s.von) r.stille = [this.heldOrt[0], this.heldOrt[1] - 95, 250, Math.max(r.stille[3], s.k * clamp((t - s.von) / .04 + .25))]; if (this.lupe > 0) r.grau = clamp(this.lupe / (this.lupeVon * .35));
+    this.stillen = this.stillen.filter(s => t < s.bis); for (const s of this.stillen) if (t >= s.von) r.stille = [this.heldOrt[0], this.heldOrt[1] - 95, 250, Math.max(r.stille[3], s.k * clamp((t - s.von) / .04 + .25))]; if (this.lupe > 0 && this.lupeVon) r.grau = clamp(this.lupe / (this.lupeVon * .35));
     if (this.riss) { const q = t - this.riss.t0, R = this.riss; if (q > .42) this.riss = null; else { const v = 105 * R.k * (q < .2 ? 1 - .25 * q / .2 : .75 * (1 - (q - .2) / .22) ** 2); r.schnitt = R.L.map(l => [l.x, l.y, l.w, v]); r.impactC = this.einschlag ? r.impactC : R.c; } }
     r.end();
   }
@@ -434,7 +436,7 @@ export class Stage {
     const L: V3 = [.18, .82, .38], k = (1 - die) * born * da; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .75 + (spielt ? .35 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: LIMETTE });
   }
-  /** Knusperhexe, wird erst vor ihrem Kampf geladen. */ hexe: Hexe3D | null = null; private hBlatt = ''; private hGlut: [number, number][] = []; private hStock: [number, number][] = [];
+  /** Knusperhexe, wird erst vor ihrem Kampf geladen. */ hexe: Hexe3D | null = null; private hSchatten = 2.6; private hSchattenT = 0; private hBlatt = ''; private hGlut: [number, number][] = []; private hStock: [number, number][] = [];
   /** Zeichnet die Knusperhexe live, alle 1/12 Sekunde ein neues Blatt. Sie bleibt dunkel, nur Umriss und Augen glühen rosa. */
   private drawHexe(a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
     const F = this.hexe; if (!F) return; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.5 * this.r.quality), J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 12) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0)), da = J?.sicht ?? 1, lebt = wach(this, a), ende = eigenesEnde(a); if (ende) die = 0;
@@ -444,6 +446,9 @@ export class Stage {
     if (!a.dead && this.hStock.length) { const [p, q] = this.hStock as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.1, 10, [1, .80, .88], [1, .22, .50], [.40, .02, .20], schlag ? .7 : .28); }
     if (lebt && (J || !matt)) for (const [u, v] of this.hGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 13, [1, .16, .56], .62 * puls, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 3.6, [1, .82, .94], 1.5 * puls, .7); }
     this.r.lights.push({ x, y: y - 110, r: 400, s: .34 * k, c: L }); this.r.add.glow(x, y + 4, 170, L, .16 * k, .16);
+    if (!a.dead) { // Ihr Schatten ist riesig: Das Fenster hinter ihr wirft ihn an die Bäume. Er wächst, wenn sie zuschlägt
+      const ziel = J && !zuckt ? 3.3 : matt ? 1.7 : 2.6, dt = Math.min(.1, Math.max(0, t - this.hSchattenT)); this.hSchattenT = t; this.hSchatten += (ziel - this.hSchatten) * (1 - Math.exp(-dt * 7)); const w = this.calm ? 0 : .02 * Math.sin(Math.floor(t * 12) / 12 * 1.7);
+      this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x: x + 26, y: y + 10, z: sy - 60, rot: w, sq: 1 + w, scale: a.scale * this.hSchatten, flip: 1, al: .74 * a.al * born * da, hi: 0, wh: 0, die: 0, tint: [.015, .004, .012, 1], rim: [.34, .05, .18], left: false, ghost: 0, aura: 0 }); }
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .75 + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: ROSA });
   }
   /** Gevatter Tod, wird erst vor seinem Kampf geladen. */ tod: Tod3D | null = null; private tBlatt = ''; private tGlut: [number, number][] = [];
@@ -511,7 +516,7 @@ export class Stage {
   private grube = document.createElement('canvas');
   /** Schneidet ab, was unter der Erde steckt, mit krümeligem Rand. */
   private versenkt(c: HTMLCanvasElement, S: number, tief: number): HTMLCanvasElement {
-    const z = this.grube, w = c.width, h = Math.max(0, Math.min(c.height, (HB.y - tief * PPU * CE) * S)); if (z.width !== w || z.height !== c.height) { z.width = w; z.height = c.height; } const g = z.getContext('2d')!; g.clearRect(0, 0, w, z.height); g.save(); g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= 80; i++) g.lineTo(w * i / 80, h + (4 * Math.sin(i * 2.3) + 3 * Math.sin(i * 5.1)) * S); g.lineTo(w, 0); g.closePath(); g.clip(); g.drawImage(c, 0, 0); g.restore(); return z;
+    const z = this.grube, w = c.width, h = Math.max(0, Math.min(c.height, (HB.y - tief * PPU * CE) * S)); if (z.width !== w || z.height !== c.height) { z.width = w; z.height = c.height; } const g = z.getContext('2d')!; g.clearRect(0, 0, w, z.height); g.save(); g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= 80; i++) g.lineTo(w * i / 80, h + (4 * Math.sin(i * 2.3) + 3 * Math.sin(i * 5.1)) * S); g.lineTo(w, 0); g.closePath(); g.clip(); g.drawImage(c, 0, 0); g.restore(); const F = (c as Zeichnung).form; (z as Zeichnung).eng = (c as Zeichnung).eng ?? false; (z as Zeichnung).form = F && (() => { const l = F(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, z.height); g.drawImage(l, 0, 0, w, h, 0, 0, w, h); g.restore(); return z; }); return z;
   }
   private dampf: [number, number] | null = null; private halte = ''; private glut: ReturnType<Held3D['leuchten']> = { kerzen: [], augen: [], schneide: [] };
   /** Was am Helden selbst leuchtet: Kerzen, Augen und Klinge. Der Körper bleibt sonst im Dunkeln. */
@@ -539,7 +544,7 @@ export class Stage {
     if (!p.tief) this.aura(sx, y, p.aura); this.schweif();
     if ((p.tief ?? 0) < 1) this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * Math.max(0, o.z)), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot, sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: this.wer.schein.licht, left: true };
     if (p.strich) { const [A, B] = p.strich, n = 5; for (let i = 0; i < n; i++) { const f = i / n, [gx, gy] = w2s(A.x + (B.x - A.x) * f, A.y + (B.y - A.y) * f, p.z * f); this.r.sprites.push({ ...base, x: gx, y: gy, z: sy - 9 + i, ghost: 1.12 + .6 * f, al: 1 }); } }
-    this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0, auraM: this.wer.schein.aura, aura: (p.aura ?? 1) * (.55 + .65 * this.macht) * (p.wisch ? .5 : 1) * (1 + (this.calm ? 0 : .06 * Math.sin(this.t * 3.1))) }); this.glimmen(p, x, y);
+    const mv = this.move, mq = mv ? this.t - mv.t0 : -1, vorn = mv ? .82 * (mv.folge ? 1 : clamp((mq - mv.hit + .1) / .06)) * clamp((mv.leave + .12 - mq) / .12) : 0; /* im Schlag steht er vor dem Feuer, nicht dahinter */ this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0, vorn, auraM: this.wer.schein.aura, aura: (p.aura ?? 1) * (.55 + .65 * this.macht) * (p.wisch ? .5 : 1) * (1 + (this.calm ? 0 : .06 * Math.sin(this.t * 3.1))) }); this.glimmen(p, x, y);
     if (this.shield > 0 && this.heroAlive) { const k = clamp(.45 + this.shield / 45), [cx, cy] = w2s(o.x, o.y, o.z + 1.35); this.r.add.box(K.DOME, cx, cy, 132, 150, 1.15, 1.15, [], TEAL[0], TEAL[1], TEAL[2], .75 * k); this.r.lights.push({ x: cx + 30, y: cy, r: 300, s: .45 * k, c: [.15, .85, .8] }); }
     if (this.charge > 0) { const [cx, cy] = w2s(o.x + .55, o.y, o.z + .35), k = clamp(this.charge / 40, .25); this.r.add.glow(cx, cy, 90 + 50 * k, [1, .7, .2], .9 * k); if (Math.random() < .3 + k * .5) { const an = rnd(0, 6.28), l = rnd(30, 80); this.bolt([[cx, cy], [cx + l * Math.cos(an), cy + l * Math.sin(an)]], GOLD, .7, 1.8, .22, 0); } }
     const aus = this.heroAlive || !this.spiel ? 0 : clamp((this.t - this.spiel.t0 - 1.2) / .8); if (aus) this.r.lights.push({ x: sx + 100, y: sy - 140, r: 280, s: .85 * aus, c: this.wer.schein.licht }); // letzter Schein, damit man sieht, was von ihm bleibt

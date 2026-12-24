@@ -71,6 +71,33 @@ function guss(st: Stage, x: number, y: number, boden: number, n: number, v: numb
   const s = Math.random() * 99, P = Array.from({ length: Math.round(n * 3.4 * (st.calm ? .5 : 1)) }, (_, i) => { const a = winkel[0] + (winkel[1] - winkel[0]) * hash(i + s), q = v * (.25 + .75 * hash(i * 2.3 + s)); return { u: Math.cos(a) * q, v: Math.sin(a) * q, r: (.8 + 1.7 * hash(i * 5.1 + s) ** 3) * gr, b: boden + 34 * (hash(i * 9.1 + s) - .4), x: x + breit * (hash(i * 4.4 + s) - .5), y: y + breit * .8 * (hash(i * 6.4 + s) - .5) }; });
   st.run(1.5, (q, u) => P.forEach((p, i) => { const l = 1 - Math.exp(-1.6 * q), X = p.x + p.u * l / 1.6, Y = p.y + p.v * l / 1.6 + 620 * q * q, liegt = Y >= p.b, V = p.v * Math.exp(-1.6 * q) + 1240 * q; korn(st, X, liegt ? p.b : Y, p.r, i, .95 * (1 - klemm((u - .6) / .4)), liegt ? 0 : Math.min(6, Math.abs(V) * .006), liegt ? 0 : Math.atan2(V, p.u)); }), delay);
 }
+/** Die Düne als Bild, einmal gerechnet: Kamm mit Rutschrinnen, Mondlicht von links oben, körnig, unten läuft sie weich aus. */
+const DUENE = HB.n + 93, DH = 190; let duene: HTMLCanvasElement | null = null;
+function dueneBild(): HTMLCanvasElement {
+  if (duene) return duene; const c = duene = document.createElement('canvas'), W = c.width = HB.w, H = c.height = HB.h, g = c.getContext('2d')!, D = g.createImageData(W, H), d = D.data;
+  const rau = (x: number, y: number, n: number): number => { const i = Math.floor(x), j = Math.floor(y), a = weich(x - i), b = weich(y - j), q = (u: number, v: number) => hash(u * 57.3 + v * 131.7 + n); return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+  const kamm = (x: number): number => { const u = (x - HB.x) / 300; return DH * Math.exp(-Math.pow(Math.abs(u) * 2.15, 1.45)) * (1 - klemm((Math.abs(u) - .8) / .2) ** 2) + 5 * (rau(x / 34, 3, 1) - .5) * (1 - Math.abs(u)); };
+  for (let x = 0; x < W; x++) { const k = kamm(x), dx = x - HB.x; for (let y = Math.max(0, Math.floor(HB.y - k) - 2); y < HB.y + 26; y++) {
+    const fuss = 20 * (1 - (dx / 300) ** 2) * (.6 + .5 * rau(x / 22, 9, 4)), unter = y - HB.y, tief = klemm((y - (HB.y - k)) / Math.max(1, k)), kante = klemm((y - (HB.y - k)) / 2.2) * klemm((fuss - unter) / 12) * klemm(k / 6); if (kante <= 0) continue;
+    // Rinnen laufen vom Kamm fächerförmig nach unten
+    const w = dx / (30 + (y - HB.y + DH) * .9), rinne = rau(w * 9 + 40, y / 70, 7) - .5, korn = hash(x * 12.9898 + y * 78.233), licht = klemm(.60 - .42 * Math.tanh(dx / 60) + .55 * rinne + .16 * (rau(x / 5, y / 4, 2) - .5) - .22 * tief + .25 * Math.exp(-tief * 9)), hell = (.30 + .85 * licht) * (.80 + .40 * korn) * (korn > .985 ? 1.7 : 1), o = (y * W + x) * 4;
+    d[o] = Math.min(255, 158 * hell); d[o + 1] = Math.min(255, 128 * hell); d[o + 2] = Math.min(255, 86 * hell); d[o + 3] = 255 * kante; } }
+  g.putImageData(D, 0, 0); return c;
+}
+/** Seine Sanduhr: Aus dem Nachthimmel rinnt hinter ihm ein dünner Strahl Sand und häuft eine Düne auf, je mehr Augen er hat, desto höher. Ist er benommen oder besiegt, versiegt der Strahl. */
+function sanduhr(st: Stage, A: Actor): void {
+  const [x0, boden] = A.at(0), x = x0 + 150, y = boden + 6; let h = 0, fluss = 0, zuvor = st.t, phase = 0; st.r.heroPic(DUENE, dueneBild());
+  st.run(1e9, () => {
+    const dt = klemm(st.t - zuvor, 0, .1); zuvor = st.t; const rinnt = !A.dead && st.t > A.benommen; fluss += ((rinnt ? 1 : 0) - fluss) * Math.min(1, dt * 3); h += ((A.dead ? 0 : 62 + 26 * Math.min(4, S.sack.length)) - h) * Math.min(1, dt * (A.dead ? 1.6 : .7)); if (h < 1) return; phase += dt * (st.calm ? .5 : 1);
+    const n = st.calm || st.tempo >= 4 ? .4 : 1, breit = h * 1.35, k = klemm(h / 20), kamm = (u: number) => h * Math.exp(-Math.pow(Math.abs(u * breit / (h / DH * 300)) * 2.15, 1.45));
+    const m = h / DH; st.r.sprites.push({ atlas: 'hero', f: String(DUENE), x, y, z: A.at(0)[1] + 2, rot: 0, sq: 1, scale: m, flip: 1, al: k, hi: .55, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 });
+    // Der Haufen: Körner bleiben liegen, nur die obersten rutschen
+    for (let i = 0, N = Math.round(90 * n); i < N; i++) { const rutscht = fluss > .1, q = rutscht ? (phase * (.35 + .3 * hash(i)) + hash(i * 3.1)) % 1 : 0, u = rutscht ? (i % 2 ? 1 : -1) * q * .95 : 2 * hash(i * 1.7) - 1, v = .25 + .7 * hash(i * 5.3); korn(st, x + u * breit, y - kamm(u) * v + 9 * (hash(i * 7.7) - .3), 1.3 + 2 * hash(i * 2.9) ** 2, i, k * (rutscht ? .95 * (1 - q * .6) : .45 + .5 * v)); }
+    // Der Strahl: oben locker, zum Haufen hin schneller und enger
+    if (fluss > .03) for (let i = 0, N = Math.round(200 * n); i < N; i++) { const q = (phase * .9 + hash(i * 2.3)) % 1, Y = -20 + (y - h + 20) * q * q; korn(st, x + (hash(i * 9.1) - .5) * (20 - 9 * q) + 5 * Math.sin(phase * .8 + q * 3), Y, 1.5 + 1.5 * hash(i * 4.7), i, .9 * fluss, 5 + 16 * q, Math.PI / 2); }
+    st.r.lights.push({ x, y: y - h, r: 260, s: .20 * k, c: DUNST });
+  });
+}
 /** Sand kreist um einen Punkt und zieht sich zusammen. */
 function wirbel(st: Stage, p: () => P2, r0: number, r1: number, dur: number, n = 240): void {
   for (let i = 0; i < 3; i++) st.after(dur * i * .25, () => { const [x, y] = p(); rauch(st, x, y + 14, { r: Math.max(46, (r0 + (r1 - r0) * i * .33) * .85), weit: 22, farbe: DUNST, al: .30, dur: dur * .7, steig: 12, n: 2, sanft: true }); });
@@ -143,7 +170,7 @@ export const SAND_BILD: Chefbild = {
   hit: .5, abschied: 2.9,
   look: { sprite: 'sandmann', size: 3.5, scale: 1.4, shadow: 112 }, platz: id => id === 'sandmann' ? [8.6, .2] : undefined, intro: INTRO_SANDMANN,
   lade: st => (toeneLaden('sandmann'), laedt ??= (async () => { const f = new Sandmann3D(); await f.lade(datei('held.glb')); figur = f; held = null; st.maler.set('sandmann', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })()),
-  aufbau(f) { toeneLaden('sandmann'); f.st.after(1.2, () => sfx.sand()); blatt = ''; antreten(f.st, 'sandmann'); sackdran = Math.random() < .5; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } },
+  aufbau(f) { toeneLaden('sandmann'); f.st.after(1.2, () => sfx.sand()); blatt = ''; antreten(f.st, 'sandmann'); sackdran = Math.random() < .5; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } const A = [...f.st.actors.values()].find(a => a.sprite === 'sandmann'); if (A) sanduhr(f.st, A); },
   /** Das Blinzeln. Der Treffer sitzt im Dunkeln, danach hockt er kurz vor dem Opfer und zerrinnt zurück an seinen Platz. */
   schlag(f, A, ziel, hit) {
     const st = f.st, nur = st.tempo >= 4 || st.calm; sackdran = !nur && !sackdran; st.after(hit, () => { const [x, y] = sackdran ? ziel.at(.5) : kopf(ziel); if (sackdran || !dunkelt) bossbild(st, x, y, [.92, .76, .48], 'sand', sackdran ? 1.57 : 0); }); if (sackdran) { sfx.blinzeln(hit / st.tempo); return sackhieb(st, A, ziel, hit); }

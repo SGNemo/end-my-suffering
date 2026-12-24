@@ -56,10 +56,10 @@ def kind():
     h=schneide(lies('handlang'),[[(20,340),(180,335),(270,300),(270,140),(330,140),(400,220),(530,0),(704,0),(704,500),(590,540),(380,585),(60,520),(20,460)]],50,[[(200,350),(300,310),(395,330),(420,560),(290,550),(190,520)]]); g=h[...,:3].mean(2,keepdims=True)
     h[...,:3]=(h[...,:3]*.75+g*.25)*.88; k=dreh(k.astype('f4'),h,(120.,410.),(1140.,800.),1.12,-66); schreib('riese',k,86)
 def hexe():
-    d=lambda L:[((x-1463)*1.312,y*1.312) for x,y in L]
-    h=schneide(lies('hexe'),[d([(1640,-5),(1862,-5),(1893,100),(1903,250),(1896,330),(1915,380),(1938,430),(1928,474),(2002,445),(2002,482),(1930,492),(1895,527),(1830,522),(1798,514),(1645,564),(1627,600),(1600,640),(1490,640),(1476,600),(1478,560),(1530,519),(1582,517),(1627,549),(1743,517),(1747,492),(1782,432),(1800,352),(1770,305),(1706,140),(1686,80)])],44,[d([(1490,560),(1535,528),(1580,528),(1615,560),(1610,600),(1580,632),(1500,632),(1485,600)]),d([(1700,20),(1850,20),(1880,240),(1880,330),(1920,440),(1890,515),(1830,512),(1800,500),(1790,430),(1810,340)])])
-    r=np.zeros(h.shape[:2],'f4'); cv2.ellipse(r,(118,758),(103,72),-8,0,360,1,-1); y,x=np.mgrid[:h.shape[0],:h.shape[1]]; h[...,3]*=np.where((x<232)&(y>745),cv2.GaussianBlur(r,(0,0),1.5),1)  # die Kelle ist im Bild unten abgeschnitten
-    schreib('ruehrer',lege(leer(),h,960-121*1.25,990-774*1.25,1.25))
+    b=lies('hexe2')  # Hand und Kelle in einem Bild, 896 x 1024 entspricht im Spiel dem Ausschnitt 790 bis 1750
+    h=schneide(b,[[(335,0),(700,0),(715,480),(745,560),(765,740),(860,725),(865,785),(760,808),(735,860),(640,880),(580,868),(578,822),(520,812),(268,908),(255,985),(120,1020),(30,960),(30,860),(150,815),(250,862),(486,800),(500,775),(560,650),(540,570),(480,450),(400,300),(340,170)]],30,
+        [[(450,0),(662,0),(666,300),(684,440),(705,540),(712,600),(730,730),(720,815),(690,835),(620,860),(590,850),(588,800),(560,790),(600,640),(575,585),(520,480),(470,340),(435,150)],[(55,930),(90,870),(170,840),(240,870),(250,930),(200,985),(110,1000)],[(260,875),(500,800),(505,815),(265,892)]],True)
+    schreib('ruehrer',lege(leer(),np.dstack([h[...,:3]*1.16,h[...,3:]]),790,0,960/896,1080/1024))
 def uhrmacher():
     """Das ganze Bild steht als dunkles Medaillon vor der alten Wand, die Zeiger der Taschenuhr und das Werk darunter malt leben.ts"""
     b=lies('uhrmacher'); y,x=np.mgrid[:832,:832].astype('f4'); u=np.hypot(x-490,y-547); z=((u<37)&(b.max(2)<105)).astype('u1'); b=cv2.inpaint(b.astype('u1'),cv2.dilate(z,np.ones((5,5))),5,cv2.INPAINT_TELEA).astype('f4')
@@ -88,7 +88,19 @@ def pfote():
     """aus den Flämmchen an den Zehen werden helle Krallen"""
     b=lies('pfote'); y=np.arange(b.shape[0])[:,None]; k=P(b.shape,[[(104,132),(108,66),(118,42),(132,70),(136,132)],[(218,84),(224,8),(236,-6),(248,20),(250,84)],[(330,96),(334,36),(346,10),(356,50),(358,96)],[(442,140),(448,86),(468,56),(474,80),(468,140)]],2)[...,None]; g=b.mean(2,keepdims=True); kr=np.concatenate([g*.62,g*.74,g*.84],2); b=b*(1-k)+kr*k
     h=schneide(b,[[(60,130),(104,118),(112,40),(126,40),(140,118),(178,130),(182,76),(216,62),(226,-4),(246,-4),(250,66),(280,90),(296,130),(300,96),(330,80),(342,8),(356,14),(360,80),(404,108),(412,150),(446,128),(456,62),(472,58),(472,128),(508,160),(510,320),(488,500),(478,640),(494,820),(460,960),(400,1024),(140,1024),(108,850),(104,480),(64,320)]],58,[[(90,150),(490,160),(470,480),(470,900),(380,1024),(150,1024),(120,480)]]); h[...,:3]*=.8; schreib('pfote',cv2.resize(h[:760],(288,380),interpolation=cv2.INTER_AREA))
-ALT={'wand':[(.39,.05,.62,.27)],'grab':[(.92,.24,1.02,.8)],'zutat':[(.84,-.1,1.1,.6)]}  # Stellen, die aus dem alten Raum stehen bleiben (Anteile links, oben, rechts, unten)
+def augen():
+    """vier Augäpfel ohne Iris, darunter ihre Iris: das Spiel rollt sie einzeln (malauge() in leben.ts)"""
+    b=lies('augen'); o=np.zeros((512,1024,4),'f4'); y,x=np.mgrid[:512,:512]; r=np.hypot(x-255.5,y-255.5)
+    for i in range(4):
+        q=b[i//2*512:i//2*512+512,i%2*512:i%2*512+512]; m=((r<100)*255).astype('u1'); w=q.copy()
+        ring=(r>=102)&(r<150); an=np.arctan2(y-255.5,x-255.5); rr=np.clip(204-r*.98,102,204); w[r<102]=cv2.remap(q,(255.5+rr*np.cos(an)).astype('f4'),(255.5+rr*np.sin(an)).astype('f4'),cv2.INTER_LINEAR)[r<102]; w[r<112]=cv2.GaussianBlur(w,(0,0),3)[r<112]
+        o[:256,i*256:i*256+256]=cv2.resize(np.dstack([w,255*np.clip(199-r,0,1)]),(256,256),interpolation=cv2.INTER_AREA)
+        z=q[156:356,156:356]; rz=r[156:356,156:356]; o[256:,i*256:i*256+256]=cv2.resize(np.dstack([z,255*np.clip((97-rz)/4,0,1)]),(256,256),interpolation=cv2.INTER_CUBIC)
+    schreib('augen',o)
+def zettel():
+    b=lies('zettel'); q=cv2.imread(V+'raeume/alt/zettel.webp',-1).astype('f4'); b=cv2.resize(b,(580,896),interpolation=cv2.INTER_AREA); b=np.pad(b,((0,4),(0,0),(0,0)),'edge'); g=cv2.GaussianBlur(b,(0,0),26); m=cv2.GaussianBlur((np.mgrid[:900,:580][0]>420).astype('f4'),(0,0),30)[...,None]; b=b+(g-b)*.62*m; schreib('zettel',np.dstack([np.clip(b*1.12,0,255),q[...,3]]))
+def spielkarte(): schreib('spielkarte',cv2.resize(lies('spielkarte')[10:1078,10:694],(480,740),interpolation=cv2.INTER_AREA)*.9,88)
+ALT={'wand':[(.39,.05,.62,.27)],'grab':[(.92,.24,1.02,.8)],'zutat':[(.84,.47,1.02,.62)]}  # Stellen, die aus dem alten Raum stehen bleiben (Anteile links, oben, rechts, unten)
 def raeume(*namen):
     """Räume, vom Bildmodell im selben Aufbau übermalt (Vorlagen raeume/alt, Ergebnis raeume/neu, Rauschen .45 bis .5). Alles bleibt an seinem Ort, Flammen und Lichter passen weiter. Wo der Himmel frei ist, wird die Deckung aus dem gemalten Bild neu gerechnet"""
     for n in namen or sorted(f[:-4] for f in os.listdir(V+'raeume/neu')):
@@ -107,8 +119,15 @@ def raeume(*namen):
             m=np.zeros((H,W),'f4'); m[int(y0*H):int(y1*H),int(x0*W):min(W,int(x1*W))]=1; m=cv2.GaussianBlur(m,(0,0),22,borderType=cv2.BORDER_REPLICATE)[...,None]; b=b*(1-m)+alt*m
         if a.shape[2]==4:
             k=a[...,3]/255; fest=cv2.erode(cv2.morphologyEx(k,cv2.MORPH_OPEN,np.ones((13,13))),np.ones((5,5))); weit=cv2.GaussianBlur(cv2.dilate(k,np.ones((9,9))),(0,0),2); g=cv2.GaussianBlur(b,(0,0),41); hell=np.clip((np.abs(b-np.array([16,20,20])).max(2)-14)/20,0,1); k=np.clip(np.maximum(fest,weit*np.maximum(hell,k*.55)),0,1); b=np.dstack([np.clip(b,0,255),255*k])
+        if n=='zutat':  # statt des Puppenarms die gemalte Hand, die auch im Grab und im Beichtstuhl vorkommt
+            y=np.arange(H)[:,None]; b[:,int(.8*W):,3]*=np.clip((y-.472*H)/16,0,1); h=cv2.imread(ZIEL+'hand.webp',-1).astype('f4'); h[...,3]*=np.clip((540-np.arange(h.shape[0])[:,None])/170,0,1); h[...,:3]*=[.62,.95,1.0]; b=lege(b,h,1612,14,.58)
         schreib(n,b,86)
 def amme(): schreib('amme',schneide(lies('amme'),[[(130,140),(300,10),(560,20),(810,110),(600,430),(832,600),(832,1088),(100,1088),(280,680),(130,480)]],26,[[(180,160),(520,120),(530,480),(700,640),(832,900),(832,1088),(160,1088),(300,680),(180,480)]]))
-def markt(): schreib('markt',cv2.resize(lies('markt'),(1920,1080),interpolation=cv2.INTER_CUBIC)*.82,86)
+def markt():
+    """vier einzeln gemalte Stände nebeneinander, darunter das nasse Pflaster aus dem ersten Bild"""
+    b=cv2.resize(lies('markt'),(1920,1080),interpolation=cv2.INTER_CUBIC); b[:92]*=np.clip((np.arange(92)[:,None,None]-60)/32,0,1)
+    for i in range(4):
+        q=cv2.resize(lies(f'stand{i}'),(500,666),interpolation=cv2.INTER_AREA); m=np.zeros((1080,1920),'f4'); x=i*480-10; f=np.zeros_like(b); a,e=max(0,x),min(1920,x+500); f[66:732,a:e]=q[:,a-x:e-x]; m[66:732,a:e]=1; m[:,a:e]*=np.minimum(1,np.minimum(np.arange(a,e)-x+(99 if i==0 else 0),x+500-np.arange(a,e)+(99 if i==3 else 0))/20); m*=np.clip((732-np.arange(1080)[:,None])/46,0,1); b=b*(1-m[...,None])+f*m[...,None]
+    b[700:]*=.9; schreib('markt',b*.9,86)
 if __name__=='__main__':
     raeume(*sys.argv[2:]) if sys.argv[1]=='raeume' else [globals()[n]() for n in sys.argv[1:]]

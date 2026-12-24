@@ -143,7 +143,7 @@ export class Held3D {
     const c = this.blatt, W = Math.round(a.w * S), H = Math.round(a.h * S); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d')!; g.clearRect(0, 0, W, H);
     alt.forEach((q, i) => { g.drawImage(this.male(q, x, y, 1 / 60, t, S, a, 0), 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(schraffur(W, H, S, .5 + .5 * i / alt.length, i), 0, 0); g.globalCompositeOperation = 'source-over'; });
     const ort = ([u, v]: [number, number]): [number, number] => [(a.x + u) * S, (a.y + v) * S]; bogen(g, weg.map(q => { const [i, o] = klinge(q, WAFFEN[this.waffe]); return [ort(i), ort(o)]; }), farben, wild);
-    g.drawImage(this.male(p, x, y, 1 / 60, t, S, a, 0), 0, 0); return c;
+    const l = this.male(p, x, y, 1 / 60, t, S, a, 0) as Zeichnung; g.drawImage(l, 0, 0); (c as Zeichnung).form = l.form; (c as Zeichnung).eng = true; return c; // Das Licht trifft die Figur, Bogen und Schraffur leuchten selbst
   }
   welt(n: string) { return this.vrm.humanoid.getRawBoneNode(n as 'hips')!; }
 }
