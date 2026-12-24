@@ -19,3 +19,7 @@ test('Ein kritischer Hieb am Anfang holt länger aus, mitten in der Kette nicht'
   const k = { ...g('schlag', 'main'), krit: true } as Glied, vor = (G: Glied[], i: number) => { const p = plan(G, 1); return p.treffer[i]! - p.start[i]!; };
   assert.ok(vor([k], 0) > vor([g('schlag', 'main')], 0) + .3); assert.ok(plan([k], 1, false).treffer[0]! < .6); assert.ok(vor([g('schlag', 'main'), k], 1) < .3); assert.ok(plan([k], 1.5).treffer[0]! <= .95); assert.ok(plan([k], 1, 'auge').treffer[0]! <= 1.1);
 });
+test('Lange Ketten ziehen an, gleiche Treffer bleiben einzeln sichtbar', () => {
+  const G = Array.from({ length: 9 }, () => g('blitz')), p = plan(G, 1), d = p.treffer.slice(1).map((t, i) => t - p.treffer[i]!);
+  assert.ok(d[6]! < d[0]!); assert.ok(d[7]! > d[6]!); assert.ok(Math.min(...plan(G, .2).treffer.slice(1).map((t, i) => t - plan(G, .2).treffer[i]!)) >= .169);
+});

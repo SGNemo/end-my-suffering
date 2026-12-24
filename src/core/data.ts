@@ -92,7 +92,7 @@ export const CARDS: Record<CardId, Card> = {
   lunte:        { id: 'lunte', name: 'Kurze Lunte', stufe: 'epic', wenn: '', dann: 'geht dein Feuer schon nach einem Takt hoch und stößt doppelt so stark', on: ['feuer'], makes: ['feuer'], farbe: 'feuer', ab: { runs: 2 }, staerkt: 'Feuer' },
   aderlass:     { id: 'aderlass', name: 'Aderlass', stufe: 'epic', wenn: '', dann: 'tickt deine Blutung doppelt so oft', on: ['blutung'], makes: ['blutung'], farbe: 'blutung', ab: { runs: 2 }, staerkt: 'Blutung' },
   sturmauge:    { id: 'sturmauge', name: 'Sturmauge', stufe: 'epic', wenn: 'ein Blitz einschlägt', dann: 'springt er auf einen weiteren Gegner. Ist keiner da, trifft er noch einmal', on: ['blitz'], makes: ['blitz'], farbe: 'blitz', ab: { runs: 2 }, staerkt: 'Blitz' },
-  klingentanz:  { id: 'klingentanz', name: 'Klingentanz', stufe: 'epic', wenn: 'du zuschlägst', dann: 'folgt sofort ein zweiter Hieb mit halber Kraft', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', ab: { runs: 2 }, staerkt: 'Schläge' },
+  klingentanz:  { id: 'klingentanz', name: 'Klingentanz', stufe: 'epic', wenn: 'du zuschlägst', dann: 'folgt sofort ein zweiter Hieb mit voller Kraft', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', ab: { runs: 2 }, staerkt: 'Schläge' },
   bollwerk:     { id: 'bollwerk', name: 'Bollwerk', stufe: 'epic', wenn: '', dann: 'bekommst du doppelt so viel Schild und kannst doppelt so viel tragen', on: ['schild'], makes: ['schild'], farbe: 'schild', ab: { runs: 3 }, staerkt: 'Schild' },
   pestbeule:    { id: 'pestbeule', name: 'Pestbeule', stufe: 'epic', wenn: '', dann: 'verfliegt dein Gift nicht mehr und schadet um die Hälfte mehr', on: ['gift'], makes: ['gift'], farbe: 'gift', ab: { runs: 3 }, staerkt: 'Gift' },
   scharfrichter:{ id: 'scharfrichter', name: 'Scharfrichter', stufe: 'epic', wenn: '', dann: 'machen kritische Treffer dreifachen Schaden und kommen öfter', on: ['krit'], makes: ['krit'], farbe: 'krit', ab: { runs: 4 }, staerkt: 'Kritische Treffer' },
@@ -194,7 +194,7 @@ export const B = {
   glueck: { kopf: .5, krit: .15, ereignis: .1, hoechstens: .95 },
   krit: 2, kritScharf: 3, auge: .34, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1, giftCap: 60, giftklinge: 2, krallen: 6, eiter: 2,
-  tanz: .5, sturmauge: .7, zehren: 2, crescendo: .15, blutmond: .7, zornAlle: 6, himmelszorn: 14, pestAb: 10, pestbombe: 5, zweites: .5,
+  tanz: 1, sturmauge: 1, zehren: 2, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 14, pestAb: 10, pestbombe: 5, zweites: .5,
   brandTick: 2.4, lunte: 3, brandCap: 20, hitze: 2, fackel: 5, kurz: 2, brandDmg: 1.7, feuerstoss: 11, stossNachbar: .5, stichflamme: 6, phoenix: 16,
   glockeEvery: 10, glocke: 14,
   /** Spiegelkönigin: Glieder für einen Riss (doppelt so viele machen zwei), Risse bis zum Bruch, Sekunden ohne Spiegel, Schaden mit und ohne Spiegel, Scherben beim Bruch. */
@@ -223,7 +223,7 @@ export const B = {
   langweg: { tempo: .62, tod: .21, wucht: 1.14, eile: 1.075 },
   maxReactions: 20, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [1.11, 1.41, 1.84, 2.15, 2.46, 2.95, 3.38, 1, 3.01, /* zweite Etappe */ 4.6, 4.94, 5.35, 5.68, 6.08, 6.62, 7.1, 1, 7.44, /* dritte Etappe */ 10.41, 11.09, 11.9, 12.57, 13.38, 14.2, 15.28, 1, 18.52, /* Kerzenhöhle */ 17.58, 18.93, 20.28, 1, 23.25],
+  tierHp: [1.15, 1.47, 1.91, 2.24, 2.56, 3.07, 3.52, 1, 3.13, /* zweite Etappe */ 4.78, 5.14, 5.56, 5.91, 6.32, 6.88, 7.38, 1, 7.74, /* dritte Etappe */ 10.83, 11.53, 12.38, 13.07, 13.92, 14.77, 15.89, 1, 19.26, /* Kerzenhöhle */ 18.28, 19.69, 21.09, 1, 24.18],
   tierDmg: [1.19, 1.49, 1.73, 1.9, 2.14, 2.32, 2.5, 1, 2.14, 2.74, 2.86, 2.98, 3.04, 3.16, 3.29, 3.41, 1, 5.05, 4.5, 4.74, 4.99, 5.23, 5.29, 5.47, 5.72, 1, 6.45, 6.08, 6.32, 6.57, 1, 8.28],
 };
 
