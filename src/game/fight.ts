@@ -87,7 +87,7 @@ export class Fight {
   }
   click(): void { if (!this.ended) this.wantClick = true; }
   /** Der Spiegel zeigt seine Risse. 7 heißt zerbrochen: Dann ist die Königin schutzlos und leuchtet. */
-  private spiegel(risse: number, offen = false): void { const a = this.st.actors.get('spiegel'); if (!a) return; a.fest = `spiegel_${offen ? 7 : Math.min(6, risse)}`; const q = this.koenigin(); if (q) q.schein = offen ? [1, .34, .52] : null; }
+  private spiegel(risse: number, offen = false): void { const a = this.st.actors.get('spiegel'); if (!a) return; a.fest = `spiegel_${offen ? 7 : Math.min(6, risse)}`; const q = this.koenigin(); if (q) KOENIGIN.schutzlos(this.st, offen); }
   /** Zurück ans Lager: Die Truppe gehört wieder dir. */
   private heim(id: TroopId, delay = 0): void { const a = this.st.actors.get(id), b = this.hp.get(id); if (!a || !b) return; a.toene = 0; a.schein = null; b.left = true; if (a.dead || a.left) return; const p = platzVon(id, this.c.troops); this.st.wechsle(a, p[0], p[1], true, .9, delay); }
   private koenigin(): Actor | undefined { return [...this.st.actors.values()].find(a => a.sprite === 'koenigin'); }
@@ -106,7 +106,7 @@ export class Fight {
       if (this.wantClick || (this.auto() && Math.random() < .3)) { if (c.canClickAt(at)) { imp = c.click(at); this.clicks++; } this.wantClick = false; }
       imp ??= c.next(); if (!imp) break; /* Ein Boss kann aussetzen, wenn er nichts zu tun findet. */ if (!imp.steps.length) continue; this.st.ready = c.canClick(); await this.show(imp);
     }
-    this.ended = true; this.st.ready = false; this.st.dimTo = 0; await this.sleep(c.over === 'sieg' ? .7 : .3);
+    this.ended = true; this.st.ready = false; this.st.dimTo = 0; await this.sleep(c.over === 'sieg' ? !this.skip && this.bild?.abschied || .7 : .3);
   }
 
   private async show(imp: Impulse): Promise<void> {
@@ -164,7 +164,7 @@ export class Fight {
     const h = s.hits[k]!, key = ek(h.uid), b = this.hp.get(key)!, a = this.st.actor(key); if (this.neuer(key, s.i)) { b.hp = h.hp; b.bleed = h.bleed; b.gift = h.gift; b.brand = h.brand; b.zunder = h.zunder; a.bleed = h.bleed; a.gift = h.gift; a.brand = h.brand; a.zunder = h.zunder; }
     if (h.dmg) this.ui.pop(a.at(a.size + .35), s.krit ? `${h.dmg}!` : String(h.dmg), gliedLabel(s), s.kind === 'schlag' && s.actor === 'main' && k === 0 || s.kind === 'platzen' || s.kind === 'feuerstoss' && k === 0 || !!s.krit || !!(s as Glied).fusion);
     if (h.dmg && a.sprite === 'koenigin' && this.st.actors.get('spiegel')?.fest !== 'spiegel_7' && s.kind !== 'bruch') { const p = a.at(1.9); this.st.ring(p[0] - 60, p[1], 40, 130, GLAS[1], .3, 1, .9); }
-    if (h.dead) { fx.faellt(this.st, a, bildVon(s, this.st), farbe(gliedLabel(s).col)); this.st.die(a, .12); sfx.tod(); if (a.sprite === 'koenigin') { a.schein = null; const m = this.st.actors.get('spiegel'); if (m) this.st.die(m, .35); } }
+    if (h.dead) { fx.faellt(this.st, a, bildVon(s, this.st), farbe(gliedLabel(s).col)); this.st.die(a, .12); sfx.tod(); if (a.sprite === 'koenigin') { a.schein = null; const m = this.st.actors.get('spiegel'); if (m) { m.schein = null; this.st.after(1.25, () => { m.fest = 'spiegel_7'; }); this.st.die(m, 1.9); } } }
   }
   private main(s: Step): void { if (!this.neuer('main', s.i)) return; this.mainHp = s.main.hp; if (s.main.max) this.mainMax = s.main.max; this.mainShield = s.main.shield; this.st.shield = s.main.shield; this.st.charge = s.main.charge; }
 
@@ -225,8 +225,8 @@ export class Fight {
         st.after(this.vor, () => { this.spiegel(6, true); if (st.darfBlitzen()) st.flash(p[0], p[1], 300, [.6, .82, 1], 1.3, .3, 1.9); st.zerreissen(p[0], p[1], GLAS[1]); st.halt(.14); st.stoss(.05, p[0], p[1]); st.welle(p[0], p[1], 760, 15, .6); KOENIGIN.birst(st, m, T, .3); st.shake(16); sfx.bruch(); this.ui.banner('Der Spiegel bricht', 'Jetzt ist sie schutzlos. Alles trifft sie mit voller Wucht.'); });
         T.forEach((a, k) => st.after(this.vor + .3, () => { st.flinch(a, 1.2); this.apply(s, k); })); break;
       }
-      case 'spiegel': { const m = st.actor('spiegel'), p = m.at(2.1); st.act(A, .3, .6, .4); KOENIGIN.heilt(st, m, .45); st.after(.45, () => { this.spiegel(0); if (st.darfBlitzen()) st.flash(p[0], p[1], 260, GLAS[1], 1, .4, 1); }); sfx.spiegel(); this.ui.pop(A.at(4.6), 'wütender', { name: '', icon: 'schaedel', col: '#ff6a4a' }, false); for (const e of s.spawned ?? []) this.enter(e, .5); break; }
-      case 'zurueck': { const m = st.actor('spiegel'), heilt = s.amount > 0, pal = heilt ? LEAF : TEAL; st.act(A, this.vor, .4); const p = m.at(2.1); st.flash(p[0], p[1], 200, pal[1], 1.4, .4, 1.3); if (heilt) { st.stream(p, () => A.at(2), pal, 18, .45); each(this.vor, 0, a => st.heal(a)); st.after(this.vor, () => this.ui.pop(A.at(4.6), `+${s.amount}`, { name: '', icon: 'herz', col: COL.heilung }, false)); sfx.heil(n); } else { each(this.vor, 0, () => {}); st.stream(A.at(2), () => p, pal, 18, .45); st.after(this.vor, () => { this.spiegel(s.risse ?? 0); st.ring(p[0], p[1], 40, 170, pal[1], .4, 1.2, 1); }); sfx.schild(n); } this.ui.pop(m.at(4.4), CARDS[s.spiegelt!].name, { name: '', icon: 'getroffen', col: '#d9c8ff' }, false); break; }
+      case 'spiegel': { const m = st.actor('spiegel'), p = m.at(2.1); st.act(A, .3, .6, .4); KOENIGIN.beschwoert(st, 1.1); KOENIGIN.heilt(st, m, .45); st.after(.45, () => { this.spiegel(0); if (st.darfBlitzen()) st.flash(p[0], p[1], 260, GLAS[1], 1, .4, 1); }); sfx.spiegel(); this.ui.pop(A.at(4.6), 'wütender', { name: '', icon: 'schaedel', col: '#ff6a4a' }, false); for (const e of s.spawned ?? []) this.enter(e, .5); break; }
+      case 'zurueck': { const m = st.actor('spiegel'), heilt = s.amount > 0, pal = heilt ? LEAF : TEAL; KOENIGIN.beschwoert(st, .9); st.act(A, this.vor, .4); const p = m.at(2.1); st.flash(p[0], p[1], 200, pal[1], 1.4, .4, 1.3); if (heilt) { st.stream(p, () => A.at(2), pal, 18, .45); each(this.vor, 0, a => st.heal(a)); st.after(this.vor, () => this.ui.pop(A.at(4.6), `+${s.amount}`, { name: '', icon: 'herz', col: COL.heilung }, false)); sfx.heil(n); } else { each(this.vor, 0, () => {}); st.stream(A.at(2), () => p, pal, 18, .45); st.after(this.vor, () => { this.spiegel(s.risse ?? 0); st.ring(p[0], p[1], 40, 170, pal[1], .4, 1.2, 1); }); sfx.schild(n); } this.ui.pop(m.at(4.4), CARDS[s.spiegelt!].name, { name: '', icon: 'getroffen', col: '#d9c8ff' }, false); break; }
       case 'lied': {
         st.act(A, .3, .4); A.spielt = st.t + 2.4; const p: [number, number] = [A.at(2.4)[0] - 50, A.at(2.4)[1]]; sfx.lied(); { const w = s.gelockt ? st.actor(s.gelockt) : null; FAENGER.lied(st, A, w && (() => w.at(1.8)), this.vor); }
         if (s.gelockt) { const w = st.actor(s.gelockt), b = this.hp.get(s.gelockt)!; st.after(this.vor + .35, () => { w.schein = [.10, .60, .34]; w.toene = s.toene ?? 0; st.after(.7, () => { b.left = !w.toene; }); st.wechsle(w, DRUEBEN[0], DRUEBEN[1], false, 1.1, .1); }); this.ui.banner('Das Lied beginnt', `${TROOPS[s.gelockt].name} läuft zu ihm über. Lange Ketten bringen die Töne zum Verstummen.`); }
@@ -252,7 +252,7 @@ export class Fight {
   }
 
   private attack(s: Step, A: Actor, sp: number): void {
-    const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (WESEN[A.sprite]?.hit ?? (big ? .36 : .26)) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'faenger' || A.sprite === 'licht';
+    const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (this.bild?.schlag && A.sprite === this.bild.look.sprite && this.bild.hit || WESEN[A.sprite]?.hit || (big ? .36 : .26)) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'faenger' || A.sprite === 'licht';
     if (karte) { const m = st.actor('spiegel'), c = this.kartenfarbe(karte), p = m.at(2.1); st.act(A, hit * .5, .4); st.flash(p[0], p[1], 230, c, 1.5, .5, 1.6); KOENIGIN.riss(st, m); st.doppel(m, tgt, hit, c); sfx.spiegel(); st.after(hit * .75, () => sfx.schwung()); this.ui.pop(m.at(4.4), CARDS[karte].name, { name: '', icon: 'getroffen', col: COL[CARDS[karte].farbe] }, false); }
     else if (this.bild?.schlag && A.sprite === this.bild.look.sprite) this.bild.schlag(this, A, tgt, hit);
     else if (anlauf(st, A, tgt, hit, sp)) { /* eigener Anlauf */ } else if (far || A.sprite === 'koenigin') st.jab(A, hit, .5); else if (big) { st.lunge(A, tgt, hit, .4 / sp, .5, A.sprite === 'altwolf' ? 1.7 : 0); } else st.lunge(A, tgt, hit, .32 / sp, .8);
