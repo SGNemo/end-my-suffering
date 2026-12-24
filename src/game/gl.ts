@@ -78,8 +78,9 @@ export class Renderer {
     if (!gl) throw new Error('WebGL2 fehlt'); this.gl = gl;
     this.half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     this.pr = {
-      lage: this.prog(S.VS_FULL, S.FS_LAGE), wurf: this.prog(VS_WURF, FS_WURF), world: this.prog(S.VS_FULL, S.FS_WORLD), platz: this.prog(S.VS_FULL, S.FS_PLATZ), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), vogel: this.prog(S.VS_KUL, S.FS_VOGEL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
+      wurf: this.prog(VS_WURF, FS_WURF), world: this.prog(S.VS_FULL, S.FS_WORLD), platz: this.prog(S.VS_FULL, S.FS_PLATZ), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), vogel: this.prog(S.VS_KUL, S.FS_VOGEL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
       blur: this.prog(S.VS_FULL, S.FS_BLUR), copy: this.prog(S.VS_FULL, S.FS_COPY), post: this.prog(S.VS_FULL, S.FS_POST),
+      lage: this.prog(S.VS_FULL, S.FS_LAGE),
     };
     for (const [k, im] of Object.entries(images)) this.lege(k, im);
     // Danach zwei für den Doppelgänger, eins für die Bossfigur und zwölf feste Bilder für bewegte Teile eines Bosses (Spinnrad), dann drei für die Lichter des Irrlichts und zuletzt zwei für die Lebenslichter des Todes, fünfzehn für die Zahnfee, zum Schluss fünfzehn für die echten Gegenstände (dinge.ts, Glocke), die jeder Boss vor seinem Kampf neu belegt. Danach fünf für Blaubart (Türrahmen, Schatten, Schlüsselloch) und fünf für die Augen im Sack des Sandmanns. Ab HB.n + 60 vierzehn für die Dreizehnte Fee, ab HB.n + 74 sechzehn für die Gefährten und Moorfunken (gefaehrten.ts). Sonst: Kein Boss teilt feste Bilder mit einem anderen, sie werden nur einmal geladen
@@ -168,7 +169,8 @@ export class Renderer {
     for (const { l, k } of L) { if (k < .04) continue; const hoch = Math.max(60, l.h ?? 110), dx = s.x - l.x, dy = s.z - (l.y + hoch), w = Math.hypot(dx, dy * 1.8) + 1, lang = Math.min(1.15, .35 + w / 900); gl.uniform2f(u.uAchse!, dx / w * lang, (q => Math.abs(q) < .2 ? (q < -.08 ? -.2 : .2) : q)(Math.max(-.42, Math.min(.42, dy * 1.8 / w * lang * .42)))); gl.uniform1f(u.uK!, Math.min(.85, .3 + k * .7) * (l === L[0]!.l ? 1 : .55)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
   private sprite(s: Sprite, mode: number, kennung = .5): void {
-    const gl = this.gl, H = s.atlas === 'hero', pack = FIGUREN.find(k => this.atlas[k]!.f[s.f]) ?? 'fig', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[pack]!, f = A.f[s.f]; if (!f || H && mode === 1 && s.hi <= .004 && (s.aura ?? 0) <= .01) return;
+    const gl = this.gl, H = s.atlas === 'hero', pack = FIGUREN.find(k => this.atlas[k]!.f[s.f]) ?? 'fig', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[pack]!, f = A.f[s.f]; if (!f) return;
+    if (H && mode === 1 && s.hi <= .004 && (s.aura ?? 0) <= .01) return;
     const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!], ['uR', 'rauschen'], ['uF', this.formTex.get(+s.f) ?? this.heroTex[+s.f]!]]) : this.use('fig', FIG[pack]);
     const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
     f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);
