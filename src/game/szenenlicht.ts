@@ -32,8 +32,8 @@ export const LICHT = {
 const vec2 MI = vec2(960., 540.);
 float hoehe(vec2 p){ vec2 d = p - m; float r = length(d), a = sin(r * .075 - t * 4.2) * exp(-r * .010) * .7; r = length(p - MI); a += sin(r * .05 - t * 1.8) * .16; if(s > 0.){ float R = s * 330.; a += 2.6 * sin((r - R) * .06) * exp(-abs(r - R) * .018) * exp(-s * .8); } a += 1.1 * an * step(1.5, w) * sin(r * .09 - t * 6.) * exp(-r * .006); return a + 1.2 * fb(p * .009 + vec2(t * .10, -t * .07)); }
 vec3 bild(vec2 p){ vec3 c = hol(p); float r = length(p - MI), in_ = smoothstep(384., 372., r); c *= .80 + .16 * ns(vec2(t * 1.6, 3.)) * smoothstep(700., 380., r); c += vec3(.02, .16, .15) * exp(-abs(r - 392.) * .02) * (.5 + .5 * fb(p * .02 + t * .35)); if(e < 0.) c = mix(c, c * vec3(.42, .46, .50), smoothstep(0., 1.8, s) * .8);
-  if(in_ > 0.){ float a = hoehe(p); vec2 g = vec2(hoehe(p + vec2(4., 0.)) - a, hoehe(p + vec2(0., 4.)) - a); float k = 1. + .02 * sin(t * .5) + (e < 0. ? .62 * smoothstep(.15, .9, s) : 0.) + .05 * an; vec2 u = (p + g * 26. - MI) / k + MI + vec2(sin(t * .43) * 5., cos(t * .37) * 6. - 8.);
-    vec3 wa = vec3(.004, .030, .036) + vec3(.01, .12, .12) * exp(-r * r / 60000.) * (.7 + .5 * fb(p * .008 - t * .08)); vec4 q = zwei(u); float ohne = e < 0. ? step(.12, s) : e > 0. && abs(w - 1.) < .4 ? smoothstep(.2, .6, s) : 0.; q = mix(q, drei(u), ohne);
+  if(in_ > 0.){ float a = hoehe(p); vec2 g = vec2(hoehe(p + vec2(4., 0.)) - a, hoehe(p + vec2(0., 4.)) - a); float k = 1. + .02 * sin(t * .5) + (e < 0. ? .34 * smoothstep(.3, 3.4, s) : 0.) + .05 * an; vec2 u = (p + g * 26. - MI) / k + MI + vec2(sin(t * .43) * 5., cos(t * .37) * 6. - 8.);
+    vec3 wa = vec3(.004, .030, .036) + vec3(.01, .12, .12) * exp(-r * r / 60000.) * (.7 + .5 * fb(p * .008 - t * .08)); vec4 q = zwei(u); float ohne = e < 0. ? smoothstep(.5, 1.7, s) : e > 0. && abs(w - 1.) < .4 ? smoothstep(.2, .6, s) : 0.; q = mix(q, drei(u), ohne);
     wa = wa * (1. - q.a) + q.rgb * vec3(.80, 1.02, 1.0) * (e < 0. ? 1.25 : .82 + .25 * an); float n = 1. - abs(2. * fb(p * .011 + vec2(-t * .09, t * .11) + g * .6) - 1.); wa += vec3(.04, .16, .16) * pow(n, 14.) * .6; wa += vec3(.45, .70, .80) * smoothstep(.10, .5, -g.y * 1.4 - g.x) * .40;
     vec2 mo = p + g * 46. - vec2(1110., 372.); wa += vec3(.62, .74, .86) * smoothstep(40., 32., length(mo)) * .8 + vec3(.16, .22, .28) * exp(-length(mo) * .02); wa *= .35 + .65 * smoothstep(384., 250., r); if(e < 0.) wa *= mix(vec3(1.), vec3(.66, .64, .70), smoothstep(0., 1.8, s)); c = mix(c, wa, in_); }
   return c; }`,
@@ -43,8 +43,8 @@ vec3 bild(vec2 p){ float at = sin(t * .75), gross = exp(-pow((p.x - 720.) / 460.
   vec2 M = vec2(1330., 210.); float r = length(p - M), wo = fb(p * vec2(.0013, .0030) + vec2(t * .010, 0.)); vec3 c = mix(vec3(.020, .032, .070), vec3(.075, .080, .120), smoothstep(0., 800., p.y)); vec2 g = floor(p / 7.); float st = h1(g); c += vec3(.75, .82, 1.) * step(.9935, st) * (.35 + .65 * ns(vec2(t * 1.6, st * 900.))) * smoothstep(.62, .40, wo);
   float mo = smoothstep(96., 93., r); c = mix(c, vec3(.95, .90, .78) * (.62 + .38 * fb(p * .022 + 5.)), mo); c += vec3(.36, .34, .32) * exp(-max(r - 90., 0.) / 120.) * .5; c = mix(c, vec3(.085, .095, .145) * (.5 + 1.2 * exp(-r / 420.)), smoothstep(.42, .72, wo) * .85);
   for(int i = 0; i < 3; i++){ float f = float(i), y = 560. + f * 46. - 250. * fb(vec2(p.x * (.0024 + f * .001) + f * 9., f)) ; c = mix(c, mix(vec3(.060, .072, .115), vec3(.022, .026, .044), f * .5), smoothstep(y - 1.5, y + 1.5, p.y)); } c = mix(c, vec3(.13, .14, .19), .55 * smoothstep(420., 760., p.y) * fb(p * vec2(.002, .006) + vec2(t * .03, 0.)));
-  vec2 q = p; q.y += 84. + at * (7. * gross + 9. * huelle); q.x += at * 2. * gross; if(e < 0.) q += vec2(ns(vec2(t * 40., 1.)) - .5, ns(vec2(t * 40., 8.)) - .5) * 5. * exp(-s * 2.2);
-  vec4 k = texture(A, q / vec2(1920., 1080.)); float gl = smoothstep(.14, .50, k.r - k.b) * smoothstep(.2, .7, k.r); vec3 f = k.rgb; float pu = .72 + .28 * at + .25 * (ns(vec2(t * 3., 4.)) - .5); if(w < .5) pu += an * .35; f += f * vec3(1., .7, .4) * gl * (pu - .75) * .7; float nl = exp(-dot(p - vec2(955., 806.), p - vec2(955., 806.)) / 60000.); f *= 1. + nl * (pu - .75) * .45;
+  vec2 q = p; q.y += 10. + at * 8. * gross; q.x += at * 2. * gross;
+  vec4 k = texture(A, q / vec2(1920., 1080.)); float gl = smoothstep(.14, .50, k.r - k.b) * smoothstep(.2, .7, k.r); vec3 f = k.rgb; float pu = .72 + .28 * at + .25 * (ns(vec2(t * 3., 4.)) - .5); if(w < .5) pu += an * .35; f += f * vec3(1., .7, .4) * gl * (pu - .75) * .7; float nl = exp(-dot(p - vec2(1120., 740.), p - vec2(1120., 740.)) / 60000.); f *= 1. + nl * (pu - .75) * .45;
   if(e != 0.) f *= 1. + (e > 0. ? vec3(1., .6, .25) : vec3(-.3, -.35, -.3)) * (e > 0. ? .7 * exp(-s * 1.2) : smoothstep(0., 1.8, s)); c = c * (1. - k.a) + f; c = mix(c, vec3(.16, .17, .22), .42 * smoothstep(860., 1080., p.y) * fb(vec2(p.x * .003 + t * .05, p.y * .008))); return c; }`,
   // Suppe: der Löffel (Lage kommt aus derselben Rechnung wie in leben.ts) zieht sie im Kreis, hinter ihm läuft eine Welle
   suppe: `
@@ -74,7 +74,7 @@ vec3 bild(vec2 p){ vec3 c = hol(p); float r = length((p - m) * vec2(1., 1.15)), 
   vec4 f = fig(p); float warm = smoothstep(.02, .30, f.r - f.b); vec3 k = f.rgb * (.90 + .22 * (fl - .9) * 4. * warm); k *= mix(1., 1.16, an * warm); if(e > 0.) k += k * vec3(1., .6, .3) * .5 * exp(-s * 1.4) * warm; k *= .78 + .30 * exp(-la / 900.); c = c * (1. - f.a) + k; return c * da; }`,
   // Der Ritter ohne Kopf: Gewitter hinter dem Torbogen, aus dem Kragen schlägt blaues Feuer. Es wächst mit der Wahl
   ritter: `
-vec3 bild(vec2 p){ float q = fract(t / 9.) * 9., bl = exp(-abs(q - 4.) * 6.) * (.5 + .5 * ns(vec2(t * 26., 0.))) + .8 * exp(-abs(q - 4.5) * 11.); if(e != 0.) bl += .5 * exp(-abs(s - .7) * 3.); float a = fb(p * vec2(.0012, .0024) + vec2(t * .03, 0.)), b = fb(p * vec2(.0026, .0050) + vec2(t * .06, a * 2.2)), wo = smoothstep(.30, .80, a * .55 + b * .5);
+vec3 bild(vec2 p){ float q = fract(t / 9.) * 9., bl = exp(-abs(q - 4.) * 6.) * (.5 + .5 * ns(vec2(t * 26., 0.))) + .8 * exp(-abs(q - 4.5) * 11.); if(e > 0.) bl += .5 * exp(-abs(s - .7) * 3.); float a = fb(p * vec2(.0012, .0024) + vec2(t * .03, 0.)), b = fb(p * vec2(.0026, .0050) + vec2(t * .06, a * 2.2)), wo = smoothstep(.30, .80, a * .55 + b * .5);
   vec3 c = vec3(.010, .015, .028) + vec3(.05, .08, .14) * wo * (.4 + 1.3 * exp(-length((p - vec2(960., 420.)) * vec2(1., .8)) / 420.)); c += vec3(.42, .56, .85) * bl * (.18 + wo) * smoothstep(1080., 150., p.y); vec4 h = texture(A, p / vec2(1920., 1080.));
   float an1 = an * (e == 0. ? 1. : 0.), kraft = 1. + .55 * an1 + (e != 0. ? (e > 0. ? .9 : -.35) * exp(-s * .6) : 0.); vec2 k = vec2(1330., 262.); float fl = .8 + .2 * ns(vec2(t * 9., 3.)); vec3 fb_ = e < 0. ? mix(vec3(.16, .42, 1.), vec3(.10, .20, .42), smoothstep(0., 1.8, s)) : vec3(.16, .42, 1.);
   float L = length((p - k + vec2(0., 60.)) * vec2(1., .9)); h.rgb /= max(h.a, .01); vec3 fi = h.rgb * (.74 + 1.1 * bl) + h.rgb * mix(vec3(.6), fb_, .75) * 1.5 * fl * kraft * exp(-L / 270.); c = mix(c, fi, h.a);
@@ -127,7 +127,13 @@ vec3 bild(vec2 p){ vec3 c = hol(p); float q = fract(t / 17.) * 17., b = exp(-abs
   c += vec3(.55, .68, .85) * (.13 * regen(p, 9., 2300., 1.) + .10 * regen(p, 5., 1700., 7.) + .17 * regen(p, 17., 3000., 13.)) * (1. + b * 2.); if(e < 0.) c *= mix(vec3(1.), vec3(.66, .64, .70), smoothstep(0., 1.8, s)); return c; }`,
   // Der Uhrmacher: das Werk dreht leben.ts, hier nur Licht. Nach der Wahl steht erst alles still, dann bricht es los
   uhrmacher: `
-vec3 bild(vec2 p){ vec3 c = hol(p); float he = pow(max(0., sin(t * 6.283)), 8.) + .7 * pow(max(0., sin(t * 6.283 - 1.1)), 8.), d = length(p - vec2(1016., 560.)); c *= .86 + .10 * ns(vec2(t * 2., 1.)); c += c * vec3(1., .35, .14) * exp(-d / 300.) * (.35 + .8 * he); float x = length((p - z) / vec2(330., 190.)); c += c * vec3(1., .7, .4) * an * exp(-x * x) * .8; if(s > 0.){ c *= mix(1., .22, smoothstep(.0, .06, s) * smoothstep(.55, .45, s)); c += c * vec3(1., .7, .35) * .9 * smoothstep(.5, .9, s) * exp(-(s - .5) * 1.8); } return c; }`,
+vec3 bild(vec2 p){ vec3 c = hol(p) * (.80 + .10 * ns(vec2(t * 2., 1.))); float ruck = floor(t * 2.) + smoothstep(0., .12, fract(t * 2.)); // er nickt im Takt der Uhren, nie dazwischen
+  const vec2 G = vec2(832.), L = vec2(416., 216.), R = vec2(496., 216.); vec2 q = (p - vec2(461., -20.)) / 1.2; float kopf = smoothstep(400., 300., q.y) * smoothstep(330., 190., length(q - vec2(420., 220.)));
+  q = dr(q, vec2(425., 350.), kopf * (.014 * sin(ruck * 1.5708) + .05 * clamp((m.x - 960.) / 960., -1., 1.) + (s > .5 ? .05 * smoothstep(.5, 1.3, s) : 0.))); q.y += 2.5 * sin(t * 1.1) * smoothstep(120., 330., q.y) * smoothstep(480., 400., q.y);
+  q.x += kopf * 3. * sin(t * 1.7 + q.x * .02) * smoothstep(490., 550., q.x) * smoothstep(240., 300., q.y); q.x += 4. * sin(t * 1.3 + q.y * .03) * smoothstep(340., 430., q.y) * smoothstep(60., 20., abs(q.x - 450.)) * smoothstep(450., 425., q.y);
+  vec2 M = (m - p) / 1.2 + q, u = blk(blk(q, L, vec2(17., 13.), M, 5.), R, vec2(15., 12.), M, 5.); vec4 f = mal(u, G); float zu = max(blz(5.2, 1.), .22 * (1. - an)); f = lid(f, q, L, vec2(20., 14.), zu, vec3(.46, .30, .20)); f = lid(f, q, R, vec2(18., 13.), zu, vec3(.46, .30, .20));
+  float he = pow(max(0., sin(t * 6.283)), 8.), d = length(p - vec2(1049., 636.)), k = length(p - vec2(960., 330.)); vec3 g = f.rgb * (.50 + .75 * exp(-k * k / 90000.)) + f.rgb * vec3(1., .72, .36) * exp(-d / 230.) * (.5 + .45 * he + .5 * an); c = c * (1. - f.a) + g;
+  float x = length((p - z) / vec2(330., 190.)); c += c * vec3(1., .7, .4) * an * exp(-x * x) * .8; if(s > 0.){ c *= mix(1., .35, smoothstep(.0, .2, s) * smoothstep(.75, .5, s)); c += c * vec3(1., .7, .35) * .7 * smoothstep(.5, .9, s) * exp(-(s - .5) * 1.4); } return c; }`,
   // Der Fuchs atmet, das Kerzenlicht um ihn flackert
   fuchs: `
 vec3 bild(vec2 p){ vec3 c = hol(p); float fl = .84 + .22 * ns(vec2(t * 5., p.x > 960. ? 1. : 7.)) + .06 * ns(vec2(t * 17., 3.)); c *= mix(1., fl, .8); c *= 1. - .92 * smoothstep(470., 330., abs(p.x - 965.)) * smoothstep(60., 330., p.y); c *= .55 + .45 * smoothstep(300., 760., abs(p.x - 960.));
@@ -141,7 +147,7 @@ vec3 bild(vec2 p){ vec3 c = hol(p); float fl = .84 + .22 * ns(vec2(t * 5., p.x >
 } as const;
 export type LichtId = keyof typeof LICHT;
 /** Freigestellte Bilder mit weichem Rand: Farbe schon mit der Deckung verrechnet. */
-const PREMUL = new Set<string>(['brunnen', 'riesenkind', 'kerze', 'schuster', 'ritter', 'galgen', 'fuchs', 'karren', 'wiege']);
+const PREMUL = new Set<string>(['brunnen', 'riesenkind', 'kerze', 'schuster', 'ritter', 'galgen', 'fuchs', 'karren', 'wiege', 'uhrmacher']);
 export class Flaeche {
   canvas = document.createElement('canvas'); private gl: WebGL2RenderingContext; private p = new Map<string, WebGLProgram>(); private jetzt: WebGLProgram | null = null; private tex: WebGLTexture[] = [];
   constructor(quality: number) {
