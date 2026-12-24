@@ -24,7 +24,7 @@ const blatt = (st: Stage, buch: number, f: number, x: number, y: number, rx: num
 
 export interface Wolke { /** Halbmesser */ r?: number; farbe?: V3; /** Deckkraft */ al?: number; dur?: number; /** steigt um so viele Punkte je Sekunde */ steig?: number; /** verteilt sich so weit */ weit?: number; /** treibt zur Seite, Punkte je Sekunde */ zieht?: number; n?: number; delay?: number; k?: number; /** weich einblenden (Atem, Nebel) statt aufplatzen */ sanft?: boolean; }
 /** Was aus Rauch und Staub wird: Er hängt danach in der Luft der Arena, Violettes als Gas. */
-const bleibt = (st: Stage, f: V3, x: number, y: number, r: number, menge: number): void => { const gas = f[2] > f[1] * 1.6 && f[2] > f[0] * 1.15, blut = f[0] > f[1] * 3; if (!blut) st.r.arena.qualm(gas ? 'gas' : f[0] > f[2] * 1.2 ? 'staub' : 'rauch', x, y, r, menge); };
+const bleibt = (st: Stage, f: V3, x: number, y: number, r: number, menge: number): void => { const gas = f[2] > f[1] * 1.6 && f[2] > f[0] * 1.15, blut = f[0] > f[1] * 3; if (!blut) st.r.arena.qualm(gas ? 'gas' : f[0] > f[2] * 1.2 ? 'staub' : 'rauch', x, y, r, gas ? menge * .45 : menge); };
 /** Rauch oder Nebel, quillt und löst sich auf. Farbe ist die Farbe des Rauchs, hell wird er nur im Licht. */
 export function rauch(st: Stage, x: number, y: number, o: Wolke = {}): void {
   { const f = o.farbe ?? ASCHE, k = o.k ?? 1; st.after((o.delay ?? 0) + (o.dur ?? 1.6) * .3, () => bleibt(st, f, x, y - (o.steig ?? 45) * .4, ((o.r ?? 90) * 1.5 + (o.weit ?? 60)) * k, (o.al ?? .8) * (o.n ?? 3) * .085)); }

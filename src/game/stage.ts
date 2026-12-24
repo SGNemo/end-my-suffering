@@ -144,7 +144,7 @@ export class Stage {
   /** Flecken am Boden, bleiben liegen und trocknen. art 0 Blut, 1 Gift. */
   /** Blut, Gift und Brandstellen gehören der Arena (arena.ts) und bleiben liegen, nur andere Flüssigkeiten verblassen wie bisher. */
   private landet: { x: number; y: number; r: number; art: number; t0: number }[] = [];
-  private lande(t: number): void { const A = this.r.arena; this.landet = this.landet.filter(f => { if (t < f.t0) return true; if (f.art > 1) { A.spur('russ', f.x, f.y, f.r * 1.7, .7); A.spur('glut', f.x, f.y, f.r * 1.4, .55); } else A.spur(f.art ? 'gift' : 'blut', f.x, f.y, f.r * 1.45, .34, 1.15, rnd(-.2, .2)); return false; }); }
+  private lande(t: number): void { const A = this.r.arena; this.landet = this.landet.filter(f => { if (t < f.t0) return true; if (f.art > 1) { A.spur('russ', f.x, f.y, f.r * 1.7, .7); A.spur('glut', f.x, f.y, f.r * 1.4, .55); } else A.spur(f.art ? 'gift' : 'blut', f.x, f.y, f.r * 1.6, .46, 1.15, rnd(-.2, .2)); return false; }); }
   private flecken: { x: number; y: number; r: number; art: number; t0: number; s: number; farbe?: V3 | undefined }[] = [];
   /** art: 0 Blut, 1 Gift, 2 Brandfleck. */
   /** Fleck am Boden, art: 0 Blut, 1 Gift, 2 Brandfleck, mit farbe jede andere Flüssigkeit. */
