@@ -122,9 +122,21 @@ def raeume(*namen):
         schreib(n,b,86)
 def orte(*namen):
     """Ganze Orte (Vorlagen orte/<name>.png, 1344 x 768, gemalt nach groben Farbskizzen aus skizzen.py): nur vergrößern und schärfen. Zahl: wie hell"""
-    ORTE={'galgenberg':.92,'schacht':1.1,'uhr':1.15,'fuchs':1.2,'wald':.8,'bankett':1.05}
+    ORTE={'galgenberg':.92,'schacht':1.1,'uhr':1.15,'fuchs':1.2,'wald':.8,'bankett':1.05,'gasse':1.,'decke':1.,'reiter':.95,'kessel':1.,'leder':1.05}
     for n in namen or ORTE:
         b=cv2.imread(V+'orte/'+n+'.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); schreib(n,b*ORTE[n],86)
+def wagen(quelle=ZIEL+'kutscher.webp'):
+    """Totenkarren ohne die alten Bäume und losen Reste: nur Wagen, Rad, Laternen und Boden bleiben, Lücken im Kasten werden dunkel gefüllt"""
+    a=cv2.imread(quelle,-1).astype('f4'); m=np.zeros(a.shape[:2],'u1')
+    for p in ([(236,662),(1012,662),(1018,722),(970,726),(966,930),(236,930)],[(290,560),(368,560),(372,672),(290,672)],[(818,512),(950,512),(950,690),(818,690)],[(0,915),(1920,915),(1920,1080),(0,1080)]): cv2.fillPoly(m,[np.int32(p)],255)
+    cv2.ellipse(m,(1000,925),(118,192),6,0,360,255,-1); m[925:985,1370:1920]=0; w=cv2.GaussianBlur(m,(0,0),1.5)/255.; a[...,3]*=w
+    voll=np.zeros_like(m); cv2.fillPoly(voll,[np.int32([(292,706),(962,706),(962,985),(262,985)])],255); v=cv2.GaussianBlur(voll,(0,0),2)/255.; k=a[...,3]/255; n=np.maximum(k,v); a[...,:3]=(a[...,:3]*k[...,None]+np.array([6,8,12])*(n-k)[...,None])/np.maximum(n,.01)[...,None]; a[...,3]=255*n; schreib('kutscher',a,88)
+def riese(quelle=ZIEL+'riese.webp'):
+    """Nur das schlafende Kind: Hügel und Häuser gehören zur gemalten Decke dahinter (Ort decke)"""
+    a=cv2.imread(quelle,-1).astype('f4'); M=np.zeros((2160,3840),'u1')
+    P=[(60,0),(85,135),(105,235),(150,320),(165,370),(240,420),(290,465),(350,490),(450,475),(520,458),(600,440),(645,440),(690,560),(690,600),(1730,600),(1702,537),(1600,548),(1540,515),(1460,512),(1400,476),(1357,477),(1372,452),(1441,388),(1443,360),(1425,352),(1395,357),(1325,404),(1285,425),(1240,412),(1212,388),(1197,360),(1172,285),(1135,218),(1105,201),(1096,215),(1098,250),(1142,362),(1130,362),(1098,300),(1068,225),(1072,195),(1090,140),(1086,90),(1062,0),(1062,-500),(60,-500)]
+    for p,f in ((P,255),([(975,388),(988,420),(998,490),(965,522),(956,440)],0)): cv2.fillPoly(M,[np.int32([((x+50)*2,(y+500)*2) for x,y in p])],f)
+    a[...,3]*=cv2.resize(cv2.GaussianBlur(M,(0,0),2.4),(1920,1080),interpolation=cv2.INTER_AREA)/255.; schreib('riese',a,88)
 def grab():
     """Grabstein mit Relief: unter der Schrift liegt es ruhiger und dunkler"""
     b=cv2.imread(V+'orte/grab.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); y,x=np.mgrid[:1080,:1920].astype('f4'); m=np.exp(-(((x-960)/430)**4+((y-640)/310)**4))[...,None]

@@ -211,7 +211,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   karren: (g, l) => {
     const hoehe = 5 * Math.abs(Math.sin(l.t * 3.1)) * wob(l.t * 1.6, 2), b = bilder.get('kuthut'), u = l.t % 7, gruss = folge('gruss', l.ergebnis ? 1 : l.wahl >= 0 ? .8 : glatt(1, 1.7, u) * (1 - glatt(3.6, 4.4, u)), 6);
     // Unter den Tüchern winkt jemand, eifriger, wenn man ihn meint
-    const w = folge('wink', l.wahl === 0 ? 1 : .35, 3); hand(g, l, 985, 618 - hoehe, 190, .97, .10 + (.05 + .13 * w) * Math.sin(l.t * 3.4), false, '#ffa85030');
+    const w = folge('wink', l.wahl === 0 ? 1 : .35, 3); hand(g, l, 975, 712 - hoehe, 250, .97, .10 + (.05 + .13 * w) * Math.sin(l.t * 3.4), false, '#ffa85030');
     dampf(g, l, 648, 310 - hoehe, 210, 50, '150,190,160', .16 + .5 * gruss, 7, 2); if (b) { g.save(); g.translate(650 + 34 * gruss, 300 - hoehe - 92 * gruss + 3 * Math.sin(l.t * 1.3)); g.rotate(-.05 + .34 * folge('hutdreh', gruss, 7) + .02 * hin(l.t, 2.1, 4)); g.drawImage(b, -106, -126, 212, 144); g.restore(); }
     flammen(g, l, (O.kutscher ?? []).map(([x, y, r]) => [x!, y! - hoehe, r!])); for (const [x, y] of O.kutscher ?? []) falter(g, l, [[x!, y! - 30]], 2);
     if (l.ergebnis > 0) spruehen(g, 510, 330, 34, l.seit, '#ffc060', .7, 3);
