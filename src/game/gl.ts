@@ -24,6 +24,7 @@ const figTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + 
 /** Kulissen je Ort und Figuren je Etappe liegen in eigenen Atlanten. */
 export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg', stadt: 'tumg', lebkuchen: 'lumg', hoehle: 'humg', schlaf: 'fumg', gang: 'gumg', dach: 'dumg' } as const, FIGUREN = ['fig', 'sfig', 'tfig', 'lfig', 'hfig', 'dfig'] as const;
 /** Orte mit fotorealistischer Kulisse: `platz_<ort>_<lage>.webp` aus tools/art/platz. Fehlt eine Lage, zeichnet der alte Weg. */
+/** Wo es regnet und wie stark. */ const REGEN: Record<string, number> = { dach: 1, stadt: .8, moor: .5 };
 const LAGEN = ['c', 'm', 'f', 'h', 'p', 'q', 'n', 'w'] as const, /** Wo die sechs Schattenlichter stehen, in Bildpunkten (wie PX in lib.py). */ LICHTX = [-9, -5, -1, 3, 6.5, 10].map(x => 960 + 69 * x);
 const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg'), tumg: kulTex('tumg'), lumg: kulTex('lumg'), humg: kulTex('humg'), fumg: kulTex('fumg'), gumg: kulTex('gumg'), dumg: kulTex('dumg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig'), tfig: figTex('tfig'), lfig: figTex('lfig'), hfig: figTex('hfig'), dfig: figTex('dfig') };
 /** Sammelt Vierecke für einen Zeichenaufruf. */
@@ -185,7 +186,7 @@ export class Renderer {
     for (const l of this.lights) { if (l.ort || l.fest || l.s <= 0) continue; const k = l.s * Math.min(1.9, (l.r / 620) ** 1.4) * .62, x = Math.min(LICHTX[5]!, Math.max(LICHTX[0]!, l.x)); let i = 0; while (i < 4 && x > LICHTX[i + 1]!) i++; const q = (x - LICHTX[i]!) / (LICHTX[i + 1]! - LICHTX[i]!), hint = Math.max(0, l.s * Math.min(1.4, l.r / 900) - .7) * .65;
       for (let j = 0; j < 3; j++) { E[i]![j]! += k * (1 - q) * l.c[j]!; E[i + 1]![j]! += k * q * l.c[j]!; W[j]! += hint * l.c[j]!; } }
     const summe = Math.max(...[0, 1, 2].map(j => E.reduce((a, e) => a + e[j]!, 0))), weich = 1 / (1 + .16 * summe), wm = 1 / (1 + .5 * Math.max(...W));
-    gl.uniform3fv(u.uE!, E.flatMap(e => e.map(x => x * weich))); gl.uniform3fv(u.uWet!, W.map(x => x * wm)); gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uWind!, 1); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
+    gl.uniform3fv(u.uE!, E.flatMap(e => e.map(x => x * weich))); gl.uniform3fv(u.uWet!, W.map(x => x * wm)); gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uWind!, 1); gl.uniform1f(u.uRegen!, REGEN[this.ort] ?? 0); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat()); this.full(this.t.img!);
   }
   begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.hieb = []; this.schnitt = []; this.waves = []; this.ab = 0; this.gegen[3] = 0; this.stille[3] = 0; this.grau = 0; this.nachK = 0; this.merke = false; this.wetter = [0, 0, 0]; }

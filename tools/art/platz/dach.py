@@ -1,7 +1,7 @@
 import sys; sys.path.insert(0,sys.argv[1]); from lib import *; from licht4 import *
 q=float(sys.argv[2]); s=neu(int(1920*q),int(1080*q),int(sys.argv[3])); R=random.Random(27)
 n=lambda x,y,f,k=0: noise.noise(Vector((x*f,y*f,k)))
-pl=zwei((('medieval_blocks_02',6.5),dict(ton=(.62,.72,.95),hell=.72,rau=.85,nass=.12,objekt=False,sat=.3)),(('medieval_blocks_02',6.5),dict(ton=(.60,.70,.92),hell=.42,rau=.06,nass=-.03,relief=.05,objekt=False,sat=.3))); pl.node_tree.nodes['zwei'].inputs['IOR'].default_value=2.4; st=stoff('castle_wall_slates',5.0,(.72,.80,.98),.8,sat=.35); sch=stoff('roof_slates_02',3.2,(.70,.80,1.05),.75,.75,.12,1,True,.5); eisen=glatt('eisen',(.03,.03,.035),.4,.8)
+pl=zwei((('medieval_blocks_02',6.5),dict(ton=(.62,.72,.95),hell=.72,rau=.85,nass=.12,relief=.45,objekt=False,sat=.3)),(('medieval_blocks_02',6.5),dict(ton=(.60,.70,.92),hell=.42,rau=.06,nass=-.03,relief=.05,objekt=False,sat=.3))); pl.node_tree.nodes['zwei'].inputs['IOR'].default_value=2.4; st=stoff('castle_wall_slates',5.0,(.72,.80,.98),.8,sat=.35); sch=stoff('roof_slates_02',3.2,(.70,.80,1.05),.75,.75,.12,1,True,.5); eisen=glatt('eisen',(.03,.03,.035),.4,.8)
 # Terrasse, dahinter fällt es ab in die Tiefe
 g=boden(lambda x,y:.03*n(x,y,.5),pl,(420,220),(-20,20),(-16,6.2)); attribut(g,lambda x,y:(n(x,y*1.5,.24,2)+.35*n(x,y*1.5,.8,6)-.06)/.14); kiste(0,6.6,-9,60,.8,9.02,st)
 # Zinnen und Balustrade

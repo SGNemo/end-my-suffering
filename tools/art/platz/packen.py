@@ -16,7 +16,10 @@ m=np.clip((y-5.5)/13,0,1)*np.exp(-np.maximum(z,0)/5.)*(.45+1.1*wol)*neb; m=(np.c
 kante=1-.55*np.clip((np.abs(np.linspace(-1,1,W))[None]-.72)/.28,0,1)**1.5; unten=1-.45*np.clip((np.linspace(0,1,H)[:,None]-.74)/.26,0,1); v=(kante*unten).astype(np.float32)[...,None]
 def sch(k,b,q=88): cv2.imwrite(f'{Z}/platz_{n}_{k}.webp',np.uint8(np.clip(b,0,1)*255+.5)[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,q])
 M=gr(rgb('M')); mw=M.mean((0,1)); M=M*(1-m)+m*np.float32([.020,.028,.046])*(neb>0); sch('m',np.sqrt(np.maximum(M*v,0)*2),90)
-F=gr(rgb('F'))*eigen; sch('f',np.sqrt(np.maximum(F,0)/2*(1-.6*m)),86)
+F=gr(rgb('F'))*eigen
+if n in ('stadt','dach'): # Blanke Punkte im Pflaster unter den Laternen ebenso
+    l=F@lum; me=gr(cv2.blur(cv2.medianBlur(cv2.resize(l,(W//8,H//8),interpolation=cv2.INTER_AREA),5),(5,5))); F=F*np.where(z<.12,np.minimum(1,(me*2.2+.03)/np.maximum(l,1e-4)),1).astype(np.float32)[...,None]
+sch('f',np.sqrt(np.maximum(F,0)/2*(1-.6*m)),86)
 S=gr(rgb('S'))
 if n=='schloss': # Blanke Fugenkanten blitzen im Fensterlicht als weiße Striche: auf die Helligkeit ringsum begrenzen
     l=S@lum; me=gr(cv2.medianBlur(cv2.resize(l,(W//4,H//4),interpolation=cv2.INTER_AREA),5)); S=S*np.where(z<.08,np.minimum(1,(me*1.3+.015)/np.maximum(l,1e-4)),1).astype(np.float32)[...,None]
