@@ -436,7 +436,7 @@ export class Stage {
     const L: V3 = [.18, .82, .38], k = (1 - die) * born * da; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .75 + (spielt ? .35 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: LIMETTE });
   }
-  /** Knusperhexe, wird erst vor ihrem Kampf geladen. */ hexe: Hexe3D | null = null; private hBlatt = ''; private hGlut: [number, number][] = []; private hStock: [number, number][] = [];
+  /** Knusperhexe, wird erst vor ihrem Kampf geladen. */ hexe: Hexe3D | null = null; private hSchatten = 2.6; private hSchattenT = 0; private hBlatt = ''; private hGlut: [number, number][] = []; private hStock: [number, number][] = [];
   /** Zeichnet die Knusperhexe live, alle 1/12 Sekunde ein neues Blatt. Sie bleibt dunkel, nur Umriss und Augen glühen rosa. */
   private drawHexe(a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
     const F = this.hexe; if (!F) return; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.5 * this.r.quality), J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 12) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0)), da = J?.sicht ?? 1, lebt = wach(this, a), ende = eigenesEnde(a); if (ende) die = 0;
@@ -446,6 +446,9 @@ export class Stage {
     if (!a.dead && this.hStock.length) { const [p, q] = this.hStock as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.1, 10, [1, .80, .88], [1, .22, .50], [.40, .02, .20], schlag ? .7 : .28); }
     if (lebt && (J || !matt)) for (const [u, v] of this.hGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 13, [1, .16, .56], .62 * puls, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 3.6, [1, .82, .94], 1.5 * puls, .7); }
     this.r.lights.push({ x, y: y - 110, r: 400, s: .34 * k, c: L }); this.r.add.glow(x, y + 4, 170, L, .16 * k, .16);
+    if (!a.dead) { // Ihr Schatten ist riesig: Das Fenster hinter ihr wirft ihn an die Bäume. Er wächst, wenn sie zuschlägt
+      const ziel = J && !zuckt ? 3.3 : matt ? 1.7 : 2.6, dt = Math.min(.1, Math.max(0, t - this.hSchattenT)); this.hSchattenT = t; this.hSchatten += (ziel - this.hSchatten) * (1 - Math.exp(-dt * 7)); const w = this.calm ? 0 : .02 * Math.sin(Math.floor(t * 12) / 12 * 1.7);
+      this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x: x + 26, y: y + 10, z: sy - 60, rot: w, sq: 1 + w, scale: a.scale * this.hSchatten, flip: 1, al: .74 * a.al * born * da, hi: 0, wh: 0, die: 0, tint: [.015, .004, .012, 1], rim: [.34, .05, .18], left: false, ghost: 0, aura: 0 }); }
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .75 + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: ROSA });
   }
   /** Gevatter Tod, wird erst vor seinem Kampf geladen. */ tod: Tod3D | null = null; private tBlatt = ''; private tGlut: [number, number][] = [];
