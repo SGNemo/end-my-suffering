@@ -9,3 +9,7 @@ Freies Bildmodell SDXL Base 1.0 (Lizenz CreativeML OpenRAIL++-M) auf dem Prozess
 
 Was funktioniert: Beschreibung kurz (77 Zeichenbausteine samt Stil), mit einem schwarzen Bild beginnen (`noise` .97), damit der Grund dunkel bleibt. Mehrere kleine Versuche, das beste Bild grob zurechtmalen oder zusammensetzen und mit `noise` um .4 groß nacharbeiten, `maske` begrenzt das auf eine Stelle. Hände und Tiere brauchen mehrere Versuche. Die Vorlage liegt zerschnitten vor, sonst malt es den Schuster nach.
 Danach freistellen und einbauen: `../ereignisse/malerei.py`.
+
+## Vorhandene Räume übermalen
+
+Das vorhandene Bild in 1344x768 als Ausgangsbild, 20 Schritte, dieselbe Stilvorlage. Rauschen .45 bis .5: Aufbau bleibt genau stehen, Flammen, Lichter und Antworten passen weiter (alle Räume der Ereignisse). .58: viel stärker gemalt, aber einzelne Dinge wechseln Ort oder Art, nur nehmen, wenn das Spiel dort nichts Eigenes einsetzt (Fuchsbude). Schrift und Gesichter übersteht es nicht, die kommen aus dem alten Bild (`ALT` in `malerei.py`). Einbau: `malerei.py raeume <name>`.

@@ -88,7 +88,27 @@ def pfote():
     """aus den Flämmchen an den Zehen werden helle Krallen"""
     b=lies('pfote'); y=np.arange(b.shape[0])[:,None]; k=P(b.shape,[[(104,132),(108,66),(118,42),(132,70),(136,132)],[(218,84),(224,8),(236,-6),(248,20),(250,84)],[(330,96),(334,36),(346,10),(356,50),(358,96)],[(442,140),(448,86),(468,56),(474,80),(468,140)]],2)[...,None]; g=b.mean(2,keepdims=True); kr=np.concatenate([g*.62,g*.74,g*.84],2); b=b*(1-k)+kr*k
     h=schneide(b,[[(60,130),(104,118),(112,40),(126,40),(140,118),(178,130),(182,76),(216,62),(226,-4),(246,-4),(250,66),(280,90),(296,130),(300,96),(330,80),(342,8),(356,14),(360,80),(404,108),(412,150),(446,128),(456,62),(472,58),(472,128),(508,160),(510,320),(488,500),(478,640),(494,820),(460,960),(400,1024),(140,1024),(108,850),(104,480),(64,320)]],58,[[(90,150),(490,160),(470,480),(470,900),(380,1024),(150,1024),(120,480)]]); h[...,:3]*=.8; schreib('pfote',cv2.resize(h[:760],(288,380),interpolation=cv2.INTER_AREA))
+ALT={'wand':[(.39,.05,.62,.27)],'grab':[(.92,.24,1.02,.8)],'zutat':[(.84,-.1,1.1,.6)]}  # Stellen, die aus dem alten Raum stehen bleiben (Anteile links, oben, rechts, unten)
+def raeume(*namen):
+    """Räume, vom Bildmodell im selben Aufbau übermalt (Vorlagen raeume/alt, Ergebnis raeume/neu, Rauschen .45 bis .5). Alles bleibt an seinem Ort, Flammen und Lichter passen weiter. Wo der Himmel frei ist, wird die Deckung aus dem gemalten Bild neu gerechnet"""
+    for n in namen or sorted(f[:-4] for f in os.listdir(V+'raeume/neu')):
+        a=cv2.imread(V+'raeume/alt/'+n+'.webp',-1).astype('f4'); b=cv2.imread(V+'raeume/neu/'+n+'.png').astype('f4'); H,W=a.shape[:2]; b=cv2.resize(b,(W,H),interpolation=cv2.INTER_LANCZOS4); b+=.55*(b-cv2.GaussianBlur(b,(0,0),1.6))
+        alt=a[...,:3]*(a[...,3:]/255 if a.shape[2]==4 else 1); da=(a[...,3]>200 if a.shape[2]==4 else np.ones((H,W),bool)); F=.75*np.clip((alt[da].mean(0)+1)/(np.clip(b,0,255)[da].mean(0)+1),.7,1.6)+.25; b*=F  # Helligkeit und Farbe wie im alten Raum
+        if n=='grab':  # der Name im Stein bleibt scharf: gemalte Buchstaben füllen, alte Vertiefung einsetzen, ebenso die Schilder der anderen Helden
+            o=(slice(108,378),slice(461,1459))
+            def tief(p):
+                g=p[...,:3].max(2); m=cv2.connectedComponentsWithStats((g<46).astype('u1')); gut=np.isin(m[1],[k for k in range(1,m[0]) if m[2][k][4]>450]); return np.clip((46-g)/22,0,1)*cv2.GaussianBlur(cv2.dilate(gut.astype('f4'),np.ones((5,5))),(0,0),1)
+            t=tief(a[o]); q=cv2.inpaint(np.clip(b[o],0,255).astype('u1'),cv2.dilate((t>.1).astype('u1'),np.ones((13,13))),7,cv2.INPAINT_TELEA).astype('f4')
+            korn=b[int(.42*H):int(.42*H)+270,461:1459]; f=cv2.GaussianBlur(cv2.dilate((t>.1).astype('f4'),np.ones((13,13))),(0,0),4)[...,None]; q+=f*(korn-cv2.GaussianBlur(korn,(0,0),14))
+            b[o]=q*(1-t[...,None])+a[o][...,:3]*t[...,None]
+            for h in ('grab','russ','schneider'):
+                p=cv2.imread(V+'raeume/alt/stein_'+h+'.webp',-1).astype('f4'); u=tief(p)[...,None]; schreib('stein_'+h,np.dstack([np.clip(q*(1-u)+p[...,:3]*u,0,255),p[...,3]]),88)
+        for x0,y0,x1,y1 in ALT.get(n,[]):
+            m=np.zeros((H,W),'f4'); m[int(y0*H):int(y1*H),int(x0*W):min(W,int(x1*W))]=1; m=cv2.GaussianBlur(m,(0,0),22,borderType=cv2.BORDER_REPLICATE)[...,None]; b=b*(1-m)+alt*m
+        if a.shape[2]==4:
+            k=a[...,3]/255; fest=cv2.erode(cv2.morphologyEx(k,cv2.MORPH_OPEN,np.ones((13,13))),np.ones((5,5))); weit=cv2.GaussianBlur(cv2.dilate(k,np.ones((9,9))),(0,0),2); g=cv2.GaussianBlur(b,(0,0),41); hell=np.clip((np.abs(b-np.array([16,20,20])).max(2)-14)/20,0,1); k=np.clip(np.maximum(fest,weit*np.maximum(hell,k*.55)),0,1); b=np.dstack([np.clip(b,0,255),255*k])
+        schreib(n,b,86)
 def amme(): schreib('amme',schneide(lies('amme'),[[(130,140),(300,10),(560,20),(810,110),(600,430),(832,600),(832,1088),(100,1088),(280,680),(130,480)]],26,[[(180,160),(520,120),(530,480),(700,640),(832,900),(832,1088),(160,1088),(300,680),(180,480)]]))
 def markt(): schreib('markt',cv2.resize(lies('markt'),(1920,1080),interpolation=cv2.INTER_CUBIC)*.82,86)
 if __name__=='__main__':
-    for n in sys.argv[1:]: globals()[n]()
+    raeume(*sys.argv[2:]) if sys.argv[1]=='raeume' else [globals()[n]() for n in sys.argv[1:]]
