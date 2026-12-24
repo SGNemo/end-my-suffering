@@ -158,6 +158,12 @@ def klingen():
         q=a[256*i:256*i+256]; d=(cv2.GaussianBlur(q,(0,0),1).max(2)>34).astype('u1'); n,l,st,_=cv2.connectedComponentsWithStats(d); m=(l==1+np.argmax(st[1:,4])).astype('u1'); c,_=cv2.findContours(cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7))),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); m=np.zeros_like(m); cv2.drawContours(m,c,-1,1,-1)
         y,x=np.mgrid[:256,:1344].astype('f4'); t=np.clip((x-262)/30,0,1)*np.clip((1190-x)/160,0,1)*np.exp(-((y-128)/70)**4); q=q*(1-t[...,None])+(cv2.GaussianBlur(q,(0,0),1.2)*.34)*t[...,None]
         schreib('klinge%d'%i,np.dstack([q,255*cv2.GaussianBlur(cv2.erode(m,np.ones((3,3))).astype('f4'),(0,0),1)]),88)
+def kinderzimmer():
+    """Leere Wiege: bemalte Schränke voller Vögel (orte/wand.png), davor das Mobile aus dem ersten Bild"""
+    b=cv2.imread(V+'orte/wand.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); a=cv2.imread(V+'orte/wand_mobile.webp').astype('f4'); m=np.zeros((1080,1920),'f4'); r=a[60:250,770:1080]
+    m[60:250,770:1080]=((r[...,2]>120)&(r[...,2]-r[...,0]>16)); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((5,5))); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3)))
+    for x,y in ((805,138),(883,170),(960,138),(1040,178)): m[0:y,x-1:x+1]=.8; a[0:y,x-1:x+1]=(150,150,140)
+    sch=cv2.GaussianBlur(np.roll(m,(14,16),(0,1)),(0,0),7)[...,None]; m=cv2.GaussianBlur(m,(0,0),.8)[...,None]; b=b*(1-.55*np.clip(sch,0,1)); schreib('wand',(b*(1-m)+a*m)*1.15,88)
 def grab():
     """Grabstein mit Relief: unter der Schrift liegt es ruhiger und dunkler"""
     b=cv2.imread(V+'orte/grab.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); y,x=np.mgrid[:1080,:1920].astype('f4'); m=np.exp(-(((x-960)/430)**4+((y-640)/310)**4))[...,None]
