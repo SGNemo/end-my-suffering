@@ -137,6 +137,20 @@ def riese(quelle=ZIEL+'riese.webp'):
     P=[(60,0),(85,135),(105,235),(150,320),(165,370),(240,420),(290,465),(350,490),(450,475),(520,458),(600,440),(645,440),(690,560),(690,600),(1730,600),(1702,537),(1600,548),(1540,515),(1460,512),(1400,476),(1357,477),(1372,452),(1441,388),(1443,360),(1425,352),(1395,357),(1325,404),(1285,425),(1240,412),(1212,388),(1197,360),(1172,285),(1135,218),(1105,201),(1096,215),(1098,250),(1142,362),(1130,362),(1098,300),(1068,225),(1072,195),(1090,140),(1086,90),(1062,0),(1062,-500),(60,-500)]
     for p,f in ((P,255),([(975,388),(988,420),(998,490),(965,522),(956,440)],0)): cv2.fillPoly(M,[np.int32([((x+50)*2,(y+500)*2) for x,y in p])],f)
     a[...,3]*=cv2.resize(cv2.GaussianBlur(M,(0,0),2.4),(1920,1080),interpolation=cv2.INTER_AREA)/255.; schreib('riese',a,88)
+def kerze():
+    """Letzte Kerze: Halle aus geschmolzenem Wachs (orte/wachshalle), davor die große Kerze und die kleinen Kerzen aus dem ersten gemalten Bild (orte/kerze_vorn)"""
+    b=cv2.imread(V+'orte/wachshalle.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); a=cv2.imread(V+'orte/kerze_vorn.webp').astype('f4'); y,x=np.mgrid[:1080,:1920].astype('f4')
+    boden=np.clip(1.35-((x-960)/470)**2-((y-1010)/150)**2,0,1); boden=cv2.GaussianBlur(np.clip(boden,0,1),(0,0),14); g=((abs(x-957)<110)&(y>180)&(y<1000)).astype('f4'); g[:,:]=np.maximum(g,(abs(x-966)<9)*(y>124)*(y<200)); g*=(a.max(2)>40); g=cv2.GaussianBlur(cv2.morphologyEx(g,cv2.MORPH_CLOSE,np.ones((9,9))),(0,0),1.3)
+    k=np.maximum(boden,g)[...,None]; b=b*(1-k)+a*k
+    # fünf kleine Kerzen (Umriss, Docht) stehen vielfach im Wachs, je Antwort eine Gruppe (x, y am Boden, Größe). Die ausgegebenen Dochte gehören nach leben.ts
+    K=[([(164,708),(170,695),(190,686),(212,684),(235,690),(252,702),(250,712),(246,735),(249,805),(254,830),(240,840),(190,845),(164,838)],(207,700)),([(322,815),(345,800),(372,800),(398,815),(416,825),(417,840),(410,935),(390,955),(326,955)],(374,812)),([(1299,670),(1325,655),(1352,648),(1374,665),(1374,740),(1370,775),(1345,795),(1300,803),(1298,700)],(1338,672)),([(1520,790),(1535,778),(1575,773),(1611,790),(1613,830),(1612,900),(1620,912),(1590,922),(1540,920),(1532,890),(1522,810)],(1565,792)),([(1702,940),(1712,925),(1735,908),(1785,910),(1805,920),(1805,960),(1800,1035),(1780,1050),(1740,1064),(1700,1055)],(1760,915))]
+    G=[[(60,700,.7),(150,732,.85),(262,700,.6),(350,738,.7),(455,700,.5),(560,745,.6),(640,850,.9),(745,800,.65),(690,985,1.1),(46,1040,1.25),(560,1056,1.2)],[(1350,690,.5),(1440,712,.62),(1560,745,.8),(1690,722,.7),(1810,752,.95),(1888,700,.7),(1270,742,.6),(1190,700,.42)],[(1230,850,.8),(1340,915,1.),(1465,985,1.05),(1640,1000,1.15),(1790,1040,1.25),(1892,950,1.),(1240,1010,1.15),(1560,1066,1.2)]]
+    a=cv2.inpaint(a.astype('u1'),cv2.dilate((a.min(2)>120).astype('u1')*(y>500).astype('u1'),np.ones((5,5))),4,cv2.INPAINT_TELEA).astype('f4'); D=[[],[],[]]
+    for Y,X,z,gr,nr in sorted((Y,X,z,gr,nr) for gr,L in enumerate(G) for nr,(X,Y,z) in enumerate(L)):
+        P,do=K[(nr*2+gr)%5]; P=np.float32(P); x0,y0=P.min(0); x1,y1=P.max(0); mx=(x0+x1)/2; sp=1 if nr%2 else -1; M=np.float32([[z*sp,0,X-mx*z*sp],[0,z*(.8+.13*(nr*7%5)),Y-y1*z*(.8+.13*(nr*7%5))]])
+        m=np.zeros((1080,1920),'f4'); cv2.fillPoly(m,[np.int32(P)],1.); m=cv2.warpAffine(cv2.GaussianBlur(m,(0,0),1.3),M,(1920,1080),flags=cv2.INTER_AREA); q=cv2.warpAffine(a,M,(1920,1080),flags=cv2.INTER_AREA); s_=np.exp(-((x-X)/(75*z))**2-((y-Y)/(17*z))**2)[...,None]; b*=1-.75*s_
+        fuss=np.clip((Y-y)/(20*z),0,1)*.5+.5; b=b*(1-m[...,None])+q*(1.25*fuss*m)[...,None]; w=M@np.float32([do[0],do[1],1]); D[gr].append([int(w[0]),int(w[1]),int(15+13*z)])
+    schreib('kerze',b,88); print(D)
 def grab():
     """Grabstein mit Relief: unter der Schrift liegt es ruhiger und dunkler"""
     b=cv2.imread(V+'orte/grab.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); y,x=np.mgrid[:1080,:1920].astype('f4'); m=np.exp(-(((x-960)/430)**4+((y-640)/310)**4))[...,None]
