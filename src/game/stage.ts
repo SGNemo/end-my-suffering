@@ -10,6 +10,7 @@ import { G_WURF, WAFFEN, haltung, klinge, ruhe } from './haltung.ts';
 import { ABLAUF, folge, wert, type Blatt } from './ablauf.ts';
 import { SPIEL, type SpielArt, type Spielblatt } from './spiel.ts';
 import { zeichen } from './heldfx.ts';
+import type { Zeichnung } from './heldlicht.ts';
 import type { Pose as Haltung3D } from './haltung.ts';
 import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
@@ -511,7 +512,7 @@ export class Stage {
   private grube = document.createElement('canvas');
   /** Schneidet ab, was unter der Erde steckt, mit krümeligem Rand. */
   private versenkt(c: HTMLCanvasElement, S: number, tief: number): HTMLCanvasElement {
-    const z = this.grube, w = c.width, h = Math.max(0, Math.min(c.height, (HB.y - tief * PPU * CE) * S)); if (z.width !== w || z.height !== c.height) { z.width = w; z.height = c.height; } const g = z.getContext('2d')!; g.clearRect(0, 0, w, z.height); g.save(); g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= 80; i++) g.lineTo(w * i / 80, h + (4 * Math.sin(i * 2.3) + 3 * Math.sin(i * 5.1)) * S); g.lineTo(w, 0); g.closePath(); g.clip(); g.drawImage(c, 0, 0); g.restore(); return z;
+    const z = this.grube, w = c.width, h = Math.max(0, Math.min(c.height, (HB.y - tief * PPU * CE) * S)); if (z.width !== w || z.height !== c.height) { z.width = w; z.height = c.height; } const g = z.getContext('2d')!; g.clearRect(0, 0, w, z.height); g.save(); g.beginPath(); g.moveTo(0, 0); for (let i = 0; i <= 80; i++) g.lineTo(w * i / 80, h + (4 * Math.sin(i * 2.3) + 3 * Math.sin(i * 5.1)) * S); g.lineTo(w, 0); g.closePath(); g.clip(); g.drawImage(c, 0, 0); g.restore(); const F = (c as Zeichnung).form; (z as Zeichnung).eng = (c as Zeichnung).eng ?? false; (z as Zeichnung).form = F && (() => { const l = F(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, z.height); g.drawImage(l, 0, 0, w, h, 0, 0, w, h); g.restore(); return z; }); return z;
   }
   private dampf: [number, number] | null = null; private halte = ''; private glut: ReturnType<Held3D['leuchten']> = { kerzen: [], augen: [], schneide: [] };
   /** Was am Helden selbst leuchtet: Kerzen, Augen und Klinge. Der Körper bleibt sonst im Dunkeln. */
@@ -539,7 +540,7 @@ export class Stage {
     if (!p.tief) this.aura(sx, y, p.aura); this.schweif();
     if ((p.tief ?? 0) < 1) this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * Math.max(0, o.z)), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot, sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: this.wer.schein.licht, left: true };
     if (p.strich) { const [A, B] = p.strich, n = 5; for (let i = 0; i < n; i++) { const f = i / n, [gx, gy] = w2s(A.x + (B.x - A.x) * f, A.y + (B.y - A.y) * f, p.z * f); this.r.sprites.push({ ...base, x: gx, y: gy, z: sy - 9 + i, ghost: 1.12 + .6 * f, al: 1 }); } }
-    this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0, auraM: this.wer.schein.aura, aura: (p.aura ?? 1) * (.55 + .65 * this.macht) * (p.wisch ? .5 : 1) * (1 + (this.calm ? 0 : .06 * Math.sin(this.t * 3.1))) }); this.glimmen(p, x, y);
+    const mv = this.move, mq = mv ? this.t - mv.t0 : -1, vorn = mv ? .82 * (mv.folge ? 1 : clamp((mq - mv.hit + .1) / .06)) * clamp((mv.leave + .12 - mq) / .12) : 0; /* im Schlag steht er vor dem Feuer, nicht dahinter */ this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0, vorn, auraM: this.wer.schein.aura, aura: (p.aura ?? 1) * (.55 + .65 * this.macht) * (p.wisch ? .5 : 1) * (1 + (this.calm ? 0 : .06 * Math.sin(this.t * 3.1))) }); this.glimmen(p, x, y);
     if (this.shield > 0 && this.heroAlive) { const k = clamp(.45 + this.shield / 45), [cx, cy] = w2s(o.x, o.y, o.z + 1.35); this.r.add.box(K.DOME, cx, cy, 132, 150, 1.15, 1.15, [], TEAL[0], TEAL[1], TEAL[2], .75 * k); this.r.lights.push({ x: cx + 30, y: cy, r: 300, s: .45 * k, c: [.15, .85, .8] }); }
     if (this.charge > 0) { const [cx, cy] = w2s(o.x + .55, o.y, o.z + .35), k = clamp(this.charge / 40, .25); this.r.add.glow(cx, cy, 90 + 50 * k, [1, .7, .2], .9 * k); if (Math.random() < .3 + k * .5) { const an = rnd(0, 6.28), l = rnd(30, 80); this.bolt([[cx, cy], [cx + l * Math.cos(an), cy + l * Math.sin(an)]], GOLD, .7, 1.8, .22, 0); } }
     const aus = this.heroAlive || !this.spiel ? 0 : clamp((this.t - this.spiel.t0 - 1.2) / .8); if (aus) this.r.lights.push({ x: sx + 100, y: sy - 140, r: 280, s: .85 * aus, c: this.wer.schein.licht }); // letzter Schein, damit man sieht, was von ihm bleibt

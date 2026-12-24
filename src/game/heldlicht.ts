@@ -1,7 +1,7 @@
 /** Licht und Schatten für die 3D-Figuren (Held und alle Erben von Held3D), damit sie in der fotorealistischen Welt stehen, ohne ihren gezeichneten Stil zu verlieren:
  *  Jedes Licht der Szene legt eine harte, helle Anime-Fläche auf die zugewandte Seite, die abgewandte wird tiefer, am Rand läuft eine Lichtkante. Dazu der Schlagschatten aus dem echten Umriss.
  *  Die Richtungen stehen in einem zweiten Bild je Blatt (`form` an der Leinwand, gezeichnet in tusche.ts): Rot rechts, Grün oben, Blau zum Betrachter. */
-export type Zeichnung = HTMLCanvasElement & { /** Zeichnet die Richtungen in dieselbe Leinwand. Nur gültig, bis die Figur neu gezeichnet wird. */ form?: (() => HTMLCanvasElement) | undefined };
+export type Zeichnung = HTMLCanvasElement & { /** Zeichnet die Richtungen in dieselbe Leinwand. Nur gültig, bis die Figur neu gezeichnet wird. */ form?: (() => HTMLCanvasElement) | undefined; /** Nur die Figur wirft Schatten, nicht der gemalte Bogen oder die Schraffur (Wischbilder). */ eng?: boolean };
 
 /** Wird in FS_HERO eingesetzt. c: Farbe unter dem Licht, A: Farbe der Figur, P: Bildpunkt auf dem Schirm, M: Mitte der Figur. */
 export const FORMLICHT = `
