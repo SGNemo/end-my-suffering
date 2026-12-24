@@ -22,6 +22,7 @@ import type { UI } from './ui.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
 import { daneben } from './chef/sandmann.ts';
 import type { Chefbild, Look } from './chef/art.ts';
+import { TREFFER } from './chef/treffer.ts';
 import type { Schauplatz } from '../core/map.ts';
 import type { Ort } from './world.ts';
 
@@ -261,9 +262,9 @@ export class Fight {
     if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far && !this.bild?.schlag && !WESEN[A.sprite]) st.stream(A.at(1.5), () => tgt.at(1.3), LEAF, 18, hit + .12);
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     st.after(hit, () => {
-      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain; sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(big ? 14 : 7); st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, big ? 34 : 16, om?.blocked ? TEAL : GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); st.flinch(tgt, big ? 1.1 : .6); }
+      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain, art = karte ? undefined : TREFFER[A.sprite]; sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(big ? 14 : 7); if (!art?.still) { st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : art?.pal[1] ?? [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, Math.round((big ? 34 : 16) * (om?.blocked ? 1 : art?.funken ?? 1)), om?.blocked ? TEAL : art?.pal ?? GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); } st.flinch(tgt, big ? 1.1 : .6); }
       if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; if (s.troop.dmg) this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.troop.hp <= 0) { st.die(tgt, .1); if (tgt.geht) st.after(.1, () => GEF.ohnmacht(st, tgt)); this.ui.banner(`${TROOPS[s.troop.id].name} ist ohnmächtig`, 'Wieder dabei ab dem nächsten Lagerfeuer.'); } }
-      if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } fx.heldTreffer(st, Math.min(1, om.dmg / this.c.maxHp * 5 + (big ? .35 : 0)), !om.dmg); if (om.dmg) this.ui.hurt(om.dmg / this.c.maxHp); }
+      if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } fx.heldTreffer(st, Math.min(1, om.dmg / this.c.maxHp * 5 + (big ? .35 : 0)), !om.dmg, art); if (om.dmg) this.ui.hurt(om.dmg / this.c.maxHp); }
       this.main(s); 
     });
   }
