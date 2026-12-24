@@ -8,6 +8,7 @@ import type { V3 } from './gl.ts';
 import type { Bild } from './impact.ts';
 import { K } from './shaders.ts';
 import { Glasbruch } from './glasbruch.ts';
+import { bewege } from './posen.ts';
 import { Puppe, dazu, misch, stufe } from './puppe.ts';
 import type { Extra, Haltung, P, Puppennetz } from './puppe.ts';
 import { GLOECKNER, GRIFF, KEULE, KOENIGIN } from './puppenblatt.ts';
@@ -79,14 +80,10 @@ const AUGEN: Record<keyof typeof FIGUR, P[]> = { gloeckner: [[416, 276], [476, 2
 export function ort(st: Stage, n: keyof typeof FIGUR, a: Actor, knochen: string, p: P): P { const [x, y] = a.at(0), F = FIGUR[n].p, m = a.scale * MASS[n]; void st; try { const q = F.punkt(knochen, p); return [x + q[0] * m, y + q[1] * m]; } catch { return [x, y - 200]; } }
 /** Spielt Blätter ab. (dx, dy): Weg bis zum Ziel auf dem Kampfplatz, Zeiten durch das Tempo geteilt. */
 export function spiele(st: Stage, n: keyof typeof FIGUR, a: Actor, T: Takt[], weg: P = [0, 0], nach = .3): void {
-  FIGUR[n].akt = { t0: st.t, T, nach }; const ende = T.at(-1)!.bis, von = (i: number, f: 'weg' | 'z' | 'rot') => i < 0 ? 0 : T[i]![f] ?? 0;
-  if (T.some(t => t.weg || t.z || t.rot || t.sq || t.zittert)) st.mod(a, ende + nach, (_, q, o) => {
-    let i = T.findIndex(t => q < t.bis); const aus = i < 0; if (aus) i = T.length - 1; const t = T[i]!, ab = i ? T[i - 1]!.bis : 0, k = aus ? 1 : t.fliegt ? Math.min(1, (q - ab) / (t.bis - ab)) : 1, ruhe = aus ? 1 - stufe(0, nach, q - ende) : 1, m = (f: 'weg' | 'z' | 'rot') => (von(i - 1, f) + (von(i, f) - von(i - 1, f)) * k) * ruhe, w = m('weg');
-    o.x += weg[0] * w; o.y += weg[1] * w; o.z += m('z'); o.rot += m('rot'); o.sq *= 1 + ((t.sq ?? 1) - 1) * ruhe * (aus ? 1 : Math.exp(-(q - ab) * 9)); if (t.zittert && !aus) o.x += (Math.floor(q * 24) % 2 ? 1 : -1) * .035 * t.zittert; o.hi = 1;
-  });
+  FIGUR[n].akt = { t0: st.t, T, nach }; bewege(st, a, T, weg, nach);
 }
 /** Einschlagbild eines Bosses, nach denselben Regeln wie bei allen (`darfVoll`): kurz, nie im ruhigen Modus, nie ab Tempo 4×. */
-export function bossbild(st: Stage, x: number, y: number, c: V3, bild: Bild, winkel: number): void { if (st.calm || st.tempo > 2.5 || !st.darfVoll(false)) return st.halt(.05); st.halt(.1); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 120 / Math.max(1, st.tempo * .7) }; st.gegenlicht(x, y); st.kamera.ruck(st.t, winkel, 34); }
+export function bossbild(st: Stage, x: number, y: number, c: V3, bild: Bild, winkel: number, /** 0: Kamera und Licht bleiben still (Gevatter Tod). */ ruck = 34): void { if (st.calm || st.tempo > 2.5 || !st.darfVoll(false)) return st.halt(.05); st.halt(.1); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 120 / Math.max(1, st.tempo * .7) }; if (ruck) { st.gegenlicht(x, y); st.kamera.ruck(st.t, winkel, ruck); } }
 /** Was gerade zu sehen ist: ein Blatt oder nichts (Ruhe), dazu wie weit es schon in die Ruhe übergeht. */
 function blattJetzt(F: Figur, t: number): { T: Takt; i: number; k: number; rein: number } | null {
   const A = F.akt; if (!A) return null; const q = t - A.t0, i = A.T.findIndex(x => q < x.bis), L = A.T.at(-1)!; if (i >= 0) { const ab = i ? A.T[i - 1]!.bis : 0; return { T: A.T[i]!, i, k: 0, rein: (q - ab) / (A.T[i]!.bis - ab) }; }

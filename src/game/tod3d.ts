@@ -23,6 +23,15 @@ export const T_POSEN = {
   loesch: { ...P0, cr: [-4, 3, 1], kr: [-6, 9, 4], g: [-.52, 1.44, .30], az: -84, el: 58 },
   zuck: { ...P0, cr: [3, -2, 1], kr: [12, 1, 7] },
   matt: { ...P0, cr: [2, 10, 2], kr: [4, 32, 6] },
+  // Er steht über dem Opfer: tief gebeugt, zwei Finger über dem Scheitel, dann geschlossen
+  ueber: { ...P0, y: -6, h: [0, 0, .06], hr: [0, 8, 0], cr: [0, 26, -4], kr: [0, 26, -6], g: [-.62, 1.30, .10], az: -90, el: 78, l: [.02, 1.30, .56], elb: [1, .1, 0], faust: .15 },
+  drueckt: { ...P0, y: -6, h: [0, 0, .06], hr: [0, 8, 0], cr: [0, 28, -4], kr: [0, 30, -8], g: [-.62, 1.30, .10], az: -90, el: 78, l: [.02, 1.24, .56], elb: [1, .1, 0], faust: .8 },
+  neigt: { ...P0, cr: [2, 0, 3], kr: [10, 2, 17] },
+  // Er senkt den Stab, der ganze Saal wird dunkel
+  senkt: { ...P0, y: -20, cr: [-6, 8, 0], kr: [-8, 12, 0], g: [-.50, 1.30, .40], az: -80, el: 28 },
+  // Das Ende: die eigene Flamme in der Hand, dann zwischen den Fingern
+  haelt: { ...P0, y: -4, cr: [-4, 4, 0], kr: [-10, 16, -4], l: [.20, 1.62, .42], elb: [1, -.6, 0], faust: .2 },
+  loescht: { ...P0, y: -4, cr: [-4, 6, 0], kr: [-10, 22, -4], l: [.20, 1.62, .42], elb: [1, -.6, 0], faust: .9 },
 } satisfies Record<string, Pose>;
 
 type RGB = [number, number, number];
@@ -60,6 +69,7 @@ export class Tod3D extends Held3D {
   rohr(): [number, number][] { return [-1.36, .84].map(y => this.punkt(this.axt.localToWorld(v([0, y, 0])))); }
   /** Unterkante des Hütchens, dort erlischt eine Flamme. */
   loescher(): [number, number] { return this.punkt(this.hut.localToWorld(v([0, -.24, 0]))); }
+  /** Spitze der linken Finger, dort brennt die Flamme, die er ausdrückt. */ finger(): [number, number] { const h = this.welt('leftHand').getWorldPosition(new T.Vector3()), m = (this.welt('leftMiddleDistal') ?? this.welt('leftHand')).getWorldPosition(new T.Vector3()); return this.punkt(m.lerp(h, .1)); }
   private pupille: T.Vector3[] = [];
   /** Beide Lichtpunkte in Bildpunkten vom Fußpunkt aus. Sie liegen vor und außerhalb der Augenknochen und gehen mit dem Kopf. */
   augen(): [number, number][] { return this.pupille.map(p => this.punkt(this.welt('head').localToWorld(p.clone()))); }

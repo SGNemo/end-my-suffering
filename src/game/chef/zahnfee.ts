@@ -1,5 +1,6 @@
 /** Die Zahnfee im Kampf: Ihre Zange packt zu und zeigt das Opfer als Röntgenbild (`roentgen.ts`). Gezogene Karten hängen sichtbar an ihrem Halsband, jeder Zahn daran ist ein Hieb Halt. Figur in `zahnfee3d.ts`.
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Zange, Scherenarm, Zähne und Motten sind fotorealistische Bilder aus `tools/art/quellen/zange.py`, Staub, Funken und Rauch kommen aus `natur.ts`. Magenta ist nur Licht. */
+import { jetzt, maleSatz, wach } from '../posen.ts';
 import { B, CARDS, STUFEN } from '../../core/data.ts';
 import type { CardId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -90,18 +91,18 @@ function durchleuchten(st: Stage, z: Actor, dauer: number): void {
 }
 
 // ---------- Figur ----------
-let laedt: Promise<void> | null = null, figur: Zahnfee3D | null = null, blatt = -1, augen: P2[] = [];
+let laedt: Promise<void> | null = null, figur: Zahnfee3D | null = null, blatt = '', augen: P2[] = [];
 /** Alle 1/12 Sekunde ein neues Blatt. Im Tod zerfällt sie zu Motten, sie stirbt ja nicht wirklich. */
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, packt = !!c && q >= 0 && q < c.hit + c.hold + c.back * .35, zieht = !!c && q >= 0 && !packt && q < c.hit + c.hold + c.back, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead;
-  const b = Math.floor(t * (packt || zieht ? 24 : 12)) * 8 + (matt ? 1 : packt ? 3 : zieht ? 2 : zuckt ? 4 : 0); if (b !== blatt) {
+  const J = jetzt(st, a), da = J?.sicht ?? 1, b = J?.key ?? String(Math.floor(t * (packt || zieht ? 24 : 12)) * 8 + (matt ? 1 : packt ? 3 : zieht ? 2 : zuckt ? 4 : 0)); if (b !== blatt) {
     blatt = b; const w = Math.sin(t * 1.7), R = Z_POSEN.ruhe, zu = packt && q > c!.hit * .8; F.miene = matt || zuckt ? 'schmerz' : packt || zieht ? 'kalt' : 'mild'; F.zange += ((zu || zieht ? 1 : 0) - F.zange) * .6; F.spannung += ((packt || zieht ? 1 : matt ? -.25 : s.karten.length * .12) - F.spannung) * (packt ? .5 : .25);
-    st.r.heroPic(FIGUR, F.male(matt ? Z_POSEN.matt : packt ? Z_POSEN.pack : zieht ? Z_POSEN.zieh : zuckt ? Z_POSEN.zuck : { ...R, cr: [R.cr[0], R.cr[1] + 2 * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1], R.kr[2] + 4 * Math.sin(t * .7)] as typeof R.kr }, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 1.3) % 5.1 < .09 ? 1 : 0)); augen = F.leuchten().augen; const O = F.orte(); s.maul = O.maul; s.hals = O.hals; }
+    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(matt ? Z_POSEN.matt : packt ? Z_POSEN.pack : zieht ? Z_POSEN.zieh : zuckt ? Z_POSEN.zuck : { ...R, cr: [R.cr[0], R.cr[1] + 2 * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1], R.kr[2] + 4 * Math.sin(t * .7)] as typeof R.kr }, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 1.3) % 5.1 < .09 ? 1 : 0)); augen = F.leuchten().augen; const O = F.orte(); s.maul = O.maul; s.hals = O.hals; }
   if (a.dead && !s.fort) { s.fort = true; motten(st, a); }
-  const L: [number, number, number] = [.85, .16, .66], k = (1 - die) * born, m = a.scale, puls = st.calm ? 1 : .9 + .1 * Math.sin(t * 3.1);
-  if (!a.dead && !matt) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .10, .82], .6 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .80, .98], 1.4 * puls, .7); }
+  const L: [number, number, number] = [.85, .16, .66], k = (1 - die) * born * da, m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .9 + .1 * Math.sin(t * 3.1);
+  if (wach(st, a) && (J || !matt)) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .10, .82], .6 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .80, .98], 1.4 * puls, .7); }
   st.r.lights.push({ x, y: y - 130, r: 430, s: .42 * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .13 * k, .16);
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born, hi: Math.max(o.hi, .55), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .1 * s.karten.length + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .55), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .1 * s.karten.length + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
   if (!a.dead) halsband(st, a, sy, born);
 }
 /** Motten steigen auf, wo sie stand. */
@@ -123,7 +124,7 @@ export const FEE_BILD: Chefbild = {
   look: { sprite: 'zahnfee', size: 3.5, scale: 1.12, shadow: 70 }, platz: id => id === 'zahnfee' ? [7.0, .4] : undefined, intro: INTRO_ZAHNFEE,
   raeume: () => karten.clear(),
   lade: st => laedt ??= (async () => { const f = new Zahnfee3D(); await f.lade(datei('held.glb')); await dinge(st); figur = f; st.maler.set('zahnfee', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
-  aufbau(f) { blatt = -1; void aufnehmen(f.st, f.c.troops.map(t => t.id)); for (const c of f.c.cards) void karte(c); },
+  aufbau(f) { blatt = ''; void aufnehmen(f.st, f.c.troops.map(t => t.id)); for (const c of f.c.cards) void karte(c); },
   schlag(f, A, ziel, hit) { const st = f.st; st.act(A, hit, .45, .40); sfx.zange(hit); zugriff(st, A, () => brust(ziel), hit, .40, .30, griff(ziel)); st.after(hit, () => { durchleuchten(st, ziel, .44); packen(st, ziel, .8); }); },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), K_ = s.karten ?? [];
