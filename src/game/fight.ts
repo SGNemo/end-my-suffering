@@ -197,10 +197,10 @@ export class Fight {
       case 'platzen': each(.1, 0, a => { fx.platzen(st, a); st.flinch(a, 1.6); sfx.platzen(); }); break;
       case 'takt': each(.05, .03, a => fx.blutTakt(st, a)); sfx.blutTakt(); break;
       case 'heilung': {
-        const src = s.by === 'durst' ? [...this.hp].find(([k, b]) => !b.left && st.actors.has(k)) : null; if (src) st.stream(st.actor(src[0]).at(1), () => st.hero.at(1.4), LEAF, 16, .45); st.heal(st.hero, .08); sfx.heil(n);
+        const src = s.by === 'durst' ? [...this.hp].find(([k, b]) => !b.left && st.actors.has(k)) : null; if (src) st.stream(st.actor(src[0]).at(1), () => st.hero.at(1.4), LEAF, 16, .45); st.heal(st.hero, .08); fx.heilt(st, s.amount); sfx.heil(n);
         st.after(.15, () => { this.main(s); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'herz', col: COL.heilung }, false); }); break;
       }
-      case 'schild': { if (s.actor !== 'main' && s.actor !== null) { const w = A; st.act(w, .16, .3); wirkt(st, w); st.mod(w, .4, (p, _, o) => { o.sq += .12 * Math.sin(p * 6.3); o.hi = 1; }); st.stream(w.at(1), () => st.hero.at(1.4), TEAL, 14, .3); } st.after(.1, () => { this.main(s); st.shieldUp(st.hero); sfx.schild(n); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'schild', col: COL.schild }, false); }); break; }
+      case 'schild': { if (s.actor !== 'main' && s.actor !== null) { const w = A; st.act(w, .16, .3); wirkt(st, w); st.mod(w, .4, (p, _, o) => { o.sq += .12 * Math.sin(p * 6.3); o.hi = 1; }); st.stream(w.at(1), () => st.hero.at(1.4), TEAL, 14, .3); } st.after(.1, () => { this.main(s); st.shieldUp(st.hero); fx.schirmt(st, s.amount); sfx.schild(n); this.ui.pop(st.hero.at(3.3), `+${s.amount}`, { name: '', icon: 'schild', col: COL.schild }, false); }); break; }
       case 'ladung': { const p = st.hero.at(1.0); st.flash(p[0] + 30, p[1], 130, [1, .7, .2], 1.3, .35, 1); st.sparks(p[0] + 30, p[1], 14, GOLD, { sp: [60, 420] }); this.main(s); break; }
       case 'scherben': st.shards(irr ? st.actor('irrlicht') : st.hero, T); sfx.scherben(); each(.24, 0, a => st.flinch(a, .8)); break;
       case 'ruf': {
