@@ -5,6 +5,7 @@ import { ART_GRAB, Graeber3D } from './graeber3d.ts';
 import { Russ3D } from './russ3d.ts';
 import { ART_RUSS, INTRO_RUSS } from './intro_russ.ts';
 import { HELD, type Augenart } from './auge.ts';
+import { Prinz3D } from './prinz3d.ts';
 import { INTRO_PRINZ } from './intro_prinz.ts';
 import { INTRO_GRAB } from './intro_grab.ts';
 import type { Intro } from './intro.ts';
@@ -23,7 +24,7 @@ export interface Schein {
 export interface HeldEintrag { name: string; /** Ein Satz für die Auswahl. */ satz: string; /** Hintergrundfarbe der Auswahl. */ farbe: string; /** Bild für die Auswahl, ohne Endung. */ bild: string; /** Kleine Figur auf der Map (held.mjs, Art karte, beschnitten auf 400 Höhe). */ karte: string; figur: () => Held3D; waffe: WaffenId; augen: Augenart; intro: Intro; schein: Schein; /** Münzwurf vor jedem Kampf und bessere Chancen in Ereignissen (`B.glueck` in data.ts). */ glueck?: boolean; }
 export const HELDEN = {
   prinz: {
-    name: 'Der Kerzenprinz', satz: 'Trägt sein Licht als Krone und das Schwert ganz beiläufig.', farbe: '#a878ff', bild: 'p_wahl_prinz', karte: 'p_heldkarte', figur: () => new Held3D(), waffe: 'schwert', augen: HELD, intro: INTRO_PRINZ,
+    name: 'Der Kerzenprinz', satz: 'Trägt sein Licht als Krone und das Schwert ganz beiläufig.', farbe: '#a878ff', bild: 'p_wahl_prinz', karte: 'p_heldkarte', figur: () => new Prinz3D(), waffe: 'schwert', augen: HELD, intro: INTRO_PRINZ,
     schein: { hieb: [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]], auge: [[1, .55, .12], [1, .88, .55]], klinge: [[.92, .86, 1], [.5, .3, 1], [.2, .06, .8]], licht: [.55, .38, 1], rauch: ['255,54,110', '255,140,30', '255,240,180', '255,150,60'], hof: ['255,196,70', '255,110,40', '255,40,90', '255,190,60'] },
   },
   grab: {
