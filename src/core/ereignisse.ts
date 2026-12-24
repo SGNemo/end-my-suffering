@@ -63,7 +63,7 @@ export const EVENTS: GameEvent[] = [
     { text: 'Weitergraben', chance: 1, win: [{ t: 'kampf', beute: [{ t: 'besser' }, { t: 'besser' }] }], lose: [], winText: 'Der Sarg ist leer bis auf das, was man dir mitgeben wollte. Hinter dir stehen die Trauergäste.', loseText: '' },
     { text: 'Den Namen wegkratzen', chance: 1, win: [{ t: 'hurt', pct: .1 }, { t: 'maxHp', n: 12 }], lose: [], winText: 'Deine Nägel brechen vor dem Stein. Aber dann ist da kein Name mehr.', loseText: '' },
     { text: 'Kurz Probe liegen', chance: 1, win: [{ t: 'heal', pct: .22 }], lose: [], winText: 'Es ist beunruhigend bequem.', loseText: '' } ] },
-  { id: 'wiege', titel: 'Die leere Wiege', text: 'Sie schaukelt von allein. Die Amme daneben hat kein Gesicht und legt einen Finger dorthin, wo ihr Mund wäre.', wahl: [
+  { id: 'wiege', titel: 'Die leere Wiege', text: 'Sie schaukelt von allein. Die Amme daneben hat kein Gesicht. Trotzdem schaut sie dich an.', wahl: [
     { text: 'Jemanden hineinlegen', chance: 1, win: [{ t: 'truppeWeg' }, { t: 'card', ab: 3 }, { t: 'heal', pct: .2 }], lose: [], winText: 'Die Wiege hört auf zu schaukeln. Die Amme drückt dir etwas in die Hand. Du gehst, bevor sie wieder anfängt.', loseText: '' },
     { text: 'Ein Schlaflied summen', chance: .6, win: [{ t: 'truppe' }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Unter dem Bett kriecht jemand hervor, dem das Lied gefallen hat.', loseText: 'Du triffst einen Ton nicht. Die Amme trifft dich.' },
     { text: 'Leise wieder gehen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'zaehne', n: 5 }], lose: [], winText: 'Im Flur liegt eine Dose mit Milchzähnen. Alle sind beschriftet.', loseText: '' } ] },
