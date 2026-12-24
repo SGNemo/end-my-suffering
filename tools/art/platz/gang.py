@@ -4,23 +4,22 @@ q=float(sys.argv[2]); s=neu(int(1920*q),int(1080*q),int(sys.argv[3])); R=random.
 Y=6.7; E=None; TX=[1.7,6.94,12.18]; LX=[-11.4,-6.16,-.92,4.32,9.56]; WX=[-14.02,-8.78,-3.54]
 par=stoff('dark_wood',2.4,(.95,.80,.72),.62,.50,.12,.8,True,.45); wand=stoff('beige_wall_001',5,(.10,.16,.34),.75,1,0,.6,True,.5); must=glatt('muster',(.085,.105,.17),.42,.35); holz=stoff('dark_wood',1.8,(.90,.72,.60),.52,.7,.08,.8,True,.6); stein=stoff('castle_wall_slates',5,(.62,.70,.9),.75,sat=.4); E=brocken(fleck(stein,.8,(.55,.6,.65),(1.2,1.1,1.05)),9,5,.78); [fleck(m_,k_,(.55,.58,.62),(1.25,1.12,1.0)) for m_,k_ in ((par,.5),(wand,.6),(holz,.7))]; gold=glatt('gold',(.50,.33,.12),.30,1); eisen=glatt('eisen',(.05,.05,.06),.42,1)
 # Dielen, längs verlegt, und ein blauer Läufer
+DI=[par]*3+[fleck(stoff('dark_wood',2.4,t_,h_,.50,.12,.8,True,.45),.5,(.55,.58,.62),(1.25,1.12,1.0)) for t_,h_ in (((.95,.86,.80),.46),((.92,.76,.66),.80),((.85,.80,.80),.56))]
 for j in range(-40,17):
     x=-16+R.uniform(-3,0); y=j*.42
-    while x<16: L=R.uniform(2.6,5.2); kiste(x+L/2,y,-.20+R.gauss(0,.006),.405,L-.015,.20,par,math.pi/2,.012); x+=L
-tep=fleck(rauh(stoff('velour_velvet',2.6,(.10,.24,.95),.7,1.,-.1,.5,False,.15),40,.01,.4),.6,(.45,.48,.55),(1.2,1.15,1.05)); fad=rauh(glatt('faden',(.42,.30,.12),.65,.4),60,.01,.5)
+    while x<16: L=R.uniform(2.6,5.2); R.random()>.006 and kiste(x+L/2,y+R.gauss(0,.004),-.20+R.gauss(0,.008)+(R.uniform(.02,.06) if R.random()<.05 else 0),.405,L-.015,.20,R.choice(DI),math.pi/2+R.gauss(0,.0015),.012); x+=L
+tep=glatt('tep',(1,1,1),.92); N_=tep.node_tree.nodes; K_=tep.node_tree.links; im=N_.new('ShaderNodeTexImage'); im.image=bild(S+'tex/teppich.jpg',True); im.extension='CLIP'; hs=N_.new('ShaderNodeHueSaturation'); hs.inputs['Value'].default_value=1.75; K_.new(im.outputs[0],hs.inputs['Color']); K_.new(hs.outputs[0],N_['Principled BSDF'].inputs['Base Color']); tep=rauh(tep,38,.012,.5); fad=rauh(glatt('faden',(.20,.17,.12),.9),60,.01,.5)
 # Der Läufer liegt nicht mehr gerade: verrutscht, in Falten geschoben, eine Kante umgeschlagen
 def lage_(x,y):
     f=0
     for x0,sch,h,b_ in ((-5.6,.5,.20,.26),(-4.9,.35,.12,.20),(6.6,-.45,.17,.24),(11.4,.3,.15,.25),(-12.4,-.2,.13,.22)): f+=h*math.exp(-((x-x0-sch*(y+.35))/b_)**2)*(.35+.65*ss(-3.4,1.4,y*(1 if sch>0 else -1)))
-    return x,y+.30*math.sin(x*.21+.6)+.10*n2(x,0,.6,3),.03+f+.018*(1+n2(x,y,.8,6))
+    return x,y-.055*(x+3)+.26*math.sin(x*.21+.6)+.12*n2(x,y,.5,3),.03+f+.018*(1+n2(x,y,.8,6))
 def auft(P,dz=.012): return [(lambda q_:(q_[0],q_[1],q_[2]+dz))(lage_(x,y)) for x,y in P]
-nx,ny=900,60; V=[lage_(-17+34*i/(nx-1),-.35-2.8+5.6*j/(ny-1)) for j in range(ny) for i in range(nx)]; netz('lauf',V,[(j*nx+i,j*nx+i+1,(j+1)*nx+i+1,(j+1)*nx+i) for j in range(ny-1) for i in range(nx-1)],tep,True)
+# Bild aus teppich.py; der Läufer kommt schräg herein und endet rechts, das Ende halb aufgerollt
+X0,X1=-17,11.6; nx,ny=900,70; U=[(i/(nx-1),j/(ny-1)) for j in range(ny) for i in range(nx)]; V=[lage_(X0+(X1-X0)*u,-.35-2.8+5.6*v) for u,v in U]; tp=netz('lauf',V,[(j*nx+i,j*nx+i+1,(j+1)*nx+i+1,(j+1)*nx+i) for j in range(ny-1) for i in range(nx-1)],tep,True); uv=tp.data.uv_layers.new(); [setattr(uv.data[l.index],'uv',U[l.vertex_index]) for l in tp.data.loops]
 for sy in (-1,1):
-    for ab_,br_ in ((2.55,.045),(2.32,.02),(2.74,.03)): rohr(auft([(-17+34*i/500,-.35+sy*ab_) for i in range(501)],.004),br_,fad,1)
-    for i in range(260): x_=-15+30*i/260; p_=lage_(x_,-.35+sy*2.8); rohr([p_,(p_[0]+R.gauss(0,.02),p_[1]+sy*.13,.012)],.012,fad,0)
-for i in range(-14,15):
-    for sy in (-1,1): x=i*1.05; y=-.35+sy*1.95; rohr(auft([(x+.34*math.cos(a_)*(1+.35*math.cos(4*a_)),y+.26*math.sin(a_)*(1+.35*math.cos(4*a_))) for a_ in [k*math.tau/40 for k in range(40)]]),.020,fad,1,True)
-for i in range(-5,6): x=i*2.8; [rohr(auft([(x+r_*1.25*math.cos(a_)*(1+.22*math.cos(8*a_)),-.35+r_*math.sin(a_)*(1+.22*math.cos(8*a_))) for a_ in [k*math.tau/90 for k in range(90)]]),.020,fad,1,True) for r_ in (.95,.62,.28)]
+    for i in range(300): x_=X0+(X1-X0)*i/300; p_=lage_(x_,-.35+sy*2.79); R.random()<.8 and rohr([p_,(p_[0]+R.gauss(0,.04),p_[1]+sy*R.uniform(.05,.14),.012)],.010,fad,0)
+for j in range(150): y_=-3.15+5.6*j/150; p_=lage_(X1-.01,y_); rohr([p_,(p_[0]+.14,p_[1]+R.gauss(0,.03),.03),(p_[0]+R.uniform(.22,.42),p_[1]+R.gauss(0,.07),.012)],.012,fad,1)
 # Wand: Täfelung unten, Tapete oben, Gesims, Pfeiler; die Türplätze bleiben als Nischen frei
 kiste(-20.2,Y+.55,-.1,20,.3,20,wand); kiste(11.3,Y+.55,-.1,37.4,.3,20,wand); kiste(-8.8,Y+.55,4.3,2.8,.3,16,wand)
 kante=[-30]; 
