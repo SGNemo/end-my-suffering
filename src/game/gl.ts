@@ -2,6 +2,7 @@
 import * as S from './shaders.ts';
 import { FS_WURF, VS_WURF, type Zeichnung } from './heldlicht.ts';
 import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
+import { Arena, FS_DUNST, FS_FLUSS, FS_STEMPEL, FS_ZUG, VS_STEMPEL } from './arena.ts';
 
 export type V3 = readonly [number, number, number];
 /** `fest`: gehört zum Ort und fällt nie weg, auch wenn viele Effekte leuchten. */
@@ -66,6 +67,7 @@ export class Renderer {
   /** Kulissen in vier Tiefen, je Ding 13 Zahlen (siehe VS_KUL). */
   kul: number[][] = [[], [], [], []]; ort: keyof typeof KULISSEN = 'wald'; /** Farbe des Mondlichts im Dunst. */ mond: V3 = [0, 0, 0]; stoss: [number, number, number, number][] = [];
   private kvao: WebGLVertexArrayObject; private kvbo: WebGLBuffer;
+  /** Was der Kampf hinterlässt: Spuren am Boden, Rauch und Nebel in der Luft. */ readonly arena: Arena;
   img = new Batch(); front = new Batch(); add = new Batch(); lines = new Batch();
   /** Ruhiger Modus und ab Tempo 4×: Effekte erhellen den Platz schwächer, der Himmel bleibt dunkel. */ ruhig = false;
   dim = 0; tint: V3 = [1, 1, 1]; /** Wetterleuchten: Licht von hinten über den ganzen Platz, je Farbe 0 bis etwa 1, gilt für ein Bild. */ wetter: [number, number, number] = [0, 0, 0]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: [number, number, number, number] = [0, 0, 0, 0]; impactC: V3 = [1, 1, 1]; /** Welches Impact-Bild (BILD in impact.ts) und in welche Richtung der Hieb geht. */ art = 0; winkel = 0; /** Ort, Radius, Stärke: Hier steht das Licht hinter den Figuren. */ gegen: [number, number, number, number] = [0, 0, 0, 0]; /** Stille vor dem Schlag: Ort des Helden, Radius, Stärke. */ stille: [number, number, number, number] = [0, 0, 0, 0]; /** Farbe weg außer am Helden, 0..1. */ grau = 0; /** Nachbild der Silhouetten: Stärke und Farbe, `merke` hält die Figuren dieses Bilds fest. */ nachK = 0; nachC: V3 = [1, 1, 1]; merke = false; /** Schnittlinien der Impact-Frames eines kritischen Hiebs: Punkt, Winkel, an. */ hieb: number[][] = []; /** Fortschritt des stehenden Blatts, 0..1. */ hiebZeit = 0; /** Bild zerschnitten: höchstens zweimal, je Punkt, Winkel, Versatz in Bildpunkten. */ schnitt: [number, number, number, number][] = []; waves: [number, number, number, number][] = []; ab = 0; fade = 1; dark = 0;
@@ -80,9 +82,9 @@ export class Renderer {
     this.half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     this.pr = {
       wurf: this.prog(VS_WURF, FS_WURF), world: this.prog(S.VS_FULL, S.FS_WORLD), platz: this.prog(S.VS_FULL, S.FS_PLATZ), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), vogel: this.prog(S.VS_KUL, S.FS_VOGEL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
-      blur: this.prog(S.VS_FULL, S.FS_BLUR), copy: this.prog(S.VS_FULL, S.FS_COPY), post: this.prog(S.VS_FULL, S.FS_POST),
+      stempel: this.prog(VS_STEMPEL, FS_STEMPEL), fluss: this.prog(S.VS_FULL, FS_FLUSS), zug: this.prog(S.VS_FULL, FS_ZUG), dunst: this.prog(S.VS_FULL, FS_DUNST), blur: this.prog(S.VS_FULL, S.FS_BLUR), copy: this.prog(S.VS_FULL, S.FS_COPY), post: this.prog(S.VS_FULL, S.FS_POST),
     };
-    for (const [k, im] of Object.entries(images)) this.lege(k, im);
+    this.arena = new Arena(gl, this.half); for (const [k, im] of Object.entries(images)) this.lege(k, im);
     // Danach zwei für den Doppelgänger, eins für die Bossfigur und zwölf feste Bilder für bewegte Teile eines Bosses (Spinnrad), dann drei für die Lichter des Irrlichts und zuletzt zwei für die Lebenslichter des Todes, fünfzehn für die Zahnfee, zum Schluss fünfzehn für die echten Gegenstände (dinge.ts, Glocke), die jeder Boss vor seinem Kampf neu belegt. Danach fünf für Blaubart (Türrahmen, Schatten, Schlüsselloch) und fünf für die Augen im Sack des Sandmanns. Ab HB.n + 60 vierzehn für die Dreizehnte Fee, ab HB.n + 74 sechzehn für die Gefährten und Moorfunken (gefaehrten.ts). Sonst: Kein Boss teilt feste Bilder mit einem anderen, sie werden nur einmal geladen
     this.heroTex = Array.from({ length: HB.n + 93 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
     this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
@@ -194,10 +196,11 @@ export class Renderer {
     gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, a.length / 13);
   }
   private nebel(y0: number, y1: number, v: number, k: number): void { if (this.ort === 'hoehle' || this.ort === 'schlaf') return; /* in der Kerzenhöhle bewegt sich nur das Feuer, im schlafenden Schloss nur der Staub */ const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, this.hatPlatz(this.ort) ? k * .55 : k); /* die echten Orte haben ihren Dunst schon im Bild */ this.gl.uniform3fv(u.uMond!, this.mond); const gl = this.gl, t = this.t.img!, h = t.h / 1080; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((1080 - y1) * h), t.w, Math.ceil((y1 - y0) * h) + 1); this.full(t); gl.disable(gl.SCISSOR_TEST); }
+  private dunst(k: number): void { const gl = this.gl, u = this.use('dunst', [['uS', this.arena.dunstBild], ['uN', 'rauschen'], ['uLa', this.t.la!.tex]]); gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uK!, k); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint); this.full(this.t.img!); }
   /** Liegt für diesen Ort eine fotorealistische Kulisse bereit? */
   hatPlatz(o: string): boolean { return LAGEN.every(l => this.tex[`platz_${o}_${l}`]); }
   private platz(): void {
-    const gl = this.gl, b = `platz_${this.ort}_`, u = this.use('platz', [['uC', b + 'c'], ['uM', b + 'm'], ['uF', b + 'f'], ['uH', b + 'h'], ['uP', b + 'p'], ['uQ', b + 'q'], ['uNo', b + 'n'], ['uW', b + 'w'], ['uN', 'rauschen'], ['uSp', this.t.ls!.tex], ['uLw', this.t.lw!.tex], ...this.lb]);
+    const gl = this.gl, b = `platz_${this.ort}_`, u = this.use('platz', [['uC', b + 'c'], ['uM', b + 'm'], ['uF', b + 'f'], ['uH', b + 'h'], ['uP', b + 'p'], ['uQ', b + 'q'], ['uNo', b + 'n'], ['uW', b + 'w'], ['uN', 'rauschen'], ['uSp', this.t.ls!.tex], ['uLw', this.t.lw!.tex], ['uSpur', this.arena.spurBild], ...this.lb]);
     // Jedes Licht eines Effekts verteilt sich auf die zwei nächsten Schattenlichter: Kleine bleiben örtlich, große erhellen den ganzen Platz
     const E = LICHTX.map(() => [0, 0, 0]), W = (this.ruhig ? [0, 0, 0] : this.wetter.slice()) as [number, number, number], hell = (HELL[this.ort] ?? 1) * (this.ruhig ? .5 : 1);
     for (const l of this.lights) { if (l.ort || l.fest || l.s <= 0) continue; const k = l.s * Math.min(1.9, (l.r / 620) ** 1.4) * .62, x = Math.min(LICHTX[5]!, Math.max(LICHTX[0]!, l.x)); let i = 0; while (i < 4 && x > LICHTX[i + 1]!) i++; const q = (x - LICHTX[i]!) / (LICHTX[i + 1]! - LICHTX[i]!), hint = this.ruhig ? 0 : Math.max(0, l.s * Math.min(1.4, l.r / 900) - .7) * .65;
@@ -208,18 +211,19 @@ export class Renderer {
   }
   begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.hieb = []; this.schnitt = []; this.waves = []; this.ab = 0; this.gegen[3] = 0; this.stille[3] = 0; this.grau = 0; this.nachK = 0; this.merke = false; this.wetter = [0, 0, 0]; }
   end(): void {
-    const gl = this.gl; gl.disable(gl.BLEND);
+    const gl = this.gl; gl.disable(gl.BLEND); this.arena.schritt(this.time, this.pr, this.tex.rauschen ?? null, this.empty, this.ort, this.stoss);
     let u = this.use('licht', []); gl.uniform1i(u.uMode!, 0); this.full(this.t.la!); gl.uniform1i(u.uMode!, 1); this.full(this.t.lb!); const platz = this.hatPlatz(this.ort);
     if (platz) { u = this.use('licht', [], true); gl.uniform1i(u.uMode!, 0); this.full(this.t.lw!); } gl.uniform1i(u.uMode!, 2); this.full(this.t.ls!);
     if (platz) this.platz(); else {
-    const b0 = `boden_${this.ort === 'gang' ? 'schloss' : this.ort}_`; u = this.use('world', [['uC', b0 + 'c'], ['uT_', b0 + 't'], ['uL_', b0 + 'l'], ['uX', b0 + 'x'], ['uY', b0 + 'y'], ['uG', b0 + 'g'], ['uSp', this.t.ls!.tex], ['uN', 'rauschen'], ...this.lb]);
+    const b0 = `boden_${this.ort === 'gang' ? 'schloss' : this.ort}_`; u = this.use('world', [['uC', b0 + 'c'], ['uT_', b0 + 't'], ['uL_', b0 + 'l'], ['uX', b0 + 'x'], ['uY', b0 + 'y'], ['uG', b0 + 'g'], ['uSp', this.t.ls!.tex], ['uN', 'rauschen'], ['uSpur', this.arena.spurBild], ...this.lb]);
     gl.uniform1f(u.uT!, this.ort === 'hoehle' || this.ort === 'schlaf' ? 0 : this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uNb!, this.ort === 'hoehle' || this.ort === 'schlaf' ? 0 : 1); gl.uniform3fv(u.uTint!, this.tint);
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat());
     this.full(this.t.img!); }
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // Kulissen zaehlen im Impact-Frame nicht als Figur
     this.kulisse(0); this.nebel(60, 420, 16, .95); this.kulisse(1); this.nebel(170, 520, 22, .80); this.kulisse(2); this.voegel(0);
     if (this.impact[2]) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); /* Risse im Boden gehören nur im Einschlagbild zu den Umrissen */ this.batch(this.img); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); for (const s of sp) this.wurf(s); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const s of sp) this.sprite(s, 0); /* Impact-Frames zeigen nur Umrisse, kein Rauch davor */ if (!this.impact[2]) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); /* Rauch und Splitter zählen nicht als Figur, sonst dämpfen sie das Feuer dahinter und bekommen den Umriss des Helden */ this.batch(this.front); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const s of sp) if (s.vorn && !s.ghost) this.sprite({ ...s, al: s.al * s.vorn, aura: 0 }, 0, .4); } gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.nebel(560, 1010, -26, .42); this.kulisse(3); this.voegel(1); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (!this.impact[2]) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.dunst(.92); }
+    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); for (const s of sp) this.wurf(s); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const s of sp) this.sprite(s, 0); /* Impact-Frames zeigen nur Umrisse, kein Rauch davor */ if (!this.impact[2]) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); /* Rauch und Splitter zählen nicht als Figur, sonst dämpfen sie das Feuer dahinter und bekommen den Umriss des Helden */ this.batch(this.front); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const s of sp) if (s.vorn && !s.ghost) this.sprite({ ...s, al: s.al * s.vorn, aura: 0 }, 0, .4); } gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); if (!this.impact[2]) this.dunst(this.ruhig ? .16 : .30); this.kulisse(3); this.voegel(1); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const ad = this.t.add!; gl.bindFramebuffer(gl.FRAMEBUFFER, ad.fb); gl.viewport(0, 0, ad.w, ad.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); this.batch(this.lines); gl.blendEquation(gl.FUNC_ADD); this.batch(this.add);
     for (const s of sp) if (!s.ghost) this.sprite(s, 1);

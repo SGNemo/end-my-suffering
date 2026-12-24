@@ -1,4 +1,5 @@
 /** GLSL. Die Formeln stammen aus dem abgenommenen Look-Clip (schwarzer Stich, Farbe kommt nur mit dem Licht). */
+import { SPUR } from './arena.ts';
 import { SCHLAG } from './impact.ts';
 import { FORMLICHT } from './heldlicht.ts';
 import { SCHATTEN, SCHATTENWERTE } from './schatten.ts';
@@ -28,11 +29,11 @@ vec3 hell(vec2 p){ vec3 L=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; retu
 float seite(vec3 n,vec2 p){ vec3 d=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; float nl=dot(n,d); return sst(-.25,.75,nl)*.85+clamp(nl,0.,1.)*.35; }
 `;
 export const FS_WORLD = `${HEAD}
-in vec2 v; out vec4 o; uniform sampler2D uC,uT_,uL_,uX,uY,uN,uG,uSp; uniform float uT,uDim,uNb; uniform vec3 uTint; ${LESEN}
+in vec2 v; out vec4 o; uniform sampler2D uC,uT_,uL_,uX,uY,uN,uG,uSp; uniform float uT,uDim,uNb; uniform vec3 uTint; ${LESEN}${SPUR}
 uniform int uNS; uniform vec4 uS[${MAX_SHADOWS}];
 vec3 sp(vec2 p){ return texture(uSp,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; }
 void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(uN,p/1024.).rgb, rgb=texture(uC,uv).rgb, L=hell(p-vec2(0.,30.)); float l_=texture(uL_,uv).r/.8, wa=sst(1.08,1.2,l_), sh=min(l_,1.), G=texture(uG,uv).r;
-  vec3 n=vec3(texture(uX,uv).r*2.-1.,texture(uY,uv).r*2.-1.,0.); n.xy*=1.25; n.z=sqrt(max(.04,1.-dot(n.xy,n.xy)));
+  vec3 n=vec3(texture(uX,uv).r*2.-1.,texture(uY,uv).r*2.-1.,0.); n.xy*=1.25; n.z=sqrt(max(.04,1.-dot(n.xy,n.xy))); vec3 leer=vec3(0.); spur(p,n1,rgb,leer,leer,n,G);
   float LQ=max(L.r,max(L.g,L.b)), T=texture(uT_,uv).r/.8, nah=sst(1.25,.35,length((p-vec2(960.,600.))/vec2(1150.,520.)));
   // Schatten und Blut: ein starkes Licht wirft den Schatten von sich weg, sonst faellt er wie der vom Mond nach rechts
   float sm=0.; for(int i=0;i<uNS;i++){ vec2 d=p-uS[i].xy, f=vec2(uS[i].x/1920.,1.-(uS[i].y-40.)/1080.); float R=uS[i].z, l1=length(d/vec2(R,R*.4)); if(abs(d.x)>R*3.6||abs(d.y)>R*2.6) continue;
@@ -46,12 +47,12 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
   vec3 M=sp(p+n.xy*vec2(150.,-70.))*.62+sp(p+vec2(n1.g-.5,0.)*90.)*.38; float gl=pow(clamp(dot(n,normalize(dl+vec3(0.,.25,1.))),0.,1.),22.); c+=(M*(.10+.90*sst(.55,1.,n.z+n.y*.5))*.62+L*gl*.55)*G*G*(1.-wa)*(1.-.6*sm);
   // Wasser: schwarz, spiegelt Licht in ziehenden Streifen
   if(wa>0.){ float r1=texture(uN,vec2(p.x*.9+uT*9.,p.y*3.4)/1024.).r, r2=texture(uN,vec2(p.x*.7-uT*7.,p.y*4.6+200.)/1024.).g; float gz=sst(.60,.66,r1*.55+r2*.55); vec3 W=hell(p-vec2((r1-.5)*70.,30.))*.35+sp(p+vec2((r1-.5)*150.,(r2-.5)*40.)); c=mix(c,vec3(.003,.006,.010)+WELT*gz*.05*(1.-.4*uDim)+W*(.34+.75*gz)*vec3(.8,.95,1.),wa); }
-  c*=1.-.45*sm; float g=texture(uN,vec2(p.x*.42+uT*12.,p.y*1.1+uT*2.)/1024.).g; c+=(vec3(.010,.014,.022)+L*.055)*sst(.45,.9,g)*(1.-.4*uDim)*uNb;
+  c+=glut; c*=1.-.45*sm; float g=texture(uN,vec2(p.x*.42+uT*12.,p.y*1.1+uT*2.)/1024.).g; c+=(vec3(.010,.014,.022)+L*.055)*sst(.45,.9,g)*(1.-.4*uDim)*uNb;
   o=vec4(c,0.); }`;
 
 /** Fotorealistischer Kampfplatz: gerenderte Kulisse in Lichtlagen (tools/art/platz). Grundlicht und eigene Lampen des Orts stehen fest, sechs weiße Lichter mit echten Schatten (uP, uQ) folgen den Effekten, uH ist das Wetterleuchten von hinten. */
 export const FS_PLATZ = `${HEAD}
-in vec2 v; out vec4 o; uniform sampler2D uC,uM,uF,uH,uP,uQ,uNo,uW,uN,uSp,uLw,uLa,uLb; uniform float uT,uDim,uWind,uRegen; uniform vec3 uTint,uWet,uE[6]; uniform vec4 uSt[3];
+in vec2 v; out vec4 o; uniform sampler2D uC,uM,uF,uH,uP,uQ,uNo,uW,uN,uSp,uLw,uLa,uLb; uniform float uT,uDim,uWind,uRegen; uniform vec3 uTint,uWet,uE[6]; uniform vec4 uSt[3]; ${SPUR}
 uniform int uNS; uniform vec4 uS[${MAX_SHADOWS}];
 vec3 sp(vec2 p){ return texture(uSp,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; }
 // Ein Schattenlicht wird zur Seite hin schwächer, damit der Rest des Platzes dunkel bleibt
@@ -63,7 +64,7 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
   // Laub, Gras und Zweige gehen im Wind, Druckwellen biegen sie weg
   float wi=texture(uW,uv).r*uWind; if(wi>.02){ vec2 q=vec2(sin(uT*1.1+p.x*.011+p.y*.017)+.5*sin(uT*2.7+p.x*.035),.35*sin(uT*1.7+p.x*.02))*1.9; for(int i=0;i<3;i++){ if(uSt[i].w<=0.) continue; vec2 d=p-uSt[i].xy; float l=length(d)+1., f=l-uSt[i].z*1150.; q+=d/l*uSt[i].w*13.*exp(-f*f/26000.)*exp(-uSt[i].z*2.2); } uv-=q*wi/vec2(1920.,1080.); }
   vec3 al=texture(uC,uv).rgb, m=texture(uM,uv).rgb, fe=texture(uF,uv).rgb, h=texture(uH,uv).rgb, no=texture(uNo,uv).rgb, a=texture(uP,uv).rgb, b=texture(uQ,uv).rgb; al*=al; m*=m*.5; fe*=fe*2.; h*=h*2.; a*=a*4.; b*=b*4.;
-  vec3 n=vec3(no.xy*2.-1.,0.); n.z=sqrt(max(.04,1.-dot(n.xy,n.xy))); float G=no.z;
+  vec3 n=vec3(no.xy*2.-1.,0.); n.z=sqrt(max(.04,1.-dot(n.xy,n.xy))); float G=no.z; spur(p,n1,al,m,fe,n,G); // Blut, Gift, Ruß und Glut des Kampfs
   float sm=0.; for(int i=0;i<uNS;i++){ vec2 d=p-uS[i].xy, f=vec2(uS[i].x/1920.,1.-(uS[i].y-40.)/1080.); float R=uS[i].z, l1=length(d/vec2(R,R*.4)); if(abs(d.x)>R*3.6||abs(d.y)>R*2.6) continue;
     vec3 A=texture(uLa,f).rgb*4., B=texture(uLb,f).rgb*2.-1.; float w=sst(.55,1.5,max(A.r,max(A.g,A.b))); vec2 e=vec2(-B.x,B.y*.6+.02), ax=mix(vec2(1.,.16),e/max(length(e),.05),w); ax/=max(length(ax),.05);
     float len=R*mix(${SCHATTENWERTE.wurf.toFixed(2)},2.3,w), u=dot(d,ax), l=clamp(u/len,0.,1.), q=length(d-ax*l*len)/(R*(.34+.26*l)); sm=max(sm,max(1.-sst(.5,1.15,l1),(1.-sst(.45-.35*l,1.15,q))*(.9-.6*l))*uS[i].w); }
@@ -73,7 +74,7 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
   float fl=1.+.11*sin(uT*17.+p.x*.004)+.07*sin(uT*29.+1.+p.x*.009);
   vec3 c=m*uTint*.46*(1.-.45*uDim)*(1.-.5*sm)+fe*.55*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*uWet*1.1*(1.-.4*sm);
   if(G>.03) c+=(sp(p+n.xy*vec2(130.,-60.))*.6+sp(p+vec2(n1.g-.5,0.)*70.)*.4)*G*G*.42*(1.-.6*sm); // Nässe und Politur spiegeln jeden Effekt als Streifen
-  if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05);
+  c+=glut; if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05);
   c/=1.+.45*max(c.r,max(c.g,c.b)); c=pow(max(c,0.),vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.35); o=vec4(c*sst(0.,.10,max(c.r,max(c.g,c.b)))+(n1.b-.5)*.006,0.); }`; // gerechnet wird in echtem Licht, erst hier in Bildwerten
 /** Kulissen: je Ding ein Streifen aus sechs Feldern, der sich im Wind biegt. */
 export const VS_KUL = `#version 300 es
