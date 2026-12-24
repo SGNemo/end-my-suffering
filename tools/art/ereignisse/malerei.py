@@ -36,8 +36,48 @@ def dunkler():
     b=schneide(lies('dunkler'),[[(80,0),(752,0),(752,240),(690,380),(560,520),(500,800),(420,1088),(390,1088),(320,800),(280,520),(140,380),(80,140)]],58,None,True); schreib('dunkler',b)
 def kutte():
     b=schneide(lies('kutte'),[[(415,170),(590,430),(660,600),(720,1088),(120,1088),(160,600),(240,430)]],40,[[(415,190),(560,430),(660,640),(690,1088),(140,1088),(170,640),(260,430)]]); b[...,3]*=np.clip((1088-np.arange(1088)[:,None])/150,0,1); schreib('kutte',lege(leer(),b,968-415*.9,300-440*.9,.9))
+def dreh(ziel,b,mitte,ort,k,grad):
+    """b um mitte drehen und so legen, dass mitte auf ort liegt"""
+    M=cv2.getRotationMatrix2D(mitte,grad,k); M[:,2]+=np.array(ort)-mitte; H,W=ziel.shape[:2]; a=b[...,3:]/255; v=cv2.warpAffine(np.dstack([b[...,:3]*a,a]),M,(W,H),flags=cv2.INTER_CUBIC if k>1 else cv2.INTER_AREA); va=np.clip(v[...,3:],0,1); za=ziel[...,3:]/255; o=va+za*(1-va)
+    return np.dstack([(np.clip(v[...,:3],0,255)+ziel[...,:3]*za*(1-va))/np.maximum(o,1e-4),o*255])
+def hauschen(b,x,y,s,turm=0):
+    """kleines gemaltes Haus mit hellen Fenstern"""
+    q=lambda L,c: cv2.fillPoly(b,[(np.array([(x+u*s,y+v*s) for u,v in L])*8).astype('i4')],c,cv2.LINE_AA,3); h=1.+turm
+    q([(-.62,.12),(.62,.12),(.62,-h),(-.62,-h)],(10,8,8,255)); q([(-.54,.05),(.10,.05),(.10,-h),(-.54,-h)],(58,50,46,255)); q([(.14,.05),(.54,.05),(.54,-h),(.14,-h)],(34,30,30,255))
+    q([(-.85,-h+.08),(.85,-h+.08),(.05,-h-.95-turm*.6)],(8,7,8,255)); q([(-.70,-h),(.05,-h),(.02,-h-.80-turm*.5)],(50,38,36,255))
+    for u in (-.36,-.06): q([(u-.10,-.62),(u+.10,-.62),(u+.10,-.32),(u-.10,-.32)],(120,205,255,255))
+DORF=[(1500,662,30,0),(1582,590,36,0),(1745,442,38,0),(1830,368,36,0),(1662,522,44,1.6),(1690,622,40,0),(1800,520,40,0),(1880,446,34,0)]
 def kind():
-    k=lies('kind'); k=np.dstack([k,255*np.ones(k.shape[:2])]).astype('f4'); return k
+    b=lies('kind'); O=[(-20,1555),(85,1535),(76,1480),(65,1440),(80,1370),(120,1310),(180,1265),(230,1228),(330,1219),(420,1232),(510,1227),(560,1262),(610,1312),(640,1370),(652,1420),(690,1450),(715,1495),(760,1525),(800,1580),(840,1595),(880,1580),(940,1530),(1020,1440),(1110,1355),(1210,1328)]
+    m=P(b.shape,[[(x*1.02,y*1.02-1085) for x,y in O]+[(1300,900),(-20,900)]],1.); k=lege(leer(),np.dstack([b,m*255]),0,-120,1920/1216)
+    w=cv2.GaussianBlur(np.clip((k[...,2]-k[...,0])/70,0,1),(0,0),40)[...,None]; k[...,:3]*=np.array([.66,.58,.52])*(1-np.clip(w*2.2,0,1))+np.array([.84,.90,.95])*np.clip(w*2.2,0,1)
+    k=np.ascontiguousarray(np.clip(k,0,255).astype('u1'))
+    for h in DORF: hauschen(k,*h)
+    h=schneide(lies('handlang'),[[(20,340),(180,335),(270,300),(270,140),(330,140),(400,220),(530,0),(704,0),(704,500),(590,540),(380,585),(60,520),(20,460)]],50,[[(200,350),(300,310),(395,330),(420,560),(290,550),(190,520)]]); g=h[...,:3].mean(2,keepdims=True)
+    h[...,:3]=(h[...,:3]*.75+g*.25)*.88; k=dreh(k.astype('f4'),h,(120.,410.),(1140.,800.),1.12,-66); schreib('riese',k,86)
+def hexe():
+    d=lambda L:[((x-1463)*1.312,y*1.312) for x,y in L]
+    h=schneide(lies('hexe'),[d([(1640,-5),(1862,-5),(1893,100),(1903,250),(1896,330),(1915,380),(1938,430),(1928,474),(2002,445),(2002,482),(1930,492),(1895,527),(1830,522),(1798,514),(1645,564),(1627,600),(1600,640),(1490,640),(1476,600),(1478,560),(1530,519),(1582,517),(1627,549),(1743,517),(1747,492),(1782,432),(1800,352),(1770,305),(1706,140),(1686,80)])],44,[d([(1490,560),(1535,528),(1580,528),(1615,560),(1610,600),(1580,632),(1500,632),(1485,600)]),d([(1700,20),(1850,20),(1880,240),(1880,330),(1920,440),(1890,515),(1830,512),(1800,500),(1790,430),(1810,340)])])
+    r=np.zeros(h.shape[:2],'f4'); cv2.ellipse(r,(118,758),(103,72),-8,0,360,1,-1); y,x=np.mgrid[:h.shape[0],:h.shape[1]]; h[...,3]*=np.where((x<232)&(y>745),cv2.GaussianBlur(r,(0,0),1.5),1)  # die Kelle ist im Bild unten abgeschnitten
+    schreib('ruehrer',lege(leer(),h,960-121*1.25,990-774*1.25,1.25))
+def uhrmacher():
+    """Das ganze Bild steht als dunkles Medaillon vor der alten Wand, die Zeiger der Taschenuhr und das Werk darunter malt leben.ts"""
+    b=lies('uhrmacher'); y,x=np.mgrid[:832,:832].astype('f4'); u=np.hypot(x-490,y-547); z=((u<37)&(b.max(2)<105)).astype('u1'); b=cv2.inpaint(b.astype('u1'),cv2.dilate(z,np.ones((5,5))),5,cv2.INPAINT_TELEA).astype('f4')
+    r=np.hypot(x-416,y-416)/416; schreib('uhrmacher',np.dstack([b,255*np.clip((1.-r)/.13,0,1)**.8]))
+    w=raum('uhr')[...,:3]; k=w.copy()
+    zack=lambda i,n: n-abs(i%(2*n)-n); m=np.zeros((1080,1920),'f4'); q=w.copy()  # der alte Uhrmacher weicht gespiegelten Brettern vom Bildrand
+    for i in range(320,1600):
+        links=i<960; j=5+zack(i-320,135) if links else 1914-zack(1600-i,125); q[:,i]=w[:,j]; m[int(np.interp(i,[320,392,396,700,701,1219,1220,1360,1525,1529,1600],[430,395,232,230,0,0,230,222,222,385,430])):,i]=1
+    fern=lambda z: cv2.GaussianBlur(z,(0,0),60); hell=np.interp(np.arange(1920),[0,330,560,1360,1590,1919],[0,1,1,1,1,0])[None,:,None]; ziel=np.interp(np.arange(1920),[330,1590],[w[60:85,330:400].mean(),w[60:85,1530:1590].mean()])[None,:,None]
+    q*=np.clip(ziel/np.maximum(fern(q.mean(2))[...,None],4),.6,2.2)*hell*np.interp(np.arange(1080),[0,250,700],[.95,.9,.55])[:,None,None]+(1-hell); m=cv2.GaussianBlur(m,(0,0),9)[...,None]; k=w*(1-m)+q*m
+    y=np.arange(1080)[:,None,None]; k*=1-np.clip((y-600)/110,0,1)*.97; schreib('uhr',k,84)
+def ertrunkener():
+    """mit Münzen auf den Augen (tief) und ohne (tief2), unter Wasser weich auslaufend. Die Fransen links und rechts treten zurück"""
+    for quelle,ziel in(('ertrunkener','tief'),('ertrunkener_wach','tief2')):
+        if not os.path.exists(V+quelle+'.png'): continue
+        b=lies(quelle); H,W=b.shape[:2]; y,x=np.mgrid[:H,:W].astype('f4'); f=np.clip((b[...,1]-b[...,2]-45)/40,0,1); f=cv2.GaussianBlur(cv2.dilate(f,np.ones((9,9))),(0,0),4)[...,None]*np.clip((y-370)/60,0,1)[...,None]; b=b*(1-.80*f)
+        gelb=P(b.shape,[[(770,590),(890,590),(890,800),(760,800)]],9)[...,None]; b=b*(1-.85*gelb); r=np.hypot((x-617)/1.05,y-440); a=255*np.clip((430-r)/150,0,1)
+        schreib(ziel,lege(leer(),np.dstack([b,a]),960-617*1.18,520-440*1.18,1.18))
 def amme(): schreib('amme',schneide(lies('amme'),[[(130,140),(300,10),(560,20),(810,110),(600,430),(832,600),(832,1088),(100,1088),(280,680),(130,480)]],26,[[(180,160),(520,120),(530,480),(700,640),(832,900),(832,1088),(160,1088),(300,680),(180,480)]]))
 def markt(): schreib('markt',cv2.resize(lies('markt'),(1920,1080),interpolation=cv2.INTER_CUBIC)*.82,86)
 if __name__=='__main__':

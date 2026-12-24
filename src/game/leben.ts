@@ -39,7 +39,7 @@ export function braut(g: G, l: Lage): void {
 export async function ladeLeben(id: string): Promise<void> { weich = {}; await Promise.all((TEILE[id] ?? []).map(async n => { if (bilder.has(n) || !BILD['p_ereignis_' + n]) return; const i = new Image(); i.src = BILD['p_ereignis_' + n]!; await i.decode().catch(() => {}); bilder.set(n, i); })); }
 /** Gibt den Vorrat frei, wenn das Ereignis zu ist. */
 export function leereLeben(): void { bilder.clear(); vorrat.clear(); weich = {}; }
-const TEILE: Record<string, string[]> = { uhrmacher: ['raeder', 'vorn'], suppe: ['zutat', 'ruehrer'], grab: ['hand', 'kutte'], markt: ['kutte'], karren: ['kuthut'], hochzeit: ['braut'], wiege: ['wiege'], hinterhalt: ['hand'], beichte: ['kutte'] };
+const TEILE: Record<string, string[]> = { uhrmacher: ['raeder'], suppe: ['zutat', 'ruehrer'], grab: ['hand', 'kutte'], markt: ['kutte'], karren: ['kuthut'], hochzeit: ['braut'], wiege: ['wiege'], hinterhalt: ['hand'], beichte: ['kutte'] };
 
 // ---------- Bausteine ----------
 /** Weiche Schatten: klein gemalt und groß gezogen, statt teuer weichzuzeichnen. */
@@ -96,10 +96,10 @@ function tierauge(g: G, x: number, y: number, r: number, mx: number, my: number,
 const O = ORTE as unknown as Record<string, number[][]>;
 const HAENDLER = ['#ff4a2a', '#9ab8ff', '#ffc24a', '#7affc8'];
 
-const WAND = [[478, 316, 69], [310, 221, 45], [624, 185, 40], [456, 126, 36], [1449, 301, 62], [1610, 236, 53], [1303, 177, 36], [1464, 141, 42], [434, 462, 40], [1493, 455, 36]] as const, BRILLE = [919, 1014];
+const WAND = [[310, 221, 45], [624, 185, 40], [456, 126, 36], [1610, 236, 53], [1303, 177, 36], [1464, 141, 42]] as const;
 // ---------- Je Ereignis ----------
 /** Fenster im Dorf und die Lider des Kinds, Punkte im Bild. */
-const DORF: P[] = [[1532, 580], [1620, 584], [1700, 642], [1742, 578], [1838, 626], [1540, 694], [1626, 688], [264, 854]];
+const DORF: P[] = [[1493, 648], [1574, 573], [1736, 424], [1822, 351], [1652, 501], [1681, 603], [1791, 501], [1872, 430]];
 export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   grab: (g, l) => {
     nebel(g, l, 850, 300, '120,140,170', .55); const h = folge('h', l.ergebnis < 0 ? .1 : l.wahl >= 0 ? .5 : .16, 1.6);
@@ -114,16 +114,20 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   uhrmacher: (g, l) => {
     // Zwei Schläge je Sekunde. Nach der Wahl steht alles kurz still, dann läuft das Werk los (oder zurück)
     const s = l.seit, rueck = l.wahl === 2 ? -1 : 1, v = l.ruhig ? 0 : s > 0 ? s < .5 ? 0 : rueck * (1.4 + 7 * Math.exp(-(s - .5) * 1.1)) : l.wahl === 2 ? -3 : l.wahl === 3 ? .8 : l.wahl >= 0 ? 3.4 : 2, w = (weich.w = (weich.w ?? 0) + dt * v), i0 = Math.floor(w), zahn = i0 + glatt(0, .30, w - i0), pend = Math.sin((i0 + glatt(0, .34, w - i0)) * Math.PI + Math.PI / 2);
-    const b = bilder.get('raeder'), vorn = bilder.get('vorn'); if (b && vorn) {
+    const b = bilder.get('raeder'); if (b) {
       const W: Record<string, number> = {}; type R = [string, number, string | null, number, number, number, number, number]; const L = RAEDER as unknown as R[]; for (const [n, z, an, wi] of L) { if (!an) W[n] = zahn * 6.28318 / z; else { const zz = L.find(q => q[0] === an)![1], a = wi * Math.PI / 180; W[n] = a + Math.PI - (.5 - (a - W[an]!) * zz / 6.28318) * 6.28318 / z; } }
       const Z = L.map((q, i) => [q, i] as const).sort((x, y) => y[0][7] - x[0][7]), dunkel = einmal('raederschatten', b.width / 2, b.height / 2, q => { q.drawImage(b, 0, 0, b.width / 2, b.height / 2); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#050201'; q.fillRect(0, 0, b.width, b.height); });
       const zelle = (i: number, x: number, y: number, k: number, a: number): void => { const cw = b.width / 5, ch = b.height / 3, u = i % 5 * cw, q = Math.floor(i / 5) * ch; g.save(); g.translate(x + 7, y + 10); g.rotate(a); g.globalAlpha = .55; g.drawImage(dunkel, u / 2, q / 2, cw / 2, ch / 2, -192 * k, -180 * k, 384 * k, 360 * k); g.restore(); g.save(); g.translate(x, y); g.rotate(a); g.drawImage(b, u, q, cw, ch, -192 * k, -180 * k, 384 * k, 360 * k); g.restore(); };
-      for (const [q, i] of Z) zelle(i, q[4], q[5], q[6] / 162, -W[q[0]]!); const h = L.find(q => q[0] === 'hemm')!; zelle(13, h[4], h[5] - 134, .6, pend * .14);
-      // Licht im Brustkorb: außen dunkel, warm unter dem Herzen
-      g.globalCompositeOperation = 'source-atop'; let q = g.createRadialGradient(985, 600, 90, 960, 600, 350); q.addColorStop(0, '#05020130'); q.addColorStop(.55, '#050201a0'); q.addColorStop(1, '#050201f4'); g.fillStyle = q; g.fillRect(560, 230, 800, 760); q = g.createRadialGradient(1016, 590, 20, 1016, 590, 330); q.addColorStop(0, '#ff5a1870'); q.addColorStop(1, '#ff3a0800'); g.fillStyle = q; g.fillRect(560, 230, 800, 760); g.globalCompositeOperation = 'source-over'; g.drawImage(vorn, 0, 0, 1920, 1080); }
-    const he = s > 0 && s < .5 ? 0 : Math.pow(Math.max(0, Math.sin(l.t * 6.283)), 8) + .7 * Math.pow(Math.max(0, Math.sin(l.t * 6.283 - 1.1)), 8); licht(g, 1018, 560, 150 + 60 * he, '255,50,20', .30 + .55 * he); licht(g, 1018, 560, 420, '255,70,20', .10 + .14 * he);
-    WAND.forEach(([x, y, r], i) => zeiger(g, x, y, r * .86, .13 * i + zahn / (i % 3 ? 60 : 24) * (i % 4 === 3 ? -1 : 1), zahn / 60 + i * .31, '#0a0604')); for (const [i, x] of BRILLE.entries()) { zeiger(g, x, 213, 34, i * .4 + zahn / 12, zahn / 60 + i * .5, '#1a0a04'); licht(g, x, 213, 90, '255,170,70', .16 + .10 * he); }
-    if (s > .5) { spruehen(g, 1016, 600, 120, s - .5, '#ffb050', 1.1, 3); spruehen(g, 860, 700, 60, s - .55, '#ffe0a0', .8, 8); }
+      // Große Räder laufen im Dunkeln hinter dem Medaillon, kleine in der Kapsel an seiner Kette
+      g.save(); g.translate(960, 600); g.scale(2.1, 1.75); g.translate(-960, -600); for (const [q, i] of Z) zelle(i, q[4], q[5], q[6] / 162, -W[q[0]]!); g.restore();
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#060302b8'; g.fillRect(0, 0, 1920, 1080); g.globalCompositeOperation = 'destination-out';
+      let q = g.createRadialGradient(960, 479, 380, 960, 479, 500); q.addColorStop(0, '#000'); q.addColorStop(.72, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 1920, 1080); const o = g.createLinearGradient(0, 420, 0, 760); o.addColorStop(0, '#000'); o.addColorStop(1, '#0000'); g.fillStyle = o; g.fillRect(0, 0, 1920, 1080); g.globalCompositeOperation = 'source-over';
+      g.save(); g.beginPath(); g.ellipse(1066, 880, 47, 50, 0, 0, 7); g.clip(); g.fillStyle = '#0a0502'; g.fillRect(1000, 810, 140, 140); const w0 = zahn * 6.28318 / 26; zelle(0, 1050, 892, .20, -w0); zelle(1, 1080, 860, .135, w0 * 26 / 12); q = g.createRadialGradient(1066, 880, 10, 1066, 880, 50); q.addColorStop(0, '#ff8a3000'); q.addColorStop(1, '#0a0400d0'); g.fillStyle = q; g.fillRect(1000, 810, 140, 140); g.restore(); }
+    // Die Taschenuhr zeigt auf die Antwort, unter der Maus
+    const O4: P[] = [[270, 470], [1650, 470], [270, 870], [1650, 870]], zi = l.wahl >= 0 && O4[l.wahl] ? Math.atan2(O4[l.wahl]![0] - 1049, 636 - O4[l.wahl]![1]) / 6.28318 : null; let u = weich.u ?? 0; if (zi === null || s > .5) u += dt * v / 20; else { const d = ((zi - u) % 1 + 1.5) % 1 - .5; u += d * Math.min(1, dt * 7); } weich.u = u;
+    const he = s > 0 && s < .5 ? 0 : Math.pow(Math.max(0, Math.sin(l.t * 6.283)), 8); zeiger(g, 1049, 636, 58, u, zahn / 60, '#1a0c04'); licht(g, 1049, 636, 190, '255,170,70', .14 + .16 * he + (l.wahl >= 0 ? .12 : 0)); licht(g, 1066, 880, 120, '255,110,40', .20 + .25 * he);
+    WAND.forEach(([x, y, r], i) => zeiger(g, x, y, r * .86, .13 * i + zahn / (i % 3 ? 60 : 24) * (i % 4 === 3 ? -1 : 1), zahn / 60 + i * .31, '#0a0604'));
+    if (s > .5) { spruehen(g, 1066, 880, 70, s - .5, '#ffb050', .8, 3); spruehen(g, 1049, 636, 50, s - .55, '#ffe0a0', .7, 8); }
     treiben(g, l, 46, '255,190,100', { vy: -10, a: .5, gr: 4 }); },
   hochzeit: (g, l) => { flammen(g, l, O.tafel ?? []); fallend(g, l, 7, ['#08040a', '#140810', '#0c060c'], 'feder', 1.5); treiben(g, l, 26, '255,90,50', { vy: -26, a: .5, gr: 4, flimmert: true }); dampf(g, l, 1510, 650, 260, 150, '220,150,140', .22, 5); fliegen(g, l, [[1740, 820], [160, 840]], 5); },
   brunnen: (g, l) => {
@@ -139,12 +143,12 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     nebel(g, l, 540, 700, '70,150,150', .16, 12); treiben(g, l, 22, '150,255,220', { vy: 3, a: .45, gr: 5, flimmert: true }); falter(g, l, [[330, 170], [1640, 890]], 2, '150,210,200'); },
   riesenkind: (g, l) => {
     // Es atmet: Jeder Atemzug bläst warmen Nebel übers Land, im Dorf rauchen die Schornsteine
-    const at = Math.sin(l.t * .75), aus = Math.max(0, Math.cos(l.t * .75)); for (let i = 0; i < 8; i++) { const u = (l.t * .16 + i / 8) % 1, w = 90 + 320 * u; g.globalAlpha = .34 * Math.sin(u * Math.PI) * (.35 + .65 * aus); g.drawImage(wolke('220,190,170'), 1060 + u * 420 - w / 2, 716 - u * 90 - w / 4, w, w * .55); } g.globalAlpha = 1;
-    for (const [x, y, s] of [[1548, 556, 1], [1640, 526, 4], [1744, 546, 7], [262, 821, 9]] as const) dampf(g, l, x, y, 190, 46, '150,155,175', .34, 5, s);
-    const f = wob(l.t * 6, 2); licht(g, 590, 862, 120 + 24 * f, WARM, .40 + .2 * f); licht(g, 955, 806, 190 + 20 * at, '255,120,40', .22 + .10 * at + (l.wahl === 0 ? .2 : 0)); for (const [x, y] of DORF) licht(g, x, y, 26, '255,170,70', .30 + .35 * wob(l.t * 2.3, x));
-    for (let i = 0; i < 26; i++) { const d = 4 + n1(i) * 6, k = l.t / d + n1(i + 7), u = k % 1, s = Math.floor(k); licht(g, 720 + n1(i * 3 + s) * 560 + Math.sin(u * 7 + i) * 40, 850 - u * 640, 3 + 5 * n1(i + 2), '255,140,60', .85 * Math.sin(u * Math.PI) * (.4 + .6 * wob(l.t * 4, i))); }
+    const at = Math.sin(l.t * .75), aus = Math.max(0, Math.cos(l.t * .75)); for (let i = 0; i < 8; i++) { const u = (l.t * .16 + i / 8) % 1, w = 90 + 320 * u; g.globalAlpha = .34 * Math.sin(u * Math.PI) * (.35 + .65 * aus); g.drawImage(wolke('220,190,170'), 1080 + u * 420 - w / 2, 650 - u * 90 - w / 4, w, w * .55); } g.globalAlpha = 1;
+    for (const [x, y, s] of [[1512, 612, 1], [1700, 560, 4], [1812, 460, 7], [1756, 384, 9]] as const) dampf(g, l, x, y, 190, 46, '150,155,175', .34, 5, s);
+    licht(g, 1120, 760, 190 + 20 * at, '255,120,40', .22 + .10 * at + (l.wahl === 0 ? .2 : 0)); for (const [x, y] of DORF) licht(g, x, y, 34, '255,170,70', .30 + .35 * wob(l.t * 2.3, x));
+    for (let i = 0; i < 26; i++) { const d = 4 + n1(i) * 6, k = l.t / d + n1(i + 7), u = k % 1, s = Math.floor(k); licht(g, 860 + n1(i * 3 + s) * 480 + Math.sin(u * 7 + i) * 40, 850 - u * 640, 3 + 5 * n1(i + 2), '255,140,60', .85 * Math.sin(u * Math.PI) * (.4 + .6 * wob(l.t * 4, i))); }
     schwarm(g, l, 7, 200, '#05070e', .7); treiben(g, l, 54, '200,215,255', { vy: 26, vx: 18, a: .5, gr: 4 });
-    if (l.ergebnis > 0) spruehen(g, 955, 806, 60, l.seit, '#ffb060', .7, 5); },
+    if (l.ergebnis > 0) spruehen(g, 1120, 760, 60, l.seit, '#ffb060', .7, 5); },
   suppe: (g, l) => {
     const a = l.t * 1.35, X = 1010 + 150 * Math.cos(a), Y = 590 + 105 * Math.sin(a), b = bilder.get('zutat'), k = bilder.get('ruehrer');
     // Zutaten treiben mit dem Strudel, innen schneller. Am Rand sind sie von Suppe bedeckt

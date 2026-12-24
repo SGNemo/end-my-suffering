@@ -61,7 +61,7 @@ const WIEGE = `<svg class="schatten" width="1920" height="1080"><g transform="tr
 export const SZENEN: Record<string, Szene> = {
   grab: { bilder: ['grab'], dazu: l => { const n = BILD['p_ereignis_stein_' + l.id]; return n ? `<img class="name" src="${n}" alt="">` : ''; } },
   beichte: { male: blicke, takt: 24, dazu: () => `<i class="loecher"></i><img src="${BILD.p_ereignis_gitter}" alt="">` },
-  uhrmacher: { bilder: ['uhr'], dazu: l => `<canvas class="leben"></canvas><i class="dunkel"></i><div class="zeit">Deine Zeit <b>${l.leben}</b> von ${l.hoechst}</div>` },
+  uhrmacher: { bilder: ['uhr', 'uhrmacher'], dazu: l => `<canvas class="leben"></canvas><i class="dunkel"></i><div class="zeit">Deine Zeit <b>${l.leben}</b> von ${l.hoechst}</div>` },
   hochzeit: { male: gaeste, takt: 10, dazu: () => `<img src="${BILD.p_ereignis_tafel}" alt=""><canvas class="leben"></canvas><img class="papier" src="${BILD.p_ereignis_papier}" alt="">`, steht: (s, l) => { if (l.ergebnis) return; const h = document.createElement('div'); h.className = 'hauptgang'; h.innerHTML = `<i>Hauptgang</i><h3>${l.held}</h3><p>im eigenen Saft, für vierzig Gäste</p>`; s.querySelector('.opts')!.insertBefore(h, s.querySelectorAll('.opt')[2]!); } },
   brunnen: { bilder: ['schacht', 'tief', 'tief2'] },
   riesenkind: { bilder: ['riese'], dazu: () => '<i class="dunkel"></i>' },

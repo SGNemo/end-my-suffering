@@ -26,7 +26,7 @@
 /* Uhrmacher: Antworten auf Mantel und Ärmeln, in der Mitte läuft sein Werk */
 .s-uhrmacher .dunkel{position:absolute;inset:0;background:radial-gradient(330px 170px at 270px 470px,#000d 35%,#0000),radial-gradient(330px 170px at 1650px 470px,#000d 35%,#0000),radial-gradient(330px 170px at 270px 870px,#000d 35%,#0000),radial-gradient(330px 170px at 1650px 870px,#000d 35%,#0000),radial-gradient(520px 110px at 960px 1030px,#000e 40%,#0000),radial-gradient(420px 120px at 220px 90px,#000c 30%,#0000)}
 .zeit{position:absolute;left:62px;top:112px;font:400 30px Cinzel,serif;color:#c8a878;text-shadow:0 0 10px #000}.zeit b{font-size:44px;color:#ffc27a;font-weight:600}
-.s-uhrmacher{color:#d8c4a4;text-shadow:0 0 12px #000,0 0 4px #000}.s-uhrmacher h2{left:60px;top:44px;font-size:52px;color:#ffdca0}.s-uhrmacher header p{left:520px;right:520px;top:972px;font-size:31px;line-height:1.2;color:#f2dfc0}
+.s-uhrmacher{color:#d8c4a4;text-shadow:0 0 12px #000,0 0 4px #000}.s-uhrmacher h2{left:60px;top:44px;font-size:52px;color:#ffdca0}.s-uhrmacher header p{left:470px;right:470px;top:980px;font-size:31px;line-height:1.2;color:#f2dfc0}
 .s-uhrmacher .opt{width:430px;min-height:220px}.s-uhrmacher .opt:nth-child(1){left:62px;top:375px;text-align:left}.s-uhrmacher .opt:nth-child(2){left:1428px;top:375px;text-align:right}.s-uhrmacher .opt:nth-child(3){left:62px;top:785px;text-align:left}.s-uhrmacher .opt:nth-child(4){left:1428px;top:785px;text-align:right}
 .s-uhrmacher .opt h3{font-size:46px}.s-uhrmacher .opt small{color:#c0a078}.s-uhrmacher .opt:not(:disabled):hover,.s-uhrmacher .gewaehlt{color:#ffe6b4;text-shadow:0 0 24px #ff9a30,0 0 4px #000}.s-uhrmacher.danach .sag{left:420px;right:420px;top:950px}.s-uhrmacher .opt.los{left:1428px;top:800px;margin:0}
 

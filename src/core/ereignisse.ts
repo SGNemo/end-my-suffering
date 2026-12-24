@@ -92,7 +92,7 @@ export const EVENTS: GameEvent[] = [
     { text: 'Mit der Braut tanzen', chance: .5, win: [{ t: 'maxHp', n: 26 }], lose: [{ t: 'maxHp', n: -12 }], winText: 'Sie führt. Unter dem Schleier ist es sehr still, und du kommst größer heraus.', loseText: 'Sie führt. Du trittst ihr auf die Kralle.' },
     { text: 'Ein Geschenk überreichen', preis: 12, chance: 1, win: [{ t: 'heal', pct: .25 }, { t: 'card', ab: 1 }], lose: [], winText: 'Die Gäste klatschen mit den Flügeln. Man streicht dich von der Karte.', loseText: '' },
     { text: 'Vom Tisch stehlen', chance: .7, win: [{ t: 'heal', pct: .28 }, { t: 'troopHeal' }], lose: [{ t: 'kampf', beute: [] }], winText: 'Es schmeckt nach Huhn. Das sagst du besser nicht laut.', loseText: 'Vierzig Köpfe drehen sich gleichzeitig zu dir.' } ] },
-  { id: 'uhrmacher', titel: 'Der Uhrmacher', text: 'Sein Brustkorb steht offen, darin tickt es. „Zeit kaufe und verkaufe ich. Ihre ist gerade im Angebot.“', wahl: [
+  { id: 'uhrmacher', titel: 'Der Uhrmacher', text: 'An seiner Weste hängt eine Uhr. Sie schlägt genau wie dein Herz. „Zeit kaufe und verkaufe ich. Ihre ist gerade im Angebot.“', wahl: [
     { text: 'Lebenszeit verkaufen', chance: 1, win: [{ t: 'maxHp', n: -18 }, { t: 'card' }, { t: 'card' }], lose: [], winText: 'Er zieht dir ein Zahnrad aus der Brust. Du vermisst einen Sommer.', loseText: '' },
     { text: 'Lebenszeit kaufen', preis: 12, chance: 1, win: [{ t: 'maxHp', n: 16 }, { t: 'heal', pct: .15 }], lose: [], winText: 'Es ist die Zeit von jemand anderem. Du träumst jetzt manchmal seine Träume.', loseText: '' },
     { text: 'Die Uhr zurückdrehen', chance: 1, win: [{ t: 'zurueck' }], lose: [], winText: 'Deine Wunden gehen zu. Was du seitdem gelernt hast, auch.', loseText: '' },
