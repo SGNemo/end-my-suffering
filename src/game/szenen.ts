@@ -28,47 +28,17 @@ function blicke(g: G, l: Lage): void {
   });
 }
 
-// ---------- Krähen: die Hochzeitsgäste und der Galgenvogel ----------
-/** Eine Krähe aus Schatten, nach rechts gewandt. k: Größe, tief: 0 fern bis 1 nah, rand: Farbe des Streiflichts, zu: Lid. */
-function kraehe(g: G, x: number, y: number, k: number, links: boolean, tief: number, R: () => number, farbe: [string, string], rand: string, zu: number, kopf = 0): void {
-  g.save(); g.translate(x, y); g.scale(links ? -k : k, k); g.rotate(kopf); g.fillStyle = farbe[0]; g.beginPath(); g.moveTo(-90, 420); g.bezierCurveTo(-96, 120, -78, 30, -46, -14);
-  for (let i = 0; i < 7; i++) { const u = i / 7; g.lineTo(-46 + u * 50 + (R() - .5) * 3, -14 - 34 * Math.sin(u * 1.6) - R() * 7); } g.bezierCurveTo(22, -46, 40, -28, 47, -15); g.bezierCurveTo(78, -13, 102, 0, 118, 24); g.bezierCurveTo(96, 14, 68, 13, 44, 14);
-  for (let i = 0; i < 8; i++) { const u = i / 8; g.lineTo(42 + u * 26 + R() * 9, 18 + u * 110); g.lineTo(38 + u * 26, 26 + u * 110); } g.lineTo(90, 420); g.closePath(); g.fill();
-  g.strokeStyle = rand; g.globalAlpha = .22 + .3 * tief; g.lineWidth = .8; g.shadowColor = rand; g.shadowBlur = 9; g.beginPath(); g.moveTo(24, -41); g.bezierCurveTo(38, -31, 43, -22, 47, -15); g.bezierCurveTo(78, -13, 102, 0, 118, 24); g.stroke(); g.shadowBlur = 0; g.globalAlpha = 1;
-  if (zu < 1) {
-    const e = g.createRadialGradient(21, -16, 0, 21, -16, 11); e.addColorStop(0, farbe[1] + '80'); e.addColorStop(1, farbe[1] + '00'); g.fillStyle = e; g.fillRect(8, -30, 26, 26); g.translate(21, -16); g.rotate(.15); g.beginPath(); g.ellipse(0, 0, 5.4, 4.3 * (1 - zu), 0, 0, 7); g.clip();
-    const I = g.createRadialGradient(0, 1, 0, 0, 1, 5.4); I.addColorStop(0, '#ffd890'); I.addColorStop(.55, farbe[1]); I.addColorStop(1, '#200206'); g.fillStyle = I; g.fillRect(-6, -6, 12, 12); g.fillStyle = '#0a0103'; g.beginPath(); g.arc(.6, .2, 2.2, 0, 7); g.fill(); g.fillStyle = '#fff4e0'; g.beginPath(); g.arc(-1.2, -1.6, .75, 0, 7); g.fill(); g.fillStyle = '#0a0103c0'; g.fillRect(-6, -6, 12, 3.1);
-  } g.restore();
-}
-let nebelrot: HTMLCanvasElement | null = null;
-/** Die Gäste hocken fast still und werden nur zehnmal je Sekunde neu gemalt, die Braut davor bewegt sich flüssig. */
-let gaesteBild: HTMLCanvasElement | null = null, gaesteZeit = -9;
-function gaeste(ziel: G, l: Lage): void {
-  if (!gaesteBild) { gaesteBild = document.createElement('canvas'); gaesteBild.width = ziel.canvas.width; gaesteBild.height = ziel.canvas.height; }
-  if (Math.abs(l.t - gaesteZeit) > .1 || l.ruhig) { gaesteZeit = l.t; const q = gaesteBild.getContext('2d')!; q.setTransform(ziel.getTransform()); schar(q, l); }
-  ziel.save(); ziel.resetTransform(); ziel.drawImage(gaesteBild, 0, 0); ziel.restore(); braut(ziel, l);
-  const f = ziel.createLinearGradient(0, 0, 0, 1080); f.addColorStop(0, '#030205'); f.addColorStop(.25, '#03020500'); f.addColorStop(.75, '#03020500'); f.addColorStop(1, '#030205'); ziel.fillStyle = f; ziel.fillRect(0, 0, 1920, 1080);
-}
-function schar(g: G, l: Lage): void {
-  if (!nebelrot) { nebelrot = document.createElement('canvas'); nebelrot.width = 1920; nebelrot.height = 1080; const n = nebelrot.getContext('2d')!, R = zufall(11); n.fillStyle = '#050103'; n.fillRect(0, 0, 1920, 1080); for (let i = 0; i < 90; i++) { const x = (i % 2 ? 1650 : 270) + (R() - .5) * 620, y = 430 + (R() - .5) * 620, r = 90 + R() * 230, q = n.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(190,26,34,${.05 + R() * .06})`); q.addColorStop(1, 'rgba(120,8,20,0)'); n.fillStyle = q; n.fillRect(x - r, y - r, 2 * r, 2 * r); } }
-  g.drawImage(nebelrot, 0, 0); const R = zufall(77), V: [number, number, number, boolean, number][] = [];
-  for (const S of [false, true]) for (let i = 0; i < 13; i++) { const X = [60, 330, 480, 190, 400, 20, 290, 500, 130, 390, 10, 250, 440][i]! + R() * 30, Y = [190, 170, 235, 270, 330, 350, 430, 470, 540, 610, 690, 760, 860][i]!; V.push([S ? 1920 - X - R() * 50 : X, Y + (S ? R() * 70 : 0), .8 + i / 12 * 2.1, S, i + (S ? 13 : 0)]); }
-  for (const [x, y, k, S, i] of V.sort((a, b) => a[2] - b[2])) {
-    const h = (k - .8) / 2.1, c = Math.round(26 * (1 - h)), b = (l.t + i * 2.37) % (5.3 + i % 4), ruck = l.ergebnis < 0 ? 0 : Math.round(ns1(Math.floor(l.t * 1.4 + i * 7.3) + i * 31) * 3 - 1.5) * .035;
-    // Bei einem Fehlgriff starren alle still herüber
-    kraehe(g, x, y + (l.ruhig ? 0 : Math.sin(l.t * .9 + i) * 2), k, S, h, zufall(100 + i), [`rgb(${c + 3},${Math.round(c * .2) + 1},${Math.round(c * .3) + 3})`, '#e8481c'], '#e13c38', l.ergebnis < 0 ? 0 : b < .2 ? 1 - Math.abs(b / .1 - 1) : 0, l.ruhig ? 0 : ruck);
-  }
-}
-const ns1 = (n: number): number => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
+/** Die Braut vor der Festtafel, die Gäste sitzen im Bild und bewegen sich im Shader. */
+function gaeste(g: G, l: Lage): void { g.clearRect(0, 0, 1920, 1080); braut(g, l); }
 
 // ---------- Schatten vor dem Mondfenster ----------
 const WIEGE = `<svg class="schatten" width="1920" height="1080"><g transform="translate(560 420) scale(.57)"><g class="amme"><path d="M1500 1100C1496 900 1470 760 1476 640 1480 560 1520 520 1556 506 1530 486 1514 452 1516 410 1518 352 1556 316 1604 316 1654 316 1690 354 1690 410 1690 452 1674 486 1648 506 1696 520 1732 566 1738 640 1748 780 1722 900 1724 1100Z"/><path d="M1500 640C1440 660 1400 640 1420 560 1434 500 1476 460 1520 438L1536 462C1500 490 1474 530 1470 566 1468 590 1480 596 1512 584Z"/><path d="M1512 452 1500 436 1552 408 1560 424Z"/></g></g><g transform="translate(436 420) scale(.54)"><g class="kufe"><path d="M640 690 C650 640 700 620 760 640 L1130 690 1290 676 C1300 760 1280 850 1230 884 L716 884 C660 850 632 770 640 690Z"/><path d="M640 700C600 560 660 470 790 470 850 470 880 500 884 540L872 652Z"/><path d="M620 960C780 1010 1150 1010 1320 960L1316 940C1150 984 784 984 626 938Z"/><path d="M742 880H766L752 976H726ZM1178 880H1202L1222 972H1196Z"/><path d="M880 520 C900 430 960 400 1010 420 L1006 428 C960 414 912 440 894 528Z"/><path class="mobile" d="M1006 420V500M1006 500 986 530 1006 560 1026 530Z"/></g></g></svg>`;
 
 export const SZENEN: Record<string, Szene> = {
-  grab: { bilder: ['grab'], dazu: l => { const n = BILD['p_ereignis_stein_' + l.id]; return n ? `<img class="name" src="${n}" alt="">` : ''; } },
+  grab: { bilder: ['grab'], dazu: l => `<div class="name"><b>${l.held.replace(/^Der /, '')}</b></div>` },
   beichte: { male: blicke, takt: 24, dazu: () => `<img src="${BILD.p_ereignis_gitter}" alt=""><i class="kerzenschein"></i>` },
   uhrmacher: { bilder: ['uhr', 'uhrmacher'], dazu: l => `<canvas class="leben"></canvas><i class="dunkel"></i><div class="zeit">Deine Zeit <b>${l.leben}</b> von ${l.hoechst}</div>` },
-  hochzeit: { male: gaeste, takt: 30, dazu: () => `<img src="${BILD.p_ereignis_tafel}" alt=""><canvas class="leben"></canvas><img class="papier" src="${BILD.p_ereignis_papier}" alt="">`, steht: (s, l) => { if (l.ergebnis) return; const h = document.createElement('div'); h.className = 'hauptgang'; h.innerHTML = `<i>Hauptgang</i><h3>${l.held}</h3><p>im eigenen Saft, für vierzig Gäste</p>`; s.querySelector('.opts')!.insertBefore(h, s.querySelectorAll('.opt')[2]!); } },
+  hochzeit: { bilder: ['bankett'], male: gaeste, takt: 30, dazu: () => `<img src="${BILD.p_ereignis_tafel}" alt=""><canvas class="leben"></canvas><img class="papier" src="${BILD.p_ereignis_papier}" alt="">`, steht: (s, l) => { if (l.ergebnis) return; const h = document.createElement('div'); h.className = 'hauptgang'; h.innerHTML = `<i>Hauptgang</i><h3>${l.held}</h3><p>im eigenen Saft, für vierzig Gäste</p>`; s.querySelector('.opts')!.insertBefore(h, s.querySelectorAll('.opt')[2]!); } },
   brunnen: { bilder: ['schacht', 'tief', 'tief2'] },
   riesenkind: { bilder: ['riese', 'decke'], dazu: () => '<i class="dunkel"></i>' },
   suppe: { bilder: ['kessel'], steht: s => { // Jeder Buchstabe treibt für sich
@@ -83,7 +53,7 @@ export const SZENEN: Record<string, Szene> = {
   markt: { bilder: ['markt'] },
   karren: { bilder: ['kutscher', 'kutschmann', 'gasse'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
   kerze: { bilder: ['kerze', 'handl', 'handr'] },
-  hinterhalt: { dazu: () => `<img class="wald" src="${BILD.p_ereignis_galgenberg}" alt="">` },
+  hinterhalt: { bilder: ['wald'] },
 };
 /** Bilder auf den Karten des Fuchses: Pfote, Turm aus Zähnen, alles auf eine Karte, offene Tür. */
 const zahn = (x: number, y: number, k: number, d = 0): string => `<path transform="translate(${x} ${y}) rotate(${d}) scale(${k})" d="M-20-26C-10-34-4-26 0-26 4-26 10-34 20-26 30-14 22 2 18 14 15 26 13 40 8 40 3 40 4 18 0 18-4 18-3 40-8 40-13 40-15 26-18 14-22 2-30-14-20-26Z"/>`, STRAHL = Array.from({ length: 16 }, (_, i) => `<path d="M100 ${i % 2 ? 14 : 4}V${i % 2 ? 30 : 34}" transform="rotate(${i * 22.5} 100 100)"/>`).join('');
@@ -126,5 +96,5 @@ export class Szenen {
   /** Hinterhalt: Krallen reißen das Bild auf, dahinter stehen die Gegner. */
   risse(gegner: string[]): void { const n = Math.min(4, Math.max(3, gegner.length)); for (let i = 0; i < n; i++) { const x = 560 + i * (1180 / n), b = 1080 / n + 40, form = (r: number): string => `polygon(${x + 330 - r}px ${-20 + i * 26}px,${x + 330 + b * .55 + r}px ${-20}px,${x + b * .82 + r}px 520px,${x - 60 + b * .30 + r * .2}px ${1110 - i * 34}px,${x - 20 - r}px 560px)`, g = gegner[i % gegner.length]!;
     this.e.insertAdjacentHTML('beforeend', `<div class="riss" style="--i:${i};clip-path:${form(7)}"><div style="clip-path:${form(0)}">${g.replace('<img', `<img style="left:${x + b * .5 - 330}px;top:${i % 2 ? 250 : 170}px;width:720px;height:820px;object-fit:contain"`)}</div></div>`); } }
-  weg(): void { if (!this.an) return; this.an = false; this.e.hidden = true; this.e.innerHTML = ''; delete this.e.dataset.wahl; this.g = null; this.b = null; gaesteBild = null; leereLeben(); this.f?.leere(); }
+  weg(): void { if (!this.an) return; this.an = false; this.e.hidden = true; this.e.innerHTML = ''; delete this.e.dataset.wahl; this.g = null; this.b = null; leereLeben(); this.f?.leere(); }
 }

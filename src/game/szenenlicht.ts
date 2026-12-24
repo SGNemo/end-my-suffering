@@ -37,6 +37,8 @@ vec2 zieh(vec2 q, vec2 c, vec2 r, vec2 v){ vec2 d = (q - c) / r; return q - v * 
 vec2 tiefe(vec2 p, float k){ return vec2(960., 540.) + (p - vec2(960., 540.)) * (1. - k / 540.) + (mw - vec2(960., 540.)) / vec2(960., 540.) * k * .8; }
 /** Warme Lichter im Bild flackern, jedes für sich */
 vec3 glimm(vec3 c, vec2 p){ float wa = smoothstep(.30, .80, c.r) * smoothstep(.10, .34, c.r - c.b); return c * (1. + wa * (.95 * ns(p * .011 + t * vec2(1.3, 2.1)) - .38)); }
+/** Gemalte Flamme um c züngelt: nur diese Stelle, die Spitze am meisten */
+vec2 zuengel(vec2 u, vec2 c, vec2 r, float n){ vec2 d = (u - c) / r; float k = exp(-dot(d, d)) * smoothstep(1., -.8, d.y); return u + k * vec2((ns(vec2(t * 4.2, n + u.y * .02)) - .5) * r.x * .9, (ns(vec2(t * 6.1, n + 4.)) - .5) * r.y * .42); }
 /** Nach schlechtem Ausgang wird es langsam dunkler */
 vec3 truebe(vec3 c){ return e < 0. ? c * mix(vec3(1.), vec3(.66, .64, .70), smoothstep(0., 1.8, s)) : c; }
 `;
@@ -44,6 +46,12 @@ const FUSS = `
 void main(){ vec2 p = vec2(v.x, 1. - v.y) * vec2(1920., 1080.); vec3 c = bild(p); c *= 1. + .30 * exp(-dot(p - m, p - m) / 90000.); // die Maus trägt ein wenig Licht
   o = vec4(c + (h1(v * 900. + fract(t)) - .5) / 160., 1.); }`;
 export const LICHT = {
+  // Hinterhalt: ein Wald aus Krallen im roten Nebel, die Zweige greifen langsam
+  hinterhalt: `
+vec3 bild(vec2 p){ float ob = smoothstep(760., 200., p.y); vec2 u = tiefe(p, 24.) + ob * vec2(6. * wehe(p * 1.1, .8), 4. * wehe(p.yx * 1.3, .9)); vec3 c = hol(u); c *= mix(1., .30, smoothstep(980., 200., p.x) * smoothstep(420., 180., p.y)); float a = fb(p * vec2(.0014, .0030) + vec2(-t * .05, 0.)), b = fb(p * vec2(.003, .0060) + vec2(t * .08, a * 2.)); c = mix(c, vec3(.46, .07, .04) * (.4 + 1.1 * b), (.12 + .5 * smoothstep(500., 1080., p.y)) * smoothstep(.35, .75, a)); return c * (.86 + .14 * sin(t * .9)); }`,
+  // Hochzeit: Die Gäste an der Tafel nicken, tuscheln und sehen zu dir, die Kerzen flackern
+  hochzeit: `
+vec3 bild(vec2 p){ vec2 u = tiefe(p, 18.); GAESTE vec3 c = glimm(hol(u), p); c *= .92 + .12 * fb(p * .002 + t * .06); return truebe(c); }`,
   // Blick in den Schacht. Unter dem Wasser (B mit Münzen, C ohne) liegt jemand; geht es schief, kommt er herauf
   brunnen: `
 const vec2 MI = vec2(960., 540.);
@@ -87,7 +95,7 @@ vec4 fig(vec2 p){ vec2 q = p - O, r = weg(q, q); r = weg(r, q); if(r.x < 0. || r
   vec4 c = texture(B, r / G); vec2 A_ = vec2(381., 271.), d = r - A_; float ov = d.x * d.x / 700. + d.y * d.y / 210., bl = fract(t / 5.3) * 5.3, zu = bl < .30 ? 1. - abs(bl / .15 - 1.) : 0.; if(e != 0.) zu = max(zu, .45 * smoothstep(.2, 1.5, s) * (1. - .0 * e));
   if(ov < 1.){ vec2 bk = clamp((m - O - A_) / 160., -1., 1.) * vec2(3.2, 1.6); c = mix(c, texture(B, (r - bk * smoothstep(1., .35, ov)) / G), 1.); float rand = -12. + 24. * zu - d.x * d.x * .010; if(zu > .02 && d.y < rand){ vec4 l = texture(B, vec2(r.x, 254. - (d.y + 14.) * .25) / G); c = mix(c, l * .92, smoothstep(1., .75, ov)); c.rgb *= 1. - .55 * exp(-abs(d.y - rand) * .8); } }
   return c; }
-vec3 bild(vec2 p){ vec3 c = hol(p); float r = length((p - m) * vec2(1., 1.15)), fl = .88 + .18 * ns(vec2(t * 4.2, 1.)) + .05 * ns(vec2(t * 15., 5.)), da = e < 0. ? 1. - .42 * smoothstep(0., 1.8, s) : 1.; c *= .30 + 1.2 * exp(-r * r / 260000.); c *= vec3(1., .92, .86);
+vec3 bild(vec2 p){ vec3 c = hol(p); float r = length((p - m) * vec2(1., 1.15)), fl = .88 + .18 * ns(vec2(t * 4.2, 1.)) + .05 * ns(vec2(t * 15., 5.)), da = e < 0. ? 1. - .42 * smoothstep(0., 1.8, s) : 1.; c = glimm(c, p) * (.74 + .5 * exp(-r * r / 260000.));
   // Die Lampe steht unten links von ihm, wie im Bild
   float la = length((p - vec2(1010., 1130.)) * vec2(1., .9)); c += (c * 2.2 + vec3(.10, .036, .010)) * exp(-la * la / 190000.) * fl; float sch = 0.; for(int i = 0; i < 8; i++){ float a = float(i) * .785; sch += texture(B, clamp((p - O - vec2(34., -26.) + vec2(cos(a), sin(a)) * 26.) / G, 0., 1.)).a; } c *= 1. - .085 * sch * step(O.x, p.x);
   vec4 f = fig(p); float warm = smoothstep(.02, .30, f.r - f.b); vec3 k = f.rgb * (.90 + .22 * (fl - .9) * 4. * warm); k *= mix(1., 1.16, an * warm); if(e > 0.) k += k * vec3(1., .6, .3) * .5 * exp(-s * 1.4) * warm; k *= .78 + .30 * exp(-la / 900.); c = c * (1. - f.a) + k; return c * da; }`,
@@ -184,7 +192,11 @@ vec3 bild(vec2 p){ float bl = 0., oben = smoothstep(640., 120., p.y); vec2 u = t
   // Stein im Regen, ab und zu ein fernes Wetterleuchten
   grab: `
 float regen(vec2 p, float d, float v1, float s){ p.x += p.y * .16; p = vec2(p.x / d, (p.y - t * v1) / (d * 26.)); vec2 i = floor(p); p.y += h1(vec2(i.x, s)) * 9.; i = floor(p); vec2 f = fract(p); float k = h1(i + s); return step(.55, k) * smoothstep(.5, .0, abs(f.x - .5) * d * .55) * smoothstep(.0, .5, f.y) * smoothstep(1., .72, f.y); }
-vec3 bild(vec2 p){ vec3 c = hol(p); float q = fract(t / 17.) * 17., b = exp(-abs(q - 9.) * 1.8) * .55 * (.7 + .3 * ns(vec2(t * 8., 0.))); c *= .92 + b; float y = (p.y - z.y) / 90., x = (p.x - 960.) / 560.; c += vec3(.55, .22, .05) * an * exp(-y * y - x * x * x * x) * (.25 + hell(c)) * .8;
+vec3 bild(vec2 p){ // Das Relief lebt: Die Flügel im Stein heben sich ganz langsam, die Leiber darin regen sich, mehr, je näher du ihm kommst
+  vec2 re = (p - vec2(960., 560.)) / vec2(640., 420.); float in_ = smoothstep(1., .75, max(abs(re.x), abs(re.y))), nah = .5 + .9 * exp(-dot(p - m, p - m) / 70000.) + .5 * an; vec2 u = tiefe(p, 10.) + in_ * nah * 9. * (vec2(fb(p * .006 + vec2(t * .10, 3.)), fb(p * .006 + vec2(7., -t * .09))) - .48);
+  { float fl = sin(t * .5) * nah; u = zieh(u, vec2(1480., 400.), vec2(130., 200.), vec2(5., -9.) * fl); u = zieh(u, vec2(420., 380.), vec2(120., 200.), vec2(-5., -9.) * fl); }
+  u = zuengel(zuengel(zuengel(zuengel(zuengel(u, vec2(69., 890.), vec2(16., 40.), 1.), vec2(194., 905.), vec2(18., 46.), 2.), vec2(170., 815.), vec2(28., 40.), 3.), vec2(1186., 890.), vec2(18., 42.), 4.), vec2(1737., 668.), vec2(18., 60.), 5.); vec3 c = glimm(hol(u), p); { float gl = .85 + .3 * ns(vec2(t * 5., 2.)); c += vec3(.75, .36, .10) * gl * (.20 * exp(-length(p - vec2(150., 860.)) / 190.) + .13 * exp(-length(p - vec2(1186., 880.)) / 130.) + .12 * exp(-length(p - vec2(1737., 660.)) / 120.)); }
+  float q = fract(t / 17.) * 17., b = exp(-abs(q - 9.) * 1.8) * .55 * (.7 + .3 * ns(vec2(t * 8., 0.))); c *= .92 + b; float y = (p.y - z.y) / 90., x = (p.x - 960.) / 560.; c += vec3(.55, .22, .05) * an * exp(-y * y - x * x * x * x) * (.25 + hell(c)) * .8;
   c += vec3(.55, .68, .85) * (.13 * regen(p, 9., 2300., 1.) + .10 * regen(p, 5., 1700., 7.) + .17 * regen(p, 17., 3000., 13.)) * (1. + b * 2.); if(e < 0.) c *= mix(vec3(1.), vec3(.66, .64, .70), smoothstep(0., 1.8, s)); return c; }`,
   // Der Uhrmacher: das Werk dreht leben.ts, hier nur Licht. Nach der Wahl steht erst alles still, dann bricht es los
   uhrmacher: `
@@ -201,7 +213,7 @@ vec3 bild(vec2 p){ vec2 u0 = tiefe(p, 14.); u0 = rad(rad(rad(u0, vec2(1680., 530
   float x = length((p - z) / vec2(330., 190.)); c += c * vec3(1., .7, .4) * an * exp(-x * x) * .8; if(s > 0.){ c *= mix(1., .35, smoothstep(.0, .2, s) * smoothstep(.75, .5, s)); c += c * vec3(1., .7, .35) * .7 * smoothstep(.5, .9, s) * exp(-(s - .5) * 1.4); } return c; }`,
   // Der Fuchs atmet, das Kerzenlicht um ihn flackert
   fuchs: `
-vec3 bild(vec2 p){ vec3 c = hol(p); float fl = .84 + .22 * ns(vec2(t * 5., p.x > 960. ? 1. : 7.)) + .06 * ns(vec2(t * 17., 3.)); c *= mix(1., fl, .8); c *= 1. - .92 * smoothstep(470., 330., abs(p.x - 965.)) * smoothstep(60., 330., p.y); c *= .55 + .45 * smoothstep(300., 760., abs(p.x - 960.));
+vec3 bild(vec2 p){ vec2 u0 = tiefe(p, 18.); u0 = zuengel(zuengel(zuengel(zuengel(u0, vec2(280., 255.), vec2(42., 95.), 1.), vec2(527., 235.), vec2(24., 60.), 2.), vec2(1345., 215.), vec2(56., 120.), 3.), vec2(1447., 200.), vec2(20., 46.), 4.); u0.x += 7. * wehe(p, .7) * smoothstep(1500., 1800., p.x) + 7. * wehe(p + 300., .7) * smoothstep(420., 120., p.x); vec3 c = glimm(hol(u0), p); float fl = .84 + .22 * ns(vec2(t * 5., p.x > 960. ? 1. : 7.)) + .06 * ns(vec2(t * 17., 3.)); c *= mix(1., fl, .6); c *= 1. - .80 * smoothstep(470., 330., abs(p.x - 965.)) * smoothstep(60., 330., p.y); c *= .75 + .25 * smoothstep(300., 760., abs(p.x - 960.)); c += vec3(.9, .42, .12) * fl * (.16 * exp(-length(p - vec2(1345., 230.)) / 190.) + .13 * exp(-length(p - vec2(285., 260.)) / 160.));
   // Der gemalte Fuchs wiegt den Kopf, seine Ohren zucken, die Augen folgen dir. Er grinst breiter, wenn du setzt
   const vec2 G = vec2(832., 1088.), L = vec2(290., 366.), R = vec2(524., 354.); float at = atem(t, 4.2), froh = e < 0. ? smoothstep(0., .8, s) : e > 0. ? .5 - 1. * smoothstep(0., .9, s) : .5 * an; vec2 q = (p - vec2(608., 6.)) / .86; q.y += 7. * at * smoothstep(1088., 640., q.y); q = weite(q, vec2(415., 860.), vec2(260., 190.), .022 * at); float kopf = smoothstep(700., 540., q.y);
   // Der Kopf wendet sich im Raum, die Schnauze am weitesten, erst danach legt er sich schief
@@ -213,6 +225,8 @@ vec3 bild(vec2 p){ vec3 c = hol(p); float fl = .84 + .22 * ns(vec2(t * 5., p.x >
   float li = exp(-length(p - vec2(960., 980.)) / 620.); vec3 k = f.rgb * (.36 + 1.05 * li * fl) * vec3(1., .93, .84); k += f.rgb * vec3(1., .55, .2) * .35 * an * li; float ei = min(length(q - L), length(q - R)); k += f.a * vec3(1., .62, .12) * exp(-ei * ei / 110.) * (.05 + .16 * an) * (1. - zu); c = c * (1. - f.a) + k;
   c = truebe(c); if(e != 0.) c += c * vec3(1., .65, .3) * .5 * exp(-s * 1.5); return c; }`,
 } as const;
+/** Köpfe der Hochzeitsgäste im Bild: Mitte und Größe. Jeder ruckt wie ein Vogel, für sich */
+const GAESTE = ([[960, 540, 60]] as const).map(([x, y, r], i) => `{ float k = t * ${(.45 + i % 4 * .11).toFixed(2)} + ${i}.3, f = smoothstep(0., .12, fract(k)); vec2 v = mix(vec2(h1(vec2(floor(k) - 1., ${i}.)), h1(vec2(floor(k), ${i}.5))), vec2(h1(vec2(floor(k), ${i}.)), h1(vec2(floor(k) + 1., ${i}.5))), f) * 2. - 1.; u = zieh(u, vec2(${x}., ${y}.), vec2(${r}.), v * vec2(${(r * .16).toFixed(1)}, ${(r * .10).toFixed(1)})); }`).join('\n');
 export type LichtId = keyof typeof LICHT;
 /** Freigestellte Bilder mit weichem Rand: Farbe schon mit der Deckung verrechnet. */
 const PREMUL = new Set<string>(['brunnen', 'riesenkind', 'kerze', 'schuster', 'ritter', 'galgen', 'fuchs', 'karren', 'wiege', 'uhrmacher']);
@@ -225,7 +239,7 @@ export class Flaeche {
   /** Stellt Shader und Bilder bereit. Mit `sofort` werden die Bilder nicht verkleinert gebraucht, sie bleiben bis zum nächsten Ereignis liegen. */
   async nimm(id: LichtId, bilder: string[]): Promise<void> {
     const gl = this.gl; if (!gl) return; let p = this.p.get(id);
-    if (!p) { p = gl.createProgram()!; for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nout vec2 v; void main(){ v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(v * 2. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, KOPF + LICHT[id].replaceAll('DOCHT', 'vec2(972., 160.)').replaceAll('MOND', 'vec2(1330., 210.)') + FUSS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(`${id}: ${gl.getShaderInfoLog(h)}`); gl.attachShader(p, h); } gl.linkProgram(p); this.p.set(id, p); }
+    if (!p) { p = gl.createProgram()!; for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nout vec2 v; void main(){ v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(v * 2. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, KOPF + LICHT[id].replaceAll('DOCHT', 'vec2(972., 160.)').replaceAll('MOND', 'vec2(1330., 210.)').replace('GAESTE', GAESTE) + FUSS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(`${id}: ${gl.getShaderInfoLog(h)}`); gl.attachShader(p, h); } gl.linkProgram(p); this.p.set(id, p); }
     const ims = await Promise.all(bilder.map(async b => { const i = new Image(); i.src = b; await i.decode(); return i; }));
     ims.forEach((i, k) => { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, this.tex[k]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, PREMUL.has(id)); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); }); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); this.jetzt = p;
   }

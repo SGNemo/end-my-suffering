@@ -1,5 +1,5 @@
 /* Ereignisse: jedes hat seinen eigenen Aufbau. #szene ist der Hintergrund (src/game/szenen.ts), .szene die Schrift davor. Maße in Punkten von 1920 × 1080. */
-#szene{position:absolute;inset:0;overflow:hidden;background:#030205;animation:auf .5s both;pointer-events:none;transition:filter .5s}#szene.leise{filter:brightness(.22) saturate(.7)}#szene>canvas,#szene>img,#szene>svg,#szene .wald{position:absolute;left:0;top:0;width:1920px;height:1080px}
+#szene{position:absolute;inset:0;overflow:hidden;background:#030205;animation:auf .5s both;pointer-events:none;transition:filter .5s}#szene.leise{filter:brightness(.22) saturate(.7)}#szene>canvas,#szene>img,#szene>svg{position:absolute;left:0;top:0;width:1920px;height:1080px}
 .szene{display:block;--an:#ffe6b4;--glut:#ff9a30;color:#e8e0d4;gap:0}.szene header,.szene h2,.szene header p,.szene .sag{position:absolute;margin:0;max-width:none}.szene header{inset:0;text-align:center;pointer-events:none}
 .szene header p{font-size:32px;line-height:1.22;color:inherit}.szene h2{font-size:56px;line-height:1;color:inherit;text-shadow:none}
 .szene .opts{position:absolute;inset:0;display:block;pointer-events:none}.szene .opt{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;pointer-events:auto;padding:0;text-align:center;color:inherit;transition:color .25s,text-shadow .25s,filter .25s,opacity .25s,transform .35s;animation:auf .5s calc(.15s + var(--i,0)*.12s) both}
@@ -10,11 +10,11 @@
 .szene.danach .sag{text-align:center;font-size:38px;line-height:1.25}
 
 /* Grab: gehauene Schrift */
-.s-grab{color:#dfe9f7;text-shadow:0 -2px 1px #000c,0 2px 10px #000b,0 0 24px #0009}.s-grab header h2{display:none}.s-grab header p{left:560px;right:560px;top:372px;font-size:32px}
+.s-grab{color:#dfe9f7;text-shadow:0 -2px 1px #000c,0 2px 10px #000b,0 0 24px #0009}.s-grab header h2{display:none}.s-grab header p{left:480px;right:480px;top:412px;font-size:32px}
 .s-grab .opt{left:480px;width:960px;text-shadow:inherit}.s-grab .opt:nth-child(1){top:478px}.s-grab .opt:nth-child(2){top:630px}.s-grab .opt:nth-child(3){top:782px}.s-grab .opt:not(:disabled):hover,.s-grab .gewaehlt{color:#ffdca0;text-shadow:0 0 22px #ff9a3a,0 0 5px #ff8a2a}
 .s-grab.danach .sag{left:560px;right:560px;top:470px;font-size:42px}.s-grab .opt.los{left:800px;width:320px;top:800px;margin:0}
 
-#szene .name{left:461px;top:108px;width:998px;height:270px}
+#szene .name{position:absolute;font-family:'Grenze Gotisch',Georgia,serif;left:400px;right:400px;top:236px;text-align:center;font-size:176px;line-height:.9;font-weight:600;letter-spacing:2px;color:#a4b4cd;text-shadow:0 -3px 1px #05070c,0 2px 1px #f0f6ff70,0 0 26px #000,0 8px 22px #000}#szene .name b{font-weight:inherit}
 
 /* Beichtstuhl: durch das Gitter gesprochen */
 #szene.s-beichte{background:#070304}#szene.s-beichte canvas{filter:brightness(.92) drop-shadow(0 0 16px #ff5a2050)}.kerzenschein{position:absolute;inset:0;mix-blend-mode:multiply;background:radial-gradient(620px 560px at 180px 860px,#fff,#fff0),radial-gradient(620px 560px at 1750px 880px,#fff,#fff0),radial-gradient(420px 380px at 960px 60px,#7a3a2ab0,#fff0),#54262a;animation:glost 3.1s ease-in-out infinite alternate}@keyframes glost{0%{opacity:1}30%{opacity:.9}55%{opacity:.98}80%{opacity:.86}}
@@ -108,7 +108,7 @@
 
 #szene.s-kerze:after{content:"";position:absolute;inset:0;background:radial-gradient(560px 200px at 300px 540px,#000c 30%,#0000),radial-gradient(560px 200px at 1620px 540px,#000c 30%,#0000),radial-gradient(560px 180px at 1620px 820px,#000b 30%,#0000),radial-gradient(520px 200px at 330px 920px,#000c 30%,#0000)}
 /* Hinterhalt: etwas reißt das Bild auf */
-#szene.s-hinterhalt{background:radial-gradient(1200px 800px at 50% 70%,#5a0c0c,#0a0204)}.s-hinterhalt .wald{filter:brightness(.55) sepia(1) hue-rotate(-38deg) saturate(3)}.riss{position:absolute;inset:0;background:#e02a1c;filter:drop-shadow(0 0 26px #ff2a10a0);animation:reisst .7s calc(var(--i)*.13s + .1s) cubic-bezier(.2,.9,.3,1) both}.riss>div{position:absolute;inset:0;background:linear-gradient(180deg,#2a0808,#6a1410 60%,#1a0404)}.riss img{position:absolute;filter:brightness(.8) contrast(1.15) drop-shadow(0 0 30px #000)}
+#szene.s-hinterhalt{background:radial-gradient(1200px 800px at 50% 70%,#5a0c0c,#0a0204)}.riss{position:absolute;inset:0;background:#e02a1c;filter:drop-shadow(0 0 26px #ff2a10a0);animation:reisst .7s calc(var(--i)*.13s + .1s) cubic-bezier(.2,.9,.3,1) both}.riss>div{position:absolute;inset:0;background:radial-gradient(900px 520px at 60% 62%,#b03018,#5a1210 48%,#160304)}.riss img{position:absolute;filter:brightness(.6) contrast(1.2) saturate(.55) sepia(.5) hue-rotate(-24deg) drop-shadow(0 0 40px #000)}
 @keyframes reisst{from{transform:translate(520px,-900px);opacity:0}}
 .s-hinterhalt{color:#ffd8c8;text-shadow:0 0 16px #000,0 0 6px #000}.s-hinterhalt h2{left:70px;top:56px;font-size:120px;color:#ff5a3a}.s-hinterhalt header p{left:70px;top:190px;width:560px;text-align:left;font-size:36px}.s-hinterhalt .opt.los{left:1420px;top:820px;margin:0;text-align:right;width:430px}.s-hinterhalt .los h3{font-size:92px;color:#ffb09a}.s-hinterhalt .los p{font-size:28px;white-space:normal}.s-hinterhalt .opt:hover h3{color:#fff;text-shadow:0 0 30px #ff3a1a}
 
