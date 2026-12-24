@@ -23,6 +23,7 @@ import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
 import { daneben } from './chef/sandmann.ts';
 import type { Chefbild, Look } from './chef/art.ts';
 import { TREFFER } from './chef/treffer.ts';
+import { raumlicht } from './raumlicht.ts';
 import type { Schauplatz } from '../core/map.ts';
 import type { Ort } from './world.ts';
 
@@ -241,7 +242,7 @@ export class Fight {
       case 'angriff': this.attack(s, A, sp); break;
       case 'chef': {
         for (const e of s.spawned ?? []) this.enter(e, 0); for (const u of s.fort ?? []) { const a = st.actors.get(ek(u)); if (a) { st.die(a, this.vor); this.hp.delete(a.key); } }
-        this.bild?.schritt?.(this, s, A, this.vor); each(this.vor, .04, a => { if (s.amount) st.flinch(a, .8); }); st.after(this.vor, () => this.main(s)); break;
+        st.stark = true; this.bild?.schritt?.(this, s, A, this.vor); each(this.vor, .04, a => { if (s.amount) st.flinch(a, .8); }); st.after(this.vor, () => this.main(s)); break;
       }
     }
     if (!['schlag', 'heilung', 'schild', 'ladung', 'angriff'].includes(s.kind) && s.by !== 'gegner') this.main(s);
@@ -254,17 +255,22 @@ export class Fight {
     st.after(hit, () => { daneben(st, z); this.ui.pop(z.at(z.size + .6), 'daneben', { name: '', icon: 'getroffen', col: '#a9a2b8' }, false); });
   }
 
+  /** Was jeder Hieb des Bosses in diesem Kampf angerichtet hat. */ private hiebe: number[] = [];
   private attack(s: Step, A: Actor, sp: number): void {
     const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (this.bild?.schlag && A.sprite === this.bild.look.sprite && this.bild.hit || WESEN[A.sprite]?.hit || (big ? .36 : .26)) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'faenger' || A.sprite === 'licht';
+    // Stark ist, was deutlich mehr anrichtet als seine Hiebe bisher, jemanden fällt oder den Helden ins Wanken bringt
+    const chef = this.bild?.look.sprite === A.sprite, wucht = s.troop ? s.troop.dmg : (s.onMain?.dmg ?? 0) + (s.onMain?.blocked ?? 0), schnitt = this.hiebe.reduce((a, b) => a + b, 0) / Math.max(1, this.hiebe.length), not = this.c.maxHp * .25;
+    if (chef) { st.stark = this.hiebe.length > 0 && wucht >= schnitt * 1.3 || !!s.troop && s.troop.hp <= 0 || !!s.onMain?.dmg && s.main.hp <= not && s.main.hp + s.onMain.dmg > not; this.hiebe.push(wucht); }
+    const raum = chef && !karte && raumlicht(st, A, tgt, hit, st.stark); if (raum && !st.stark) st.sachtBis = st.t + hit + .35;
     if (karte) { const m = st.actor('spiegel'), c = this.kartenfarbe(karte), p = m.at(2.1); st.act(A, hit * .5, .4); st.flash(p[0], p[1], 230, c, 1.5, .5, 1.6); KOENIGIN.riss(st, m); st.doppel(m, tgt, hit, c); sfx.spiegel(); st.after(hit * .75, () => sfx.schwung()); this.ui.pop(m.at(4.4), CARDS[karte].name, { name: '', icon: 'getroffen', col: COL[CARDS[karte].farbe] }, false); }
     else if (this.bild?.schlag && A.sprite === this.bild.look.sprite) this.bild.schlag(this, A, tgt, hit);
     else if (anlauf(st, A, tgt, hit, sp)) { /* eigener Anlauf */ } else if (far || A.sprite === 'koenigin') st.jab(A, hit, .5); else if (big) { st.lunge(A, tgt, hit, .4 / sp, .5, A.sprite === 'altwolf' ? 1.7 : 0); } else st.lunge(A, tgt, hit, .32 / sp, .8);
     if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far && !this.bild?.schlag && !WESEN[A.sprite]) st.stream(A.at(1.5), () => tgt.at(1.3), LEAF, 18, hit + .12);
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     st.after(hit, () => {
-      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain, art = karte ? undefined : TREFFER[A.sprite]; sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(big ? 14 : 7); if (!art?.still) { st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : art?.pal[1] ?? [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, Math.round((big ? 34 : 16) * (om?.blocked ? 1 : art?.funken ?? 1)), om?.blocked ? TEAL : art?.pal ?? GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); } st.flinch(tgt, big ? 1.1 : .6); }
+      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain, art = karte ? undefined : TREFFER[A.sprite]; sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(raum ? st.stark ? 14 : 6 : big ? 14 : 7); if (raum) { /* Licht und Stoff kommen aus raumlicht.ts */ } else if (!art?.still) { st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : art?.pal[1] ?? [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, Math.round((big ? 34 : 16) * (om?.blocked ? 1 : art?.funken ?? 1)), om?.blocked ? TEAL : art?.pal ?? GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); } st.flinch(tgt, raum && !st.stark ? .5 : big ? 1.1 : .6); }
       if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; if (s.troop.dmg) this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.troop.hp <= 0) { st.die(tgt, .1); if (tgt.geht) st.after(.1, () => GEF.ohnmacht(st, tgt)); this.ui.banner(`${TROOPS[s.troop.id].name} ist ohnmächtig`, 'Wieder dabei ab dem nächsten Lagerfeuer.'); } }
-      if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } fx.heldTreffer(st, Math.min(1, om.dmg / this.c.maxHp * 5 + (big ? .35 : 0)), !om.dmg, art); if (om.dmg) this.ui.hurt(om.dmg / this.c.maxHp); }
+      if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } fx.heldTreffer(st, Math.min(1, om.dmg / this.c.maxHp * 5 + (big ? .35 : 0)), !om.dmg, art, raum && !st.stark); if (om.dmg) this.ui.hurt(om.dmg / this.c.maxHp); }
       this.main(s); 
     });
   }

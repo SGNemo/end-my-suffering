@@ -29,6 +29,7 @@ import * as N from './natur.ts';
 import { World } from './world.ts';
 import type { Clip } from './figures.ts';
 import { Kamera } from './kamera.ts';
+import { loest, type Laeuft } from './zerfall.ts';
 import { BILD, type Bild } from './impact.ts';
 import type { Atlas, Sprite, V3 } from './gl.ts';
 
@@ -62,7 +63,7 @@ export class Actor {
   key: string; sprite: string; x: number; y: number; scale: number; flip: number; left: boolean; size: number; float: boolean;
   /** Anhaltende Zustände, nur für die Anzeige: Stapel Blutung und Gift, Hitze, Takte bis zum Feuerstoß. */
   bleed = 0; gift = 0; brand = 0; zunder = 0;
-  mods: Mod[] = []; /** So viele Sekunden bleibt er nach dem Tod zu sehen und zeichnet sein Ende selbst, ohne Zerfall. */ geht = 0; /** Figur mit eigenem Zeichner statt Bildern aus dem Atlas (Bosse in `chef/`). */ zeichner: ((st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void) | null = null; /** Festes Bild statt Bewegung, zum Beispiel der Spiegel mit seinen Rissen. */ fest = ''; /** Schein um die Figur. */ schein: V3 | null = null; /** Töne des Lieds, die über einer verführten Truppe kreisen. */ toene = 0; /** Rattenfänger: spielt bis, benommen bis. */ spielt = 0; benommen = 0; /** Ofen der Knusperhexe: jemand sitzt drin, letztes Klopfen. */ voll = false; klopft = 0; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0; clip: Clip | null = null;
+  mods: Mod[] = []; /** So viele Sekunden bleibt er nach dem Tod zu sehen und zeichnet sein Ende selbst, ohne Zerfall. */ geht = 0; /** Läuft sein Zerfall (`zerfall.ts`)? `gemalt`: womit er zuletzt gezeichnet war. */ zerfall: Laeuft | null = null; gemalt: Sprite[] | null = null; /** Figur mit eigenem Zeichner statt Bildern aus dem Atlas (Bosse in `chef/`). */ zeichner: ((st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void) | null = null; /** Festes Bild statt Bewegung, zum Beispiel der Spiegel mit seinen Rissen. */ fest = ''; /** Schein um die Figur. */ schein: V3 | null = null; /** Töne des Lieds, die über einer verführten Truppe kreisen. */ toene = 0; /** Rattenfänger: spielt bis, benommen bis. */ spielt = 0; benommen = 0; /** Ofen der Knusperhexe: jemand sitzt drin, letztes Klopfen. */ voll = false; klopft = 0; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0; clip: Clip | null = null;
   constructor(o: { key: string; sprite: string; x: number; y: number; left: boolean; size?: number; scale?: number; flip?: number; float?: boolean; shadow?: number }) {
     this.key = o.key; this.sprite = o.sprite; this.x = o.x; this.y = o.y; this.left = o.left; this.size = o.size ?? 1.9; this.scale = o.scale ?? 1; this.flip = o.flip ?? 1; this.float = !!o.float; this.shadow = o.shadow ?? 48;
   }
@@ -109,13 +110,14 @@ export class Stage {
   mod(a: Actor, dur: number, f: Mod['f'], delay = 0): void { a.mods.push({ t0: this.t + delay, dur, f }); }
   run(dur: number, f: Fx['f'], delay = 0): void { this.fx.push({ t0: this.t + delay, dur, f }); }
   after(delay: number, f: () => void): void { const x: Fx = { t0: this.t + delay, dur: 1e-3, offen: true, f: () => { if (x.offen) { x.offen = false; f(); } } }; this.fx.push(x); }
-  shake(s: number, delay = 0): void { this.shakes.push({ t0: this.t + delay, s: this.calm ? s * .35 : s }); }
+  /** Bis dahin wackelt und stößt das Bild nur sacht: gewöhnlicher Hieb eines Bosses. */ sachtBis = 0;
+  shake(s: number, delay = 0): void { if (this.t < this.sachtBis) s *= .4; this.shakes.push({ t0: this.t + delay, s: this.calm ? s * .35 : s }); }
 
   // ---------- Kamera und Zeit für Einschläge ----------
   /** Kurzer Stillstand bei schweren Treffern, in Spielsekunden. warp() verlangsamt so lange die Uhr. */
   private rest = 0; private blitzT = -1e9; einschlag: { x: number; y: number; c: V3; t0: number; dur: number; bild: Bild; winkel: number; /** Lange Fassung beim Finale: Linien, an denen es schneidet. */ linien?: Riss[] | undefined; /** Figuren schon als Nachbild gemerkt. */ gemerkt?: boolean; } | null = null; private wellen: { x: number; y: number; r: number; s: number; t0: number; dur: number }[] = [];
   /** Wie viel schneller als normal gerade gespielt wird, setzt main.ts. */ tempo = 1;
-  halt(s: number): void { if (this.tempo < 2.5) this.rest = Math.max(this.rest, s); }
+  halt(s: number): void { if (this.t < this.sachtBis) return; if (this.tempo < 2.5) this.rest = Math.max(this.rest, s); }
   /** Impact-Frames eines kritischen Hiebs, der gerade einschlägt: `halt` in Spielsekunden, dazu die Schnittlinien. Sonst null. */
   get kritBild(): { L: Riss[]; halt: number } | null { const m = this.move; return m?.krit && this.kritLinien && this.tempo < 2.5 && Math.abs(this.t - m.t0 - m.hit) < .09 ? { L: this.kritLinien, halt: this.kritHalt } : null; }
   private frei = false; private blattDa = false; private kritLinien: Riss[] | null = null; private kritHalt = 0;
@@ -139,7 +141,7 @@ export class Stage {
   /** Bilder des Helden, die nach einem schnellen Satz noch stehen. */ private nachbilder: { platz: number; x: number; y: number; z: number; t0: number }[] = []; private nachPlatz = 0;
   private lagen: HTMLElement[] | null = null; private lagenBei = '';
   welle(x: number, y: number, r: number, s: number, dur: number): void { this.world.druck(x, y + 50, s / 13, this.t); if (!this.calm) this.wellen.push({ x, y, r, s, t0: this.t, dur }); }
-  stoss(a: number, x: number, y: number): void { if (this.calm) return; this.punch.push({ t0: this.t, a, x, y }); this.kamera.fahrt(this.t, x, y, a * (this.tempo > 2.5 ? .9 : 1.9 + .7 * this.kette), .012, .03, .55); }
+  stoss(a: number, x: number, y: number): void { if (this.calm) return; if (this.t < this.sachtBis) a *= .22; this.punch.push({ t0: this.t, a, x, y }); this.kamera.fahrt(this.t, x, y, a * (this.tempo > 2.5 ? .9 : 1.9 + .7 * this.kette), .012, .03, .55); }
   licht(x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void { this.run(dur, (_, p) => { const k = (1 - p) ** 1.7 * (this.calm ? .55 : 1); this.r.lights.push({ x, y, r, s: s * k, c }); this.r.add.glow(x, y, r * .28, c, .55 * s * k * .6); }, delay); }
   /** Flecken am Boden, bleiben liegen und trocknen. art 0 Blut, 1 Gift. */
   private flecken: { x: number; y: number; r: number; art: number; t0: number; s: number; farbe?: V3 | undefined }[] = [];
@@ -395,7 +397,7 @@ export class Stage {
     const live = this.fx.slice(); for (const f of live) { const q = t - f.t0; if (q >= 0 && (q < f.dur || f.dur <= .001)) f.f(q, clamp(q / f.dur)); }
     this.world.draw(r, t, this.dimNow, r.lights.reduce((m, l) => Math.max(m, l.r > 500 ? l.s : 0), 0));
     // Figuren
-    this.blickBild(); this.nahaufnahme(); if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) this.drawActor(a); this.adt = 0;
+    this.blickBild(); this.nahaufnahme(); if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) { const n = r.sprites.length, l = r.lights.length; this.drawActor(a); if (a.zerfall) loest(this, a, n, l); } this.adt = 0;
     // Kamera
     let sh = 0, zo = 1; for (const s of this.shakes) { const q = t - s.t0; if (q >= 0 && q < .45) sh += s.s * Math.exp(-q * 10); } this.shakes = this.shakes.filter(s => t - s.t0 < .45);
     this.punch = this.punch.filter(p => t - p.t0 < .6); zo += sh * .0012;
@@ -462,6 +464,7 @@ export class Stage {
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot * .3, sq: 1, scale: m, flip: 1, al: a.al * k, hi: Math.max(o.hi, .8), wh: o.wh, die: 0, tint: o.tint, rim: [.30, .34, .46], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .36, weiss: true });
   }
   /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
+  /** Ist der laufende Angriff des Bosses ein starker? Nur dann zeigt `bossbild()` ein Einschlagbild. */ stark = false;
   /** Zeichnet Noten als echte Gegenstände (Rattenfänger, `chef/faenger.ts`). */ echteNote: ((x: number, y: number, s: number, amp: number, rot: number, dreh: number) => void) | null = null;
   note(x: number, y: number, s: number, c: Pal, amp: number, rot = 0, dreh = 0): void {
     if (this.echteNote) return this.echteNote(x, y, s, amp, rot, dreh);

@@ -1,4 +1,5 @@
 /** Der Rattenfänger im Kampf: Sein Lied ist zu sehen. Noten aus angelaufenem Silber mit grün glühenden Rissen steigen aus der Flöte, ziehen Rauch hinter sich her und zerspringen. Figur: `faenger3d.ts`, Regeln: `combat.ts`. */
+import { zerfaellt } from '../zerfall.ts';
 import { ding, ladeDinge, legeDinge, schiess, wirf } from '../dinge.ts';
 import { sfx } from '../audio.ts';
 import type { V3 } from '../gl.ts';
@@ -44,14 +45,14 @@ bewegt('faenger', {
   geht: 3.1, augenAus: 1.5,
   /** Eine letzte Verbeugung, die Flöte verstummt, er löst sich in grünen Rauch. */
   stirbt(st, a) {
-    zeige(st, a, [{ bis: .16, p: P.treff1, miene: 'schmerz', zittert: 1.5 }, { bis: .42, p: P.treff2, miene: 'schmerz' }, { bis: .86, p: P.weit, miene: 'grins', sq: 1.05 }, { bis: 1.6, p: P.verbeugt, miene: 'grins', sq: .95 }, { bis: 2.7, p: P.verbeugt, miene: 'grins', sicht: [1, 0] }, { bis: 9, p: P.verbeugt, sicht: 0 }]);
+    zeige(st, a, [{ bis: .16, p: P.treff1, miene: 'schmerz', zittert: 1.5 }, { bis: .42, p: P.treff2, miene: 'schmerz' }, { bis: .86, p: P.weit, miene: 'grins', sq: 1.05 }, { bis: 9, p: P.verbeugt, miene: 'grins', sq: .95 }]);
     const [x, b] = a.at(0), y = b - 150; st.after(.86, () => { const p = floete(a); klirrt(st, p[0], p[1], b, 1); });
-    for (let i = 0; i < 7; i++) st.after(1.5 + .14 * i, () => N.rauch(st, x - 70 + 140 * ((i * .618) % 1), b - 40 - 26 * i, { r: 120, weit: 70, n: 2, al: .55, dur: 2, steig: 46, farbe: RAUCH, zieht: -40, sanft: true }));
-    st.after(1.6, () => { st.licht(x, y, 900, GRUEN, 1.4, 1.6); N.glut(st, x, y, 34, { pal: LIED, weit: 110, steig: 80, zieht: -60, dur: 2 }); wirf(st, 'noten', x, y - 40, b, 11, { kraft: .7, hoch: [70, 118], rand: GRUEN, liegt: 1.2 }); });
+    // Der Wind nimmt ihn mit wie eine Melodie: grüne Lichter, die zum Lager hinüberziehen
+    zerfaellt(st, a, { stoff: 'licht', pal: LIED, ab: 1.35, dur: 2.2, zieht: [-.8, -.6], wind: [-190, -64], rauch: RAUCH, hell: 1.2, n: 700 })
   },
 });
 export const FAENGER_BILD: Chefbild = {
-  look: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 }, hit: .5, abschied: 2.8,
+  look: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 }, hit: .5, abschied: 4.3,
   lade: () => ladeDinge('noten'),
   aufbau(f) {
     const st = f.st; antreten(st, 'faenger'); art = 1; const A = [...st.actors.values()].find(a => a.sprite === 'faenger'); legeDinge(st, 'noten'); st.echteNote = (x, y, s, amp, rot, dreh) => { ding(st, 'noten', Math.floor(dreh) & 1, x, y - s, s * 7.6, st.t * 1.7 + dreh, { rot, al: amp, rand: GRUEN }); }; if (!A) return; let naechst = 0;

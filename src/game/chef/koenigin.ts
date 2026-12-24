@@ -1,4 +1,5 @@
 /** Die Spiegelkönigin im Kampf: Ihr Zeichen ist zerbrochenes Spiegelglas. Große, echte Scherben schweben, schießen, zerspringen und finden zurück in den Rahmen. Regeln: `combat.ts` (`crack`, `mend`, `reflect`). */
+import { zerfaellt } from '../zerfall.ts';
 import { ding, ladeDinge, legeDinge, schiess, wirf } from '../dinge.ts';
 import type { V3 } from '../gl.ts';
 import { INTRO_SPIEGEL } from '../intro_glocke_spiegel.ts';
@@ -39,7 +40,7 @@ export const KOENIGIN_BILD: Chefbild = {
   raeume: () => { raeumeFigur('koenigin'); raeumeSpiegel(); },
   lade: async () => { await Promise.all([ladeDinge('scherben'), ladeFigur('koenigin'), ladeSpiegel()]); },
   aufbau(f) { const st = f.st; neu('koenigin'); legeDinge(st, 'scherben'); for (const a of st.actors.values()) if (a.sprite === 'koenigin') { a.geht = 3.2; a.zeichner = figur('koenigin', stirbt); } else if (a.sprite === 'spiegel') a.zeichner = spiegelbild; },
-  hit: .5, abschied: 2.9,
+  hit: .5, abschied: 4.5,
   /** Drei Angriffe, nie zweimal derselbe: der Arm schnellt vor, der Saum steht als Fächer auf, oder sie geht durch den Spiegel. */
   schlag(f, A, ziel, hit) {
     const st = f.st, voll = st.tempo < 4, b = boden(ziel), s = hit / .5, T = (t: Takt[]) => t.map(x => ({ ...x, bis: x.bis * s })), hand = () => ort(st, 'koenigin', A, 'haL', [272, 345]); art = voll && !st.calm ? (art + 1 + Math.floor(Math.random() * 2)) % 3 : 0;
@@ -63,11 +64,9 @@ function spiegelschritt(st: Stage, A: Actor, ziel: Actor, hit: number, T: (t: Ta
   st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bricht(st, x, y, boden(ziel), 1.4, 1.2); });
   st.after(.98 * s, () => { const [x, y, u] = bei(); bricht(st, x, y, u, 1, .8); }); st.after(1.18 * s, () => { const q = A.at(2); st.licht(q[0], q[1], 520, ROT, 1, .4); });
 }
-/** Das Ende: Sie sieht zum Spiegel hinauf und wird selbst zu Glas. Risse laufen vom Herzen über sie, einen Moment ist es still, dann zerspringt sie. */
+/** Das Ende: Sie sieht zum Spiegel hinauf, Risse laufen vom Herzen über sie, einen Moment ist es still. Dann vergeht sie vom Herzen her zu feinem Glasstaub, der sich dreht und das Licht durch den Saal wirft. */
 function stirbt(st: Stage, A: Actor): void {
-  spiele(st, 'koenigin', A, [{ bis: .16, b: 'treff1', zittert: 1.5 }, { bis: .34, b: 'treff2' }, { bis: 1.18, b: 'endet', glas: 'riss' }, { bis: 3.1, b: 'endet', glas: 'flieg' }], [0, 0]);
-  const p = A.at(1.95), b = boden(A), herz: Pal = [[1, .95, .95], ROT, [.4, .02, .06]]; st.run(.84, (_, q) => { st.r.lights.push({ x: p[0], y: p[1], r: 300 + 500 * q, s: 1.1 * q, c: ROT }); st.r.add.glow(p[0], p[1], 60 + 130 * q, ROT, .55 * q, 1); }, .34);
-  st.after(1.18, () => {
-    bossbild(st, p[0], p[1], ROT, 'glas', 1.3); st.shake(16); st.welle(p[0], p[1], 900, 24, .7); st.licht(p[0], p[1], 1300, ROT, 2.2, 1.6); N.splitter(st, p[0], p[1], b, 60, { stoff: 'glas', kraft: 1.2, r: [5, 26], liegt: 1.6 }); N.funken(st, p[0], p[1], 40, { pal: herz, boden: b, tempo: [200, 1200], leben: [.4, 1.5] }); N.rauch(st, p[0], p[1] + 60, { r: 130, weit: 150, n: 4, al: .4, dur: 1.9, steig: 16, farbe: REIF });
-    if (st.tempo < 4) wirf(st, 'scherben', p[0], p[1], b, 10, { kraft: .9, hoch: [60, 170], rand: RAND, liegt: 1.6 }); });
+  spiele(st, 'koenigin', A, [{ bis: .16, b: 'treff1', zittert: 1.5 }, { bis: .34, b: 'treff2' }, { bis: 9, b: 'endet', glas: 'riss' }], [0, 0]);
+  const p = A.at(1.95); st.run(.95, (_, q) => { st.r.lights.push({ x: p[0], y: p[1], r: 300 + 700 * q, s: 1.1 * q, c: ROT }); st.r.add.glow(p[0], p[1], 60 + 130 * q, ROT, .45 * q, 1); }, .34);
+  zerfaellt(st, A, { stoff: 'glas', pal: [[1, .97, .97], [1, .46, .50], [.40, .06, .10]], ab: 1.2, dur: 2.3, zieht: [-.35, -.94], wind: [70, -70], schwer: 60, hell: 1.7, eigen: .5, n: 950 });
 }

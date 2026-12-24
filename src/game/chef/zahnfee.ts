@@ -1,5 +1,6 @@
 /** Die Zahnfee im Kampf: Ihre Zange packt zu und zeigt das Opfer als Röntgenbild (`roentgen.ts`). Gezogene Karten hängen sichtbar an ihrem Halsband, jeder Zahn daran ist ein Hieb Halt. Figur in `zahnfee3d.ts`.
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Zange, Scherenarm, Zähne und Motten sind fotorealistische Bilder aus `tools/art/quellen/zange.py`, Staub, Funken und Rauch kommen aus `natur.ts`. Magenta ist nur Licht. */
+import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { B, CARDS, STUFEN } from '../../core/data.ts';
@@ -98,8 +99,9 @@ const ZP = Z_POSEN, WEIT = new Map<object, number>([[ZP.spannt, 1.5], [ZP.stuerz
 bewegt('zahnfee', {
   treff: () => [{ bis: .12, p: ZP.treffA, miene: 'schmerz', z: .35, rot: .10, zittert: 1.2 }, { bis: .32, p: ZP.treffB, miene: 'schmerz', z: .12 }],
   stirbt: (st, a) => {
-    zeige(st, a, [{ bis: .18, p: ZP.treffA, miene: 'schmerz', z: .4, rot: .12, zittert: 2 }, { bis: .46, p: ZP.treffB, miene: 'schmerz', z: .2 }, { bis: 1.0, p: ZP.faellt, miene: 'mild', z: .7, fliegt: true }, { bis: 1.5, p: ZP.faellt, miene: 'mild', lid: 1, z: .9, fliegt: true, sicht: [1, 0] }, { bis: 9, p: ZP.faellt, z: .9, sicht: 0 }]);
-    st.after(.92, () => motten(st, a));
+    zeige(st, a, [{ bis: .18, p: ZP.treffA, miene: 'schmerz', z: .4, rot: .12, zittert: 2 }, { bis: .46, p: ZP.treffB, miene: 'schmerz', z: .2 }, { bis: 1.0, p: ZP.faellt, miene: 'mild', z: .7, fliegt: true }, { bis: 1.6, p: ZP.faellt, miene: 'mild', lid: 1, z: .9, fliegt: true }, { bis: 9, p: ZP.faellt, miene: 'mild', lid: 1, z: .9 }]);
+    st.after(1.3, () => motten(st, a));
+    zerfaellt(st, a, { stoff: 'licht', pal: [[1, .90, .98], [1, .38, .80], [.34, .04, .26]], ab: 1.1, dur: 2.2, zieht: [0, -1], wind: [24, -120], rauch: [.34, .26, .34], hell: 1.15, n: 700 });
   }, geht: 4.6, augenAus: 1.05,
 });
 /** Staub von den Flügeln, wo sie die Richtung wechselt. */
@@ -150,7 +152,7 @@ export const FEE_BILD: Chefbild = {
   look: { sprite: 'zahnfee', size: 3.5, scale: 1.12, shadow: 70 }, platz: id => id === 'zahnfee' ? [7.0, .4] : undefined, intro: INTRO_ZAHNFEE,
   raeume: () => karten.clear(),
   lade: st => laedt ??= (async () => { const f = new Zahnfee3D(); await f.lade(datei('held.glb')); await dinge(st); figur = f; st.maler.set('zahnfee', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
-  hit: .5, abschied: 3.4,
+  hit: .5, abschied: 4.1,
   aufbau(f) { blatt = ''; art = 1; laune = f.st.t + 5; antreten(f.st, 'zahnfee'); void aufnehmen(f.st, f.c.troops.map(t => t.id)); for (const c of f.c.cards) void karte(c); },
   schlag(f, A, ziel, hit) { const st = f.st, voll = st.tempo < 4 && !st.calm; art = voll ? 1 - art : 0; sfx.zange(hit);
     if (art) sturz(st, A, ziel, hit); else { greiftAus(st, A, hit, .40, .30); zugriff(st, A, () => brust(ziel), hit, .40, .30, griff(ziel)); }
