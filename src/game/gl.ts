@@ -191,7 +191,7 @@ export class Renderer {
   /** Liegt für diesen Ort eine fotorealistische Kulisse bereit? */
   hatPlatz(o: string): boolean { return LAGEN.every(l => this.tex[`platz_${o}_${l}`]); }
   private platz(): void {
-    const gl = this.gl, b = `platz_${this.ort}_`, u = this.use('platz', [['uC', b + 'c'], ['uM', b + 'm'], ['uF', b + 'f'], ['uH', b + 'h'], ['uP', b + 'p'], ['uQ', b + 'q'], ['uNo', b + 'n'], ['uW', b + 'w'], ['uN', 'rauschen'], ['uSp', this.t.ls!.tex], ['uLw', this.t.lw!.tex], ['uSpur', this.arena.spurBild], ...this.lb]);
+    const gl = this.gl, b = `platz_${this.ort}_`, u = this.use('platz', [['uC', b + 'c'], ['uM', b + 'm'], ['uF', b + 'f'], ['uH', b + 'h'], ['uP', b + 'p'], ['uQ', b + 'q'], ['uNo', b + 'n'], ['uW', b + 'w'], ['uN', 'rauschen'], ['uSp', this.t.ls!.tex], ['uLw', this.t.lw!.tex], ['uSpur', this.arena.spurBild], ...this.lb]); gl.uniform1f(u.uSpurK!, this.impact[2] ? 0 : 1); /* in Impact-Bildern stünden Lachen als helle Flecken da */
     // Jedes Licht eines Effekts verteilt sich auf die zwei nächsten Schattenlichter: Kleine bleiben örtlich, große erhellen den ganzen Platz
     const E = LICHTX.map(() => [0, 0, 0]), W = (this.ruhig ? [0, 0, 0] : this.wetter.slice()) as [number, number, number], hell = (HELL[this.ort] ?? 1) * (this.ruhig ? .5 : 1);
     for (const l of this.lights) { if (l.ort || l.fest || l.s <= 0) continue; const k = l.s * Math.min(1.9, (l.r / 620) ** 1.4) * .62, x = Math.min(LICHTX[5]!, Math.max(LICHTX[0]!, l.x)); let i = 0; while (i < 4 && x > LICHTX[i + 1]!) i++; const q = (x - LICHTX[i]!) / (LICHTX[i + 1]! - LICHTX[i]!), hint = this.ruhig ? 0 : Math.max(0, l.s * Math.min(1.4, l.r / 900) - .7) * .65;
@@ -206,7 +206,7 @@ export class Renderer {
     let u = this.use('licht', []); gl.uniform1i(u.uMode!, 0); this.full(this.t.la!); gl.uniform1i(u.uMode!, 1); this.full(this.t.lb!); const platz = this.hatPlatz(this.ort);
     if (platz) { u = this.use('licht', [], true); gl.uniform1i(u.uMode!, 0); this.full(this.t.lw!); } gl.uniform1i(u.uMode!, 2); this.full(this.t.ls!);
     if (platz) this.platz(); else {
-    const b0 = `boden_${this.ort === 'gang' ? 'schloss' : this.ort}_`; u = this.use('world', [['uC', b0 + 'c'], ['uT_', b0 + 't'], ['uL_', b0 + 'l'], ['uX', b0 + 'x'], ['uY', b0 + 'y'], ['uG', b0 + 'g'], ['uSp', this.t.ls!.tex], ['uN', 'rauschen'], ['uSpur', this.arena.spurBild], ...this.lb]);
+    const b0 = `boden_${this.ort === 'gang' ? 'schloss' : this.ort}_`; u = this.use('world', [['uC', b0 + 'c'], ['uT_', b0 + 't'], ['uL_', b0 + 'l'], ['uX', b0 + 'x'], ['uY', b0 + 'y'], ['uG', b0 + 'g'], ['uSp', this.t.ls!.tex], ['uN', 'rauschen'], ['uSpur', this.arena.spurBild], ...this.lb]); gl.uniform1f(u.uSpurK!, this.impact[2] ? 0 : 1); /* in Impact-Bildern stünden Lachen als helle Flecken da */
     gl.uniform1f(u.uT!, this.ort === 'hoehle' || this.ort === 'schlaf' ? 0 : this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uNb!, this.ort === 'hoehle' || this.ort === 'schlaf' ? 0 : 1); gl.uniform3fv(u.uTint!, this.tint);
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat());
     this.full(this.t.img!); }

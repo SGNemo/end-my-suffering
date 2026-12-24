@@ -41,10 +41,10 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
     float len=R*mix(${SCHATTENWERTE.wurf.toFixed(2)},2.3,w), u=dot(d,ax), l=clamp(u/len,0.,1.), q=length(d-ax*l*len)/(R*(.34+.26*l)); sm=max(sm,max(1.-sst(.5,1.15,l1),(1.-sst(.45-.35*l,1.15,q))*(.9-.6*l))*uS[i].w); }
   // Dunkel: der echte Boden liegt fast schwarz, nur ein Hauch der gestochenen Linien. Hell: Foto mit Relief.
   float tn=sh*(.30+.12*n1.r)*nah, w=sst(-.10,.10,tn-T)*sst(.02,.10,tn); float fl=sst(.50,.70,texture(uN,vec2(p.x*.20,p.y*.46+300.)/1024.).r); vec3 ink=NACHT+WELT*w*(.012+.05*fl)*(1.-.5*exp(-pow(length((p-vec2(1080.,630.))/vec2(760.,230.)),4.)))*(.35+.65*sst(.45,.8,sh))*(1.-.45*uDim)*(1.-.8*sm);
-  vec3 dl=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; dl.z*=.55; dl=normalize(dl+vec3(0.,0.,.001)); float nl=dot(n,dl), s=clamp(nl,0.,1.); vec3 al=rgb*rgb*2.2+rgb*.55; // Streiflicht: Steine und Blaetter werfen feine Kanten
-  vec3 li=al*uTint*(L*(.35+1.5*s*s+.5*s)+LQ*.05)*mix(1.,.75,G)*mix(.20,1.45,sst(.22,1.15,LQ)); vec3 c=ink*(1.-sst(.05,.8,LQ)*.9)+li*(1.-.72*sm);
+  vec3 dl=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; dl.z*=.55; dl=normalize(dl+vec3(0.,0.,.001)); float nl=dot(n,dl), s=mix(clamp(nl,0.,1.),.55+.30*(n.y-n.x),nass); vec3 al=rgb*rgb*2.2+rgb*.55; // Streiflicht: Steine und Blaetter werfen feine Kanten
+  vec3 li=al*uTint*zahm(L*(.35+1.5*s*s+.5*s)+LQ*.05)*mix(1.,.75,G)*mix(.20,1.45,sst(.22,1.15,LQ)); vec3 c=ink*(1.-sst(.05,.8,LQ)*.9)+li*(1.-.72*sm);
   // Naesse: spiegelt jedes Licht als langen, vom Relief gebrochenen Streifen
-  vec3 M=sp(p+n.xy*vec2(150.,-70.))*.62+sp(p+vec2(n1.g-.5,0.)*90.)*.38; float gl=pow(clamp(dot(n,normalize(dl+vec3(0.,.25,1.))),0.,1.),22.); c+=(M*(.10+.90*sst(.55,1.,n.z+n.y*.5))*.62+L*gl*.55)*G*G*(1.-wa)*(1.-.6*sm);
+  vec3 M=zahm(sp(p+n.xy*vec2(150.,-70.))*.62+sp(p+vec2(n1.g-.5,0.)*90.)*.38); float gl=pow(clamp(dot(n,normalize(dl+vec3(0.,.25,1.))),0.,1.),22.); c+=(M*(.10+.90*sst(.55,1.,n.z+n.y*.5))*.62+L*gl*.55*(1.-.8*nass))*G*G*(1.-wa)*(1.-.6*sm);
   // Wasser: schwarz, spiegelt Licht in ziehenden Streifen
   if(wa>0.){ float r1=texture(uN,vec2(p.x*.9+uT*9.,p.y*3.4)/1024.).r, r2=texture(uN,vec2(p.x*.7-uT*7.,p.y*4.6+200.)/1024.).g; float gz=sst(.60,.66,r1*.55+r2*.55); vec3 W=hell(p-vec2((r1-.5)*70.,30.))*.35+sp(p+vec2((r1-.5)*150.,(r2-.5)*40.)); c=mix(c,vec3(.003,.006,.010)+WELT*gz*.05*(1.-.4*uDim)+W*(.34+.75*gz)*vec3(.8,.95,1.),wa); }
   c+=glut; c*=1.-.45*sm; float g=texture(uN,vec2(p.x*.42+uT*12.,p.y*1.1+uT*2.)/1024.).g; c+=(vec3(.010,.014,.022)+L*.055)*sst(.45,.9,g)*(1.-.4*uDim)*uNb;
@@ -69,11 +69,11 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
     vec3 A=texture(uLa,f).rgb*4., B=texture(uLb,f).rgb*2.-1.; float w=sst(.55,1.5,max(A.r,max(A.g,A.b))); vec2 e=vec2(-B.x,B.y*.6+.02), ax=mix(vec2(1.,.16),e/max(length(e),.05),w); ax/=max(length(ax),.05);
     float len=R*mix(${SCHATTENWERTE.wurf.toFixed(2)},2.3,w), u=dot(d,ax), l=clamp(u/len,0.,1.), q=length(d-ax*l*len)/(R*(.34+.26*l)); sm=max(sm,max(1.-sst(.5,1.15,l1),(1.-sst(.45-.35*l,1.15,q))*(.9-.6*l))*uS[i].w); }
   vec3 L=texture(uLw,vec2(p.x/1920.,1.-(p.y-20.)/1080.)).rgb*4.; L/=1.+.30*max(L.r,max(L.g,L.b));
-  vec3 dl=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; dl.z*=.6; dl=normalize(dl+vec3(0.,0.,.001)); float s=clamp(dot(n,dl),0.,1.);
+  vec3 dl=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; dl.z*=.6; dl=normalize(dl+vec3(0.,0.,.001)); float s=mix(clamp(dot(n,dl),0.,1.),.55+.30*(n.y-n.x),nass);
   vec3 weit=uE[0]*a.r*ort(p.x,0)+uE[1]*a.g*ort(p.x,1)+uE[2]*a.b*ort(p.x,2)+uE[3]*b.r*ort(p.x,3)+uE[4]*b.g*ort(p.x,4)+uE[5]*b.b*ort(p.x,5);
   float fl=1.+.11*sin(uT*17.+p.x*.004)+.07*sin(uT*29.+1.+p.x*.009);
-  vec3 c=m*uTint*.46*(1.-.45*uDim)*(1.-.5*sm)+fe*.55*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*uWet*1.1*(1.-.4*sm);
-  if(G>.03) c+=(sp(p+n.xy*vec2(130.,-60.))*.6+sp(p+vec2(n1.g-.5,0.)*70.)*.4)*G*G*.42*(1.-.6*sm); // Nässe und Politur spiegeln jeden Effekt als Streifen
+  vec3 c=m*uTint*.46*(1.-.45*uDim)*(1.-.5*sm)+fe*.55*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*zahm(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*zahm(uWet)*1.1*(1.-.4*sm);
+  if(G>.03) c+=zahm(sp(p+n.xy*vec2(130.,-60.))*.6+sp(p+vec2(n1.g-.5,0.)*70.)*.4)*G*G*.42*(1.-.6*sm); // Nässe und Politur spiegeln jeden Effekt als Streifen
   c+=glut; if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05);
   c/=1.+.45*max(c.r,max(c.g,c.b)); c=pow(max(c,0.),vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.35); o=vec4(c*sst(0.,.10,max(c.r,max(c.g,c.b)))+(n1.b-.5)*.006,0.); }`; // gerechnet wird in echtem Licht, erst hier in Bildwerten
 /** Kulissen: je Ding ein Streifen aus sechs Feldern, der sich im Wind biegt. */
