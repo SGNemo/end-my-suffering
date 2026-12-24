@@ -120,6 +120,16 @@ def raeume(*namen):
         if n=='zutat':  # statt des Puppenarms die gemalte Hand, die auch im Grab und im Beichtstuhl vorkommt
             y=np.arange(H)[:,None]; b[:,int(.8*W):,3]*=np.clip((y-.472*H)/16,0,1); h=cv2.imread(ZIEL+'hand.webp',-1).astype('f4'); h[...,3]*=np.clip((540-np.arange(h.shape[0])[:,None])/170,0,1); h[...,:3]*=[.62,.95,1.0]; b=lege(b,h,1612,14,.58)
         schreib(n,b,86)
+def orte(*namen):
+    """Ganze Orte (Vorlagen orte/<name>.png, 1344 x 768, gemalt nach groben Farbskizzen aus skizzen.py): nur vergrößern und schärfen. Zahl: wie hell"""
+    ORTE={'galgenberg':.92,'schacht':1.1,'uhr':1.15}
+    for n in namen or ORTE:
+        b=cv2.imread(V+'orte/'+n+'.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); schreib(n,b*ORTE[n],86)
+def gitter():
+    """Beichtstuhl: geschnitzte Wand mit drei Spitzbögen. Durchsichtig sind die Bögen und die dunklen Löcher im Laubwerk"""
+    b=cv2.imread(V+'orte/gitter.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); y=np.mgrid[:1080,:1920][0]
+    d=(cv2.GaussianBlur(b,(0,0),1.2).max(2)<44)&(y<880); n,l,s,_=cv2.connectedComponentsWithStats(d.astype('u1')); d=np.isin(l,[i for i in range(1,n) if s[i,4]>900]); d=cv2.morphologyEx(d.astype('u1'),cv2.MORPH_CLOSE,np.ones((9,9)))
+    schreib('gitter',np.dstack([b*1.25,255*(1-cv2.GaussianBlur(d.astype('f4'),(0,0),1.6))]),88)
 def amme(): schreib('amme',schneide(lies('amme'),[[(130,140),(300,10),(560,20),(810,110),(600,430),(832,600),(832,1088),(100,1088),(280,680),(130,480)]],26,[[(180,160),(520,120),(530,480),(700,640),(832,900),(832,1088),(160,1088),(300,680),(180,480)]]))
 def haende():
     """Die zwei Hände um die letzte Kerze, vor Schwarz gemalt; was dunkel ist und am Rand hängt, fällt weg"""
@@ -130,7 +140,9 @@ def markt():
     """vier Schatten vor leuchtendem Nebel (768 x 1024, gemalt nach einfachen Umrissen), je 480 Punkte breit, darunter das nasse Pflaster"""
     b=cv2.resize(lies('markt'),(1920,1080),interpolation=cv2.INTER_CUBIC); b[:700]=0
     for i in range(4):
-        q=cv2.resize(lies(f'schatten{i}'),(510,680),interpolation=cv2.INTER_AREA)[:,15:495]; b[60:740,i*480:i*480+480]=q
+        q=lies(f'schatten{i}')
+        if i==3: cv2.ellipse(q,(286,468),(22,14),-10,0,360,(6,8,5),-1,cv2.LINE_AA)  # keine Augen auf dem Markt
+        q=cv2.resize(q,(510,680),interpolation=cv2.INTER_AREA)[:,15:495]; b[60:740,i*480:i*480+480]=q
     schreib('markt',b,88)
 if __name__=='__main__':
-    raeume(*sys.argv[2:]) if sys.argv[1]=='raeume' else [globals()[n]() for n in sys.argv[1:]]
+    globals()[sys.argv[1]](*sys.argv[2:]) if sys.argv[1] in ('raeume','orte') else [globals()[n]() for n in sys.argv[1:]]

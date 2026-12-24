@@ -2,7 +2,7 @@
  *  Jeder Shader füllt `vec3 bild(vec2 p)`, p in Punkten von 1920 × 1080 mit dem Ursprung oben links.
  *  Zur Hand: m Maus, z Mitte der gewählten Antwort, an 0..1 wie sehr eine gewählt ist, w ihre Nummer (weich), t Sekunden, e Ergebnis (1 gut, -1 schlecht, 0 offen), s Sekunden seit der Entscheidung. */
 const KOPF = `#version 300 es
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D A, B, C; uniform vec2 m, z; uniform float t, an, w, e, s;
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D A, B, C; uniform vec2 m, z, mw; uniform float t, an, w, e, s;
 float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1,0)), f.x), mix(h1(i + vec2(0,1)), h1(i + vec2(1,1)), f.x), f.y); }
 float fb(vec2 p){ float s = 0., k = .5; for(int i = 0; i < 5; i++){ s += k * ns(p); p = p * 2.03 + 17.1; k *= .5; } return s; }
@@ -33,6 +33,10 @@ vec2 wende(vec2 q, vec2 c, vec2 r, vec2 v){ vec2 d = (q - c) / r; return q - v *
 vec2 weite(vec2 q, vec2 c, vec2 r, float k){ vec2 d = (q - c) / r; return c + (q - c) * (1. - k * exp(-dot(d, d))); }
 /** Zieht eine Stelle um v mit, weich bis r */
 vec2 zieh(vec2 q, vec2 c, vec2 r, vec2 v){ vec2 d = (q - c) / r; return q - v * exp(-dot(d, d)); }
+/** Gemalter Ort: rückt um bis zu k Punkte gegen die Maus, das gibt Tiefe */
+vec2 tiefe(vec2 p, float k){ return vec2(960., 540.) + (p - vec2(960., 540.)) * (1. - k / 540.) + (mw - vec2(960., 540.)) / vec2(960., 540.) * k * .8; }
+/** Warme Lichter im Bild flackern, jedes für sich */
+vec3 glimm(vec3 c, vec2 p){ float wa = smoothstep(.30, .80, c.r) * smoothstep(.10, .34, c.r - c.b); return c * (1. + wa * (.95 * ns(p * .011 + t * vec2(1.3, 2.1)) - .38)); }
 /** Nach schlechtem Ausgang wird es langsam dunkler */
 vec3 truebe(vec3 c){ return e < 0. ? c * mix(vec3(1.), vec3(.66, .64, .70), smoothstep(0., 1.8, s)) : c; }
 `;
@@ -44,7 +48,8 @@ export const LICHT = {
   brunnen: `
 const vec2 MI = vec2(960., 540.);
 float hoehe(vec2 p){ vec2 d = p - m; float r = length(d), a = sin(r * .075 - t * 4.2) * exp(-r * .010) * .7; r = length(p - MI); a += sin(r * .05 - t * 1.8) * .16; if(s > 0.){ float R = s * 330.; a += 2.6 * sin((r - R) * .06) * exp(-abs(r - R) * .018) * exp(-s * .8); } a += 1.1 * an * step(1.5, w) * sin(r * .09 - t * 6.) * exp(-r * .006); return a + 1.2 * fb(p * .009 + vec2(t * .10, -t * .07)); }
-vec3 bild(vec2 p){ vec3 c = hol(p); float r = length(p - MI), in_ = smoothstep(384., 372., r); c *= .80 + .16 * ns(vec2(t * 1.6, 3.)) * smoothstep(700., 380., r); c += vec3(.02, .16, .15) * exp(-abs(r - 392.) * .02) * (.5 + .5 * fb(p * .02 + t * .35)); if(e < 0.) c = mix(c, c * vec3(.42, .46, .50), smoothstep(0., 1.8, s) * .8);
+vec3 bild(vec2 p){ // Wurzeln, Farn und die Schlange am Rand regen sich, die Münzen im Moos blinken
+  vec2 u0 = p + smoothstep(400., 620., length(p - MI)) * vec2(5. * wehe(p * 1.5, .9), 4. * wehe(p.yx * 1.6, .8)); u0 = zieh(u0, vec2(690., 400.), vec2(90., 150.), vec2(16. * hin(t, 4.6, 3.) + 14. * an, 12. * sin(t * .8))); vec3 c = hol(u0); float r = length(p - MI), in_ = smoothstep(384., 372., r) * (1. - smoothstep(-.02, .03, c.g - c.b) * smoothstep(220., 270., r)); c = glimm(c, p); c += vec3(1., .85, .5) * pow(ns(p * .05 + t * vec2(.5, .9)), 6.) * smoothstep(.4, .8, c.r) * 1.4; c *= .80 + .16 * ns(vec2(t * 1.6, 3.)) * smoothstep(700., 380., r); c += vec3(.02, .16, .15) * exp(-abs(r - 392.) * .02) * (.5 + .5 * fb(p * .02 + t * .35)); if(e < 0.) c = mix(c, c * vec3(.42, .46, .50), smoothstep(0., 1.8, s) * .8);
   if(in_ > 0.){ float a = hoehe(p); vec2 g = vec2(hoehe(p + vec2(4., 0.)) - a, hoehe(p + vec2(0., 4.)) - a); float k = 1. + (e < 0. ? .20 * smoothstep(.3, 3.4, s) : 0.); vec2 u = (p + g * 26. - MI) / k + MI + vec2(9. * hin(t, 5., 1.), 8. * atem(t, 7.) - 10.), fe = u - vec2(960., 580.); float fern = smoothstep(110., 330., length(fe * vec2(1.25, .9))); // Haar und Gewand treiben, das Gesicht wendet sich nur träge
     u += fern * vec2(16. * wehe(u.yx * 1.4, 1.1), 13. * wehe(u * 1.3 + 90., .9)); u = wende(u, vec2(960., 575.), vec2(150., 230.), vec2(11. * hin(t - .4, 5., 1.) + 9. * clamp((m.x - 960.) / 700., -1., 1.), 5. * hin(t, 6., 4.)));
     vec3 wa = vec3(.004, .030, .036) + vec3(.01, .12, .12) * exp(-r * r / 60000.) * (.7 + .5 * fb(p * .008 - t * .08)); vec4 q = zwei(u); float ohne = e < 0. ? smoothstep(.5, 1.7, s) : e > 0. && abs(w - 1.) < .4 ? smoothstep(.2, .6, s) : 0.; q = mix(q, drei(u), ohne);
@@ -54,13 +59,12 @@ vec3 bild(vec2 p){ vec3 c = hol(p); float r = length(p - MI), in_ = smoothstep(3
   // A das Kind in der Landschaft, es wacht nie auf. Himmel, Berge und Nebel stehen dahinter, alles atmet mit
   riesenkind: `
 vec3 bild(vec2 p){ float at = atem(t, 8.4) * 2. - 1., gross = exp(-pow((p.x - 720.) / 460., 2.) - pow((p.y - 640.) / 360., 2.)), huelle = exp(-pow((p.x - 1620.) / 420., 2.)) * smoothstep(980., 500., p.y);
-  vec2 M = vec2(1330., 210.); float r = length(p - M), wo = fb(p * vec2(.0013, .0030) + vec2(t * .010, 0.)); vec3 c = mix(vec3(.020, .032, .070), vec3(.075, .080, .120), smoothstep(0., 800., p.y)); vec2 g = floor(p / 7.); float st = h1(g); c += vec3(.75, .82, 1.) * step(.9935, st) * (.35 + .65 * ns(vec2(t * 1.6, st * 900.))) * smoothstep(.62, .40, wo);
-  float mo = smoothstep(96., 93., r); c = mix(c, vec3(.95, .90, .78) * (.62 + .38 * fb(p * .022 + 5.)), mo); c += vec3(.36, .34, .32) * exp(-max(r - 90., 0.) / 120.) * .5; c = mix(c, vec3(.085, .095, .145) * (.5 + 1.2 * exp(-r / 420.)), smoothstep(.42, .72, wo) * .85);
-  for(int i = 0; i < 3; i++){ float f = float(i), y = 560. + f * 46. - 250. * fb(vec2(p.x * (.0024 + f * .001) + f * 9., f)) ; c = mix(c, mix(vec3(.060, .072, .115), vec3(.022, .026, .044), f * .5), smoothstep(y - 1.5, y + 1.5, p.y)); } c = mix(c, vec3(.13, .14, .19), .55 * smoothstep(420., 760., p.y) * fb(p * vec2(.002, .006) + vec2(t * .03, 0.)));
+  vec2 gp = tiefe(p, 20.); gp += smoothstep(440., 900., p.y) * vec2(0., -5. * (atem(t - .8, 8.4) * 2. - 1.)) * (.4 + .6 * sin(p.x * .004)); vec3 c = glimm(texture(B, gp / vec2(1920., 1080.)).rgb, p); // die Decke hebt und senkt sich mit ihm
+  { float st = smoothstep(.45, .8, hell(c)) * smoothstep(520., 380., p.y) * smoothstep(110., 150., length(p - MOND)); c *= 1. + st * (1.2 * ns(p * .06 + t * vec2(.9, 1.4)) - .5); vec2 g = vec2(fract(t / 9.) * 9. - 5., 0.); vec2 a_ = vec2(1500. - 620. * g.x, 40. + 210. * g.x), d_ = p - a_; float w_ = dot(d_, normalize(vec2(620., -210.))), n_ = abs(dot(d_, normalize(vec2(210., 620.)))); c += vec3(.8, .85, 1.) * smoothstep(3.5, 0., n_) * smoothstep(260., 0., w_) * step(0., w_) * step(0., g.x) * smoothstep(1., .5, g.x); } // Sterne funkeln, ab und zu fällt einer
   vec2 q = p; q.y += 10.; q = weite(q, vec2(800., 700.), vec2(330., 260.), .016 * at); q = zieh(q, vec2(760., 330.), vec2(420., 260.), vec2(1.5, -4.) * at); { float a2 = atem(t - .5, 8.4) * 2. - 1.; q = zieh(q, vec2(1230., 860.), vec2(230., 210.), vec2(3., -7.) * a2); }
   { float fz = pow(max(0., sin(t * .55 + 1.)), 24.); q = zieh(q, vec2(1110., 740.), vec2(46., 60.), vec2(-3., 9.) * fz); q = zieh(q, vec2(1190., 725.), vec2(46., 60.), vec2(-2., 7.) * pow(max(0., sin(t * .55 + .8)), 24.)); q = zieh(q, vec2(1460., 850.), vec2(80., 60.), vec2(-5., 6.) * pow(max(0., sin(t * .41 + 2.)), 20.)); q = zieh(q, vec2(1010., 610.), vec2(50., 40.), vec2(2., -2.5) * (atem(t - .2, 8.4) * 2. - 1.)); }
   vec4 k = texture(A, q / vec2(1920., 1080.)); float gl = smoothstep(.14, .50, k.r - k.b) * smoothstep(.2, .7, k.r); vec3 f = k.rgb; float pu = .72 + .28 * at + .25 * (ns(vec2(t * 3., 4.)) - .5); if(w < .5) pu += an * .35; f += f * vec3(1., .7, .4) * gl * (pu - .75) * .7; float nl = exp(-dot(p - vec2(1120., 740.), p - vec2(1120., 740.)) / 60000.); f *= 1. + nl * (pu - .75) * .45;
-  if(e != 0.) f *= 1. + (e > 0. ? vec3(1., .6, .25) : vec3(-.3, -.35, -.3)) * (e > 0. ? .7 * exp(-s * 1.2) : smoothstep(0., 1.8, s)); c = c * (1. - k.a) + f; c = mix(c, vec3(.16, .17, .22), .42 * smoothstep(860., 1080., p.y) * fb(vec2(p.x * .003 + t * .05, p.y * .008))); return c; }`,
+  if(e != 0.) f *= 1. + (e > 0. ? vec3(1., .6, .25) : vec3(-.3, -.35, -.3)) * (e > 0. ? .7 * exp(-s * 1.2) : smoothstep(0., 1.8, s)); c = c * (1. - k.a) + f; c *= mix(1., .38, smoothstep(760., 940., p.y)); return c; }`,
   // Suppe: der Löffel (Lage kommt aus derselben Rechnung wie in leben.ts) zieht sie im Kreis, hinter ihm läuft eine Welle
   suppe: `
 const vec2 M = vec2(960., 730.);
@@ -90,9 +94,9 @@ vec3 bild(vec2 p){ vec3 c = hol(p); float r = length((p - m) * vec2(1., 1.15)), 
   // Der Ritter ohne Kopf: Gewitter hinter dem Torbogen, aus dem Kragen schlägt blaues Feuer. Es wächst mit der Wahl
   ritter: `
 vec3 bild(vec2 p){ float q = fract(t / 9.) * 9., bl = exp(-abs(q - 4.) * 6.) * (.5 + .5 * ns(vec2(t * 26., 0.))) + .8 * exp(-abs(q - 4.5) * 11.); if(e > 0.) bl += .5 * exp(-abs(s - .7) * 3.); float a = fb(p * vec2(.0012, .0024) + vec2(t * .03, 0.)), b = fb(p * vec2(.0026, .0050) + vec2(t * .06, a * 2.2)), wo = smoothstep(.30, .80, a * .55 + b * .5);
-  vec3 c = vec3(.010, .015, .028) + vec3(.05, .08, .14) * wo * (.4 + 1.3 * exp(-length((p - vec2(960., 420.)) * vec2(1., .8)) / 420.)); c += vec3(.42, .56, .85) * bl * (.18 + wo) * smoothstep(1080., 150., p.y); vec4 h = texture(A, p / vec2(1920., 1080.));
+  vec2 gp = tiefe(p, 18.); vec3 c = hol(gp); float hi = smoothstep(.10, .42, hell(c)) * smoothstep(760., 420., p.y); c *= .86 + .30 * wo * smoothstep(800., 300., p.y); c += vec3(.42, .56, .85) * bl * (.10 + .55 * hi * wo); vec4 h = vec4(c, 1.); // Schwertfeld vor der Ruine, der Himmel zieht
   float an1 = an * (e == 0. ? 1. : 0.), kraft = 1. + .55 * an1 + (e != 0. ? (e > 0. ? .9 : -.35) * exp(-s * .6) : 0.); float at = atem(t, 4.8), beug = .020 * hin(t - .25, 5.2, 2.) - .040 * an1 - (e > 0. ? .07 : e < 0. ? -.03 : 0.) * smoothstep(.1, 1.2, s); vec2 k = vec2(1330. + 329. * beug, 262. - 8. * at); float fl = .8 + .2 * ns(vec2(t * 9., 3.)); vec3 fb_ = e < 0. ? mix(vec3(.16, .42, 1.), vec3(.10, .20, .42), smoothstep(0., 1.8, s)) : vec3(.16, .42, 1.);
-  float L = length((p - k + vec2(0., 60.)) * vec2(1., .9)); h.rgb /= max(h.a, .01); vec3 fi = h.rgb * (.74 + 1.1 * bl) + h.rgb * mix(vec3(.6), fb_, .75) * 1.5 * fl * kraft * exp(-L / 270.); c = mix(c, fi, h.a);
+  float L = length((p - k + vec2(0., 60.)) * vec2(1., .9)); c = h.rgb * (.82 + .7 * bl) + h.rgb * mix(vec3(.6), fb_, .75) * 1.5 * fl * kraft * exp(-L / 330.);
   // Der gemalte Ritter: Er atmet schwer, der Umhang weht, zur Antwort beugt er sich ein wenig vor
   { vec2 q = (p - vec2(970., 28.)) / 1.03; float hh = clamp((1000. - q.y) / 900., 0., 1.), tief = smoothstep(180., 900., q.y), stoff = smoothstep(230., 60., q.x) + smoothstep(560., 760., q.x) + .55 * exp(-pow((q.x - 440.) / 70., 2.)) * smoothstep(420., 900., q.y);
     // Er verlagert das Gewicht vom Standbein her, die Schultern folgen, die Schulterplatten setzen sich zuletzt
@@ -114,7 +118,7 @@ vec3 bild(vec2 p){ vec3 c = hol(vec2(min(p.x + 230., 1900.), p.y)) * smoothstep(
   karren: `
 float holper(float x){ return 5. * abs(sin(x * 3.1)) * ns(vec2(x * 1.6, 2.)); }
 vec3 bild(vec2 p){ float ho = holper(t) + (e != 0. ? 6. * exp(-s * 3.) * sin(s * 12.) : 0.); vec2 P = p + vec2(2. * sin(t * 1.55), ho); float a = fb(p * vec2(.0012, .0030) + vec2(-t * .05, 0.)), b = fb(p * vec2(.0026, .0060) + vec2(-t * .10, a * 2.)); float M = length((p - vec2(690., 470.)) * vec2(.85, 1.));
-  vec3 fa = e < 0. ? mix(vec3(.34, .46, .36), vec3(.20, .24, .20), smoothstep(0., 1.8, s)) : vec3(.34, .46, .36), c = vec3(.010, .016, .015) + fa * (.55 * exp(-M / 330.) + .16 * exp(-M / 900.)) * (.45 + 1.1 * a); vec4 h = texture(A, P / vec2(1920., 1080.)); h.rgb /= max(h.a, .01); float fl = .85 + .15 * ns(vec2(t * 7., 1.)), l1 = exp(-length(p - vec2(334., 627.)) / 230.) + exp(-length(p - vec2(905., 627.)) / 230.);
+  vec3 fa = e < 0. ? mix(vec3(.34, .46, .36), vec3(.20, .24, .20), smoothstep(0., 1.8, s)) : vec3(.34, .46, .36); vec2 gp = tiefe(p, 18.) + vec2(1.5 * sin(t * .8), 0.) + smoothstep(700., 200., p.y) * vec2(2.5 * wehe(p * 1.3, 1.2), 0.); vec3 c = glimm(texture(C, gp / vec2(1920., 1080.)).rgb, p) * (e < 0. ? mix(1., .6, smoothstep(0., 1.8, s)) : 1.); c = mix(c, fa * .55 * (.5 + a), (.10 + .55 * smoothstep(420., 900., p.y)) * smoothstep(.35, .8, a)); c *= 1. + .25 * exp(-M / 330.) * a; vec4 h = texture(A, P / vec2(1920., 1080.)); h.rgb /= max(h.a, .01); float fl = .85 + .15 * ns(vec2(t * 7., 1.)), l1 = exp(-length(p - vec2(334., 627.)) / 230.) + exp(-length(p - vec2(905., 627.)) / 230.);
   // Der gemalte Kutscher sitzt hinter dem Brett, sein Mantel weht im Fahrtwind
   { const vec2 G = vec2(832., 1088.); vec2 q = (P - vec2(336., 92.)) / .72; float hh = clamp((820. - q.y) / 600., 0., 1.), ge = holper(t - .16 * hh) - holper(t); q.y += ge * 1.6 * hh; // jeder Stoß läuft von unten durch ihn hindurch
     q = bieg(q, vec2(430., 820.), 600., .045 * sin(1.55 * (t - .5 * hh) + .6) + .03 * hin(t - .3 * hh, 4.2, 5.) + .04 * an + (e > 0. ? .09 : 0.) * smoothstep(0., 1., s)); q.y += 6. * atem(t, 4.1) * smoothstep(760., 380., q.y); q = weite(q, vec2(430., 520.), vec2(150., 170.), .035 * atem(t, 4.1));
@@ -140,7 +144,7 @@ vec3 bild(vec2 p){ float aus = an * (1. - step(.5, abs(w))), kl = mix(1., .42, a
   markt: `
 float feld(vec2 p){ return clamp(floor(p.x / 480.), 0., 3.); }
 vec2 leb(vec2 q, float i, float na){ // na 0..1: seine Antwort ist gemeint
-  float at = atem(t + i * 1.7, 4.6 + i * .5), v = 1. + .6 * na; q += 9. * (vec2(fb(q * .012 + vec2(3. * i, -t * .55)), fb(q * .012 + vec2(-t * .3, 9. + i))) - .48); q.x += 12. * wehe(q, 1.3) * smoothstep(860., 1010., q.y);
+  float at = atem(t + i * 1.7, 4.6 + i * .5), v = 1. + .6 * na; q += 5. * (vec2(fb(q * .012 + vec2(3. * i, -t * .55)), fb(q * .012 + vec2(-t * .3, 9. + i))) - .48); q.x += 12. * wehe(q, 1.3) * smoothstep(860., 1010., q.y);
   if(i < .5){ // Der Lange beugt sich über das Verhüllte, seine Finger streichen darüber, ohne es zu berühren
     float h = clamp((1000. - q.y) / 800., 0., 1.); q = bieg(q, vec2(540., 1000.), 800., -.05 * na + .030 * hin(t - .5 * h, 4.8, 2.)); q.y += (6. * at - 14. * na) * smoothstep(760., 300., q.y);
     q = zieh(q, vec2(270., 590.), vec2(120., 62.), vec2(24. * sin(t * .95) , 11. * sin(t * 1.9 + .7)) * v); q = zieh(q, vec2(350., 690.), vec2(100., 60.), vec2(18. * sin(t * .95 - .9), 9. * sin(t * 1.9 - .6))); q = zieh(q, vec2(400., 215.), vec2(260., 80.), vec2(0., 7. * hin(t - .45, 4.8, 2.)));
@@ -151,10 +155,10 @@ vec2 leb(vec2 q, float i, float na){ // na 0..1: seine Antwort ist gemeint
     float se = q.x < 384. ? 0. : 1., le = smoothstep(196., 150., q.x) + smoothstep(585., 630., q.x), H = clamp((q.y - 150.) / 420., 0., 1.); q.x -= le * (30. + 34. * na) * H * H * (sin(1.5 * (t - .45 * H) + se * 2.) * .7 + .5 * wehe(q, 2.)); q.y += le * H * 10. * abs(sin(t * 3.1 + se)) * na;
   } else if(i < 2.5){ // Der Dicke mit den sechs Armen: Jede Hand lebt für sich, die Ware pendelt nach
     q = weite(q, vec2(384., 720.), vec2(270., 280.), .055 * at); q = zieh(q, vec2(384., 390.), vec2(120., 120.), vec2(12. * hin(t, 3.9, 5.), -9. * at));
-    for(int k = 0; k < 6; k++){ float f = float(k), l = k < 3 ? 0. : 1., z = f - 3. * l; vec2 c = vec2(z < .5 ? 112. : z < 1.5 ? 78. : 74., z < .5 ? 215. : z < 1.5 ? 405. : 635.); if(l > .5) c.x = 768. - c.x; vec2 m1 = vec2(15. * hin(t, 2.6 + .3 * f, f), 24. * hin(t + f, 3.1 + .2 * z, f + 9.)) * v, m2 = vec2(16. * hin(t - .28, 2.6 + .3 * f, f), 24. * hin(t + f - .06, 3.1 + .2 * z, f + 9.)) * v; q = zieh(q, c, vec2(75., 62.), m1); q = zieh(q, c + vec2(0., 105.), vec2(62., 70.), m2); }
-  } else { // Der Krämer: Der Turm auf seinem Rücken schwankt ihm immer hinterher, er schnuppert und tastet mit dem Stock
-    float h = clamp((560. - q.y) / 480., 0., 1.), ga = .5 * sin(t * 1.25) + .5 * hin(t, 3.7, 3.); q.x -= 9. * ga * smoothstep(980., 600., q.y); q.y += 7. * abs(sin(t * 1.25)) * smoothstep(990., 700., q.y); q.x -= (26. * (.5 * sin(1.25 * (t - .55 * h - .25)) + .5 * hin(t - .3 - .3 * h, 3.7, 3.)) + 8. * sin(t * 2.1 - h * 3.)) * h * h * smoothstep(340., 440., q.x);
-    q = zieh(q, vec2(230., 590.), vec2(170., 110.), vec2(-14. * na + 13. * hin(t, 2.8, 6.), 16. * hin(t - .1, 2.8, 8.) + 3. * sin(t * 15.) * smoothstep(.5, .9, hin(t, 3.1, 12.)))); q = zieh(q, vec2(180., 730.), vec2(80., 70.), vec2(6., -14.) * max(0., sin(t * 1.25)));
+    for(int k = 0; k < 6; k++){ float f = float(k), l = k < 3 ? 0. : 1., z = f - 3. * l; vec2 c = vec2(z < .5 ? 95. : z < 1.5 ? 195. : 100., z < .5 ? 430. : z < 1.5 ? 420. : 640.); if(l > .5) c.x = 768. - c.x; vec2 m1 = vec2(15. * hin(t, 2.6 + .3 * f, f), 24. * hin(t + f, 3.1 + .2 * z, f + 9.)) * v, m2 = vec2(16. * hin(t - .28, 2.6 + .3 * f, f), 24. * hin(t + f - .06, 3.1 + .2 * z, f + 9.)) * v; q = zieh(q, c, vec2(75., 62.), m1); q = zieh(q, c + vec2(-8., z < .5 ? -105. : 110.), vec2(62., 80.), z > .5 && z < 1.5 ? vec2(0.) : m2); }
+  } else { // Der Krämer trägt einen leuchtenden Käfig, er schnuppert und tastet mit dem Stock
+    float ga = .5 * sin(t * 1.25) + .5 * hin(t, 3.7, 3.); q.x -= 9. * ga * smoothstep(980., 600., q.y); q.y += 7. * abs(sin(t * 1.25)) * smoothstep(990., 700., q.y); { float H = clamp((q.y - 110.) / 440., 0., 1.); q.x -= (30. + 20. * na) * H * (sin(1.25 * (t - .25 * H) - .7) * .6 + .5 * hin(t - .3, 3.7, 3.)) * smoothstep(420., 470., q.x) * smoothstep(745., 700., q.x) * smoothstep(640., 550., q.y); } // der Käfig pendelt nach
+    q = zieh(q, vec2(270., 520.), vec2(170., 120.), vec2(-14. * na + 13. * hin(t, 2.8, 6.), 16. * hin(t - .1, 2.8, 8.) + 3. * sin(t * 15.) * smoothstep(.5, .9, hin(t, 3.1, 12.)))); q = zieh(q, vec2(180., 730.), vec2(80., 70.), vec2(6., -14.) * max(0., sin(t * 1.25)));
   } return q; }
 vec3 hau(vec2 p, float i, float na){ vec2 q = leb(vec2((p.x - i * 480. - 240.) / .664 + 384., (p.y - 60.) / .664), i, na); vec2 r = vec2(clamp((q.x - 384.) * .664 + 240., 3., 477.) + i * 480., clamp(q.y * .664 + 60., 62., 738.)); return hol(r); }
 vec3 bild(vec2 p){ float i = feld(p), x = p.x - i * 480. - 240., na = an * smoothstep(.6, .1, abs(w - i)); vec3 c; float unten = smoothstep(690., 742., p.y);
@@ -164,11 +168,8 @@ vec3 bild(vec2 p){ float i = feld(p), x = p.x - i * 480. - 240., na = an * smoot
   c *= smoothstep(240., 210., abs(x)) * .97 + .03; c *= smoothstep(20., 210., p.y); float da = e < 0. ? mix(1., .30, smoothstep(.2, 2., s)) : 1.; c *= mix(1., na > .02 ? 1.08 : .50, an) * da; return c; }`,
   // Nachthimmel hinter dem Galgen
   galgen: `
-vec3 bild(vec2 p){ float a = fb(p * vec2(.0011, .0021) + vec2(t * .018, 0.)), b = fb(p * vec2(.0021, .0042) + vec2(t * .04, a * 2.)); vec2 M = vec2(1490., 300.); float r = length(p - M), wo = smoothstep(.32, .78, a * .6 + b * .5);
-  vec3 c = vec3(.012, .015, .028) + vec3(.05, .068, .11) * wo * (.25 + 1.7 * exp(-r / 420.)); float mo = smoothstep(152., 148., r); vec3 mk = vec3(.78, .80, .74) * (.58 + .42 * fb(p * .016 + 3.)) * (.55 + .45 * smoothstep(190., -120., p.x - M.x + p.y - M.y)); c = mix(c, mk, mo * (1. - .85 * smoothstep(.40, .72, wo))); c += vec3(.30, .34, .40) * exp(-max(r - 140., 0.) / 130.) * .30;
-  float bo = smoothstep(760., 1080., p.y + 120. * (b - .5)); c = mix(c, vec3(.05, .058, .075) * (.3 + b), bo * .8); 
-  // Davor der Hügel mit den Galgen; fernes Wetterleuchten zeigt ihn als Schattenriss
-  float q = fract(t / 13.) * 13., bl = exp(-abs(q - 6.) * 5.) * (.6 + .4 * ns(vec2(t * 24., 0.))) + .7 * exp(-abs(q - 6.5) * 9.); c += vec3(.30, .36, .50) * bl * (.25 + wo) * smoothstep(1000., 200., p.y); vec4 h = texture(A, p / vec2(1920., 1080.)); c = c * (1. - h.a) + h.rgb * (1. + bl * .8);
+// A Galgenbaum im Schnee bei Tagesanbruch, die Zweige gehen im Wind
+vec3 bild(vec2 p){ float bl = 0., oben = smoothstep(640., 120., p.y); vec2 u = tiefe(p, 16.) + oben * vec2(4. * wehe(p * 1.2, 1.1), 2. * wehe(p.yx * 1.4, 1.3)); vec3 c = glimm(hol(u), p); float ho = fb(p * vec2(.0016, .0040) + vec2(t * .03, 0.)); c = mix(c, vec3(.62, .60, .72), .34 * exp(-pow((p.y - 650.) / 120., 2.)) * ho); c *= .92 + .10 * fb(p * .0015 + t * .04); { vec2 d = (p - vec2(430., 930.)) / vec2(560., 125.); c = mix(c, vec3(.60, .69, .80), .82 * exp(-dot(d, d) * dot(d, d))); } // glatter Schnee unter der Schrift
   // Der gemalte Rabe: Kopf und Hut drehen sich im Hals. Gutes Ende: tiefe Verbeugung. Schlechtes: Er sieht weg
   { const vec2 G = vec2(832., 1088.), E = vec2(333., 358.); float u = mod(t, 9.), v = e > 0. ? smoothstep(.1, 1.2, s) * (1. - .5 * smoothstep(2.4, 3.8, s)) : .55 * smoothstep(5., 5.7, u) * (1. - smoothstep(6.7, 7.6, u)), ab = e < 0. ? smoothstep(.2, 1.8, s) : 0.;
     vec2 q = (p - vec2(1235., 16.)) / .99; float hh = clamp((1080. - q.y) / 900., 0., 1.), vv = e > 0. ? smoothstep(.1 + .35 * hh, 1.2 + .35 * hh, s) * (1. - .5 * smoothstep(2.4, 3.8, s)) : .55 * smoothstep(5. + .3 * hh, 5.7 + .3 * hh, u) * (1. - smoothstep(6.7, 7.6, u));
@@ -178,7 +179,7 @@ vec3 bild(vec2 p){ float a = fb(p * vec2(.0011, .0021) + vec2(t * .018, 0.)), b 
       q -= bl * .5 * kopf; q = dr(q, vec2(420., 520.), kopf * (.05 * a2 * (1. - v) - .10 * vv)); q = wende(q, vec2(330., 340.), vec2(260., 190.), bl * .7); q.x -= 5. * (a1 - (mix(h1(vec2(i - 1., 3.)), h1(vec2(i, 3.)), smoothstep(.02, .30, r1 - i)) * 2. - 1.)) * smoothstep(280., 120., q.y); }
     q += vec2(3.5 * wehe(q * 1.6, 2.2), 2.5 * wehe(q.yx * 1.5, 1.8)) * smoothstep(560., 1000., q.y); q = zieh(q, vec2(620., 800.), vec2(150., 170.), vec2(5., -8.) * (hin(t, 6., 12.) * .5 + .5));
     vec2 au = blk(q, E, vec2(24., 22.), (m - p) + E, 5.); vec4 f = lid(mal(au, G), q, E, vec2(27., 25.), max(blz(4.7, 0.), .7 * ab), vec3(.07, .10, .19)); float la = exp(-length((p - vec2(244., 1010.)) * vec2(.35, 1.)) / 420.), ei = length(q - E);
-    vec3 k = f.rgb * (.92 + 1.2 * bl) + f.rgb * vec3(1., .55, .22) * la * .8; k += f.a * vec3(1., .55, .08) * exp(-ei * ei / 900.) * (.10 + .30 * an) * (1. - ab); c = c * (1. - f.a) + k; }
+    vec3 k = f.rgb * vec3(.98, .92, 1.02) + f.rgb * vec3(1., .55, .22) * la * .8; float ra = clamp(mal(q + vec2(7., 3.), G).a - mal(q - vec2(7., 3.), G).a, 0., 1.); k += vec3(.26, .15, .13) * smoothstep(.0, 1., ra) * f.a; k += f.a * vec3(1., .55, .08) * exp(-ei * ei / 900.) * (.10 + .30 * an) * (1. - ab); c = c * (1. - f.a) + k; }
   return c * (e < 0. ? mix(vec3(1.), vec3(.66, .64, .70), smoothstep(0., 1.8, s)) : vec3(1.)); }`,
   // Stein im Regen, ab und zu ein fernes Wetterleuchten
   grab: `
@@ -187,7 +188,9 @@ vec3 bild(vec2 p){ vec3 c = hol(p); float q = fract(t / 17.) * 17., b = exp(-abs
   c += vec3(.55, .68, .85) * (.13 * regen(p, 9., 2300., 1.) + .10 * regen(p, 5., 1700., 7.) + .17 * regen(p, 17., 3000., 13.)) * (1. + b * 2.); if(e < 0.) c *= mix(vec3(1.), vec3(.66, .64, .70), smoothstep(0., 1.8, s)); return c; }`,
   // Der Uhrmacher: das Werk dreht leben.ts, hier nur Licht. Nach der Wahl steht erst alles still, dann bricht es los
   uhrmacher: `
-vec3 bild(vec2 p){ vec3 c = hol(p) * (.80 + .10 * ns(vec2(t * 2., 1.)));
+// Räder an der Wand laufen im Takt: nur die runde Stelle dreht sich, mit einem Ruck je Zahn
+vec2 rad(vec2 p, vec2 c, float r, float v){ vec2 d = p - c; float x = t * 2., w = (floor(x) + smoothstep(0., .22, fract(x))) * v * (s > .5 ? 3. : 1.); return length(d) < r ? dr(p, c, w) : p; }
+vec3 bild(vec2 p){ vec2 u0 = tiefe(p, 14.); u0 = rad(rad(rad(u0, vec2(1680., 530.), 62., .10), vec2(1701., 695.), 42., -.16), vec2(100., 32.), 60., .08); vec3 c = glimm(hol(u0), p) * (.98 + .16 * ns(vec2(t * 2., 1.))); { float st = exp(-pow((p.x - 1180. + .55 * p.y + 30. * sin(t * .2)) / 150., 2.)) + .8 * exp(-pow((p.x - 1010. + .62 * p.y - 20. * sin(t * .17)) / 90., 2.)); c += vec3(.20, .12, .045) * st * (.35 + .9 * fb(p * .006 + vec2(t * .04, -t * .03))) * smoothstep(1000., 100., p.y); } // Licht fällt schräg durch den Staub
   const vec2 G = vec2(832.), L = vec2(416., 216.), R = vec2(496., 216.); vec2 q = (p - vec2(461., -20.)) / 1.2; float kopf = smoothstep(400., 300., q.y) * smoothstep(330., 190., length(q - vec2(420., 220.)));
   // Er sieht auf die Uhr, dann zu dir: Der Kopf wendet sich, Bart und Schnurrbart kommen nach, die Schultern atmen. Die Uhr selbst bleibt stehen
   float at = atem(t, 4.6), uhr = smoothstep(75., 45., abs(q.x - 497.)) * smoothstep(400., 440., q.y), schau = hin(t, 3.8, 2.) * (1. - .7 * an); vec2 bl = vec2(9. * schau + 15. * clamp((m.x - 960.) / 960., -1., 1.) * (.3 + .7 * an), 8. * hin(t - .2, 3.8, 5.) * (1. - an) + 7. * clamp((m.y - 640.) / 500., -1., 1.) * an + (s > .5 ? 14. * smoothstep(.5, 1.3, s) : 0.)), bn = vec2(9. * hin(t - .3, 3.8, 2.) * (1. - .7 * an), 0.) - vec2(9. * schau, 0.);
@@ -214,7 +217,7 @@ export type LichtId = keyof typeof LICHT;
 /** Freigestellte Bilder mit weichem Rand: Farbe schon mit der Deckung verrechnet. */
 const PREMUL = new Set<string>(['brunnen', 'riesenkind', 'kerze', 'schuster', 'ritter', 'galgen', 'fuchs', 'karren', 'wiege', 'uhrmacher']);
 export class Flaeche {
-  canvas = document.createElement('canvas'); private gl: WebGL2RenderingContext; private p = new Map<string, WebGLProgram>(); private jetzt: WebGLProgram | null = null; private tex: WebGLTexture[] = [];
+  canvas = document.createElement('canvas'); private gl: WebGL2RenderingContext; private p = new Map<string, WebGLProgram>(); private jetzt: WebGLProgram | null = null; private tex: WebGLTexture[] = []; private weich: [number, number] = [960, 540];
   constructor(quality: number) {
     this.canvas.width = Math.round(1920 * quality); this.canvas.height = Math.round(1080 * quality); const gl = this.gl = this.canvas.getContext('webgl2', { alpha: false, antialias: false })!; if (!gl) return; gl.bindVertexArray(gl.createVertexArray());
     for (let i = 0; i < 3; i++) { const t = gl.createTexture()!; this.tex.push(t); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, w] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT]] as const) gl.texParameteri(gl.TEXTURE_2D, k, w); }
@@ -222,13 +225,13 @@ export class Flaeche {
   /** Stellt Shader und Bilder bereit. Mit `sofort` werden die Bilder nicht verkleinert gebraucht, sie bleiben bis zum nächsten Ereignis liegen. */
   async nimm(id: LichtId, bilder: string[]): Promise<void> {
     const gl = this.gl; if (!gl) return; let p = this.p.get(id);
-    if (!p) { p = gl.createProgram()!; for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nout vec2 v; void main(){ v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(v * 2. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, KOPF + LICHT[id].replaceAll('DOCHT', 'vec2(972., 160.)') + FUSS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(`${id}: ${gl.getShaderInfoLog(h)}`); gl.attachShader(p, h); } gl.linkProgram(p); this.p.set(id, p); }
+    if (!p) { p = gl.createProgram()!; for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nout vec2 v; void main(){ v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; gl_Position = vec4(v * 2. - 1., 0., 1.); }'], [gl.FRAGMENT_SHADER, KOPF + LICHT[id].replaceAll('DOCHT', 'vec2(972., 160.)').replaceAll('MOND', 'vec2(1330., 210.)') + FUSS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(`${id}: ${gl.getShaderInfoLog(h)}`); gl.attachShader(p, h); } gl.linkProgram(p); this.p.set(id, p); }
     const ims = await Promise.all(bilder.map(async b => { const i = new Image(); i.src = b; await i.decode(); return i; }));
     ims.forEach((i, k) => { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, this.tex[k]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, PREMUL.has(id)); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); }); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); this.jetzt = p;
   }
   male(t: number, m: [number, number], z: [number, number], an: number, w: number, e: number, seit = 0): void {
     const gl = this.gl, p = this.jetzt; if (!gl || !p) return; gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.useProgram(p); const u = (n: string): WebGLUniformLocation | null => gl.getUniformLocation(p, n);
-    gl.uniform1i(u('A'), 0); gl.uniform1i(u('B'), 1); gl.uniform1i(u('C'), 2); gl.uniform1f(u('s'), seit); gl.uniform2f(u('m'), ...m); gl.uniform2f(u('z'), ...z); gl.uniform1f(u('t'), t); gl.uniform1f(u('an'), an); gl.uniform1f(u('w'), w); gl.uniform1f(u('e'), e); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform1i(u('A'), 0); gl.uniform1i(u('B'), 1); gl.uniform1i(u('C'), 2); gl.uniform1f(u('s'), seit); gl.uniform2f(u('m'), ...m); this.weich[0] += (m[0] - this.weich[0]) * .08; this.weich[1] += (m[1] - this.weich[1]) * .08; gl.uniform2f(u('mw'), ...this.weich); gl.uniform2f(u('z'), ...z); gl.uniform1f(u('t'), t); gl.uniform1f(u('an'), an); gl.uniform1f(u('w'), w); gl.uniform1f(u('e'), e); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   /** Bilder aus der Grafikkarte nehmen, sobald das Ereignis vorbei ist. */
   leere(): void { const gl = this.gl; if (!gl) return; for (let k = 0; k < 3; k++) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, this.tex[k]!); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); } this.jetzt = null; }

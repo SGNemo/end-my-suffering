@@ -13,7 +13,7 @@ interface Szene {
 const zufall = (s: number) => () => (s = s * 16807 % 2147483647) / 2147483647;
 
 // ---------- Beichtstuhl: Augenpaare hinter dem Gitter ----------
-const PAARE: [number, number, number, number, number][] = [[610, 232, 30, 0, 0], [505, 300, 13, 1, 0], [690, 335, 12, 3, .1], [1300, 245, 26, 1, 0], [1405, 165, 13, 2, 0], [1240, 150, 11, 0, .15], [610, 815, 24, 2, 0], [520, 745, 12, 1, .1], [700, 900, 14, 0, 0], [1310, 820, 31, 0, 0], [1215, 730, 12, 3, 0], [1420, 900, 12, 1, 0], [60, 240, 17, 3, 0], [60, 840, 20, 0, 0], [1870, 250, 17, 2, 0], [1850, 840, 19, 1, 0], [260, 60, 20, 1, 0], [1660, 50, 18, 0, 0], [250, 1040, 17, 2, .1], [1680, 1035, 20, 3, 0]];
+const PAARE: [number, number, number, number, number][] = [[150, 330, 17, 1, 0], [330, 250, 22, 0, 0], [255, 185, 10, 3, 0], [120, 820, 20, 2, 0], [300, 790, 13, 0, 0], [400, 838, 15, 3, .1], [1580, 260, 24, 2, 0], [1745, 330, 15, 0, 0], [1665, 185, 11, 1, 0], [1540, 800, 16, 3, 0], [1700, 770, 21, 1, 0], [1810, 640, 10, 0, .1], [770, 560, 11, 3, 0], [1150, 600, 13, 2, 0], [790, 800, 16, 0, 0], [1130, 810, 18, 1, 0], [622, 170, 13, 2, 0], [618, 250, 8, 0, 0], [1318, 175, 14, 0, 0], [1326, 300, 9, 3, 0], [70, 60, 9, 1, 0], [860, 68, 8, 3, 0], [1835, 80, 9, 2, 0]];
 let arten: ReturnType<typeof augenart>[] | null = null;
 function blicke(g: G, l: Lage): void {
   arten ??= ([['#ffb02a', 'oval'], ['#ff3a1c', 'schlitz'], ['#ffd24a', 'ringe'], ['#ff7a1e', 'oval']] as const).map(([f, pupille]) => augenart({ iris: irisAus(f, '#7a2010'), pupille, haut: { licht: '#2a1c18', schatten: '#150d0c', tief: '#060304', glut: '#ff5a30' }, weiss: { oben: '#3a1410', unten: '#c9a184' }, schimmer: '#ff5a2a', licht: ['#fff2cc', '#ff9a3a', '#c02a10'], form: { hoch: .8, schraeg: .12, wimpern: .5, braue: 0 } }));
@@ -66,11 +66,11 @@ const WIEGE = `<svg class="schatten" width="1920" height="1080"><g transform="tr
 
 export const SZENEN: Record<string, Szene> = {
   grab: { bilder: ['grab'], dazu: l => { const n = BILD['p_ereignis_stein_' + l.id]; return n ? `<img class="name" src="${n}" alt="">` : ''; } },
-  beichte: { male: blicke, takt: 24, dazu: () => `<i class="loecher"></i><img src="${BILD.p_ereignis_gitter}" alt="">` },
+  beichte: { male: blicke, takt: 24, dazu: () => `<img src="${BILD.p_ereignis_gitter}" alt=""><i class="kerzenschein"></i>` },
   uhrmacher: { bilder: ['uhr', 'uhrmacher'], dazu: l => `<canvas class="leben"></canvas><i class="dunkel"></i><div class="zeit">Deine Zeit <b>${l.leben}</b> von ${l.hoechst}</div>` },
   hochzeit: { male: gaeste, takt: 30, dazu: () => `<img src="${BILD.p_ereignis_tafel}" alt=""><canvas class="leben"></canvas><img class="papier" src="${BILD.p_ereignis_papier}" alt="">`, steht: (s, l) => { if (l.ergebnis) return; const h = document.createElement('div'); h.className = 'hauptgang'; h.innerHTML = `<i>Hauptgang</i><h3>${l.held}</h3><p>im eigenen Saft, für vierzig Gäste</p>`; s.querySelector('.opts')!.insertBefore(h, s.querySelectorAll('.opt')[2]!); } },
   brunnen: { bilder: ['schacht', 'tief', 'tief2'] },
-  riesenkind: { bilder: ['riese'], dazu: () => '<i class="dunkel"></i>' },
+  riesenkind: { bilder: ['riese', 'decke'], dazu: () => '<i class="dunkel"></i>' },
   suppe: { bilder: ['kessel'], steht: s => { // Jeder Buchstabe treibt für sich
     const R = zufall(5); s.querySelectorAll<HTMLElement>('h2,h3').forEach(e => { e.innerHTML = (e.textContent ?? '').split(' ').map(w => `<span class="wort">${[...w].map(b => `<i style="--a:${(R() * 16 - 8).toFixed(1)}deg;--y:${(R() * 8 - 4).toFixed(1)}px;--d:${(-R() * 6).toFixed(2)}s">${b}</i>`).join('')}</span>`).join(' '); }); } },
   fuchs: { bilder: ['fuchs', 'fuchsmann'], steht: (s, l) => { // Seine Antworten sind Karten in seinen Pfoten
@@ -81,7 +81,7 @@ export const SZENEN: Record<string, Szene> = {
   wiege: { bilder: ['wand', 'amme'], dazu: () => WIEGE },
   ritter: { bilder: ['reiter', 'ritter'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_klinge}" alt="">`)) },
   markt: { bilder: ['markt'] },
-  karren: { bilder: ['kutscher', 'kutschmann'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
+  karren: { bilder: ['kutscher', 'kutschmann', 'gasse'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
   kerze: { bilder: ['kerze', 'handl', 'handr'] },
   hinterhalt: { dazu: () => `<img class="wald" src="${BILD.p_ereignis_galgenberg}" alt="">` },
 };

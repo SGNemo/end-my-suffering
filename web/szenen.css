@@ -17,8 +17,8 @@
 #szene .name{left:461px;top:108px;width:998px;height:270px}
 
 /* Beichtstuhl: durch das Gitter gesprochen */
-#szene.s-beichte{background:#070304}#szene.s-beichte canvas{filter:brightness(.92) drop-shadow(0 0 16px #ff5a2050)}.loecher{position:absolute;inset:0;background:radial-gradient(330px 270px at 960px 540px,#000d 60%,#0000),radial-gradient(330px 270px at 260px 540px,#000d 60%,#0000),radial-gradient(330px 270px at 1660px 540px,#000d 60%,#0000)}
-.s-beichte{color:#e8c4a4;text-shadow:0 0 14px #000,0 0 6px #000}.s-beichte h2{left:880px;right:440px;top:58px;font-size:42px;color:#ffc890}.s-beichte header p{left:712px;right:712px;top:914px;font-size:28px;line-height:1.14;color:#ffdcb8}
+#szene.s-beichte{background:#070304}#szene.s-beichte canvas{filter:brightness(.92) drop-shadow(0 0 16px #ff5a2050)}.kerzenschein{position:absolute;inset:0;mix-blend-mode:multiply;background:radial-gradient(620px 560px at 180px 860px,#fff,#fff0),radial-gradient(620px 560px at 1750px 880px,#fff,#fff0),radial-gradient(420px 380px at 960px 60px,#7a3a2ab0,#fff0),#54262a;animation:glost 3.1s ease-in-out infinite alternate}@keyframes glost{0%{opacity:1}30%{opacity:.9}55%{opacity:.98}80%{opacity:.86}}
+.s-beichte{color:#e8c4a4;text-shadow:0 0 14px #000,0 0 6px #000}.s-beichte h2{left:660px;right:660px;top:26px;font-size:52px;color:#ffd8a4;text-shadow:0 0 6px #1a0604,0 0 18px #1a0604,0 0 34px #1a0604}.s-beichte header p{left:620px;right:620px;top:946px;font-size:28px;line-height:1.14;color:#ffdcb8}
 .s-beichte .opt{width:460px;height:400px;top:340px;display:flex;flex-direction:column;justify-content:center;border-radius:50%}.s-beichte .opt:nth-child(1){left:30px}.s-beichte .opt:nth-child(2){left:730px}.s-beichte .opt:nth-child(3){left:1430px}.s-beichte .opt h3{font-size:48px}.s-beichte .opt p{font-size:28px}.s-beichte .opt small{font-size:24px}
 .s-beichte .opt:not(:disabled):hover,.s-beichte .gewaehlt{color:#fff0d4;text-shadow:0 0 26px #ff7a30,0 0 6px #ff5a20}.s-beichte footer{right:44px;top:20px}
 .s-beichte.danach .sag{left:744px;right:744px;top:540px;translate:0 -50%;font-size:32px}.s-beichte .opt.los{left:1430px;width:460px;margin:0}
@@ -67,11 +67,11 @@
 .s-fuchs .opt.los{all:unset;cursor:pointer;position:absolute;left:1390px;top:880px;padding:16px 34px;color:#ffdca0}.s-fuchs .opt.los .bild{display:none}
 
 /* Galgenvogel: Schilder an Seilen */
-.s-galgen{font-family:Rye,serif;color:#d8c4a0}.s-galgen h2,.s-galgen h3{font-family:Rye,serif;font-weight:400}.s-galgen h2{left:70px;top:730px;font-size:54px;width:900px;text-align:left;color:#dfe4ec;text-shadow:0 0 20px #000}.s-galgen header p{left:70px;top:845px;width:900px;font:400 34px/1.2 Grenze,serif;text-align:left;color:#c8ced8;text-shadow:0 0 12px #000}
+.s-galgen{font-family:Rye,serif;color:#d8c4a0}.s-galgen h2,.s-galgen h3{font-family:Rye,serif;font-weight:400}.s-galgen h2{left:70px;top:835px;font-size:54px;width:900px;text-align:left;color:#1c1830;text-shadow:0 0 22px #b8c8e0,0 0 6px #b8c8e0}.s-galgen header p{left:70px;top:905px;width:900px;font:500 36px/1.2 Grenze,serif;text-align:left;color:#1c1830;text-shadow:0 0 16px #c4d2e8,0 0 6px #c4d2e8,0 0 3px #c4d2e8}
 .s-galgen .opt{width:440px;transform-origin:50% 0;animation:schwingt 5s ease-in-out infinite alternate;transition:filter .3s}.s-galgen .opt img{position:absolute;left:50%;bottom:-10px;width:500px;height:679px;translate:-50%;filter:drop-shadow(18px 24px 16px #000a)}.s-galgen .opt>:not(img){position:relative;margin-left:auto;margin-right:auto;width:356px;color:#f0dcb4;text-shadow:0 0 8px #000,0 -2px 1px #000}
 .s-galgen .opt:nth-child(1){left:20px;top:-60px;height:650px;--w:1.4deg}.s-galgen .opt:nth-child(2){left:392px;top:-60px;height:410px;--w:-1.8deg;animation-duration:6.2s}.s-galgen .opt:nth-child(3){left:850px;top:-60px;height:575px;--w:1.6deg;animation-duration:5.6s}@keyframes schwingt{from{transform:rotate(calc(var(--w)*-1))}to{transform:rotate(var(--w))}}
 .s-galgen .opt{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:12px}.s-galgen .opt h3{font-size:30px;line-height:1.08}.s-galgen .opt p{font:400 24px/1.08 Grenze,serif}.s-galgen .opt small{font:400 22px/1.1 Grenze,serif}.s-galgen .opt:not(:disabled):hover,.s-galgen .gewaehlt{filter:brightness(1.6) saturate(1.2)}
-.s-galgen.danach .sag{text-align:left;left:70px;top:835px;width:1000px;font:400 38px/1.2 Grenze,serif}.s-galgen.danach .opt.los{left:480px;top:-60px;height:420px;margin:0;padding:0 0 70px}
+.s-galgen.danach .sag{text-align:left;left:70px;top:890px;width:1040px;font:500 38px/1.2 Grenze,serif;color:#1c1830;text-shadow:0 0 16px #c4d2e8,0 0 6px #c4d2e8,0 0 3px #c4d2e8}.s-galgen.danach .opt.los{left:480px;top:-60px;height:420px;margin:0;padding:0 0 70px}
 
 /* Schuster: genähte Schrift */
 .s-schuster{color:#e6c9a4;text-shadow:0 0 12px #1a0a04,0 0 4px #1a0a04}
