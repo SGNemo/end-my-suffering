@@ -106,7 +106,9 @@ vec3 bild(vec2 p){ float aus = an * (1. - step(.5, abs(w))), kl = mix(1., .42, a
   float r = length((p - DOCHT + vec2(-n * 40., 90.))); c += vec3(1., .46, .13) * fl * kl * (.30 * exp(-r / 150.) + .085 * exp(-r / 520.)); if(e < 0.) c *= mix(vec3(1.), vec3(.66, .64, .70), smoothstep(0., 1.8, s)); return c; }`,
   // Vier Stände, jeder nur vom eigenen Licht beschienen
   markt: `
-vec3 bild(vec2 p){ vec3 c = hol(p); float s = floor(p.x / 480.), fl = .86 + .2 * ns(vec2(t * 2.2 + s * 7., s)), x = (p.x - z.x) / 270., b = exp(-x * x * x * x); c *= fl; c *= mix(1., .5 + .8 * b, an); return c; }`,
+// Die Händler atmen und wiegen sich hinter ihrer Theke, die Ware glimmt, unten zittern die Spiegelungen im nassen Pflaster
+vec3 bild(vec2 p){ float s = floor(p.x / 480.), mx = p.x - s * 480. - 250., kp = smoothstep(215., 120., abs(mx)) * smoothstep(225., 330., p.y) * smoothstep(545., 470., p.y), na = smoothstep(820., 1000., p.y); vec2 q = p; q.y += kp * 4.5 * sin(t * 1.15 + s * 1.9); q.x += kp * 5. * sin(t * .6 + s * 2.7) * smoothstep(560., 260., p.y) + na * (7. * sin(p.y * .10 + t * 1.7) + 4. * sin(p.y * .23 - t * 2.3));
+  vec3 c = hol(q); float hl = smoothstep(.42, .85, max(c.r, max(c.g, c.b))) * smoothstep(300., 420., p.y) * smoothstep(720., 640., p.y); c *= 1. + hl * (.22 * sin(t * 1.4 + s * 2.1) + .16 * ns(vec2(t * 3.1, s * 5.))); float fl = .86 + .2 * ns(vec2(t * 2.2 + s * 7., s)), x = (p.x - z.x) / 270., b = exp(-x * x * x * x); c *= fl; c *= mix(1., .5 + .8 * b, an); return c; }`,
   // Nachthimmel hinter dem Galgen
   galgen: `
 vec3 bild(vec2 p){ float a = fb(p * vec2(.0011, .0021) + vec2(t * .018, 0.)), b = fb(p * vec2(.0021, .0042) + vec2(t * .04, a * 2.)); vec2 M = vec2(1490., 300.); float r = length(p - M), wo = smoothstep(.32, .78, a * .6 + b * .5);
