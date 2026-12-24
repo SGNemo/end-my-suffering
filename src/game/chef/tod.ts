@@ -26,7 +26,7 @@ const fingerspitze = (st: Stage, a: Actor) => (): [number, number] => { const [x
 bewegt('tod', {
   geht: 3.6, augenAus: 2.1,
   treff: () => [{ bis: .30, p: T_POSEN.neigt }, { bis: .42, p: T_POSEN.zuck }],
-  stirbt(st, a) { zeige(st, a, [{ bis: .45, p: T_POSEN.matt }, { bis: 2.1, p: T_POSEN.haelt }, { bis: 9, p: T_POSEN.loescht }]); flamme(st, fingerspitze(st, a), 1.55, .55, 1.15); zerfaellt(st, a, { stoff: 'licht', pal: [[1, 1, 1], [.72, .80, 1], [.2, .24, .34]], ab: 2.35, dur: 1.9, zieht: [0, -1], n: 0, hell: .7 }); /* keine Teilchen, kein Rauch: Er verlischt nur */ st.after(2.1, () => { sfx.loeschen(); st.dimTo = Math.max(st.dimTo, .5); st.run(1.4, () => { st.dimTo = Math.max(st.dimTo, .5); }); }); },
+  stirbt(st, a) { zeige(st, a, [{ bis: .45, p: T_POSEN.matt }, { bis: 2.1, p: T_POSEN.haelt }, { bis: 9, p: T_POSEN.loescht }]); flamme(st, fingerspitze(st, a), 1.55, .55, 1.15); zerfaellt(st, a, { stoff: 'licht', pal: [[1, 1, 1], [.72, .80, 1], [.2, .24, .34]], ab: 2.35, dur: 1.9, zieht: [0, 1], n: 0, hell: .7 }); /* keine Teilchen, kein Rauch: Er verlischt nur */ st.after(2.1, () => { sfx.loeschen(); st.dimTo = Math.max(st.dimTo, .5); st.run(1.4, () => { st.dimTo = Math.max(st.dimTo, .5); }); }); },
 });
 /** Stand er zuletzt über dem Opfer? */ let stand = false;
 /** Er geht nicht hin. Im nächsten Bild steht er hinter dem Opfer, über dessen Scheitel brennt eine Flamme, und er drückt sie aus. Im übernächsten ist er wieder an seinem Platz. */
