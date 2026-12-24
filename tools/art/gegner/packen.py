@@ -25,7 +25,7 @@ def packe(W):
         o[t[0]]=(x,y); x+=ww; z=max(z,hh)
     return o,y+z
 W=min((abs(packe(k)[1]-k),k) for k in range(max(t[3].shape[1] for t in T)+16,4096,64))[1]; O,Hh=packe(W); W+=-W%8; Hh+=-Hh%8
-DUNKLER=dict(ratte=1.9,musikanten=1.9,pfeifratte=1.6,wachhund=2.4,scheuche=1.6,gummi=1.5,riese=1.5,koch=1.3,kuechenjunge=1.6,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
+DUNKLER=dict(ratte=1.9,moorkroete=1.7,musikanten=1.35,pfeifratte=1.6,wachhund=4.,scheuche=1.6,gummi=1.5,riese=1.5,koch=1.3,kuechenjunge=2.8,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
 C=np.zeros((Hh,W,3),np.float32); Al=np.zeros((Hh,W),np.float32); LL=np.zeros((Hh,W,4),np.float32); VV=np.zeros((Hh,W,2),np.float32); eigen=lambda t:t[2][3]/np.maximum(sum(t[2]),1e-4); P=np.concatenate([t[1][(t[3]>.9)&(eigen(t)<.3)].max(-1) for t in T]); hell=min(np.percentile(P,99.6),2.2*np.percentile(P,85))*DUNKLER.get(n,1)   # Flammen zählen nicht, sonst wird der Rest dunkel, Glanzlichter dürfen ausbrennen
 J={}; LICHT=1e9 if n not in('kerze','waechter') else .5
 for f,c,l,a,v,x0,y0 in T:
