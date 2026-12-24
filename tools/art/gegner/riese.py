@@ -1,6 +1,6 @@
 """Hungriger Riese: fetter, bleicher Oger mit nackter Haut, Lendenleder, Strick und Nagelkeule."""
 from leute import *
-RAHMEN=(560,440,130)
+RAHMEN=(640,440,130)
 def keule(g,m,eisen):
     """Baumstrunk mit rostigen Nägeln, liegt in der Hand und zeigt nach -Y."""
     P=[(.001,-.42),(.075,-.42),(.085,-.36),(.07,-.25),(.075,0),(.09,.35),(.13,.75),(.20,1.15),(.235,1.45),(.225,1.75),(.17,1.92),(.001,1.96)]; o=dreh('keule',P,m,28,.10,5); R=random.Random(3); T=[o]
@@ -12,13 +12,13 @@ def keule(g,m,eisen):
     return T
 def baue():
     global A,M
-    M=Mensch({'head/head-scale-horiz-decr':.3,'head/head-scale-vert-decr':.5,'stomach/stomach-pregnant-incr':1.5,'stomach/stomach-tone-decr':1,'neck/neck-scale-horiz-incr':1.6,'neck/neck-scale-depth-incr':1.4,'neck/neck-double-incr':1.5,'head/head-age-incr':1,'torso/torso-muscle-dorsi-incr':1.4,'torso/torso-scale-depth-incr':1,'hip/hip-scale-horiz-incr':.8,'nose/nose-scale-horiz-incr':1.6,'nose/nose-volume-incr':1,'chin/chin-prognathism-incr':1.3,'forehead/forehead-scale-vert-decr':1,'expression/units/caucasian/eyebrows-left-down':1,'expression/units/caucasian/eyebrows-right-down':1,'expression/units/caucasian/mouth-open':.35,'macrodetails/proportions/male-old-maxmuscle-maxweight-uncommonproportions':1},{'male-old-maxmuscle-maxweight':1.3},hoehe=4.25,haut='old_caucasian_male',ton=(.74,.80,.66),hell=.72,sat=.6,rau=.40,beule=.10,spreiz=16,schmutz=.72)
+    M=Mensch({'head/head-scale-horiz-decr':.3,'head/head-scale-vert-decr':.5,'stomach/stomach-pregnant-incr':2.2,'stomach/stomach-tone-decr':1,'neck/neck-scale-horiz-incr':1.6,'neck/neck-scale-depth-incr':1.4,'neck/neck-double-incr':1.5,'head/head-age-incr':1,'torso/torso-muscle-dorsi-incr':1.4,'torso/torso-scale-depth-incr':1,'hip/hip-scale-horiz-incr':1.5,'nose/nose-scale-horiz-incr':1.6,'nose/nose-volume-incr':1,'chin/chin-prognathism-incr':1.3,'forehead/forehead-scale-vert-decr':1,'expression/units/caucasian/eyebrows-left-down':1,'expression/units/caucasian/eyebrows-right-down':1,'expression/units/caucasian/mouth-open':.35,'macrodetails/proportions/male-old-maxmuscle-maxweight-uncommonproportions':1},{'male-old-maxmuscle-maxweight':1.5},hoehe=4.25,haut='old_caucasian_male',ton=(.74,.80,.66),hell=.72,sat=.6,rau=.40,beule=.10,spreiz=16,schmutz=.72)
     M.koerper(2); A=M.sk; leder=foto('brown_leather',.9,ton=(.75,.6,.5),hell=.55,relief=1.5); eisen=foto('metal_plate',.4,ton=(.55,.36,.25),hell=.7,metall=.7); h=V3(M.K['becken'][0]).z
-    M.rock('lende',leder,h+.16,h-.72,.3,1.17,falten=.05,fetzen=3); 
+    M.rock('lende',leder,h+.16,h-.72,.3,1.10,falten=.05,fetzen=3); 
     for i,z in enumerate((.10,.16)):
         o=M.rock('strick',foto('rough_linen',.25,ton=(.7,.55,.36),hell=.6,relief=2),h+z,h+z-.05,0,1.09,reihen=4,falten=.006,dick=.05)
     for t in keule(M.griff('R'),foto('pine_bark',.8,ton=(.8,.72,.65),hell=.7,relief=2),eisen): A.haenge(t,'hand.R')
-    A.o.rotation_euler=(0,0,math.radians(-56)); return A
+    A.o.scale=(1.26,1.22,1.); A.o.rotation_euler=(0,0,math.radians(-56)); return A   # breiter als ein Mensch
 def G(**k): return {a.replace('_','.'):b for a,b in k.items()}
 STEH=lambda: plus({'becken':(4,0,-8,0,.06,-.15),'bauch':(9,0,4),'brust':(12,0,6),'hals':(-4,0,4),'kopf':(-10,0,4),'kiefer':(6,0,0),'schulter.R':(0,0,0),'arm.R':(-26,14,0),'elle.R':(-96,0,0),'hand.R':(-4,0,-6),'arm.L':(-8,-16,0),'elle.L':(-30,0,6),'hand.L':(-8,0,0),
  'z_fuss.L':(0,0,18,.10,-.22,0),'z_fuss.R':(0,0,-14,-.10,.16,0)},M.faust('R',1),M.faust('L',.45))
@@ -33,7 +33,7 @@ def haltung(z,u,f):
     elif z=='t': H=lage(u,[(0,plus(Z,{'becken':(-10,0,10,0,.12,-.05),'bauch':(-10,4,8),'brust':(-14,4,12),'hals':(-10,0,8),'kopf':(-20,8,22),'kiefer':(18,0,0),'arm.L':(-30,-26,0),'elle.L':(-30,0,0),'arm.R':(14,8,0)})),(.35,plus(Z,{'becken':(4,0,3,0,.03,-.07),'brust':(9,0,-3),'kopf':(14,-4,-8),'arm.L':(-12,-6,0)})),(.7,plus(Z,{'brust':(-3,0,1),'kopf':(-3,0,2)})),(1,Z)])
     else:
         knie=plus(Z,{'becken':(10,0,6,0,.05,-.95),'bauch':(12,0,0),'brust':(10,0,0),'kopf':(24,6,0),'arm.R':(30,0,0),'elle.R':(70,0,0),'arm.L':(-16,0,0),'z_fuss.L':(0,0,0,0,-.1,0),'z_fuss.R':(50,0,0,0,.55,.12)})
-        lieg=plus(Z,{'becken':(84,0,10,0,-.35,-1.62),'bauch':(-6,0,0),'brust':(-12,0,0),'hals':(-8,0,16),'kopf':(-16,20,34),'kiefer':(8,0,0),'arm.R':(-110,16,0),'elle.R':(70,0,0),'hand.R':(62,0,-20),'arm.L':(-90,-34,0),'elle.L':(10,0,0),'schenkel.L':(6,-6,0),'schenkel.R':(-4,8,0),'bein.L':(10,0,0),'bein.R':(22,0,0),'fuss.L':(50,0,0),'fuss.R':(48,0,0),'ik:bein.L':0,'ik:bein.R':0})
+        lieg=plus(Z,{'becken':(84,0,10,0,.10,-1.62),'bauch':(-6,0,0),'brust':(-12,0,0),'hals':(-8,0,16),'kopf':(-16,20,34),'kiefer':(8,0,0),'arm.R':(-110,16,0),'elle.R':(70,0,0),'hand.R':(62,0,-20),'arm.L':(-90,-34,0),'elle.L':(10,0,0),'schenkel.L':(-24,-6,0),'schenkel.R':(-30,8,0),'bein.L':(6,0,0),'bein.R':(14,0,0),'fuss.L':(50,0,0),'fuss.R':(48,0,0),'ik:bein.L':0,'ik:bein.R':0})
         for k in ('z_fuss.L','z_fuss.R'): lieg[k]=knie[k]
         H=lage(u,[(0,plus(Z,{'kopf':(-24,0,16),'brust':(-12,0,6)})),(.27,knie),(.5,plus(lieg,{'becken':(3,0,0,0,0,-.03)})),(.6,plus(lieg,{'becken':(-4,0,0,0,0,.06),'brust':(-5,0,0)})),(.72,lieg),(1,plus(lieg,{'kiefer':(4,0,0),'finger1.L':(0,-16,0)}))])
     A.stelle(H,f)

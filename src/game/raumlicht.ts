@@ -43,3 +43,31 @@ export function raumlicht(st: Stage, A: Actor, ziel: Actor, hit: number, stark: 
   });
   return true;
 }
+
+/** Fähigkeiten: Name des Schritts, wie kräftig (0 bis 1.2) und wo das Licht aufgeht. Kleine, häufige Schritte glimmen nur (unter .5 treibt nichts). Was der Tod auslöscht, bleibt dunkel. */
+const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'mitte']>>> = {
+  gloeckner: { ruf: [1, 'er'] },
+  koenigin: { bruch: [1.2, 'er'], spiegel: [.9, 'er'], zurueck: [.7, 'er'] },
+  faenger: { lied: [1, 'er'], ton: [.36, 'opfer'], befreit: [1.1, 'er'] },
+  hexe: { mast: [.75, 'opfer'], ofen: [1.1, 'mitte'], ofenfrei: [1.1, 'mitte'], frisst: [1, 'er'] },
+  rumpel: { klau: [.8, 'opfer'], gold: [.7, 'er'], fadenriss: [.8, 'er'] },
+  fee: { teller: [.34, 'mitte'], gedeck: [.9, 'mitte'], fluch: [1.1, 'mitte'], rueckfall: [1.2, 'er'] },
+  sandmann: { augeweg: [.9, 'opfer'], augeheim: [.6, 'opfer'], sackriss: [1.2, 'er'], sackzu: [.4, 'er'] },
+  blaubart: { tuerzu: [.45, 'er'], riegel: [.34, 'mitte'], tuer: [1.1, 'mitte'], schatten: [.8, 'er'] },
+  zahnfee: { zange: [.95, 'opfer'], locker: [.36, 'er'], perlen: [1.15, 'er'] },
+  altwolf: { offen: [1.1, 'er'], naht: [.6, 'er'], leckt: [.55, 'er'] },
+  licht: { lichter: [.7, 'er'], echt: [.4, 'er'] },
+  tod: { sechs: [.5, 'mitte'], licht: [.8, 'mitte'] },
+};
+/** Eine Fähigkeit des Bosses lässt den Raum in seiner Farbe aufgehen, langsamer und weicher als ein Hieb. Einmal je Schritt `kind: 'chef'`, `vor`: Sekunden bis sie wirkt. */
+export function faehigkeit(st: Stage, A: Actor, was: string, opfer: Actor, vor: number): void {
+  const R = RAUM[A.sprite], F = FAEHIG[A.sprite]?.[was]; if (!R || !F) return; const [k, wo] = F, still = !R.n, eile = st.tempo >= 4 || st.calm, dur = eile ? .9 : 1.4 + 1.2 * k; if (k > .5) { st.glimmt = A; st.glimmtBis = st.t + vor + .7; }
+  st.after(Math.max(0, vor - .15), () => {
+    const z = wo === 'er' ? A.at(A.size * .5) : opfer.at(opfer.size * .5), x = wo === 'mitte' ? 1000 : z[0], y = wo === 'mitte' ? 480 : z[1], b = (wo === 'er' ? A : opfer).at(0)[1];
+    st.run(dur, (q, p) => { const an = weich(q / .28) * (1 - weich((p - .2) / .8)) * k * (st.calm ? .5 : 1), s = 1.5 * an * (still ? 1 : .96 + .04 * Math.sin(q * 6)); if (s < .02) return; const c = R.pal[1];
+      st.r.lights.push({ x, y: y - 30, r: 700 + 900 * Math.min(1, k), s, c, h: 170 }); if (k > .5) st.r.lights.push({ x: x > 960 ? x - 700 : x + 700, y: 460, r: 1300, s: s * .5, c, h: 260 });
+      if (!still && !st.calm && k > .5) for (let i = 0; i < 3; i++) st.r.wetter[i] = Math.min(1, st.r.wetter[i]! + .2 * an * c[i as 0 | 1 | 2]); });
+    if (still || k < .5) return;
+    schweben(st, x, y - 20, [360, 170], R.n * .7 * k, R.schwebt, R.pal, { wind: R.wind, schwer: R.schwer ?? 0, boden: b + 30, dur: 2.4, ...(R.farbe ? { farbe: R.farbe } : {}) });
+  });
+}

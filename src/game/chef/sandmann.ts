@@ -151,7 +151,7 @@ bewegt('sandmann', {
     const p = sackmund(a), b = a.at(0)[1]; guss(st, p[0], p[1], b, 120, 760, [-3.0, -.15], .06, 1.2); st.after(.06, () => { rauch(st, p[0], p[1], { r: 130, weit: 80, farbe: DUNST, al: .6, dur: 1.4, steig: -26, n: 4 }); st.licht(p[0], p[1], 620, [.86, .70, .42], 1.3, .8); st.shake(9); }); staub(st, p[0], b, { r: 230, farbe: TUCHSAND, al: .5, dur: 1.6, delay: .25 });
     const hand = (): P2 => { const [x, y] = a.at(0), q = figur?.hand() ?? [-30, -120]; return [x + q[0] * a.scale + 8, y + q[1] * a.scale + 4]; }; st.run(1.5, (_, u) => { const [x, y] = hand(); riesel(st, x, y, b + 8, 1 - .6 * u, 40); riesel(st, x + 22, y + 3, b + 12, .8 - .6 * u, 47); }, 1.08);
     st.after(1.75, () => { S.fort = true; augenHeim(st, a); });
-    zerfaellt(st, a, { stoff: 'sand', pal: [[1, .93, .72], [.93, .74, .42], [.40, .26, .10]], ab: 1.6, dur: 2.3, zieht: [.25, .97], wind: [210, -20], schwer: 150, rauch: DUNST, hell: 1.35, eigen: .3, n: 1150 });
+    zerfaellt(st, a, { stoff: 'sand', pal: [[1, .93, .72], [.93, .74, .42], [.40, .26, .10]], ab: 1.6, dur: 2.3, zieht: [.25, .97], wind: [210, -20], schwer: 150, rauch: DUNST, hell: 1.7, eigen: .3, n: 1150 });
   },
 });
 /** Schließt sich das Bild gerade ganz? Dann braucht der Treffer kein Einschlagbild. */ let dunkelt = false;

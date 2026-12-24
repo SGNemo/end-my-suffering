@@ -31,7 +31,11 @@ def kutscher():
     b=schneide(lies('kutscher'),[[(170,20),(270,20),(320,300),(380,270),(490,250),(780,350),(740,700),(720,1088),(60,1088),(150,850),(60,660),(200,520)]],36,[[(290,520),(370,300),(480,300),(620,430),(640,1088),(180,1088),(250,760)],[(230,450),(300,440),(330,700),(260,760),(215,600)],[(620,430),(700,440),(730,560),(660,740),(600,700)],[(80,650),(230,560),(280,720),(130,740)]]); schreib('kutschmann',b)
     r=raum('kutscher'); m=P(r.shape,[[(360,230),(845,230),(830,560),(815,672),(380,672),(345,560)]],5); m=np.maximum(m,P(r.shape,[[(262,362),(350,362),(350,492),(296,492)],[(1000,412),(1056,470),(1052,500),(1000,540),(978,610),(966,668),(926,664),(928,628),(944,570),(948,470)]],2)); r[...,3]*=1-m; schreib('kutscher',r,84)
     h=schneide(lies('hut'),[[(206,8),(430,8),(430,140),(372,146),(300,140),(262,150),(210,135)]],20,[[(270,20),(370,20),(372,95),(270,120)]]); schreib('kuthut',h[0:160,200:436])
-def braut(): schreib('braut',schneide(lies('braut'),[[(20,360),(60,215),(300,215),(420,225),(560,330),(580,760),(700,1088),(230,1088),(110,860),(100,700),(180,500),(20,500)]],62,[[(200,380),(400,420),(520,640),(640,1040),(640,1088),(250,1088),(130,760),(170,500)],[(215,262),(310,262),(310,335),(215,335)]]))
+def braut():
+    """Krähenbraut: Umriss von Hand, sonst fehlen ihr der dunkle Rachen und die Brust"""
+    b=lies('braut').astype('f4'); m=np.zeros((b.shape[0]*4,b.shape[1]*4),'u1')
+    p=[(43,274),(47,250),(70,231),(110,226),(180,241),(215,235),(262,238),(300,255),(345,250),(385,243),(430,248),(470,268),(520,313),(553,349),(566,390),(569,480),(565,580),(557,680),(549,752),(570,758),(600,830),(634,943),(660,1000),(698,1088),(242,1088),(205,960),(175,880),(150,790),(120,735),(107,690),(111,640),(121,590),(139,540),(147,490),(150,440),(156,419),(100,441),(60,472),(40,497),(41,465),(68,425),(110,400),(160,384),(216,374),(190,359),(165,352),(160,335),(157,320),(130,309),(95,286),(75,275)]
+    cv2.fillPoly(m,[np.int32([(x*4,y*4) for x,y in p])],255); m=cv2.resize(cv2.GaussianBlur(m,(0,0),3),(b.shape[1],b.shape[0]),interpolation=cv2.INTER_AREA); schreib('braut',np.dstack([b[...,:3],m]))
 def kutte():
     b=schneide(lies('kutte'),[[(415,170),(590,430),(660,600),(720,1088),(120,1088),(160,600),(240,430)]],40,[[(415,190),(560,430),(660,640),(690,1088),(140,1088),(170,640),(260,430)]]); b[...,3]*=np.clip((1088-np.arange(1088)[:,None])/150,0,1); schreib('kutte',lege(leer(),b,968-415*.9,300-440*.9,.9))
 def dreh(ziel,b,mitte,ort,k,grad):
@@ -120,6 +124,59 @@ def raeume(*namen):
         if n=='zutat':  # statt des Puppenarms die gemalte Hand, die auch im Grab und im Beichtstuhl vorkommt
             y=np.arange(H)[:,None]; b[:,int(.8*W):,3]*=np.clip((y-.472*H)/16,0,1); h=cv2.imread(ZIEL+'hand.webp',-1).astype('f4'); h[...,3]*=np.clip((540-np.arange(h.shape[0])[:,None])/170,0,1); h[...,:3]*=[.62,.95,1.0]; b=lege(b,h,1612,14,.58)
         schreib(n,b,86)
+def orte(*namen):
+    """Ganze Orte (Vorlagen orte/<name>.png, 1344 x 768, gemalt nach groben Farbskizzen aus skizzen.py): nur vergrößern und schärfen. Zahl: wie hell"""
+    ORTE={'galgenberg':.92,'schacht':1.1,'uhr':1.15,'fuchs':1.2,'wald':.8,'bankett':1.05,'gasse':1.,'decke':1.,'reiter':.95,'kessel':1.,'leder':.9}
+    for n in namen or ORTE:
+        b=cv2.imread(V+'orte/'+n+'.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); schreib(n,b*ORTE[n],86)
+def wagen(quelle=ZIEL+'kutscher.webp'):
+    """Totenkarren ohne die alten Bäume und losen Reste: nur Wagen, Rad, Laternen und Boden bleiben, Lücken im Kasten werden dunkel gefüllt"""
+    a=cv2.imread(quelle,-1).astype('f4'); m=np.zeros(a.shape[:2],'u1')
+    for p in ([(236,662),(1012,662),(1018,722),(970,726),(966,930),(236,930)],[(290,560),(368,560),(372,672),(290,672)],[(818,512),(950,512),(950,690),(818,690)],[(0,915),(1920,915),(1920,1080),(0,1080)]): cv2.fillPoly(m,[np.int32(p)],255)
+    cv2.ellipse(m,(1000,925),(118,192),6,0,360,255,-1); m[925:985,1370:1920]=0; w=cv2.GaussianBlur(m,(0,0),1.5)/255.; a[...,3]*=w
+    voll=np.zeros_like(m); cv2.fillPoly(voll,[np.int32([(292,706),(962,706),(962,985),(262,985)])],255); v=cv2.GaussianBlur(voll,(0,0),2)/255.; k=a[...,3]/255; n=np.maximum(k,v); a[...,:3]=(a[...,:3]*k[...,None]+np.array([6,8,12])*(n-k)[...,None])/np.maximum(n,.01)[...,None]; a[...,3]=255*n; schreib('kutscher',a,88)
+def riese(quelle=ZIEL+'riese.webp'):
+    """Nur das schlafende Kind: Hügel und Häuser gehören zur gemalten Decke dahinter (Ort decke)"""
+    a=cv2.imread(quelle,-1).astype('f4'); M=np.zeros((2160,3840),'u1')
+    P=[(60,0),(85,135),(105,235),(150,320),(165,370),(240,420),(290,465),(350,490),(450,475),(520,458),(600,440),(645,440),(690,560),(690,600),(1730,600),(1702,537),(1600,548),(1540,515),(1460,512),(1400,476),(1357,477),(1372,452),(1441,388),(1443,360),(1425,352),(1395,357),(1325,404),(1285,425),(1240,412),(1212,388),(1197,360),(1172,285),(1135,218),(1105,201),(1096,215),(1098,250),(1142,362),(1130,362),(1098,300),(1068,225),(1072,195),(1090,140),(1086,90),(1062,0),(1062,-500),(60,-500)]
+    for p,f in ((P,255),([(975,388),(988,420),(998,490),(965,522),(956,440)],0)): cv2.fillPoly(M,[np.int32([((x+50)*2,(y+500)*2) for x,y in p])],f)
+    a[...,3]*=cv2.resize(cv2.GaussianBlur(M,(0,0),2.4),(1920,1080),interpolation=cv2.INTER_AREA)/255.; schreib('riese',a,88)
+def kerze():
+    """Letzte Kerze: Halle aus geschmolzenem Wachs (orte/wachshalle), davor die große Kerze und die kleinen Kerzen aus dem ersten gemalten Bild (orte/kerze_vorn)"""
+    b=cv2.imread(V+'orte/wachshalle.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); a=cv2.imread(V+'orte/kerze_vorn.webp').astype('f4'); y,x=np.mgrid[:1080,:1920].astype('f4')
+    boden=np.clip(1.35-((x-960)/470)**2-((y-1010)/150)**2,0,1); boden=cv2.GaussianBlur(np.clip(boden,0,1),(0,0),14); g=((abs(x-957)<110)&(y>180)&(y<1000)).astype('f4'); g[:,:]=np.maximum(g,(abs(x-966)<9)*(y>124)*(y<200)); g*=(a.max(2)>40); g=cv2.GaussianBlur(cv2.morphologyEx(g,cv2.MORPH_CLOSE,np.ones((9,9))),(0,0),1.3)
+    k=np.maximum(boden,g)[...,None]; b=b*(1-k)+a*k
+    # fünf kleine Kerzen (Umriss, Docht) stehen vielfach im Wachs, je Antwort eine Gruppe (x, y am Boden, Größe). Die ausgegebenen Dochte gehören nach leben.ts
+    K=[([(164,708),(170,695),(190,686),(212,684),(235,690),(252,702),(250,712),(246,735),(249,805),(254,830),(240,840),(190,845),(164,838)],(207,700)),([(322,815),(345,800),(372,800),(398,815),(416,825),(417,840),(410,935),(390,955),(326,955)],(374,812)),([(1299,670),(1325,655),(1352,648),(1374,665),(1374,740),(1370,775),(1345,795),(1300,803),(1298,700)],(1338,672)),([(1520,790),(1535,778),(1575,773),(1611,790),(1613,830),(1612,900),(1620,912),(1590,922),(1540,920),(1532,890),(1522,810)],(1565,792)),([(1702,940),(1712,925),(1735,908),(1785,910),(1805,920),(1805,960),(1800,1035),(1780,1050),(1740,1064),(1700,1055)],(1760,915))]
+    G=[[(60,700,.7),(150,732,.85),(262,700,.6),(350,738,.7),(455,700,.5),(560,745,.6),(640,850,.9),(745,800,.65),(690,985,1.1),(46,1040,1.25),(560,1056,1.2)],[(1350,690,.5),(1440,712,.62),(1560,745,.8),(1690,722,.7),(1810,752,.95),(1888,700,.7),(1270,742,.6),(1190,700,.42)],[(1230,850,.8),(1340,915,1.),(1465,985,1.05),(1640,1000,1.15),(1790,1040,1.25),(1892,950,1.),(1240,1010,1.15),(1560,1066,1.2)]]
+    a=cv2.inpaint(a.astype('u1'),cv2.dilate((a.min(2)>120).astype('u1')*(y>500).astype('u1'),np.ones((5,5))),4,cv2.INPAINT_TELEA).astype('f4'); D=[[],[],[]]
+    for Y,X,z,gr,nr in sorted((Y,X,z,gr,nr) for gr,L in enumerate(G) for nr,(X,Y,z) in enumerate(L)):
+        P,do=K[(nr*2+gr)%5]; P=np.float32(P); x0,y0=P.min(0); x1,y1=P.max(0); mx=(x0+x1)/2; sp=1 if nr%2 else -1; M=np.float32([[z*sp,0,X-mx*z*sp],[0,z*(.8+.13*(nr*7%5)),Y-y1*z*(.8+.13*(nr*7%5))]])
+        m=np.zeros((1080,1920),'f4'); cv2.fillPoly(m,[np.int32(P)],1.); m=cv2.warpAffine(cv2.GaussianBlur(m,(0,0),1.3),M,(1920,1080),flags=cv2.INTER_AREA); q=cv2.warpAffine(a,M,(1920,1080),flags=cv2.INTER_AREA); s_=np.exp(-((x-X)/(75*z))**2-((y-Y)/(17*z))**2)[...,None]; b*=1-.75*s_
+        fuss=np.clip((Y-y)/(20*z),0,1)*.5+.5; b=b*(1-m[...,None])+q*(1.25*fuss*m)[...,None]; w=M@np.float32([do[0],do[1],1]); D[gr].append([int(w[0]),int(w[1]),int(15+13*z)])
+    schreib('kerze',b,88); print(D)
+def klingen():
+    """Die drei Schwerter des Ritters (orte/klingen.png), einzeln freigestellt. Die Mitte der Klinge liegt ruhiger und dunkler, dort steht die Antwort"""
+    a=cv2.imread(V+'orte/klingen.png').astype('f4')
+    for i in range(3):
+        q=a[256*i:256*i+256]; d=(cv2.GaussianBlur(q,(0,0),1).max(2)>34).astype('u1'); n,l,st,_=cv2.connectedComponentsWithStats(d); m=(l==1+np.argmax(st[1:,4])).astype('u1'); c,_=cv2.findContours(cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7))),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); m=np.zeros_like(m); cv2.drawContours(m,c,-1,1,-1)
+        y,x=np.mgrid[:256,:1344].astype('f4'); t=np.clip((x-262)/30,0,1)*np.clip((1190-x)/160,0,1)*np.exp(-((y-128)/70)**4); q=q*(1-t[...,None])+(cv2.GaussianBlur(q,(0,0),1.2)*.34)*t[...,None]
+        schreib('klinge%d'%i,np.dstack([q,255*cv2.GaussianBlur(cv2.erode(m,np.ones((3,3))).astype('f4'),(0,0),1)]),88)
+def kinderzimmer():
+    """Leere Wiege: bemalte Schränke voller Vögel (orte/wand.png), davor das Mobile aus dem ersten Bild"""
+    b=cv2.imread(V+'orte/wand.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); a=cv2.imread(V+'orte/wand_mobile.webp').astype('f4'); m=np.zeros((1080,1920),'f4'); r=a[60:250,770:1080]
+    m[60:250,770:1080]=((r[...,2]>120)&(r[...,2]-r[...,0]>16)); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((5,5))); m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((3,3)))
+    for x,y in ((805,138),(883,170),(960,138),(1040,178)): m[0:y,x-1:x+1]=.8; a[0:y,x-1:x+1]=(150,150,140)
+    sch=cv2.GaussianBlur(np.roll(m,(14,16),(0,1)),(0,0),7)[...,None]; m=cv2.GaussianBlur(m,(0,0),.8)[...,None]; b=b*(1-.55*np.clip(sch,0,1)); schreib('wand',(b*(1-m)+a*m)*1.15,88)
+def grab():
+    """Grabstein mit Relief: unter der Schrift liegt es ruhiger und dunkler"""
+    b=cv2.imread(V+'orte/grab.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); y,x=np.mgrid[:1080,:1920].astype('f4'); m=np.exp(-(((x-960)/430)**4+((y-640)/310)**4))[...,None]
+    schreib('grab',b*(1-m)+(cv2.GaussianBlur(b,(0,0),2)*.55+cv2.GaussianBlur(b,(0,0),40)*.18)*m,88)
+def gitter():
+    """Beichtstuhl: geschnitzte Wand mit drei Spitzbögen. Durchsichtig sind die Bögen und die dunklen Löcher im Laubwerk"""
+    b=cv2.imread(V+'orte/gitter.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); y=np.mgrid[:1080,:1920][0]
+    d=(cv2.GaussianBlur(b,(0,0),1.2).max(2)<44)&(y<880); n,l,s,_=cv2.connectedComponentsWithStats(d.astype('u1')); d=np.isin(l,[i for i in range(1,n) if s[i,4]>900]); d=cv2.morphologyEx(d.astype('u1'),cv2.MORPH_CLOSE,np.ones((9,9)))
+    schreib('gitter',np.dstack([b*1.25,255*(1-cv2.GaussianBlur(d.astype('f4'),(0,0),1.6))]),88)
 def amme(): schreib('amme',schneide(lies('amme'),[[(130,140),(300,10),(560,20),(810,110),(600,430),(832,600),(832,1088),(100,1088),(280,680),(130,480)]],26,[[(180,160),(520,120),(530,480),(700,640),(832,900),(832,1088),(160,1088),(300,680),(180,480)]]))
 def haende():
     """Die zwei Hände um die letzte Kerze, vor Schwarz gemalt; was dunkel ist und am Rand hängt, fällt weg"""
@@ -130,7 +187,9 @@ def markt():
     """vier Schatten vor leuchtendem Nebel (768 x 1024, gemalt nach einfachen Umrissen), je 480 Punkte breit, darunter das nasse Pflaster"""
     b=cv2.resize(lies('markt'),(1920,1080),interpolation=cv2.INTER_CUBIC); b[:700]=0
     for i in range(4):
-        q=cv2.resize(lies(f'schatten{i}'),(510,680),interpolation=cv2.INTER_AREA)[:,15:495]; b[60:740,i*480:i*480+480]=q
+        q=lies(f'schatten{i}')
+        if i==3: cv2.ellipse(q,(286,468),(22,14),-10,0,360,(6,8,5),-1,cv2.LINE_AA)  # keine Augen auf dem Markt
+        q=cv2.resize(q,(510,680),interpolation=cv2.INTER_AREA)[:,15:495]; b[60:740,i*480:i*480+480]=q
     schreib('markt',b,88)
 if __name__=='__main__':
-    raeume(*sys.argv[2:]) if sys.argv[1]=='raeume' else [globals()[n]() for n in sys.argv[1:]]
+    globals()[sys.argv[1]](*sys.argv[2:]) if sys.argv[1] in ('raeume','orte') else [globals()[n]() for n in sys.argv[1:]]

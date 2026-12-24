@@ -111,6 +111,7 @@ export class Stage {
   mod(a: Actor, dur: number, f: Mod['f'], delay = 0): void { a.mods.push({ t0: this.t + delay, dur, f }); }
   run(dur: number, f: Fx['f'], delay = 0): void { this.fx.push({ t0: this.t + delay, dur, f }); }
   after(delay: number, f: () => void): void { const x: Fx = { t0: this.t + delay, dur: 1e-3, offen: true, f: () => { if (x.offen) { x.offen = false; f(); } } }; this.fx.push(x); }
+  /** Trifft seine eigene Fähigkeit einen Boss, wird er bis dahin nicht ganz weiß, sondern glimmt im Licht des Raums auf. */ glimmt: Actor | null = null; glimmtBis = 0;
   /** Bis dahin wackelt und stößt das Bild nur sacht: gewöhnlicher Hieb eines Bosses. */ sachtBis = 0;
   shake(s: number, delay = 0): void { if (this.t < this.sachtBis) s *= .4; this.shakes.push({ t0: this.t + delay, s: this.calm ? s * .35 : s }); }
 
@@ -199,7 +200,7 @@ export class Stage {
   private treff: { t0: number; k: number; art: 0 | 1 | 2; n: number; /** Wo er stand, Abstand zum Platz. */ von: { x: number; y: number } } | null = null; private treffN = 0; private treffT = -9;
   /** Liefert false, wenn der Treffer in einem eben gezeigten untergeht und nur klein aufblitzen soll. */ getroffen(k: number, block = false): boolean {
     if (!this.heroAlive) return true; const neu = this.t - this.treffT > .34 || this.t - this.treffT < .001 || k >= .5 && this.t - this.treffT > .2; if (neu) this.treffT = this.t; const q = this.treff ? this.t - this.treff.t0 : 9, T = this.treff, art = block ? 2 : k >= .5 ? 1 : 0, m = this.move;
-    const blitz = neu && !this.calm && this.darfBlitzen(); if (blitz) { this.mod(this.hero, .06, (_, _q, o) => { o.wh = 1; }); this.halt(art === 1 ? .10 : art === 2 ? .04 : .06); }
+    const blitz = neu && !this.calm && this.darfBlitzen(); if (blitz && this.t < this.sachtBis) this.mod(this.hero, .2, (p, _, o) => { o.wh = Math.max(o.wh, .42 * (1 - p)); }); /* gewöhnlicher Bosshieb: glimmt nur auf */ else if (blitz) { this.mod(this.hero, .06, (_, _q, o) => { o.wh = 1; }); this.halt(art === 1 ? .10 : art === 2 ? .04 : .06); }
     if (m && (!neu || this.t - m.t0 < m.hit + .2)) { this.mod(this.hero, .26, (p, _, o) => { const a = Math.sin(Math.PI * Math.min(1, p * 1.7)) * (1 - p) * (neu ? 1 : .4); o.x -= .55 * (.5 + k) * a; o.rot -= .10 * (.5 + k) * a; }); return neu; }
     if (T && q > .01 && q < (T.art === 1 ? 1.24 : .74) && !(art === 1 && T.art !== 1)) return neu;
     this.move = null; this.spiel = null; this.treff = { t0: this.t, k, art, n: ++this.treffN, von: m ? { x: this.hero.x - HERO.x, y: this.hero.y - HERO.y } : { x: 0, y: 0 } }; this.gezeigt = ''; return neu;
@@ -315,6 +316,7 @@ export class Stage {
     });
   }
   flinch(a: Actor, k: number, white = true): void {
+    if (white && a === this.glimmt && this.t < this.glimmtBis) { white = false; this.mod(a, .5, (p, _, o) => { o.wh = Math.max(o.wh, .30 * (1 - p) ** 2); }); }
     if (a !== this.hero && !this.calm) { if (this.rest > .02) this.bebt.set(a.key, { t0: performance.now(), dur: Math.min(520, this.rest * 1000 / this.tempo), k: Math.min(1.5, k) }); if (white) this.mod(a, .1, (_, q, o) => { if (q > .042) { o.wh = 0; o.tint = [.01, .01, .03, .95]; } else o.wh = 1; }, .001); }
     if (a === this.hero && !this.getroffen(k > .9 ? .7 : .3)) { white = false; k *= .3; }
     if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: .13, hold: 0 };

@@ -228,7 +228,7 @@ async function kampf(r: Run, p: R.Path, beute: R.Effect[] = []): Promise<void> {
 }
 /** Hinter dem Fragezeichen steckt kein Ereignis. */
 async function hinterhalt(r: Run, n: MapNode): Promise<void> {
-  camp(r); sfx.autsch(); const p = R.ereignisKampf(r, n), l = R.HINTERHALT.saetze; await szene(r, 'hinterhalt'); szenen.risse(foes(p.enemies).map(([e]) => bild(e)));
+  camp(r); sfx.autsch(); const p = R.ereignisKampf(r, n), l = R.HINTERHALT.saetze; await szene(r, 'hinterhalt'); szenen.risse(foes(p.enemies).map(([e]) => bild(e)), foes(p.enemies).map(([e]) => e));
   await schirm('hinterhalt', { title: R.HINTERHALT.titel, sub: l[(r.seed + r.stage) % l.length]!, opts: [{ html: `<h3>Kämpfen</h3><p>Danach ${R.verdienst(r, { kind: 'kampf', col: n.col }, r.akt)} Zähne, eine Karte und ${liste(R.HINTERHALT.beute)}</p>`, cls: 'los' }], foot: stand(r) });
   szenen.weg(); await kampf(r, p, R.HINTERHALT.beute);
 }
