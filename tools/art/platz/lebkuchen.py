@@ -4,7 +4,7 @@ n=lambda x,y,f,k=0: noise.noise(Vector((x*f,y*f,k)))
 hoch=lambda x,y: .10*n(x,y,.35)+.05*n(x,y,1.2,3)+.35*max(0,n(x,y,.25,7))*max(0,min(1,(abs(y+.3)-3.8)/3))
 keks=lambda name,k=1.,t=(1,1,1): rauh(stoff('brown_mud_03',3.6,(1.0*t[0]*k,.62*t[1]*k,.34*t[2]*k),1.25,1.,-.25,.5,True,.9),14,.03,.7)
 K1=keks('k1',.62); K2=keks('k2',.30); K3=keks('k3',.85,(1,.95,.8)); GUSS=rauh(glatt('guss',(.50,.46,.45),.34,0,.2,(1,.8,.7)),5,.04,.25); ROT=glatt('rot',(.24,.006,.010),.10); WEISS=rauh(glatt('weiss',(.56,.51,.48),.16),4,.02,.2); PINK=glatt('pink',(.26,.03,.08),.14); GRUEN=glatt('gruen',(.03,.06,.03),.14); LILA=glatt('lila',(.09,.025,.13),.14); GELB=glatt('gelb',(.34,.13,.015),.14); SCHOKO=glatt('schoko',(.035,.014,.007),.22); BUNT=[ROT,PINK,GRUEN,LILA,GELB]
-mat=zwei((('snow_03',6.5),dict(ton=(.60,.60,.72),hell=.75,rau=.8,nass=-.1,objekt=False,sat=.3)),(('brown_mud_03',5.0),dict(ton=(.95,.60,.36),hell=.85,rau=1.,nass=-.2,objekt=False,sat=.8)))
+mat=zwei((('forest_leaves_03',7.0),dict(ton=(.80,.80,.95),hell=1.7,rau=.75,nass=.02,objekt=False,sat=.12)),(('brown_mud_03',5.0),dict(ton=(.95,.60,.36),hell=.85,rau=1.,nass=-.2,objekt=False,sat=.8)))
 g=boden(hoch,mat); attribut(g,lambda x,y:(2.7-abs(y+.5+.8*n(x,0,.2,9))+2.0*n(x,y,.7,5))/.9+max(0,n(x,y,.45,31)*2.6+.25*n(x,y,2.2,33)))
 # Keksplatten als Weg
 for i in range(-8,9):
@@ -60,10 +60,10 @@ def zuckertanne(x,y,h,m):
         Q=[(x+r*1.0*math.cos(a),y+r*1.0*math.sin(a),z+.05*math.sin(a*9)) for a in [i*math.tau/40 for i in range(40)]]; rohr(Q,[.075+.035*math.sin(i*2.1) for i in range(40)],GUSS,3,True)
         for a in [i*math.tau/9+k for i in range(9)]:
             if R.random()<.6: kugel(x+r*.93*math.cos(a),y+r*.93*math.sin(a),z+.13,.075,R.choice(BUNT),1,10)
-for x,y,h in ((-13.4,8.6,6.2),(-9.6,10.8,6.6),(-1.6,12.0,6.4),(4.2,14.2,6.6),(13.8,9.6,6.4),(-7.2,14.2,6.8),(-12.4,14.6,7),(1.0,15.6,6.8),(12.6,14.8,6.8)): zuckertanne(x,y,h,R.choice([K1,K2,K2]))
-for x,y,h,d in ((-14.4,5.4,3.0,1),(-3.4,7.6,2.6,1),(3.6,7.4,2.4,-1),(13.4,5.2,2.8,-1),(-7.9,7.6,3.0,-1),(14.9,-3.2,2.2,-1)): stange(x,y,h,.15,R.gauss(0,.2),d)
+for x,y,h in ((-9.9,11.6,6.4),(-1.0,12.6,6.4),(4.2,14.2,6.6),(13.8,9.6,6.4),(-7.2,14.2,6.8),(-12.4,14.6,7),(1.0,15.6,6.8),(12.6,14.8,6.8)): zuckertanne(x,y,h,R.choice([K1,K2,K2]))
+for x,y,h,d in ((-14.4,5.4,3.0,1),(-3.2,7.6,2.5,1),(13.4,5.2,2.8,-1),(-8.1,7.4,2.9,-1),(14.9,-3.2,2.2,-1)): stange(x,y,h,.15,R.gauss(0,.45),d)
 for x,y,h,r,a,c in ((-12.0,6.6,2.0,.62,ROT,WEISS),(-1.4,8.9,2.2,.7,SCHOKO,WEISS),(12.2,6.8,1.7,.55,LILA,WEISS)): lolli(x,y,h,r,a,c)
-for i in range(15):
+for i in range(0):
     x=R.uniform(-15,15); y=R.choice([R.uniform(4.6,8),R.uniform(-8.5,-5.2)]); m=R.choice(BUNT); r=R.uniform(.10,.30)
     if abs(x-hx)<1.2 and y>5: continue
     o=walze(x,y,hoch(x,y)-.02,r,r*1.3,m,18,r*.62); kugel(x,y,hoch(x,y)+r*1.25,r*.62,m,.6,12)
@@ -80,8 +80,12 @@ def mann(x,y,h,neig,kopf=True,arm=True):
     if kopf: o=walze(x+.02*h,y+.10,0,.17*h,.20,K3,26); o.rotation_euler=(math.pi/2-.1,0,0); o.location=(x+.02*h,y-.03,z0+.80*h); [kugel(x+(.02+s*.06)*h,y-.17,z0+.83*h,.028*h,SCHOKO,1,10) for s in (-1,1)]; rohr([(x+(.02+.08*math.cos(a))*h,y-.17,z0+(.79+.05*math.sin(a))*h) for a in [math.pi+i*math.pi/8 for i in range(9)]],.016*h,GUSS,2)
     for k in range(3): kugel(x,y-.14,z0+(.34+.11*k)*h,.032*h,ROT,.6,10)
 for a in ((-3.3,5.4,1.55,.15,True,True),(1.2,6.3,1.35,-.2,False,True),(4.0,5.5,1.5,.1,True,False),(-9.0,6.0,1.4,-.1,False,False),(12.9,4.7,1.5,.1,True,True),(-13.6,4.6,1.3,.1,True,False)): mann(*a)
+isl=[o.name for o in modell('island_tree_01')].index('island_tree_01_geometry_nodes')
+for a in ((-13.6,8.2,0,2.4,2.4),(3.4,10.6,0,2.0,4.0),(14.4,7.6,0,2.1,1.4)): setz('island_tree_01',*a[:3],a[3],a[4],isl)
+# Sie steht am Fenster und sieht zu
+hx1=hx-1.5; S1=glatt('schatten',(.004,.002,.003),1); kugel(hx1+.10,hy-.10,1.72,.16,S1,1.15,16); netz('nase',[(hx1-.02,hy-.13,1.78),(hx1-.02,hy-.13,1.66),(hx1-.24,hy-.13,1.64)],[(0,1,2)],S1); netz('huelle',[(hx1-.22,hy-.12,1.02),(hx1+.46,hy-.12,1.02),(hx1+.38,hy-.12,1.42),(hx1+.24,hy-.12,1.66),(hx1-.02,hy-.12,1.62),(hx1-.16,hy-.12,1.40)],[(0,1,2,3,4,5)],S1)
 setz('stone_fire_pit',-10.2,2.6,-.05,1.05)
 stange(-6.5,5.3,2.55,.13,0,1); setz('wooden_lantern_01',-5.92,5.25,1.86,1.15,.4)
 X=vier(M=.34,F=1.,lampen=((-5.92,5.0,2.1),)); X['M'][0][0].data.color=(.62,.60,1)
-for p,w in (((hx-1.5,hy-.8,1.6),150),((hx+1.6,hy-.8,1.6),150),((hx,hy-1.0,3.8),110)): X['F'][0].append(licht('POINT',p,(1,.10,.24),w*.8,.4,name='F'))
+for p,w in (((hx-1.5,hy-.8,1.6),150),((hx+1.6,hy-.8,1.6),150),((hx,hy-1.0,3.8),110)): X['F'][0].append(licht('POINT',p,(1,.10,.24),w*.5,.4,name='F'))
 rechnen('lebkuchen',X,q,int(sys.argv[3]),sys.argv[4].split(',') if len(sys.argv)>4 else None)

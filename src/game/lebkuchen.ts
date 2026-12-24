@@ -74,16 +74,27 @@ function riss(st: Stage, x: number, y: number, m: number, k: number, al: number,
 }
 /** Der Angriff: Figur erscheint, bricht nach `hit` Sekunden, die Hälften fallen. */
 export function durchbrechen(st: Stage, hexe: Actor, z: Actor, hit: number): void {
-  const paar = fertig.get(z === st.hero ? 'held' : z.sprite) ?? fertig.get('held'); st.act(hexe, hit * .8, .5, .15); if (!paar) return; paar.forEach((c, i) => st.r.heroPic(PLATZ[i]!, c));
-  const [hx, hy] = hexe.at(1.9), X = hx - 175, Y = hy - 60, M = .62, nach = .72, da = Math.min(.14, hit * .5);
+  const paar = fertig.get(z === st.hero ? 'held' : z.sprite) ?? fertig.get('held'); if (!paar) return; paar.forEach((c, i) => st.r.heroPic(PLATZ[i]!, c));
+  const [hx, hy] = hexe.at(0), oben = hy - 262, X = hx - 46, Y = hy - 128, M = .56, nach = .72, da = Math.min(.14, hit * .5);
   st.run(hit + nach, q => {
-    const auf = clamp(q / da), k = 1 - (1 - auf) ** 3, n = Math.max(0, q - hit), los = clamp(n / nach), zitter = q > da && n <= 0 && !st.calm ? 2.2 * Math.sin(q * 95) : 0, m = M * (.55 + .45 * k), al = k * clamp((nach - n) / .25);
-    st.r.lights.push({ x: X, y: Y, r: 330, s: .6 * al * (1 - .5 * los), c: [1, .42, .52] }); st.r.add.glow(X, Y, 190, ZUCKER[1], .15 * al * (1 - los));
-    for (const s of n > 0 ? [0, 1] : [2]) { const w = s === 2 ? 0 : s ? 1 : -1, weg = 16 * clamp(n / .07) + 70 * los, fall = 420 * n * n; st.r.sprites.push({ atlas: 'hero', f: String(PLATZ[s]!), x: X + w * weg + zitter + (HB.x - MX) * m, y: Y + fall + (HB.y - MY) * m, z: 1e4, rot: w * (.10 * clamp(n / .07) + .55 * los), sq: 1, scale: m, flip: 1, al, hi: 1, wh: n > 0 && n < .05 ? .5 : 0, die: 0, tint: [0, 0, 0, 0], rim: [1, .30, .56], left: false, ghost: 0 }); }
-    if (n <= 0) riss(st, X + zitter, Y, m, clamp((q - da) / Math.max(.01, hit - da)), 1, z === st.hero ? 200 : 140);
+    const auf = clamp(q / da), k = 1 - (1 - auf) ** 3, n = Math.max(0, q - hit), los = clamp(n / nach), zitter = q > da && n <= 0 && !st.calm ? 2.2 * Math.sin(q * 95) : 0, m = M * (.55 + .45 * k), al = k * clamp((nach - n) / .25), s_ = clamp((q / hit - .80) / .16), Y_ = Y + (oben - Y) * (1 - s_ * s_); // erst hoch über ihrem Kopf, dann übers Knie
+    st.r.lights.push({ x: X, y: Y_, r: 330, s: .6 * al * (1 - .5 * los), c: [1, .42, .52] }); st.r.add.glow(X, Y_, 190, ZUCKER[1], .15 * al * (1 - los));
+    for (const s of n > 0 ? [0, 1] : [2]) { const w = s === 2 ? 0 : s ? 1 : -1, weg = 16 * clamp(n / .07) + 70 * los, fall = 420 * n * n; st.r.sprites.push({ atlas: 'hero', f: String(PLATZ[s]!), x: X + w * weg + zitter + (HB.x - MX) * m, y: Y_ + fall + (HB.y - MY) * m, z: 1e4, rot: w * (.10 * clamp(n / .07) + .55 * los), sq: 1, scale: m, flip: 1, al, hi: 1, wh: n > 0 && n < .05 ? .5 : 0, die: 0, tint: [0, 0, 0, 0], rim: [1, .30, .56], left: false, ghost: 0 }); }
+    if (n <= 0) riss(st, X + zitter, Y_, m, clamp((q - da) / Math.max(.01, hit - da)), 1, z === st.hero ? 200 : 140);
     else if (n < .55) { const [x, y] = z.at(z.size * .52), g = z.size * z.scale * 62 / 290; riss(st, x, y, g, clamp(n / .06), clamp((.55 - n) / .35), 140); st.r.add.glow(x, y, 130, ZUCKER[1], .5 * clamp((.55 - n) / .55)); }
   });
   st.after(hit, () => { const b = hexe.at(0)[1], [x, y] = z.at(z.size * .5), u = z.at(0)[1]; st.licht(X, Y, 620, ZUCKER[1], 1.4, .5); N.splitter(st, X, Y, b, 54, { stoff: 'krume', k: 1.35, r: [6, 30], liegt: 1.3 }); N.rauch(st, X, Y, { r: 90, weit: 80, n: 4, al: .5, dur: 1.3, farbe: [.66, .54, .42] });
     // Dasselbe geschieht am Opfer: Der Bruch reißt Krümel und Staub heraus
     N.splitter(st, x, y, u, 34, { stoff: 'krume', k: 1.2, r: [6, 24] }); N.staub(st, x, u, { r: 240, al: .6, dur: 1.2, farbe: [.55, .42, .32] }); st.welle(x, y, 420, 12, .35); st.licht(x, y, 520, [1, .30, .56], 1.1, .4); });
+}
+
+/** Ausschnitt des Figurenbilds, der gebacken wird: Breite, Höhe, Mitte über dem Fuß. */ const TEIL = { b: 250, h: 236, mitte: -106 };
+/** Backt eine fertige Zeichnung (Figurenbild bei Schärfe 1) für `selbstBrechen`. */
+export function backeFigur(name: string, q: HTMLCanvasElement): void { const p = einpassen(q, HB.x - TEIL.b / 2, HB.y + TEIL.mitte - TEIL.h / 2, TEIL.b, TEIL.h, false); fertig.set(name, brechen(backen(p, p))); }
+/** Die Hexe wird selbst zu Gebäck: ab `da` hart, Risse bis `ab`, dann fallen die Hälften und zerspringen am Boden. */
+export function selbstBrechen(st: Stage, a: Actor, da: number, ab: number): void {
+  const paar = fertig.get(a.sprite); if (!paar) return; paar.forEach((c, i) => st.r.heroPic(PLATZ[i]!, c)); const m = a.scale / Math.min(BREIT / TEIL.b, HOCH / TEIL.h), [x, b] = a.at(0), y = b + TEIL.mitte * a.scale, FALLT = .42;
+  st.run(ab + FALLT, q => { if (q < da) return; const n = Math.max(0, q - ab), al = clamp((q - da) / .22), bebt = !st.calm && n <= 0 && q > ab - .3 ? 1.6 * Math.sin(q * 90) : 0;
+    for (const s of n > 0 ? [0, 1] : [2]) { const w = s === 2 ? 0 : s ? 1 : -1, k = clamp(n / FALLT); st.r.sprites.push({ atlas: 'hero', f: String(PLATZ[s]!), x: x + w * (10 * clamp(n / .06) + 74 * k) + bebt + (HB.x - MX) * m, y: y + 58 * k * k + (HB.y - MY) * m, z: b + 2 + (s === 1 ? 1 : 0), rot: w * (.06 * clamp(n / .06) + 1.0 * k * k), sq: 1, scale: m, flip: 1, al, hi: .85, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [.7, .24, .30], left: false, ghost: 0 }); }
+    if (n <= 0) riss(st, x + bebt, y, m, clamp((q - da - .2) / (ab - da - .2)), .9, 200); });
 }
