@@ -151,6 +151,13 @@ def kerze():
         m=np.zeros((1080,1920),'f4'); cv2.fillPoly(m,[np.int32(P)],1.); m=cv2.warpAffine(cv2.GaussianBlur(m,(0,0),1.3),M,(1920,1080),flags=cv2.INTER_AREA); q=cv2.warpAffine(a,M,(1920,1080),flags=cv2.INTER_AREA); s_=np.exp(-((x-X)/(75*z))**2-((y-Y)/(17*z))**2)[...,None]; b*=1-.75*s_
         fuss=np.clip((Y-y)/(20*z),0,1)*.5+.5; b=b*(1-m[...,None])+q*(1.25*fuss*m)[...,None]; w=M@np.float32([do[0],do[1],1]); D[gr].append([int(w[0]),int(w[1]),int(15+13*z)])
     schreib('kerze',b,88); print(D)
+def klingen():
+    """Die drei Schwerter des Ritters (orte/klingen.png), einzeln freigestellt. Die Mitte der Klinge liegt ruhiger und dunkler, dort steht die Antwort"""
+    a=cv2.imread(V+'orte/klingen.png').astype('f4')
+    for i in range(3):
+        q=a[256*i:256*i+256]; d=(cv2.GaussianBlur(q,(0,0),1).max(2)>34).astype('u1'); n,l,st,_=cv2.connectedComponentsWithStats(d); m=(l==1+np.argmax(st[1:,4])).astype('u1'); c,_=cv2.findContours(cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7))),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); m=np.zeros_like(m); cv2.drawContours(m,c,-1,1,-1)
+        y,x=np.mgrid[:256,:1344].astype('f4'); t=np.clip((x-262)/30,0,1)*np.clip((1190-x)/160,0,1)*np.exp(-((y-128)/70)**4); q=q*(1-t[...,None])+(cv2.GaussianBlur(q,(0,0),1.2)*.34)*t[...,None]
+        schreib('klinge%d'%i,np.dstack([q,255*cv2.GaussianBlur(cv2.erode(m,np.ones((3,3))).astype('f4'),(0,0),1)]),88)
 def grab():
     """Grabstein mit Relief: unter der Schrift liegt es ruhiger und dunkler"""
     b=cv2.imread(V+'orte/grab.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); y,x=np.mgrid[:1080,:1920].astype('f4'); m=np.exp(-(((x-960)/430)**4+((y-640)/310)**4))[...,None]

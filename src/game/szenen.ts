@@ -50,7 +50,7 @@ export const SZENEN: Record<string, Szene> = {
     steht: s => s.querySelectorAll('.opt').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_schild}" alt="">`)) },
   schuster: { bilder: ['leder', 'schuster', 'schuster_g'], steht: s => { s.insertAdjacentHTML('afterbegin', GARN); s.querySelectorAll<HTMLElement>('h2,h3').forEach(naht); } },
   wiege: { bilder: ['wand', 'amme'], dazu: () => WIEGE },
-  ritter: { bilder: ['reiter', 'ritter'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_klinge}" alt="">`)) },
+  ritter: { bilder: ['reiter', 'ritter'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD['p_ereignis_klinge' + i % 3]}" alt="">`)) },
   markt: { bilder: ['markt'] },
   karren: { bilder: ['kutscher', 'kutschmann', 'gasse'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
   kerze: { bilder: ['kerze', 'handl', 'handr'] },
