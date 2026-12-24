@@ -27,16 +27,16 @@ const anteil = (t: number, s: number): number => { if (t !== jetzt.t) { jetzt.vo
 const misch = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
 /** Rot und Violett sind für das Auge dunkel. Sie bekommen mehr Kraft, damit der Platz bei jedem Stoff gleich gut zu sehen ist. */
-export const farbe = (c: V3): V3 => { const g = Math.min(2, Math.max(1, .52 / (.25 * c[0] + .6 * c[1] + .15 * c[2]))); return [c[0] * g, c[1] * g, c[2] * g]; };
+export const farbe = (c: V3): V3 => { const g = Math.min(1.7, Math.max(1, .52 / (.25 * c[0] + .6 * c[1] + .15 * c[2]))); return [c[0] * g, c[1] * g, c[2] * g]; };
 
 /** Ein Licht je Einschlag. In einer Kette wird jedes Glied heller und reicht weiter als das davor (`st.kette`). */
 export function leuchte(st: Stage, stoff: Stoff, x: number, y: number, pal: Pal, o: Leuchten = {}): void {
-  const V = VERLAUF[stoff], l = o.lang ?? 1, satt = farbe(misch(pal[1], pal[0], .22)), tief = farbe(misch(pal[2], pal[1], .35)); let an = -1, k = 1;
+  const V = VERLAUF[stoff], l = o.lang ?? 1, satt = farbe(misch(pal[1], pal[0], .22 * Math.min(1, pal[1][1] * 2.5) /* Rot bleibt rot, nicht rosa */)), eng = 1 - .28 * Math.max(0, 1 - 2.5 * pal[1][1]), tief = farbe(misch(pal[2], pal[1], .35)); let an = -1, k = 1;
   st.run(V.ab * (.4 + .6 * l), (q, p) => {
     if (an < 0) { an = 1; k = 1 + .3 * st.kette; }
     const s0 = (o.s ?? 1.4) * k * V.f(q, l) * Math.min(1, (1 - p) * 5) * (st.calm ? .5 : 1); if (s0 < .02) return;
-    const s = s0 * anteil(st.t, s0), weg = .16 * (1 - Math.exp(-q / .16)), c = q < .07 ? misch(pal[0], satt, .25 + q / .1) : misch(satt, tief, .55 * Math.min(1, (q - .07) / (.7 * l)));
-    const X = x + (o.vx ?? 0) * weg, Y = y + (o.vy ?? 0) * weg; st.r.lights.push({ x: X, y: Y, r: (o.r ?? 800) * (.72 + .28 * Math.min(1, V.f(q, l))) * (1 + .12 * st.kette), s, c, ...(o.h === undefined ? {} : { h: o.h }) });
-    if (o.wetter && !st.calm) { const w = (st.r as { wetter?: number[] }).wetter, g = o.wetter * V.f(q, l) * k; if (w) for (let i = 0; i < 3; i++) w[i] = Math.min(1, (w[i] ?? 0) + g * pal[1][i as 0 | 1 | 2]); }
+    const s = Math.min(2.1, s0 * anteil(st.t, s0)) /* mehr brennt auf hellem Stein nur weiß aus */, weg = .16 * (1 - Math.exp(-q / .16)), c = q < .07 ? misch(pal[0], satt, .25 + q / .1) : misch(satt, tief, .55 * Math.min(1, (q - .07) / (.7 * l)));
+    const X = x + (o.vx ?? 0) * weg, Y = y + (o.vy ?? 0) * weg; st.r.lights.push({ x: X, y: Y, r: (o.r ?? 800) * eng * (.72 + .28 * Math.min(1, V.f(q, l))) * (1 + .12 * st.kette), s, c, ...(o.h === undefined ? {} : { h: o.h }) });
+    if (o.wetter && !st.calm) { const w = (st.r as { wetter?: number[] }).wetter, g = o.wetter * V.f(q, l) * k * eng ** 4; if (w) for (let i = 0; i < 3; i++) w[i] = Math.min(1, (w[i] ?? 0) + g * pal[1][i as 0 | 1 | 2]); }
   }, o.delay ?? 0);
 }
