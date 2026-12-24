@@ -115,7 +115,7 @@ class Mensch:
         for i in range(reihen):
             u=i/(reihen-1); z=oben+(unten-oben)*u
             for j in range(n):
-                a=2*math.pi*j/n; f=sum(q*math.sin(m_*a+p+u*.8) for m_,p,q in w)/3*falten*(.25+u); r=r_[i,j]*weit+f; zz=z-(u>.93)*rand*(noise.noise(V3((math.cos(a)*fetzen,math.sin(a)*fetzen,saat)))+.35*zack[j]); V.append((math.sin(a)*r,cy-math.cos(a)*r,zz))
+                a=2*math.pi*j/n; f=sum(q*math.sin(m_*a+p+u*.8) for m_,p,q in w)/3*falten*(.25+u); r=r_[i,j]*(1.01+(weit-1.01)*min(1,u/.15))+f*min(1,u/.10+.15); zz=z-(u>.93)*rand*(noise.noise(V3((math.cos(a)*fetzen,math.sin(a)*fetzen,saat)))+.35*zack[j]); V.append((math.sin(a)*r,cy-math.cos(a)*r,zz))
         F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(reihen-1) for j in range(n) if not(schlitz and abs((j/n+.5)%1-.5)<schlitz*(i/reihen))]
         o=netz(name,V,F,m); f=mod(o,'SOLIDIFY',thickness=dick,offset=1); mod(o,'SUBSURF',levels=1,render_levels=1); s.sk.binde(o,{'becken':.5,'bauch':.6,'schenkel':.33,'bein':.25},lambda x:x in knochen,14,3); return o
 from mathutils import noise
