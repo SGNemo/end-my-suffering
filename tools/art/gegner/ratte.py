@@ -1,6 +1,6 @@
 """Topfdeckelratte: echte Ratte (Poly Haven street_rat, CC0) mit eigenem Skelett und Fell, verbeulter Deckel als Helm."""
 from basis import *
-RAHMEN=(260,210,60); F=.031   # Modell in Millimetern gemessen
+RAHMEN=(290,270,60); F=.031   # Modell in Millimetern gemessen
 K={'becken':((0,20,19),(0,10,21),None),'bauch':((0,10,21),(0,0,21),'becken'),'brust':((0,0,21),(0,-10,19),'bauch'),'hals':((0,-10,19),(0,-19,18),'brust'),'kopf':((0,-19,18),(0,-39,12),'hals'),'kiefer':((0,-24,11),(0,-35,9),'kopf'),
  'ohr.L':((5.5,-18,23),(7.5,-17,30),'kopf'),'ohr.R':((-5.5,-18,23),(-7.5,-17,30),'kopf'),
  's1':((0,25,15),(0,37,9.5),'becken'),'s2':((0,37,9.5),(0,52,6),'s1'),'s3':((0,52,6),(0,70,3),'s2'),'s4':((0,70,3),(0,88,1.5),'s3'),'s5':((0,88,1.5),(0,107,1),'s4')}
