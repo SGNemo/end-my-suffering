@@ -83,7 +83,7 @@ export function spiele(st: Stage, n: keyof typeof FIGUR, a: Actor, T: Takt[], we
   FIGUR[n].akt = { t0: st.t, T, nach }; bewege(st, a, T, weg, nach);
 }
 /** Einschlagbild eines Bosses, nach denselben Regeln wie bei allen (`darfVoll`): kurz, nie im ruhigen Modus, nie ab Tempo 4×. */
-export function bossbild(st: Stage, x: number, y: number, c: V3, bild: Bild, winkel: number): void { if (st.calm || st.tempo > 2.5 || !st.darfVoll(false)) return st.halt(.05); st.halt(.1); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 120 / Math.max(1, st.tempo * .7) }; st.gegenlicht(x, y); st.kamera.ruck(st.t, winkel, 34); }
+export function bossbild(st: Stage, x: number, y: number, c: V3, bild: Bild, winkel: number, /** 0: Kamera und Licht bleiben still (Gevatter Tod). */ ruck = 34): void { if (st.calm || st.tempo > 2.5 || !st.darfVoll(false)) return st.halt(.05); st.halt(.1); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 120 / Math.max(1, st.tempo * .7) }; if (ruck) { st.gegenlicht(x, y); st.kamera.ruck(st.t, winkel, ruck); } }
 /** Was gerade zu sehen ist: ein Blatt oder nichts (Ruhe), dazu wie weit es schon in die Ruhe übergeht. */
 function blattJetzt(F: Figur, t: number): { T: Takt; i: number; k: number; rein: number } | null {
   const A = F.akt; if (!A) return null; const q = t - A.t0, i = A.T.findIndex(x => q < x.bis), L = A.T.at(-1)!; if (i >= 0) { const ab = i ? A.T[i - 1]!.bis : 0; return { T: A.T[i]!, i, k: 0, rein: (q - ab) / (A.T[i]!.bis - ab) }; }

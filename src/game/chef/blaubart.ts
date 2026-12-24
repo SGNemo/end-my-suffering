@@ -1,5 +1,6 @@
 /** Blaubart im Kampf: drei verriegelte Türen hinter ihm (gezeichnet in `world.ts`, `tueren`), hinter zweien ein blauer Schatten, der für dich zuschlägt. Sein Angriff ist das Schlüsselloch: Er stößt den Schlüssel in die Luft, dreht ihn, und im Umriss des Opfers geht ein Schlüsselloch auf. Figur in `blaubart3d.ts`. */
-import { eigenesEnde, jetzt, maleSatz, wach } from '../posen.ts';
+import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
+import { bossbild } from '../puppenspiel.ts';
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
 import { datei } from '../assets.ts';
@@ -57,8 +58,8 @@ let laedt: Promise<void> | null = null, figur: Blaubart3D | null = null, blatt =
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, ende = c ? c.hit + c.hold + c.back : 0, schlaegt = !!c && q >= 0 && q < ende, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, zorn = klemm((t - s.zorn) / .6);
   const J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), b = J?.key ?? String(Math.floor(t * (schlaegt ? 24 : 12)) * 8 + (matt ? 1 : schlaegt ? 2 : zuckt ? 3 : 0)); if (b !== blatt) {
-    blatt = b; const R = B_POSEN.ruhe, w = Math.sin(t * 1.1); F.steht = !schlaegt; // Er atmet kaum, erst im Zorn hebt und senkt sich die Brust
-    const P = matt ? B_POSEN.matt : schlaegt ? schlagPose(q, c!.hit, c!.hold, c!.back) : zuckt ? B_POSEN.zuck : { ...R, cr: [R.cr[0], R.cr[1] + (1 + 3 * zorn) * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 8 * zorn, R.kr[2]] as typeof R.kr };
+    blatt = b; const R = B_POSEN.ruhe, w = Math.sin(t * 1.1), U = (t + 5) % 13, selten = !st.calm && !matt && !schlaegt && !zuckt && !J && zorn < .5 ? U < 1.5 ? B_POSEN.schaut : U > 7 && U < 8.7 ? B_POSEN.prueft : null : null; F.steht = J ? [B_POSEN.treff1, B_POSEN.treff2].includes(J.s.p as typeof B_POSEN.treff1) : !schlaegt && selten !== B_POSEN.prueft; // Er atmet kaum, erst im Zorn hebt und senkt sich die Brust
+    const P = matt ? B_POSEN.matt : schlaegt ? schlagPose(q, c!.hit, c!.hold, c!.back) : zuckt ? B_POSEN.zuck : selten ?? { ...R, cr: [R.cr[0], R.cr[1] + (1 + 3 * zorn) * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 8 * zorn, R.kr[2]] as typeof R.kr };
     st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(P, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + .9) % 6.3 < .09 ? 1 : 0)); s.augen = F.leuchten().augen; s.bart = F.spitzen(); const k = F.schluessel(); s.spitze = k.spitze; s.stein = k.stein;
   }
   if (eigen) die = 0; const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * da, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 2.1), L: [number, number, number] = [.10, .20, .92];
@@ -116,11 +117,41 @@ function tuerAuf(st: Stage, i: number): void {
   if (!leer) { st.licht(x, y + 60, 700, [.18, .32, 1], 1.6, 1.6, .25); if (st.darfBlitzen()) st.flash(x, y - 110, 200, BLAU[1], .8, .6, 1); }
 }
 
+/** Er gibt kaum nach. Besiegt sinkt er auf ein Knie, der Schlüssel fällt, und die Schatten der Frauen holen ihn in das Dunkel seiner dritten Tür. */
+bewegt('blaubart', {
+  geht: 4.2, augenAus: 2.5,
+  treff: () => [{ bis: .16, p: B_POSEN.treff1, sq: 1.02 }, { bis: .42, p: B_POSEN.treff2 }],
+  stirbt(st, a) {
+    zeige(st, a, [{ bis: .30, p: B_POSEN.treff1 }, { bis: .95, p: B_POSEN.sinkt, sq: .94 }, { bis: 9, p: B_POSEN.liegt }]); const [x, y] = a.at(0), S = von(a); S.offen = []; S.schlag = [-9, -9];
+    st.after(.30, () => { st.shake(8); staub(st, x, y + 4, { r: 170, al: .5, farbe: [.30, .32, .46] }); }); st.after(.95, () => { sfx.absetzen(); st.shake(5); splitter(st, x - 90, y - 6, y, 6, { stoff: 'blech', k: .5, glut: BLAU[1] }); funken(st, x - 100, y - 8, 14, { pal: STAHL, tempo: [80, 380], winkel: [-2.9, -.3], boden: y }); });
+    // Von beiden Seiten kommen sie heran, legen sich über ihn, dann gehen sie mit ihm
+    const T = w2s(TUER_X[2]!, TUER_Y), da = 1.25, zu = 2.15, weg = 3.95, dicht = (q: number) => weich(klemm((q - da) / (zu - da))), zug = (q: number) => weich(klemm((q - zu - .35) / (weg - zu - .35))) ** 1.3; tuerZuletzt(st);
+    st.mod(a, 5, (_, q, o) => { const k = zug(q), d = weich(klemm((q - zu + .3) / .7)); o.x += (TUER_X[2]! - a.x) * k; o.y += (TUER_Y - .4 - a.y) * k; o.tint = [.004, .008, .05, .97 * d]; }); st.run(1.3, (_, u) => { a.al = 1 - weich(klemm((u - .35) / .6)); }, 2.7);
+    st.run(weg + .2, q => { for (const [i, s] of [[0, -1], [1, 1], [1, -1], [0, 1]].entries()) { const [n, seite] = s as [number, number], v = i > 1 ? .22 : 0, k = dicht(q - v), z = zug(q), sx = x + seite * (i > 1 ? 380 : 270) * (1 - k) + seite * (i > 1 ? 20 : 48) * (.6 + .4 * k), sy = y + (i > 1 ? -16 : 10), p: P2 = [sx + (T[0] - sx) * z, sy + (T[1] - 6 - sy) * z], al = klemm((q - da - v) / .4) * (1 - klemm((z - .82) / .18)); if (al > 0) { bild(st, SCHATTEN + n, p, 8e3 + i, { m: (1.5 - .12 * (i > 1 ? 1 : 0)) * (1 - .32 * z), al: al * .92, flip: seite, rot: -seite * .16 * k * (1 - z) }); if (i < 2) st.r.lights.push({ x: p[0], y: p[1] - 120, r: 340, s: .55 * al, c: [.16, .28, 1] }); } } });
+  },
+});
+/** Die dritte Tür steht am Ende offen, dahinter ist nur Schwarz. */
+const tuerZuletzt = (st: Stage): void => { const q = st.world.tueren[2]; if (!q) return; q.riegel = 0; st.run(.9, (_, u) => { q.auf = Math.max(q.auf, weich(u)); q.licht = 0; }, .5); st.after(3.95, () => { st.run(.35, (_, u) => { q.auf = 1 - weich(u); }); st.after(.35, () => { sfx.absetzen(); st.shake(6); }); }); };
+/** Ist er zuletzt selbst hinübergegangen? */ let ging = false;
+/** Ein einziger Schritt, und er steht vor dem Opfer. Er hebt es an und dreht den Schlüssel in der Luft: Hinter dem Opfer geht ein Türspalt aus Licht auf und fällt mit dem Treffer zu. */
+function wuergt(st: Stage, A: Actor, z: Actor, hit: number): void {
+  const s = hit / .5, P = B_POSEN, W = bis(A, z, 2.05, -.05), H = z.size > 2.4 ? .75 : .45;
+  zeige(st, A, takte([{ bis: .06, p: P.heb }, { bis: .15, p: P.schreitet, weg: .55, sicht: .75, rot: -.07, gross: 1.04 }, { bis: .26, p: P.packt, weg: 1, gross: 1.08 }, { bis: .46, p: P.hebtan, weg: 1, gross: 1.08 }, { bis: 1.02, p: P.oeffnet, weg: 1, gross: 1.08 }, { bis: 1.16, p: P.packt, weg: 1, gross: 1.08 }, { bis: 1.26, p: P.schreitet, weg: .45, sicht: .7, gross: 1.04 }, { bis: 1.4, p: P.heb, weg: 0 }], hit), W, .01);
+  st.mod(z, 1.0 * s, (_, q, o) => { const k = weich(klemm((q - .22 * s) / (.14 * s))) * (1 - klemm((q - .80 * s) / (.10 * s)) ** 2); o.z += H * k; o.rot += .10 * k; o.tint = [.006, .012, .07, Math.max(o.tint[3], .82 * k * (q < hit ? 1 : 1 - klemm((q - hit) / .3)))]; });
+  st.run(hit + .5, q => { const auf = weich(klemm((q - .24 * s) / (.18 * s))) * (1 - klemm((q - hit) / .09)), [x, y] = z.at(z.size * .55), h = 230, br = 46 * auf, by = z.at(0)[1]; if (auf < .02) return; st.r.add.glow(x + 8, y, 190, BLAU[1], .5 * auf, .9); for (const [w, c, k] of [[12, BLAU[1], .5], [5, [.72, .82, 1], .9]] as const) for (const s of [-1, 1]) st.r.lines.seg(K.LINE, x + s * (br * 1.5 + 6), y - h, x + s * (br * 1.5 + 6), y + h * .62, w, 10, [c[0], c[1], c[2]], BLAU[1], BLAU[2], k * auf); kegel(st, x + 8, by - 30, x - 330, by + 60, 60, [.30, .44, 1], 1.4 * auf, .2); st.r.lights.push({ x, y, r: 620, s: 1.0 * auf, c: [.22, .36, 1] }); const p = ort(A, von(A).spitze), v = klemm((q - .4 * s) / .05) * (1 - klemm((q - hit) / .1)); st.r.add.glow(p[0], p[1], 34, BLAU[1], .9 * v); });
+  st.after(hit, () => { const [x, y] = z.at(z.size * .55), b = z.at(0)[1]; funken(st, x, y, 34, { pal: STAHL, tempo: [160, 900], winkel: [-3, -.1], boden: b }); st.stoss(.04, x, y); st.shake(10); st.welle(x, y, 560, 12, .45); });
+  st.after(.90 * s, () => { const [x, y] = [z.at(0)[0], z.at(0)[1]]; staub(st, x, y, { r: 130, al: .5, farbe: [.30, .34, .52] }); }); st.after(1.4 * s + .02, () => { if (A.dead) return; sfx.absetzen(); const [x, y] = ort(A, [0, 0]); staub(st, x - 18, y + 8, { r: 80, al: .4, farbe: [.30, .32, .46] }); });
+}
+
 export const BLAUBART_BILD: Chefbild = {
+  hit: .5, abschied: 4.1,
   look: { sprite: 'blaubart', size: 4.1, scale: 1.24, shadow: 92 }, platz: id => id === 'blaubart' ? [7.5, .3] : undefined, intro: INTRO_BLAUBART,
   lade: st => { toeneLaden('blaubart'); return laedt ??= (async () => { const f = new Blaubart3D(); await f.lade(datei('held.glb')); schatten(st); figur = f; st.maler.set('blaubart', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(); },
-  aufbau() { toeneLaden('blaubart'); blatt = ''; },
-  schlag(f, A, ziel, hit) { f.st.act(A, hit, ZUR, HALT); sfx.schluessel(hit / f.st.tempo); schluesselloch(f.st, A, ziel, hit); },
+  aufbau(f) { toeneLaden('blaubart'); blatt = ''; antreten(f.st, 'blaubart'); ging = Math.random() < .5; },
+  schlag(f, A, ziel, hit) {
+    const st = f.st, P = B_POSEN, nur = st.tempo >= 4 || st.calm; ging = !nur && !ging; sfx.schluessel(hit / st.tempo); if (ging) wuergt(st, A, ziel, hit); else { zeige(st, A, takte([{ bis: .10, p: P.heb }, { bis: .22, p: P.hol, gross: 1.03 }, { bis: .44, p: P.stoss, weg: .10, gross: 1.07 }, { bis: .98, p: P.dreht, weg: .10, gross: 1.07 }, { bis: 1.3, p: P.heb }], hit), bis(A, ziel, 0), .01); schluesselloch(st, A, ziel, hit); }
+    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, BLAU[1], 'schloss', 1.57); });
+  },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), i = (s.tuer ?? 1) - 1, T = st.world.tueren;
     if (s.was === 'tuerzu') { A.benommen = 0; T.forEach((q, j) => { if (j >= i) q.riegel = s.von ?? 5; q.licht = j <= i ? 1 : .3; }); }
