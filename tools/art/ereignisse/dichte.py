@@ -111,7 +111,7 @@ def hand(pos, gr=1, rot=(0, 0, 0), krumm=.5, steht=False, m=None, spreiz=.12, li
     bpy.context.view_layer.update(); ev = k.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); gn = {g_.index: g_.name for g_ in k.vertex_groups}; gut = set()
     for v in k.data.vertices:
         w = sum(g_.weight for g_ in v.groups if S + '_' in gn[g_.group] and any(q in gn[g_.group] for q in ('Hand', 'Index', 'Middle', 'Ring', 'Little', 'Thumb', 'LowerArm'))); 
-        if w > .5: gut.add(v.index)
+        if w > .12: gut.add(v.index)
     haut = [i for i, q in enumerate(k.data.materials) if 'SKIN' in q.name]; M4 = Matrix((quer, -normal if links else normal, achse)); idx = {}; V, F = [], []
     for p in me.polygons:
         if p.material_index not in haut or not all(v in gut for v in p.vertices): continue
@@ -121,7 +121,7 @@ def hand(pos, gr=1, rot=(0, 0, 0), krumm=.5, steht=False, m=None, spreiz=.12, li
             fl.append(idx[v])
         F.append(tuple(fl))
     for o in neu: bpy.data.objects.remove(o)
-    L = max(v[2] for v in V); L = L if L > .02 else .17; o = netz(V, F, m or rauh(mat((.20, .22, .20), Roughness=.5, Subsurface_Weight=.15), 60, .4, .004)); o.scale = (1 / .17,) * 3; su = o.modifiers.new('s', 'SUBSURF'); su.levels = su.render_levels = 2; return zusammen([o], pos, rot, gr, steht)
+    L = max(v[2] for v in V); L = L if L > .02 else .17; o = netz(V, F, m or rauh(mat((.20, .22, .20), Roughness=.5, Subsurface_Weight=.15), 60, .4, .004)); import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.holes_fill(bm, edges=[e_ for e_ in bm.edges if e_.is_boundary], sides=20); [setattr(q, 'smooth', True) for q in bm.faces]; bm.to_mesh(o.data); bm.free(); o.scale = (1 / .17,) * 3; su = o.modifiers.new('s', 'SUBSURF'); su.levels = su.render_levels = 2; return zusammen([o], pos, rot, gr, steht)
 HOCH = 0
 if 'kasten' not in globals(): # vorlagen.py leiht sich die Formen aus szenen.py
     from mathutils import noise
@@ -287,22 +287,23 @@ elif n == 'porzellan':
                 for q in sp_.points: q.co.z += gesicht(q.co.x, q.co.y)
         elif o.type == 'MESH' and o.parent is None and abs(o.location.y) < 6: o.location.z += gesicht(o.location.x, o.location.y)
 elif n == 'suppe':
-    r = random.Random(9); W_ = -.33; ob = lambda a, d: (d * 8.35 * math.cos(a), -1.9 + d * .86 * 8.35 * math.sin(a))
+    r = random.Random(9); W_ = -.33; VOLL = os.environ.get('NUR') != 'leer'; ob = lambda a, d: (d * 8.35 * math.cos(a), -1.9 + d * .86 * 8.35 * math.sin(a))
     ti = bildmat('dark_wooden_planks', .16, .55, (1, .85, .7), 2); gitter(24, 14, 4, 4, lambda x, y: 0, ti, -1.5)
     def glasauge(x, y, z, R_, f, blick):
         T = []
         for k, h, c_ in ((1, 0, (.62, .58, .48)), (.50, .60, f), (.25, .84, (.003, .003, .003))): bpy.ops.mesh.primitive_uv_sphere_add(radius=R_ * k, location=Vector((x, y, z)) + Vector(blick).normalized() * R_ * h, segments=64, ring_count=32); o = bpy.context.object; o.data.materials.append(mat(c_, Roughness=.06)); bpy.ops.object.shade_smooth()
-    for a, d, R_, f, b_ in ((2.55, .80, .52, (.30, .08, .01), (.4, -.3, 1)), (3.35, .86, .40, (.06, .16, .22), (.5, .2, 1)), (.35, .84, .46, (.25, .20, .02), (-.5, -.3, 1)), (5.05, .83, .42, (.25, .03, .02), (.1, .5, 1)), (-.35, .87, .36, (.05, .18, .06), (-.3, .3, 1)), (1.15, .86, .38, (.3, .1, .02), (-.2, -.5, 1))): glasauge(*ob(a, d), W_ + R_ * .25, R_, f, b_)
-    schaedel((*ob(3.80, .62), W_ + .10), 2.0, (-62, 0, 24), False, rauh(mat((.32, .30, .16), Roughness=.35), 7, .5, .03)); km = rauh(mat((.42, .40, .24), Roughness=.35), 9, .5, .02)
-    for a, d, w, L_ in ((5.55, .76, .5, 2.0), (2.95, .66, 1.9, 1.5), (.85, .78, 2.4, 1.6)): x, y = ob(a, d); knochen((x, y, W_), (x + L_ * math.cos(w), y + L_ * math.sin(w), W_ + .16), .15, km)
-    hand((*ob(5.95, .72), W_ - .9), 2.5, (-24, 10, 30), [.25, .5, .7, .9], False, rauh(mat((.18, .24, .10), Roughness=.3), 40, .4, .01), .25)
-    for name, a, d, g_ in (('yellow_onion', 4.35, .84, 1.1), ('food_ginger_01', 2.1, .84, 1.5), ('yellow_onion', .08, .74, .9), ('food_apple_01', 3.05, .88, .8)): x, y = ob(a, d); ding(name, g_, (x, y, W_ - g_ * .30), (r.uniform(-40, 40), r.uniform(-40, 40), r.uniform(0, 360)))
+    for a, d, R_, f, b_ in VOLL * ((2.55, .80, .52, (.30, .08, .01), (.4, -.3, 1)), (3.35, .86, .40, (.06, .16, .22), (.5, .2, 1)), (.35, .84, .46, (.25, .20, .02), (-.5, -.3, 1)), (5.05, .83, .42, (.25, .03, .02), (.1, .5, 1)), (-.35, .87, .36, (.05, .18, .06), (-.3, .3, 1)), (1.15, .86, .38, (.3, .1, .02), (-.2, -.5, 1))): glasauge(*ob(a, d), W_ + R_ * .25, R_, f, b_)
+    if VOLL: schaedel((*ob(3.80, .62), W_ + .10), 2.0, (-62, 0, 24), False, rauh(mat((.32, .30, .16), Roughness=.35), 7, .5, .03))
+    km = rauh(mat((.42, .40, .24), Roughness=.35), 9, .5, .02)
+    for a, d, w, L_ in VOLL * ((5.55, .76, .5, 2.0), (2.95, .66, 1.9, 1.5), (.85, .78, 2.4, 1.6)): x, y = ob(a, d); knochen((x, y, W_), (x + L_ * math.cos(w), y + L_ * math.sin(w), W_ + .16), .15, km)
+    if VOLL: hand((*ob(5.95, .72), W_ - .9), 2.5, (-24, 10, 30), [.25, .5, .7, .9], False, rauh(mat((.18, .24, .10), Roughness=.3), 40, .4, .01), .25)
+    for name, a, d, g_ in VOLL * (('yellow_onion', 4.35, .84, 1.1), ('food_ginger_01', 2.1, .84, 1.5), ('yellow_onion', .08, .74, .9), ('food_apple_01', 3.05, .88, .8)): x, y = ob(a, d); ding(name, g_, (x, y, W_ - g_ * .30), (r.uniform(-40, 40), r.uniform(-40, 40), r.uniform(0, 360)))
     pi_ = mat((.30, .05, .02), Roughness=.25); ps = mat((.42, .36, .22), Roughness=.5)
-    for a, d in ((2.3, .70), (4.7, .90), (1.75, .90), (5.35, .92), (3.55, .93), (.6, .92)): # Pilze
+    for a, d in VOLL * ((2.3, .70), (4.7, .90), (1.75, .90), (5.35, .92), (3.55, .93), (.6, .92)): # Pilze
         x, y = ob(a, d); g_ = r.uniform(.28, .5); o = dreh([(.01, .55), (.5, .45), (.9, .15), (1, -.05), (.85, -.1), (.2, -.02), (.16, -.9), (.01, -.9)], pi_, (0, 0, 0)); o.rotation_euler = (r.uniform(-.8, .8), r.uniform(-.8, .8), 0); o.scale = (g_,) * 3; o.location = (x, y, W_ + g_ * .2)
         for _ in range(9): u, v = r.uniform(0, 6.28), r.uniform(.1, .75); q = Vector((v * math.cos(u), v * math.sin(u), .56 - .5 * v * v)); bpy.ops.mesh.primitive_uv_sphere_add(radius=g_ * .09, location=o.location + o.rotation_euler.to_matrix() @ (q * g_), segments=12, ring_count=8); bpy.context.object.data.materials.append(ps)
     kr = mat((.06, .20, .02), Roughness=.5); V, F = [], []
-    for _ in range(170): # Kräuter
+    for _ in range(170 if VOLL else 40): # Kräuter
         a, d = r.uniform(0, 6.28), r.uniform(.62, .97) ; x, y = ob(a, d); w = r.uniform(0, 6.28); g_ = r.uniform(.10, .30); k = len(V); V += [(x + g_ * (u * math.cos(w) - v * math.sin(w)), y + g_ * (u * math.sin(w) + v * math.cos(w)), W_ + .03 + z * g_) for u, v, z in ((-1, 0, 0), (-.2, .42, .15), (1, 0, 0), (-.2, -.42, .15), (0, 0, .02))]; F += [(k, k + 1, k + 4), (k + 1, k + 2, k + 4), (k + 2, k + 3, k + 4), (k + 3, k, k + 4)]
     netz(V, F, kr, False)
     # Rund um den Topf
