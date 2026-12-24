@@ -237,7 +237,7 @@ export class World {
     const G = this.gedeck, n = G.du.length + G.sie.length, aus = G.leer > 0 ? Math.max(0, 1 - (t - G.leer) / .7) : 1;
     for (let i = 0; i < 13; i++) {
       const [x, y] = this.teller(i), da = i < G.du.length ? G.du[i]! : 12 - i < G.sie.length ? G.sie[12 - i]! : Infinity, q = t - da, ihr = i >= G.du.length, h = q < 0 ? 0 : Math.min(1, q / .12) * aus, neu = q < 0 ? 0 : Math.exp(-q * 3.2) * aus, C = ihr ? TIEF : ABEND;
-      put(2, 'teller', x, y, 1, 1, 0); r.add.glow(x, y - 9, 23, ABEND, .26 * k * (1 - h), .2);
+      if (!r.hatPlatz('schlaf')) put(2, 'teller', x, y, 1, 1, 0); r.add.glow(x, y - 9, 23, ABEND, .26 * k * (1 - h), .2);
       // Gedeckt: Glut liegt im Teller. Der letzte freie wartet dunkel und pulsiert, sobald zwölf stehen
       if (h) { r.add.glow(x, y - 9, 38 + 20 * neu, C, (1.9 + 1.6 * neu) * h, .34); r.add.glow(x, y - 10, 19, [1, .74, .36], (2 + 1.4 * neu) * h, .34); r.add.glow(x, y - 34, 62 + 60 * neu, C, (.5 + .6 * neu) * h, 1.1); }
       else if (n === 12 && aus === 1) { const p = .5 + .5 * Math.sin(t * 2.4); r.add.glow(x, y - 9, 30 + 5 * p, [1, .30, .10], .35 + .45 * p, .3); r.add.glow(x, y - 60, 70, TIEF, .10 + .12 * p, 1.8); }
@@ -274,7 +274,7 @@ export class World {
     if (this.ort === 'schlaf') { this.tafelLicht(r, t, k, put); for (const a of FENSTER) { const [x, y] = this.p(a - 1.4, 4.4, 0); r.lights.push({ x, y, r: 460, s: .30 * k, c: [1, .47, .15], fest: true }); } }
     if (this.ort === 'lebkuchen') for (const x of [7.1, 10.2]) { const [u, v] = this.p(x, 7.4, 1.5); r.lights.push({ x: u, y: v + 60, r: 380, s: .30 * k * (1 + .04 * Math.sin(t * 1.3 + x)), c: [1, .22, .40] }); r.add.glow(u, v, 90, [1, .20, .40], .16 * k); }
     if (this.ort === 'dach') { for (const [x, y] of [[664, 108], [678, 72], [712, 48], [672, 142]] as const) r.add.glow(x, y, 34, [.80, .90, 1], .50 * k, 1); r.add.glow(730, 110, 250, [.40, .58, 1], .20 * k, .8); }
-    if (this.ort === 'hoehle') { r.mond = [.012, .013, .018]; (PLATZFLAMMEN as unknown as number[][]).forEach(([x, y, z, g], i) => { const o = i * 1.7, f = .86 + .09 * Math.sin(t * 9 + o) + .05 * Math.sin(t * 23 + o * 2), [u, v] = this.p(x!, y!, z!), h = 9 + 60 * g!; r.add.glow(u + 1.1 * Math.sin(t * 2.3 + o), v - h * .3, h * .55, [1, .86, .62], .75 * f * k, 1.45); r.add.glow(u, v - h * .3, h * 2, [1, .52, .18], .22 * f * k); if (i % 7 === 0) r.lights.push({ x: u, y: v + 24, r: 230, s: .24 * f * k, c: [1, .62, .32] }); }); }
+    if (this.ort === 'hoehle') { r.mond = [.012, .013, .018]; (PLATZFLAMMEN as unknown as number[][]).forEach(([x, y, z, g], i) => { const o = i * 1.7, f = .86 + .09 * Math.sin(t * 9 + o) + .05 * Math.sin(t * 23 + o * 2), [u, v] = this.p(x!, y!, z!), h = 9 + 60 * g!; r.add.glow(u + 1.1 * Math.sin(t * 2.3 + o), v - h * .3, h * .55, [1, .86, .62], .75 * f * k, 1.45); r.add.glow(u, v - h * .3, h * 2, [1, .52, .18], .22 * f * k); if (i % 12 === 0) r.lights.push({ x: u, y: v + 24, r: 230, s: .24 * f * k, c: [1, .62, .32] }); }); }
     (LAMPEN[this.ort] ?? []).forEach(([x, y, z, reich, s, c], i) => { const aus = this.ort === 'stadt' && Math.sin(t * .9 + i * 3) > .96 ? .5 : 1, fl = (1 + .06 * Math.sin(t * 13 + i * 2) + .04 * Math.sin(t * 31 + i)) * aus, [u, v] = this.p(x, y, z); r.lights.push({ x: u, y: v, r: reich, s: s * fl * (1 - .4 * dim), c }); r.add.glow(u, v, 52, c, .42 * fl); r.add.glow(u, v, 9, [1, .9, .7], .8 * fl); });
   }
   private malen(r: Renderer, t: number, dim: number, blitz: number, platz: boolean): void {

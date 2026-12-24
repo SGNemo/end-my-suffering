@@ -143,7 +143,7 @@ def fleck(m,k=.35,a=(.55,.60,.55),b=(1.25,1.12,1.0),fein=2.5):
     r=N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position=.36; r.color_ramp.elements[1].position=.66; r.color_ramp.elements[0].color=(*a,1); r.color_ramp.elements[1].color=(*b,1); L.new(ns(k,6).outputs[0],r.inputs[0])
     for p in [n for n in N if n.type=='BSDF_PRINCIPLED']:
         i=p.inputs['Base Color']
-        if not i.links: continue
+        if not i.links: q=N.new('ShaderNodeRGB'); q.outputs[0].default_value=tuple(i.default_value); L.new(q.outputs[0],i)
         x=N.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; L.new(i.links[0].from_socket,x.inputs[6]); L.new(r.outputs[0],x.inputs[7]); L.new(x.outputs[2],i)
     return m
 def setz(n,x,y,z=0,s=1,dreh=0,teil=None,kipp=(0,0)): return stell(n,x,y,z,s,dreh,teil,kipp)

@@ -25,13 +25,13 @@ def pfeiler():
     for z,rr,h in ((0,.80,.30),(.30,.68,.18),(.48,.56,.14)): walze(0,0,z,rr,h,wand,8)
 for x,y in ((-10.9,6.65),(-5.5,7.45),(-.1,7.55),(5.3,7.55),(10.7,7.15)): gruppe(pfeiler,x,y,0,R.random())
 # Die lange Tafel, Platz und Höhe wie TAFEL in world.ts, davor freie Kante für die dreizehn Teller
-TX,TY,TL,TH=1.2,6.3,9.2,1.08; decke=rauh(glatt('tuch',(.50,.44,.36),.9),9,.02,.4); holz=stoff('dark_wood',2.0,(.9,.8,.7),.5)
-nx,ny=120,26; V=[]
+TX,TY,TL,TH=1.2,6.3,9.2,1.08; decke=fleck(stoff('velour_velvet',1.1,(.80,.66,.52),.34,1.2,0,.7,True,.42),1.3,(.42,.32,.24),(1.15,1.08,1.0)); holz=stoff('dark_wood',2.0,(.9,.8,.7),.5)
+nx,ny=260,44; W1=lambda x,y: n2(x,y,.9,3); V=[]
 for j in range(ny):
     for i in range(nx):
         u=i/(nx-1); v=j/(ny-1); x=TX-TL/2-.12+(TL+.24)*u
-        if v<.45: k=v/.45; y=TY+.62-1.27*k; z=TH-.03
-        else: k=(v-.45)/.55; fa=.07*math.sin(u*70+math.sin(u*19)*2)*k; y=TY-.65-.05-fa-.10*k; z=TH-.03-.80*k*(1+.05*math.sin(u*31))
+        if v<.45: k=v/.45; y=TY+.62-1.27*k; z=TH-.03+.030*max(0,n2(x+y*2.2,y*.5,2.6,5))*(1-.9*(1-abs(2*k-1)))+.012*n2(x,y,4)
+        else: k=(v-.45)/.55; fa=(.13*math.sin(u*46+math.sin(u*11)*3.5+k*.7)+.07*math.sin(u*97+math.sin(u*23)*3))*k**.8; y=TY-.65-.05-fa-.16*k; z=TH-.03-(.80+.20*n2(x,3,.55,6)+.30*max(0,1-abs(x+2.3)/1.0)-.26*max(0,1-abs(x-4.9)/1.4))*k; z=max(z,.03); x+=.10*math.sin(u*46+1)*k*k
         V.append((x,y,z))
 netz('tuch',V,[(j*nx+i,j*nx+i+1,(j+1)*nx+i+1,(j+1)*nx+i) for j in range(ny-1) for i in range(nx-1)],decke,True)
 for sx in (-1,1): kiste(TX+sx*(TL/2-.4),TY,0,.3,1.0,1.0,holz,0,.03)
@@ -39,9 +39,15 @@ for i in range(9): x=TX-4.2+i*1.05; setz('WoodenChair_01',x+R.gauss(0,.06),TY+1.
 gold=glatt('gold',(.55,.36,.12),.32,1)
 for i in range(12): setz('brass_goblets',TX-4.1+i*.75+R.gauss(0,.08),TY+.18+R.gauss(0,.08),TH-.03,.95,R.random()*6,R.randrange(3))
 setz('brass_candleholders',TX-1.9,TY+.25,TH-.03,1.0,0); setz('brass_candleholders',TX+2.0,TY+.25,TH-.03,1.0,.3); setz('wooden_bowl_01',TX,TY+.15,TH-.03,2.0,0)
+# Dreizehn Zinnteller, genau dort, wo das Spiel ihr Leuchten setzt
+zinn=fleck(rauh(glatt('zinn',(.42,.39,.35),.36,.55),14,.004,.3),3,(.45,.42,.40),(1.1,1.05,1.0))
+def teller():
+    n=40; P_=((0,.012),(.13,.012),(.165,.03),(.235,.046),(.245,.040),(.235,.030),(.15,0)); V=[(r_*math.cos(2*math.pi*i/n),r_*math.sin(2*math.pi*i/n),z) for r_,z in P_ for i in range(n)]
+    netz('teller',V,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(P_)-1) for i in range(n)],zinn,True)
+for i in range(13): gruppe(teller,TX+(i-6)*9.2/13.6,TY-.45+R.gauss(0,.015),TH+.0,R.random()*6,(R.gauss(0,.03),R.gauss(0,.03)))
 # Was vom Fest blieb: umgefallene Kelche, Brot, Äpfel, Krug, Wachs
 for n_,x,y,k,kp in (('food_apple_01',-2.6,.1,1.6,(0,0)),('food_apple_01',-2.45,.3,1.6,(1,0)),('food_apple_01',3.4,.2,1.6,(0,0)),('jug_01',-.9,.3,1.5,(0,0)),('wine_bottles_01',2.7,.35,1.0,(0,0)),('ceramic_vase_01',.75,.35,1.3,(0,0)),('croissant',-3.6,.0,2.2,(0,0)),('croissant',4.4,.1,2.2,(0,0))): stell(n_,TX+x,TY+y,TH-.02,k,R.random()*6,None,kp)
-for x,y,d,k in ((-6.4,4.95,.5,(1.45,0)),(-1.7,4.75,.25,(0,0)),(3.6,4.65,-.4,(-1.35,0)),(6.6,4.9,.9,(0,1.4)),(13.2,4.3,-1.2,(1.45,0)),(-12.9,4.7,.9,(0,0))): stell('WoodenChair_01',x,y,H(x,y)+.02,1.3,d,None,k)
+for x,y,d,k in ((-6.4,4.95,.5,(1.45,0)),(-4.35,5.75,1.1,(0,0)),(3.6,4.65,-.4,(-1.35,0)),(6.6,4.9,.9,(0,1.4)),(13.2,4.3,-1.2,(1.45,0)),(-12.9,4.7,.9,(0,0))): stell('WoodenChair_01',x,y,H(x,y)+.02,1.3,d,None,k)
 # Das Spinnrad, an dem alles begann: abseits im Abendlicht, der Faden läuft noch über den Boden
 stell('spinning_wheel_01',-8.2,5.55,H(-8.2,5.55),1.85,2.5); stell('wicker_basket_01',-9.5,5.2,.0,1.9,.4); fa=glatt('faden',(.55,.08,.06),.7); P=[(-8.0,5.4,.9),(-7.7,5.1,.3)]; a=-.3
 for i in range(60): P.append((P[-1][0]+.10*math.cos(a),P[-1][1]+.07*math.sin(a),.045)); a+=R.gauss(0,.32)-(P[-1][1]-4.7)*.05

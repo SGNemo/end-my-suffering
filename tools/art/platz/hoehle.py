@@ -5,7 +5,7 @@ SX,SZ=-1.7,2.35 # Spalt
 def hoch(x,y):
     r=ss(4.6,6.6,y)*.35*max(0,n(x,y,.4,7)+.3)+ss(-4.6,-7,y)*.35*max(0,n(x,y,.4,7)+.25); trepp=ss(1.7,1.2,abs(x-SX))*1.0*ss(7.6,8.0,y); see=-.34*math.exp(-(((x-9.6)/3.6)**2+((y-4.9)/1.15)**2)**1.5)
     return .06*n(x,y,.5)+.04*n(x,y,1.6,3)+.012*n(x,y,5,9)+r*(1-ss(1.2,1.7,abs(x-SX))*0)*ss(1.4,2.2,abs(x-SX))+trepp+see
-fels=fleck(stoff('rock_face_03',6.5,(.62,.64,.74),.70,.95,.05,1.3,True,.35),.5,(.50,.52,.56),(1.3,1.2,1.1)); bod=fleck(stoff('rock_pitted_mossy',5.2,(.80,.82,1.0),.80,.70,.22,1.5,False,.12),.4,(.5,.52,.56),(1.3,1.2,1.1)); boden(hoch,bod,(620,640),(-18,18),(-14,16)); wasser(-.115,y0=2.6,y1=7,rau=.015); wasser(-.075,y1=2.6,rau=.03)
+fels=fleck(stoff('rock_face_03',6.5,(.62,.64,.74),.70,.95,.05,1.3,True,.35),.5,(.50,.52,.56),(1.3,1.2,1.1)); bod=fleck(stoff('rock_pitted_mossy',5.2,(.80,.82,1.0),.40,.70,.22,1.5,False,.12),.4,(.5,.52,.56),(1.3,1.2,1.1)); boden(hoch,bod,(620,640),(-18,18),(-14,16)); wasser(-.115,y0=2.6,y1=7,rau=.015); wasser(-.075,y1=2.6,rau=.03)
 # Wand als Naturstein mit drei Simsen, an den Seiten kommt sie nach vorn
 SIMS=[lambda x:.95+.42*n(x,0,.22,11),lambda x:2.10+.5*n(x,0,.20,21),lambda x:3.40+.5*n(x,0,.24,31)]; TIEF=(.72,.85,.8)
 def wandy(x,z):
