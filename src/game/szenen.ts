@@ -1,6 +1,7 @@
 /** Der eigene Bildschirm jedes Ereignisses. Regeln und Texte stehen in `ereignisse.ts`, hier steht nur, wie es aussieht und sich bewegt:
  *  `SZENEN` nennt je Ereignis Bilder, Zusätze hinter der Schrift und was sich mit der Wahl bewegt. Wo die Antworten sitzen und wie die Schrift aussieht, steht in `web/szenen.css`. */
 import { BILD } from './assets.ts';
+import { gegnerPortraet } from './gegnerportraet.ts';
 import { Flaeche, LICHT, type LichtId } from './szenenlicht.ts';
 import { auge, augenart, irisAus } from './auge.ts';
 import { belebe, braut, kutte, ladeLeben, leereLeben } from './leben.ts';
@@ -94,7 +95,7 @@ export class Szenen {
   /** Tritt zurück, solange davor noch Karten gewählt werden. */
   leise(): void { this.e.classList.add('leise'); }
   /** Hinterhalt: Krallen reißen das Bild auf, dahinter stehen die Gegner. */
-  risse(gegner: string[]): void { const n = Math.min(4, Math.max(3, gegner.length)); for (let i = 0; i < n; i++) { const x = 560 + i * (1180 / n), b = 1080 / n + 40, form = (r: number): string => `polygon(${x + 330 - r}px ${-20 + i * 26}px,${x + 330 + b * .55 + r}px ${-20}px,${x + b * .82 + r}px 520px,${x - 60 + b * .30 + r * .2}px ${1110 - i * 34}px,${x - 20 - r}px 560px)`, g = gegner[i % gegner.length]!;
-    this.e.insertAdjacentHTML('beforeend', `<div class="riss" style="--i:${i};clip-path:${form(7)}"><div style="clip-path:${form(0)}">${g.replace('<img', `<img style="left:${x + b * .5 - 330}px;top:${i % 2 ? 250 : 170}px;width:720px;height:820px;object-fit:contain"`)}</div></div>`); } }
+  risse(gegner: string[], ids: string[] = []): void { const n = Math.min(4, Math.max(3, gegner.length)); for (let i = 0; i < n; i++) { const x = 560 + i * (1180 / n), b = 1080 / n + 40, form = (r: number): string => `polygon(${x + 330 - r}px ${-20 + i * 26}px,${x + 330 + b * .55 + r}px ${-20}px,${x + b * .82 + r}px 520px,${x - 60 + b * .30 + r * .2}px ${1110 - i * 34}px,${x - 20 - r}px 560px)`, g = gegner[i % gegner.length]!;
+    this.e.insertAdjacentHTML('beforeend', `<div class="riss" style="--i:${i};clip-path:${form(7)}"><div style="clip-path:${form(0)}">${g.replace('<img', `<img style="left:${x + b * .5 - 330}px;top:${i % 2 ? 250 : 170}px;width:720px;height:820px;object-fit:contain"`)}</div></div>`); const im = this.e.lastElementChild!.querySelector('img'); if (im && ids.length) void gegnerPortraet(ids[i % ids.length]!, im, i * .37); } }
   weg(): void { if (!this.an) return; this.an = false; this.e.hidden = true; this.e.innerHTML = ''; delete this.e.dataset.wahl; this.g = null; this.b = null; leereLeben(); this.f?.leere(); }
 }
