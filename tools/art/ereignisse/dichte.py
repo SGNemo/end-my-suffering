@@ -121,11 +121,23 @@ def hand(pos, gr=1, rot=(0, 0, 0), krumm=.5, steht=False, m=None, spreiz=.12, li
             fl.append(idx[v])
         F.append(tuple(fl))
     for o in neu: bpy.data.objects.remove(o)
-    L = max(v[2] for v in V); L = L if L > .02 else .17; o = netz(V, F, m or rauh(mat((.20, .22, .20), Roughness=.5, Subsurface_Weight=.15), 60, .4, .004)); import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.holes_fill(bm, edges=[e_ for e_ in bm.edges if e_.is_boundary], sides=20); [setattr(q, 'smooth', True) for q in bm.faces]; bm.to_mesh(o.data); bm.free(); o.scale = (1 / .17,) * 3; su = o.modifiers.new('s', 'SUBSURF'); su.levels = su.render_levels = 2; return zusammen([o], pos, rot, gr, steht)
-HOCH = 0
+    L = max(v[2] for v in V); L = L if L > .02 else .17; F = [q for q in F if min(V[v][2] for v in q) > -HAND_KURZ * L]; o = netz(V, F, m or rauh(mat((.20, .22, .20), Roughness=.5, Subsurface_Weight=.15), 60, .4, .004)); import bmesh; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.holes_fill(bm, edges=[e_ for e_ in bm.edges if e_.is_boundary], sides=20); [setattr(q, 'smooth', True) for q in bm.faces]; bm.to_mesh(o.data); bm.free(); o.scale = (1 / .17,) * 3; su = o.modifiers.new('s', 'SUBSURF'); su.levels = su.render_levels = 2; return zusammen([o], pos, rot, gr, steht)
+HOCH = 0; HAND_KURZ = 99  # wie viel Unterarm hinter dem Handgelenk bleibt, in Handlängen
 if 'kasten' not in globals(): # vorlagen.py leiht sich die Formen aus szenen.py
     from mathutils import noise
     _q = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'szenen.py')).read(); exec(_q[_q.index('def gitter('):_q.index('def dreh(')] + _q[_q.index('def kasten('):_q.index('def stumm(')])
+def kutte(pos, sc=1, f=(.012, .011, .014), saat=0, dreh_=0): # Gestalt in Kapuze, darin nur Schwärze: die Augen malt das Spiel. Gesicht bei pos, nach -y
+    st = rauh(mat(f, Roughness=.85, Sheen_Weight=.35), 26, .5, .02); T = []; M_ = 161
+    def flaeche_(V, m): T.append(netz(V, [(j * M_ + i, j * M_ + i + 1, (j + 1) * M_ + i + 1, (j + 1) * M_ + i) for j in range(len(V) // M_ - 1) for i in range(M_ - 1)], m))
+    V = []
+    for j in range(61): # Kapuze: spitzer Bogen vorn, nach hinten zu
+        q = j / 60; wulst = .10 * math.sin(min(1, q * 7) * math.pi); eng = 1 - .75 * q ** 3
+        for i in range(M_): a = -1.05 + 5.24 * i / (M_ - 1); rx = .92 + wulst + .24 * math.sin(q * 1.6); rz = 1.22 + wulst + .28 * math.sin(q * 1.6); sp = 1 + .16 * math.exp(-((a - 1.571) / .30) ** 2) * (1 - q * .4); fl = 1 + .035 * math.sin(a * 7 + saat + q * 4) + .06 * NO.noise(Vector((a * 1.6 + saat, q * 3, 2))); V.append((rx * math.cos(a) * eng * fl, -.55 + 2.2 * q - .10 * math.cos(a * 2) * (1 - q), rz * math.sin(a) * eng * sp * fl))
+    flaeche_(V, st); V = []
+    for j in range(91): # Schultern und Umhang
+        q = j / 90; z_ = -.75 - 6 * q; b_ = np.interp(q, (0, .06, .16, .30, 1), (.85, 1.35, 2.15, 2.5, 3.1))
+        for i in range(M_): a = 2 * math.pi * i / (M_ - 1); fl = 1 + (.05 * math.sin(a * 15 + saat + 2 * NO.noise(Vector((q * 3, saat, 1)))) + .02 * math.sin(a * 31)) * min(1, q * 5) + .08 * NO.noise(Vector((math.cos(a) * 2 + saat, math.sin(a) * 2, q * 4))); V.append((b_ * fl * math.cos(a), .25 + b_ * .62 * fl * math.sin(a), z_ + .10 * math.sin(a * 3 + saat)))
+    flaeche_(V, st); bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(0, .55, -.05)); o = bpy.context.object; o.scale = (.95, .75, 1.25); sw = mat((0, 0, 0), Roughness=1, Specular_IOR_Level=0); o.data.materials.append(sw); T.append(o); return zusammen(T, pos, (0, 0, dreh_), sc)
 def sichern():
     c = bpy.context.scene.camera; bpy.context.view_layer.update(); L = []
     for p, r in FL:
@@ -415,6 +427,7 @@ elif n == 'markt':
         for j in range(K): F += [(3 * j + a, 3 * j + a + 1, 3 * j + a + 4, 3 * j + a + 3) for a in (0, 1)]
         netz(V, F, tk)
         lx = x + (1.35 if i % 2 else -1.35); kurve([(lx, -.6, 6.3), (lx, -.6, 5.35)], .018, ei); ding('caged_hanging_light' if i % 2 else 'wooden_lantern_01', .75, (lx, -.6, 4.65), (0, 0, 30 * i)); punkt((lx, -1.0, 4.95), 95, FA[x], .08); flaeche((x, -5, 7.5), (x, 0, 5), 2, 90, FA[x])
+    for i, x in enumerate((-7.1, -2.4, 2.4, 7.1)): kutte((x + (.45, -.2, .1, -.3)[i], .35, 3.92), .78, [.010 + c * .010 for c in FA[x]], i * 2.3, (8, -6, 5, -9)[i]); flaeche((x + 1.2, 2.0, 5.6), (x, .2, 3.7), .8, 60, FA[x])
     # Ware
     ding('brass_vase_01', .95, (-8.45, -1.0, 2.1)); ding('brass_vase_04', .8, (-5.8, -1.1, 2.1)); ding('treasure_chest', 1.3, (-6.0, -2.9, 0), (0, 0, 24)); ding('wine_bottles_01', 1.15, (-3.6, -.7, 2.1), (0, 0, 30)); ding('ornate_mirror_01', 1.3, (-1.1, -.6, 2.1), (0, 0, -20)); ding('seadogs_compass', .5, (-3.2, -1.8, 2.12), (0, 0, 20)); ding('old_gas_mask', .85, (1.0, -.9, 2.1), (0, 0, 24)); ding('brass_goblets', .75, (3.75, -.9, 2.1)); ding('ceramic_vase_01', .8, (5.75, -.8, 2.1)); schaedel((8.35, -1.1, 2.45), .72, (0, 4, -18)); schaedel((5.9, -1.4, 2.32), .45, (0, -8, 20))
     for x, g_ in ((-7.9, .55), (-6.6, .5), (-2.9, .6), (-1.7, .5), (1.7, .55), (3.1, .6), (6.4, .55), (7.8, .5)): n_ = r.choice(('brass_vase_02', 'jug_01', 'brass_pot_01', 'lion_head', 'marble_bust_01', 'ceramic_vase_01', 'brass_vase_03')); ding(n_, g_ * 1.3, (x, 1.0, 4.6), (0, 0, r.uniform(-30, 30)))
@@ -429,7 +442,7 @@ elif n == 'gitter':
     for i in range(24):
         for y in (1.47, -1.47): bpy.ops.mesh.primitive_uv_sphere_add(radius=.028, location=(-2.64 + i * .23, y, .25)); o = bpy.context.object; o.data.materials.append(go); bpy.ops.object.shade_smooth()
     # Finger greifen von hinten durchs Gitter
-    for x, y, w, sp_, l_ in ((-1.10, -.62, 20, .10, False), (2.32, .98, -28, .12, True), (-2.36, .92, 35, .08, False), (1.02, -.98, -12, .12, True)): hand((x, y - .28, -.16), .50, (-78, 0, w), [.55, .7, .8, .9], False, ht, sp_, l_)
+    for x, y, w, sp_, l_ in ((-1.10, -.62, 20, .10, False), (2.32, .98, -28, .12, True), (-2.36, .92, 35, .08, False), (1.02, -.98, -12, .12, True)): HAND_KURZ = .35; hand((x, y - .28, -.16), .50, (-78, 0, w), [.55, .7, .8, .9], False, ht, sp_, l_); c_, s_ = math.cos(math.radians(w)), math.sin(math.radians(w)); q = kurve([(x + .10 * s_, y - .28 - .10 * c_, -.17), (x + .5 * s_, y - .28 - .45 * c_, -.40), (x + 1.4 * s_, y - .28 - 1.3 * c_, -1.0)], .11, rauh(mat((.030, .010, .008), Roughness=.85, Sheen_Weight=.4), 30, .5, .01))
     # Rosenkranz
     P = [(-.62 + .34 * math.sin(a), 1.42 - .62 * (1 - math.cos(a)) * .5 - .02, .34) for a in np.linspace(0, 6.283, 44)[:-1]]; pe = mat((.09, .006, .008), Roughness=.12)
     for i, p in enumerate(P): bpy.ops.mesh.primitive_uv_sphere_add(radius=.024 if i % 7 else .034, location=p, segments=20, ring_count=12); o = bpy.context.object; o.data.materials.append(pe if i % 7 else go); bpy.ops.object.shade_smooth()

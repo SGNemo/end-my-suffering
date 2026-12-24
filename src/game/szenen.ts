@@ -3,7 +3,7 @@
 import { BILD } from './assets.ts';
 import { Flaeche, LICHT, type LichtId } from './szenenlicht.ts';
 import { auge, augenart, irisAus } from './auge.ts';
-import { belebe, ladeLeben, leereLeben } from './leben.ts';
+import { belebe, braut, kutte, ladeLeben, leereLeben } from './leben.ts';
 type P = [number, number]; type G = CanvasRenderingContext2D;
 export interface Lage { /** Nummer der Antwort unter der Maus oder -1. */ wahl: number; /** Weich nachgeführt: 0..1, wie sehr eine gewählt ist. */ an: number; maus: P; ziel: P; t: number; /** 1 gut, -1 schlecht, 0 noch offen. */ ergebnis: number; leben: number; hoechst: number; held: string; /** Kennung des Helden, für seinen Namen im Stein. */ id: string; ruhig: boolean; /** Sekunden seit der Entscheidung, 0 solange noch offen. */ seit: number; }
 interface Szene {
@@ -18,9 +18,12 @@ let arten: ReturnType<typeof augenart>[] | null = null;
 function blicke(g: G, l: Lage): void {
   arten ??= ([['#ffb02a', 'oval'], ['#ff3a1c', 'schlitz'], ['#ffd24a', 'ringe'], ['#ff7a1e', 'oval']] as const).map(([f, pupille]) => augenart({ iris: irisAus(f, '#7a2010'), pupille, haut: { licht: '#2a1c18', schatten: '#150d0c', tief: '#060304', glut: '#ff5a30' }, weiss: { oben: '#3a1410', unten: '#c9a184' }, schimmer: '#ff5a2a', licht: ['#fff2cc', '#ff9a3a', '#c02a10'], form: { hoch: .8, schraeg: .12, wimpern: .5, braue: 0 } }));
   g.clearRect(0, 0, 1920, 1080); const [mx, my] = l.wahl >= 0 && !l.ergebnis ? l.ziel : l.maus;
-  PAARE.forEach(([x, y, r, a, zu], i) => {
+  // Hinter dem Gitter sitzt er selbst: In seiner Kapuze liegen die meisten Augen. Eine schlechte Lüge, und er kommt ganz nah
+  const nah = l.ergebnis < 0 && !l.ruhig ? Math.min(1, l.seit * 7) * Math.max(0, Math.min(1, 1 - (l.seit - .5) / 1.2)) : 0, K = 1.22 + .5 * nah, kx = 960 + 6 * Math.sin(l.t * .7) + (nah ? Math.sin(l.seit * 41) * 9 * nah : 0), ky = 330 + 5 * Math.sin(l.t * 1.1) + 110 * nah; kutte(g, kx, ky, K);
+  const IN: readonly (readonly [number, number, number, number, number])[] = [[0, -118, 13, 0, 0], [0, -52, 21, 1, 0], [-6, 22, 16, 2, .1], [8, 84, 12, 3, .2]];
+  [...IN.map(([x, y, r, a, zu]) => [kx + x * K, ky + y * K, r * K, a, zu] as const), ...PAARE].forEach(([x, y, r, a, zu], i) => {
     // Sie öffnen sich nacheinander, danach blinzelt jedes für sich
-    const auf = Math.min(1, Math.max(0, (l.t - .25 - i * .11) * 4)), b = (l.t + i * 1.73) % (4.1 + i % 5), lid = b < .16 ? 1 - Math.abs(b / .08 - 1) : 0, eng = l.ergebnis < 0 ? .35 : l.wahl === 1 ? .22 : 0; const z = Math.max(1 - auf, lid, zu, eng); if (z > .97) return;
+    const auf = Math.min(1, Math.max(0, (l.t - .25 - i * .11) * 4)), b = (l.t + i * 1.73) % (4.1 + i % 5), lid = b < .16 ? 1 - Math.abs(b / .08 - 1) : 0, eng = i < IN.length ? 0 : l.ergebnis < 0 ? .35 : l.wahl === 1 ? .22 : 0; const z = Math.max(1 - auf, lid, zu, eng); if (z > .97) return;
     for (const s of [-1, 1] as const) { const ex = x + s * r * 3.1, w = Math.atan2(my - y, mx - ex), k = .62 * Math.min(1, Math.hypot(mx - ex, my - y) / 160); g.save(); g.translate(ex, y); g.rotate(s * .03); g.scale(s * r, r); auge(g, { zu: z, x: Math.cos(w) * k * s, y: Math.sin(w) * k * .5, pup: l.ergebnis > 0 ? 1.15 : .75, dreh: 0 }, 1, arten![a]!); g.restore(); }
   });
 }
@@ -47,6 +50,7 @@ function gaeste(g: G, l: Lage): void {
     // Bei einem Fehlgriff starren alle still herüber
     kraehe(g, x, y + (l.ruhig ? 0 : Math.sin(l.t * .9 + i) * 2), k, S, h, zufall(100 + i), [`rgb(${c + 3},${Math.round(c * .2) + 1},${Math.round(c * .3) + 3})`, '#e8481c'], '#e13c38', l.ergebnis < 0 ? 0 : b < .2 ? 1 - Math.abs(b / .1 - 1) : 0, l.ruhig ? 0 : ruck);
   }
+  braut(g, l);
   const f = g.createLinearGradient(0, 0, 0, 1080); f.addColorStop(0, '#030205'); f.addColorStop(.25, '#03020500'); f.addColorStop(.75, '#03020500'); f.addColorStop(1, '#030205'); g.fillStyle = f; g.fillRect(0, 0, 1920, 1080);
 }
 const ns1 = (n: number): number => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
@@ -67,7 +71,7 @@ export const SZENEN: Record<string, Szene> = {
     const o = s.querySelector('.opts')!; if (l.ergebnis) return; o.querySelectorAll('.opt').forEach((e, i) => e.insertAdjacentHTML('afterbegin', `<svg class="bild" viewBox="0 0 200 200">${BLATT[i]}</svg>`)); for (const q of ['links', 'rechts']) o.insertAdjacentHTML('beforeend', `<img class="pfote ${q}" src="${BILD.p_ereignis_pfote}" alt="">`); } },
   galgen: { bilder: ['galgenberg'],
     steht: s => s.querySelectorAll('.opt').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_schild}" alt="">`)) },
-  schuster: { bilder: ['leder'], dazu: () => `<img class="nadel" src="${BILD.p_ereignis_nadel}" alt="">`, steht: s => { s.insertAdjacentHTML('afterbegin', GARN); s.querySelectorAll<HTMLElement>('h2,h3').forEach(naht); }, zeigt: (e, l) => { const n = e.querySelector<HTMLElement>('.nadel')!; n.style.transform = l.wahl < 0 ? 'translate(1500px,60px) rotate(38deg)' : `translate(${l.ziel[0] + 170}px,${l.ziel[1] - 540}px) rotate(38deg)`; } },
+  schuster: { bilder: ['leder'], steht: s => { s.insertAdjacentHTML('afterbegin', GARN); s.querySelectorAll<HTMLElement>('h2,h3').forEach(naht); } },
   wiege: { bilder: ['wand'], dazu: () => WIEGE },
   ritter: { bilder: ['reiter'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_klinge}" alt="">`)) },
   markt: { bilder: ['markt'] },

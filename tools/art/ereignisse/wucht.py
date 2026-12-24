@@ -1,6 +1,7 @@
 """Ereignisse mit eigenem Charakter: der Uhrmacher selbst, der Fuchs, das Riesenkind, der Brunnenschacht, die gerührte Suppe. Nach dichte.py eingelesen, gleiche Bausteine.
 PHASE=<i> rechnet ein Bild einer Bewegung (z. B. das Uhrwerk: PHASE 0 bis 7 ist ein Zahn), NUR=<teil> nur einen freigestellten Teil."""
 PHASE = float(os.environ.get('PHASE', 0)); NUR = os.environ.get('NUR', '')
+import mathutils
 def rohr(P, d, m, spitz=True): # Kurve, die zu den Enden dünner wird
     o = kurve(P, d, m); sp = o.data.splines[0]; k = len(P) - 1
     if spitz:
@@ -17,6 +18,21 @@ def fell(V, F, farbe, laenge, anz, kamm, pos, sc=1, dick=.0035, N_=7): # eigene 
     for k in range(N_): x = k / (N_ - 1); p = W + rich * L0 * x + (K_ * .30 + np.array((0, 0, -.12))) * L0 * x * x; P.append(p + (zi + rich * L0 * x - p) * .42 * x ** 1.5)
     P = np.stack(P, 1).astype('f'); hc = bpy.data.hair_curves.new('fell'); hc.add_curves([N_] * anz); hc.points.foreach_set('position', P.ravel()); hc.points.foreach_set('radius', np.tile(dick * (1 - np.linspace(0, 1, N_) ** 2 * .92), anz).astype('f')); a_ = hc.attributes.new('farbe', 'FLOAT_COLOR', 'POINT'); x = np.linspace(.42, 1.25, N_)[None, :, None]; a_.data.foreach_set('color', np.concatenate([C0[:, None] * x, np.ones((anz, N_, 1))], 2).astype('f').ravel())
     ho = bpy.data.objects.new('fell', hc); bpy.context.scene.collection.objects.link(ho); hc.materials.append(hm_); ho.location = pos; ho.scale = (sc,) * 3; return o
+def huelle(P, m, falt=8, tief=.06, sy=.7, saat=0): # Stoff als Drehkörper mit Falten: P = [(Radius, x, y, z)]
+    A_ = 144; V = []; P = [tuple(np.interp(t_, range(len(P)), [p[k] for p in P]) for k in range(4)) for t_ in np.linspace(0, len(P) - 1, 90)]
+    for q, x, y, z in P:
+        for i in range(A_): a = 2 * math.pi * i / A_; f_ = 1 + tief * math.sin(a * falt + 1.4 * NO.noise(Vector((z * .8, saat, 0))) * 3) * min(1, q) + .10 * NO.noise(Vector((math.cos(a) * 1.5 + saat, math.sin(a) * 1.5, z * 1.3))); V.append((x + q * f_ * math.cos(a), y + q * f_ * sy * math.sin(a), z))
+    return netz(V, [(j * A_ + i, j * A_ + (i + 1) % A_, (j + 1) * A_ + (i + 1) % A_, (j + 1) * A_ + i) for j in range(89) for i in range(A_)], m)
+def aermel(P, R_, m, saat=0): # Ärmel entlang eines Wegs, an der Beuge in Falten
+    from mathutils.geometry import interpolate_bezier; P = [Vector(p) for p in P]; W = []; n_ = 40
+    for t_ in np.linspace(0, 1, n_ * 2): W.append(P[0] * (1 - t_) ** 2 + P[1] * 2 * t_ * (1 - t_) + P[2] * t_ ** 2)
+    V = []; up = Vector((.2, -1, .1)).normalized()
+    for j, p in enumerate(W):
+        d = (W[min(j + 1, len(W) - 1)] - W[max(j - 1, 0)]).normalized(); u = d.cross(up).normalized(); v = d.cross(u); t_ = j / (len(W) - 1); q = np.interp(t_, np.linspace(0, 1, len(R_)), R_)
+        for i in range(64): b = math.pi * i / 32; f_ = 1 + .05 * math.sin(t_ * 46 + 2 * math.sin(b + saat)) * math.exp(-((t_ - .5) / .28) ** 2) * 1.4 + .13 * NO.noise(Vector((math.cos(b) + saat, math.sin(b), t_ * 5))); V.append(p + (u * math.cos(b) + v * math.sin(b)) * q * f_)
+    netz([tuple(v) for v in V], [(j * 64 + i, j * 64 + (i + 1) % 64, (j + 1) * 64 + (i + 1) % 64, (j + 1) * 64 + i) for j in range(len(W) - 1) for i in range(64)], m)
+def armhand(P, R_, stoff, haut, gr=1.4, roll=0, krumm=.5, spreiz=.06, links=False, saat=0, knick=(0, 0, 0)): # Ärmel mit Hand, die in Richtung des Unterarms weiterläuft; knick beugt das Handgelenk
+    global HAND_KURZ; HAND_KURZ = .6; aermel(P, R_, stoff, saat); D = (Vector(P[2]) - Vector(P[1])).normalized(); K_ = Vector(knick) + D; q = D.to_track_quat('Z', 'Y') @ mathutils.Quaternion((0, 0, 1), math.radians(roll)); e = q.to_euler(); return hand(tuple(Vector(P[2]) - D * .12), gr, tuple(math.degrees(v) for v in e), krumm, False, haut, spreiz, links)
 if n == 'meister':
     WAND = ((-6.6, 8.6, .95), (-8.9, 9.9, .62), (-4.6, 10.4, .55), (-6.9, 11.2, .5), (6.7, 8.8, .85), (8.9, 9.7, .72), (4.7, 10.5, .50), (6.9, 11.0, .58), (-7.2, 6.6, .55), (7.3, 6.7, .5)); WANDUHR = []
     r = random.Random(3); CAM = (0, -17, 5.6)
@@ -395,12 +411,26 @@ elif n == 'rabe': # Der höfliche Galgenvogel, freigestellt: Seitenansicht mit Z
     def ob(P): d = sm(fo(True)(P), kap(P * np.array((1, 1.5, 1)), (-2.1, 0, 6.50), (-2.95, 0, 6.02), .26, .035), .15); return np.maximum(d, -(P[..., 2] - (6.42 - .10 * np.clip(-P[..., 0] - 1.6, 0, 9) ** 1.5 * 1.2)))
     for f_ in (ob, lambda P: np.maximum(sm(fo(False)(P), kap(P * np.array((1, 1.5, 1)), (-2.0, 0, 6.24), (-2.6, 0, 6.10), .13, .02), .1), P[..., 2] - 6.38)): V, F = netz_aus(f_, (-3.4, -.8, 5.4), (-.2, .8, 7.6), .035); netz([tuple(v) for v in V], [tuple(int(i) for i in f) for f in F], sch)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.27, location=(-.42, -.80, 6.92), segments=48, ring_count=32); bpy.context.object.data.materials.append(mat((.02, .008, .002), Roughness=.05)); bpy.ops.object.shade_smooth(); FL.append(((-.42, -1.04, 6.92), .27))
-    # Zylinder, Halsbinde mit Nadel, Strick in den Krallen
-    hu_ = rauh(mat((.016, .013, .018), Roughness=.55, Sheen_Weight=.25), 40, .25, .01); go = rauh(mat((.62, .40, .13), Metallic=1, Roughness=.24), 9, .25, .01); T = [dreh([(.01, 1.75), (.86, 1.75), (.93, 1.70), (.90, 1.2), (.80, .5), (.78, .06), (1.36, .02), (1.42, .10), (1.36, -.04), (.70, -.04)], hu_, (0, 0, 0)), dreh([(.795, .44), (.83, .42), (.82, .12), (.79, .10)], rauh(mat((.20, .012, .016), Roughness=.6), 30, .3, .01), (0, 0, 0))]; zusammen(T, (.25, 0, 7.42), (0, 17, 0), .95)
-    V = []
-    for j in range(9):
-        for i in range(61): a = i / 60 * 6.2832; q = j / 8; V.append((.35 + (1.34 + .30 * q + .07 * math.sin(a * 13) * q) * math.cos(a), (1.26 + .30 * q + .07 * math.sin(a * 13) * q) * math.sin(a), 5.42 - .62 * q + .40 * math.cos(a)))
-    netz(V, [(j * 61 + i, j * 61 + i + 1, (j + 1) * 61 + i + 1, (j + 1) * 61 + i) for j in range(8) for i in range(60)], mat((.40, .37, .32), Roughness=.7, Subsurface_Weight=.2)); bpy.ops.mesh.primitive_uv_sphere_add(radius=.19, location=(-.85, -1.05, 4.95)); bpy.context.object.data.materials.append(mat((.35, .01, .02), Roughness=.05, Coat_Weight=1))
+    N_ = os.environ.get('NUR', '')
+    if N_ != 'braut':
+        # Zylinder, Halsbinde mit Nadel, Strick in den Krallen
+        hu_ = rauh(mat((.016, .013, .018), Roughness=.55, Sheen_Weight=.25), 40, .25, .01); go = rauh(mat((.62, .40, .13), Metallic=1, Roughness=.24), 9, .25, .01); T = [dreh([(.01, 1.75), (.86, 1.75), (.93, 1.70), (.90, 1.2), (.80, .5), (.78, .06), (1.36, .02), (1.42, .10), (1.36, -.04), (.70, -.04)], hu_, (0, 0, 0)), dreh([(.795, .44), (.83, .42), (.82, .12), (.79, .10)], rauh(mat((.20, .012, .016), Roughness=.6), 30, .3, .01), (0, 0, 0))]; zusammen(T, (.25, 0, 7.42), (0, 17, 0), .95)
+        V = []
+        for j in range(9):
+            for i in range(61): a = i / 60 * 6.2832; q = j / 8; V.append((.35 + (1.34 + .30 * q + .07 * math.sin(a * 13) * q) * math.cos(a), (1.26 + .30 * q + .07 * math.sin(a * 13) * q) * math.sin(a), 5.42 - .62 * q + .40 * math.cos(a)))
+        netz(V, [(j * 61 + i, j * 61 + i + 1, (j + 1) * 61 + i + 1, (j + 1) * 61 + i) for j in range(8) for i in range(60)], mat((.40, .37, .32), Roughness=.7, Subsurface_Weight=.2)); bpy.ops.mesh.primitive_uv_sphere_add(radius=.19, location=(-.85, -1.05, 4.95)); bpy.context.object.data.materials.append(mat((.35, .01, .02), Roughness=.05, Coat_Weight=1))
+    else: # NUR=braut: Schleier aus Tüll mit Spitze, Kranz aus weißen Rosen
+        tl = mat((.80, .82, .88), Roughness=.6, Alpha=.30, Sheen_Weight=.6); sp_ = mat((.85, .86, .90), Roughness=.6, Alpha=.75); V = []
+        for j in range(91):
+            q = j / 90
+            for i in range(121): a = -1.9 + 3.8 * i / 120; b = min(1, q * 3); rr = 1.32 * math.sin(b * 1.57) + 1.9 * max(0, q - .33) ** 1.1; fa_ = 1 + .10 * math.sin(a * 11 + q * 3) * max(0, q - .2) * 1.6; V.append((.12 + rr * math.cos(a) * fa_ + 2.6 * max(0, q - .30) ** 1.25, rr * math.sin(a) * fa_ * .95, 7.72 + .55 * math.cos(b * 1.57) - .55 - 7.0 * max(0, q - .26) ** 1.12 + .10 * math.sin(a * 11 + 1) * q))
+        netz(V, [(j * 121 + i, j * 121 + i + 1, (j + 1) * 121 + i + 1, (j + 1) * 121 + i) for j in range(86) for i in range(120)], tl); netz(V, [(j * 121 + i, j * 121 + i + 1, (j + 1) * 121 + i + 1, (j + 1) * 121 + i) for j in range(83, 90) for i in range(120) if j < 86 or (i // 2 + j) % 3], sp_); [kurve([V[j * 121 + i] for j in range(20, 90, 2)], .018, sp_) for i in (0, 120)]
+        ro = mat((.72, .68, .64), Roughness=.55, Subsurface_Weight=.2); gr_ = rauh(mat((.02, .05, .02), Roughness=.5), 9, .5, .02)
+        for i in range(15):
+            a = -2.5 + 5.0 * i / 14; c_ = Vector((.10 + 1.02 * math.cos(a), 1.0 * math.sin(a), 7.62 - .25 * math.cos(a))); gg = r.uniform(.17, .27)
+            for k in range(11): w = k * 2.4; t_ = (k + 1) / 11; bpy.ops.mesh.primitive_uv_sphere_add(radius=gg * (.42 + .35 * t_), segments=20, ring_count=12, location=c_ + Vector((math.cos(a) * .5, math.sin(a) * .5, .5)).normalized() * gg * (.8 - .7 * t_) + Vector((math.cos(w), math.sin(w), .4 * math.sin(w * 1.7))) * gg * .62 * t_); o = bpy.context.object; o.scale = (1, 1, .55); o.rotation_euler = (math.sin(w) * .9, math.cos(w) * .9, w); o.data.materials.append(ro); bpy.ops.object.shade_smooth()
+            for k in range(2): kurve([c_, c_ + Vector((r.uniform(-.2, .2), r.uniform(-.25, .1), -.22)), c_ + Vector((r.uniform(-.4, .4), r.uniform(-.4, .1), r.uniform(-.5, -.3)))], .05, gr_)
+        for i in range(9): bpy.ops.mesh.primitive_uv_sphere_add(radius=.10, location=(-1.05 + .03 * i, -.75 - .02 * i + .10 * i, 5.0 - .10 * math.sin(i / 8 * 3.14)))
     flaeche((-7, -6, 11), (0, 0, 5), 2.0, 1500, (.60, .74, 1)); flaeche((7, 4, 10), (1, 0, 4), 1.6, 2400, (.55, .70, 1)); flaeche((-6, -4, -2), (0, 0, 3), 2, 700, (1, .52, .20)); flaeche((-3, 5, 8), (0, 0, 7), 1.4, 900, (.6, .75, 1)); cam((0, -27, 5.0), (0, 0, 5.0), None, 52)
 elif n == 'reiter': # Der Ritter ohne Kopf auf der Brücke, beide Fäuste am Schwert. Aus dem Halsberge schlägt blaues Feuer, das malt das Spiel
     s.render.film_transparent = True; r = random.Random(9); st = rauh(mat((.23, .24, .26), Metallic=1, Roughness=.30), 5, .55, .03); ds = rauh(mat((.075, .078, .088), Metallic=1, Roughness=.36), 5, .6, .03); go = rauh(mat((.55, .36, .13), Metallic=1, Roughness=.28), 9, .3, .01); le = rauh(mat((.030, .018, .012), Roughness=.6), 20, .5, .02); X0 = 4.2
@@ -448,23 +478,10 @@ elif n == 'reiter': # Der Ritter ohne Kopf auf der Brücke, beide Fäuste am Sch
     cam((0, -19, 4.6), (0, 0, 5.6), None, 31)
 elif n == 'kutscher': # Der Totenkarren kommt durch den Nebel, der Kutscher lüpft den Hut über nichts. NUR=hut: Arm mit Hut allein
     r = random.Random(5); X0 = -4.6; N_ = os.environ.get('NUR', ''); hz = bildmat('dark_wooden_planks', .30, .7, (.42, .36, .28), 1.8); ei = rauh(mat((.05, .048, .046), Metallic=.9, Roughness=.5), 14, .6, .03); tu = rauh(mat((.014, .013, .017), Roughness=.8, Sheen_Weight=.12), 22, .5, .02); le = rauh(mat((.030, .018, .012), Roughness=.5), 20, .5, .02); fi = rauh(mat((.014, .013, .016), Roughness=.6, Sheen_Weight=.3), 40, .3, .01); go = rauh(mat((.60, .40, .14), Metallic=1, Roughness=.3), 9, .3, .01)
-    def huelle(P, m, falt=8, tief=.06, sy=.7, saat=0): # Stoff als Drehkörper mit Falten: P = [(Radius, x, y, z)]
-        A_ = 144; V = []; P = [tuple(np.interp(t_, range(len(P)), [p[k] for p in P]) for k in range(4)) for t_ in np.linspace(0, len(P) - 1, 90)]
-        for q, x, y, z in P:
-            for i in range(A_): a = 2 * math.pi * i / A_; f_ = 1 + tief * math.sin(a * falt + 1.4 * NO.noise(Vector((z * .8, saat, 0))) * 3) * min(1, q) + .10 * NO.noise(Vector((math.cos(a) * 1.5 + saat, math.sin(a) * 1.5, z * 1.3))); V.append((x + q * f_ * math.cos(a), y + q * f_ * sy * math.sin(a), z))
-        return netz(V, [(j * A_ + i, j * A_ + (i + 1) % A_, (j + 1) * A_ + (i + 1) % A_, (j + 1) * A_ + i) for j in range(89) for i in range(A_)], m)
-    def aermel(P, R_, saat=0): # Ärmel entlang eines Wegs, an der Beuge in Falten
-        from mathutils.geometry import interpolate_bezier; P = [Vector(p) for p in P]; W = []; n_ = 40
-        for t_ in np.linspace(0, 1, n_ * 2): W.append(P[0] * (1 - t_) ** 2 + P[1] * 2 * t_ * (1 - t_) + P[2] * t_ ** 2)
-        V = []; up = Vector((.2, -1, .1)).normalized()
-        for j, p in enumerate(W):
-            d = (W[min(j + 1, len(W) - 1)] - W[max(j - 1, 0)]).normalized(); u = d.cross(up).normalized(); v = d.cross(u); t_ = j / (len(W) - 1); q = np.interp(t_, np.linspace(0, 1, len(R_)), R_)
-            for i in range(64): b = math.pi * i / 32; f_ = 1 + .05 * math.sin(t_ * 46 + 2 * math.sin(b + saat)) * math.exp(-((t_ - .5) / .28) ** 2) * 1.4 + .13 * NO.noise(Vector((math.cos(b) + saat, math.sin(b), t_ * 5))); V.append(p + (u * math.cos(b) + v * math.sin(b)) * q * f_)
-        netz([tuple(v) for v in V], [(j * 64 + i, j * 64 + (i + 1) % 64, (j + 1) * 64 + (i + 1) % 64, (j + 1) * 64 + i) for j in range(len(W) - 1) for i in range(64)], tu)
     def lampe(): flaeche((X0 - 5, -7, 13), (X0, 0, 7), 1.8, 1500, (.62, .74, 1)); flaeche((X0 + 7, 7, 13), (X0, 0, 7), 2, 3800, (.62, .80, .70)); flaeche((X0 - 7, 7, 10), (X0, 0, 7), 2, 2600, (.55, .75, .72)); punkt((X0 + 3.5, -1.4, 5.0), 340, (1, .50, .16), .3); punkt((X0 - 3.5, -1.4, 5.0), 260, (1, .50, .16), .3); flaeche((6, -6, 2), (X0, 0, 5), 2, 420, (1, .55, .25))
     SCH = (X0 + 1.1, -.2, 8.35); ELL = (X0 + 4.6, -1.0, 7.5); HAN = (X0 + 2.75, -1.4, 10.45)
     if N_ == 'hut':
-        s.render.film_transparent = True; aermel([SCH, ELL, HAN], [.95, .82, .70, .60, .66], 3); huelle([(.42, HAN[0], HAN[1], HAN[2] - .25), (.38, HAN[0] - .03, HAN[1], HAN[2] + .12)], mat((.42, .39, .33), Roughness=.8), 12, .08, 1, 5); hand((HAN[0] - .05, HAN[1], HAN[2] + .1), 1.5, (0, -14, 150), .55, False, le, .10, True)
+        s.render.film_transparent = True; aermel([SCH, ELL, HAN], [.95, .82, .70, .60, .66], tu, 3); huelle([(.42, HAN[0], HAN[1], HAN[2] - .25), (.38, HAN[0] - .03, HAN[1], HAN[2] + .12)], mat((.42, .39, .33), Roughness=.8), 12, .08, 1, 5); hand((HAN[0] - .05, HAN[1], HAN[2] + .1), 1.5, (0, -14, 150), .55, False, le, .10, True)
         hu = [dreh([(.01, 2.3), (1.0, 2.3), (1.08, 2.24), (1.02, 1.5), (.93, .6), (.92, .06), (1.62, .10), (1.72, .24), (1.64, .0), (.84, -.06), (.84, 1.9), (.01, 1.9)], fi, (0, 0, 0)), dreh([(.945, .56), (.985, .54), (.975, .12), (.93, .10)], rauh(mat((.05, .09, .035), Roughness=.6), 30, .3, .01), (0, 0, 0))]; zusammen(hu, (X0 + 1.2, -1.1, 11.35), (10, -20, 0), .92)
     else:
         s.render.film_transparent = True # Mantel mit Schulterkragen, hoher leerer Kragen
@@ -473,7 +490,7 @@ elif n == 'kutscher': # Der Totenkarren kommt durch den Nebel, der Kutscher lüp
         huelle([(.62, X0, -.1, 9.0), (.60, X0, -.1, 9.5)], mat((.40, .37, .31), Roughness=.8), 9, .10, .9, 7)
         for i in range(5): bpy.ops.mesh.primitive_uv_sphere_add(radius=.13, location=(X0 + .1, -1.20 - .02 * i, 6.35 - .62 * i)); bpy.context.object.scale = (1, .5, 1); bpy.context.object.data.materials.append(go)
         # Linker Arm mit den Zügeln
-        a0, a1, a2 = Vector((X0 - 1.6, -.1, 8.4)), Vector((X0 - 2.5, -.9, 6.6)), Vector((X0 - .9, -2.5, 5.7)); aermel([a0, a1 + Vector((-.9, 0, -.4)), a2], [.90, .80, .70, .60, .68], 8); hand(tuple(a2), 1.35, (70, 0, -30), 1.0, False, le, .04)
+        a0, a1, a2 = Vector((X0 - 1.6, -.1, 8.4)), Vector((X0 - 2.5, -.9, 6.6)), Vector((X0 - .9, -2.5, 5.7)); aermel([a0, a1 + Vector((-.9, 0, -.4)), a2], [.90, .80, .70, .60, .68], tu, 8); hand(tuple(a2), 1.35, (70, 0, -30), 1.0, False, le, .04)
         for q in (-.12, .12): kurve([tuple(a2), (X0 - .2 + q, -4.2, 4.3), (X0 + .8 + q * 3, -7.5, 3.0), (X0 + 1.4 + q * 6, -13, 1.0)], .035, le)
         # Bock, Bordwand, Räder, Laternen
         for i in range(5): kasten(8.6, .22, .62, hz, (X0 + .3, -1.3 - .02 * i, 1.0 + .66 * i), r.uniform(-1, 1), .03)
@@ -492,3 +509,93 @@ elif n == 'kutscher': # Der Totenkarren kommt durch den Nebel, der Kutscher lüp
         for i in range(16): x = r.uniform(2, 17); y = r.uniform(4, 22); o = kasten(1.2, .3, r.uniform(1.4, 2.4), bildmat('castle_wall_slates', .3, .5, (.35, .42, .40), 1) if i == 0 else o.data.materials[0], (x, y, -2.0), r.uniform(-9, 9), .1)
         flaeche((3, 30, 9), (3, 0, 4), 7, 3400, (.50, .66, .52))
     lampe(); cam((0, -21, 3.4), (0, 0, 6.6), None, 28)
+elif n == 'amme': # Die Amme ohne Gesicht, freigestellt. NUR=maul: das Gesicht reißt auf, NUR=wiege: die Wiege allein
+    s.render.film_transparent = True; r = random.Random(3); N_ = os.environ.get('NUR', ''); kl = rauh(mat((.020, .024, .036), Roughness=.8, Sheen_Weight=.25), 26, .5, .02); we = rauh(mat((.42, .43, .46), Roughness=.85, Sheen_Weight=.3, Subsurface_Weight=.08), 40, .3, .012); ha = rauh(mat((.36, .29, .26), Roughness=.42, Subsurface_Weight=.3, Subsurface_Scale=.15), 9, .22, .015); hz = bildmat('dark_wooden_planks', .35, .9, (.62, .48, .40), 1.4)
+    if N_ == 'wiege':
+        def brett(P, d): kurve(P, d, hz)
+        for y in (-1.5, 1.5): brett([(-3.1, y, .55), (-1.8, y, .10), (0, y, -.06), (1.8, y, .10), (3.1, y, .55)], .17); [kurve([(x, y, .1), (x * .92, y * .96, 1.1)], .13, hz) for x in (-1.7, 1.7)]
+        for i in range(17): x = -2.2 + 4.4 * i / 16; [kurve([(x, s_ * 1.42, 1.0), (x * 1.12, s_ * 1.62, 2.9)], .075, hz) for s_ in (-1, 1)]
+        for z, b in ((1.0, 1.0), (2.9, 1.12)): [kurve([(-2.3 * b, s_ * 1.42 * (1 + (b - 1) * 1.2), z), (2.3 * b, s_ * 1.42 * (1 + (b - 1) * 1.2), z)], .13, hz) for s_ in (-1, 1)]
+        for s_, h in ((-1, 4.7), (1, 3.5)): # Kopf- und Fußteil geschnitzt, vorn hängt ein Betthimmel
+            V = [(s_ * (2.35 + .10 * z), 1.55 * math.sin(a) * (1 + .06 * z), z) for z, a in ((1.0, a) for a in (-1.57, 1.57))]; m_ = 24; P = [(s_ * 2.42, -1.55, 1.0), *[(s_ * (2.5 + .12 * math.sin(k / m_ * 3.14)), -1.62 * math.cos(k / m_ * 3.14159), 2.7 + (h - 2.7) * math.sin(k / m_ * 3.14159) ** .7) for k in range(m_ + 1)], (s_ * 2.42, 1.55, 1.0)]; o = netz(P, [tuple(range(len(P)))], hz, False); q = o.modifiers.new('d', 'SOLIDIFY'); q.thickness = .2; kurve(P[1:-1], .12, hz)
+        V = []
+        for j in range(41):
+            for i in range(61): x = -2.15 + 4.3 * i / 60; y = -1.45 + 2.9 * j / 40; V.append((x, y, 2.35 + .45 * math.exp(-((x + 1.5) / .6) ** 2 - (y / .9) ** 2) - .35 * math.exp(-((x + .3) / .9) ** 2 - (y / .8) ** 2) + .10 * NO.noise(Vector((x * 2, y * 2, 1)))))
+        netz(V, [(j * 61 + i, j * 61 + i + 1, (j + 1) * 61 + i + 1, (j + 1) * 61 + i) for j in range(40) for i in range(60)], we); V = []
+        for j in range(41):
+            q = j / 40
+            for i in range(81): u = i / 80; V.append((-.6 + 3.1 * u, -1.72 - .10 * math.sin(u * 22) * q - .06, 3.0 - 1.9 * q * (1 + .10 * math.sin(u * 13)) + .04))
+        netz(V, [(j * 81 + i, j * 81 + i + 1, (j + 1) * 81 + i + 1, (j + 1) * 81 + i) for j in range(40) for i in range(80)], we)
+        V = []
+        for j in range(61):
+            q = j / 60
+            for i in range(97): a = 2 * math.pi * i / 96; rr = .12 + 1.9 * q ** 1.4; V.append((-2.2 + rr * math.cos(a) * (1 + .08 * math.sin(a * 9)) + .3 * q, rr * .95 * math.sin(a) * (1 + .08 * math.sin(a * 9)), 7.6 - 4.6 * q))
+        netz(V, [(j * 97 + i, j * 97 + i + 1, (j + 1) * 97 + i + 1, (j + 1) * 97 + i) for j in range(60) for i in range(96) if not 60 < i < 84], mat((.55, .58, .66), Roughness=.7, Alpha=.40, Sheen_Weight=.5)); kurve([(-2.6, 1.7, 1.0), (-2.7, 1.7, 5.5), (-2.5, .8, 7.6), (-2.2, 0, 7.7)], .09, hz)
+        flaeche((-6, 6, 10), (0, 0, 2), 3, 2300, (.62, .76, 1)); flaeche((-6, -8, 8), (0, 0, 2), 2, 900, (.60, .72, 1)); flaeche((7, -5, 3), (0, 0, 2), 1.6, 420, (1, .58, .28)); cam((0, -19, 4.6), (0, 0, 3.6), None, 38)
+    else:
+        X0 = 3.7; K = (X0, -.55, 8.35)
+        huelle([(3.6, X0 + .3, .5, -2), (2.7, X0 + .2, .3, 1.5), (1.55, X0 + .1, .1, 4.4), (1.40, X0, .05, 5.0), (1.72, X0, 0, 6.2), (1.62, X0, -.05, 6.8), (.9, X0, -.2, 7.25), (.55, X0, -.35, 7.5)], kl, 15, .06, .70, 1)
+        V = [] # Schürze mit Latz
+        for j in range(91):
+            q = j / 90; z = 6.7 - 8.6 * q; b_ = .85 if q < .20 else .85 + 1.7 * (q - .20) ** .8
+            for i in range(61): u = i / 30 - 1; rr = np.interp(z, (-2, 1.5, 4.4, 5.0, 6.2, 6.8), (3.6, 2.7, 1.55, 1.40, 1.72, 1.62)); V.append((X0 + .3 * q + u * b_ * 1.05, .4 * q - rr * .74 * math.sqrt(max(.05, 1 - (u * b_ / rr) ** 2)) - .12 - .06 * math.sin(u * 16 + q) * q, z))
+        netz(V, [(j * 61 + i, j * 61 + i + 1, (j + 1) * 61 + i + 1, (j + 1) * 61 + i) for j in range(90) for i in range(60)], we); huelle([(1.52, X0 + .05, .02, 4.72), (1.50, X0 + .05, .02, 5.02)], we, 12, .02, .76, 4)
+        huelle([(1.05, X0, -.25, 7.05), (.98, X0, -.28, 7.25), (.60, X0, -.38, 7.55)], we, 19, .07, .85, 5) # Kragen
+        huelle([(.42, X0, -.35, 7.2), (.44, X0, -.42, 7.9)], ha, 3, .01, .95, 6)
+        # Kopf: glatt wie ein Ei, nur Andeutung von Augenhöhlen und Nase
+        V = []; F = []
+        for j in range(97):
+            t_ = math.pi * j / 96
+            for i in range(128):
+                a = 2 * math.pi * i / 128; x = math.sin(t_) * math.cos(a); y = math.sin(t_) * math.sin(a); z = math.cos(t_); k_ = 1 - .22 * max(0, -z) ** 1.3; p = np.array((x * .84 * k_, y * 1.0 * k_ - .10 * max(0, -z), z * 1.26))
+                if y < 0: vorn = -y; p[1] += .07 * vorn * (math.exp(-((x - .36) / .26) ** 2 - ((z - .12) / .20) ** 2) + math.exp(-((x + .36) / .26) ** 2 - ((z - .12) / .20) ** 2)) - .05 * vorn * math.exp(-(x / .16) ** 2 - ((z + .10) / .30) ** 2) + (.0 if N_ != 'maul' else 1.3 * vorn * math.exp(-((x / .33) ** 2 + ((z + .30) / .40) ** 2) ** 2))
+                V.append(tuple(np.array(K) + p))
+        netz(V, [(j * 128 + i, j * 128 + (i + 1) % 128, (j + 1) * 128 + (i + 1) % 128, (j + 1) * 128 + i) for j in range(96) for i in range(128)], ha)
+        if N_ == 'maul':
+            za = mat((.60, .52, .38), Roughness=.25, Subsurface_Weight=.2); dk = mat((.09, .004, .004), Roughness=.3)
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(K[0], K[1] - .42, K[2] - .42)); o = bpy.context.object; o.scale = (.32, .25, .44); o.data.materials.append(dk)
+            for ring_, (rx, rz, y_, l_, n__) in enumerate(((.30, .42, -.98, .26, 26), (.25, .36, -.84, .24, 20), (.19, .28, -.70, .2, 15))):
+                for i in range(n__): a = 2 * math.pi * i / n__; A_ = Vector((K[0] + rx * math.cos(a), K[1] + y_ + .14 * abs(math.cos(a)), K[2] - .43 + rz * math.sin(a))); M_ = Vector((K[0], K[1] + y_ - .02, K[2] - .43)); D = (M_ - A_).normalized(); rohr([tuple(A_), tuple(A_ + D * l_ * .5 + Vector((0, -.05, 0))), tuple(A_ + D * l_ * r.uniform(.8, 1.15))], .042, za)
+        # Haube mit Rüsche, darunter straffes Haar
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=(K[0], K[1] + .14, K[2] + .10), segments=64, ring_count=32); o = bpy.context.object; o.scale = (.97, .98, 1.27); o.data.materials.append(rauh(mat((.012, .010, .012), Roughness=.4), 60, .6, .01)); V = []
+        for j in range(41):
+            q = j / 40
+            for i in range(161): a = -.35 + 3.84 * i / 160; rr = 1.02 + .34 * math.sin(q * 1.57) + (.055 * math.sin(a * 34) * (1 - q * 3) if q < .33 else 0) + .02 * math.sin(a * 13) ; V.append((K[0] + rr * math.cos(a) * (1 - .55 * q ** 2.5) * (1.02 if a > 0 else 1), K[1] - .42 + 1.75 * q - .05 * math.cos(a * 34) * max(0, 1 - q * 3), K[2] + .02 + rr * 1.22 * math.sin(a) * (1 - .55 * q ** 2.5)))
+        netz(V, [(j * 161 + i, j * 161 + i + 1, (j + 1) * 161 + i + 1, (j + 1) * 161 + i) for j in range(40) for i in range(160)], we)
+        # Arme: ein Finger liegt, wo der Mund wäre, der andere Arm reicht zur Wiege
+        R_ = [.40, .74, .72, .60, .50, .42, .37]
+        if N_ != 'maul': armhand([(X0 + .95, -.1, 6.75), (X0 + 3.3, -1.3, 4.7), (X0 + .72, -1.95, 6.85)], R_, kl, ha, 1.35, float(os.environ.get('RO', 180)), [.05, 1.5, 1.6, 1.6], .02, True, 2)
+        else: armhand([(X0 + .95, -.1, 6.75), (X0 + 3.4, -1.0, 5.6), (X0 + 2.5, -3.6, 7.6)], R_, kl, ha, 1.7, 0, [.35, .3, .4, .5], .22, True, 2)
+        armhand([(X0 - .95, -.1, 6.75), (X0 - 2.5, -.5, 4.4), (X0 - 3.3, -1.9, 4.5)], R_, kl, ha, 1.45, 90, [.35, .3, .35, .5], .10, False, 9)
+        flaeche((-7, 5, 13), (X0, 0, 7), 2.4, 3600, (.60, .76, 1)); flaeche((-5, -9, 10), (X0, 0, 7), 1.6, 1300, (.60, .72, 1)); flaeche((X0 + 6, 3, 9), (X0, 0, 7), 1.6, 1300, (.45, .60, 1)); flaeche((X0 + 4, -7, 1.5), (X0, 0, 7), 1.4, 520, (1, .55, .24)); cam((0, -21, 6.6), (0, 0, 6.6), None, 58)
+elif n == 'naeher': # Der Schuster: Gesicht aus Lederflicken, ein Knopf als Auge. NUR=arm: Arm mit Nadel allein
+    s.render.film_transparent = True; r = random.Random(8); N_ = os.environ.get('NUR', ''); X0 = 4.0; ld = bildmat('brown_leather', .55, .8, (.95, .72, .58), 1.6); l2 = bildmat('brown_leather', .8, .5, (.70, .50, .42), 2); l3 = bildmat('brown_leather', .7, 1.0, (1.25, 1.0, .80), 1.6); he_ = rauh(mat((.16, .15, .13), Roughness=.9), 30, .5, .015); go = rauh(mat((.52, .35, .13), Metallic=1, Roughness=.3), 9, .3, .01); ga = mat((.42, .015, .012), Roughness=.6, Sheen_Weight=.4); sta = mat((.6, .6, .62), Metallic=1, Roughness=.15)
+    def lampe(): flaeche((X0 - 6, -7, 11), (X0, 0, 6), 1.4, 1700, (1, .60, .28)); flaeche((X0 + 5, 5, 11), (X0, 0, 7), 1.6, 2400, (1, .42, .16)); flaeche((X0 - 5, 6, 10), (X0, 0, 7), 1.6, 1500, (.50, .62, 1)); flaeche((X0 - 7, -5, 0), (X0, 0, 5), 2, 260, (1, .5, .25)); cam((0, -21, 6.3), (0, 0, 6.3), None, 56)
+    if N_ == 'arm':
+        A_, B_, C_ = (X0 - 1.7, -.6, 5.9), (X0 - 2.6, -2.6, 2.6), (X0 - 4.0, -3.0, 5.2); armhand([A_, B_, C_], [.50, .92, .88, .76, .66, .58, .54], he_, ld, 1.7, float(os.environ.get('RO', 0)), [.9, 1.0, 1.15, 1.25], .03, False, 4); rohr([(C_[0] + .6, C_[1] - .45, C_[2] + 1.05), (C_[0] - .7, C_[1] - .5, C_[2] + .70), (C_[0] - 2.2, C_[1] - .5, C_[2] + .30)], .07, sta); lampe()
+    else:
+        ko = ding('marble_bust_01', 6.3, (X0, 0, 3.6), (0, 0, -14), stoff=ld); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        def tr(x, z): ok, p, nn, *_ = bpy.context.scene.ray_cast(dg, Vector((x, -14, z)), Vector((0, 1, 0))); return (p, nn) if ok else (None, None)
+        def naht(P, l=.13, d=.022): # Kreuzstiche auf dem Gesicht entlang eines Wegs
+            W = [Vector((*np.array(P[i]) * (1 - f_) + np.array(P[i + 1]) * f_, 0)) for i in range(len(P) - 1) for f_ in np.arange(0, 1, .11 / max(.01, math.dist(P[i], P[i + 1])))]; ri = []
+            for k in range(len(W) - 1):
+                D = (W[k + 1] - W[k]).normalized(); q = Vector((-D.y, D.x, 0)); p, nn = tr(W[k].x, W[k].y)
+                if p is None: continue
+                ri.append(tuple(p + nn * .004)); a, na = tr(W[k].x + q.x * l, W[k].y + q.y * l); b, nb = tr(W[k].x - q.x * l + D.x * .04, W[k].y - q.y * l + D.y * .04)
+                if a and b and k % 1 == 0: kurve([tuple(a - na * .02), tuple((a + b) / 2 + nn * .05), tuple(b - nb * .02)], d, ga)
+            if len(ri) > 2: kurve(ri, .016, mat((.01, .005, .004)))
+        # Lage des Gesichts: Umriss abtasten
+        Zs = np.arange(4, 10.2, .1); br_ = [(z, [x for x in np.arange(X0 - 3, X0 + 3, .08) if tr(x, z)[0] is not None]) for z in Zs]; print('UMRISS', [(round(float(z), 1), round(min(b), 2), round(max(b), 2)) for z, b in br_ if b][::3])
+        KX, KZ = X0 + float(os.environ.get('KX', -.72)), float(os.environ.get('KZ', 8.35)); naht([(KX - .05, KZ + 1.3), (KX + .05, KZ + .5), (KX + .55, KZ + .12), (KX + .75, KZ - .6)]); naht([(KX - .85, KZ - .15), (KX - .45, KZ - .35), (KX - .30, KZ - .85), (KX - .55, KZ - 1.4)]); naht([(KX - .38, KZ - .82), (KX - .1, KZ - .88), (KX + .15, KZ - .88), (KX + .42, KZ - .80)], .10); naht([(KX - .85, KZ + .75), (KX - .3, KZ + .62), (KX + .05, KZ + .5)])
+        kn = dreh([(.01, .05), (.20, .05), (.25, .09), (.29, .05), (.27, -.04), (.01, -.04)], go, (0, 0, 0)); p, nn = tr(KX + .42, KZ + .10); kn.rotation_euler = Vector((nn.x * .4, -1, .1)).to_track_quat('Z', 'Y').to_euler(); kn.location = p + Vector((0, -.05, 0)); [kurve([tuple(p + Vector((-.08 * s_, -.13, -.08))), tuple(p + Vector((.08 * s_, -.13, .08)))], .024, ga) for s_ in (-1, 1)]
+        p, nn = tr(KX - .38, KZ + .10); bpy.ops.mesh.primitive_uv_sphere_add(radius=.21, location=p + Vector((0, .04, 0)), segments=48, ring_count=32); bpy.context.object.data.materials.append(mat((.02, .012, .008), Roughness=.05)); FL.append((tuple(p + Vector((0, -.15, 0))), .2))
+        # Weste, Hemd, Schürze über der Büste
+        huelle([(3.0, X0, .3, -2.4), (2.9, X0, .3, 1.0), (3.0, X0, .3, 4.2), (2.75, X0, .25, 5.5), (1.7, X0, .15, 6.35), (1.05, X0, 0, 6.65)], he_, 11, .05, .62, 3); huelle([(1.12, X0 - .05, -.05, 6.35), (.98, X0 - .05, -.12, 6.85)], he_, 9, .05, .95, 6); V = []
+        for j in range(61):
+            q = j / 60; z = 5.9 - 8 * q; b_ = 1.15 + 1.3 * min(1, q * 2.2)
+            for i in range(61): u = i / 30 - 1; V.append((X0 + u * b_, .3 - 1.95 * math.sqrt(max(.1, 1 - (u * b_ / 3.05) ** 2)) - .34 + .03 * math.sin(u * 9 + z), z))
+        netz(V, [(j * 61 + i, j * 61 + i + 1, (j + 1) * 61 + i + 1, (j + 1) * 61 + i) for j in range(60) for i in range(60)], l2); [kurve([(X0 + s_ * 1.05, -1.62, 5.85), (X0 + s_ * 1.2, -1.0, 6.5), (X0 + s_ * 1.1, .2, 6.75)], .10, l2) for s_ in (-1, 1)]
+        for i in range(6): x = X0 - 1.2 + .48 * i; ding(('screwdrivers_02', 'wooden_hammer_01', 'ornate_medieval_dagger')[i % 3], 1.3, (x, -1.95, 3.0), (0, 90 if i % 3 != 1 else 0, 0)) if i in (1, 3, 5) else None
+        armhand([(X0 + 2.0, 0, 5.8), (X0 + 3.6, -1.6, 3.2), (X0 + .9, -3.0, 4.1)], [.50, .92, .88, .76, .66, .58, .54], he_, l3, 1.7, 90, [.9, .9, 1, 1], .06, True, 7); lampe()
+elif n == 'kutte': # Gestalt in der Kapuze, freigestellt: der Beichtiger und die Trauergäste am Grab
+    s.render.film_transparent = True; kutte((0, 0, 6.6), 1.9, (.016, .014, .017)); flaeche((-6, 5, 13), (0, 0, 6), 2, 2600, (.72, .78, 1)); flaeche((6, 5, 11), (0, 0, 6), 2, 2200, (1, .45, .22)); flaeche((-5, -9, 12), (0, 0, 5), 2, 520, (.7, .75, 1)); flaeche((5, -8, 0), (0, 0, 5), 2, 420, (1, .5, .25)); cam((0, -22, 4.6), (0, 0, 4.6), None, 42)

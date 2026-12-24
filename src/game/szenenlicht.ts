@@ -54,9 +54,10 @@ vec3 bild(vec2 p){ float q = fract(t / 9.) * 9., bl = exp(-abs(q - 4.) * 6.) * (
   float an1 = an * (e == 0. ? 1. : 0.), kraft = 1. + .55 * an1 + (e != 0. ? 1.9 * exp(-s * .9) : 0.); vec2 k = vec2(1318., 214.); float fl = .8 + .2 * ns(vec2(t * 9., 3.)); vec3 fb_ = e < 0. ? mix(vec3(.16, .42, 1.), vec3(1., .10, .03), smoothstep(0., .4, s)) : vec3(.16, .42, 1.);
   float L = length((p - k + vec2(0., 60.)) * vec2(1., .9)); vec3 fi = h.rgb * (.74 + 1.1 * bl) + h.rgb * mix(vec3(.6), fb_, .75) * 1.5 * fl * kraft * exp(-L / 270.); c = mix(c, fi, h.a);
   float y = (k.y + 16. - p.y) / (185. * kraft), x = (p.x - k.x - 34. * sin(t * 1.3 + y * 2.) * max(y, 0.) * .7) / (78. * mix(1., kraft, .45)); float n = fb(vec2(x * 1.7, y * 1.6 - t * 1.9) + 5.), form = pow(max(1. - abs(x + (n - .5) * 1.5 * max(y, 0.)) / max(1.05 - .62 * y, .02), 0.), .8) * smoothstep(-.10, .10, y) * smoothstep(1.35, .2, y + (n - .5) * 1.1); float hz = smoothstep(.12, .85, form * (.5 + n * 1.1));
-  c += (fb_ * 1.6 * hz + vec3(.75, .88, 1.) * pow(hz, 3.) * (1.15 - .5 * y)) * step(-.1, y) * (e < 0. ? vec3(1., .75, .6) : vec3(1.)); c += fb_ * fl * kraft * (.22 * exp(-L / 130.) + .07 * exp(-L / 460.)); return c; }`,  // Mondfenster an der Wand: Wolken ziehen vorbei
+  c += (fb_ * 1.6 * hz + vec3(.75, .88, 1.) * pow(hz, 3.) * (1.15 - .5 * y)) * step(-.1, y) * (e < 0. ? vec3(1., .75, .6) : vec3(1.)); c += fb_ * fl * kraft * (.22 * exp(-L / 130.) + .07 * exp(-L / 460.)); return c; }`,
+  // Mondfenster an der Wand: Wolken ziehen vorbei
   wiege: `
-vec3 bild(vec2 p){ vec3 c = hol(p); float k = smoothstep(.25, .7, fb(vec2(p.x * .0011 - t * .035, p.y * .0014))); c *= .95 + .75 * k; float x = abs(p.x - z.x) / 250.; c *= 1. - an * .45 * (1. - exp(-x * x * x * x)); c += c * an * .45 * exp(-x * x * x * x); return c; }`,
+vec3 bild(vec2 p){ vec3 c = hol(vec2(min(p.x + 230., 1900.), p.y)) * smoothstep(1910., 1560., p.x); float k = smoothstep(.25, .7, fb(vec2(p.x * .0011 - t * .035, p.y * .0014))); c *= .95 + .75 * k; float x = abs(p.x - z.x) / 250.; c *= 1. - an * .45 * (1. - exp(-x * x * x * x)); c += c * an * .45 * exp(-x * x * x * x); return c; }`,
   // Totenkarren: Er rumpelt durch Nebel, der von hinten leuchtet
   karren: `
 vec3 bild(vec2 p){ float ho = 5. * abs(sin(t * 3.1)) * ns(vec2(t * 1.6, 2.)) + (e != 0. ? 26. * exp(-s * 4.) * sin(s * 34.) : 0.); vec2 P = p + vec2(2. * sin(t * 1.55), ho); float a = fb(p * vec2(.0012, .0030) + vec2(-t * .05, 0.)), b = fb(p * vec2(.0026, .0060) + vec2(-t * .10, a * 2.)); float M = length((p - vec2(690., 470.)) * vec2(.85, 1.));
