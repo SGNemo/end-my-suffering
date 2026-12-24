@@ -29,7 +29,7 @@ export function kutte(g: G, x: number, y: number, k: number, a = 1, nebelig = fa
 export function braut(g: G, l: Lage): void {
   const b = bilder.get('braut'); if (!b) return; const z = l.ergebnis < 0 && !l.ruhig ? glatt(0, .12, l.seit) * (1 - glatt(.3, 1.1, l.seit)) : 0, tanz = l.ergebnis > 0 || l.wahl === 0 ? 1 : .35, k = 1.08 + .5 * z, zu = l.t % 5.3 < .2 ? 1 - Math.abs((l.t % 5.3) / .1 - 1) : 0;
   const c = einmal('braut', 1920, 1080, q => { q.drawImage(b, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(150,12,22,.20)'; q.fillRect(0, 0, 1920, 1080); });
-  g.save(); g.translate(1640 - 420 * z, 790); g.rotate(.035 * tanz * Math.sin(l.t * 1.7) - .16 * z + Math.round(wob(l.t * .8, 5) * 4 - 2) * .008); g.scale(k, k); g.drawImage(c, -1080, -800 + 8 * Math.sin(l.t * 3.4) * tanz); g.translate(-1080, -800 + 8 * Math.sin(l.t * 3.4) * tanz); tierauge(g, 915, 335, 30, (l.maus[0] - 1640) / k + 1080, l.maus[1], zu, .7 + .3 * z, 1); g.restore();
+  g.save(); g.translate(1640 - 50 * z, 790 + 60 * z); g.rotate(.035 * tanz * Math.sin(l.t * 1.7) - .16 * z + Math.round(wob(l.t * .8, 5) * 4 - 2) * .008); g.scale(k, k); g.drawImage(c, -1080, -800 + 8 * Math.sin(l.t * 3.4) * tanz); g.translate(-1080, -800 + 8 * Math.sin(l.t * 3.4) * tanz); tierauge(g, 915, 335, 30, (l.maus[0] - 1640) / k + 1080, l.maus[1], zu, .7 + .3 * z, 1); g.restore();
 }
 /** Lädt freigestellte Teile vor dem ersten Bild. */
 export async function ladeLeben(id: string): Promise<void> { weich = {}; await Promise.all((TEILE[id] ?? []).map(async n => { if (bilder.has(n) || !BILD['p_ereignis_' + n]) return; const i = new Image(); i.src = BILD['p_ereignis_' + n]!; await i.decode().catch(() => {}); bilder.set(n, i); })); }
@@ -165,12 +165,12 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     nebel(g, l, 960, 240, '70,80,105', .6, 24); fallend(g, l, 6, ['#0a0c12', '#12141c'], 'feder', 1.1, 6); const f = wob(l.t * 6, 2); licht(g, 244, 1010, 260 + 40 * f, WARM, .42 + .2 * f); falter(g, l, [[244, 990]], 3); },
   /** Er näht an dem, was du gerade liest: Der Arm folgt der Antwort, der Faden hängt an der Schrift. Schlechtes Ende: Er sticht zu. */
   schuster: (g, l) => {
-    const X = 190, u = l.t / 1.5, p = u % 1, stich = l.ergebnis < 0 ? glatt(0, .1, l.seit) * (1 - glatt(.35, 1, l.seit)) : 0, y = folge('arm', klemm((l.wahl >= 0 && !l.ergebnis ? l.ziel[1] : 640) - 700, -250, 150), 5), hin = l.ruhig ? 0 : glatt(0, .3, p) * (1 - glatt(.45, .95, p)), dx = X - 46 * hin - 520 * stich, dy = y - 34 * Math.sin(p * 6.283) * (1 - stich), n = bilder.get('naeher'), a = bilder.get('nadelarm');
+    const X = 190, u = l.t / 1.5, p = u % 1, stich = l.ergebnis < 0 ? glatt(0, .1, l.seit) * (1 - glatt(.35, 1, l.seit)) : 0, y = folge('arm', klemm((l.wahl >= 0 && !l.ergebnis ? l.ziel[1] : 640) - 700, -250, 150), 5), hin = l.ruhig ? 0 : glatt(0, .3, p) * (1 - glatt(.45, .95, p)), dx = X - 46 * hin, dy = y - 34 * Math.sin(p * 6.283) * (1 - stich), n = bilder.get('naeher'), a = bilder.get('nadelarm');
     glasauge(g, l, 366, 626, 40, ['#6ab8b0', '#143c40'], 5); treiben(g, l, 44, '255,190,120', { vy: -7, a: .45, gr: 4 }); if (!n || !a) return; const at = 3 * Math.sin(l.t * 1.6);
-    g.save(); g.shadowColor = '#000'; g.shadowBlur = 0; g.drawImage(n, X, at); g.restore(); glasauge(g, l, 1398 + X, 218 + at, 27, ['#d8a040', '#5a2c0c'], 3); licht(g, 1398 + X, 218 + at, 90, '255,170,70', .25 + .5 * l.an + stich);
+    g.save(); if (stich) { const k = 1 + .42 * stich; g.translate(1500 - 190 * stich, 300); g.rotate(-.05 * stich); g.scale(k, k); g.translate(-1500, -300); } g.drawImage(n, X, at); glasauge(g, l, 1398 + X, 218 + at, 27, ['#d8a040', '#5a2c0c'], 3); licht(g, 1398 + X, 218 + at, 90, '255,170,70', .25 + .5 * l.an + stich);
     // Faden: von der Schrift durchs Öhr, strafft sich beim Zug
     const ox = 1066 + dx, oy = 556 + dy, sx = 850, sy = 700 + y, durch = 150 * (1 - hin); g.lineCap = 'round'; for (const [f, b] of [['#2a0402', 9], ['#b8261a', 6], ['#f0705a', 1.8]] as const) { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); g.moveTo(sx, sy); g.bezierCurveTo(sx + 90, sy + durch * 1.4, ox - 60, oy + durch * 1.8, ox, oy); g.stroke(); }
-    g.drawImage(a, dx, dy); if (l.ergebnis < 0) { licht(g, 640, 560, 900, '255,20,10', .6 * stich); spruehen(g, 560, 620, 40, l.seit - .1, '#c01810', 1, 7); } else if (l.ergebnis > 0) spruehen(g, 850, 640, 30, l.seit, '#ffb060', .7, 2);
+    g.drawImage(a, dx, dy); g.restore(); if (l.ergebnis < 0) { licht(g, 640, 560, 900, '255,20,10', .6 * stich); spruehen(g, 560, 620, 40, l.seit - .1, '#c01810', 1, 7); } else if (l.ergebnis > 0) spruehen(g, 850, 640, 30, l.seit, '#ffb060', .7, 2);
     falter(g, l, [[1300, 120], [330, 260]], 2); },
   wiege: (g, l) => {
     g.save(); g.translate(-230, 0);
