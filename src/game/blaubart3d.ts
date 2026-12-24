@@ -26,6 +26,21 @@ export const B_POSEN = {
   dreht: { ...P0, y: -46, h: [0, -.03, .06], cr: [-5, 8, 0], kr: [-4, 7, 4], g: [-.16, 1.34, .57], az: -10, el: 3, ro: 180, sep: -.22, fr: [-.12, 0, .06], fl: [.12, 0, -.05] },
   zuck: { ...P0, cr: [5, -3, 2], kr: [6, 2, 3] },
   matt: { ...P0, h: [0, -.03, 0], cr: [0, 17, 3], kr: [4, 26, 5] },
+  // Ein einziger Schritt über das ganze Feld
+  schreitet: { ...P0, y: -64, h: [0, -.05, .10], hr: [0, 6, 0], cr: [-4, 4, 0], kr: [0, 6, 0], fr: [-.10, .02, .56], frr: [-4, -12, 0], fl: [.10, .10, -.50], flr: [6, 40, 0], g: [-.34, 1.12, -.04], az: 0, el: -64, l: [.30, 1.0, .0], lf: 1, faust: .7 },
+  // Vor dem Opfer: die Linke an der Kehle, der Schlüssel wartet erhoben, dann dreht er ihn in der Luft
+  packt: { ...P0, y: -70, h: [0, -.04, .08], cr: [10, 6, 0], kr: [-4, 12, 0], fr: [-.12, 0, .16], fl: [.12, 0, -.16], g: [-.42, 1.34, .02], az: 20, el: 62, ro: 0, l: [.02, 1.40, .66], lf: 1, elb: [.6, -.6, 0], faust: .6 },
+  hebtan: { ...P0, y: -70, h: [0, .01, .02], cr: [14, -6, 0], kr: [-6, -8, 0], fr: [-.12, 0, .10], fl: [.12, 0, -.12], g: [-.34, 1.78, .10], az: 0, el: 34, ro: 0, l: [.02, 1.52, .66], lf: 1, elb: [.6, -.7, 0], faust: .6 },
+  oeffnet: { ...P0, y: -70, h: [0, .01, .02], cr: [14, -5, 0], kr: [-6, -6, 6], fr: [-.12, 0, .10], fl: [.12, 0, -.12], g: [-.34, 1.78, .12], az: 0, el: 34, ro: 180, l: [.02, 1.54, .66], lf: 1, elb: [.6, -.7, 0], faust: .6 },
+  // Getroffen: nur Kopf und Schulter geben nach, dann sieht er langsam wieder her
+  treff1: { ...P0, y: 6, h: [.02, 0, -.05], hr: [6, 0, 0], cr: [22, -8, 6], kr: [40, -6, 12] },
+  treff2: { ...P0, y: -4, cr: [6, 6, 2], kr: [-18, 14, -4] },
+  // Selten: Er sieht zu seinen Türen hinüber oder hebt den Schlüssel ans Licht
+  schaut: { ...P0, y: 10, cr: [14, 0, 0], kr: [44, -4, 0] },
+  prueft: { ...P0, y: -14, cr: [0, 4, 0], kr: [-10, 14, 6], g: [-.20, 1.24, .42], az: 0, el: 88, ro: 60, l: [.10, 1.22, .40], lf: 1, faust: .7 },
+  // Das Ende: auf ein Knie, der Schlüssel fällt ihm aus der Hand
+  sinkt: { ...P0, y: -24, h: [0, -.44, 0], hr: [0, 8, 0], cr: [0, 24, 4], kr: [0, 22, 6], fr: [-.16, 0, .34], frr: [-10, 0, 0], fl: [.16, 0, -.34], flr: [10, 60, 0], g: [-.10, .86, .42], az: -30, el: -76, l: [.14, .96, .34], lf: 1, faust: .6 },
+  liegt: { ...P0, y: -30, h: [0, -.52, 0], hr: [0, 14, 0], cr: [0, 40, 6], kr: [0, 28, 8], fr: [-.16, 0, .34], frr: [-10, 0, 0], fl: [.16, 0, -.34], flr: [10, 60, 0], g: [-.38, .07, .66], az: -40, el: 0, ro: 90, l: [.06, 1.02, .30], lf: 1, faust: .2 },
 } satisfies Record<string, Pose>;
 /** Sein Hieb ohne Eile. q: Sekunden seit Beginn, hit: Einschlag, halt: so lange bleibt der Schlüssel gedreht, zur: Rückweg. Der Schlüssel dreht sich mit dem Einschlag. */
 export function schlagPose(q: number, hit: number, halt: number, zur: number): Pose {
