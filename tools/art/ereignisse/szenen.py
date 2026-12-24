@@ -98,9 +98,10 @@ elif n=='suppe':
     m=mat((.05,.13,.015),Roughness=.10,Emission_Color=(.10,.42,.03,1),Emission_Strength=.05); bump(m,.55,.5,.5,4); bump(m,2.2,.22,.12,5); o=dreh([(8.42,-.35),(5,-.35),(.01,-.35)],m,(0,-1.9,0)); o.scale=(1,.86,1)
     t=m.node_tree; ns=t.nodes.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value=.42; ns.inputs['Detail'].default_value=9; ns.inputs['Distortion'].default_value=1.6; c=t.nodes.new('ShaderNodeTexCoord'); t.links.new(c.outputs['Object'],ns.inputs[0]); cr=t.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position=.35; cr.color_ramp.elements[1].position=.72; cr.color_ramp.elements[0].color=(.012,.035,.006,1); cr.color_ramp.elements[1].color=(.10,.19,.02,1); t.links.new(ns.outputs[0],cr.inputs[0]); t.links.new(cr.outputs[0],t.nodes['Principled BSDF'].inputs['Base Color'])
     bl=mat((.10,.26,.03),Roughness=.04,Transmission_Weight=.5,Emission_Color=(.2,.6,.05,1),Emission_Strength=.05)
-    for i in range(46):
+    for i in range(46 if os.environ.get('NUR')!='leer' else 0):
         a=R.uniform(0,6.28); d=R.uniform(6.3,8.2); r=R.uniform(.07,.34); bpy.ops.mesh.primitive_uv_sphere_add(radius=r,segments=48,ring_count=24,location=(d*math.cos(a),-1.9+d*.86*math.sin(a),-.35)); q=bpy.context.object; q.scale.z=.7; q.data.materials.append(bl); bpy.ops.object.shade_smooth()
-    l=lade('wooden_spoon'); passe(l,9.5,(0,0,0)); a,b=box(l); print('LOEFFEL',b-a); l.rotation_euler=(0,math.radians(-8),math.radians(38)); l.location=(8.3,2.2,.9)
+    if os.environ.get('NUR')!='leer':
+            l=lade('wooden_spoon'); passe(l,9.5,(0,0,0)); a,b=box(l); print('LOEFFEL',b-a); l.rotation_euler=(0,math.radians(-8),math.radians(38)); l.location=(8.3,2.2,.9)
     flaeche((-7,6.5,6),(-1,-1,0),2.4,900,(.72,1,.45)); flaeche((8,5,4),(3,0,0),2,420,(1,.55,.2)); flaeche((0,-9,3),(0,-3,0),3,260,(.4,.9,.25)); oben()
 elif n=='wasser':
     e=lade('marble_bust_01'); passe(e,17,(0,0,0)); e.rotation_euler=(math.radians(-90),0,0); bpy.context.view_layer.update(); a,b=box(e); print('BUESTE',a,b); T=float(sys.argv[-3]) if len(sys.argv)>3 else 0
@@ -157,8 +158,6 @@ elif n=='markt':
         for p in me.polygons: p.use_smooth=True
         return me
     def setz(me,pos,sk=1,rot=0): o=bpy.data.objects.new('t',me); s.collection.objects.link(o); o.location=pos; o.scale=(sk,)*3; o.rotation_euler=(0,0,rot); v=o.modifiers.new('s','SUBSURF'); v.levels=v.render_levels=1; return o
-    sw=mat((.006,.005,.008),Roughness=.8,Sheen_Weight=.6); F=haube([(.62,(0,-.12,4.5),(1,1.05,1.2)),(1.0,(0,0,2.9),(1.35,.75,1.15)),(1.0,(0,0,1.4),(1.25,.8,1.5))],9.5,5.3,90,sw)
-    for i,(x,y,k,r) in enumerate(((-7.1,2.6,1,.15),(-2.5,2.9,1.1,-.1),(2.4,2.7,1.02,.2),(7.0,2.6,1.08,-.2))): setz(F,(x,y,0),k,r+(i%2)*math.pi)
     v=mat((.35,.02,.10),Roughness=.6,Transmission_Weight=.0,Sheen_Weight=.7); tt=v.node_tree; tr=tt.nodes.new('ShaderNodeBsdfTranslucent'); tr.inputs[0].default_value=(1,.16,.10,1); mx=tt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value=.55; tt.links.new(tt.nodes['Principled BSDF'].outputs[0],mx.inputs[1]); tt.links.new(tr.outputs[0],mx.inputs[2]); tt.links.new(mx.outputs[0],tt.nodes['Material Output'].inputs[0])
     T=haube([(.55,(0,0,.62),(1,.9,1.3)),(.2,(.25,0,1.35),(1,1,1.6))],3.6,1.8,80,v); ti=bildmat('wood_table_worn',.13,.35,(1,.9,.85),1.6)
     for i,x in enumerate((-7.1,-2.4,2.4,7.1)): kasten(3.5,2.2,.22,ti,(x,-1.2,2.0),0,.05); kasten(3.3,.12,2.0,mat((.02,.018,.02),Roughness=.8),(x,-2.0,.95),0,.02)
@@ -173,5 +172,5 @@ elif n=='markt':
     bo=mat((.012,.011,.013),Roughness=.18); bump(bo,.7,.5,.1,8); gitter(60,40,2,2,lambda x,y:0,bo)
     for x,f in((-7,(1,.4,.3)),(-2.5,(.5,.65,1)),(2.4,(1,.75,.4)),(7,(.5,1,.8))): flaeche((x+.6,6.5,6.5),(x,2.6,3.6),1.2,330,f)
     cam((0,-24,5.4),(0,0,2.75),None,44); bpy.context.scene.camera.data.sensor_width=36; bpy.context.scene.camera.data.lens=47
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'dichte.py')).read()); sichern()
-s.render.resolution_x=int(1920*Q); s.render.resolution_y=int(1080*Q); s.render.filepath=Z+f'r/sz_{n}.png'; bpy.ops.render.render(write_still=True)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'dichte.py')).read()); exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'wucht.py')).read()); sichern()
+s.render.resolution_x=int(1920*Q); s.render.resolution_y=int(1080*Q); s.render.filepath=Z+f'r/sz_{n}'+''.join(f'_{os.environ[q]}' for q in ('NUR','PHASE') if q in os.environ)+'.png'; bpy.ops.render.render(write_still=True)

@@ -3,9 +3,9 @@
 import { BILD } from './assets.ts';
 import { Flaeche, LICHT, type LichtId } from './szenenlicht.ts';
 import { auge, augenart, irisAus } from './auge.ts';
-import { belebe, ladeLeben, leereLeben } from './leben.ts';
+import { belebe, braut, kutte, ladeLeben, leereLeben } from './leben.ts';
 type P = [number, number]; type G = CanvasRenderingContext2D;
-export interface Lage { /** Nummer der Antwort unter der Maus oder -1. */ wahl: number; /** Weich nachgeführt: 0..1, wie sehr eine gewählt ist. */ an: number; maus: P; ziel: P; t: number; /** 1 gut, -1 schlecht, 0 noch offen. */ ergebnis: number; leben: number; hoechst: number; held: string; /** Kennung des Helden, für seinen Namen im Stein. */ id: string; ruhig: boolean; }
+export interface Lage { /** Nummer der Antwort unter der Maus oder -1. */ wahl: number; /** Weich nachgeführt: 0..1, wie sehr eine gewählt ist. */ an: number; maus: P; ziel: P; t: number; /** 1 gut, -1 schlecht, 0 noch offen. */ ergebnis: number; leben: number; hoechst: number; held: string; /** Kennung des Helden, für seinen Namen im Stein. */ id: string; ruhig: boolean; /** Sekunden seit der Entscheidung, 0 solange noch offen. */ seit: number; }
 interface Szene {
   bilder?: string[]; /** HTML zwischen Hintergrund und Schrift. */ dazu?: (l: Lage) => string; /** Gemalte Fläche, höchstens `takt` Bilder je Sekunde. */ male?: (g: G, l: Lage) => void; takt?: number;
   /** Einmal je Auswahl, sobald die Antworten stehen. */ steht?: (s: HTMLElement, l: Lage) => void; /** Bei jedem Wechsel der Antwort unter der Maus. */ zeigt?: (e: HTMLElement, l: Lage) => void;
@@ -18,9 +18,12 @@ let arten: ReturnType<typeof augenart>[] | null = null;
 function blicke(g: G, l: Lage): void {
   arten ??= ([['#ffb02a', 'oval'], ['#ff3a1c', 'schlitz'], ['#ffd24a', 'ringe'], ['#ff7a1e', 'oval']] as const).map(([f, pupille]) => augenart({ iris: irisAus(f, '#7a2010'), pupille, haut: { licht: '#2a1c18', schatten: '#150d0c', tief: '#060304', glut: '#ff5a30' }, weiss: { oben: '#3a1410', unten: '#c9a184' }, schimmer: '#ff5a2a', licht: ['#fff2cc', '#ff9a3a', '#c02a10'], form: { hoch: .8, schraeg: .12, wimpern: .5, braue: 0 } }));
   g.clearRect(0, 0, 1920, 1080); const [mx, my] = l.wahl >= 0 && !l.ergebnis ? l.ziel : l.maus;
-  PAARE.forEach(([x, y, r, a, zu], i) => {
+  // Hinter dem Gitter sitzt er selbst: In seiner Kapuze liegen die meisten Augen. Eine schlechte Lüge, und sie schließen sich, bis nur noch eines schaut
+  const K = 1.22, kx = 960 + 6 * Math.sin(l.t * .7), ky = 330 + 5 * Math.sin(l.t * 1.1); kutte(g, kx, ky, K);
+  const IN: readonly (readonly [number, number, number, number, number])[] = [[0, -118, 13, 0, 0], [0, -52, 21, 1, 0], [-6, 22, 16, 2, .1], [8, 84, 12, 3, .2]];
+  [...IN.map(([x, y, r, a, zu]) => [kx + x * K, ky + y * K, r * K, a, zu] as const), ...PAARE].forEach(([x, y, r, a, zu], i) => {
     // Sie öffnen sich nacheinander, danach blinzelt jedes für sich
-    const auf = Math.min(1, Math.max(0, (l.t - .25 - i * .11) * 4)), b = (l.t + i * 1.73) % (4.1 + i % 5), lid = b < .16 ? 1 - Math.abs(b / .08 - 1) : 0, eng = l.ergebnis < 0 ? .35 : l.wahl === 1 ? .22 : 0; const z = Math.max(1 - auf, lid, zu, eng); if (z > .97) return;
+    const auf = Math.min(1, Math.max(0, (l.t - .25 - i * .11) * 4)), b = (l.t + i * 1.73) % (4.1 + i % 5), lid = b < .16 ? 1 - Math.abs(b / .08 - 1) : 0, eng = l.ergebnis < 0 ? (i === 1 ? .3 : Math.max(0, Math.min(1, (l.seit - .3 - i * .09) * 1.6))) : i < IN.length ? 0 : l.wahl === 1 ? .22 : 0; const z = Math.max(1 - auf, lid, zu, eng); if (z > .97) return;
     for (const s of [-1, 1] as const) { const ex = x + s * r * 3.1, w = Math.atan2(my - y, mx - ex), k = .62 * Math.min(1, Math.hypot(mx - ex, my - y) / 160); g.save(); g.translate(ex, y); g.rotate(s * .03); g.scale(s * r, r); auge(g, { zu: z, x: Math.cos(w) * k * s, y: Math.sin(w) * k * .5, pup: l.ergebnis > 0 ? 1.15 : .75, dreh: 0 }, 1, arten![a]!); g.restore(); }
   });
 }
@@ -47,13 +50,10 @@ function gaeste(g: G, l: Lage): void {
     // Bei einem Fehlgriff starren alle still herüber
     kraehe(g, x, y + (l.ruhig ? 0 : Math.sin(l.t * .9 + i) * 2), k, S, h, zufall(100 + i), [`rgb(${c + 3},${Math.round(c * .2) + 1},${Math.round(c * .3) + 3})`, '#e8481c'], '#e13c38', l.ergebnis < 0 ? 0 : b < .2 ? 1 - Math.abs(b / .1 - 1) : 0, l.ruhig ? 0 : ruck);
   }
+  braut(g, l);
   const f = g.createLinearGradient(0, 0, 0, 1080); f.addColorStop(0, '#030205'); f.addColorStop(.25, '#03020500'); f.addColorStop(.75, '#03020500'); f.addColorStop(1, '#030205'); g.fillStyle = f; g.fillRect(0, 0, 1920, 1080);
 }
 const ns1 = (n: number): number => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
-
-// ---------- Uhr ----------
-const zeiger = (id: string, lang: number, br: number, farbe: string): string => `<div class="zeiger ${id}"><svg style="left:-60px;top:${-lang}px" width="120" height="${lang + 70}"><defs><linearGradient id="z${id}"><stop offset="0" stop-color="#1a120a"/><stop offset=".48" stop-color="${farbe}"/><stop offset=".52" stop-color="#5a3a18"/><stop offset="1" stop-color="#120c06"/></linearGradient></defs><path fill="url(#z${id})" d="M60 0 ${60 + br * .5} 40 ${60 + br * .42} ${lang * .52} C${60 + br * 2.3} ${lang * .6} ${60 + br * 2.3} ${lang * .74} ${60 + br * .5} ${lang * .8} L${60 + br * .6} ${lang + 58} ${60 - br * .6} ${lang + 58} ${60 - br * .5} ${lang * .8} C${60 - br * 2.3} ${lang * .74} ${60 - br * 2.3} ${lang * .6} ${60 - br * .42} ${lang * .52} L${60 - br * .5} 40Z"/></svg></div>`;
-const WINKEL = [-58, 58, -122, 122];
 
 // ---------- Schatten vor dem Mondfenster ----------
 const WIEGE = `<svg class="schatten" width="1920" height="1080"><g transform="translate(560 420) scale(.57)"><g class="amme"><path d="M1500 1100C1496 900 1470 760 1476 640 1480 560 1520 520 1556 506 1530 486 1514 452 1516 410 1518 352 1556 316 1604 316 1654 316 1690 354 1690 410 1690 452 1674 486 1648 506 1696 520 1732 566 1738 640 1748 780 1722 900 1724 1100Z"/><path d="M1500 640C1440 660 1400 640 1420 560 1434 500 1476 460 1520 438L1536 462C1500 490 1474 530 1470 566 1468 590 1480 596 1512 584Z"/><path d="M1512 452 1500 436 1552 408 1560 424Z"/></g></g><g transform="translate(436 420) scale(.54)"><g class="kufe"><path d="M640 690 C650 640 700 620 760 640 L1130 690 1290 676 C1300 760 1280 850 1230 884 L716 884 C660 850 632 770 640 690Z"/><path d="M640 700C600 560 660 470 790 470 850 470 880 500 884 540L872 652Z"/><path d="M620 960C780 1010 1150 1010 1320 960L1316 940C1150 984 784 984 626 938Z"/><path d="M742 880H766L752 976H726ZM1178 880H1202L1222 972H1196Z"/><path d="M880 520 C900 430 960 400 1010 420 L1006 428 C960 414 912 440 894 528Z"/><path class="mobile" d="M1006 420V500M1006 500 986 530 1006 560 1026 530Z"/></g></g></svg>`;
@@ -61,28 +61,30 @@ const WIEGE = `<svg class="schatten" width="1920" height="1080"><g transform="tr
 export const SZENEN: Record<string, Szene> = {
   grab: { bilder: ['grab'], dazu: l => { const n = BILD['p_ereignis_stein_' + l.id]; return n ? `<img class="name" src="${n}" alt="">` : ''; } },
   beichte: { male: blicke, takt: 24, dazu: () => `<i class="loecher"></i><img src="${BILD.p_ereignis_gitter}" alt="">` },
-  uhrmacher: { bilder: ['uhr'], dazu: l => `<i class="dunkel"></i><div class="zeit">Deine Zeit<br><b>${l.leben}</b> von ${l.hoechst}</div>${zeiger('gross', 345, 15, '#ffd890')}${zeiger('klein', 190, 17, '#e0b070')}${zeiger('sek', 300, 3, '#ff6a3a')}<i class="nabe"></i>`,
-    zeigt: (e, l) => { const n = e.querySelector<HTMLElement>('.gross')!, soll = l.ergebnis ? -720 : l.wahl < 0 ? -60 : WINKEL[l.wahl]!; n.style.transform = `rotate(${soll}deg)`; e.querySelector<HTMLElement>('.klein')!.style.transform = `rotate(${l.wahl < 0 ? 118 : soll / 12 + 118}deg)`; } },
+  uhrmacher: { bilder: ['uhr'], dazu: l => `<canvas class="leben"></canvas><i class="dunkel"></i><div class="zeit">Deine Zeit <b>${l.leben}</b> von ${l.hoechst}</div>` },
   hochzeit: { male: gaeste, takt: 10, dazu: () => `<img src="${BILD.p_ereignis_tafel}" alt=""><canvas class="leben"></canvas><img class="papier" src="${BILD.p_ereignis_papier}" alt="">`, steht: (s, l) => { if (l.ergebnis) return; const h = document.createElement('div'); h.className = 'hauptgang'; h.innerHTML = `<i>Hauptgang</i><h3>${l.held}</h3><p>im eigenen Saft, für vierzig Gäste</p>`; s.querySelector('.opts')!.insertBefore(h, s.querySelectorAll('.opt')[2]!); } },
-  brunnen: { bilder: ['wasser'] },
-  riesenkind: { bilder: ['porzellan', 'risse'] },
-  suppe: { bilder: ['suppe'], steht: s => { // Jeder Buchstabe treibt für sich
+  brunnen: { bilder: ['schacht', 'tief', 'tief2'] },
+  riesenkind: { bilder: ['riese'], dazu: () => '<i class="dunkel"></i>' },
+  suppe: { bilder: ['kessel'], steht: s => { // Jeder Buchstabe treibt für sich
     const R = zufall(5); s.querySelectorAll<HTMLElement>('h2,h3').forEach(e => { e.innerHTML = (e.textContent ?? '').split(' ').map(w => `<span class="wort">${[...w].map(b => `<i style="--a:${(R() * 16 - 8).toFixed(1)}deg;--y:${(R() * 8 - 4).toFixed(1)}px;--d:${(-R() * 6).toFixed(2)}s">${b}</i>`).join('')}</span>`).join(' '); }); } },
-  fuchs: { dazu: () => `<img class="pixel" src="${BILD.p_ereignis_fuchs}" alt=""><canvas class="leben pixel" width="320" height="180"></canvas><i class="zeilen"></i>`, steht: s => { // Der Text erscheint Zeichen für Zeichen, der Platz steht schon fest
-    const p = s.querySelector<HTMLElement>('header p,.sag')?.firstChild; if (!p) return; const h = document.createElement('span'); h.innerHTML = [...(p.textContent ?? '')].map((b, i) => `<i style="--n:${i}">${b}</i>`).join(''); p.replaceWith(h); } },
-  galgen: { bilder: ['galgenberg'], male: (g, l) => { g.clearRect(0, 0, 1920, 1080); const b = l.t % 4.7, h = Math.round(ns1(Math.floor(l.t * 1.1)) * 4 - 2) * .04; kraehe(g, 1500, 560, 2.5, true, 1, zufall(9), ['#030408', '#e8a82c'], '#a8b4c8', b < .2 ? 1 - Math.abs(b / .1 - 1) : 0, l.ergebnis > 0 ? .35 : l.ruhig ? 0 : h); }, takt: 12,
+  fuchs: { bilder: ['fuchs'], steht: (s, l) => { // Seine Antworten sind Karten in seinen Pfoten
+    const o = s.querySelector('.opts')!; if (l.ergebnis) return; o.querySelectorAll('.opt').forEach((e, i) => e.insertAdjacentHTML('afterbegin', `<svg class="bild" viewBox="0 0 200 200">${BLATT[i]}</svg>`)); for (const q of ['links', 'rechts']) o.insertAdjacentHTML('beforeend', `<img class="pfote ${q}" src="${BILD.p_ereignis_pfote}" alt="">`); } },
+  galgen: { bilder: ['galgenberg'],
     steht: s => s.querySelectorAll('.opt').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_schild}" alt="">`)) },
-  schuster: { bilder: ['leder'], dazu: () => `<img class="nadel" src="${BILD.p_ereignis_nadel}" alt="">`, steht: s => { s.insertAdjacentHTML('afterbegin', GARN); s.querySelectorAll<HTMLElement>('h2,h3').forEach(naht); }, zeigt: (e, l) => { const n = e.querySelector<HTMLElement>('.nadel')!; n.style.transform = l.wahl < 0 ? 'translate(1500px,60px) rotate(38deg)' : `translate(${l.ziel[0] + 170}px,${l.ziel[1] - 540}px) rotate(38deg)`; } },
+  schuster: { bilder: ['leder', 'schuster', 'schuster_g'], steht: s => { s.insertAdjacentHTML('afterbegin', GARN); s.querySelectorAll<HTMLElement>('h2,h3').forEach(naht); } },
   wiege: { bilder: ['wand'], dazu: () => WIEGE },
-  ritter: { bilder: ['klinge'] },
+  ritter: { bilder: ['reiter'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_klinge}" alt="">`)) },
   markt: { bilder: ['markt'] },
-  karren: { bilder: ['jute'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
-  kerze: { bilder: ['kerze'], male: (g, l) => { // Was hinter ihr wartet, sieht man erst, wenn sie schwach wird
-    g.clearRect(0, 0, 1920, 1080); const k = l.wahl === 0 ? l.ergebnis ? 1 : l.an * .8 : 0; if (k < .02) return; gross ??= augenart({ iris: irisAus('#ff9a3a', '#3a0a04'), pupille: 'schlitz', haut: { licht: '#0a0606', schatten: '#050304', tief: '#010101', glut: '#ff6a20' }, weiss: { oben: '#120605', unten: '#4a2014' }, schimmer: '#ff7a2a', licht: ['#ffe2b0', '#ff8a2a', '#8a2008'], form: { hoch: .72, schraeg: .3, wimpern: 0, braue: 0 } });
-    g.globalAlpha = k; for (const s of [-1, 1] as const) { g.save(); g.translate(960 + s * 560, 230); g.scale(s * 104, 104); auge(g, { zu: .3 + .7 * (1 - k), x: -.35, y: .25, pup: .8, dreh: 0 }, 1, gross); g.restore(); } g.globalAlpha = 1; }, takt: 24 },
+  karren: { bilder: ['kutscher'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
+  kerze: { bilder: ['kerze', 'dunkler'] },
   hinterhalt: { dazu: () => `<img class="wald" src="${BILD.p_ereignis_galgenberg}" alt="">` },
 };
-let gross: ReturnType<typeof augenart> | null = null;
+/** Bilder auf den Karten des Fuchses: Pfote, Turm aus Zähnen, alles auf eine Karte, offene Tür. */
+const zahn = (x: number, y: number, k: number, d = 0): string => `<path transform="translate(${x} ${y}) rotate(${d}) scale(${k})" d="M-20-26C-10-34-4-26 0-26 4-26 10-34 20-26 30-14 22 2 18 14 15 26 13 40 8 40 3 40 4 18 0 18-4 18-3 40-8 40-13 40-15 26-18 14-22 2-30-14-20-26Z"/>`, STRAHL = Array.from({ length: 16 }, (_, i) => `<path d="M100 ${i % 2 ? 14 : 4}V${i % 2 ? 30 : 34}" transform="rotate(${i * 22.5} 100 100)"/>`).join('');
+const BLATT = [`<g class="l">${STRAHL}<circle cx="100" cy="100" r="60"/></g><g class="f"><ellipse cx="100" cy="118" rx="26" ry="21"/><ellipse cx="66" cy="96" rx="10" ry="14" transform="rotate(-24 66 96)"/><ellipse cx="87" cy="76" rx="10" ry="15" transform="rotate(-8 87 76)"/><ellipse cx="113" cy="76" rx="10" ry="15" transform="rotate(8 113 76)"/><ellipse cx="134" cy="96" rx="10" ry="14" transform="rotate(24 134 96)"/></g>`,
+  `<g class="l"><path d="M20 172H180M34 182H166"/>${STRAHL}</g><g class="f">${zahn(62, 138, .8)}${zahn(100, 138, .8)}${zahn(138, 138, .8)}${zahn(81, 88, .8)}${zahn(119, 88, .8)}${zahn(100, 38, .8)}</g>`,
+  `<g class="l"><path d="M100 8 192 100 100 192 8 100Z"/><path d="M100 26 174 100 100 174 26 100Z"/></g><g class="f">${zahn(100, 94, 1.7)}</g><g class="l">${[0, 90, 180, 270].map(d => `<circle cx="100" cy="16" r="5" transform="rotate(${d} 100 100)"/>`).join('')}</g>`,
+  `<g class="l"><path d="M48 184V74A52 52 0 0 1 152 74V184ZM30 184H170"/>${[0, 1, 2, 3].map(i => `<path d="M${60 - i * 12} ${190 + i * 4}H${140 + i * 12}" opacity=".5"/>`).join('')}</g><g class="f"><path d="M64 184V78A36 36 0 0 1 100 42V184Z" opacity=".85"/><circle cx="128" cy="78" r="5"/><circle cx="120" cy="104" r="2.6"/><circle cx="136" cy="120" r="3"/></g>`];
 const faden = (id: string, a: string, b: string, c: string): string => `<pattern id="${id}" width="5" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><path fill="${c}" d="M0 0H5V40H0Z"/><path fill="${a}" d="M.6 0H4.2V40H.6Z"/><path fill="${b}" d="M1.5 0H2.8V40H1.5Z"/></pattern>`;
 /** Garn im Plattstich: jeder Faden dunkel gefasst mit einem Glanz in der Mitte. */
 const GARN = `<svg width="0" height="0" style="position:absolute"><defs>${faden('garn', '#a8241c', '#e8604c', '#3a0805')}${faden('gold', '#d8821c', '#ffd890', '#5a2404')}</defs></svg>`;
@@ -91,14 +93,14 @@ function naht(e: HTMLElement): void { const t = e.textContent ?? ''; e.setAttrib
 
 export class Szenen {
   /** Läuft gerade ein Ereignis? Solange wird der Wald dahinter nicht gezeichnet. */ an = false; private e: HTMLElement; private f: Flaeche | null = null; private id = ''; private z = 0; private g: G | null = null; private naechstes = 0; private wahlweich = 0; private b: G | null = null; private bald = 0;
-  l: Lage = { wahl: -1, an: 0, maus: [960, 540], ziel: [960, 540], t: 0, ergebnis: 0, leben: 0, hoechst: 0, held: '', id: '', ruhig: false };
+  l: Lage = { wahl: -1, an: 0, maus: [960, 540], ziel: [960, 540], t: 0, ergebnis: 0, leben: 0, hoechst: 0, held: '', id: '', ruhig: false, seit: 0 };
   constructor(vor: Element) { this.e = document.createElement('div'); this.e.id = 'szene'; this.e.hidden = true; vor.before(this.e); addEventListener('pointermove', e => { if (!this.an) return; const b = this.e.getBoundingClientRect(); this.l.maus = [(e.clientX - b.left) / b.width * 1920, (e.clientY - b.top) / b.height * 1080]; }); }
   async auf(id: string, l: Partial<Lage>, quality = 1): Promise<void> {
-    const s = SZENEN[id]!; this.id = id; this.l = { ...this.l, wahl: -1, an: 0, t: 0, ergebnis: 0, ziel: [960, 540], ...l }; this.e.className = 's-' + id; this.e.innerHTML = ''; this.g = null; this.b = null; this.naechstes = 0; this.bald = 0; await ladeLeben(id);
+    const s = SZENEN[id]!; this.id = id; this.l = { ...this.l, wahl: -1, an: 0, t: 0, ergebnis: 0, seit: 0, ziel: [960, 540], ...l }; this.e.className = 's-' + id; this.e.innerHTML = ''; this.g = null; this.b = null; this.naechstes = 0; this.bald = 0; await ladeLeben(id);
     if (id in LICHT) { this.f ??= new Flaeche(quality); await this.f.nimm(id as LichtId, (s.bilder ?? []).map(b => BILD['p_ereignis_' + b]!)); this.e.append(this.f.canvas); }
     if (s.male) { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; this.g = c.getContext('2d')!; this.e.append(c); } if (s.dazu) this.e.insertAdjacentHTML('beforeend', s.dazu(this.l));
     // Lebendiges liegt über allen Bildern, außer eine Szene gibt ihm selbst einen Platz
-    let c = this.e.querySelector<HTMLCanvasElement>('canvas.leben'); if (!c) { c = document.createElement('canvas'); c.className = 'leben'; this.e.append(c); } if (id !== 'fuchs') { c.width = 1920; c.height = 1080; } this.b = c.getContext('2d')!;
+    let c = this.e.querySelector<HTMLCanvasElement>('canvas.leben'); if (!c) { c = document.createElement('canvas'); c.className = 'leben'; this.e.append(c); } c.width = 1920; c.height = 1080; this.b = c.getContext('2d')!;
     await Promise.all([...this.e.querySelectorAll('img')].map(i => i.decode().catch(() => {}))); s.zeigt?.(this.e, this.l); this.e.hidden = false; this.an = true; this.takt(0);
   }
   /** Verbindet die Antworten auf dem Bildschirm mit der Szene. */
@@ -107,11 +109,11 @@ export class Szenen {
     o.forEach((b, i) => { const rein = (): void => { if (this.l.ergebnis || (b as HTMLButtonElement).disabled) return; const r = b.getBoundingClientRect(), q = this.e.getBoundingClientRect(); this.l.wahl = i; this.l.ziel = [((r.left + r.right) / 2 - q.left) / q.width * 1920, ((r.top + r.bottom) / 2 - q.top) / q.height * 1080]; this.z = 1; this.e.dataset.wahl = String(i); s.zeigt?.(this.e, this.l); };
       b.addEventListener('pointerenter', rein); b.addEventListener('focus', rein); b.addEventListener('pointerleave', () => { if (this.l.ergebnis || schirm.classList.contains('weg')) return; this.z = 0; this.l.wahl = -1; delete this.e.dataset.wahl; s.zeigt?.(this.e, this.l); }); });
   }
-  ergebnis(wahl: number, gut: boolean): void { this.l.wahl = wahl; this.l.ergebnis = gut ? 1 : -1; this.z = .35; this.e.dataset.wahl = String(wahl); this.e.classList.add('danach', gut ? 'gut' : 'schlecht'); SZENEN[this.id]!.zeigt?.(this.e, this.l); }
+  ergebnis(wahl: number, gut: boolean): void { this.l.wahl = wahl; this.l.ergebnis = gut ? 1 : -1; this.z = .35; this.e.dataset.wahl = String(wahl); this.l.seit = this.l.ruhig ? 9 : .001; this.e.classList.add('danach', gut ? 'gut' : 'schlecht'); if (!this.l.ruhig) this.e.classList.add('schlag'); SZENEN[this.id]!.zeigt?.(this.e, this.l); }
   takt(dt: number): void {
-    if (!this.an) return; const l = this.l; if (!l.ruhig) l.t += dt; else l.t = Math.max(l.t, 6); l.an += (this.z - l.an) * Math.min(1, dt * 7); if (l.wahl >= 0) this.wahlweich = l.wahl; if (this.id in LICHT) this.f?.male(l.t, l.maus, l.ziel, l.an, this.wahlweich, l.ergebnis);
+    if (!this.an) return; const l = this.l; if (!l.ruhig) l.t += dt; else l.t = Math.max(l.t, 6); if (l.ergebnis) l.seit += dt; l.an += (this.z - l.an) * Math.min(1, dt * 7); if (l.wahl >= 0) this.wahlweich = l.wahl; if (this.id in LICHT) this.f?.male(l.t, l.maus, l.ziel, l.an, this.wahlweich, l.ergebnis, l.seit);
     this.naechstes -= dt; if (this.g && this.naechstes <= 0) { this.naechstes = 1 / (SZENEN[this.id]!.takt ?? 24); SZENEN[this.id]!.male!(this.g, l); }
-    this.bald -= dt; if (this.b && this.bald <= 0) { const d = 1 / (this.id === 'fuchs' ? 8 : l.ruhig ? 8 : 30); belebe(this.b, this.id, l, d - this.bald); this.bald = Math.max(0, this.bald + d); }
+    this.bald -= dt; if (this.b && this.bald <= 0) { const d = 1 / (l.ruhig ? 8 : 30); belebe(this.b, this.id, l, d - this.bald); this.bald = Math.max(0, this.bald + d); }
   }
   /** Tritt zurück, solange davor noch Karten gewählt werden. */
   leise(): void { this.e.classList.add('leise'); }

@@ -5,7 +5,7 @@ import type { V3 } from './gl.ts';
 import { ladeBild } from './intro.ts';
 import type { Actor } from './stage.ts';
 type P = [number, number];
-const PLATZ = HB.n + 90, W = 658, H = 1036, KLEIN = .40, ROT: V3 = [1, .12, .18];
+const PLATZ = HB.n + 200, W = 658, H = 1036, KLEIN = .40, ROT: V3 = [1, .12, .18];
 let rahmen: HTMLImageElement | null = null, laedt: Promise<void> | null = null, blatt = ''; const c = typeof document === 'undefined' ? null : document.createElement('canvas');
 export const ladeSpiegel = (): Promise<void> => laedt ??= ladeBild(BILD.p_spiegel_rahmen!).then(b => { rahmen = b; });
 export const raeumeSpiegel = (): void => { rahmen = null; laedt = null; blatt = ''; if (c) c.width = c.height = 1; };

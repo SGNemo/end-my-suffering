@@ -9,7 +9,8 @@ import { fuse } from '../core/fusion.ts';
 import type { Glied } from '../core/fusion.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
 import * as GEF from './gefaehrten.ts';
-import { sfx } from './audio.ts';
+import { dumpf, sfx } from './audio.ts';
+import type { Bild } from './impact.ts';
 import { COL } from './icons.ts';
 import { gliedLabel } from './log.ts';
 import * as FAENGER from './chef/faenger.ts';
@@ -57,6 +58,17 @@ const place = (slot: number, id: EnemyId, all: EnemyId[]): [number, number] => {
   return ENEMY_POS[slot]!;
 };
 const ek = (uid: number) => 'e' + uid;
+/** Wer unter dem Hieb nach Holz und Knochen klingt. */ const HOLZ = new Set(['scheuche', 'nussknacker', 'ritter', 'wurzler']);
+const farbe = (h: string): [number, number, number] => /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number] : [1, .62, .16];
+/** Welches Impact-Bild zu einem Glied gehört: beim Helden das seiner Waffe, sonst das seines Elements. */
+function bildVon(s: Glied, st: Stage): Bild {
+  if (s.fusion) return s.fusion === 'hiebserie' ? st.waffenbild : /feuer|flamme/.test(s.fusion) ? 'feuer' : 'blitz';
+  switch (s.kind) {
+    case 'schlag': return s.actor === 'main' ? st.waffenbild : 'tusche'; case 'gnade': return st.waffenbild;
+    case 'blitz': case 'ladung': return 'blitz'; case 'feuer': case 'feuertakt': case 'feuerstoss': return 'feuer';
+    case 'blutung': case 'takt': case 'platzen': case 'biss': return 'blut'; case 'gift': case 'gifttakt': case 'seuche': return 'gift'; default: return 'tusche';
+  }
+}
 export class Fight {
   c: Combat; st: Stage; ui: UI; seen: Set<string>; all: EnemyId[]; wantClick = false; skip = false; clicks = 0; newChains = 0;
   hp = new Map<string, { hp: number; max: number; bleed: number; gift: number; brand: number; zunder: number; left: boolean }>(); mainHp: number; /** Höchstleben, wie es der letzte Schritt nennt. */ mainMax: number; mainShield = 0; ended = false;
@@ -102,17 +114,24 @@ export class Fight {
     if (isNew) { this.newChains++; sfx.neu(); }
     const G = fuse(imp.steps), P = plan(G, rate, this.st.nahBereit()); let t = 0; this.ui.chainStart(G, isNew); let notiert = 0; const notiere = (bis: number) => { while (notiert <= bis) this.ui.chainStep(G[notiert++]!); }; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && !g0.krit && (!!g0.fusion || G.length >= 5);
     if (wild) { const b = this.st.blick(g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(b * AUF); await this.sleep(b); } } this.stand.clear();
+    // Das Finale: der letzte Treffer einer langen eigenen Kette, dazu immer der Schlag, der den Kampf gewinnt
+    const treffer = (g: Glied) => g.by !== 'gegner' && g.hits.some(h => h.dmg > 0), letzter = G.findLastIndex(treffer), sieg = this.c.over === 'sieg' ? G.findLastIndex(g => g.hits.some(h => h.dead)) : -1, fin = sieg >= 0 ? sieg : G.length >= 5 ? letzter : -1, st = this.st; if (fin >= 0) { st.finaleBei = st.t + P.treffer[fin]!; if (fin > 0) st.still(P.treffer[fin]! - .12, .12, .85); }
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
-      const vor = this.vor = P.treffer[i]! - P.start[i]!; this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
+      const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (i === fin) this.finale(s, vor, i === sieg); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
       if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
     }
     if (!this.skip) await this.sleep(P.ende - t);
     notiere(G.length - 1); if (this.skip) { this.st.dimTo = 0; return; }
     if (long && sum > 0 && (isNew || imp.steps.length >= 6)) this.ui.chainSum(sum, imp.steps.length);
-    if (isNew) await this.sleep(.35); this.st.dimTo = 0;
+    if (isNew) await this.sleep(.35); this.st.dimTo = 0; st.kette = 0;
   }
 
+  /** Volle Folge der Impact-Frames auf dem Einschlag dieses Glieds. Ein kritischer Hieb bringt sie schon selbst mit. */
+  private finale(s: Glied, vor: number, sieg: boolean): void {
+    const st = this.st, t = s.hits.find(h => sieg ? h.dead : h.dmg > 0); if (t && !(s.krit && s.kind === 'schlag')) st.after(vor, () => { const steht = fx.finale(st, st.actor(ek(t.uid)), bildVon(s, st), s.kind === 'schlag' && !s.fusion ? AURA[1] : farbe(gliedLabel(s).col), s.kind === 'schlag' ? st.winkel : -.6); if (steht) sfx.finale(steht); });
+    if (sieg) st.after(vor + .03, () => st.schluss());
+  }
   /** Ladung und passive Fähigkeiten eines Glieds: Der Funke fliegt von dort los, wo das Glied einschlägt. */
   private gefaehrten(s: Step): void {
     const st = this.st, z = s.hits[0], von = z ? st.actors.get(ek(z.uid)) : undefined;
@@ -133,9 +152,9 @@ export class Fight {
   }
 
   /** Holt aus. Gibt zurück, ob davor eine Nahaufnahme läuft, dann steht das Einschlagbild länger. */
-  private schwung(krit: boolean, hit: number): boolean { const nah = krit && this.st.nahNeu; if (krit && this.st.nahNeu) sfx.blick(this.st.nahBlitz); if (krit && hit > .4) this.st.after(hit * this.st.kritLos, () => sfx.schwung()); else sfx.schwung(); return nah; }
+  private schwung(krit: boolean, hit: number): boolean { const nah = krit && this.st.nahNeu; if (this.st.stiller) { sfx.sog(hit * this.st.kritLos); sfx.klick(hit - .1); } else if (krit && this.st.nahNeu) sfx.blick(this.st.nahBlitz); if (krit && hit > .4) this.st.after(hit * this.st.kritLos, () => sfx.schwung()); else sfx.schwung(); return nah; }
   /** Klang des kritischen Einschlags: Schwert auf dem Schlag, tiefer Schlag, sobald das stehende Bild aufbricht. */
-  private kritton(nah: boolean, sp: number): void { sfx.krit(nah, (nah ? .45 : .2) / sp); }
+  private kritton(nah: boolean, sp: number): void { dumpf((nah ? .45 : .2) / sp); sfx.bass(); sfx.krit(nah, (nah ? .45 : .2) / sp); }
   /** Sekunden bis zum Einschlag des laufenden Schritts. */ private vor = .35;
   /** Schritte überlappen sich. Ein älterer darf die Werte eines neueren nicht überschreiben. */
   private stand = new Map<string, number>();
@@ -145,7 +164,7 @@ export class Fight {
     const h = s.hits[k]!, key = ek(h.uid), b = this.hp.get(key)!, a = this.st.actor(key); if (this.neuer(key, s.i)) { b.hp = h.hp; b.bleed = h.bleed; b.gift = h.gift; b.brand = h.brand; b.zunder = h.zunder; a.bleed = h.bleed; a.gift = h.gift; a.brand = h.brand; a.zunder = h.zunder; }
     if (h.dmg) this.ui.pop(a.at(a.size + .35), s.krit ? `${h.dmg}!` : String(h.dmg), gliedLabel(s), s.kind === 'schlag' && s.actor === 'main' && k === 0 || s.kind === 'platzen' || s.kind === 'feuerstoss' && k === 0 || !!s.krit || !!(s as Glied).fusion);
     if (h.dmg && a.sprite === 'koenigin' && this.st.actors.get('spiegel')?.fest !== 'spiegel_7' && s.kind !== 'bruch') { const p = a.at(1.9); this.st.ring(p[0] - 60, p[1], 40, 130, GLAS[1], .3, 1, .9); }
-    if (h.dead) { this.st.die(a, .12); sfx.tod(); if (a.sprite === 'koenigin') { a.schein = null; const m = this.st.actors.get('spiegel'); if (m) this.st.die(m, .35); } }
+    if (h.dead) { fx.faellt(this.st, a, bildVon(s, this.st), farbe(gliedLabel(s).col)); this.st.die(a, .12); sfx.tod(); if (a.sprite === 'koenigin') { a.schein = null; const m = this.st.actors.get('spiegel'); if (m) this.st.die(m, .35); } }
   }
   private main(s: Step): void { if (!this.neuer('main', s.i)) return; this.mainHp = s.main.hp; if (s.main.max) this.mainMax = s.main.max; this.mainShield = s.main.shield; this.st.shield = s.main.shield; this.st.charge = s.main.charge; }
 
@@ -159,9 +178,9 @@ export class Fight {
       case 'schlag': {
         if (s.actor === 'main') {
           const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);
-          const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = [.95, -.85, .12, 1.1, -.85][st.hieb]!, viele = T.length > 3;
-          if (!s.krit && st.macht > .45) st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
-          each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); if (s.krit) this.kritton(nah, sp); else sfx.hieb(true); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
+          const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = st.winkel, viele = T.length > 3;
+          if (!s.krit && st.macht > .45 && st.waffe === 'schwert') st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
+          each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); if (s.krit) this.kritton(nah, sp); else { sfx.hieb(true); sfx.bass(); } if (HOLZ.has(a.sprite)) sfx.bruchholz(); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
         } else { const hit = .3 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { if (!trifft(st, A, a)) { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); } sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
       }
@@ -192,7 +211,7 @@ export class Fight {
       case 'gift': if (typeof s.actor === 'number') for (const a of T) st.stream(A.at(1), () => a.at(1), VENOM, 10, .3); each(typeof s.actor === 'number' ? .2 : .04, .04, a => { fx.vergiften(st, a); this.ui.bleedPulse(a.key, 'gift'); }); sfx.gift(n); break;
       case 'gifttakt': each(.05, .03, (a, k) => fx.giftTakt(st, a, s.hits[k]!.gift)); sfx.giftTakt(); break;
       case 'seuche': fx.seuche(st, A); sfx.seuche(); each(.14, .04, a => { st.flinch(a, 1); fx.vergiften(st, a); }); break;
-      case 'gnade': { const hit = st.strike(T[0]!, sp, this.vor, fx.KRIT); sfx.schwung(); st.after(Math.max(0, hit - .03), () => st.slash(T[0]!, true, fx.KRIT, st.hieb % 3)); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: [.95, -.85, .12, 1.1, -.85][st.hieb]! }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
+      case 'gnade': { const hit = st.strike(T[0]!, sp, this.vor, fx.KRIT); sfx.schwung(); st.after(Math.max(0, hit - .03), () => { if (st.waffe === 'schwert') st.slash(T[0]!, true, fx.KRIT, st.hieb % 3); }); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: st.winkel }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
       case 'gross': { const id = s.by as TroopId, T_ = TROOPS[id]; this.ui.pop(A.at(A.size + .9), GEFAEHRTEN[id].aktiv.name, { name: '', icon: '', col: COL[T_.farbe] }, true); sfx.neu(); GEF.moment(st, A, T, vor, (a, k) => { st.flinch(a, k ? 1.4 : 1.8); this.apply(s, k); }); break; }
       case 'strahl': if (s.actor === 'kroete') st.act(A, .1, .35); fx.strahl(st, s.actor === 'kroete' ? A : st.hero, T[0]!, .08); each(.10, 0, a => st.flinch(a, .8)); sfx.strahl(); break;
       case 'welle': { const p = st.hero.at(2.4); sfx.glocke(); fx.welle(st, p[0], p[1]); each(.3, .05, a => { fx.treffer(st, a); st.flinch(a, 1); }); break; }

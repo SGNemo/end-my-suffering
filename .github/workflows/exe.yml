@@ -77,7 +77,7 @@ jobs:
           Start-Process $exe
           $geladen = "$env:LOCALAPPDATA/end-my-suffering-updater/pending/update-info.json"
           foreach ($i in 1..60) { Start-Sleep 3; if (Test-Path $geladen) { break } }
-          if (-not (Test-Path $geladen)) { throw 'Neue Fassung wurde nicht geladen' }
+          if (-not (Test-Path $geladen)) { Get-Content "$env:APPDATA/End My Suffering/fehler.txt" -Tail 20 -ErrorAction SilentlyContinue; throw 'Neue Fassung wurde nicht geladen' }
           Start-Sleep 5; taskkill /IM 'End My Suffering.exe'
           foreach ($i in 1..60) { Start-Sleep 2; if ("$(Fassung)".StartsWith($env:FASSUNG)) { Write-Host "Aktualisiert auf $(Fassung)"; exit 0 } }
           throw "Nicht aktualisiert, noch $(Fassung)"
