@@ -58,7 +58,7 @@ function blaetterfall(st: Stage, x: number, y: number, hoch: number, breit: numb
     ding(st, BLATT + p.f, p.x + p.vx * e + 26 * sw * Math.min(1, q * 2), unten ? p.b : ly, 1.05e4 + i * .01, p.s, dreh, klemm((p.l - q) * 2.4), .5, unten ? .42 : .38 + .62 * Math.abs(Math.cos(q * p.w * .8 + p.p)), i % 2 ? 1 : -1); } }, delay);
 }
 // ---------- Dornenranken ----------
-const RANKE = HB.n + 110, RL = 92; let rankeDa = false;
+const RANKE = HB.n + 110, RL = 92; let rankeDa = false; const rankenbild: HTMLCanvasElement[] = [];
 /** Ein Stück Ranke: verholzter Trieb mit Rinde, Dornen und einem Glutrand, wo das Fensterlicht ihn trifft. */
 function rankeMalen(st: Stage): void {
   if (rankeDa) return; rankeDa = true; for (let v = 0; v < 3; v++) {
@@ -66,7 +66,7 @@ function rankeMalen(st: Stage): void {
     for (let i = 0; i < 6; i++) { const x = -RL / 2 + 9 + i * 15 + 6 * zf(i), o = i % 2 ? 1 : -1, y = my(x), l = 11 + 9 * zf(i + 9); const G = g.createLinearGradient(x, y, x + 6, y + o * (dick + l)); G.addColorStop(0, '#3a2015'); G.addColorStop(.6, '#8a4a26'); G.addColorStop(1, '#f0b98a'); g.fillStyle = G; g.beginPath(); g.moveTo(x - 6, y + o * (dick - 3)); g.quadraticCurveTo(x + 1, y + o * (dick + 1), x + 9, y + o * (dick + l)); g.quadraticCurveTo(x + 5, y + o * (dick + 1), x + 7, y + o * (dick - 3)); g.fill(); }
     for (let x = -RL / 2 - 4; x <= RL / 2 + 4; x++) { const y = my(x), k = dick + 1.2 * Math.sin(x * .31 + v) + .8 * zf(Math.floor(x / 3)), G = g.createLinearGradient(0, y - k, 0, y + k); G.addColorStop(0, '#6d3f22'); G.addColorStop(.16, '#c07a45'); G.addColorStop(.34, '#6b3f26'); G.addColorStop(.7, '#2c1810'); G.addColorStop(1, '#120a08'); g.fillStyle = G; g.fillRect(x, y - k, 1.4, 2 * k); }
     g.globalAlpha = .55; for (let i = 0; i < 46; i++) { const x = -RL / 2 + RL * zf(i + 40), y = my(x) + dick * (1.7 * zf(i + 90) - .85), l = 5 + 13 * zf(i + 140); g.strokeStyle = i % 3 ? '#150b07' : '#c98d5c'; g.lineWidth = .8 + .7 * zf(i); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + my(x + l) - my(x)); g.stroke(); }
-    st.r.heroPic(RANKE + v, c); }
+    st.r.heroPic(RANKE + v, c); rankenbild[v] = c; }
 }
 /** Ranken laufen aus dem gekippten Teller über die Tafel, stürzen sich auf das Opfer, wickeln es ein und ziehen sich bei `hit` zu. */
 function ranken(st: Stage, von: P2, z: Actor, hit: number): void {
@@ -99,18 +99,25 @@ function rose(st: Stage, z: Actor, hit: number): void {
 // ---------- Dornenkranz ----------
 /** Hinter ihrem Stuhl wachsen Ranken in die Luft. Mit jedem gedeckten Teller werden sie länger, beim dreizehnten stehen sie ganz über ihr. Kein Gegenstand der Regeln, nur ein Bild für den Stand. */
 const KRANZ = Array.from({ length: 12 }, (_, i) => { const s = i % 2 ? 1 : -1, k = i >> 1; return { s, k, x: s * (18 + 17 * k), y: -238 + 24 * k, w: s * (.16 + .27 * k), roll: s * (.9 + .5 * Math.sin(i * 7.3)), l: 1.06 - .055 * k + .10 * Math.sin(i * 4.1), p: i * 1.7 }; });
-let wuchs = .3, straff = 0, zuletzt = 0;
+let wuchs = .3, straff = 0, zuletzt = 0, kranzKey = '', kranzT = -9, kranzbild: HTMLCanvasElement | null = null; /** Bildplatz, und wie fein das Bild ist */ const KRANZBILD = HB.n + 94, KQ = 1.6;
 function kranz(st: Stage, a: Actor, x: number, y: number, sy: number, m: number, al: number, welk: number, spann: number): void {
   rankeMalen(st); const G = st.world.gedeck, voll = a.dead ? 1 : G.leer > 0 ? 0 : (G.du.filter(t => t <= st.t).length + G.sie.filter(t => t <= st.t).length) / B.fee.teller, dt = klemm(st.t - zuletzt, 0, .1); zuletzt = st.t;
   wuchs += (.34 + .66 * voll - wuchs) * (1 - Math.exp(-dt * 3.2)); straff += (spann - straff) * (1 - Math.exp(-dt * 11)); const T = st.calm ? 0 : Math.floor(st.t * 12) / 12;
-  for (const [i, r] of KRANZ.entries()) {
-    const n = 13, lang = n * wuchs * r.l; let px = x + r.x * m, py = y + r.y * m, w = r.w;
-    for (let j = 0; j < lang; j++) {
-      const u = j / n, k = klemm(lang - j), dick = (.56 - .40 * j / Math.max(4, lang)) * m * (1 - .35 * welk), l = 23 * m * (.55 + .45 * k); // Spitzen rollen sich ein, gespannt strecken sie sich nach dem Opfer
-      w += r.roll * (.10 + .30 * u * u) * (1 - .8 * straff) - .055 * straff * (1 + u) + .035 * Math.sin(T * 1.1 + r.p + j * .5) + welk * .16 * r.s;
-      const qx = px + Math.sin(w) * l, qy = py - Math.cos(w) * l * (1 - .3 * welk); ding(st, RANKE + (i + j) % 3, (px + qx) / 2, (py + qy) / 2, sy - 6 - r.k * .1, dick * 1.05, Math.atan2(qy - py, qx - px), al * k * (1 - klemm(welk * 1.5 - u)), .34 + .5 * straff, 1, 1); const S = st.r.sprites.at(-1)!; S.rim = [TIEF[0] * (.35 + straff), TIEF[1] * (.35 + straff), TIEF[2] * (.35 + straff)]; px = qx; py = qy;
+  // Alle Ranken liegen auf einem einzigen Bild, zwölfmal je Sekunde neu: einzeln wären es über hundert große Flächen für die Grafikkarte
+  const key = [T, wuchs.toFixed(3), straff.toFixed(2), welk.toFixed(2)].join(); if (key !== kranzKey && (st.t - kranzT >= 1 / 12 || st.t < kranzT || !kranzKey)) {
+    kranzKey = key; kranzT = st.t; const c = kranzbild ??= Object.assign(document.createElement('canvas'), { width: HB.w * KQ, height: HB.h * KQ }), g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    for (const [i, r] of [...KRANZ.entries()].reverse()) {
+      const n = 13, lang = n * wuchs * r.l; let px = r.x, py = r.y, w = r.w;
+      for (let j = 0; j < lang; j++) {
+        const u = j / n, k = klemm(lang - j), dick = (.56 - .40 * j / Math.max(4, lang)) * (1 - .35 * welk) * 1.05, l = 23 * (.55 + .45 * k); // Spitzen rollen sich ein, gespannt strecken sie sich nach dem Opfer
+        w += r.roll * (.10 + .30 * u * u) * (1 - .8 * straff) - .055 * straff * (1 + u) + .035 * Math.sin(T * 1.1 + r.p + j * .5) + welk * .16 * r.s;
+        const qx = px + Math.sin(w) * l, qy = py - Math.cos(w) * l * (1 - .3 * welk), q = KQ / 2, a = Math.atan2(qy - py, qx - px), C = Math.cos(a) * dick * q, S = Math.sin(a) * dick * q;
+        g.globalAlpha = k * (1 - klemm(welk * 1.5 - u)); g.setTransform(C, S, -S, C, HB.x * KQ + (px + qx) / 2 * q, HB.y * KQ + (py + qy) / 2 * q); g.drawImage(rankenbild[(i + j) % 3]!, -HB.x, -HB.y); px = qx; py = qy;
+      }
     }
+    st.r.heroPic(KRANZBILD, c);
   }
+  ding(st, KRANZBILD, x, y, sy - 6, 2 * m, 0, al, .55 + .45 * straff); const S = st.r.sprites.at(-1)!; if (S.f === String(KRANZBILD)) S.rim = TIEF.map(v => v * (.05 + .13 * straff)) as [number, number, number]; // der Rand liegt auch über dem Stuhl, deshalb schwach
 }
 
 // ---------- Figur ----------
