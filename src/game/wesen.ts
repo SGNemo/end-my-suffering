@@ -1,5 +1,6 @@
 /** Gegner und Truppen: wie schwer jeder ist, wie er angreift, zuckt und stirbt. Kennt keine Spielregeln.
  *  Je Figur ein Eintrag in `WESEN`. Wer keinen hat, bewegt sich wie bisher. */
+import { farbe } from './schein.ts';
 import type { V3 } from './gl.ts';
 import { druck, funken, glut, kugel, rauch, splitter, spritzer, staub } from './natur.ts';
 import { ICE, LEAF, TEAL, w2s, type Actor, type Pal, type Pose, type Stage } from './stage.ts';
@@ -21,7 +22,7 @@ export interface Wesen {
 }
 const WARM: V3 = [1, .60, .30], KALT: V3 = [.50, .66, 1], STROH: V3 = [.86, .70, .42], SAND: V3 = [.78, .68, .58], FELL: readonly [V3, V3] = [[.06, .06, .07], [.34, .33, .34]], HALM: readonly [V3, V3] = [[.05, .08, .03], [.26, .34, .16]];
 /** Licht, das langsam verglimmt, damit Staub und Bruchstücke so lange zu sehen sind, wie sie fliegen. Eins je Effekt. */
-const schein = (st: Stage, x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void => st.run(dur, (q, p) => { const k = s * Math.min(1, q * 30) * (.45 * Math.exp(-q * 9) + .55 * (1 - p) ** 1.3) * (st.calm ? .6 : 1); st.r.lights.push({ x, y, r, s: k, c }); st.r.add.glow(x, y, r * .3, c, .16 * k); }, delay);
+const schein = (st: Stage, x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void => st.run(dur, (q, p) => { const k = s * Math.min(1, q * 30) * (.45 * Math.exp(-q * 9) + .55 * (1 - p) ** 1.3) * (st.calm ? .6 : 1); st.r.lights.push({ x, y, r: r * 1.5, s: k * 1.15, c: farbe(c) }); st.r.add.glow(x, y, r * .3, c, .16 * k); }, delay);
 /** Figuren ohne Blut: ein Biss reißt nur ihren Stoff heraus. */ export const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlichtG', 'irrlicht', 'ofen', 'spiegel', 'licht']);
 /** Tritt oder Landung: Staubkranz, bei Schweren mit Erdbrocken und Beben. */
 const tritt = (st: Stage, x: number, y: number, k: number, delay: number): void => { st.after(delay, () => { staub(st, x, y, { r: 210, k, al: .8, dur: 1, farbe: SAND }); if (k > .45) schein(st, x, y - 30, 300 * k + 80, [.72, .74, .86], .7 * k, .6); if (k > .6) splitter(st, x, y - 4, y, 5, { k, stoff: 'stein', kraft: .5, r: [4, 11], liegt: .5 }); }); };
