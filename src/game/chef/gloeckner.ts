@@ -1,5 +1,6 @@
 /** Der Glöckner im Kampf: Sein Zeichen ist die Glocke. Schlägt er zu, schwingt eine riesige, fotorealistische Bronzeglocke an der Kette aus dem Dunkel und trifft ihr Opfer.
  *  Bilder der Glocke: `tools/art/quellen/glocke.py` (25 Winkel, das Licht bleibt beim Schwingen stehen). Regeln stehen in `combat.ts` (`call`, `finish`). */
+import { zerfaellt } from '../zerfall.ts';
 import { BILD } from '../assets.ts';
 import { sfx } from '../audio.ts';
 import { HB } from '../gl.ts';
@@ -61,19 +62,20 @@ function springt(st: Stage, A: Actor, ziel: Actor, hit: number, T: (t: Takt[]) =
   st.after(.19 * s, () => { const [x, y] = b(); N.staub(st, x + 30, y + 4, { r: 330, al: .85, dur: 1.3, farbe: MOOR }); N.splitter(st, x, y - 8, y, 14, { k: .9, kraft: 1.1 }); N.druck(st, x, y, 420, .5, MOOR); st.shake(10); });
   st.after(1.38 * s, () => { const [x, y] = b(); st.shake(8); N.staub(st, x, y + 4, { r: 240, al: .7, dur: 1.1, farbe: MOOR }); });
 }
-/** Das Ende: Er taumelt, sinkt auf die Knie und stützt sich auf die Keule. Die Augen gehen aus, ein letzter Schlag, dann ist nur noch Rauch da. */
+/** Das Ende: Er taumelt, sinkt auf die Knie und stützt sich auf die Keule. Die Augen gehen aus, ein letzter Schlag, dann verglüht er. */
 function stirbt(st: Stage, A: Actor): void {
   spiele(st, 'gloeckner', A, [{ bis: .20, b: 'treff1', zittert: 2 }, { bis: .55, b: 'treff2', sq: .94 }, { bis: 1.35, b: 'kniet', zittert: .5, sq: .86 }, { bis: 9, b: 'sackt' }], [0, 0]);
   st.after(.55, () => { const [x, y] = A.at(0); st.shake(14); N.staub(st, x, y + 4, { r: 330, al: .8, dur: 1.5, farbe: MOOR }); N.druck(st, x, y, 420, .6, MOOR); });
   st.after(1.35, () => { const p = handglocke(st, A), [x, y] = A.at(0); sfx.glocke(); st.welle(p[0], p[1], 1500, 22, 1.1); st.licht(p[0], p[1], 900, BRONZE, 1.3, .9); N.staub(st, p[0], y + 6, { r: 260, al: .6, dur: 1.4, farbe: MOOR }); N.funken(st, p[0], p[1], 14, { pal: GUSS, boden: y, leben: [.3, .9] }); });
-  for (let i = 0; i < 6; i++) st.after(1.9 + i * .13, () => { const [x, y] = A.at(0); N.rauch(st, x - 90 + 180 * Math.random(), y - 40 - 40 * i, { r: 120, weit: 90, n: 3, steig: 80, al: .75, dur: 2, farbe: [.24, .27, .22] }); N.glut(st, x, y - 60 - 30 * i, 5, { pal: [[1, 1, .8], [.80, 1, .16], [.2, .4, .02]], weit: 110, dur: 1.6 }); });
+  // Mit dem letzten Klang verglüht er von den Füßen herauf wie Papier, die Asche steigt in den Himmel
+  zerfaellt(st, A, { stoff: 'glut', pal: [[1, .92, .62], [1, .50, .12], [.42, .10, .02]], ab: 1.65, dur: 2.3, wind: [46, -170], rauch: [.20, .19, .17], hell: 1.7, eigen: .4 });
 }
 
 export const GLOECKNER_BILD: Chefbild = {
   look: { sprite: 'gloeckner', size: 4.4, shadow: 104 }, intro: INTRO_GLOCKE,
   raeume: () => raeumeFigur('gloeckner'),
   lade: async () => { await Promise.all([laedt ??= lade(), ladeFigur('gloeckner')]); },
-  hit: .5, abschied: 2.7,
+  hit: .5, abschied: 4.7,
   schlag(f, A, ziel, hit) {
     const st = f.st, voll = st.tempo < 4, s = hit / .5, T = (t: Takt[]) => t.map(x => ({ ...x, bis: x.bis * s })); sfx.glocke(); art = voll && !st.calm ? 1 - art : 0;
     if (art) springt(st, A, ziel, hit, T);

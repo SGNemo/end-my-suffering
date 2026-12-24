@@ -292,9 +292,18 @@ const nah = (x: number, zu: number) => x + 360 * Math.round((zu - x) / 360);
 export function haltung(w: Waffe, hieb: number, t: number): Pose {
   const H = w.hiebe[hieb % w.hiebe.length]!, l = H[H.length - 1]![1]; return spur([...H, ...w.ende.map(([q, z]): Key => [q, { ...z, x: nah(z.x, l.x), y: nah(z.y, l.y), ro: nah(z.ro, l.ro - 1) }])], t);
 }
+/** Wechselt zwischen Werten von -1 bis 1, die es jeweils hält: q zählt die Wechsel, weich ist der Anteil des Übergangs. Fährt ein wenig über das Ziel und setzt sich. */
+function haelt(q: number, weich: number, saat: number): number {
+  const w = (n: number) => { const x = Math.sin(n * 127.1 + saat * 311.7) * 43758.5; return (n & 1 ? 1 : -1) * (.35 + .65 * (x - Math.floor(x))); }, n = Math.floor(q), u = Math.min(1, (q - n) / weich), e = u * u * (3 - 2 * u) + .10 * Math.sin(u * Math.PI) * u; return w(n - 1) + (w(n) - w(n - 1)) * e;
+}
+/** Atemzug: rasch ein, kurz halten, langsam aus. Von -1 bis 1. */
+const zug = (q: number): number => { const u = q - Math.floor(q); return u < .34 ? -Math.cos(u / .34 * Math.PI) : u < .42 ? 1 : Math.cos((u - .42) / .58 * Math.PI); };
 /** Ruhe mit Gewichtsverlagerung und Blick; kunst = Sekunden seit Beginn des Kunststücks oder -1. Atmen macht der Körper selbst. */
 export function ruhe(w: Waffe, t: number, kunst = -1): Pose {
-  const [hu, ru, um, wi, tp] = w.leben, o = structuredClone(kunst >= 0 ? spur(w.kunst, kunst) : w.ruhe), a = Math.sin(t * tp), b = Math.sin(t * tp - .7), c = Math.sin(t * .37), d = Math.sin(t * tp * 2);
+  const [hu, ru, um, wi, tp] = w.leben, o = structuredClone(kunst >= 0 ? spur(w.kunst, kunst) : w.ruhe), leicht = tp > 1.5, q = t * tp / 2.4;
+  // Der Rußgänger wippt im Takt, die anderen stehen: Sie verlagern das Gewicht, bleiben, und Rücken und Kopf kommen der Hüfte nach
+  const a = leicht ? Math.sin(t * tp) : 1.5 * haelt(q, .30, 0), b = leicht ? Math.sin(t * tp - .7) : 1.5 * haelt(q - .10, .34, 0), c = haelt(t * .27, .13, 1), d = leicht ? Math.sin(t * tp * 2) : zug(t * .27);
+  if (!leicht) { const r = Math.max(0, a - .35), l = Math.max(0, -a - .35); if (o.fr[1] < .01) { o.fr[1] += .014 * r; o.frr[1] += 11 * r; } if (o.fl[1] < .01) { o.fl[1] += .014 * l; o.flr[1] += 11 * l; } } // das entlastete Bein hebt die Ferse
   o.h[0] += hu * a; o.h[1] += wi * d; o.hr[2] += 110 * hu * a; o.cr[2] -= 130 * hu * b; o.cr[1] += ru * a; o.cr[0] += 2 * c; o.kr[0] += um * c; o.kr[1] -= ru * .7 * b; o.kr[2] += 90 * hu * b; if (w.hiebe !== G_HIEBE) { o.g[0] += hu * .6 * a; o.g[1] += wi * d; o.el += 1.5 * b; if (hu > .02) { o.l[0] += hu * a; o.l[1] += wi * d; } } return o;
 }
 
