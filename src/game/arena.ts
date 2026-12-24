@@ -7,7 +7,7 @@
 /** Der Bodenstreifen, den die Spuren abdecken: oberer Rand und Höhe in Bildpunkten. */
 const OBEN = 480, HOCH = 600, TAKT = 1 / 30;
 /** Nebel je Ort. In der Kerzenhöhle und im schlafenden Schloss steht die Luft. */
-export const NEBEL: Record<string, number> = { wald: .95, moor: 1.25, stadt: 1, lebkuchen: .85, dach: .6, schloss: .5, gang: .55, schlaf: 0, hoehle: 0 };
+export const NEBEL: Record<string, number> = { wald: 1.15, moor: 1.35, stadt: 1, lebkuchen: .85, dach: .6, schloss: .5, gang: .55, schlaf: 0, hoehle: 0 };
 /** Wie lange etwas bleibt, in Sekunden bis auf ein Drittel. */
 const DAUER = { blut: 150, gift: 30, russ: 240, glut: 2.8, rauch: 9, gas: 1.9, hitze: 1.6 };
 
@@ -42,7 +42,7 @@ export const FS_DUNST = `${KOPF}
 in vec2 v; out vec4 o; uniform sampler2D uS,uN,uLa; uniform float uT,uK,uDim; uniform vec3 uTint;
 void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); vec3 n1=texture(uN,vec2(p.x*1.1+uT*18.,p.y*1.5+uT*26.)/1024.).rgb, n2=texture(uN,vec2(p.x*2.9+uT*30.,p.y*3.3+uT*44.)/1024.).rgb;
   vec4 s=texture(uS,v+(n1.rg-.5)*vec2(.030,.045)+(n2.rg-.5)*vec2(.010,.015)); float z=n1.b*.65+n2.b*.35; vec3 d=s.rgb*sst(.18,.80,z+vec3(.22,.16,.26)*min(s.rgb,vec3(1.)))*1.25;
-  vec3 L=texture(uLa,v).rgb*4.; L/=1.+.55*max(L.r,max(L.g,L.b)); vec3 A=vec3(.135,.150,.190)*uTint*(1.-.5*uDim)*(.55+.75*z);
+  vec3 L=texture(uLa,v).rgb*4.; L/=1.+.55*max(L.r,max(L.g,L.b)); vec3 A=vec3(.165,.183,.230)*uTint*(1.-.5*uDim)*(.55+.75*z);
   float g=d.r+d.g+d.b; if(g<.004) discard; vec3 c=(d.r*(vec3(.72,.68,.68)*A+vec3(.40,.37,.36)*L)+d.g*(vec3(.23,.115,.36)*(.6+.7*z)+vec3(.20,.12,.27)*L)+d.b*(A*1.15+vec3(.34,.36,.40)*L))/g;
   float a=(1.-exp(-(d.r*1.05+min(d.g,.8)*.72+d.b*.62)))*uK; o=vec4(c*(.75+.5*z)*a,a); }`;
 /** Für die Boden-Shader: ändert Farbe, Relief und Nässe dort, wo etwas liegt. `n1` ist Rauschen am Ort, `glut` leuchtet selbst. */
@@ -52,11 +52,11 @@ uniform sampler2D uSpur; uniform float uSpurK; vec3 glut=vec3(0.); float nass=0.
 vec3 zahm(vec3 l){ return mix(l,l*haut*.95/(1.+1.9*max(l.r,max(l.g,l.b))),nass); }
 vec4 spurAn(vec2 p){ return texture(uSpur,vec2(p.x/1920.,1.-(p.y-${f(OBEN)})/${f(HOCH)}))*sst(488.,530.,p.y)*sst(870.,790.,p.y); } // nur wo die Figuren stehen, davor und dahinter liegen Mauern und Wasser
 vec3 faerbe(vec3 c,vec3 z,float a){ float l=dot(c,vec3(.35,.45,.20)); return mix(c,(l*1.15+max(c.r,max(c.g,c.b))*.35)*z,a); }
-void spur(vec2 p,vec3 n1,inout vec3 a,inout vec3 b,inout vec3 d,inout vec3 n,inout float G){ if(uSpurK<.5||p.y<${f(OBEN)}) return; vec3 k3=texture(uN,vec2(p.x*3.3,p.y*7.6)/1024.+.17).rgb, k4=texture(uN,vec2(p.x*9.,p.y*21.)/1024.).rgb; vec2 q=p+(n1.rg-.5)*vec2(34.,16.)+(k3.rg-.5)*vec2(30.,13.)+(k4.rg-.5)*vec2(13.,6.); vec4 s=spurAn(q); if(s.r+s.g+s.b+s.a<.01) return;
+void spur(vec2 p,vec3 n1,inout vec3 a,inout vec3 b,inout vec3 d,inout vec3 n,inout float G){ if(uSpurK<.5||p.y<${f(OBEN)}) return; vec3 k3=texture(uN,vec2(p.x*3.3,p.y*7.6)/1024.+.17).rgb, k4=texture(uN,vec2(p.x*9.,p.y*21.)/1024.).rgb; vec2 q=p+(texture(uN,vec2(p.x*.55,p.y*.9)/1024.+.4).rg-.5)*vec2(60.,74.)+(n1.rg-.5)*vec2(34.,16.)+(k3.rg-.5)*vec2(30.,13.)+(k4.rg-.5)*vec2(13.,6.); vec4 s=spurAn(q); if(s.r+s.g+s.b+s.a<.01) return;
   float r=sst(.8,.2,s.b*.7+(n1.b-.5)*.5); r=(1.-r)*sst(.02,.35,s.b); a*=1.-.80*r; b*=1.-.62*r; d*=1.-.62*r; G*=1.-.7*r;
   float e=(n1.g-.5)*.30+(k3.r-.5)*.34+(k4.b-.5)*.30, h1=s.r*(1.+e*3.2), bl=sst(.055,.12,h1)*(.62+.38*sst(.10,.38,h1)), gi=sst(.05,.16,s.g*(1.+e*3.))*(1.-.6*bl), dick=sst(.16,.62,h1+s.g*.8); // läuft in die Vertiefungen, dünn scheint der Boden durch
   vec3 Zb=mix(vec3(.74,.020,.022),vec3(.48,.007,.010),dick), Zg=vec3(.52,.13,.95); a=faerbe(a+.012*bl,Zb,bl*.93); b=faerbe(b+.0015*bl,Zb*1.5,bl*.90); d=faerbe(d,Zb*1.2,bl*.90); a=faerbe(a+.012*gi,Zg,gi*.8); b=faerbe(b,Zg*1.3,gi*.75); d=faerbe(d,Zg,gi*.75);
-  float w=max(bl,gi); nass=w; haut=mix(vec3(.82,.58,1.),vec3(1.,.44,.40),bl/(bl+gi+.001)); vec2 g=vec2(spurAn(q+vec2(5.,0.)).r-spurAn(q-vec2(5.,0.)).r,spurAn(q+vec2(0.,4.)).r-spurAn(q-vec2(0.,4.)).r); n.xy=mix(n.xy,n.xy*(1.-.85*dick)+vec2(-g.x,g.y)*.9,w); n.z=sqrt(max(.04,1.-min(.96,dot(n.xy,n.xy)))); b+=Zb*bl*.021+vec3(.22,.19,.21)*bl*pow(clamp(g.y*2.2+(k3.g-.42)*1.5,0.,1.),4.)*sst(.45,.7,k4.r)*.30+Zg*gi*.012; G=mix(G,.34+.20*dick,w);
+  float w=max(bl,gi); nass=w; haut=mix(vec3(.82,.58,1.),vec3(1.,.44,.40),bl/(bl+gi+.001)); vec2 g=vec2(spurAn(q+vec2(5.,0.)).r-spurAn(q-vec2(5.,0.)).r,spurAn(q+vec2(0.,4.)).r-spurAn(q-vec2(0.,4.)).r); n.xy=mix(n.xy,n.xy*(1.-.85*dick)+vec2(-g.x,g.y)*.9,w); n.z=sqrt(max(.04,1.-min(.96,dot(n.xy,n.xy)))); b+=Zb*bl*(.010+.034*sst(.30,.72,k3.r*.6+n1.g*.4))+vec3(.22,.19,.21)*bl*pow(clamp(g.y*2.2+(k3.g-.42)*1.5,0.,1.),4.)*sst(.45,.7,k4.r)*.30+Zg*gi*.016; G=mix(G,.34+.20*dick,w);
   if(s.a>.01){ vec3 k1=texture(uN,vec2(p.x*2.6,p.y*6.)/1024.).rgb, k2=texture(uN,vec2(p.x*7.,p.y*15.)/1024.+.3).rgb; float ri=pow(1.-min(1.,abs(k1.r-.5)*7.),2.)*.75+pow(1.-min(1.,abs(k2.g-.5)*6.),3.)*.55, gl=min(1.3,s.a)*ri*sst(.40,.62,k1.b*.6+n1.r*.4+.16*s.a); glut=vec3(.95,.15,.012)*gl*.8+vec3(1.,.55,.14)*pow(gl,3.)*1.1; } } // Glut sitzt nur in den Ritzen
 `;
 
