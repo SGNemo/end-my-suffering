@@ -14,7 +14,7 @@ while True:
         if j.get('maske'):
             import numpy as np
             m=torch.from_numpy(np.asarray(Image.open(D+'/'+j['maske']).convert('L').resize((w//8,h//8),Image.BOX)).astype('float32')/255)[None,None]
-        im=bild(p,STIL+j['p'],j.get('n','')+(', ' if j.get('n') else '')+NEG,w,h,j.get('saat',1),N,j.get('cfg',6.),lg,j.get('staerke',.7),j.get('ada',1.),j.get('von',0),j.get('bis',1.),i,j.get('noise',1.),m)
+        im=bild(p,j.get('stil',STIL)+j['p'],j.get('n','')+(', ' if j.get('n') else '')+NEG,w,h,j.get('saat',1),N,j.get('cfg',6.),lg,j.get('staerke',.7),j.get('ada',1.),j.get('von',0),j.get('bis',1.),i,j.get('noise',1.),m)
         im.save(f'{D}/aus/{n}.png')
     except Exception: traceback.print_exc()
-    os.rename(f,f'{D}/getan/{n}.json'); print('OK',n,flush=True)
+    if os.path.exists(f): os.rename(f,f'{D}/getan/{n}.json'); print('OK',n,flush=True)

@@ -48,7 +48,7 @@ export function braut(g: G, l: Lage): void {
 export async function ladeLeben(id: string): Promise<void> { weich = {}; await Promise.all((TEILE[id] ?? []).map(async n => { if (bilder.has(n) || !BILD['p_ereignis_' + n]) return; const i = new Image(); i.src = BILD['p_ereignis_' + n]!; await i.decode().catch(() => {}); bilder.set(n, i); })); }
 /** Gibt den Vorrat frei, wenn das Ereignis zu ist. */
 export function leereLeben(): void { bilder.clear(); vorrat.clear(); weich = {}; }
-const TEILE: Record<string, string[]> = { uhrmacher: ['raeder'], suppe: ['zutat', 'ruehrer', 'augen'], schuster: ['augen'], grab: ['hand', 'kutte'], karren: ['kuthut', 'hand'], hochzeit: ['braut'], wiege: ['wiege'], hinterhalt: ['hand'], beichte: ['kutte', 'hand'] };
+const TEILE: Record<string, string[]> = { uhrmacher: ['raeder'], suppe: ['zutat', 'ruehrer', 'augen'], schuster: ['augen'], grab: ['hand', 'kutte'], karren: ['kuthut', 'hand'], hochzeit: ['braut'], wiege: ['wiege'], beichte: ['kutte', 'hand'] };
 
 // ---------- Bausteine ----------
 /** Weiche Schatten: klein gemalt und groß gezogen, statt teuer weichzuzeichnen. */
@@ -110,10 +110,9 @@ function zeiger(g: G, x: number, y: number, r: number, w: number, sek: number, f
 function spruehen(g: G, x: number, y: number, n: number, s: number, f: string, k = 1, saat = 0): void { if (s <= 0 || s > 2.2) return; g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; for (let i = 0; i < n * .5; i++) { const a = n1(i + saat) * 6.2832, v = (60 + 230 * n1(i * 3 + saat)) * k, d = .5 + 1.4 * n1(i * 5 + saat); if (s > d) continue; const h = (q: number): P => { const u = (1 - Math.exp(-q * 2.4)) / 2.4; return [x + Math.cos(a) * v * u, y + Math.sin(a) * v * u + 90 * q * q * .5]; }, [X, Y] = h(s), [A, B] = h(Math.max(0, s - .035)); g.globalAlpha = 1 - s / d; g.strokeStyle = f; g.lineWidth = 1.5 + 2.5 * n1(i * 7 + saat); g.beginPath(); g.moveTo(A, B); g.lineTo(X, Y); g.stroke(); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
 const O = ORTE as unknown as Record<string, number[][]>;
 
-const WAND = [[310, 221, 45], [624, 185, 40], [456, 126, 36], [1610, 236, 53], [1303, 177, 36], [1464, 141, 42]] as const;
 // ---------- Je Ereignis ----------
 /** Fenster im Dorf und die Lider des Kinds, Punkte im Bild. */
-const DORF: P[] = [[1493, 648], [1574, 573], [1736, 424], [1822, 351], [1652, 501], [1681, 603], [1791, 501], [1872, 430]];
+const DORF: P[] = [[1617, 395], [1676, 375], [1751, 366], [1769, 406], [1393, 533], [1470, 535], [1463, 475], [1909, 449]];
 export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   grab: (g, l) => {
     nebel(g, l, 850, 300, '120,140,170', .55); const h = folge('h', l.ergebnis < 0 ? .1 : l.wahl >= 0 ? .5 : .16, 1.6);
@@ -121,11 +120,11 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     // Die Trauergäste treten links und rechts aus dem Dunkel, am nächsten nach dem Graben
     const da = folge('gast', l.ergebnis ? (l.wahl === 0 ? 1 : .55) : l.wahl === 0 ? .75 : l.wahl > 0 ? .3 : .12 + .10 * wob(l.t * .4, 3), 2.2); for (const [x, s, i] of [[90, .92, 0], [1836, 1, 1]] as const) { const X = x + (i ? 1 : -1) * 190 * (1 - da), Y = 410 + 6 * Math.sin(l.t * .9 + i * 2); kutte(g, X, Y, s, .25 + 1.1 * da, true); if (da > .4) paar(g, l, X, Y + 10, 15, art('#9ad0ff', i ? 'schlitz' : 'oval'), 1 - glatt(.4, .8, da), 3.4, i * 3); }
     // Nach der Wahl reißt der Stein. Wer kratzt, hinterlässt Spuren im Namen
-    if (l.ergebnis) { const s = l.seit; g.lineCap = 'round'; if (l.wahl === 1) for (let i = 0; i < 12; i++) { const h = Math.floor(i / 4), q = glatt(h * .5 + i % 4 * .05, h * .5 + .45, s), x = 640 + h * 270 + i % 4 * 52, r = 9 + 5 * n1(i); if (q > 0) for (const [f, k, d] of [['#9fb6d4', 1.25, 4], ['#030509', 1, 0]] as const) { g.fillStyle = f; g.beginPath(); g.moveTo(x + 150 + d, 196 + 30 * n1(i)); const X = x + 150 - 150 * q, Y = 196 + 200 * q + 24 * n1(i + 3); g.quadraticCurveTo(x + 100 + r * k + d, 280, X + d, Y); g.quadraticCurveTo(x + 100 - r * k + d, 270, x + 150 + d, 196 + 30 * n1(i)); g.fill(); } }
-      else for (let i = 0; i < 9; i++) { const n = Math.floor((26 - i * 1.6) * glatt(.2 + i * .12, 2.2 + i * .2, s)), P: P[] = [[620 + i * 88 + 30 * n1(i), 1000]]; for (let j = 0; j < n; j++) { const [x, y] = P[j]!, w = -1.57 + (i - 4) * .10 + (n1(i * 31 + j) - .5) * 2.1; P.push([x + Math.cos(w) * 19, y + Math.sin(w) * 19]); } for (const [f, b, d] of [['#7f97b8', 2, 2.5], ['#020306', 7, 0]] as const) { g.strokeStyle = f; for (let j = 1; j < P.length; j++) { g.lineWidth = b * (1 - j / 28); g.beginPath(); g.moveTo(P[j - 1]![0] + d, P[j - 1]![1]); g.lineTo(P[j]![0] + d, P[j]![1]); g.stroke(); } } }  spruehen(g, 960, l.wahl === 1 ? 260 : 1000, 50, s, '#9fb4cc', 1, 3); }
-    flammen(g, l, O.grab ?? []); nebel(g, l, 960, 230, '90,110,140', .7, 26); falter(g, l, [[330, 930]], 3, '170,150,130'); },
-  beichte: (g, l) => { dampf(g, l, 500, 1080, 900, 460, '200,40,20', .30, 7, 1); dampf(g, l, 1420, 1080, 900, 460, '200,60,20', .30, 7, 4); treiben(g, l, 34, '255,110,40', { vy: -42, gr: 5, a: .75, flimmert: true }); for (const [x, h, w, i] of [[575, 330, .06, 0], [1330, 300, -.10, 1]] as const) hand(g, l, x, 1032, h, (l.ergebnis ? folge('hb', l.ergebnis > 0 ? .15 : 1, 1.4) : folge('hb', .62 + .10 * Math.sin(l.t * .7), 2)) * (.94 + .06 * Math.sin(l.t * 1.1 + i * 2)), w + .10 * (l.maus[0] - 960) / 960, !!i, '#8a3a1450');
-    flammen(g, l, O.gitter ?? []); falter(g, l, [[185, 900], [1796, 900]], 3); },
+    if (l.ergebnis) { const s = l.seit; g.lineCap = 'round'; if (l.wahl === 1) for (let i = 0; i < 12; i++) { const h = Math.floor(i / 4), q = glatt(h * .5 + i % 4 * .05, h * .5 + .45, s), x = 640 + h * 270 + i % 4 * 52, r = 9 + 5 * n1(i); if (q > 0) for (const [f, k, d] of [['#9fb6d4', 1.25, 4], ['#030509', 1, 0]] as const) { g.fillStyle = f; g.beginPath(); g.moveTo(x + 150 + d, 250 + 30 * n1(i)); const X = x + 150 - 150 * q, Y = 250 + 160 * q + 24 * n1(i + 3); g.quadraticCurveTo(x + 100 + r * k + d, 320, X + d, Y); g.quadraticCurveTo(x + 100 - r * k + d, 312, x + 150 + d, 250 + 30 * n1(i)); g.fill(); } }
+      else for (let i = 0; i < 9; i++) { const n = Math.floor((54 - i * 3.2) * glatt(.2 + i * .12, 2.2 + i * .2, s)), P: P[] = [[620 + i * 88 + 30 * n1(i), 1000]]; for (let j = 0; j < n; j++) { const [x, y] = P[j]!, w = -1.57 + (i - 4) * .10 + (n1(i * 31 + j) - .5) * 1.5 + (n1(i * 17 + (j >> 2)) - .5) * 1.3, d = 6 + 9 * n1(i * 7 + j); P.push([x + Math.cos(w) * d, y + Math.sin(w) * d]); } for (const [f, b, d] of [['#6a7f9c', 1.6, 2], ['#0a0e16', 4.6, 0]] as const) { g.strokeStyle = f; for (let j = 1; j < P.length; j++) { g.lineWidth = b * (1 - j / 56) * (.6 + .7 * n1(i * 5 + j)); g.beginPath(); g.moveTo(P[j - 1]![0] + d, P[j - 1]![1]); g.lineTo(P[j]![0] + d, P[j]![1]); g.stroke(); } } }  spruehen(g, 960, l.wahl === 1 ? 260 : 1000, 50, s, '#9fb4cc', 1, 3); }
+    nebel(g, l, 1000, 200, '90,110,140', .5, 26); falter(g, l, [[190, 880], [1186, 860], [1737, 640]], 4, '170,150,130'); },
+  beichte: (g, l) => { dampf(g, l, 500, 1080, 900, 460, '200,40,20', .30, 7, 1); dampf(g, l, 1420, 1080, 900, 460, '200,60,20', .30, 7, 4); treiben(g, l, 34, '255,110,40', { vy: -42, gr: 5, a: .75, flimmert: true }); for (const [x, h, w, i] of [[812, 250, .06, 0], [1112, 235, -.10, 1]] as const) hand(g, l, x, 886, h, (l.ergebnis ? folge('hb', l.ergebnis > 0 ? .15 : 1, 1.4) : folge('hb', .62 + .10 * Math.sin(l.t * .7), 2)) * (.94 + .06 * Math.sin(l.t * 1.1 + i * 2)), w + .10 * (l.maus[0] - 960) / 960, !!i, '#8a3a1450');
+    flammen(g, l, O.gitter ?? []); falter(g, l, [[172, 770], [1740, 830]], 3); },
   uhrmacher: (g, l) => {
     // Zwei Schläge je Sekunde. Nach der Wahl steht alles kurz still, dann läuft das Werk los (oder zurück)
     const s = l.seit, rueck = l.wahl === 2 ? -1 : 1, v = l.ruhig ? 0 : s > 0 ? s < .5 ? 0 : rueck * (1.4 + 7 * Math.exp(-(s - .5) * 1.1)) : l.wahl === 2 ? -3 : l.wahl === 3 ? .8 : l.wahl >= 0 ? 3.4 : 2, w = (weich.w = (weich.w ?? 0) + dt * v), i0 = Math.floor(w), zahn = i0 + glatt(0, .30, w - i0), pend = Math.sin((i0 + glatt(0, .34, w - i0)) * Math.PI + Math.PI / 2);
@@ -141,7 +140,9 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     // Die Taschenuhr zeigt auf die Antwort, unter der Maus
     const O4: P[] = [[270, 470], [1650, 470], [270, 870], [1650, 870]], zi = l.wahl >= 0 && O4[l.wahl] ? Math.atan2(O4[l.wahl]![0] - 1049, 636 - O4[l.wahl]![1]) / 6.28318 : null; let u = weich.u ?? 0; if (zi === null || s > .5) u += dt * v / 20; else { const d = ((zi - u) % 1 + 1.5) % 1 - .5; u += d * Math.min(1, dt * 7); } weich.u = u;
     const he = s > 0 && s < .5 ? 0 : Math.pow(Math.max(0, Math.sin(l.t * 6.283)), 8); zeiger(g, 1049, 636, 58, u, zahn / 60, '#1a0c04'); licht(g, 1049, 636, 190, '255,170,70', .14 + .16 * he + (l.wahl >= 0 ? .12 : 0)); licht(g, 1066, 880, 120, '255,110,40', .20 + .25 * he);
-    WAND.forEach(([x, y, r], i) => zeiger(g, x, y, r * .86, .13 * i + zahn / (i % 3 ? 60 : 24) * (i % 4 === 3 ? -1 : 1), zahn / 60 + i * .31, '#0a0604'));
+    // Der Sekundenzeiger auf dem großen Zifferblatt, das schräg an der Wand hängt, und ein langes Pendel
+    g.save(); g.translate(379, 279); g.transform(.62, .16, 0, 1, 0, 0); g.rotate(zahn / 60 * 6.28318); g.fillStyle = '#ffd890'; g.beginPath(); g.moveTo(-3, 34); g.lineTo(-1.2, -150); g.lineTo(1.2, -150); g.lineTo(3, 34); g.fill(); g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); g.restore();
+    { const a = .16 * pend * (l.ruhig ? 0 : 1); g.save(); g.translate(1510, -40); g.rotate(a); g.strokeStyle = '#6a4418'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 330); g.stroke(); g.strokeStyle = '#d8a04c'; g.lineWidth = 2; g.beginPath(); g.moveTo(-1.5, 0); g.lineTo(-1.5, 330); g.stroke(); const v = g.createRadialGradient(-20, 336, 4, 0, 356, 58); v.addColorStop(0, '#fff0b8'); v.addColorStop(.35, '#d8963a'); v.addColorStop(.85, '#5c340e'); v.addColorStop(1, '#1c0e04'); g.fillStyle = v; g.beginPath(); g.arc(0, 356, 52, 0, 7); g.fill(); g.strokeStyle = '#2a1606'; g.lineWidth = 3; g.beginPath(); g.arc(0, 356, 38, 0, 7); g.stroke(); g.restore(); }
     if (s > .5) { spruehen(g, 1066, 880, 70, s - .5, '#ffb050', .8, 3); spruehen(g, 1049, 636, 50, s - .55, '#ffe0a0', .7, 8); }
     treiben(g, l, 46, '255,190,100', { vy: -10, a: .5, gr: 4 }); },
   hochzeit: (g, l) => { flammen(g, l, O.tafel ?? []); fallend(g, l, 7, ['#08040a', '#140810', '#0c060c'], 'feder', 1.5); treiben(g, l, 26, '255,90,50', { vy: -26, a: .5, gr: 4, flimmert: true }); dampf(g, l, 1510, 650, 260, 150, '220,150,140', .22, 5); fliegen(g, l, [[1740, 820], [160, 840]], 5); },
@@ -159,7 +160,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   riesenkind: (g, l) => {
     // Es atmet: Jeder Atemzug bläst warmen Nebel übers Land, im Dorf rauchen die Schornsteine
     const at = Math.sin(l.t * .75), aus = Math.max(0, Math.cos(l.t * .75)); for (let i = 0; i < 8; i++) { const u = (l.t * .16 + i / 8) % 1, w = 90 + 320 * u; g.globalAlpha = .34 * Math.sin(u * Math.PI) * (.35 + .65 * aus); g.drawImage(wolke('220,190,170'), 1080 + u * 420 - w / 2, 650 - u * 90 - w / 4, w, w * .55); } g.globalAlpha = 1;
-    for (const [x, y, s] of [[1512, 612, 1], [1700, 560, 4], [1812, 460, 7], [1756, 384, 9]] as const) dampf(g, l, x, y, 190, 46, '150,155,175', .34, 5, s);
+    for (const [x, y, s] of [[1471, 436, 1], [1621, 326, 4], [1843, 398, 7], [1746, 326, 9]] as const) dampf(g, l, x, y, 190, 46, '150,155,175', .34, 5, s);
     licht(g, 1120, 760, 190 + 20 * at, '255,120,40', .22 + .10 * at + (l.wahl === 0 ? .2 : 0)); for (const [x, y] of DORF) licht(g, x, y, 34, '255,170,70', .30 + .35 * wob(l.t * 2.3, x));
     for (let i = 0; i < 26; i++) { const d = 4 + n1(i) * 6, k = l.t / d + n1(i + 7), u = k % 1, s = Math.floor(k); licht(g, 860 + n1(i * 3 + s) * 480 + Math.sin(u * 7 + i) * 40, 850 - u * 640, 3 + 5 * n1(i + 2), '255,140,60', .85 * Math.sin(u * Math.PI) * (.4 + .6 * wob(l.t * 4, i))); }
     schwarm(g, l, 7, 200, '#05070e', .7); treiben(g, l, 54, '200,215,255', { vy: 26, vx: 18, a: .5, gr: 4 });
@@ -179,9 +180,9 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     dampf(g, l, 700, 820, 760, 560, '190,210,130', .20, 7, 2); dampf(g, l, 1230, 800, 760, 560, '190,210,130', .20, 7, 6); flammen(g, l, O.suppe ?? []); fliegen(g, l, [[1700, 240], [230, 900]], 4); },
   /** Der Rabe selbst steht im Shader (szenenlicht.ts), hier nur, was um ihn fliegt. */
   galgen: (g, l) => {
-    schwarm(g, l, 15, 130, '#04050a', 1.3); nebel(g, l, 700, 260, '120,135,165', .42, 14);
-    if (l.ergebnis < 0) fallend(g, l, 5, ['#0a0c14', '#12141f'], 'feder', 1.6, 3);
-    nebel(g, l, 960, 240, '70,80,105', .6, 24); fallend(g, l, 6, ['#0a0c12', '#12141c'], 'feder', 1.1, 6); const f = wob(l.t * 6, 2); licht(g, 244, 1010, 260 + 40 * f, WARM, .42 + .2 * f); falter(g, l, [[244, 990]], 3); },
+    // Es schneit, Krähen ziehen übers Dorf, aus den Schornsteinen steigt Rauch
+    schwarm(g, l, 11, 250, '#141222', 1.1); for (const [x, y, s] of [[905, 700, 1], [1105, 735, 4], [1330, 700, 7]] as const) dampf(g, l, x, y, 170, 40, '190,180,200', .22, 5, s);
+    nebel(g, l, 760, 160, '190,190,215', .22, 12); treiben(g, l, 130, '255,255,255', { vy: 62, vx: -26, a: .85, gr: 5 }); treiben(g, l, 34, '255,255,255', { vy: 120, vx: -46, a: .7, gr: 11 }); if (l.ergebnis < 0) fallend(g, l, 7, ['#0a0c14', '#12141f'], 'feder', 1.6, 3); },
   /** Er näht an dem, was du gerade liest: Der Arm folgt der Antwort, der Faden hängt an der Schrift. Schlechtes Ende: Er sticht zu. */
   /** Der Schuster selbst steht im Shader: Er zieht den Faden durch, atmet, blinzelt und sieht der Maus nach. */
   schuster: (g, l) => { glasauge(g, l, 366, 626, 40, ['#6ab8b0', '#143c40'], 5); treiben(g, l, 54, '255,180,110', { vy: -9, a: .5, gr: 4 }); falter(g, l, [[1180, 960], [330, 260]], 4); dampf(g, l, 1040, 1080, 420, 420, '190,110,60', .12, 6, 2); if (l.ergebnis > 0) spruehen(g, 1240, 560, 26, l.seit, '#ffb060', .6, 2); },
@@ -197,7 +198,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     nebel(g, l, 1020, 200, '110,130,170', .30, 14); },
   /** Regen auf der Brücke, Funken aus dem blauen Feuer, vier Laternen. */
   ritter: (g, l) => {
-    const L4 = (O.reiter ?? []).filter(q => q[0]! < 960); flammen(g, l, L4); for (const [x, y] of L4) licht(g, x!, y!, 170, WARM, .30 + .14 * wob(l.t * 6, x!)); const rot = '90,160,255', k = 1 + 1.2 * l.an + (l.ergebnis > 0 ? 1.2 * Math.exp(-l.seit) : 0);
+    const rot = '90,160,255', k = 1 + 1.2 * l.an + (l.ergebnis > 0 ? 1.2 * Math.exp(-l.seit) : 0);
     for (let i = 0; i < 26; i++) { const u = (l.t * (.35 + .4 * n1(i)) + n1(i + 9)) % 1, x = 1330 + (n1(i + 3) - .5) * 120 + Math.sin(u * 7 + i) * 46 * u, y = 236 - u * 300 * Math.min(2, k); licht(g, x, y, (5 + 9 * n1(i)) * (1 - u), rot, 1.1 * (1 - u)); }
     for (let i = 0; i < 34; i++) { const d = .5 + .5 * n1(i), q = l.t / d + n1(i), u = q % 1, s = Math.floor(q), Y = 900 + n1(i * 7 + s) ** 1.6 * 175, X = 480 + n1(i * 3 + s) * 1300, r = (3 + 20 * u) * (.5 + (Y - 880) / 200); g.globalAlpha = .55 * (1 - u); g.strokeStyle = '#bcd4ff'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(X, Y, r, r * .3, 0, 0, 7); g.stroke(); }
     g.strokeStyle = '#c8dcff'; for (let i = 0; i < 130; i++) { const v = 1700 + 900 * n1(i), y = (l.t * v + n1(i + 2) * 1300) % 1300 - 120, x = ((n1(i * 3) * 2200 + l.t * 40 - y * .16) % 2200 + 2200) % 2200 - 100; g.globalAlpha = .08 + .16 * n1(i + 8); g.lineWidth = 1 + n1(i); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12, y - 74); g.stroke(); } g.globalAlpha = 1;
@@ -210,24 +211,24 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   karren: (g, l) => {
     const hoehe = 5 * Math.abs(Math.sin(l.t * 3.1)) * wob(l.t * 1.6, 2), b = bilder.get('kuthut'), u = l.t % 7, gruss = folge('gruss', l.ergebnis ? 1 : l.wahl >= 0 ? .8 : glatt(1, 1.7, u) * (1 - glatt(3.6, 4.4, u)), 6);
     // Unter den Tüchern winkt jemand, eifriger, wenn man ihn meint
-    const w = folge('wink', l.wahl === 0 ? 1 : .35, 3); hand(g, l, 985, 618 - hoehe, 190, .97, .10 + (.05 + .13 * w) * Math.sin(l.t * 3.4), false, '#ffa85030');
+    const w = folge('wink', l.wahl === 0 ? 1 : .35, 3); hand(g, l, 975, 712 - hoehe, 250, .97, .10 + (.05 + .13 * w) * Math.sin(l.t * 3.4), false, '#ffa85030');
     dampf(g, l, 648, 310 - hoehe, 210, 50, '150,190,160', .16 + .5 * gruss, 7, 2); if (b) { g.save(); g.translate(650 + 34 * gruss, 300 - hoehe - 92 * gruss + 3 * Math.sin(l.t * 1.3)); g.rotate(-.05 + .34 * folge('hutdreh', gruss, 7) + .02 * hin(l.t, 2.1, 4)); g.drawImage(b, -106, -126, 212, 144); g.restore(); }
     flammen(g, l, (O.kutscher ?? []).map(([x, y, r]) => [x!, y! - hoehe, r!])); for (const [x, y] of O.kutscher ?? []) falter(g, l, [[x!, y! - 30]], 2);
     if (l.ergebnis > 0) spruehen(g, 510, 330, 34, l.seit, '#ffc060', .7, 3);
     fliegen(g, l, [[250, 700], [960, 560], [820, 620], [1300, 200], [560, 900]], 13); treiben(g, l, 46, '200,220,160', { vy: -8, vx: -20, a: .4, gr: 4 }); nebel(g, l, 960, 280, '105,130,105', .42, 34); },
   kerze: (g, l) => {
     // Jede Antwort lässt andere Kerzen aufflammen
-    const N: number[][][] = [[[213, 694, 28], [373, 806, 30], [553, 826, 26], [128, 902, 24]], [[1580, 624, 26], [1488, 713, 26], [1337, 660, 24], [1758, 759, 24]], [[1567, 782, 28], [1752, 915, 28], [1498, 907, 24], [1897, 904, 26]]]; N.forEach((L, i) => { const k = folge('k' + i, l.ergebnis > 0 ? (l.wahl === 0 ? 0 : 1) : l.ergebnis < 0 ? 0 : l.wahl === i ? 1 : .0, 4); if (k > .02) flammen(g, l, L, l.ergebnis < 0 ? 'blau' : 'warm', k); });
+    const N: number[][][] = [[[61, 618, 24], [257, 581, 22], [457, 622, 21], [151, 613, 26], [353, 644, 24], [558, 675, 22], [749, 672, 23], [638, 725, 26], [685, 838, 29], [39, 846, 31], [562, 916, 30]], [[1347, 632, 21], [1189, 619, 20], [1891, 619, 24], [1436, 626, 23], [1691, 636, 24], [1273, 659, 22], [1561, 591, 25], [1802, 583, 27]], [[1228, 766, 25], [1347, 757, 28], [1894, 845, 28], [1460, 786, 28], [1634, 860, 29], [1231, 828, 29], [1792, 824, 31], [1565, 839, 30]]]; N.forEach((L, i) => { const k = folge('k' + i, l.ergebnis > 0 ? (l.wahl === 0 ? 0 : 1) : l.ergebnis < 0 ? 0 : l.wahl === i ? 1 : .0, 4); if (k > .02) flammen(g, l, L, l.ergebnis < 0 ? 'blau' : 'warm', k); });
     const aus = l.ergebnis !== 0 && l.wahl === 0;
     // Wachs: füllt sich oben, läuft in Tropfen herunter und erstarrt unten
     for (let i = 0; i < 9; i++) { const d = 6 + 7 * n1(i), k = l.t / d + n1(i * 3), u = k % 1, s = Math.floor(k), x0 = 868 + 184 * n1(i * 5 + s), lang = 260 + 480 * n1(i * 7 + s), y = 186 + lang * glatt(.12, .78, u) * (1 - .25 * glatt(.5, 1, u)), b = (5 + 6 * n1(i + s)) * glatt(0, .12, u), al = (1 - glatt(.82, 1, u)); if (aus) continue; const x = x0 + Math.sin(y * .012 + i) * 5; g.globalAlpha = .85 * al; const v = g.createLinearGradient(0, y - 90, 0, y); v.addColorStop(0, '#ffcf8800'); v.addColorStop(1, '#ffcf88c0'); g.fillStyle = v; g.fillRect(x - b * .35, y - 90, b * .7, 90); const q = g.createRadialGradient(x - b * .3, y - b * .4, .5, x, y, b * 1.2); q.addColorStop(0, '#fff6dc'); q.addColorStop(.5, '#ffca7c'); q.addColorStop(1, '#a8602a'); g.fillStyle = q; g.beginPath(); g.moveTo(x, y - b * 2.2); g.quadraticCurveTo(x + b * 1.1, y - b * .3, x, y + b); g.quadraticCurveTo(x - b * 1.1, y - b * .3, x, y - b * 2.2); g.fill(); } g.globalAlpha = 1;
     if (!aus) { const w = .5 + .5 * wob(l.t * 3, 4); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .30 + .16 * w; g.fillStyle = '#ffb860'; g.beginPath(); g.ellipse(960, 182, 74, 13 + 2 * w, 0, 0, 7); g.fill(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } else dampf(g, l, 972, 170, 420, 90, '190,180,190', .55 * Math.exp(-l.seit * .15), 9, 3);
     treiben(g, l, 40, '255,150,70', { vy: -20, a: .6, gr: 4, flimmert: true, x0: 500, x1: 1420 }); if (l.ergebnis >= 0 && !aus) falter(g, l, [[963, 170]], 4); nebel(g, l, 930, 260, '110,90,140', .34, 10); if (l.ergebnis) spruehen(g, 965, 160, 60, l.seit, '#ffb050', .7, 9); },
   fuchs: (g, l) => {
-    const F = O.fuchs2 ?? []; flammen(g, l, F.slice(2)); 
+    dampf(g, l, 1345, 110, 200, 60, '170,130,100', .16, 6, 2);
     treiben(g, l, 50, '255,190,110', { vy: -8, a: .5, gr: 4 }); falter(g, l, [[302, 290], [1618, 290]], 4); dampf(g, l, 420, 1080, 700, 420, '190,120,80', .16, 6, 1); dampf(g, l, 1500, 1080, 700, 420, '190,120,80', .16, 6, 4); if (l.ergebnis) spruehen(g, 960, 760, 80, l.seit, '#ffd070', 1, 6); },
   hinterhalt: (g, l) => {
-    const E = art('#ff3a1a', 'schlitz'); for (let i = 0; i < 18; i++) { const x = 90 + n1(i * 3 + 1) * 1740, y = 160 + n1(i * 7 + 2) * 620, r = 7 + 11 * n1(i); paar(g, l, x, y, r, E, 1 - glatt(.2 + i * .07, .5 + i * .07, l.t), 3, i); } nebel(g, l, 760, 420, '150,24,20', .55, 40); treiben(g, l, 70, '255,70,30', { vy: -90, vx: 40, a: .9, gr: 6, flimmert: true }); hand(g, l, 260, 1090, 330, glatt(.5, 1.1, l.t), -.2, true); hand(g, l, 1250, 1090, 280, glatt(.8, 1.4, l.t), .14); },
+    const E = art('#ff3a1a', 'schlitz'); for (let i = 0; i < 18; i++) { const x = 90 + n1(i * 3 + 1) * 1740, y = 330 + n1(i * 7 + 2) * 520, r = 7 + 11 * n1(i); paar(g, l, x, y, r, E, 1 - glatt(.2 + i * .07, .5 + i * .07, l.t), 3, i); } nebel(g, l, 760, 420, '150,24,20', .55, 40); treiben(g, l, 70, '255,70,30', { vy: -90, vx: 40, a: .9, gr: 6, flimmert: true }); },
 };
 /** Ein Bild der Zusätze. `d` Sekunden seit dem letzten. */
 export function belebe(g: G, id: string, l: Lage, d: number): void { dt = Math.min(.1, d); zeit = l.t; g.clearRect(0, 0, 1920, 1080); LEBEN[id]?.(g, l); }
