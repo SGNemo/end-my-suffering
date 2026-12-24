@@ -3,7 +3,7 @@
 import daten from '../../assets/gegner.json' with { type: 'json' };
 import { EINSCHLAG, FALL, RUNDE, type Clip } from './figures.ts';
 type Kasten = [x: number, y: number, w: number, h: number, ax: number, ay: number, /** Ort seines eigenen Lichts gegen den Fuß, in Spielbildpunkten. */ lx?: number, ly?: number];
-export interface GegAtlas { w: number; h: number; /** Bildpunkte je Spielbildpunkt. */ a: number; /** Größter Weg in Bildpunkten. */ v: number; zu: Record<string, number>; f: Record<string, Kasten> }
+export interface GegAtlas { w: number; h: number; /** Bildpunkte je Spielbildpunkt. */ a: number; /** Größter Weg in Bildpunkten. */ v: number; zu: Record<string, number>; /** Nach diesen Bildern geht es so schnell weiter (Waffe im Hieb), dass Schieben verschmiert: dort springt das Bild. */ eilig?: string[]; f: Record<string, Kasten> }
 export const GEGNER = daten as unknown as Record<string, GegAtlas>;
 /** Atlas zu einem Sprite: `ratte0` bis `ratte2` teilen sich `ratte`. */
 export const gegnerName = (s: string): string => GEGNER[s] ? s : s.replace(/\d$/, '');
@@ -13,13 +13,13 @@ const TODZEIT = FALL * 2;
 /** Ruhe in Sekunden je Schleife, wenn sie von `RUNDE` abweicht: Echte Figuren atmen langsamer als gezeichnete. */
 const RUHIG: Record<string, number> = { ratte: 3.4 };
 /** Welches Bild des Angriffs im Flug steht: Tiere strecken sich, wer eine Waffe trägt, bleibt geduckt. */
-const SPRUNG: Record<string, number> = { ratte: .46, moorkroete: .47, gummi: .46, apfel: .46, wachhund: .47 };
+const SPRUNG: Record<string, number> = { ratte: .46, pfeifratte: .46, moorkroete: .47, gummi: .46, apfel: .46, wachhund: .47 };
 /** Figuren, die selbst Licht geben. */
 export const LAMPE: Record<string, { r: number; s: number; c: [number, number, number] }> = { kerze: { r: 300, s: .55, c: [1, .66, .30] }, waechter: { r: 220, s: .26, c: [.22, .95, .50] } };
 export function gegnerLampe(b: GegBild): [number, number] | null { const G = GEGNER[b.n]!, A = G.f[b.a]!, B = G.f[b.b]!; return A[6] === undefined || B[6] === undefined ? null : [A[6] + (B[6] - A[6]) * b.q, A[7]! + (B[7]! - A[7]!) * b.q]; }
 export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip | null, dead: number, sprung?: number): GegBild | null {
   const n = gegnerName(sprite), G = GEGNER[n]; if (!G) return null;
-  const reihe = (z: string, u: number): GegBild => { const N = G.zu[z]!, x = Math.max(0, Math.min(1, u)) * (N - 1), i = Math.min(N - 2, Math.floor(x)); return { n, a: z + i, b: z + (i + 1), q: x - i }; };
+  const reihe = (z: string, u: number): GegBild => { const N = G.zu[z]!, x = Math.max(0, Math.min(1, u)) * (N - 1), i = Math.min(N - 2, Math.floor(x)); return { n, a: z + i, b: z + (i + 1), q: G.eilig?.includes(z + i) ? Math.round(x - i) : x - i }; };
   if (dead) return reihe('d', (t - dead) / TODZEIT);
   if (sprung !== undefined) { const h = SPRUNG[n] ?? .28, f = (sprung - .2) / .62; return reihe('a', sprung < .2 ? sprung * 1.2 : f < 1 ? .24 + (h - .24) * Math.sin(Math.PI * f) : .24 * (1 - sprung) / .18); }   // Sätze zurück nach Hause: ducken, fliegen, abfedern
   if (clip) {

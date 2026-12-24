@@ -1,4 +1,4 @@
-"""Pfeifratte: rabenschwarze Straßenratte mit verbeultem Zylinder, grünem Halstuch und Knochenflöte, wirbelt herum und peitscht mit dem Schwanz."""
+"""Pfeifratte: rabenschwarze Straßenratte mit verbeultem Zylinder, grünem Halstuch und Knochenflöte, sticht im Sprung zu und peitscht mit dem Schwanz."""
 import ratte as RT
 from ratte import *
 from leute import stahl
@@ -33,10 +33,9 @@ SP=plus(SITZ,{'arm.L':(-46,0,6),'arm.R':(-50,0,-6),'elle.L':(-30,0,0),'elle.R':(
 def haltung(z,u,f):
     if z=='r':   # spielt: wiegt sich, die Finger laufen, der Schwanz schlägt den Takt
         a=welle(u,2); s=welle(u); t=abs(welle(u,2,.1)); H=plus(SP,{'becken':(2*a,3*s,6*s,0,0,.3*a),'brust':(-2*a,0,4*s),'hals':(3*a,0,-4*s),'kopf':(4*a,8*welle(u,1,-.1),-6*s),'ohr.L':(0,6*a,0),'ohr.R':(0,-6*a,0),'arm.L':(2*a,0,3*s),'arm.R':(2*a,0,3*s),'hand.L':(16*welle(u,7),0,0),'hand.R':(16*welle(u,6,.2),0,0),'s2':(0,0,10*s),'s3':(-6*t,0,16*welle(u,1,-.1)),'s4':(-16*t,0,20*welle(u,1,-.2)),'s5':(-24*t,0,24*welle(u,1,-.3))})
-    elif z=='a':   # Drehung im Sprung, der Schwanz kommt als Peitsche herum
-        duck=plus(DUCK,{'becken':(0,0,-34),'hals':(0,0,16),'s1':(0,0,-20),'s2':(0,0,-20)}); LU={'ik:elle.L':0,'ik:elle.R':0,'ik:bein.L':0,'ik:bein.R':0}
-        d1=plus(FLUG,{'becken':(4,0,70,0,10,2),'s1':(-20,0,-30),'s2':(-10,0,-30),'s3':(-8,0,-34),'s4':(0,0,-30),'s5':(0,0,-20)}); d2=plus(FLUG,{'becken':(14,0,176,0,14,-6),'hals':(0,0,34),'kopf':(0,0,20),'s1':(4,0,22),'s2':(0,0,22),'s3':(0,0,16),'s4':(0,0,10)}); d3=plus(DUCK,{'becken':(0,0,300,0,0,2),'s1':(0,0,40),'s2':(0,0,34),'s3':(0,0,30)})
-        E=plus(SP,{'becken':(0,0,360)}); H=lage(u,[(0,SP),(.22,duck),(.30,duck),(.44,d1),(.60,d2),(.78,d3),(1,E)])
+    elif z=='a':   # Satz nach vorn, die Knochenflöte sticht zu, der Schwanz peitscht hinterher
+        st=plus(BISS,{'becken':(6,0,-10),'hals':(6,0,-6),'kopf':(-12,0,-8),'s1':(-26,0,14),'s2':(-18,0,18),'s3':(-12,0,20)})
+        H=lage(u,[(0,SP),(.2,plus(DUCK,{'hals':(10,0,10),'kopf':(14,8,12),'s2':(0,0,-22),'s3':(0,0,-24)})),(.28,plus(DUCK,{'hals':(12,0,12),'kopf':(16,8,14),'s2':(0,0,-28),'s3':(0,0,-30)})),(.47,plus(FLUG,{'kopf':(-10,0,4),'s2':(-14,0,-10),'s3':(-16,0,-14)})),(.6,st),(.7,plus(st,{'kopf':(8,12,20),'s1':(20,0,-24),'s2':(10,0,-34),'s3':(0,0,-36)})),(.82,plus(SP,{'becken':(4,0,6),'kopf':(6,-8,-10),'s2':(0,0,16)})),(1,SP)])
     elif z=='t': H=lage(u,[(0,plus(SP,{'becken':(-24,0,12,0,4,2),'hals':(-18,0,0),'kopf':(-26,14,26),'arm.L':(-10,0,24),'arm.R':(-20,0,-24),'s1':(22,0,10)})),(.45,plus(SP,{'becken':(8,0,-4,0,0,-2),'kopf':(12,0,-8)})),(1,SP)])
     else: return RT.haltung('d',u,f)
     A.stelle(H,f)

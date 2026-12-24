@@ -25,7 +25,7 @@ def packe(W):
         o[t[0]]=(x,y); x+=ww; z=max(z,hh)
     return o,y+z
 W=min((abs(packe(k)[1]-k),k) for k in range(max(t[3].shape[1] for t in T)+16,4096,64))[1]; O,Hh=packe(W); W+=-W%8; Hh+=-Hh%8
-DUNKLER=dict(gummi=1.5,riese=1.5,koch=1.3,kuechenjunge=1.6,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
+DUNKLER=dict(musikanten=1.9,pfeifratte=1.6,wachhund=2.4,scheuche=1.6,gummi=1.5,riese=1.5,koch=1.3,kuechenjunge=1.6,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
 C=np.zeros((Hh,W,3),np.float32); Al=np.zeros((Hh,W),np.float32); LL=np.zeros((Hh,W,4),np.float32); VV=np.zeros((Hh,W,2),np.float32); eigen=lambda t:t[2][3]/np.maximum(sum(t[2]),1e-4); P=np.concatenate([t[1][(t[3]>.9)&(eigen(t)<.3)].max(-1) for t in T]); hell=min(np.percentile(P,99.6),2.2*np.percentile(P,85))*DUNKLER.get(n,1)   # Flammen zählen nicht, sonst wird der Rest dunkel, Glanzlichter dürfen ausbrennen
 J={}; LICHT=1e9 if n not in('kerze','waechter') else .5
 for f,c,l,a,v,x0,y0 in T:
@@ -40,4 +40,8 @@ u8=lambda x:(np.clip(x,0,1)*255+.5).astype('uint8')
 Image.fromarray(np.dstack([u8(np.sqrt(np.clip(C,0,1))),u8(Al)])).save(f'{ziel}/geg_{n}_c.webp',quality=86,alpha_quality=90,method=6,exact=True)
 Image.fromarray(u8(Z)).save(f'{ziel}/geg_{n}_l.webp',quality=84,method=6)
 Image.fromarray(np.dstack([u8(v/gr*.5+.5),np.zeros((Hh//4,W//4),'uint8')])).save(f'{ziel}/geg_{n}_v.webp',lossless=True,method=6)
-import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':A,'v':round(gr,3),'zu':dict(I['zu']),'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')
+eilig=[]   # Bilder, nach denen eine Waffe zu weit springt, um dazwischen zu schieben
+for f,k in J.items():
+    x,y,ww,hh=[z//4 for z in k[:4]]; d=np.hypot(*np.moveaxis(v[y:y+hh,x:x+ww],-1,0)); d=d[d>3]
+    if f[0]!='r' and len(d) and np.percentile(d,98)>52: eilig.append(f)
+import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':A,'v':round(gr,3),'zu':dict(I['zu']),'eilig':eilig,'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')
