@@ -141,7 +141,7 @@ const KERZE: V3 = [1, .60, .24], LAMPEN: Partial<Record<Ort, [number, number, nu
   stadt: [[-6.55, 5.95, 2.95, 340, .34, [.45, 1, .66]], [8.75, 5.95, 2.95, 340, .34, [.45, 1, .66]]],
   lebkuchen: [[-5.92, 5.0, 2.05, 280, .36, KERZE]],
   dach: [[-5.92, 4.9, 2.35, 280, .36, KERZE]],
-  schloss: [[-6.0, 5.3, 2.78, 260, .30, KERZE], [12.4, 4.8, 2.78, 260, .30, KERZE], [3.0, 5.7, 2.68, 240, .24, KERZE], [-2.7, 5.7, 2.68, 240, .24, KERZE]],
+  schloss: [[-5.6, 5.5, 2.78, 260, .30, KERZE], [12.5, 4.9, 2.78, 260, .30, KERZE], [2.95, 7.1, .75, 240, .24, KERZE], [-1.9, 7.0, .75, 240, .24, KERZE]],
 };
 
 type Put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d?: number) => void;
@@ -156,7 +156,7 @@ export class World {
   tueren: Tuer[] = [];
   setze(o: Ort): void {
     this.tueren = o === 'gang' ? TUER_X.map(() => ({ riegel: 5, los: [], auf: 0, licht: .35 })) : [];
-    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' ? [] as number[][] : o === 'schlaf' ? [[-11.6, 6.0, .95, 1], [5.6, 6.4, 1.10, -1]] : o === 'dach' ? [[3.32, 6.0, 2.2, -1], [9.3, 4.5, 2.24, -1]] : o === 'lebkuchen' ? [[-1.35, 8.9, 3.45, -1], [-6.2, 5.3, 2.98, 1]] : o === 'stadt' ? [[1.0, 7.5, 2.92, -1], [4.6, 7.0, 1.32, -1], [12.9, 6.0, 1.45, -1]] : o === 'schloss' ? [[8.55, 5.7, 3.35, -1], [-8.45, 5.7, 3.35, 1]] : o === 'wald' ? [[8.95, 7.6, 3.7, -1], [4.6, 6.4, 1.25, -1], [-6.5, 5.3, 2.72, 1]] : [[5.0, 6.7, 1.48, -1], [-6.5, 5.3, 2.72, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
+    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' ? [] as number[][] : o === 'schlaf' ? [[-12.9, 4.8, .90, 1], [-1.7, 4.9, .91, -1]] : o === 'dach' ? [[13.0, 4.4, 2.70, -1], [9.3, 4.6, 2.27, -1], [-8.3, 4.7, 2.25, 1]] : o === 'lebkuchen' ? [[4.6, 4.6, .72, -1], [-3.5, 5.4, 1.34, 1]] : o === 'stadt' ? [[3.7, 6.3, 3.26, -1], [12.6, 5.6, 2.30, -1], [-3.0, 5.5, 1.20, 1]] : o === 'schloss' ? [[9.7, 5.7, .87, -1], [5.0, 4.75, .66, 1]] : o === 'wald' ? [[8.4, 8.0, 1.62, -1], [2.2, 5.0, 1.22, -1], [-6.45, 5.27, 2.87, 1]] : [[6.3, 5.6, .73, -1], [-6.45, 5.27, 2.58, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
     const R = wuerfel(o === 'wald' ? 5 : 11); this.augen = Array.from({ length: 6 }, (_, i) => ({ x: 420 + 250 * i + 90 * R(), y: 150 + 90 * R(), g: .8 + .5 * R(), o: R() * 20, c: i % 3 ? [1, .62, .16] : [.62, 1, .30], zu: -99 }));
   }
   /** Druckwelle: Gras und Zweige weichen aus, Kraehen fliegen auf, Augen schliessen sich. */
