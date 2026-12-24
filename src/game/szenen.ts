@@ -41,7 +41,15 @@ function kraehe(g: G, x: number, y: number, k: number, links: boolean, tief: num
   } g.restore();
 }
 let nebelrot: HTMLCanvasElement | null = null;
-function gaeste(g: G, l: Lage): void {
+/** Die Gäste hocken fast still und werden nur zehnmal je Sekunde neu gemalt, die Braut davor bewegt sich flüssig. */
+let gaesteBild: HTMLCanvasElement | null = null, gaesteZeit = -9;
+function gaeste(ziel: G, l: Lage): void {
+  if (!gaesteBild) { gaesteBild = document.createElement('canvas'); gaesteBild.width = ziel.canvas.width; gaesteBild.height = ziel.canvas.height; }
+  if (Math.abs(l.t - gaesteZeit) > .1 || l.ruhig) { gaesteZeit = l.t; const q = gaesteBild.getContext('2d')!; q.setTransform(ziel.getTransform()); schar(q, l); }
+  ziel.save(); ziel.resetTransform(); ziel.drawImage(gaesteBild, 0, 0); ziel.restore(); braut(ziel, l);
+  const f = ziel.createLinearGradient(0, 0, 0, 1080); f.addColorStop(0, '#030205'); f.addColorStop(.25, '#03020500'); f.addColorStop(.75, '#03020500'); f.addColorStop(1, '#030205'); ziel.fillStyle = f; ziel.fillRect(0, 0, 1920, 1080);
+}
+function schar(g: G, l: Lage): void {
   if (!nebelrot) { nebelrot = document.createElement('canvas'); nebelrot.width = 1920; nebelrot.height = 1080; const n = nebelrot.getContext('2d')!, R = zufall(11); n.fillStyle = '#050103'; n.fillRect(0, 0, 1920, 1080); for (let i = 0; i < 90; i++) { const x = (i % 2 ? 1650 : 270) + (R() - .5) * 620, y = 430 + (R() - .5) * 620, r = 90 + R() * 230, q = n.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(190,26,34,${.05 + R() * .06})`); q.addColorStop(1, 'rgba(120,8,20,0)'); n.fillStyle = q; n.fillRect(x - r, y - r, 2 * r, 2 * r); } }
   g.drawImage(nebelrot, 0, 0); const R = zufall(77), V: [number, number, number, boolean, number][] = [];
   for (const S of [false, true]) for (let i = 0; i < 13; i++) { const X = [60, 330, 480, 190, 400, 20, 290, 500, 130, 390, 10, 250, 440][i]! + R() * 30, Y = [190, 170, 235, 270, 330, 350, 430, 470, 540, 610, 690, 760, 860][i]!; V.push([S ? 1920 - X - R() * 50 : X, Y + (S ? R() * 70 : 0), .8 + i / 12 * 2.1, S, i + (S ? 13 : 0)]); }
@@ -50,8 +58,6 @@ function gaeste(g: G, l: Lage): void {
     // Bei einem Fehlgriff starren alle still herüber
     kraehe(g, x, y + (l.ruhig ? 0 : Math.sin(l.t * .9 + i) * 2), k, S, h, zufall(100 + i), [`rgb(${c + 3},${Math.round(c * .2) + 1},${Math.round(c * .3) + 3})`, '#e8481c'], '#e13c38', l.ergebnis < 0 ? 0 : b < .2 ? 1 - Math.abs(b / .1 - 1) : 0, l.ruhig ? 0 : ruck);
   }
-  braut(g, l);
-  const f = g.createLinearGradient(0, 0, 0, 1080); f.addColorStop(0, '#030205'); f.addColorStop(.25, '#03020500'); f.addColorStop(.75, '#03020500'); f.addColorStop(1, '#030205'); g.fillStyle = f; g.fillRect(0, 0, 1920, 1080);
 }
 const ns1 = (n: number): number => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
@@ -62,7 +68,7 @@ export const SZENEN: Record<string, Szene> = {
   grab: { bilder: ['grab'], dazu: l => { const n = BILD['p_ereignis_stein_' + l.id]; return n ? `<img class="name" src="${n}" alt="">` : ''; } },
   beichte: { male: blicke, takt: 24, dazu: () => `<i class="loecher"></i><img src="${BILD.p_ereignis_gitter}" alt="">` },
   uhrmacher: { bilder: ['uhr', 'uhrmacher'], dazu: l => `<canvas class="leben"></canvas><i class="dunkel"></i><div class="zeit">Deine Zeit <b>${l.leben}</b> von ${l.hoechst}</div>` },
-  hochzeit: { male: gaeste, takt: 10, dazu: () => `<img src="${BILD.p_ereignis_tafel}" alt=""><canvas class="leben"></canvas><img class="papier" src="${BILD.p_ereignis_papier}" alt="">`, steht: (s, l) => { if (l.ergebnis) return; const h = document.createElement('div'); h.className = 'hauptgang'; h.innerHTML = `<i>Hauptgang</i><h3>${l.held}</h3><p>im eigenen Saft, für vierzig Gäste</p>`; s.querySelector('.opts')!.insertBefore(h, s.querySelectorAll('.opt')[2]!); } },
+  hochzeit: { male: gaeste, takt: 30, dazu: () => `<img src="${BILD.p_ereignis_tafel}" alt=""><canvas class="leben"></canvas><img class="papier" src="${BILD.p_ereignis_papier}" alt="">`, steht: (s, l) => { if (l.ergebnis) return; const h = document.createElement('div'); h.className = 'hauptgang'; h.innerHTML = `<i>Hauptgang</i><h3>${l.held}</h3><p>im eigenen Saft, für vierzig Gäste</p>`; s.querySelector('.opts')!.insertBefore(h, s.querySelectorAll('.opt')[2]!); } },
   brunnen: { bilder: ['schacht', 'tief', 'tief2'] },
   riesenkind: { bilder: ['riese'], dazu: () => '<i class="dunkel"></i>' },
   suppe: { bilder: ['kessel'], steht: s => { // Jeder Buchstabe treibt für sich
@@ -76,7 +82,7 @@ export const SZENEN: Record<string, Szene> = {
   ritter: { bilder: ['reiter', 'ritter'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_klinge}" alt="">`)) },
   markt: { bilder: ['markt'] },
   karren: { bilder: ['kutscher', 'kutschmann'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
-  kerze: { bilder: ['kerze', 'dunkler'] },
+  kerze: { bilder: ['kerze', 'handl', 'handr'] },
   hinterhalt: { dazu: () => `<img class="wald" src="${BILD.p_ereignis_galgenberg}" alt="">` },
 };
 /** Bilder auf den Karten des Fuchses: Pfote, Turm aus Zähnen, alles auf eine Karte, offene Tür. */
@@ -120,5 +126,5 @@ export class Szenen {
   /** Hinterhalt: Krallen reißen das Bild auf, dahinter stehen die Gegner. */
   risse(gegner: string[]): void { const n = Math.min(4, Math.max(3, gegner.length)); for (let i = 0; i < n; i++) { const x = 560 + i * (1180 / n), b = 1080 / n + 40, form = (r: number): string => `polygon(${x + 330 - r}px ${-20 + i * 26}px,${x + 330 + b * .55 + r}px ${-20}px,${x + b * .82 + r}px 520px,${x - 60 + b * .30 + r * .2}px ${1110 - i * 34}px,${x - 20 - r}px 560px)`, g = gegner[i % gegner.length]!;
     this.e.insertAdjacentHTML('beforeend', `<div class="riss" style="--i:${i};clip-path:${form(7)}"><div style="clip-path:${form(0)}">${g.replace('<img', `<img style="left:${x + b * .5 - 330}px;top:${i % 2 ? 250 : 170}px;width:720px;height:820px;object-fit:contain"`)}</div></div>`); } }
-  weg(): void { if (!this.an) return; this.an = false; this.e.hidden = true; this.e.innerHTML = ''; delete this.e.dataset.wahl; this.g = null; this.b = null; leereLeben(); this.f?.leere(); }
+  weg(): void { if (!this.an) return; this.an = false; this.e.hidden = true; this.e.innerHTML = ''; delete this.e.dataset.wahl; this.g = null; this.b = null; gaesteBild = null; leereLeben(); this.f?.leere(); }
 }

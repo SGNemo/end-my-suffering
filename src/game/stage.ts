@@ -23,12 +23,14 @@ import { T_POSEN, type Tod3D } from './tod3d.ts';
 import type { Hexe3D } from './hexe3d.ts';
 import { anhaltend } from './fx.ts';
 import { ofenGlut } from './ofen.ts';
-import { WESEN, atmen, sterben, zucken } from './wesen.ts';
+import { WESEN, atmen, sterben, zucken, TROCKEN } from './wesen.ts';
 import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
+import { gegnerBild, gegnerLampe, LAMPE } from './gegnerbild.ts';
 import * as N from './natur.ts';
 import { World } from './world.ts';
 import type { Clip } from './figures.ts';
 import { Kamera } from './kamera.ts';
+import { loest, type Laeuft } from './zerfall.ts';
 import { BILD, type Bild } from './impact.ts';
 import type { Atlas, Sprite, V3 } from './gl.ts';
 
@@ -57,12 +59,12 @@ export const FIRE = w2s(-10.2, 2.6, .35);
 
 /** Vorübergehende Bewegung einer Figur. */
 interface Mod { t0: number; dur: number; f: (p: number, q: number, o: Pose) => void; }
-export interface Pose { x: number; y: number; z: number; rot: number; sq: number; wh: number; hi: number; tint: [number, number, number, number]; /** -1: dreht sich solange um, etwa auf dem Heimweg. */ dreh?: number; /** Festes Bild der Figur, etwa im Sprung: a0 bis a6, t0, t1. */ bild?: string; /** Licht, das im Sprung mitgeht, damit man ihn im Dunkeln verfolgen kann. */ mit?: number; }
+export interface Pose { x: number; y: number; z: number; rot: number; sq: number; wh: number; hi: number; tint: [number, number, number, number]; /** -1: dreht sich solange um, etwa auf dem Heimweg. */ dreh?: number; /** Wo im Satz des Heimwegs, 0 bis 1. */ sprung?: number; /** Festes Bild der Figur, etwa im Sprung: a0 bis a6, t0, t1. */ bild?: string; /** Licht, das im Sprung mitgeht, damit man ihn im Dunkeln verfolgen kann. */ mit?: number; }
 export class Actor {
   key: string; sprite: string; x: number; y: number; scale: number; flip: number; left: boolean; size: number; float: boolean;
   /** Anhaltende Zustände, nur für die Anzeige: Stapel Blutung und Gift, Hitze, Takte bis zum Feuerstoß. */
   bleed = 0; gift = 0; brand = 0; zunder = 0;
-  mods: Mod[] = []; /** So viele Sekunden bleibt er nach dem Tod zu sehen und zeichnet sein Ende selbst, ohne Zerfall. */ geht = 0; /** Figur mit eigenem Zeichner statt Bildern aus dem Atlas (Bosse in `chef/`). */ zeichner: ((st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void) | null = null; /** Festes Bild statt Bewegung, zum Beispiel der Spiegel mit seinen Rissen. */ fest = ''; /** Schein um die Figur. */ schein: V3 | null = null; /** Töne des Lieds, die über einer verführten Truppe kreisen. */ toene = 0; /** Rattenfänger: spielt bis, benommen bis. */ spielt = 0; benommen = 0; /** Ofen der Knusperhexe: jemand sitzt drin, letztes Klopfen. */ voll = false; klopft = 0; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0; clip: Clip | null = null;
+  mods: Mod[] = []; /** So viele Sekunden bleibt er nach dem Tod zu sehen und zeichnet sein Ende selbst, ohne Zerfall. */ geht = 0; /** Läuft sein Zerfall (`zerfall.ts`)? `gemalt`: womit er zuletzt gezeichnet war. */ zerfall: Laeuft | null = null; gemalt: Sprite[] | null = null; /** Figur mit eigenem Zeichner statt Bildern aus dem Atlas (Bosse in `chef/`). */ zeichner: ((st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void) | null = null; /** Festes Bild statt Bewegung, zum Beispiel der Spiegel mit seinen Rissen. */ fest = ''; /** Schein um die Figur. */ schein: V3 | null = null; /** Töne des Lieds, die über einer verführten Truppe kreisen. */ toene = 0; /** Rattenfänger: spielt bis, benommen bis. */ spielt = 0; benommen = 0; /** Ofen der Knusperhexe: jemand sitzt drin, letztes Klopfen. */ voll = false; klopft = 0; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0; clip: Clip | null = null;
   constructor(o: { key: string; sprite: string; x: number; y: number; left: boolean; size?: number; scale?: number; flip?: number; float?: boolean; shadow?: number }) {
     this.key = o.key; this.sprite = o.sprite; this.x = o.x; this.y = o.y; this.left = o.left; this.size = o.size ?? 1.9; this.scale = o.scale ?? 1; this.flip = o.flip ?? 1; this.float = !!o.float; this.shadow = o.shadow ?? 48;
   }
@@ -102,20 +104,21 @@ export class Stage {
   /** Das Bild schließt sich wie ein Lid (Sandmann). */ private lidB: Blinzeln | null = null;
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
-  reset(): void { this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  reset(): void { this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
   mod(a: Actor, dur: number, f: Mod['f'], delay = 0): void { a.mods.push({ t0: this.t + delay, dur, f }); }
   run(dur: number, f: Fx['f'], delay = 0): void { this.fx.push({ t0: this.t + delay, dur, f }); }
   after(delay: number, f: () => void): void { const x: Fx = { t0: this.t + delay, dur: 1e-3, offen: true, f: () => { if (x.offen) { x.offen = false; f(); } } }; this.fx.push(x); }
-  shake(s: number, delay = 0): void { this.shakes.push({ t0: this.t + delay, s: this.calm ? s * .35 : s }); }
+  /** Bis dahin wackelt und stößt das Bild nur sacht: gewöhnlicher Hieb eines Bosses. */ sachtBis = 0;
+  shake(s: number, delay = 0): void { if (this.t < this.sachtBis) s *= .4; this.shakes.push({ t0: this.t + delay, s: this.calm ? s * .35 : s }); }
 
   // ---------- Kamera und Zeit für Einschläge ----------
   /** Kurzer Stillstand bei schweren Treffern, in Spielsekunden. warp() verlangsamt so lange die Uhr. */
   private rest = 0; private blitzT = -1e9; einschlag: { x: number; y: number; c: V3; t0: number; dur: number; bild: Bild; winkel: number; /** Lange Fassung beim Finale: Linien, an denen es schneidet. */ linien?: Riss[] | undefined; /** Figuren schon als Nachbild gemerkt. */ gemerkt?: boolean; } | null = null; private wellen: { x: number; y: number; r: number; s: number; t0: number; dur: number }[] = [];
   /** Wie viel schneller als normal gerade gespielt wird, setzt main.ts. */ tempo = 1;
-  halt(s: number): void { if (this.tempo < 2.5) this.rest = Math.max(this.rest, s); }
+  halt(s: number): void { if (this.t < this.sachtBis) return; if (this.tempo < 2.5) this.rest = Math.max(this.rest, s); }
   /** Impact-Frames eines kritischen Hiebs, der gerade einschlägt: `halt` in Spielsekunden, dazu die Schnittlinien. Sonst null. */
   get kritBild(): { L: Riss[]; halt: number } | null { const m = this.move; return m?.krit && this.kritLinien && this.tempo < 2.5 && Math.abs(this.t - m.t0 - m.hit) < .09 ? { L: this.kritLinien, halt: this.kritHalt } : null; }
   private frei = false; private blattDa = false; private kritLinien: Riss[] | null = null; private kritHalt = 0;
@@ -139,13 +142,18 @@ export class Stage {
   /** Bilder des Helden, die nach einem schnellen Satz noch stehen. */ private nachbilder: { platz: number; x: number; y: number; z: number; t0: number }[] = []; private nachPlatz = 0;
   private lagen: HTMLElement[] | null = null; private lagenBei = '';
   welle(x: number, y: number, r: number, s: number, dur: number): void { this.world.druck(x, y + 50, s / 13, this.t); if (!this.calm) this.wellen.push({ x, y, r, s, t0: this.t, dur }); }
-  stoss(a: number, x: number, y: number): void { if (this.calm) return; this.punch.push({ t0: this.t, a, x, y }); this.kamera.fahrt(this.t, x, y, a * (this.tempo > 2.5 ? .9 : 1.9 + .7 * this.kette), .012, .03, .55); }
+  stoss(a: number, x: number, y: number): void { if (this.calm) return; if (this.t < this.sachtBis) a *= .22; this.punch.push({ t0: this.t, a, x, y }); this.kamera.fahrt(this.t, x, y, a * (this.tempo > 2.5 ? .9 : 1.9 + .7 * this.kette), .012, .03, .55); }
   licht(x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void { this.run(dur, (_, p) => { const k = (1 - p) ** 1.7 * (this.calm ? .55 : 1); this.r.lights.push({ x, y, r, s: s * k, c }); this.r.add.glow(x, y, r * .28, c, .55 * s * k * .6); }, delay); }
   /** Flecken am Boden, bleiben liegen und trocknen. art 0 Blut, 1 Gift. */
+  /** Blut, Gift und Brandstellen gehören der Arena (arena.ts) und bleiben liegen, nur andere Flüssigkeiten verblassen wie bisher. */
+  private landet: { x: number; y: number; r: number; art: number; t0: number }[] = [];
+  private lande(t: number): void { const A = this.r.arena; this.landet = this.landet.filter(f => { if (t < f.t0) return true; if (f.art > 1) { A.spur('russ', f.x, f.y, f.r * 1.7, .7); A.spur('glut', f.x, f.y, f.r * 1.4, .55); } else A.spur(f.art ? 'gift' : 'blut', f.x, f.y, f.r * 1.6, .46, 1.15, rnd(-.2, .2)); return false; }); }
   private flecken: { x: number; y: number; r: number; art: number; t0: number; s: number; farbe?: V3 | undefined }[] = [];
   /** art: 0 Blut, 1 Gift, 2 Brandfleck. */
   /** Fleck am Boden, art: 0 Blut, 1 Gift, 2 Brandfleck, mit farbe jede andere Flüssigkeit. */
-  fleck(x: number, y: number, r: number, art: number, delay: number, farbe?: V3): void { this.flecken.push({ x, y, r, art, t0: this.t + delay, s: rnd(0, 90), farbe }); if (this.flecken.length > 70) this.flecken.splice(0, this.flecken.length - 70); }
+  fleck(x: number, y: number, r: number, art: number, delay: number, farbe?: V3): void {
+    if (!farbe) { this.landet.push({ x, y, r, art, t0: this.t + delay }); return; }
+    this.flecken.push({ x, y, r, art, t0: this.t + delay, s: rnd(0, 90), farbe }); if (this.flecken.length > 70) this.flecken.splice(0, this.flecken.length - 70); }
 
   // ---------- Held ----------
   /** Farbe des Elements, das der laufende Hieb trägt. */ private klinge: Pal | null = null;
@@ -377,8 +385,11 @@ export class Stage {
   jab(a: Actor, hit: number, reach: number): void {
     this.act(a, hit); const d = a.left ? 1 : -1; this.mod(a, hit + .35, (_, q, o) => { const back = q < hit * .55 ? ease(q / (hit * .55)) : 0, fw = q >= hit * .55 ? (q < hit ? ease((q - hit * .55) / (hit * .45)) : 1 - ease(clamp((q - hit) / .35))) : 0; o.x += d * (reach * fw - .35 * back); o.rot += d * (.08 * fw - .06 * back); o.sq += -.06 * back + .05 * fw; o.z += .5 * 4 * fw * (1 - fw); o.hi = 1; });
   }
+  /** Wer fällt, verändert den Platz: Unter Lebendigem wächst eine Lache, Trockenes lässt eine Staubwolke stehen. */
+  private sinkt(a: Actor): void { const [x, y] = a.at(0), A = this.r.arena, g = .6 + a.size * .35; if (TROCKEN.has(a.sprite)) { this.after(FALL, () => { for (let i = 0; i < 4; i++) A.qualm('staub', x + rnd(-70, 70) * g, y - 20, 120 * g, .4, .5); }); return; }
+    for (let i = 0; i < 6; i++) this.after(FALL * .6 + i * .28, () => A.spur('blut', x + rnd(-26, 26) * g, y + rnd(-2, 14), (34 + 9 * i) * g, .26, 1.25, rnd(-.12, .12))); }
   die(a: Actor, delay = 0): void {
-    this.after(delay, () => { a.dead = this.t; a.clip = null; if (a.sprite === 'tod' || a.geht || a.sprite === 'sandmann') return; /* gehen ohne Funken: der eine still, der andere als Sand */ if (sterben(this, a, FALL)) return; const [x, y] = a.at(a.size * .4), P = Array.from({ length: 70 }, () => ({ b: rnd(FALL - .05, FALL + .5), l: rnd(.35, .75), x: x + rnd(-45, 55) * a.size * .5, y: y + rnd(-60, 70) * a.size * .5, v: rnd(50, 180), s: rnd(0, 6), w: rnd(1.5, 4.5) }));
+    this.after(delay, () => { a.dead = this.t; a.clip = null; if (a.sprite === 'tod' || a.geht || a.sprite === 'sandmann') return; /* gehen ohne Funken: der eine still, der andere als Sand */ this.sinkt(a); if (sterben(this, a, FALL)) return; const [x, y] = a.at(a.size * .4), P = Array.from({ length: 70 }, () => ({ b: rnd(FALL - .05, FALL + .5), l: rnd(.35, .75), x: x + rnd(-45, 55) * a.size * .5, y: y + rnd(-60, 70) * a.size * .5, v: rnd(50, 180), s: rnd(0, 6), w: rnd(1.5, 4.5) }));
       this.run(1.6, q => { for (const p of P) { const k = q - p.b; if (k < 0 || k > p.l) continue; const f = (z: number) => [p.x + 30 * z + 18 * Math.sin(p.s + z * 6), p.y - p.v * z] as const, u = f(Math.max(0, k - .05)), v = f(k); this.r.lines.seg(K.LINE, u[0], u[1], v[0], v[1], p.w * (1 - k / p.l), 12, ...GOLD, .9); } }); });
   }
 
@@ -391,11 +402,11 @@ export class Stage {
     if (this.world.ort !== 'schlaf') { const fl = 1 + .10 * Math.sin(t * 17) + .06 * Math.sin(t * 29 + 1); r.lights.push({ x: FIRE[0], y: FIRE[1] - 20, r: 640 + 120 * (this.fire - 1), s: .52 * fl * (1 - .35 * this.dimNow) * this.fire, c: [1, .54, .24], fest: true });
     const fh = 85 * (1 + .25 * (this.fire - 1)); this.fireQuad(FIRE[0], FIRE[1] + 20, 60 * (.8 + .2 * this.fire), fh);
     for (let i = 0; i < 12; i++) { const k = (t * .45 + i * .618) % 1, xo = Math.sin(i * 5.3) * 16, f = (z: number) => [FIRE[0] + xo + 26 * Math.sin(i * 2 + z * 7) * z, FIRE[1] - 30 - 190 * z] as const, a = f(k), b = f(k + .02); r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.6 * (1 - k), 9, [1, .8, .4], [1, .5, .1], [.8, .2, .02], .55); } }
-    this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.farbe ? [f.farbe[0] * .5, f.farbe[1] * .5, f.farbe[2] * .5] : f.art > 1 ? [.035, .03, .05] : f.art ? [.20, .05, .40] : [.30, .008, .02], f.farbe ? [(.35 + .65 * f.farbe[0]) * nass, (.35 + .65 * f.farbe[1]) * nass, (.35 + .65 * f.farbe[2]) * nass] : f.art > 1 ? [.16 * nass, .10 * nass, .08 * nass] : f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
+    this.lande(t); this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.farbe ? [f.farbe[0] * .5, f.farbe[1] * .5, f.farbe[2] * .5] : f.art > 1 ? [.035, .03, .05] : f.art ? [.20, .05, .40] : [.30, .008, .02], f.farbe ? [(.35 + .65 * f.farbe[0]) * nass, (.35 + .65 * f.farbe[1]) * nass, (.35 + .65 * f.farbe[2]) * nass] : f.art > 1 ? [.16 * nass, .10 * nass, .08 * nass] : f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
     const live = this.fx.slice(); for (const f of live) { const q = t - f.t0; if (q >= 0 && (q < f.dur || f.dur <= .001)) f.f(q, clamp(q / f.dur)); }
     this.world.draw(r, t, this.dimNow, r.lights.reduce((m, l) => Math.max(m, l.r > 500 ? l.s : 0), 0));
     // Figuren
-    this.blickBild(); this.nahaufnahme(); if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) this.drawActor(a); this.adt = 0;
+    this.blickBild(); this.nahaufnahme(); if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) { const n = r.sprites.length, l = r.lights.length; this.drawActor(a); if (a.zerfall) loest(this, a, n, l); } this.adt = 0;
     // Kamera
     let sh = 0, zo = 1; for (const s of this.shakes) { const q = t - s.t0; if (q >= 0 && q < .45) sh += s.s * Math.exp(-q * 10); } this.shakes = this.shakes.filter(s => t - s.t0 < .45);
     this.punch = this.punch.filter(p => t - p.t0 < .6); zo += sh * .0012;
@@ -462,6 +473,7 @@ export class Stage {
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot * .3, sq: 1, scale: m, flip: 1, al: a.al * k, hi: Math.max(o.hi, .8), wh: o.wh, die: 0, tint: o.tint, rim: [.30, .34, .46], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .36, weiss: true });
   }
   /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
+  /** Ist der laufende Angriff des Bosses ein starker? Nur dann zeigt `bossbild()` ein Einschlagbild. */ stark = false;
   /** Zeichnet Noten als echte Gegenstände (Rattenfänger, `chef/faenger.ts`). */ echteNote: ((x: number, y: number, s: number, amp: number, rot: number, dreh: number) => void) | null = null;
   note(x: number, y: number, s: number, c: Pal, amp: number, rot = 0, dreh = 0): void {
     if (this.echteNote) return this.echteNote(x, y, s, amp, rot, dreh);
@@ -479,7 +491,7 @@ export class Stage {
   private drawActor(a: Actor): void {
     const t = this.t, o = this.pose(a), fall = a.dead ? t - a.dead : 0, aus = FALL + (WESEN[a.sprite]?.liegt ?? 0), die = fall > aus ? clamp((fall - aus) / ZERFALL, .01) : 0; if (fall > (a.geht ? a.geht : a.sprite === 'tod' ? 1.5 : aus + ZERFALL + .03)) return; if (a.clip && clipOver(a.clip, t)) a.clip = null;
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .006 * br; if (a.float) o.z += .16 * br;
-    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const eigen = this.maler.get(a.sprite), hexe = a.sprite === 'hexe', tod = a.sprite === 'tod', boss = hexe || tod || a.sprite === 'faenger', f = boss || eigen || a.zeichner ? '' : a.fest || (o.bild && !a.dead ? `${a.sprite}_${o.bild}` : frameOf(a.sprite, t, a.phase, a.clip, a.dead));
+    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const eigen = this.maler.get(a.sprite), hexe = a.sprite === 'hexe', tod = a.sprite === 'tod', boss = hexe || tod || a.sprite === 'faenger', geg = this.r.hatGegner(a.sprite) ? gegnerBild(a.sprite, t, a.phase, a.clip, a.dead, o.sprung) : null, f = boss || eigen || a.zeichner || geg ? '' : a.fest || (o.bild && !a.dead ? `${a.sprite}_${o.bild}` : frameOf(a.sprite, t, a.phase, a.clip, a.dead));
     if (a.schein) { const c = a.schein, k = (1 - die) * (.85 + .15 * Math.sin(t * 5)); this.r.lights.push({ x, y: y - a.size * 30, r: 380, s: .75 * k, c }); this.r.add.glow(x, y - a.size * 28, a.size * 58, c, .34 * k, 1.1); }
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
     atmen(this, a, x, y, this.adt);
@@ -493,8 +505,12 @@ export class Stage {
     if (hexe) return this.drawHexe(a, x, y, sy, o, die, born);
     if (boss) return this.drawFaenger(a, x, y, sy, o, die, born);
     if (a.key === 'irrlicht' || a.sprite === 'irrlichtG') { const g = a.sprite === 'irrlichtG'; const c: V3 = g ? [.55, 1, .35] : [.35, .95, .85]; this.r.lights.push({ x, y: y - 60, r: 280, s: .4 * (1 - die), c }); this.r.add.glow(x, y - 70, 120, c, .38 * (1 - die)); }
-    if (a.sprite === 'kerze' && !a.dead) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }
-    this.r.sprites.push({ atlas: 'fig', f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip * (o.dreh ?? 1), al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
+    const lampe = geg && gegnerLampe(geg), L = lampe && LAMPE[geg.n];   // was die Figur selbst leuchten lässt, geht mit ihr mit
+    if (lampe && L && (!a.dead || fall < .4)) { const u = x + lampe[0] * a.scale * a.flip * (o.dreh ?? 1), v = y + lampe[1] * a.scale, k = born * (1 + .08 * Math.sin(t * 15 + a.phase) + .05 * Math.sin(t * 23)) * (a.dead ? 1 - fall / .4 : 1); this.r.lights.push({ x: u, y: v + 20, r: L.r, s: L.s * k, c: L.c }); this.r.add.glow(u, v, L.r * .16, L.c, .5 * k); }
+    else if (a.sprite === 'kerze' && !a.dead && !geg) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }
+    // Echte Figuren neigen und stauchen sich selbst, das ganze Bild kippt höchstens noch ein wenig.
+    if (geg) { o.rot *= .22; o.sq = 1 + (o.sq - 1) * .3; }
+    this.r.sprites.push({ atlas: geg ? 'geg' : 'fig', ...(geg ? { geg } : {}), f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip * (o.dreh ?? 1), al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
   }
   private blatt = ''; /** Neu gezeichnet wird nur, wenn ein neues Blatt dran ist. Dazwischen steht das Bild, gehaltene Posen bekommen alle 1/8 Sekunde ein neues Blatt für Haar und Mantel. */
   /** Der Held ohne Waffe, Arme und Beine gespreizt wie ein Lebkuchenmann, dazu seine Augen (Bildpunkte ab Fuß). Die Leinwand gehört der Figur, gleich kopieren. */

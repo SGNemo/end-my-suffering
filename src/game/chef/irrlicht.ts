@@ -1,5 +1,6 @@
 /** Das Irrlicht im Kampf: Köder und echtes Licht sind dieselbe kleine Flamme. Wird das echte entdeckt, lodert es groß auf und zeigt sein Gesicht, kleine Flammen kreisen darum.
  *  Alles wird live gemalt (flache Farben, harte Kanten, wie die Flamme in den Bildern des Auftraggebers), zwölf Blätter je Sekunde. */
+import { zerfaellt } from '../zerfall.ts';
 import { ENEMY_POS, TEAL, clamp, w2s } from '../stage.ts';
 import * as N from '../natur.ts';
 import type { Actor, Pal, Selbstmaler, Stage } from '../stage.ts';
@@ -71,8 +72,10 @@ function jetzt(st: Stage, a: Actor): Bild | null {
 }
 /** Es lodert ein letztes Mal auf, schrumpft Bild für Bild bis auf den Docht, dann löst sich ein blauer Funke und steigt davon. */
 function ende(st: Stage, a: Actor): void {
-  stelle(a, true, st); a.benommen = 1e9; zeige(st, a, [{ bis: .16, p: 'spalt', zittert: 1.5 }, { bis: .34, p: 'flach' }, { bis: .80, p: 'lang', gross: 1.12, sq: 1.08 }, { bis: 1.0, p: 'ruhe', gross: .84 }, { bis: 1.2, p: 'flach', gross: .70 }, { bis: 1.42, p: 'ruhe', gross: .52 }, { bis: 1.64, p: 'ruhe', gross: .36 }, { bis: 1.86, p: 'ruhe', gross: .24 }, { bis: 9, p: 'docht', gross: .5 }]);
-  st.after(2.75, () => { const [x, y] = a.at(0); const weg: [number, number][] = []; kreise(st, x, y + 6, 150, 2); st.run(2.5, (q, p) => { const k = Math.min(1, q * 8) * Math.min(1, (1 - p) * 3), hoch = 40 + 430 * p ** 1.25, X = x + 34 * Math.sin(q * 2.6) * p, Y = y - hoch, fl = .85 + .15 * Math.sin(q * 26); st.r.add.glow(X, Y, 64 * fl, FUNKE, .55 * k, 1); st.r.add.glow(X, Y, 13, [.86, .94, 1], 1.5 * k, 1); weg.push([X, Y]); if (weg.length > 26) weg.shift(); weg.forEach(([u, v], i) => st.r.add.glow(u, v, 3 + 9 * i / 26, FUNKE, .3 * k * i / 26, 1)); st.r.lights.push({ x: X, y: Y, r: 300, s: .7 * k * fl, c: FUNKE }); }); });
+  stelle(a, true, st); a.benommen = 1e9; zeige(st, a, [{ bis: .16, p: 'spalt', zittert: 1.5 }, { bis: .34, p: 'flach' }, { bis: 9, p: 'lang', gross: 1.12, sq: 1.08 }]);
+  // Die Flamme geht nicht aus, sie teilt sich: lauter kleine Lichter, die über das Wasser davonziehen
+  zerfaellt(st, a, { stoff: 'licht', pal: GAS, ab: .85, dur: 2.0, zieht: [0, 1], wind: [30, -90], hell: 1.8, n: 900 });
+  st.after(2.5, () => { const [x, y] = a.at(0); const weg: [number, number][] = []; kreise(st, x, y + 6, 150, 2); st.run(2.5, (q, p) => { const k = Math.min(1, q * 8) * Math.min(1, (1 - p) * 3), hoch = 40 + 430 * p ** 1.25, X = x + 34 * Math.sin(q * 2.6) * p, Y = y - hoch, fl = .85 + .15 * Math.sin(q * 26); st.r.add.glow(X, Y, 64 * fl, FUNKE, .55 * k, 1); st.r.add.glow(X, Y, 13, [.86, .94, 1], 1.5 * k, 1); weg.push([X, Y]); if (weg.length > 26) weg.shift(); weg.forEach(([u, v], i) => st.r.add.glow(u, v, 3 + 9 * i / 26, FUNKE, .3 * k * i / 26, 1)); st.r.lights.push({ x: X, y: Y, r: 300, s: .7 * k * fl, c: FUNKE }); }); });
 }
 const FUNKE: V3 = [.16, .42, 1];
 

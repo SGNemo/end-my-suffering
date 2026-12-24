@@ -1,0 +1,47 @@
+"""Legt die gerechneten Bilder eines Gegners in einen Atlas: python3 packen.py <werk> <name> <assets> [auflösung]
+geg_<name>_c: Farbe (Wurzel gespeichert) und Umriss. _l: Anteil des Lichts von links, von rechts und des eigenen Leuchtens, Rest kommt von hinten (halb so groß). _v: Weg jedes Punkts bis zum nächsten Bild (ein Viertel), damit die Bewegung fließt."""
+import sys,json,os,numpy as np,OpenEXR
+from PIL import Image
+from scipy import ndimage as nd
+w,n,ziel=sys.argv[1:4]; A=float(sys.argv[4]) if len(sys.argv)>4 else 1.35; D=f'{w}/geg/{n}/'; I=json.load(open(D+'info.json')); B,H,U=I['rahmen']; q=I['q']*2; F=[f'{z}{i}' for z,k in I['zu'] for i in range(k)]
+def lies(p):
+    C={}
+    for t in OpenEXR.File(p).parts:
+        for k,c in t.channels.items(): C[k]=np.nan_to_num(np.asarray(c.pixels,np.float32))
+    f=lambda s:next(v for k,v in C.items() if k.endswith(s)); A_,L,R,Hi=(f('Combined'),f('Combined_L'),f('Combined_R'),f('Combined_H')); return A_,L,R,Hi,np.maximum(A_[...,:3]-L[...,:3]-R[...,:3]-Hi[...,:3],0),np.stack([f('Vector.Z'),f('Vector.W')],-1)
+def klein(x,b,h): return np.stack([np.asarray(Image.fromarray(x[...,i]).resize((b,h),Image.BOX if False else Image.LANCZOS)) for i in range(x.shape[-1])],-1)
+b,h=round(B*A),round(H*A); T=[]; lum=lambda x:x[...,:3]@np.array([.3,.55,.15],np.float32)
+for f in F:
+    X,L,R,Hi,G,V=lies(D+f+'.exr'); a=np.clip(klein(X[...,3:4],b,h),0,1)[...,0]; ys,xs=np.nonzero(a>.02); x0,x1,y0,y1=max(0,xs.min()-3),min(b,xs.max()+4),max(0,ys.min()-3),min(h,ys.max()+4)
+    x0-=x0%4; y0-=y0%4; x1=min(b,x1+(-(x1-x0))%4); y1=min(h,y1+(-(y1-y0))%4)   # auf Viertel genau, damit alle drei Bilder deckungsgleich liegen
+    c=np.maximum(klein(L[...,:3]+R[...,:3]+Hi[...,:3]+G[...,:3],b,h),0); l=[np.maximum(klein(lum(k)[...,None],b,h),0)[...,0] for k in (L,R,Hi,G)]; vf=np.where(X[...,3:4]>.5,V,0); va=klein((X[...,3:4]>.5).astype(np.float32),b,h); v=klein(vf,b,h)/np.maximum(va,.05)*np.array([1,-1])*A/q; v=np.where(va>.2,v,0)
+    T.append((f,c[y0:y1,x0:x1],[k[y0:y1,x0:x1] for k in l],a[y0:y1,x0:x1],v[y0:y1,x0:x1],x0,y0))
+# Regal-Packen, alles auf Vielfache von 4
+def packe(W):
+    o={}; x=y=z=4
+    for t in sorted(T,key=lambda t:-t[3].shape[0]):
+        hh,ww=(k+(-k)%4+8 for k in t[3].shape)
+        if x+ww>W: x=4; y+=z; z=0
+        o[t[0]]=(x,y); x+=ww; z=max(z,hh)
+    return o,y+z
+W=min((abs(packe(k)[1]-k),k) for k in range(max(t[3].shape[1] for t in T)+16,4096,64))[1]; O,Hh=packe(W); W+=-W%8; Hh+=-Hh%8
+DUNKLER=dict(musikanten=1.9,pfeifratte=1.6,wachhund=2.4,scheuche=1.6,gummi=1.5,riese=1.5,koch=1.3,kuechenjunge=1.6,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
+C=np.zeros((Hh,W,3),np.float32); Al=np.zeros((Hh,W),np.float32); LL=np.zeros((Hh,W,4),np.float32); VV=np.zeros((Hh,W,2),np.float32); eigen=lambda t:t[2][3]/np.maximum(sum(t[2]),1e-4); P=np.concatenate([t[1][(t[3]>.9)&(eigen(t)<.3)].max(-1) for t in T]); hell=min(np.percentile(P,99.6),2.2*np.percentile(P,85))*DUNKLER.get(n,1)   # Flammen zählen nicht, sonst wird der Rest dunkel, Glanzlichter dürfen ausbrennen
+J={}; LICHT=1e9 if n not in('kerze','waechter') else .5
+for f,c,l,a,v,x0,y0 in T:
+    x,y=O[f]; hh,ww=a.shape; s=np.s_[y:y+hh,x:x+ww]; C[s]=c/np.maximum(a,.02)[...,None]/hell; Al[s]=a; LL[s]=np.stack(l,-1); VV[s]=v; J[f]=[x,y,ww,hh,round(B/2*A-x0,2),round((H-U)*A-y0,2)]; g=np.where(a>.5,l[3],0)
+    if f=='r0': print('eigenes Licht',round(float(g.sum()),2))
+    if g.sum()>LICHT: yy,xx=np.mgrid[:hh,:ww]; J[f]+=[round(float((g*xx).sum()/g.sum()-J[f][4])/A,1),round(float((g*yy).sum()/g.sum()-J[f][5])/A,1)]
+# Ränder nach außen ziehen, sonst entstehen helle Säume
+ix=nd.distance_transform_edt(Al<.25,return_distances=False,return_indices=True); nah=nd.binary_dilation(Al>0,iterations=6); C=np.where((nah&(Al<.25))[...,None],C[ix[0],ix[1]],C*(Al>=.25)[...,None])
+K=LL[...,:3].reshape(Hh//2,2,W//2,2,3).mean((1,3)); g=LL[...,3].reshape(Hh//2,2,W//2,2).mean((1,3)); s=K.sum(-1)+g; m=s>1e-4; Z=np.where(m[...,None],np.stack([K[...,0],K[...,1],g],-1)/np.maximum(s,1e-4)[...,None],0); jx=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); Z=Z[jx[0],jx[1]]
+v=VV.reshape(Hh//4,4,W//4,4,2).mean((1,3)); mv=np.abs(v).max(-1)>.01; jx=nd.distance_transform_edt(~mv,return_distances=False,return_indices=True); d=nd.distance_transform_edt(~mv); v=np.where((d<3)[...,None],v[jx[0],jx[1]],0); gr=float(np.percentile(np.abs(v),99.95)*1.05+.01)
+u8=lambda x:(np.clip(x,0,1)*255+.5).astype('uint8')
+Image.fromarray(np.dstack([u8(np.sqrt(np.clip(C,0,1))),u8(Al)])).save(f'{ziel}/geg_{n}_c.webp',quality=86,alpha_quality=90,method=6,exact=True)
+Image.fromarray(u8(Z)).save(f'{ziel}/geg_{n}_l.webp',quality=84,method=6)
+Image.fromarray(np.dstack([u8(v/gr*.5+.5),np.zeros((Hh//4,W//4),'uint8')])).save(f'{ziel}/geg_{n}_v.webp',lossless=True,method=6)
+eilig=[]   # Bilder, nach denen eine Waffe zu weit springt, um dazwischen zu schieben
+for f,k in J.items():
+    x,y,ww,hh=[z//4 for z in k[:4]]; d=np.hypot(*np.moveaxis(v[y:y+hh,x:x+ww],-1,0)); d=d[d>3]
+    if f[0]!='r' and len(d) and np.percentile(d,98)>52: eilig.append(f)
+import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':A,'v':round(gr,3),'zu':dict(I['zu']),'eilig':eilig,'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')
