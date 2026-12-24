@@ -1,4 +1,4 @@
-/** Bilder aller Menüs: node tools/menues.mjs <ordner> [alle|herd,helden,start,gefaehrte,karte,weg,wahl,wahl5,shop,shopvoll,feuer,deck,besser,ausbau,optionen,ende,sieg] [auflösung]
+/** Bilder aller Menüs: node tools/menues.mjs <ordner> [alle|herd,helden,start,gefaehrte,karte,weg,wahl,wahl5,shop,shopvoll,feuer,deck,besser,ausbau,optionen,ende,sieg,zwischen,erwachen] [auflösung]
  *  `name:3` zeigt mit der Maus auf Auswahl 3. HELD=grab|russ, AKT=0..3 für Karte, SAAT=<zahl>. */
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';

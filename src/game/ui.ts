@@ -21,7 +21,7 @@ export const chip = (id: CardId | TroopId): string => id in TROOPS ? `<span clas
 
 export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false, /** Schon verbessert (`ist`) oder gerade zur Wahl (`wird`). */ plus?: 'ist' | 'wird' | false): string {
   const c = CARDS[id], s = syn ? [...syn.troops, ...syn.cards].map(x => x in TROOPS ? TROOPS[x as TroopId].name : CARDS[x as CardId].name) : [];
-  const passt = !syn ? '' : s.length ? `passt zu ${s.length === 2 && s.join('').length < 24 ? s.join(', ') : s[0]}${s.length > 2 || s.join('').length >= 24 && s.length > 1 ? ` und ${s.length - 1} mehr` : ''}` : first ? 'damit beginnt deine Kette' : c.wenn || c.makes.length ? 'eröffnet einen neuen Weg' : 'hilft jedem Build';
+  const passt = !syn ? '' : s.length ? `passt zu ${s[0]}${s.length > 1 ? ` +${s.length - 1}` : ''}` : first ? 'damit beginnt deine Kette' : c.wenn || c.makes.length ? 'eröffnet einen neuen Weg' : 'hilft jedem Build';
   return kartenBild(id, `<span class="kt">${zeichenHtml(id)}<h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${c.wenn ? `Wenn ${c.wenn}, ${c.dann}.` : `Immer ${c.dann}.`}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}<span class="kf"><b>${STUFEN[c.stufe].name}</b>${passt ? `<i>${passt}</i>` : ''}</span></span>`);
 }
 /** Zeichen je Relikt. Platzhalter, bis die echten Gegenstände gezeichnet sind. */
@@ -33,13 +33,16 @@ export const reliktHtml = (id: RelikId): string => `<span class="glow"></span><s
 export const reliktReihe = (l: RelikId[]): string => l.map(id => `<span class="relikt${RELIKTE[id].haken ? ' stark' : ''}">${reliktIcon(id)}<span><b>${RELIKTE[id].name}</b>${reliktText(id)}</span></span>`).join('');
 /** Fähigkeit eines Gefährten, ausgebaut mit dem, was dazukommt. */
 export const gabe = (id: TroopId, art: Art, mehr = false): string => { const g = GEFAEHRTEN[id]; return art === 'passiv' ? `<em>Immer:</em> ${mehr ? g.passiv.plus : g.passiv.text}` : `<em>${g.aktiv.name}:</em> ${g.aktiv.text} Lädt durch ${g.aktiv.laedt}${mehr ? ', ausgebaut ein Drittel schneller' : ''}.`; };
+/** Gefährte als Karte: dieselbe Fassung wie bei den Karten, oben er selbst im Licht seiner Farbe. */
+export const gefKarte = (id: TroopId, text: string): string => `<span class="kb gk"><img src="${BILD['p_' + id] ?? ''}" alt="" draggable="false"></span><span class="kt"><h3>${TROOPS[id].name}</h3>${text}</span><span class="kr" style="border-image-source:url(${BILD.rahmen_common ?? ''})"></span>`;
+export const TROOP_CLS = 'card troop st-common';
 export function troopHtml(id: TroopId, syn?: CardId[]): string {
-  const t = TROOPS[id];
-  return `<span class="glow"></span><span class="por">${bild(id)}</span><h3>${t.name}</h3><p>${t.ruf}</p><p class="ket"><span>${gabe(id, 'passiv')}</span></p><p class="ket"><span>${gabe(id, 'aktiv')}</span></p>${syn?.length ? `<span class="syn"><small>Spielt zusammen mit</small>${syn.slice(0, 3).map(chip).join('')}</span>` : ''}`;
+  const t = TROOPS[id], g = GEFAEHRTEN[id];
+  return gefKarte(id, `<p>${t.ruf}</p><p class="ga"><b>Immer</b>${g.passiv.text}</p><p class="ga"><b>Großer Moment: ${g.aktiv.name}</b>${g.aktiv.text} Lädt durch ${g.aktiv.laedt}.</p>${syn?.length ? `<span class="kf"><i>passt zu ${CARDS[syn[0]!].name}${syn.length > 1 ? ` +${syn.length - 1}` : ''}</i></span>` : ''}`);
 }
 /** Farbe des Rahmens und Klasse für die Seltenheit. */
 export const stufeCls = (id: CardId): string => `st-${CARDS[id].stufe}`;
-export interface Opt { html: string; col?: string; cls?: string; off?: boolean; }
+export interface Opt { html: string; col?: string; cls?: string; off?: boolean; /** Eigene Karten und Gefährten, die damit zusammenspielen. */ passt?: (CardId | TroopId)[]; }
 
 /** Eine Zeile des Logs. Links die Kette mit Schaden, rechts wer wen trifft. */
 function zeileHtml(z: Zeile): string {
@@ -55,7 +58,7 @@ function passend(e: HTMLElement): void { const k = e.querySelector('.kette'); if
 export class UI {
   root = $('#ui'); private bars = $('#bars'); private pops = $('#pops'); private barEls = new Map<string, HTMLElement>();
   /** Mitschrift des ganzen Runs. Unten im Kampf stehen die letzten Zeilen, auf Klick alles. */ log = new Buch(); private zeilen = new Map<Zeile, HTMLElement>();
-  auto: () => boolean = () => false; delay = 60;
+  auto: () => boolean = () => false; delay = 60; /** Läuft für jeden neuen Auswahlbildschirm, bevor er erscheint. */ rahmen: (s: HTMLElement, opts: Opt[]) => void = () => {};
   show(k: 'hud', on: boolean): void { $('#' + k).hidden = !on; if (!on) { this.barEls.clear(); this.bars.replaceChildren(); this.pops.replaceChildren(); } }
 
   /** Tempo der Einblendungen, passend zum Tempo des Kampfs. */
@@ -118,14 +121,14 @@ export class UI {
       const s = el(`screen ${o.cls}`, `<header><h2>${o.title}</h2>${o.sub ? `<p>${o.sub}</p>` : ''}</header>${o.extra ?? ''}<div class="opts"></div>${o.foot ? `<footer>${o.foot}</footer>` : ''}`), box = s.querySelector('.opts')!, auf = performance.now(); let done = false;
       const pick = (i: number) => { if (done) return; done = true; s.classList.add('weg'); box.children[i]?.classList.add('gewaehlt'); setTimeout(() => s.remove(), 260); setTimeout(() => res(i), 200); };
       o.opts.forEach((x, i) => { const b = el(`opt ${x.cls ?? ''}`, x.html, 'button') as HTMLButtonElement; b.style.setProperty('--c', x.col ?? '#ffb45a'); b.style.setProperty('--i', String(i)); b.disabled = !!x.off; b.onclick = () => { if (performance.now() - auf > 400) pick(i); }; box.append(b); }); // Sperre: ein Doppelklick beim Überspringen wählt nichts aus
-      $('#screens').append(s); if (this.auto()) { const ok = o.opts.map((x, i) => x.off ? -1 : i).filter(i => i >= 0); setTimeout(() => pick(ok[Math.floor(Math.random() * ok.length)] ?? 0), this.delay); }
+      $('#screens').append(s); this.rahmen(s, o.opts); if (this.auto()) { const ok = o.opts.map((x, i) => x.off ? -1 : i).filter(i => i >= 0); setTimeout(() => pick(ok[Math.floor(Math.random() * ok.length)] ?? 0), this.delay); }
     });
   }
   pickCard(title: string, sub: string, ids: CardId[], syn: (c: CardId) => { cards: CardId[]; troops: TroopId[] }, first = false): Promise<number> {
-    return this.choose({ title, sub, cls: 'cards', opts: ids.map(c => ({ html: cardHtml(c, syn(c), first), col: COL[CARDS[c].farbe], cls: `card ${stufeCls(c)}` })) });
+    return this.choose({ title, sub, cls: 'cards', opts: ids.map(c => ({ html: cardHtml(c, syn(c), first), passt: [...syn(c).cards, ...syn(c).troops], col: COL[CARDS[c].farbe], cls: `card ${stufeCls(c)}` })) });
   }
   pickTroop(title: string, sub: string, ids: TroopId[], syn: (t: TroopId) => CardId[]): Promise<number> {
-    return this.choose({ title, sub, cls: 'cards', opts: ids.map(t => ({ html: troopHtml(t, syn(t)), col: COL[TROOPS[t].farbe], cls: 'card troop' })) });
+    return this.choose({ title, sub, cls: 'cards', opts: ids.map(t => ({ html: troopHtml(t, syn(t)), passt: syn(t), col: COL[TROOPS[t].farbe], cls: TROOP_CLS })) });
   }
   async say(title: string, text: string, btn = 'Weiter', cls = ''): Promise<void> { await this.choose({ title, sub: text, cls: 'say ' + cls, opts: [{ html: btn, cls: 'btn' }] }); }
   /** Fenster über dem laufenden Spiel (Karten, Pause). */

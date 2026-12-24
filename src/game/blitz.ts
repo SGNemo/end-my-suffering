@@ -1,4 +1,5 @@
 /** Blitze: verästelte Entladungen wie auf Fotos, in mehreren Arten. Der Kanal bleibt stehen und flackert, statt jedes Bild neu zu springen. */
+import { stein } from './schein.ts';
 import type { Pal, Stage } from './stage.ts';
 import { K } from './shaders.ts';
 type P = [number, number];
@@ -45,5 +46,5 @@ export function entladung(st: Stage, x: number, y: number, gy: number, delay: nu
   // Vorentladung tastet sich zum Ziel
   st.run(.08, (_, p) => { for (const S of B) zeig(st, S, pal, .30, 2.2, p, .7); }, Math.max(0, delay - .08));
   st.run(neu ? .72 : .62, q => { const I = hell(q), z = Math.exp(-q / (neu ? .22 : .13)); for (const S of B) zeig(st, S, pal, I, dicke * (.55 + .45 * Math.min(1, I)), 1, z);
-    st.r.add.box(K.CLOUD, x0, 130, 1200, 135, 2.5, 1, [x0], [pal[1][0], pal[1][1] * .85, pal[1][2] * .8], undefined, undefined, I * .75); st.r.add.glow(x, gy - 10, 210 * gross, pal[1], .75 * I, .42); st.r.lights.push({ x: x - 10, y: y - 110, r: 900 * gross, s: 1.3 * I, c: [pal[1][0], pal[1][1] * .95, Math.max(pal[1][2], .34)] }); }, delay);
+    st.r.add.box(K.CLOUD, x0, 130, 1200, 135, 2.5, 1, [x0], [pal[1][0], pal[1][1] * .85, pal[1][2] * .8], undefined, undefined, I * .75); st.r.add.glow(x, gy - 10, 210 * gross, pal[1], .75 * I, .42); st.r.lights.push({ x: x - 10, y: y - 110, r: 760 * gross, s: 1.0 * I * stein(st), c: [pal[1][0], pal[1][1] * .95, Math.max(pal[1][2], .34)] }); }, delay);
 }
