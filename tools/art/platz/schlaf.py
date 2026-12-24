@@ -1,6 +1,6 @@
 import sys; sys.path.insert(0,sys.argv[1]); from lib import *; from licht4 import *
 q=float(sys.argv[2]); s=neu(int(1920*q),int(1080*q),int(sys.argv[3])); R=random.Random(14)
-b=stoff('slab_tiles',6.5,(.95,.86,.76),.42,.75,.12,.6,False,.5); netz('b',[(-30,-30,0),(30,-30,0),(30,7.9,0),(-30,7.9,0)],[(0,1,2,3)],b)
+b=stoff('slab_tiles',3.7,(.95,.86,.76),.42,.75,.12,.6,False,.5); netz('b',[(-30,-30,0),(30,-30,0),(30,7.9,0),(-30,7.9,0)],[(0,1,2,3)],b)
 Y=7.9; wand=stoff('castle_wall_slates',5.5,(.90,.80,.72),.7,sat=.5); FX=[-13.6,-8.2,-2.8,2.6,8.0,13.4]; W=3.3; zu,zk,zo=.9,3.5,5.2; blei=glatt('blei',(.01,.01,.012),.4)
 def rund(xc,b,n=10): return [(xc+b/2*(1-(i/n)**1.55),zk+(zo-zk)*math.sin(i/n*math.pi/2)) for i in range(n+1)]
 for xc in FX:
