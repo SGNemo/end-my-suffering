@@ -112,7 +112,7 @@ const O = ORTE as unknown as Record<string, number[][]>;
 
 // ---------- Je Ereignis ----------
 /** Fenster im Dorf und die Lider des Kinds, Punkte im Bild. */
-const DORF: P[] = [[1493, 648], [1574, 573], [1736, 424], [1822, 351], [1652, 501], [1681, 603], [1791, 501], [1872, 430]];
+const DORF: P[] = [[1617, 395], [1676, 375], [1751, 366], [1769, 406], [1393, 533], [1470, 535], [1463, 475], [1909, 449]];
 export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   grab: (g, l) => {
     nebel(g, l, 850, 300, '120,140,170', .55); const h = folge('h', l.ergebnis < 0 ? .1 : l.wahl >= 0 ? .5 : .16, 1.6);
@@ -160,7 +160,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   riesenkind: (g, l) => {
     // Es atmet: Jeder Atemzug bläst warmen Nebel übers Land, im Dorf rauchen die Schornsteine
     const at = Math.sin(l.t * .75), aus = Math.max(0, Math.cos(l.t * .75)); for (let i = 0; i < 8; i++) { const u = (l.t * .16 + i / 8) % 1, w = 90 + 320 * u; g.globalAlpha = .34 * Math.sin(u * Math.PI) * (.35 + .65 * aus); g.drawImage(wolke('220,190,170'), 1080 + u * 420 - w / 2, 650 - u * 90 - w / 4, w, w * .55); } g.globalAlpha = 1;
-    for (const [x, y, s] of [[1512, 612, 1], [1700, 560, 4], [1812, 460, 7], [1756, 384, 9]] as const) dampf(g, l, x, y, 190, 46, '150,155,175', .34, 5, s);
+    for (const [x, y, s] of [[1471, 436, 1], [1621, 326, 4], [1843, 398, 7], [1746, 326, 9]] as const) dampf(g, l, x, y, 190, 46, '150,155,175', .34, 5, s);
     licht(g, 1120, 760, 190 + 20 * at, '255,120,40', .22 + .10 * at + (l.wahl === 0 ? .2 : 0)); for (const [x, y] of DORF) licht(g, x, y, 34, '255,170,70', .30 + .35 * wob(l.t * 2.3, x));
     for (let i = 0; i < 26; i++) { const d = 4 + n1(i) * 6, k = l.t / d + n1(i + 7), u = k % 1, s = Math.floor(k); licht(g, 860 + n1(i * 3 + s) * 480 + Math.sin(u * 7 + i) * 40, 850 - u * 640, 3 + 5 * n1(i + 2), '255,140,60', .85 * Math.sin(u * Math.PI) * (.4 + .6 * wob(l.t * 4, i))); }
     schwarm(g, l, 7, 200, '#05070e', .7); treiben(g, l, 54, '200,215,255', { vy: 26, vx: 18, a: .5, gr: 4 });
