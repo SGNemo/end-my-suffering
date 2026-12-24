@@ -198,7 +198,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     nebel(g, l, 1020, 200, '110,130,170', .30, 14); },
   /** Regen auf der Brücke, Funken aus dem blauen Feuer, vier Laternen. */
   ritter: (g, l) => {
-    const L4 = (O.reiter ?? []).filter(q => q[0]! < 960); flammen(g, l, L4); for (const [x, y] of L4) licht(g, x!, y!, 170, WARM, .30 + .14 * wob(l.t * 6, x!)); const rot = '90,160,255', k = 1 + 1.2 * l.an + (l.ergebnis > 0 ? 1.2 * Math.exp(-l.seit) : 0);
+    const rot = '90,160,255', k = 1 + 1.2 * l.an + (l.ergebnis > 0 ? 1.2 * Math.exp(-l.seit) : 0);
     for (let i = 0; i < 26; i++) { const u = (l.t * (.35 + .4 * n1(i)) + n1(i + 9)) % 1, x = 1330 + (n1(i + 3) - .5) * 120 + Math.sin(u * 7 + i) * 46 * u, y = 236 - u * 300 * Math.min(2, k); licht(g, x, y, (5 + 9 * n1(i)) * (1 - u), rot, 1.1 * (1 - u)); }
     for (let i = 0; i < 34; i++) { const d = .5 + .5 * n1(i), q = l.t / d + n1(i), u = q % 1, s = Math.floor(q), Y = 900 + n1(i * 7 + s) ** 1.6 * 175, X = 480 + n1(i * 3 + s) * 1300, r = (3 + 20 * u) * (.5 + (Y - 880) / 200); g.globalAlpha = .55 * (1 - u); g.strokeStyle = '#bcd4ff'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(X, Y, r, r * .3, 0, 0, 7); g.stroke(); }
     g.strokeStyle = '#c8dcff'; for (let i = 0; i < 130; i++) { const v = 1700 + 900 * n1(i), y = (l.t * v + n1(i + 2) * 1300) % 1300 - 120, x = ((n1(i * 3) * 2200 + l.t * 40 - y * .16) % 2200 + 2200) % 2200 - 100; g.globalAlpha = .08 + .16 * n1(i + 8); g.lineWidth = 1 + n1(i); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12, y - 74); g.stroke(); } g.globalAlpha = 1;
