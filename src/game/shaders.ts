@@ -128,8 +128,11 @@ void main(){ float S=texture(uS,v).r, a=clamp(S*2.-1.,0.,1.), ol=clamp(S*2.,0.,1
 export const FS_HERO = `${HEAD}
 in vec2 v,vP,vL; out vec4 o; uniform sampler2D uC; ${LIGHTS}${FORMLICHT}
 uniform sampler2D uR; uniform float uFlip,uDim,uHi,uWh,uAl,uGhost,uAura,uStill,uT; uniform mat3 uAuraM; uniform vec4 uTintC; uniform vec3 uRim; uniform int uMode; uniform vec2 uAtlas,uPos;
+uniform vec4 uKante; uniform vec3 uGlueht; // Zerfall (zerfall.ts): Lage der Kante, ihre Richtung, wie unruhig sie ist (0: aus)
 float al(vec2 d){ return textureLod(uC,v+d/uAtlas,0.).a; }
-void main(){ vec4 T=textureLod(uC,v,0.); float a=T.a, ol=a; for(int i=0;i<12;i++){ float w=float(i)*.5236; ol=max(ol,al(vec2(cos(w),sin(w))*1.2)); }
+float rest=1.,nahK=1e3;
+void main(){ if(uKante.w>0.){ float n=texture(uR,vP*1.9/1024.).r*.52+texture(uR,vP*5.3/1024.+.31).g*.30+texture(uR,vP*14./1024.+.7).b*.18; nahK=dot(vP,uKante.yz)+(n-.5)*uKante.w*1.9-uKante.x; rest=sst(0.,3.,nahK); if(rest<=0.) discard; }
+  vec4 T=textureLod(uC,v,0.); float a=T.a, ol=a; for(int i=0;i<12;i++){ float w=float(i)*.5236; ol=max(ol,al(vec2(cos(w),sin(w))*1.2)); }
   if(uMode==1){ float g=ol; for(int i=0;i<8;i++){ float w=float(i)*.7854; g=max(g,al(vec2(cos(w),sin(w))*5.)*.6); } vec3 x=clamp(g-a,0.,1.)*uHi*uRim;
     if(uAura>.01){ // Schimmer: weißglühender Umriss, enger Schein, darüber ziehen Rauchflammen aus dem Umriss nach oben. Liegt immer hinter der Figur.
       vec2 px=v*uAtlas; float s1=0.,s2=0.; for(int i=0;i<10;i++){ float w=float(i)*.6283+.3; vec2 d=vec2(cos(w),sin(w)); s1+=al(d*4.5); s2+=al(d*12.); } s1*=.1; s2*=.1;
@@ -138,7 +141,7 @@ void main(){ vec4 T=textureLod(uC,v,0.); float a=T.a, ol=a; for(int i=0;i<12;i++
       d=clamp(d/5.2,0.,1.); float n1=texture(uR,vec2(px.x*2.3+uT*8.,px.y*.95+uT*165.)/1024.).r, n2=texture(uR,vec2(px.x*4.9-uT*12.,px.y*2.1+uT*290.)/1024.).g, nz=n1*.62+n2*.38;
       float flamme=sst(.0,.42,d*1.80-nz*1.08+.05), saum=flamme*(1.-flamme)*4., faden=pow(1.-abs(nz-.5)*2.,9.)*flamme, rand=max(ol-a,0.);
       vec3 au=uAura*(vec3(.93,.84,1.)*rand*1.2+vec3(.52,.20,1.)*(s1*.62+s2*.26)+vec3(.30,.07,.80)*flamme*(.35+.75*d)+vec3(.55,.24,1.)*saum*.34+vec3(.82,.60,1.)*faden*d*.75)*(1.-a); x+=uStill>.5?uAura*vec3(.80,.88,1.)*(rand*.55+s1*.34+s2*.22)*(1.-a):uAuraM*au; }
-    o=vec4(x*uAl,1.); return; }
+    o=vec4(x*uAl*rest*sst(0.,60.,nahK),1.); return; }
   vec3 A=a>.001?T.rgb/a:vec3(0.);
   if(uGhost>1.){ vec2 h=v*uAtlas; float d=uGhost-1., z=floor((h.y+h.x*.10)/9.), r=fract(sin(z*12.99+uGhost*7.)*43758.5), l=fract((h.y+h.x*.10)/9.), k=h.x*.012+r*9., b=d*(.55+.45*abs(sin(k)))*(.75+.6*r); float w=smoothstep(b,b-.16,abs(l-.5)*2.); float q=a*w; vec3 f=mix(A*1.5+.05,vec3(.86,.82,1.),.45); o=vec4(f*q,q); return; }
   if(uGhost>0.){ float q=a*uGhost,l=dot(A,vec3(.3,.5,.2)); o=vec4(mix(uRim*.35,mix(uRim,vec3(1.),.45),l)*q,q); return; }
@@ -150,7 +153,7 @@ void main(){ vec4 T=textureLod(uC,v,0.); float a=T.a, ol=a; for(int i=0;i<12;i++
   c=mix(mix(uRim,vec3(1.),.15)*(.55-.2*uDim*(1.-uHi)),c,a);
   // Der Körper bleibt dunkel, bis Licht darauf fällt. Klinge, Augen und Aura leuchten selbst, die kommen aus stage.ts dazu.
   vec3 H=lit0(vP); float hq=max(H.r,max(H.g,H.b)); c*=.34+.66*sst(.12,1.1,hq)+.25*uHi;
-  c=mix(c,vec3(1.),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); float q=ol*uAl; o=vec4(min(c,vec3(1.))*q,q); }`;
+  c=mix(c,vec3(1.),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); if(uKante.w>0.){ float g=texture(uR,vP*9./1024.).r; c*=.12+.88*sst(4.,95.,nahK); c+=uGlueht*(exp(-nahK/30.)*(.25+.9*g)+.10*exp(-nahK/110.))+mix(uGlueht,vec3(1.),.6)*exp(-nahK/4.5)*1.1; } float q=ol*uAl*rest; o=vec4(min(c,vec3(1.))*q,q); }`;
 
 /** Effekte. Ein Stapel aus Vierecken, `kind` wählt die Form. */
 export const VS_FX = `#version 300 es

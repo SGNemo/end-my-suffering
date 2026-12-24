@@ -1,4 +1,5 @@
 /** Blaubart im Kampf: drei verriegelte Türen hinter ihm (gezeichnet in `world.ts`, `tueren`), hinter zweien ein blauer Schatten, der für dich zuschlägt. Sein Angriff ist das Schlüsselloch: Er stößt den Schlüssel in die Luft, dreht ihn, und im Umriss des Opfers geht ein Schlüsselloch auf. Figur in `blaubart3d.ts`. */
+import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { B } from '../../core/data.ts';
@@ -125,13 +126,14 @@ bewegt('blaubart', {
     zeige(st, a, [{ bis: .30, p: B_POSEN.treff1 }, { bis: .95, p: B_POSEN.sinkt, sq: .94 }, { bis: 9, p: B_POSEN.liegt }]); const [x, y] = a.at(0), S = von(a); S.offen = []; S.schlag = [-9, -9];
     st.after(.30, () => { st.shake(8); staub(st, x, y + 4, { r: 170, al: .5, farbe: [.30, .32, .46] }); }); st.after(.95, () => { sfx.absetzen(); st.shake(5); splitter(st, x - 90, y - 6, y, 6, { stoff: 'blech', k: .5, glut: BLAU[1] }); funken(st, x - 100, y - 8, 14, { pal: STAHL, tempo: [80, 380], winkel: [-2.9, -.3], boden: y }); });
     // Von beiden Seiten kommen sie heran, legen sich über ihn, dann gehen sie mit ihm
-    const T = w2s(TUER_X[2]!, TUER_Y), da = 1.25, zu = 2.15, weg = 3.95, dicht = (q: number) => weich(klemm((q - da) / (zu - da))), zug = (q: number) => weich(klemm((q - zu - .35) / (weg - zu - .35))) ** 1.3; tuerZuletzt(st);
-    st.mod(a, 5, (_, q, o) => { const k = zug(q), d = weich(klemm((q - zu + .3) / .7)); o.x += (TUER_X[2]! - a.x) * k; o.y += (TUER_Y - .4 - a.y) * k; o.tint = [.004, .008, .05, .97 * d]; }); st.run(1.3, (_, u) => { a.al = 1 - weich(klemm((u - .35) / .6)); }, 2.7);
+    const T = w2s(TUER_X[2]!, TUER_Y), da = 1.25, zu = 2.35, weg = 4.2, dicht = (q: number) => weich(klemm((q - da) / (zu - da))), zug = (q: number) => weich(klemm((q - zu - .35) / (weg - zu - .35))) ** 1.3; tuerZuletzt(st);
+    // Er wird, was sie sind: blauer Dunst, den es durch die offene Tür zieht
+    const D = T[0] - x, N_ = Math.hypot(D, 200); zerfaellt(st, a, { stoff: 'licht', pal: [[.80, .90, 1], [.22, .38, 1], [.03, .06, .32]], ab: 1.9, dur: 2.0, zieht: [D / N_, -200 / N_], wind: [D * .55, -34], rauch: [.10, .14, .30], hell: 1.6, n: 760 });
     st.run(weg + .2, q => { for (const [i, s] of [[0, -1], [1, 1], [1, -1], [0, 1]].entries()) { const [n, seite] = s as [number, number], v = i > 1 ? .22 : 0, k = dicht(q - v), z = zug(q), sx = x + seite * (i > 1 ? 380 : 270) * (1 - k) + seite * (i > 1 ? 20 : 48) * (.6 + .4 * k), sy = y + (i > 1 ? -16 : 10), p: P2 = [sx + (T[0] - sx) * z, sy + (T[1] - 6 - sy) * z], al = klemm((q - da - v) / .4) * (1 - klemm((z - .82) / .18)); if (al > 0) { bild(st, SCHATTEN + n, p, 8e3 + i, { m: (1.5 - .12 * (i > 1 ? 1 : 0)) * (1 - .32 * z), al: al * .92, flip: seite, rot: -seite * .16 * k * (1 - z) }); if (i < 2) st.r.lights.push({ x: p[0], y: p[1] - 120, r: 340, s: .55 * al, c: [.16, .28, 1] }); } } });
   },
 });
 /** Die dritte Tür steht am Ende offen, dahinter ist nur Schwarz. */
-const tuerZuletzt = (st: Stage): void => { const q = st.world.tueren[2]; if (!q) return; q.riegel = 0; st.run(.9, (_, u) => { q.auf = Math.max(q.auf, weich(u)); q.licht = 0; }, .5); st.after(3.95, () => { st.run(.35, (_, u) => { q.auf = 1 - weich(u); }); st.after(.35, () => { sfx.absetzen(); st.shake(6); }); }); };
+const tuerZuletzt = (st: Stage): void => { const q = st.world.tueren[2]; if (!q) return; q.riegel = 0; st.run(.9, (_, u) => { q.auf = Math.max(q.auf, weich(u)); q.licht = 0; }, .5); st.after(4.2, () => { st.run(.35, (_, u) => { q.auf = 1 - weich(u); }); st.after(.35, () => { sfx.absetzen(); st.shake(6); }); }); };
 /** Ist er zuletzt selbst hinübergegangen? */ let ging = false;
 /** Ein einziger Schritt, und er steht vor dem Opfer. Er hebt es an und dreht den Schlüssel in der Luft: Hinter dem Opfer geht ein Türspalt aus Licht auf und fällt mit dem Treffer zu. */
 function wuergt(st: Stage, A: Actor, z: Actor, hit: number): void {
@@ -144,7 +146,7 @@ function wuergt(st: Stage, A: Actor, z: Actor, hit: number): void {
 }
 
 export const BLAUBART_BILD: Chefbild = {
-  hit: .5, abschied: 4.1,
+  hit: .5, abschied: 4.8,
   look: { sprite: 'blaubart', size: 4.1, scale: 1.24, shadow: 92 }, platz: id => id === 'blaubart' ? [7.5, .3] : undefined, intro: INTRO_BLAUBART,
   lade: st => { toeneLaden('blaubart'); return laedt ??= (async () => { const f = new Blaubart3D(); await f.lade(datei('held.glb')); schatten(st); figur = f; st.maler.set('blaubart', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(); },
   aufbau(f) { toeneLaden('blaubart'); blatt = ''; antreten(f.st, 'blaubart'); ging = Math.random() < .5; },

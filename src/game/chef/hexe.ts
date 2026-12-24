@@ -1,4 +1,5 @@
 /** Die Knusperhexe im Kampf: Was am Ofen zu sehen ist, steht in `ofen.ts`, ihr Angriff (sie bricht das Opfer als Lebkuchenfigur durch) in `lebkuchen.ts`, ihre Figur in `hexe3d.ts`. */
+import { zerfaellt } from '../zerfall.ts';
 import { ladeDinge, legeDinge } from '../dinge.ts';
 import { B, TROOPS } from '../../core/data.ts';
 import type { TroopId } from '../../core/data.ts';
@@ -8,7 +9,7 @@ import { sfx } from '../audio.ts';
 import type { Fight } from '../fight.ts';
 import { Hexe3D, H_POSEN as P } from '../hexe3d.ts';
 import { INTRO_HEXE } from '../intro_hexe.ts';
-import { backeFigur, durchbrechen, selbstBrechen, vorbacken } from '../lebkuchen.ts';
+import { durchbrechen, vorbacken } from '../lebkuchen.ts';
 import * as N from '../natur.ts';
 import { antreten, bewegt, bis, takte, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
@@ -47,21 +48,19 @@ bewegt('hexe', {
   treff: () => [{ bis: .12, p: P.treff1, miene: 'schmerz', sq: 1.06, zittert: 1 }, { bis: .32, p: P.treff2, miene: 'schmerz', sq: .92 }],
   geht: 2.0, augenAus: .5,
   stirbt(st, a) {
-    zeige(st, a, [{ bis: .14, p: P.treff1, miene: 'schmerz', zittert: 1.5 }, { bis: .30, p: P.treff2, miene: 'schmerz' }, { bis: .62, p: P.starr, miene: 'schmerz', sq: 1.05 }, { bis: .84, p: P.starr, miene: 'schmerz', sicht: [1, 0] }, { bis: 9, p: P.starr, sicht: 0 }]);
-    st.mod(a, .7, (p, _, o) => { o.tint = [.44, .22, .09, Math.min(1, p * 1.5)]; }, .30); selbstBrechen(st, a, .56, 1.42);
-    const [x, b] = a.at(0), y = b - 140 * a.scale; st.run(1.1, (_, p) => { st.r.lights.push({ x, y: y + 40, r: 420, s: .9 * (1 - p), c: ROSA }); }, .3);
-    st.after(1.42, () => { st.shake(9); bossbild(st, x, y, ROSA, 'lebkuchen', 1.6); st.licht(x, y, 760, ROSA, 1.3, .7); N.splitter(st, x, y, b, 40, { stoff: 'krume', k: 1.3, r: [6, 26], liegt: 2 }); N.rauch(st, x, y + 40, { r: 90, weit: 80, n: 3, al: .45, dur: 1.4, farbe: [.66, .54, .42] }); });
-    st.after(1.82, () => { st.shake(7); for (const d of [-80, 80]) N.splitter(st, x + d, b - 30, b, 34, { stoff: 'krume', k: 1.4, r: [8, 34], liegt: 2.2 }); N.staub(st, x, b, { r: 320, al: .75, dur: 1.6, farbe: KRUME }); });
-    // Der letzte Rest Ofenglut verlischt in den Krümeln
-    st.run(1.5, (_, p) => { const g = (1 - p) ** 2 * (.8 + .2 * Math.sin(p * 60)); st.r.add.glow(x, b - 12, 70, [1, .30, .20], .5 * g, .4); st.r.lights.push({ x, y: b - 14, r: 300, s: .7 * g, c: [1, .34, .22] }); }, 1.8);
+    zeige(st, a, [{ bis: .14, p: P.treff1, miene: 'schmerz', zittert: 1.5 }, { bis: .30, p: P.treff2, miene: 'schmerz' }, { bis: 9, p: P.starr, miene: 'schmerz', sq: 1.05 }]);
+    // Ihr eigener Ofen holt sie: Sie leuchtet von innen, dann verglüht sie zu Funken, und kurz ist der ganze Wald warm
+    const [x, b] = a.at(0); st.run(.75, (_, p) => { st.r.lights.push({ x, y: b - 90, r: 420 + 500 * p, s: 1.3 * p * p, c: [1, .48, .18] }); st.r.add.glow(x, b - 100, 90 + 60 * p, [1, .40, .12], .4 * p * p); }, .3);
+    zerfaellt(st, a, { stoff: 'glut', pal: [[1, .90, .60], [1, .40, .14], [.45, .05, .03]], ab: .95, dur: 2.1, wind: [-64, -150], rauch: [.26, .17, .16], hell: 1.7, eigen: .3 });
+    N.glut(st, x, b - 40, 26, { pal: [[1, .9, .6], [1, .42, .14], [.5, .05, .02]], weit: 150, dur: 3 });
   },
 });
 
 export const HEXE_BILD: Chefbild = {
   look: { sprite: 'hexe', size: 3.2, scale: 1.02, shadow: 70 }, platz: id => id === 'hexe' ? [8.2, -.6] : id === 'ofen' ? [4.7, 1.2] : undefined,
   intro: INTRO_HEXE, lade: async st => { await Promise.all([lade(st), ladeDinge('herz')]); },
-  aufbau(f) { antreten(f.st, 'hexe'); art = 1; { const h = f.st.hexe; if (h) { for (let i = 0; i < 4; i++) h.male(P.starr, 0, 0, 1 / 12, 1, .2, HB, 0); backeFigur('hexe', h.male(P.starr, 0, 0, 1 / 60, 1, 1, HB, 0)); } } legeDinge(f.st, 'herz'); stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
-  hit: .5, abschied: 2.7,
+  aufbau(f) { antreten(f.st, 'hexe'); art = 1; { const h = f.st.hexe; if (h) { for (let i = 0; i < 4; i++) h.male(P.starr, 0, 0, 1 / 12, 1, .2, HB, 0); } } legeDinge(f.st, 'herz'); stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
+  hit: .5, abschied: 4.1,
   schlag(f, A, ziel, hit) {
     const st = f.st; sfx.figur(hit); art = st.tempo < 4 && !st.calm ? 1 - art : 0; if (art) return huschen(st, A, ziel, hit);
     zeige(st, A, takte([{ bis: .12, p: P.beschwoert, miene: 'lauer', sq: .94 }, { bis: .41, p: P.hebt, miene: 'lauer', sq: 1.10, zittert: .7 }, { bis: .48, p: P.bricht, wisch: true, miene: 'wut' }, { bis: .62, p: P.bricht, miene: 'wut', sq: .88, zittert: 1 }, { bis: 1.0, p: P.bricht, miene: 'wut' }, { bis: 1.45, p: P.kichert, miene: 'lauer', sq: 1.03 }], hit));
