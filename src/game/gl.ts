@@ -141,7 +141,10 @@ export class Renderer {
   }
   /** Lädt ein frisch gezeichnetes Heldenbild in Platz i. */
   heroPic(i: number, c: HTMLCanvasElement): void {
-    const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); /* weiche Stufen für den Rauch der Aura */ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    const gl = this.gl; gl.activeTexture(gl.TEXTURE0);
+    // Plätze hinter der festen Zahl entstehen beim ersten Bild (Spiegel der Königin: HB.n + 200)
+    if (!this.heroTex[i]) { gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i] = gl.createTexture()!); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); }
+    gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); /* weiche Stufen für den Rauch der Aura */ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   }
   private sprite(s: Sprite, mode: number): void {
     const gl = this.gl, H = s.atlas === 'hero', pack = FIGUREN.find(k => this.atlas[k]!.f[s.f]) ?? 'fig', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[pack]!, f = A.f[s.f]; if (!f) return;
@@ -169,8 +172,6 @@ export class Renderer {
     const E = LICHTX.map(() => [0, 0, 0]), W = this.wetter.slice() as [number, number, number];
     for (const l of this.lights) { if (l.ort || l.fest || l.s <= 0) continue; const k = l.s * Math.min(1.9, (l.r / 620) ** 1.4) * .62, x = Math.min(LICHTX[5]!, Math.max(LICHTX[0]!, l.x)); let i = 0; while (i < 4 && x > LICHTX[i + 1]!) i++; const q = (x - LICHTX[i]!) / (LICHTX[i + 1]! - LICHTX[i]!), hint = Math.max(0, l.s * Math.min(1.4, l.r / 900) - .55) * .60;
       for (let j = 0; j < 3; j++) { E[i]![j]! += k * (1 - q) * l.c[j]!; E[i + 1]![j]! += k * q * l.c[j]!; W[j]! += hint * l.c[j]!; } }
-    // Viele starke Lichter zugleich: weich begrenzt, damit die Kulisse nie ausbrennt und die Farbe behält
-    const sanft = (v: number[], g: number) => { const m = Math.max(v[0]!, v[1]!, v[2]!), f = 1 / (1 + m / g); for (let j = 0; j < 3; j++) v[j]! *= f; }; for (const e of E) sanft(e, 6); sanft(W, 1.1);
     const summe = Math.max(...[0, 1, 2].map(j => E.reduce((a, e) => a + e[j]!, 0))), weich = 1 / (1 + .16 * summe), wm = 1 / (1 + .5 * Math.max(...W));
     gl.uniform3fv(u.uE!, E.flatMap(e => e.map(x => x * weich))); gl.uniform3fv(u.uWet!, W.map(x => x * wm)); gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uWind!, 1); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat()); this.full(this.t.img!);
