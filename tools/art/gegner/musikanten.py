@@ -16,7 +16,7 @@ def esel():
     A=Skelett('esel',ESEL,IKH); A.binde(o,RE,lambda x:not x.startswith(('ohr','ruecken')),5); mod(o,'SUBSURF',levels=1,render_levels=1)
     gruppe(o,'dicht',lambda c,n:1-weich(-c.y,3.12,3.3)*.7-weich(.16-c.z,0,.08)); gruppe(o,'lang',lambda c,n:.5+.5*weich(c.z,1.2,2.6)*(1-weich(-c.y,1.8,2.3))*(.7+.5*noise.noise(c*1.7)))
     gruppe(o,'maul',lambda c,n:max(weich(-c.y,2.85,3.05),weich(-n.z,.3,.7)*(c.z>1.8)*.8)); gruppe(o,'kamm',lambda c,n:float(abs(c.x)<.10 and n.z>.25 and -2.15<c.y<-.6 and c.z>2.9))
-    fell(o,2600,.018,gr,26,.008,'dicht',.02,.5,zug=(0,.5,-.45),laenge='lang',normal=.4); fell(o,900,.013,he,24,.007,'maul',.02,.4,zug=(0,.4,-.5),normal=.4,saat=3); fell(o,420,.055,du,30,.009,'kamm',.03,.5,zug=(.25,.25,-.1),normal=.8,saat=4)
+    fell(o,2600,.018,gr,26,.008,'dicht',.02,.5,zug=(0,.5,-.45),laenge='lang',normal=.85); fell(o,900,.013,he,24,.007,'maul',.02,.4,zug=(0,.4,-.5),normal=.8,saat=3); fell(o,420,.055,du,30,.009,'kamm',.03,.5,zug=(.25,.25,-.1),normal=.8,saat=4)
     for q,x in (('.L',1),('.R',-1)):   # lange Ohren
         V=[];n=12;m=11
         for i in range(m+1):
@@ -60,9 +60,9 @@ def hahn():
 def baue():
     global A,D,C,H
     A=esel()
-    D,_=hund('dhund',1,(.10,.065,.035),(.22,.17,.11),.030,900,24,auge=leucht('hblick',(.12,1.,.42),2.5),dick=.010); D.o.scale=(.60,)*3; D.o.location=(0,.35,3.12); A.haenge(D.o,'ruecken')
+    D,_=hund('dhund',1,(.10,.065,.035),(.22,.17,.11),.021,900,24,auge=leucht('hblick',(.12,1.,.42),2.5),dick=.010); D.o.scale=(.60,)*3; D.o.location=(0,.35,3.12); A.haenge(D.o,'ruecken')
     # die Katze: gedrungener, kurze Schnauze, langer hochgestellter Schwanz
-    C,o=hund('katze',1,(.055,.055,.060),(.20,.20,.20),.022,900,24,('husky','Cube'),.010,auge=leucht('kblick',(.12,1.,.42),3))
+    C,o=hund('katze',1,(.055,.055,.060),(.20,.20,.20),.016,900,24,('husky','Cube'),.010,auge=leucht('kblick',(.12,1.,.42),3))
     C.o.scale=(.66,)*3; C.o.location=(0,.35,2.02); D.haenge(C.o,'brust') if False else None
     bpy.context.view_layer.update(); C.o.matrix_world=D.o.matrix_world@Matrix.Translation((0,.15,2.32))@Matrix.Scale(.62,4); D.haenge(C.o,'becken')
     T=hahn(); e=bpy.data.armatures.new('hahn'); H=Skelett('hahn',{'leib':((0,0,0),(0,0,.4),None),'kopf':((.18,0,.55),(.24,0,.75),'leib')})

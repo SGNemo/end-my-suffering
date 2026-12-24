@@ -2,7 +2,7 @@
 import ratte as RT
 from ratte import *
 from leute import stahl
-RAHMEN=(400,260,80)
+RAHMEN=(400,320,80)
 def baue():
     global A
     A,o=RT.tier(); RT.A=A

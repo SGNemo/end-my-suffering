@@ -4,6 +4,7 @@ HUND={'becken':((0,.95,1.80),(0,.2,1.80),None),'brust':((0,.2,1.80),(0,-.9,1.75)
 for q,x in (('.L',1),('.R',-1)): HUND.update({'ohr'+q:((.17*x,-1.80,2.80),(.24*x,-1.86,3.1),'kopf'),'schenkel'+q:((.26*x,.80,1.65),(.32*x,.62,1.0),'becken'),'bein'+q:((.32*x,.62,1.0),(.32*x,1.20,.62),'schenkel'+q),'lauf'+q:((.32*x,1.20,.62),(.33*x,1.02,.10),'bein'+q),'zeh'+q:((.33*x,1.02,.10),(.33*x,.72,.04),'lauf'+q),'arm'+q:((.26*x,-.98,1.55),(.30*x,-.82,1.0),'brust'),'elle'+q:((.30*x,-.82,1.0),(.31*x,-.92,.16),'arm'+q),'hand'+q:((.31*x,-.92,.16),(.31*x,-1.18,.05),'elle'+q)})
 IKH={'lauf.L':(3,'zeh.L'),'lauf.R':(3,'zeh.R'),'elle.L':(2,'hand.L'),'elle.R':(2,'hand.R')}; LOSE={'ik:'+k:0 for k in IKH}
 RH={'becken':.62,'brust':.62,'hals':.42,'kopf':.40,'kiefer':.16,'ohr':.14,'s1':.2,'s2':.2,'schenkel':.34,'bein':.24,'lauf':.18,'zeh':.18,'arm':.28,'elle':.2,'hand':.2}
+NORM=1.15   # Haare, die zu flach liegen, stecken auf der Brust und am Rücken in der Haut
 def hund(name,F,farbe,bauch,lang=.010,n=1500,kinder=26,mesh=('husky','Cube'),dick=.0045,auge=None):
     """F: Größe. Liefert Skelett und Netz, das Fell geht mit."""
     o=tier(*mesh)
@@ -18,7 +19,7 @@ def hund(name,F,farbe,bauch,lang=.010,n=1500,kinder=26,mesh=('husky','Cube'),dic
     kl=lambda c:weich(-c.y,1.95,2.35) # Schnauze kurz
     gruppe(o,'dicht',lambda c,n_:1-weich(-c.y,2.24,2.36)); gruppe(o,'lang',lambda c,n_:max(.16,(1-.75*weich(-c.y,1.6,2.0))*(.38+.62*weich(c.z,.7,1.5))*(1+.0*c.z)*(.75+.25*noise.noise(c*2.3))))
     gruppe(o,'hell',lambda c,n_:(1-weich(-c.y,2.24,2.36))*weich(-n_.z,.2,.7)*(c.z>.9))
-    fell(o,n,lang,ha,kinder,dick,'dicht',.012,.55,zug=(0,.75,-.35),laenge='lang',normal=.35); fell(o,n//4,lang,hb,kinder,dick,'hell',.012,.55,zug=(0,.6,-.6),laenge='lang',normal=.3,saat=5)
+    fell(o,n,lang,ha,kinder,dick,'dicht',.012,.55,zug=(0,.75,-.35),laenge='lang',normal=NORM); fell(o,n//4,lang,hb,kinder,dick,'hell',.012,.55,zug=(0,.6,-.6),laenge='lang',normal=.3,saat=5)
     a=dreh('nase',[(.001,-.07),(.07,-.04),(.08,.02),(.05,.06),(.001,.07)],na,16); a.location=(0,-2.40,2.50); a.scale=(1,.8,.8); A.haenge(a,'kopf')
     if auge is not False:
         for x in (-1,1): e=dreh('auge',[(.001,-.05),(.04,-.03),(.052,0),(.04,.03),(.001,.05)],ga,14); e.location=(x*.165,-1.99,2.66); A.haenge(e,'kopf')
