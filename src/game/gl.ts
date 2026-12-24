@@ -1,11 +1,13 @@
 /** WebGL2-Zeichner: Welt, Figuren, Effekte, Leuchten. Rechnet immer in 1920 × 1080 Punkten. */
 import * as S from './shaders.ts';
+import { FS_WURF, VS_WURF, type Zeichnung } from './heldlicht.ts';
 import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
 
 export type V3 = readonly [number, number, number];
 /** `fest`: gehört zum Ort und fällt nie weg, auch wenn viele Effekte leuchten. */
 /** `ort`: Lampe des Kampfplatzes (setzt world.ts), steckt schon in der gerenderten Kulisse und erhellt nur Figuren und Dunst. */
 export interface Light { ort?: boolean; x: number; y: number; r: number; s: number; c: V3; fest?: boolean; /** Höhe über dem Boden in Bildpunkten: so weit unter dem Licht liegen Lichtpfütze und Spiegelung. Ohne Angabe 70. */ h?: number; }
+const clamp1 = (v: number) => Math.max(0, Math.min(1, v));
 const EINS = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 export interface Sprite {
   /** Bei 'hero' ist f die Nummer der gezeichneten Heldenbilder (siehe Renderer.heroPic). */
@@ -74,7 +76,7 @@ export class Renderer {
     if (!gl) throw new Error('WebGL2 fehlt'); this.gl = gl;
     this.half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     this.pr = {
-      world: this.prog(S.VS_FULL, S.FS_WORLD), platz: this.prog(S.VS_FULL, S.FS_PLATZ), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
+      wurf: this.prog(VS_WURF, FS_WURF), world: this.prog(S.VS_FULL, S.FS_WORLD), platz: this.prog(S.VS_FULL, S.FS_PLATZ), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
       blur: this.prog(S.VS_FULL, S.FS_BLUR), copy: this.prog(S.VS_FULL, S.FS_COPY), post: this.prog(S.VS_FULL, S.FS_POST),
     };
     for (const [k, im] of Object.entries(images)) this.lege(k, im);
@@ -145,13 +147,23 @@ export class Renderer {
     // Plätze hinter der festen Zahl entstehen beim ersten Bild (Spiegel der Königin: HB.n + 200)
     if (!this.heroTex[i]) { gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i] = gl.createTexture()!); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); }
     gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); /* weiche Stufen für den Rauch der Aura */ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    const F = (c as Zeichnung).form; if (!F || this.quality < .4) { this.hatForm.delete(i); return; } // Richtungen der Flächen für heldlicht.ts
+    const b = F(); let t = this.formTex.get(i); gl.activeTexture(gl.TEXTURE0); if (!t) { t = gl.createTexture()!; this.formTex.set(i, t); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, w] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, w); }
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); this.hatForm.add(i);
+  }
+  private formTex = new Map<number, WebGLTexture>(); private hatForm = new Set<number>();
+  /** Schlagschatten der 3D-Figuren aus ihrem Umriss, je Figur vom stärksten Licht weg. Die runden Schatten am Fuß bleiben. */
+  private wurf(s: Sprite): void {
+    if (s.atlas !== 'hero' || s.ghost || s.al < .5 || !this.hatForm.has(+s.f)) return; const gl = this.gl, L = this.lights.map(l => { const w = Math.hypot(l.x - s.x, l.y - s.y + 90); return { l, k: clamp1(1 - w / (l.r * 1.6)) ** 1.2 * Math.min(l.s, 2.2) * clamp1((w - 45) / 105) }; }).sort((a, b) => b.k - a.k).slice(0, 2); if (!L[0] || L[0].k < .04) return;
+    const u = this.use('wurf', [['uC', this.heroTex[+s.f]!]]); gl.uniform2f(u.uAnk!, HB.x, HB.y); gl.uniform2f(u.uSize!, HB.w, HB.h); gl.uniform1f(u.uScl!, s.scale); gl.uniform2f(u.uFuss!, s.x, s.z); gl.uniform1f(u.uHoch!, Math.max(0, s.z - s.y)); gl.bindVertexArray(this.empty);
+    for (const { l, k } of L) { if (k < .04) continue; const hoch = Math.max(60, l.h ?? 110), dx = s.x - l.x, dy = s.z - (l.y + hoch), w = Math.hypot(dx, dy * 1.8) + 1, lang = Math.min(1.15, .35 + w / 900); gl.uniform2f(u.uAchse!, dx / w * lang, (q => Math.abs(q) < .2 ? (q < -.08 ? -.2 : .2) : q)(Math.max(-.42, Math.min(.42, dy * 1.8 / w * lang * .42)))); gl.uniform1f(u.uK!, Math.min(.85, .3 + k * .7) * (l === L[0]!.l ? 1 : .55)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
   private sprite(s: Sprite, mode: number): void {
     const gl = this.gl, H = s.atlas === 'hero', pack = FIGUREN.find(k => this.atlas[k]!.f[s.f]) ?? 'fig', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[pack]!, f = A.f[s.f]; if (!f) return;
-    const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!], ['uR', 'rauschen']]) : this.use('fig', FIG[pack]);
+    const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!], ['uR', 'rauschen'], ['uF', this.formTex.get(+s.f) ?? this.heroTex[+s.f]!]]) : this.use('fig', FIG[pack]);
     const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
     f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);
-    f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost); f1('uAura', s.aura ?? 0); f1('uStill', s.weiss ? 1 : 0); if (u.uAuraM) gl.uniformMatrix3fv(u.uAuraM, true, s.auraM ?? EINS); if (H) f1('uT', this.time % 600); // bei 'fig' ist uT eine Textur
+    f1('uRot', s.rot); f1('uFlip', s.flip); f1('uDim', this.dim); f1('uHi', s.hi); f1('uWh', s.wh); f1('uDie', s.die); f1('uAl', s.al); f1('uLeft', s.left ? 1 : 0); f1('uGhost', s.ghost); f1('uAura', s.aura ?? 0); f1('uStill', s.weiss ? 1 : 0); if (u.uAuraM) gl.uniformMatrix3fv(u.uAuraM, true, s.auraM ?? EINS); if (H) { f1('uT', this.time % 600); f1('uForm', this.hatForm.has(+s.f) ? 1 : 0); } // bei 'fig' ist uT eine Textur
     if (u.uTintC) gl.uniform4fv(u.uTintC, s.tint); if (u.uRim) gl.uniform3fv(u.uRim, s.rim); if (u.uMode) gl.uniform1i(u.uMode, mode);
     // Der Held bekommt im Bild eine eigene Kennung (Deckkraft .5), damit er in Einschlagbildern farbig bleibt.
     if (H && !mode) { gl.blendColor(0, 0, 0, .5); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.CONSTANT_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
@@ -189,7 +201,7 @@ export class Renderer {
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // Kulissen zaehlen im Impact-Frame nicht als Figur
     this.kulisse(0); this.nebel(60, 420, 16, .95); this.kulisse(1); this.nebel(170, 520, 22, .80); this.kulisse(2);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.batch(this.img);
-    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); for (const s of sp) this.sprite(s, 0); /* Impact-Frames zeigen nur Umrisse, kein Rauch davor */ if (!this.impact[2]) this.batch(this.front); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.nebel(560, 1010, -26, .42); this.kulisse(3); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); for (const s of sp) this.wurf(s); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const s of sp) this.sprite(s, 0); /* Impact-Frames zeigen nur Umrisse, kein Rauch davor */ if (!this.impact[2]) this.batch(this.front); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.nebel(560, 1010, -26, .42); this.kulisse(3); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const ad = this.t.add!; gl.bindFramebuffer(gl.FRAMEBUFFER, ad.fb); gl.viewport(0, 0, ad.w, ad.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); this.batch(this.lines); gl.blendEquation(gl.FUNC_ADD); this.batch(this.add);
     for (const s of sp) if (!s.ghost) this.sprite(s, 1);

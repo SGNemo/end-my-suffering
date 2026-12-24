@@ -1,6 +1,7 @@
 /** Der Held als 3D-Anime-Figur: lädt das Modell, formt es um, stellt es in eine Haltung und zeichnet es in eine eigene Leinwand. */
 import { BLICK, MITTE, PPM, WAFFEN, klinge, type Pose, type V, type WaffenId } from './haltung.ts';
 import { iris } from './auge.ts';
+import type { Zeichnung } from './heldlicht.ts';
 import type { Szene } from './haltung.ts';
 import { Tusche, bogen, schraffur } from './tusche.ts';
 import { Haar, PRINZ, bemale, besatz, krone, type Stoff, type Tracht } from './prinz.ts';
@@ -13,6 +14,7 @@ const basis = (d: T.Vector3, p: T.Vector3) => { const x = d.clone().normalize(),
 const aus = (d: T.Vector3, p: T.Vector3, d0: V, p0: V) => basis(d, p).multiply(basis(v(d0), v(p0)).invert());
 
 /** Alle Figuren teilen sich einen Zeichner und eine Leinwand: ein Bildspeicher statt bis zu fünfzehn, und die Programme der Grafikkarte werden nur einmal übersetzt. Deshalb das Bild von male() immer sofort verwenden oder kopieren. */
+/** Zählt jedes Zeichnen auf der gemeinsamen Leinwand. */ let zeichnung = 0;
 let zeichner: T.WebGLRenderer | undefined; const alleFiguren = new Set<Held3D>();
 function gemeinsam(): T.WebGLRenderer { if (!zeichner) { zeichner = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: false, preserveDrawingBuffer: true }); zeichner.setClearColor(0, 0); } return zeichner; }
 /** Leinwand aller Figuren, damit main.ts merkt, wenn die Grafikkarte sie verliert. */
@@ -94,12 +96,12 @@ export class Held3D {
   protected finger(s: 'left' | 'right', k: number) { const z = s === 'left' ? -1 : 1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((g, i) => { const b = this.bone(s + f + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, 0, -1), z * k * [68, 82, 50][i] * D); });
     for (const [g, a] of [['Metacarpal', 18], ['Proximal', 34], ['Distal', 40]] as const) { const b = this.bone(s + 'Thumb' + g); if (b) b.quaternion.setFromAxisAngle(new T.Vector3(0, -1, 0), -z * k * a * D); } }
   /** Zeichnet die Figur so, dass ihr Fußpunkt im Ausschnitt bei (fx, fy) liegt. x, y: Ort im Spielbild, davon wehen Haare und Mantel. */
-  /** dehnt die Waffe für Wischbild und Einschlag. */ dehn = 1; /** Etwas an ihm hat sich gelöst (Hut des Rußgängers): 0 fest, bis 1 wieder da. */ los = 0; /** Unruhe der Linien, 0 = sauber. */ wackel = 0; private wurf = 0;
+  /** dehnt die Waffe für Wischbild und Einschlag. */ dehn = 1; /** Etwas an ihm hat sich gelöst (Hut des Rußgängers): 0 fest, bis 1 wieder da. */ los = 0; /** Nur sein Hut wird gezeichnet (Rußgänger, wenn er fällt). */ nurHut = false; /** Unruhe der Linien, 0 = sauber. */ wackel = 0; private wurf = 0;
   male(p: Pose, x: number, y: number, dt: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, blink: number): HTMLCanvasElement {
     const W = Math.round(a.w * S), H = Math.round(a.h * S); this.groesse(W, H);
     const nx = x / PPM, ny = -y / PPM, dx = nx - this.basis.x, dy = ny - this.basis.y; if (Math.hypot(dx, dy) > 6) this.mantel.init = false;
     const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 1; i <= n; i++) { this.basis.set(nx - dx * (1 - i / n), ny - dy * (1 - i / n), 0); const weit = Math.hypot(dx, dy) > .25; this.mantel.mit(dx / n * (weit ? .95 : .82), dy / n * (weit ? 1 : .9)); this.haar.mit(dx / n * (weit ? .95 : .85), dy / n * (weit ? 1 : .9)); this.setze(p, t); this.vrm.expressionManager?.setValue('blink', blink); this.schritt(dt / n, 2.4); }
-    const c = this.cam as T.OrthographicCamera; c.left = -a.x / PPM; c.right = (a.w - a.x) / PPM; c.top = a.y / PPM; c.bottom = (a.y - a.h) / PPM; c.position.set(nx, ny + 20 * Math.sin(BLICK), 20 * Math.cos(BLICK)); c.rotation.set(-BLICK, 0, 0); c.updateProjectionMatrix(); this.bild(Math.max(1, S * .8)); return this.leinwand;
+    const c = this.cam as T.OrthographicCamera; c.left = -a.x / PPM; c.right = (a.w - a.x) / PPM; c.top = a.y / PPM; c.bottom = (a.y - a.h) / PPM; c.position.set(nx, ny + 20 * Math.sin(BLICK), 20 * Math.cos(BLICK)); c.rotation.set(-BLICK, 0, 0); c.updateProjectionMatrix(); this.bild(Math.max(1, S * .8)); const l = this.leinwand as Zeichnung, nr = ++zeichnung; l.form = () => { if (nr === zeichnung) this.tusche.formbild(this.r); return l; }; return l;
   }
   private weit = new T.PerspectiveCamera(60, 16 / 9, .06, 20);
   /** Ein Bild mit Weitwinkel für die Nahaufnahmen vor kritischen Hieben. Danach muss male() den Mantel neu fallen lassen. */
@@ -134,7 +136,7 @@ export class Held3D {
     if (!this.benutzt) return; this.benutzt = false; this.scene.traverse(o => { const m = o as T.Mesh; if ((m as unknown as T.SkinnedMesh).isSkinnedMesh) (m as unknown as T.SkinnedMesh).skeleton.dispose(); if (!m.geometry) return; m.geometry.dispose();
       for (const q of [m.material, m.userData.form].flat() as (T.Material | undefined)[]) if (q) { for (const x of [...Object.values(q), ...Object.values((q as T.ShaderMaterial).uniforms ?? {}).map(u => u?.value as unknown)]) if ((x as T.Texture | null)?.isTexture) (x as T.Texture).dispose(); } });
   }
-  bild(dicke = 1) { this.benutzt = true; const q = this.r.getSize(new T.Vector2()); this.axt.scale.set(1, this.dehn, 1); this.tusche.male(this.r, this.scene, this.cam, q.x, q.y, dicke, this.wackel, this.wurf++ % 97); }
+  bild(dicke = 1) { zeichnung++; (this.leinwand as Zeichnung).form = undefined; this.benutzt = true; const q = this.r.getSize(new T.Vector2()); this.axt.scale.set(1, this.dehn, 1); this.tusche.male(this.r, this.scene, this.cam, q.x, q.y, dicke, this.wackel, this.wurf++ % 97); }
   private blatt = document.createElement('canvas');
   /** Wischbild: frühere Haltungen als Schraffur, der Weg der Waffe als gemalter Bogen, darüber die Figur. */
   wische(p: Pose, alt: Pose[], weg: Pose[], x: number, y: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, farben: [string, string, string], wild = false): HTMLCanvasElement {

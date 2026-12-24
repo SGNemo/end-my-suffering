@@ -20,7 +20,23 @@ export const S_POSEN = {
   greif: { ...P0, y: -58, h: [0, -.46, .06], cr: [-6, 52, -4], kr: [-4, 0, 6], fr: [-.18, 0, .30], fl: [.20, 0, -.16], g: [-.10, .92, .98], er: [-1, -.2, 0], l: [.40, .40, .10] },
   zuck: { ...P0, h: [.04, -.54, -.18], cr: [10, 26, 6], kr: [18, -6, 14], g: [-.26, .72, .46], l: [.36, .30, .30] },
   matt: { ...P0, h: [0, -.62, -.06], cr: [2, 62, 5], kr: [2, 34, 10], g: [-.09, .62, .50], l: [.10, .60, .52], elb: [1, -.6, 0], faust: .3 },
-} satisfies Record<string, Pose>;
+  // Wie er kämpft: aufgerichtet über dem Gesicht, das Auge zwischen den Fingern, zurückgezogen an die Brust
+  pflueckt: { ...P0, y: -62, h: [0, -.20, .20], hr: [0, 18, 0], cr: [-8, 26, -6], kr: [-2, 6, 12], fr: [-.14, 0, .42], frr: [-10, 0, 0], fl: [.18, 0, -.26], flr: [10, 20, 0], g: [-.02, 1.34, .92], er: [-1, .3, 0], l: [.42, .95, -.20], elb: [1, .3, -.4] },
+  hats: { ...P0, y: -40, h: [0, -.34, -.04], hr: [0, 6, 0], cr: [8, 30, 6], kr: [16, 12, 14], fr: [-.18, 0, .28], fl: [.20, 0, -.18], g: [-.04, 1.14, .36], er: [-1, -.4, .1], l: [.12, 1.02, .40], elb: [1, -.2, 0], faust: .5 },
+  // Der Sack als Keule: `sack` ist seine Richtung am Bild, von den Händen aus in Grad (0 zum Gegner, 90 nach oben, 180 von ihm weg)
+  weitaus: { ...P0, y: 8, h: [.10, -.34, -.10], hr: [24, 8, 0], cr: [34, 14, 10], kr: [-46, 0, 8], fr: [-.34, 0, .16], frr: [-40, 0, 0], fl: [.30, 0, -.06], flr: [30, 0, 0], g: [.36, .98, .20], er: [-.4, -.6, .6], l: [.52, 1.02, .02], elb: [1, .2, -.2], faust: 1, sack: 172 },
+  ueber: { ...P0, y: -26, h: [0, -.08, .02], hr: [0, -6, 0], cr: [6, -14, 0], kr: [-10, -8, 0], fr: [-.20, 0, .26], fl: [.24, .04, -.20], g: [-.02, 1.72, .12], er: [-1, .2, .2], l: [.14, 1.76, .06], elb: [1, .2, .2], faust: 1, sack: 96 },
+  wuchtet: { ...P0, y: -66, h: [0, -.42, .26], hr: [0, 26, 0], cr: [-10, 34, 0], kr: [0, -16, 6], fr: [-.16, 0, .56], frr: [0, 0, 0], fl: [.18, 0, -.42], flr: [10, 40, 0], g: [-.06, .92, .74], er: [-1, -.2, 0], l: [.08, .84, .66], elb: [1, -.2, 0], faust: 1, sack: -8 },
+  // Getroffen: der Kopf fliegt weg, dann wirft er sich schützend um den Sack
+  treff1: { ...P0, y: -10, h: [.12, -.42, -.24], hr: [14, -16, 8], cr: [20, -26, 18], kr: [30, -26, 20], fr: [-.30, .16, .30], frr: [-20, -30, 0], fl: [.24, 0, -.10], g: [-.52, 1.10, .36], er: [-1, .2, 0], l: [.62, .90, .14], elb: [1, .4, 0], faust: 0 },
+  treff2: { ...P0, y: 26, h: [.06, -.60, -.06], hr: [10, 18, 0], cr: [30, 36, 10], kr: [-50, 16, -8], g: [.24, 1.0, .28], er: [-.6, -.6, .6], l: [.52, .74, .10], elb: [1, .3, 0], faust: .2 },
+  // Seltenes Kichern: beide Hände vor dem Mund, die Schultern hoch
+  kichert: { ...P0, h: [0, -.55, -.08], cr: [2, 34, -6], kr: [-6, -6, -14], g: [.04, .92, .40], l: [.14, .90, .42], elb: [1, -.1, .2], er: [-1, -.1, .2], faust: .5 },
+  kramt: { ...P0, y: 4, h: [0, -.42, -.04], cr: [24, 6, 10], kr: [44, -20, 8], g: [.02, .74, .40], l: [.30, 1.46, -.12], elb: [1, .5, -.2] },
+  // Das Ende: Er sucht den Sand am Boden, hebt eine Handvoll, sie zerrinnt
+  sucht: { ...P0, y: -44, h: [0, -.64, .06], hr: [0, 30, 0], cr: [0, 58, 0], kr: [0, -4, 0], g: [-.30, .10, .72], er: [-1, .2, 0], l: [.30, .08, .66], elb: [1, .2, 0], faust: .1, sack: 200 },
+  hebt: { ...P0, y: -40, h: [0, -.44, 0], hr: [0, 4, 0], cr: [0, 12, 0], kr: [0, 14, 0], g: [-.12, .92, .52], er: [-1, -.6, .1], l: [.08, .92, .52], elb: [1, -.6, .1], faust: .25 },
+} satisfies Record<string, Pose & { sack?: number }>;
 
 type RGB = [number, number, number];
 const TUCH: RGB = [27, 27, 34], NAHT: RGB = [50, 50, 62], HAUT: RGB = [210, 194, 170], HOHL: RGB = [158, 144, 130], LINIE: RGB = [66, 56, 54], HOSE: RGB = [21, 21, 27];
@@ -80,8 +96,9 @@ export class Sandmann3D extends Held3D {
     const O = this.sackorte(); for (let i = O.length - 1; i >= 0; i--) { const [x, y, r] = O[i]!, d = this.drin[i], w = [-.12, .24, -.3, .1, .35, -.25, .3, .12, -.2, .4][i]!, bl = (t * .37 + i * .29) % 1; if (d) { if (d.auf > 0) sackauge(g, d.iris, d.f, (A.x + x) * S, (A.y + y) * S, 6.6 * r * S, w, d.auf * (bl < .05 ? Math.abs(bl / .025 - 1) : 1), .8); } else sackauge(g, this.alt, [64, 68, 72], (A.x + x) * S, (A.y + y) * S, 4.6 * r * S, w, (bl < .07 ? Math.abs(bl / .035 - 1) : 1) * .62, .12); }
     return c;
   }
-  override setze(p: Pose, t: number): void {
-    super.setze(p, t); const e = this.vrm.expressionManager, M = MIENE[this.miene]; for (const n of ['relaxed', 'angry', 'sad', 'ih']) e?.setValue(n, M[n] ?? 0); e?.setValue('blink', Math.max(this.lid, M.blink ?? 0));
+  /** Richtung des Sacks, wenn er ihn schwingt (Grad, siehe `S_POSEN`), sonst hängt er im Nacken. */ private schwung: number | null = null;
+  override setze(p: Pose & { sack?: number }, t: number): void {
+    super.setze(p, t); this.schwung = p.sack ?? null; const e = this.vrm.expressionManager, M = MIENE[this.miene]; for (const n of ['relaxed', 'angry', 'sad', 'ih']) e?.setValue(n, M[n] ?? 0); e?.setValue('blink', Math.max(this.lid, M.blink ?? 0));
     // Rechte Hand: am Mund steht nur der Zeigefinger, beim Greifen öffnet sie sich
     const mund = p.g[1] > .7 && p.g[2] < .8 && p.lf === 1 && this.miene === 'ruhig', z = new T.Vector3(0, 0, -1); for (const f of ['Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((n, i) => { const k = mund ? f === 'Index' ? .04 : 1 : .30; this.bone('right' + f + n)?.quaternion.setFromAxisAngle(z, k * [68, 82, 50][i]! * D); }); const d = mund ? -.6 : .5; ([['Metacarpal', 18], ['Proximal', 34], ['Distal', 40]] as const).forEach(([n, k]) => this.bone('rightThumb' + n)?.quaternion.setFromAxisAngle(new T.Vector3(0, -1, 0), -d * k * D));
   }
@@ -92,7 +109,7 @@ export class Sandmann3D extends Held3D {
       h.lege((a, q) => { const P = K.getPoint(q), t = K.getTangent(q), n1 = seit.clone().addScaledVector(t, -seit.dot(t)).normalize(), n2 = t.clone().cross(n1), W = a * TAU, r = (.062 + .020 * glatt(0, .4, q) + .085 * glatt(.38, 1, q)) * (1 + .07 * Math.sin(W * 5 + q * 4) * q), o = n1.multiplyScalar(Math.cos(W)).addScaledVector(n2, Math.sin(W)), unten = .5 - .5 * o.y; P.addScaledVector(o, r); P.y -= (.16 + .12 * auf) * glatt(.30, 1, q) * unten * unten * (1 - .25 * Math.abs(Math.sin(W * 2.5))); if (P.y < this.boden + .015) P.y = this.boden + .015; return P; }); }
     // Sack: hängt im Nacken, Bauch auf dem Rücken
     const N = w('neck'), ruck = new T.Vector2(N.x, N.y).sub(this.vor); if (ruck.length() > 1.2) ruck.set(0, 0); this.vor.set(N.x, N.y); this.tempo.addScaledVector(ruck, -9).addScaledVector(this.pendel, -60 * dt).multiplyScalar(Math.exp(-5 * dt)); this.pendel.addScaledVector(this.tempo, dt).clampLength(0, .35);
-    N.y += .03; const R = this.sm.compose(N, new T.Quaternion().setFromEuler(new T.Euler(.02, this.root.rotation.y * .75, this.pendel.x * .8, 'YXZ')), v([1, 1, 1])), prall = .80 + .30 * this.voll, L = this.leer;
+    N.y += .03; if (this.schwung !== null) N.copy(w('rightHand').lerp(w('leftHand'), .5)); const Q = new T.Quaternion().setFromEuler(this.schwung === null ? new T.Euler(.02, this.root.rotation.y * .75, this.pendel.x * .8, 'YXZ') : new T.Euler(0, 0, -this.schwung * D - Math.PI / 2, 'YXZ')); if (this.schwung !== null) Q.multiply(new T.Quaternion().setFromEuler(new T.Euler(-.5, 0, 0))); const R = this.sm.compose(N, Q, v([1, 1, 1])), prall = .80 + .30 * this.voll, L = this.leer;
     const ort = (a: number, q: number, innen = 0): T.Vector3 => { const [y, r, z, x] = profil(q), W = a * TAU, s = Math.sin(W), c = Math.cos(W), bauch = 1 - glatt(.50, .72, q), rand = glatt(.80, 1, q), falte = 1 + rand * (.075 * Math.sin(W * 5 + 1) + .035 * Math.sin(W * 9)) + .035 * (1 - bauch) * Math.sin(W * 13) + .012 * bauch * Math.sin(W * 3 + y * 9), k = mix(1, prall * (1 - .42 * L), bauch) * falte * (1 - innen), Y = mix(y, y < .2 ? y * (.86 + .22 * this.voll) - .10 * L : y - .24 * L * rand, 1);
       return v([x * mix(1, prall, bauch) + s * r * k, Y + rand * (-.135 * c + .020 * Math.sin(W * 5 + 2.4)) - .05 * this.pendel.y * bauch, z * mix(1, prall, bauch) + c * r * k * .92]).applyMatrix4(R); };
     this.beutel.lege((a, q) => { const P = ort(a, q); if (P.y < this.boden + .02) P.y = this.boden + .02; return P; });

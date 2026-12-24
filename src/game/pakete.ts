@@ -2,9 +2,9 @@
  *  Was hier nicht steht, ist von Anfang an da: Ein vergessener Eintrag kostet nur Ladezeit beim Start, kaputt geht nichts. */
 export const PAKETE: Record<string, string[]> = {
   // Orte: Boden, Kulissen, Gegner, Landschaft der Map
-  burg: ['sfig_', 'ort_schloss'], schloss: ['boden_schloss_', 'platz_schloss_', 'sumg_'], dach: ['boden_dach_', 'platz_dach_', 'dumg_'], lebkuchen: ['boden_lebkuchen_', 'platz_lebkuchen_', 'lumg_', 'lfig_', 'ort_lebkuchen'],
-  stadt: ['boden_stadt_', 'platz_stadt_', 'tumg_', 'ort_stadt'], stadtvolk: ['tfig_'], hoehle: ['boden_hoehle_', 'platz_hoehle_', 'humg_', 'ort_hoehle'],
-  schlaf: ['boden_schlaf_', 'platz_schlaf_', 'fumg_', 'dfig_', 'ort_schlaf'],
+  burg: ['sfig_'], schloss: ['boden_schloss_', 'platz_schloss_', 'sumg_', 'weg_schloss_'], dach: ['boden_dach_', 'platz_dach_', 'dumg_', 'weg_dach_'], lebkuchen: ['boden_lebkuchen_', 'platz_lebkuchen_', 'lumg_', 'lfig_', 'weg_lebkuchen_'],
+  stadt: ['boden_stadt_', 'platz_stadt_', 'tumg_', 'weg_stadt_'], stadtvolk: ['tfig_'], hoehle: ['boden_hoehle_', 'platz_hoehle_', 'humg_', 'weg_hoehle_'],
+  schlaf: ['boden_schlaf_', 'platz_schlaf_', 'fumg_', 'dfig_', 'weg_schlaf_'],
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
   // Bosse: Intro und eigene Gegenstände

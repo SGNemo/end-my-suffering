@@ -27,12 +27,14 @@ export function zeig(st: Stage, S: Stueck[], pal: Pal, I: number, d: number, p =
 /** Helligkeit über die Zeit: Hauptentladung und Nachschläge durch denselben Kanal. */
 const PULS = [[0, 1.3], [.07, .85], [.14, 1.1], [.25, .65], [.34, .3]] as const;
 const hell = (q: number) => PULS.reduce((s, [t, a]) => q < t ? s : Math.max(s, a * Math.exp(-(q - t) / .05)), .6 * Math.exp(-q / .2));
+/** Schlägt es mehrmals hintereinander ein, kommt jeder Blitz von der anderen Seite. */
+let von = 1; const seitenweise = (): number => von = -von;
 export type BlitzArt = 'schlag' | 'gabel' | 'netz' | 'rueck' | 'boden';
 const ARTEN: BlitzArt[] = ['schlag', 'gabel', 'netz', 'rueck', 'boden']; let letzte = -1;
 export const naechste = (): BlitzArt => { let i = Math.floor(rnd(0, ARTEN.length)); if (i === letzte) i = (i + 1) % ARTEN.length; letzte = i; return ARTEN[i]!; };
 /** Die Entladung selbst. (x, y) Trefferpunkt, gy Boden darunter. */
 export function entladung(st: Stage, x: number, y: number, gy: number, delay: number, pal: Pal, art: BlitzArt, gross = 1): void {
-  const x0 = x - rnd(60, 300), B: Stueck[][] = [], ziel: P = [x, gy - 4];
+  const seite = seitenweise(), x0 = x + seite * rnd(60, 300), B: Stueck[][] = [], ziel: P = [x, gy - 4];
   if (art === 'gabel') { B.push(baum([x0 - 130, -40], [x - 6, y - 40], { aeste: 6, w: .85 }), baum([x + rnd(170, 360), -40], [x + 5, y - 36], { aeste: 6, w: .85 }), baum([x, y - 42], ziel, { aeste: 2, rau: .1 })); }
   else if (art === 'netz') { B.push(baum([x0, -40], ziel, { aeste: 7 })); for (let i = 0; i < 4; i++) { const u = x0 + rnd(-90, 90), s = i % 2 ? 1 : -1; B.push(baum([u, rnd(-10, 60)], [u + s * rnd(330, 720), rnd(20, 190)], { aeste: 9, w: .42, t: 1, weit: .34 })); } }
   else if (art === 'rueck') B.push(baum(ziel, [x + rnd(-190, 190), -60], { aeste: 14, weit: .55, w: 1.05 }));
