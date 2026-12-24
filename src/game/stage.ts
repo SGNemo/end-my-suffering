@@ -25,6 +25,8 @@ import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
 import * as N from './natur.ts';
 import { World } from './world.ts';
 import type { Clip } from './figures.ts';
+import { Kamera } from './kamera.ts';
+import { BILD, type Bild } from './impact.ts';
 import type { Atlas, Sprite, V3 } from './gl.ts';
 
 const EL = 33 * Math.PI / 180, SE = Math.sin(EL), CE = Math.cos(EL), PPU = 69;
@@ -72,7 +74,7 @@ const TIPX = -.19, TIPY = -.69, TIPZ = 3.72;
 export type Selbstmaler = (a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void;
 interface Fx { t0: number; dur: number; /** Einmaliger Schritt (after), der noch aussteht: darf bei hohem Tempo auf langsamen Rechnern nicht verloren gehen. */ offen?: boolean; f: (q: number, p: number) => void; }
 
-/** Anteil des Anlaufs, den ein kritischer Hieb lauert, bevor er durchzieht. Die Augen brauchen länger, der Hieb danach bleibt gleich schnell. */ const KRIT_LOS = .56, KRIT_LOS_AUGE = .65; /** Wie lange die Impact-Frames eines kritischen Hiebs stehen, in Sekunden: mit Nahaufnahme davor (höchstens alle 8 s) und ohne. */ const KRIT_BILD = .46, KRIT_BILD_KURZ = .2;
+/** Anteil des Anlaufs, den ein kritischer Hieb lauert, bevor er durchzieht. Die Augen brauchen länger, der Hieb danach bleibt gleich schnell. */ const KRIT_LOS = .56, KRIT_LOS_AUGE = .65, /** Der stille Schnitt des Schwerts: Er ist längst durch, der Einschlag kommt erst danach. */ KRIT_LOS_STILL = .34, STILL = 3; /** Wie lange die Impact-Frames eines kritischen Hiebs stehen, in Sekunden: mit Nahaufnahme davor (höchstens alle 8 s) und ohne. */ const KRIT_BILD = .46, KRIT_BILD_KURZ = .2;
 const HERO = { x: -5, y: -.3 };
 export const TROOP_POS: [number, number][] = [[-7.4, 2.1], [-8.4, -3.3], [-11.2, -2.4]];
 export const ENEMY_POS: [number, number][] = [[4.2, -.3], [6.2, 2.4], [6.6, -2.7], [8.8, 2.5], [9.7, -.9]];
@@ -93,11 +95,11 @@ export class Stage {
   }
   wer: HeldEintrag = HELDEN.prinz;
   /** Tauscht den spielenden Helden: Figur, Waffe, Augen und Farben. */
-  setzeHeld(figur: Held3D, wer: HeldEintrag): void { this.held = figur; this.wer = wer; this.waffe = wer.waffe; AURA = wer.schein.hieb; this.move = null; this.kunst = 5; this.ruht = this.t; this.nahbild = new Nahbild(wer.augen, wer.schein); const n = this.nahbild; setTimeout(() => n.vorbereiten(), 1200); this.blickFilm = undefined; }
+  setzeHeld(figur: Held3D, wer: HeldEintrag): void { this.held = figur; this.wer = wer; this.waffe = wer.waffe; AURA = wer.schein.hieb; this.move = null; this.kunst = 5; this.ruht = this.t; this.kritNaechste = Math.floor(Math.random() * this.arten); this.nahbild = new Nahbild(wer.augen, wer.schein); const n = this.nahbild; setTimeout(() => n.vorbereiten(), 1200); this.blickFilm = undefined; }
   /** Das Bild schließt sich wie ein Lid (Sandmann). */ private lidB: Blinzeln | null = null;
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
-  reset(): void { this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  reset(): void { this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.heroDown = 0; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -108,17 +110,32 @@ export class Stage {
 
   // ---------- Kamera und Zeit für Einschläge ----------
   /** Kurzer Stillstand bei schweren Treffern, in Spielsekunden. warp() verlangsamt so lange die Uhr. */
-  private rest = 0; private blitzT = -1e9; einschlag: { x: number; y: number; c: V3; t0: number; dur: number; /** Lange Fassung beim kritischen Hieb: Linien, an denen er schneidet. */ linien?: Riss[]; } | null = null; private wellen: { x: number; y: number; r: number; s: number; t0: number; dur: number }[] = [];
+  private rest = 0; private blitzT = -1e9; einschlag: { x: number; y: number; c: V3; t0: number; dur: number; bild: Bild; winkel: number; /** Lange Fassung beim Finale: Linien, an denen es schneidet. */ linien?: Riss[] | undefined; /** Figuren schon als Nachbild gemerkt. */ gemerkt?: boolean; } | null = null; private wellen: { x: number; y: number; r: number; s: number; t0: number; dur: number }[] = [];
   /** Wie viel schneller als normal gerade gespielt wird, setzt main.ts. */ tempo = 1;
   halt(s: number): void { if (this.tempo < 2.5) this.rest = Math.max(this.rest, s); }
   /** Impact-Frames eines kritischen Hiebs, der gerade einschlägt: `halt` in Spielsekunden, dazu die Schnittlinien. Sonst null. */
   get kritBild(): { L: Riss[]; halt: number } | null { const m = this.move; return m?.krit && this.kritLinien && this.tempo < 2.5 && Math.abs(this.t - m.t0 - m.hit) < .09 ? { L: this.kritLinien, halt: this.kritHalt } : null; }
-  private frei = false; private kritLinien: Riss[] | null = null; private kritHalt = 0;
-  warp(dt: number): number { if (this.rest <= 0) return dt; const d = Math.min(this.rest, dt); this.rest -= d; return dt - d * .9; }
+  private frei = false; private blattDa = false; private kritLinien: Riss[] | null = null; private kritHalt = 0;
+  warp(dt: number): number { if (this.rest <= 0) { if (this.lupe <= 0) return dt; this.lupe -= dt / this.tempo; return dt * .28; } const d = Math.min(this.rest, dt); this.rest -= d; return dt - d * .9; }
   /** Schutz vor Flackern: ganze Bildwechsel höchstens etwa dreimal je echter Sekunde. */
   darfBlitzen(): boolean { const t = performance.now(); if (t - this.blitzT < 340) return false; this.blitzT = t; return true; }
+  // ---------- Trefferstufen ----------
+  // Leicht: nur der Getroffene kippt in Weiß und Schwarz. Schwer: zwei Blätter übers ganze Feld, Stillstand, Stoß der Kamera. Finale: die volle Folge mit vier Blättern.
+  kamera = new Kamera(); /** Wie weit die laufende Kette ist, 0..1: jedes Glied stößt etwas härter. */ kette = 0;
+  private vollT = -1e9; /** Spielzeit, zu der das Finale der laufenden Kette einschlägt. Kurz davor gibt es keine anderen ganzen Bilder. */ finaleBei = -1;
+  /** Darf gerade ein ganzes Bild stehen? Schwere Treffer höchstens etwa jede Sekunde einmal, damit sie etwas Besonderes bleiben. */
+  darfVoll(finale: boolean): boolean { const t = performance.now(); if (!finale && (t - this.vollT < 950 || this.finaleBei > this.t + .001 && this.finaleBei - this.t < .7)) return false; if (!this.darfBlitzen()) return false; this.vollT = t; return true; }
+  /** Bild der Waffe des Helden. */ get waffenbild(): Bild { return this.waffe === 'schaufel' ? 'schaufel' : this.waffe === 'besen' ? 'besen' : 'schwert'; }
+  /** Der Getroffene bebt, solange die Zeit steht. */ private bebt = new Map<string, { t0: number; dur: number; k: number }>();
+  /** Zeitlupe nach dem letzten Gegner, in echten Sekunden. Farbe hat dann nur noch der Held. */ private lupe = 0; private lupeVon = 1;
+  schluss(s = .75): void { if (this.tempo < 2.5 && !this.calm) { this.lupe = this.lupeVon = s; const [x, y] = w2s(this.hero.x + 1.4, this.hero.y, 1); this.kamera.fahrt(this.t, x, y, .14, .02, .16, .5); } }
+  /** Stille vor dem Schlag: alles schwarz, nur der Held glimmt. */ private stillen: { von: number; bis: number; k: number }[] = [];
+  still(in_: number, dauer: number, k = 1): void { if (this.tempo < 2.5 && !this.calm) this.stillen.push({ von: this.t + in_, bis: this.t + in_ + dauer, k }); }
+  private gegen = { t0: -9, x: 0, y: 0 }; /** Das Licht eines Einschlags steht hinter den Figuren. */ gegenlicht(x: number, y: number): void { this.gegen = { t0: this.t, x, y }; }
+  /** Bilder des Helden, die nach einem schnellen Satz noch stehen. */ private nachbilder: { platz: number; x: number; y: number; z: number; t0: number }[] = []; private nachPlatz = 0;
+  private lagen: HTMLElement[] | null = null; private lagenBei = '';
   welle(x: number, y: number, r: number, s: number, dur: number): void { this.world.druck(x, y + 50, s / 13, this.t); if (!this.calm) this.wellen.push({ x, y, r, s, t0: this.t, dur }); }
-  stoss(a: number, x: number, y: number): void { if (!this.calm) this.punch.push({ t0: this.t, a, x, y }); }
+  stoss(a: number, x: number, y: number): void { if (this.calm) return; this.punch.push({ t0: this.t, a, x, y }); this.kamera.fahrt(this.t, x, y, a * (this.tempo > 2.5 ? .9 : 1.9 + .7 * this.kette), .012, .03, .55); }
   licht(x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void { this.run(dur, (_, p) => { const k = (1 - p) ** 1.7 * (this.calm ? .55 : 1); this.r.lights.push({ x, y, r, s: s * k, c }); this.r.add.glow(x, y, r * .28, c, .55 * s * k * .6); }, delay); }
   /** Flecken am Boden, bleiben liegen und trocknen. art 0 Blut, 1 Gift. */
   private flecken: { x: number; y: number; r: number; art: number; t0: number; s: number; farbe?: V3 | undefined }[] = [];
@@ -134,8 +151,9 @@ export class Stage {
   /** Startet einen Hieb. Liefert die Sekunden bis zum Einschlag. */
   strike(target: Actor, speed: number, hit: number, pal: Pal | null = null, hieb = -1, krit = false): number { this.klinge = pal; this.gezeigt = ''; if (this.treff) { const dx = this.hero.x - HERO.x; this.treff = null; this.mod(this.hero, .1, (p, _, o) => { o.x += dx * (1 - p); }); }
     const away = this.move && (this.t - this.move.t0 < this.move.leave + .15 || this.hero.x > HERO.x + 1.2) ? { x: this.hero.x, y: this.hero.y } : null; if (away && away.x > target.x + .5) krit = false;
-    const art = krit ? this.kritArt = this.kritNaechste : -1, durch = art === 0 || art === 2, tx = durch ? Math.min(11, Math.max(target.x + 2.4, ...[...this.actors.values()].filter(a => !a.left).map(a => a.x + 1.7))) : target.x - (krit ? 1.55 : 2.35) - (target.size > 3 ? .7 : 0), ty = durch ? target.y - .35 : target.y;
-    if (krit && !away && hit > .5 && this.nahBereit()) { this.nahKrit = this.t; const p = pal ?? AURA; this.los = art ? KRIT_LOS : KRIT_LOS_AUGE; this.nahS = hit * this.los; this.nahbild.baue(this.held, art, p[1], this.darfBlitzen(), this.nahS / this.tempo); } else if (krit) this.los = KRIT_LOS; if (krit) this.kritNaechste = (art + 1 + Math.floor(Math.random() * (ARTEN - 1))) % ARTEN;
+    const nah = krit && !away && hit > .5 && !!this.nahBereit(), vorher = this.kritNaechste, art = krit ? this.kritArt = vorher === STILL && !nah ? Math.floor(Math.random() * ARTEN) : vorher : -1, durch = art === 0 || art === 2 || art === STILL, tx = durch ? Math.min(11, Math.max(target.x + 2.4, ...[...this.actors.values()].filter(a => !a.left).map(a => a.x + 1.7))) : target.x - (krit ? 1.55 : 2.35) - (target.size > 3 ? .7 : 0), ty = durch ? target.y - .35 : target.y;
+    if (nah) { this.nahKrit = this.t; const p = pal ?? AURA; this.los = art === STILL ? KRIT_LOS_STILL : art ? KRIT_LOS : KRIT_LOS_AUGE; this.nahS = hit * this.los; if (art !== STILL) this.nahbild.baue(this.held, art, p[1], this.darfBlitzen(), this.nahS / this.tempo); } else if (krit) this.los = KRIT_LOS; if (krit && !(vorher === STILL && art !== STILL)) this.kritNaechste = (art + 1 + Math.floor(Math.random() * (this.arten - 1))) % this.arten;
+    if (!this.calm && this.tempo < 2.5) { const [zx, zy] = target.at(target.size * .5); if (krit) this.kamera.fahrt(this.t + hit * this.los, zx, zy, .11, hit * (1 - this.los), .02, .3); else this.kamera.fahrt(this.t, zx, zy, away ? .02 : .04, hit, .01, .4); if (art === STILL) { this.still(hit * this.los - .17, .17); this.still(hit * this.los, hit * (1 - this.los), .72); } else if (krit && art !== 2) this.still(hit - .13, .13); }
     const from = away ? 1.36 : 1.13, v = (1.74 - from) / hit;
     this.move = { t0: this.t, from, tx, ty, hit, leave: hit + (krit ? .62 : .42) / speed, speed: v, chainFrom: away, back: .92 / Math.max(1, speed * .8), hieb: this.hieb = art === 1 ? 0 : hieb < 0 ? this.waehle() : hieb, krit, art, zx: target.x };
     if (krit) this.durchziehen(art, target, away ?? HERO, { x: tx, y: ty }, hit, pal ?? AURA);
@@ -180,21 +198,21 @@ export class Stage {
   private durchziehen(art: number, ziel: Actor, von: { x: number; y: number }, bis: { x: number; y: number }, hit: number, pal: Pal): void {
     const [ax, ay] = w2s(von.x, von.y, .95), [bx, by] = w2s(bis.x, bis.y, .95), [zx, zy] = ziel.at(ziel.size * .5), los = hit * this.los, rest = hit - los;
     const linie = (x: number, y: number, w: number, ab: number, dauer: number, b = 2.6) => { const c = Math.cos(w), s = Math.sin(w); this.run(hit + .02 - ab, (q, p) => { const a = -1250, e = a + 2500 * Math.min(1, q / Math.max(.03, dauer)); this.r.front.seg(K.LINE, x + c * a, y + s * a, x + c * e, y + s * e, b * (1 - .45 * p), 5, [1, 1, 1], pal[1], pal[2], 1); }, ab); };
-    const L: Riss[] = art === 1 ? [{ x: zx, y: zy, w: Math.PI / 2 + .10 }] : art === 2 ? [{ x: zx, y: zy, w: -.42 }, { x: zx, y: zy, w: .62 }] : [{ x: (ax + bx) / 2, y: (ay + by) / 2, w: Math.atan2(by - ay, bx - ax) - .07 }];
-    if (art === 2) { for (let i = 0; i < 7; i++) { const l = i < 2 ? L[i]! : { x: zx + rnd(-130, 130), y: zy + rnd(-70, 60), w: rnd(-1.3, 1.3) }; linie(l.x, l.y, l.w, los + rest * .72 * i / 7, rest * .1, i < 2 ? 2.8 : 1.6); } } else linie(L[0]!.x, L[0]!.y, L[0]!.w, art === 1 ? hit - rest * .26 : los, rest * (art === 1 ? .2 : .3));
+    const STILLE = art === STILL, L: Riss[] = art === 1 ? [{ x: zx, y: zy, w: Math.PI / 2 + .10 }] : art === 2 ? [{ x: zx, y: zy, w: -.42 }, { x: zx, y: zy, w: .62 }] : [{ x: (ax + bx) / 2, y: (ay + by) / 2, w: Math.atan2(by - ay, bx - ax) - .07 }];
+    if (art === 2) { for (let i = 0; i < 7; i++) { const l = i < 2 ? L[i]! : { x: zx + rnd(-130, 130), y: zy + rnd(-70, 60), w: rnd(-1.3, 1.3) }; linie(l.x, l.y, l.w, los + rest * .72 * i / 7, rest * .1, i < 2 ? 2.8 : 1.6); } } else linie(L[0]!.x, L[0]!.y, L[0]!.w, STILLE ? hit - .1 : art === 1 ? hit - rest * .26 : los, STILLE ? .04 : rest * (art === 1 ? .2 : .3), STILLE ? 1.8 : 2.6);
     // Erst stehen die Impact-Frames, dann reißt das Bild auf und die Kamera fällt zurück. Während des Stillstands läuft die Uhr mit einem Zehntel.
     this.kritLinien = L; this.kritHalt = this.nahNeu ? KRIT_BILD : KRIT_BILD_KURZ; const steht = this.tempo < 2.5 ? this.kritHalt * .1 : 0;
-    if (!this.calm) { this.after(hit + steht, () => { this.riss = { L, t0: this.t, c: pal[1], k: art === 2 ? .62 : 1 }; }); if (this.nahNeu) this.after(hit + steht, () => { this.stoss(.04, zx, zy); this.shake(20); this.welle(zx, zy, 760, 26, .42); }); }
+    if (!this.calm) { this.after(hit + steht, () => { if (this.waffe !== 'schwert' && this.waffe !== 'axt') { this.kamera.ruck(this.t, this.waffe === 'schaufel' ? 1.57 : -.5, 46); this.shake(22); return; } /* nur Klingen zerschneiden das Bild */ this.riss = { L, t0: this.t, c: pal[1], k: art === 2 ? .62 : 1 }; }); if (this.nahNeu) this.after(hit + steht, () => { this.stoss(.04, zx, zy); this.shake(20); this.welle(zx, zy, 760, 26, .42); }); }
   }
-  private riss: { L: Riss[]; t0: number; c: V3; k: number } | null = null; private kritArt = 0; /** Steht vorher fest, weil die Augen mehr Zeit brauchen. */ private kritNaechste = Math.floor(Math.random() * ARTEN); private los = KRIT_LOS;
+  private riss: { L: Riss[]; t0: number; c: V3; k: number } | null = null; private kritArt = 0; /** Steht vorher fest, weil die Augen mehr Zeit brauchen. */ private kritNaechste = Math.floor(Math.random() * ARTEN); /** Wie viele Abläufe es gibt. Den stillen Schnitt kann nur das Schwert. */ private get arten(): number { return this.waffe === 'schwert' ? ARTEN + 1 : ARTEN; } /** Der eben gestartete Hieb ist der stille Schnitt. */ get stiller(): boolean { return this.nahNeu && this.kritArt === STILL; } private los = KRIT_LOS;
   // Nahaufnahme vor dem kritischen Hieb, nur ab und zu, damit sie etwas Besonderes bleibt.
   private nahbild = new Nahbild(HELDEN.prinz.augen, HELDEN.prinz.schein); private nahKrit = -1e9; private nahS = 1; private nahAn = false;
   /** Zeigt der nächste kritische Hieb die Nahaufnahme? Davon hängt ab, wie lange er ausholt. */
-  nahBereit(): boolean | 'auge' { return !this.calm && this.tempo <= 2.5 && this.t - this.nahKrit > 8 * this.tempo && (this.kritNaechste === 0 ? 'auge' : true); }
+  nahBereit(): boolean | 'auge' { return !this.calm && this.tempo <= 2.5 && this.t - this.nahKrit > 8 * this.tempo && (this.kritNaechste === 0 || this.kritNaechste === STILL ? 'auge' : true); }
   /** Wann in der eben gestarteten Nahaufnahme etwas aufblitzt, in Sekunden. */ get nahBlitz(): number { return this.kritArt === 0 ? this.nahS * AUF : .05; }
   get kritLos(): number { return this.los; }
   /** Hat der eben gestartete Hieb eine Nahaufnahme? */ get nahNeu(): boolean { return this.t - this.nahKrit < .01; }
-  private nahaufnahme(): void { const c = document.querySelector<HTMLCanvasElement>('#nah'); if (!c) return; const q = (this.t - this.nahKrit) / this.nahS, an = q >= 0 && this.nahbild.zeichne(c, q); if (an !== this.nahAn) { this.nahAn = an; c.hidden = !an; } }
+  private nahaufnahme(): void { const c = document.querySelector<HTMLCanvasElement>('#nah'); if (!c) return; const q = this.kritArt === STILL ? -1 : (this.t - this.nahKrit) / this.nahS, an = q >= 0 && this.nahbild.zeichne(c, q); if (an !== this.nahAn) { this.nahAn = an; c.hidden = !an; } }
   private kritZeit(m: HeroMove, q: number): Stand | null {
     if (q >= m.leave) return null; const u = q / m.hit, W = this.w, von: { x: number; y: number } = m.chainFrom ?? HERO, da = { x: m.tx, y: m.ty }, n = q - m.hit, L = (m.leave - m.hit) / .62, rest = (u - this.los) / (1 - this.los);
     if (u < .09 && !m.chainFrom) return { z0: haltung(W, 1, 1.2), ...von, z: 0, blatt: 1 }; if (u < this.los) return { z0: W.krit[0]!, ...von, z: 0, blatt: 2 };
@@ -272,6 +290,7 @@ export class Stage {
     });
   }
   flinch(a: Actor, k: number, white = true): void {
+    if (a !== this.hero && !this.calm) { if (this.rest > .02) this.bebt.set(a.key, { t0: performance.now(), dur: Math.min(520, this.rest * 1000 / this.tempo), k: Math.min(1.5, k) }); if (white) this.mod(a, .1, (_, q, o) => { if (q > .042) { o.wh = 0; o.tint = [.01, .01, .03, .95]; } else o.wh = 1; }, .001); }
     if (a === this.hero && !this.getroffen(k > .9 ? .7 : .3)) { white = false; k *= .3; }
     if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: .13, hold: 0 };
     if (white && zucken(this, a, k)) return;
@@ -362,14 +381,19 @@ export class Stage {
     this.blickBild(); this.nahaufnahme(); if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) this.drawActor(a); this.adt = 0;
     // Kamera
     let sh = 0, zo = 1; for (const s of this.shakes) { const q = t - s.t0; if (q >= 0 && q < .45) sh += s.s * Math.exp(-q * 10); } this.shakes = this.shakes.filter(s => t - s.t0 < .45);
-    for (const p of this.punch) zo += p.a * Math.exp(-(t - p.t0) * 9); this.punch = this.punch.filter(p => t - p.t0 < .6); zo += sh * .0012;
+    this.punch = this.punch.filter(p => t - p.t0 < .6); zo += sh * .0012;
     this.wellen = this.wellen.filter(w => t - w.t0 < w.dur); for (const w of this.wellen.slice(-4)) { const p = (t - w.t0) / w.dur; if (p >= 0) r.waves.push([w.x, w.y, w.r * (1 - (1 - p) ** 2.2), w.s * (1 - p)]); }
     let ab = 0; for (const p of this.punch) ab += p.a * Math.exp(-(t - p.t0) * 11); r.ab = Math.min(.016, ab * .22);
     // Lange Impact-Frames gehören dem Bild allein: Balken, Knöpfe und Log treten so lange zurück (bleiben aber anklickbar)
     const frei = !!this.einschlag?.linien && this.einschlag.dur > 300 / this.tempo && performance.now() - this.einschlag.t0 <= this.einschlag.dur; if (frei !== this.frei) { this.frei = frei; document.querySelector('#hud')?.classList.toggle('impact', frei); }
-    if (this.einschlag) { const e = this.einschlag, q = performance.now() - e.t0; if (q > e.dur) this.einschlag = null; else { if (e.linien) { const p = q / e.dur, B = e.dur > 300 / this.tempo ? [.11, .33, .70] : [.2, .5, 1]; let i = 0; while (i < 3 && p >= B[i]!) i++; const a = i ? B[i - 1]! : 0; // Blatt für Blatt, die Tusche wechselt nur alle 1/12 s
+    const blatt = !!this.einschlag && performance.now() - this.einschlag.t0 <= this.einschlag.dur; if (blatt !== this.blattDa) { this.blattDa = blatt; document.querySelector('#hud')?.classList.toggle('einschlagbild', blatt); }
+    if (this.einschlag) { const e = this.einschlag, q = performance.now() - e.t0; if (q > e.dur) { const n = 1 - (q - e.dur) / 260; if (n <= 0) this.einschlag = null; else { r.nachK = n * n * .8; r.nachC = [e.c[0] * .7 + .1, e.c[1] * .7 + .05, e.c[2] * .7 + .15]; } } else { r.art = BILD[e.bild]; r.winkel = e.winkel; if (!e.gemerkt) { e.gemerkt = true; r.merke = true; } if (e.linien) { const p = q / e.dur, B = e.dur > 300 / this.tempo ? [.11, .33, .70] : [.2, .5, 1]; let i = 0; while (i < 3 && p >= B[i]!) i++; const a = i ? B[i - 1]! : 0; // Blatt für Blatt, die Tusche wechselt nur alle 1/12 s
         r.impact = [e.x, e.y, i + 1, (Math.floor(q / 83) * .37 + .13) % 1]; r.hieb = [0, 1].map(j => { const l = e.linien![j]; return l ? [l.x, l.y, l.w, 1] : [0, 0, 0, 0]; }); r.hiebZeit = (p - a) / ((B[i] ?? 1) - a); zo += .035 * p; } else r.impact = [e.x, e.y, q < e.dur * .42 ? 1 : 2, Math.random()]; r.impactC = e.c; } }
-    r.cam = { x: 1060, y: 600, z: zo, dx: sh * Math.sin(t * 72 + 1), dy: sh * .7 * Math.cos(t * 93) };
+    const L = this.kamera.lage(t); r.cam = { x: L.x, y: L.y, z: L.z + zo - 1, dx: L.dx + sh * Math.sin(t * 72 + 1), dy: L.dy + sh * .7 * Math.cos(t * 93) };
+    // Balken und Zahlen gehen mit der Kamera mit
+    const lage = L.z < 1.002 && Math.abs(L.dx) + Math.abs(L.dy) < .6 ? '' : `matrix(${L.z.toFixed(4)},0,0,${L.z.toFixed(4)},${(L.x * (1 - L.z) + L.dx).toFixed(1)},${(L.y * (1 - L.z) + L.dy).toFixed(1)})`; if (lage !== this.lagenBei) { this.lagenBei = lage; for (const e of this.lagen ??= [...document.querySelectorAll<HTMLElement>('#bars,#pops')]) e.style.transform = lage; }
+    { const q = t - this.gegen.t0; if (q >= 0 && q < .34) r.gegen = [this.gegen.x, this.gegen.y, 330, 1 - (q / .34) ** 2]; }
+    this.stillen = this.stillen.filter(s => t < s.bis); for (const s of this.stillen) if (t >= s.von) r.stille = [this.heldOrt[0], this.heldOrt[1] - 95, 250, Math.max(r.stille[3], s.k * clamp((t - s.von) / .04 + .25))]; if (this.lupe > 0) r.grau = clamp(this.lupe / (this.lupeVon * .35));
     if (this.riss) { const q = t - this.riss.t0, R = this.riss; if (q > .42) this.riss = null; else { const v = 105 * R.k * (q < .2 ? 1 - .25 * q / .2 : .75 * (1 - (q - .2) / .22) ** 2); r.schnitt = R.L.map(l => [l.x, l.y, l.w, v]); r.impactC = this.einschlag ? r.impactC : R.c; } }
     r.end();
   }
@@ -380,7 +404,7 @@ export class Stage {
   }
   private pose(a: Actor): Pose {
     const o: Pose = { x: a.x, y: a.y, z: 0, rot: 0, sq: 1, wh: 0, hi: a.hi, tint: [0, 0, 0, 0] };
-    a.mods = a.mods.filter(m => this.t - m.t0 < m.dur); for (const m of a.mods) { const q = this.t - m.t0; if (q >= 0) m.f(q / m.dur, q, o); } return o;
+    a.mods = a.mods.filter(m => this.t - m.t0 < m.dur); for (const m of a.mods) { const q = this.t - m.t0; if (q >= 0) m.f(q / m.dur, q, o); } const b = this.bebt.get(a.key); if (b) { const q = performance.now() - b.t0; if (q > b.dur) this.bebt.delete(a.key); else o.x += (Math.floor(q / 40) % 2 ? 1 : -1) * .085 * b.k * (1 - .6 * q / b.dur); } return o;
   }
   private adt = 0;
   /** Zeichnet den Rattenfänger live, alle 1/12 Sekunde ein neues Blatt wie beim Helden. Er leuchtet limettengrün. */
@@ -467,6 +491,7 @@ export class Stage {
     this.pic = (this.pic + 1) % HB.n; const S = Math.max(.6, 1.5 * this.r.quality), b = p.zu ? .92 : this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement; this.held.dehn = p.dehn ?? 1; this.held.los = p.hut ?? 0;
     if (p.wisch && m) { const n = p.hieb ?? m.hieb, h = (t: number) => haltung(this.w, n, t), ohne = !!ABLAUF[this.waffe].ohneBogen?.includes(n), F = (this.klinge ?? AURA)[1].map(v => Math.round(255 * v)).join(','); c = this.held.wische(p.z0, [h(1.53), h(1.62)], ohne ? [] : Array.from({ length: 19 }, (_, i) => h(1.49 + .25 * i / 18)), x, y, this.t, S, HB, ['#120a26', `rgb(${F})`, '#ffffff']); }
     else { c = this.held.male(p.z0, x, y, this.lastDt, this.t, S, HB, b); this.glut = this.held.leuchten(); this.dampf = this.held.rauch(); } if (p.tief) c = this.versenkt(c, S, p.tief); this.lastDt = 0; this.pics[this.pic] = { x, y, t: this.t }; this.r.heroPic(this.pic, c);
+    if (neu && p.strich && !p.weg && !p.tief && !this.calm && this.tempo < 2.5) { const [A, B] = p.strich, platz = HB.n + 90 + this.nachPlatz; this.nachPlatz = (this.nachPlatz + 1) % 3; this.nachbilder = this.nachbilder.filter(n => n.platz !== platz); this.r.heroPic(platz, c); for (let i = 0; i < 3; i++) { const f = .18 + .26 * i, X = A.x + (B.x - A.x) * f, Y = A.y + (B.y - A.y) * f, [u, v] = w2s(X, Y, p.z * f); this.nachbilder.push({ platz, x: u, y: v, z: w2s(X, Y)[1] - 12 + i, t0: this.t + .05 * i }); } }
   }
   private grube = document.createElement('canvas');
   /** Schneidet ab, was unter der Erde steckt, mit krümeligem Rand. */
@@ -495,6 +520,7 @@ export class Stage {
   private drawHero(): void {
     const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z - (p.tief ?? 0); const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); this.heldOrt = [x, y]; if (p.weg) return;
     this.malen(p, x, y);
+    this.nachbilder = this.nachbilder.filter(n => this.t - n.t0 < .36); if (!this.blattDa) for (const n of this.nachbilder) { const q = Math.max(0, this.t - n.t0) / .36; this.r.sprites.push({ atlas: 'hero', f: String(n.platz), x: n.x - 14 * q * q, y: n.y, z: n.z, rot: 0, sq: 1, scale: 1, flip: 1, al: 1, hi: 0, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: this.wer.schein.klinge[1], left: true, ghost: .62 * (1 - q) ** 1.4 }); }
     if (!p.tief) this.aura(sx, y); this.schweif();
     if ((p.tief ?? 0) < 1) this.r.shadows.push([sx + 8, sy + 2, 62 * (1 - .1 * Math.max(0, o.z)), 1]); const base: Omit<Sprite, 'x' | 'y' | 'z' | 'ghost'> = { atlas: 'hero', f: String(this.pic), rot: o.rot - 1.35 * ease(this.heroDown), sq: o.sq, scale: 1, flip: 1, al: a.al, hi: o.hi, wh: o.wh, die: 0, tint: o.tint, rim: this.wer.schein.licht, left: true };
     if (p.strich) { const [A, B] = p.strich, n = 5; for (let i = 0; i < n; i++) { const f = i / n, [gx, gy] = w2s(A.x + (B.x - A.x) * f, A.y + (B.y - A.y) * f, p.z * f); this.r.sprites.push({ ...base, x: gx, y: gy, z: sy - 9 + i, ghost: 1.12 + .6 * f, al: 1 }); } }

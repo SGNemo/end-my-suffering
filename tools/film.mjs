@@ -22,6 +22,8 @@ await p.evaluate(async ([f, sz]) => { const s = window.__spiel; s.startFight({ .
 const EINZEL = { hieb: 'schlag', krit: 'schlag', blitz: 'blitz', priesterin: 'blitz', blut: 'blutung', platzen: 'platzen', bluttakt: 'takt', gift: 'gift', gifttakt: 'gifttakt', seuche: 'seuche', strahl: 'strahl', welle: 'welle', feuer: 'feuer', feuertakt: 'feuertakt', feuerstoss: 'feuerstoss', schild: 'schild', heilung: 'heilung' };
 // HELD=grab nimmt einen anderen Helden aus helden.ts
 if (process.env.HELD && !/^muenze/.test(szene)) await p.evaluate(id => window.__spiel.held(id), process.env.HELD);
+// SCHWACH=1: alle Gegner sterben am ersten Treffer, zeigt den letzten Schlag eines Kampfs
+if (process.env.SCHWACH) await p.evaluate(() => { for (const e of window.__spiel.fight.c.enemies) e.hp = 1; });
 // ORT=gang zeigt den Kampf an einem anderen Ort
 if (process.env.ORT) await p.evaluate(o => window.__spiel.stage.world.setze(o), process.env.ORT);
 if (process.env.TEMPO) await p.evaluate(v => document.querySelector(`#tempo button[data-v="${v}"]`).click(), process.env.TEMPO);
@@ -36,7 +38,7 @@ await p.evaluate(id => { const f = window.__spiel.fight, st = window.__spiel.sta
   if (id === 'blick') { st.macht = 1; st.blick([[1, 1, 1], [.66, .44, 1], [.26, .07, .95]]); }
   if (/^hieb\d$/.test(id)) { const w = st.waehle; st.waehle = () => +id[4]; f.vor = .46; f.step({ ...basis, kind: 'schlag', actor: 'main', hits: [H(0)] }, 1, 0); st.waehle = w; }
   // kritische Hiebe: krit0 quer, krit1 von oben, krit2 viele Schnitte
-  if (/^krit\d$/.test(id)) { const z = Math.random; st.kritNaechste = +id[4]; Math.random = () => 0; f.vor = id === 'krit0' ? 1.06 : .84; try { f.step({ ...basis, krit: true, amount: 68, kind: 'schlag', actor: 'main', hits: [{ ...H(0), dmg: 68 }] }, 1, 0); } finally { Math.random = z; } }
+  if (/^krit\d$/.test(id)) { const z = Math.random; st.kritNaechste = +id[4]; Math.random = () => 0; f.vor = id === 'krit0' || id === 'krit3' ? 1.06 : .84; try { f.step({ ...basis, krit: true, amount: 68, kind: 'schlag', actor: 'main', hits: [{ ...H(0), dmg: 68 }] }, 1, 0); } finally { Math.random = z; } }
   if (/^(roterblitz|pestblitz|flammenhieb|donnerhieb|blutfeuer|pestfeuer|blitzsturm|hiebserie)$/.test(id)) { const axt = /hieb/.test(id); f.vor = axt ? .46 : .06; const q = { ...basis, hits: [H(0), H(1)] }; f.fusion({ ...q, fusion: id, parts: [{ ...q, kind: axt ? 'schlag' : 'blitz', actor: axt ? 'main' : null }] }, 1); } }, szene);
 // Spiegelkönigin (braucht KAMPF mit ihr): bruch, spiegelbild, spiegelzu, spiegelheil
 await p.evaluate(id => { const f = window.__spiel.fight, e = f.c.enemies, q = e.find(x => x.id === 'koenigin'); if (!q) return; const H = x => ({ uid: x.uid, dmg: 30, hp: 200, bleed: 0, gift: 0, brand: 0, zunder: 0, dead: false }), basis = { i: 0, parent: -1, amount: 0, by: 'gegner', actor: q.uid, hits: [], mods: [], main: { hp: 120, shield: 0, charge: 0 } };

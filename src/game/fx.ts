@@ -6,6 +6,7 @@ import * as N from './natur.ts';
 import { schaufelt, verrusst } from './heldfx.ts';
 import { entladung, naechste, type BlitzArt } from './blitz.ts';
 import type { V3 } from './gl.ts';
+import type { Bild } from './impact.ts';
 import { AURA, ICE, LEAF, TEAL, clamp, w2s } from './stage.ts';
 import type { Actor, Pal, Stage } from './stage.ts';
 
@@ -42,14 +43,25 @@ export const risse = (st: Stage, x: number, y: number, r: number, c: V3, dur: nu
   st.run(dur, (q, p) => { const g = 1 - Math.exp(-q * 34), al = .62 * aus(p, 1.5); for (const l of L) for (let i = 0; i + 1 < l.p.length; i++) { const k = l.d + i / l.p.length; if (k > g) break; const a = l.p[i]!, b = l.p[i + 1]!, am = al * clamp(1.25 - k * .55 - p * k); st.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], l.w * (1 - k * .6) * (.5 + .5 * al), 13, ...pal, am); } st.r.add.glow(x, y, r * .75, c, .55 * al, .42); }, delay);
 };
 /** Einschlagbild: ein, zwei Bilder wie mit Tusche, danach kurzer Stillstand. Läuft höchstens drei Mal je Sekunde. */
-const einschlag = (st: Stage, x: number, y: number, c: V3, halt: number) => { if (st.calm || !st.darfBlitzen()) return; const k = st.kritBild; if (k) { st.halt(k.halt); st.einschlag = { x, y, c, t0: performance.now(), dur: k.halt * 1000 / st.tempo, linien: k.L }; return; } st.halt(halt); st.einschlag = { x, y, c, t0: performance.now(), dur: 34 + halt * 700 }; };
+const einschlag = (st: Stage, x: number, y: number, c: V3, halt: number, bild: Bild = 'tusche', winkel = -.5) => {
+  if (st.calm) return; const k = st.kritBild; if (!st.darfVoll(!!k)) { st.halt(Math.min(.03, halt)); return; }
+  if (k) { st.halt(k.halt); st.einschlag = { x, y, c, bild, winkel: bild === 'schwert' ? k.L[0]!.w : winkel, t0: performance.now(), dur: k.halt * 1000 / st.tempo, linien: k.L }; const [u, v] = [x, y]; st.kamera.fahrt(st.t, u, v, .16, .01, .04, .8); return; }
+  st.halt(halt); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 84 / Math.max(1, st.tempo * .7) };
+};
+/** Das letzte Glied einer langen Kette: volle Folge im Bild seines Elements. Liefert die echten Sekunden, die sie steht, oder 0. */
+export function finale(st: Stage, a: Actor, bild: Bild, c: V3, winkel = -.6): number {
+  if (st.calm || st.tempo > 2.5 || !st.darfVoll(true)) return 0; const [x, y] = a.at(a.size * .5), halt = .26; st.halt(halt); st.gegenlicht(x, y);
+  st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: halt * 1000 / st.tempo, linien: [{ x, y, w: winkel }] }; st.kamera.fahrt(st.t, x, y, .2, .01, .04, .8); st.kamera.ruck(st.t, winkel, 34); st.shake(18); return halt / st.tempo;
+}
+/** Ein Gegner fällt, und kein anderes Bild steht gerade. */
+export const faellt = (st: Stage, a: Actor, bild: Bild, c: V3): void => { const [x, y] = a.at(a.size * .5); einschlag(st, x, y, c, .06, bild); };
 
 // ---------- Hieb ----------
 export interface Hieb { power?: number; big?: boolean; krit?: boolean; pal?: Pal; winkel?: number; /** Hieb des Helden: bricht durch, 0..1 nach Stärke des Builds */ held?: number; }
 export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
   const stumpf = o.held !== undefined && st.waffe !== 'schwert' && st.waffe !== 'axt'; // Schaufel und Besen schneiden nicht
   const { power = 1, big = false, krit = false } = o, pal = krit ? KRIT : o.pal ?? STAHL, [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0), w = o.winkel ?? rnd(-.9, .5), k = big ? Math.min(1.45, .9 + .25 * power) : .55;
-  if (big) { einschlag(st, x, y, pal[1], krit ? .085 : .05 * power); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
+  if (big) { einschlag(st, x, y, o.held !== undefined && pal === STAHL ? AURA[1] : pal[1], o.held !== undefined ? .09 : .05 * power, o.held !== undefined ? st.waffenbild : 'tusche', w); st.gegenlicht(x, y); if (o.held !== undefined && !st.calm && st.tempo < 2.5) st.kamera.ruck(st.t, w, krit ? 40 : 26); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
   st.shake(big ? 17 * power : 6);
   if (!stumpf) schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit && !stumpf) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); for (let i = 0; i < 5; i++) schnitt(st, x + rnd(-70, 70), y + rnd(-60, 50), rnd(260, 420), rnd(-1.5, 1.5), pal, .14 + .045 * i, .75); }
   stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); st.licht(x, y, o.held !== undefined ? 1000 : big ? 700 : 380, pal[1], o.held !== undefined ? 1.9 : big ? 1.4 * k : .7, o.held !== undefined ? .95 : big ? .65 : .25); if (o.held !== undefined) { const g = .82 + .42 * o.held + (krit ? .12 : 0); if (st.waffe === 'schaufel') schaufelt(st, a, pal === STAHL ? AURA : pal, g, krit); else if (st.waffe === 'besen') verrusst(st, a, pal === STAHL ? AURA : pal, g, krit, w); else { furche(st, a, pal, g); N.glut(st, x, y, 14, { pal: AURA, weit: 90, steig: 150, dur: 1.4 }); } }
@@ -62,7 +74,7 @@ export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
 export function himmel(st: Stage, a: Actor, delay = 0, pal: Pal = DONNER, erster = true, art: BlitzArt = naechste(), gross = 1): void {
   const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(.02);
   entladung(st, x, y, gy, delay, pal, art, gross);
-  st.after(delay, () => { if (erster) einschlag(st, x, y, pal[1], .05 * gross); st.shake(15 * gross); st.welle(gx, gy - 20, 560 * gross, 17, .42); st.stoss(.03, x, y); risse(st, gx, gy, 150 * gross, pal[1], .7); st.fleck(gx, gy, 62 * gross, 2, 0); N.explosion(st, gx, gy - 40 * gross, { r: 105 * gross, pal, rauch: RUSS, dur: .95, dunkel: true }); N.staub(st, gx, gy, { r: 250 * gross, al: .75, dur: 1.2 }); N.splitter(st, gx, gy - 12, gy, 11 * gross, { k: gross, kraft: 1.15, glut: pal[1] }); N.rauch(st, gx, gy - 70, { r: 74, k: gross, n: 3, weit: 46, steig: 120, dur: 1.9, al: .55, farbe: RUSS, delay: .12 }); N.glut(st, gx, gy - 40, 12 * gross, { pal, weit: 70, steig: 190 });
+  st.after(delay, () => { if (erster) einschlag(st, x, y, pal[1], .06 * gross, 'blitz'); st.gegenlicht(x, y); st.shake(15 * gross); st.welle(gx, gy - 20, 560 * gross, 17, .42); st.stoss(.03, x, y); risse(st, gx, gy, 150 * gross, pal[1], .7); st.fleck(gx, gy, 62 * gross, 2, 0); N.explosion(st, gx, gy - 40 * gross, { r: 105 * gross, pal, rauch: RUSS, dur: .95, dunkel: true }); N.staub(st, gx, gy, { r: 250 * gross, al: .75, dur: 1.2 }); N.splitter(st, gx, gy - 12, gy, 11 * gross, { k: gross, kraft: 1.15, glut: pal[1] }); N.rauch(st, gx, gy - 70, { r: 74, k: gross, n: 3, weit: 46, steig: 120, dur: 1.9, al: .55, farbe: RUSS, delay: .12 }); N.glut(st, gx, gy - 40, 12 * gross, { pal, weit: 70, steig: 190 });
     N.funken(st, gx, gy - 14, 58 * gross, { pal, tempo: [240, 1700], winkel: [-3.0, -.14], leben: [.25, 1.15], boden: gy, w: 2.4 }); });
   restspannung(st, a, .75, pal, delay + .1);
 }
@@ -99,7 +111,7 @@ const landung = (vy: number, h: number, g: number) => (-vy + Math.sqrt(Math.max(
 export function blutung(st: Stage, a: Actor): void { bluten(st, a, .35, a.left ? -1 : 1, .75); const [x, y] = a.at(a.size * .5); schnitt(st, x, y, 150, rnd(-.9, .4), BLUT, 0, .6); st.licht(x, y, 460, [1, .30, .24], 1.2, .45); }
 export function blutTakt(st: Stage, a: Actor): void { bluten(st, a, .12, Math.random() < .5 ? -1 : 1, .42); const [x, y] = a.at(a.size * .45); st.licht(x, y, 240, [1, .08, .06], .7, .28); st.mod(a, .3, (q, _, o) => { o.tint = [.7, .03, .05, .5 * (1 - q)]; o.sq += .03 * Math.sin(q * 9); }); }
 export function platzen(st: Stage, a: Actor): void {
-  const [x, y] = a.at(a.size * .5); einschlag(st, x, y, [.95, .04, .06], .075); st.shake(20); st.welle(x, y, 560, 24, .45); st.stoss(.05, x, y); stern(st, x, y, 170, BLUT, .16, { amp: .5 }); st.licht(x, y, 880, [1, .36, .30], 1.7, .9); bluten(st, a, 1.7, 1, 1.5); bluten(st, a, 1.5, -1, 1.4); N.spritzer(st, x, y, { r: 230, farbe: BLUTROT, rot: -.95, dur: .75 });
+  const [x, y] = a.at(a.size * .5); einschlag(st, x, y, [.95, .04, .06], .085, 'blut'); st.gegenlicht(x, y); st.shake(20); st.welle(x, y, 560, 24, .45); st.stoss(.05, x, y); stern(st, x, y, 170, BLUT, .16, { amp: .5 }); st.licht(x, y, 880, [1, .36, .30], 1.7, .9); bluten(st, a, 1.7, 1, 1.5); bluten(st, a, 1.5, -1, 1.4); N.spritzer(st, x, y, { r: 230, farbe: BLUTROT, rot: -.95, dur: .75 });
   N.rauch(st, x, y, { r: 130, weit: 120, n: 4, al: .62, dur: 1.2, steig: 10, farbe: BLUTDUNST }); N.druck(st, ...a.at(0), 520, 1, [.40, .20, .18]);
 }
 
@@ -117,7 +129,7 @@ const GIFT_SAFT: V3 = [.24, .07, .44];
 const giftguss = (st: Stage, a: Actor, k: number): void => { const [x, y] = a.at(a.size * .55), boden = w2s(a.x, a.y)[1]; for (const dir of [1, -1]) N.spritzer(st, x, y, { r: 125 * rnd(.85, 1.15), k, farbe: GIFT_SAFT, durch: .75, dir, boden, rot: rnd(-.5, .1), dur: .65 }); };
 export function giftTakt(st: Stage, a: Actor, n = 1): void { blasen(st, a, 5 + Math.min(9, n), 60, .85); const [x, y] = a.at(a.size * .5); st.licht(x, y, 360, GIFT[1], 1.1, .6); N.rauch(st, x, y, { r: 62, weit: 34, n: 2, al: .5, dur: 1.2, steig: 90, farbe: GIFTDUNST }); st.mod(a, .45, (q, t, o) => { o.tint = [.40, .10, .78, .62 * (1 - q)]; o.x += .035 * Math.sin(t * 60) * (1 - q); }); }
 export function seuche(st: Stage, a: Actor): void {
-  const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); einschlag(st, x, y, GIFT[1], .06); st.shake(15); st.licht(x, y, 980, GIFT[1], 1.7, 1.3); giftguss(st, a, 1.7); N.spritzer(st, x, y, { r: 230, farbe: GIFT_SAFT, durch: .75, rot: -.95, dur: .75 }); N.explosion(st, x, y, { r: 210, pal: GIFT, rauch: GIFTDUNST, dur: 1.5, dunkel: true }); blasen(st, a, 26, 110, 1.1);
+  const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); einschlag(st, x, y, GIFT[1], .08, 'gift'); st.shake(15); st.licht(x, y, 980, GIFT[1], 1.7, 1.3); giftguss(st, a, 1.7); N.spritzer(st, x, y, { r: 230, farbe: GIFT_SAFT, durch: .75, rot: -.95, dur: .75 }); N.explosion(st, x, y, { r: 210, pal: GIFT, rauch: GIFTDUNST, dur: 1.5, dunkel: true }); blasen(st, a, 26, 110, 1.1);
   N.druck(st, gx, gy, 860, 1, GIFTDUNST); N.staub(st, gx, gy, { r: 560, al: .5, dur: 1.9, farbe: GIFTDUNST, delay: .06 }); N.rauch(st, gx, gy - 60, { r: 135, weit: 320, n: 3, al: .42, dur: 1.9, steig: 34, farbe: GIFTDUNST });
 }
 
@@ -133,7 +145,7 @@ export function brandTakt(st: Stage, a: Actor, hitze = 1): void {
   st.licht(x, y - 50, 440, [1, .46, .10], 1.2, .4); N.glut(st, x, y - 50, 9 * k, { weit: 36, steig: 220, dur: 1.1 }); N.rauch(st, x, y - 100 * k, { r: 48 * k, weit: 20, n: 1, al: .4, dur: 1.2, steig: 110, farbe: RUSS, delay: .1 }); st.mod(a, .35, (q, _, o) => { o.tint = [1, .34, .04, .55 * (1 - q)]; });
 }
 export function feuerstoss(st: Stage, a: Actor, hitze = 1): void {
-  const [x, y] = a.at(a.size * .42), [gx, gy] = a.at(0), k = Math.min(1.5, .9 + .08 * hitze); einschlag(st, x, y, [1, .42, .04], .085); st.shake(24 * k); st.welle(x, y, 760 * k, 34, .55); st.stoss(.055, x, y);
+  const [x, y] = a.at(a.size * .42), [gx, gy] = a.at(0), k = Math.min(1.5, .9 + .08 * hitze); einschlag(st, x, y, [1, .42, .04], .09, 'feuer'); st.gegenlicht(x, y); st.shake(24 * k); st.welle(x, y, 760 * k, 34, .55); st.stoss(.055, x, y);
   N.explosion(st, x, y - 20, { r: 290 * k, dur: 1.7, dunkel: true }); N.explosion(st, x + 30, y - 120 * k, { r: 170 * k, dur: 1.5, delay: .11, dunkel: true }); st.licht(x, y, 1250, [1, .46, .12], 2, 1.2);
   N.druck(st, gx, gy, 900 * k, 1.5); risse(st, gx, gy, 260 * k, [1, .42, .06], 1.2); N.splitter(st, gx, gy - 16, gy, 24, { k: 1.2, kraft: 1.35, glut: [1, .45, .08] }); N.funken(st, x, y, 90, { tempo: [300, 2100], leben: [.3, 1.3], boden: gy, w: 3 }); N.glut(st, x, y, 46, { weit: 190, steig: 230, dur: 2.4 }); N.rauch(st, x, y - 130, { r: 150 * k, weit: 90, n: 3, al: .6, dur: 2.6, steig: 90, farbe: RUSS, delay: .3 }); st.fleck(gx, gy, 150 * k, 2, 0);
 }
@@ -168,18 +180,18 @@ export function saeule(st: Stage, a: Actor, pal: Pal, k = 1, dur = .7): void {
   st.licht(x, y - 90, 960 * k, pal[1], 1.7, dur * 1.2); N.explosion(st, x, y - 40 * k, { r: 150 * k, pal, rauch: RUSS, dur: 1.2, dunkel: true }); N.staub(st, x, y, { r: 260 * k, al: .7 }); N.funken(st, x, y - 30, 40 * k, { pal, tempo: [250, 1500], winkel: [-2.3, -.8], leben: [.3, 1.1], boden: y }); N.glut(st, x, y - 140 * k, 26 * k, { pal, weit: 90, steig: 280, dur: 1.9 }); N.rauch(st, x, y - 260 * k, { r: 105 * k, weit: 50, n: 3, al: .5, dur: 1.9, steig: 130, farbe: RUSS, delay: .2 });
 }
 /** Die Farbe eines Elements läuft als Riss und Ring über den Boden. */
-const wucht = (st: Stage, a: Actor, pal: Pal, k: number): void => { const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); einschlag(st, x, y, pal[1], .08 * k); st.shake(22 * k); st.welle(x, y, 760 * k, 26, .5); st.stoss(.06, x, y); risse(st, gx, gy, 230 * k, pal[1], 1); N.druck(st, gx, gy, 760 * k, 1.2 * k); };
+const wucht = (st: Stage, a: Actor, pal: Pal, k: number, bild: Bild): void => { const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); einschlag(st, x, y, pal[1], .09 * k, bild); st.gegenlicht(x, y); st.shake(22 * k); st.welle(x, y, 760 * k, 26, .5); st.stoss(.06, x, y); risse(st, gx, gy, 230 * k, pal[1], 1); N.druck(st, gx, gy, 760 * k, 1.2 * k); };
 /** Ein verschmolzener Schritt trifft: Hauptziel (k 0) voll, die anderen kleiner. Hiebe bringen ihren Schnitt selbst mit. */
 export function fusion(st: Stage, id: string, a: Actor, k: number): void {
   const [x, y] = a.at(a.size * .5), g = k ? .6 : 1;
   switch (id) {
-    case 'roterblitz': himmel(st, a, 0, ROT, false, k ? 'schlag' : 'gabel', 1.35 * g); if (!k) wucht(st, a, ROT, 1); saeule(st, a, ROT, .95 * g); break;
-    case 'pestblitz': himmel(st, a, 0, PEST, false, k ? 'schlag' : 'boden', 1.3 * g); if (!k) wucht(st, a, PEST, .95); vergiften(st, a); break;
-    case 'flammenhieb': if (!k) wucht(st, a, FEUER, .8); saeule(st, a, FEUER, 1.05 * g); break;
-    case 'donnerhieb': himmel(st, a, 0, DONNER, false, k ? 'schlag' : 'rueck', 1.35 * g); if (!k) wucht(st, a, DONNER, .9); break;
+    case 'roterblitz': himmel(st, a, 0, ROT, false, k ? 'schlag' : 'gabel', 1.35 * g); if (!k) wucht(st, a, ROT, 1, 'blitz'); saeule(st, a, ROT, .95 * g); break;
+    case 'pestblitz': himmel(st, a, 0, PEST, false, k ? 'schlag' : 'boden', 1.3 * g); if (!k) wucht(st, a, PEST, .95, 'blitz'); vergiften(st, a); break;
+    case 'flammenhieb': if (!k) wucht(st, a, FEUER, .8, 'feuer'); saeule(st, a, FEUER, 1.05 * g); break;
+    case 'donnerhieb': himmel(st, a, 0, DONNER, false, k ? 'schlag' : 'rueck', 1.35 * g); if (!k) wucht(st, a, DONNER, .9, 'blitz'); break;
     case 'blutfeuer': if (!k) { feuerstoss(st, a, 7); saeule(st, a, BLUTFEUER, 1.25, .85); } bluten(st, a, 1.7 * g, 1, 1.35); bluten(st, a, 1.2 * g, -1, 1.2); break;
-    case 'pestfeuer': if (!k) { wucht(st, a, PESTFEUER, 1); N.rauch(st, x, y, { r: 130, weit: 170, n: 4, al: .6, dur: 1.9, steig: 60, farbe: GIFTDUNST }); } saeule(st, a, PESTFEUER, 1.15 * g, .85); blasen(st, a, 12 * g, 120, .9); break;
-    case 'blitzsturm': himmel(st, a, 0, DONNER, false, 'netz', 1.15 * g); himmel(st, a, .08, DONNER, false, 'schlag', 1.3 * g); if (!k) { himmel(st, a, .17, DONNER, false, 'gabel', 1.4); wucht(st, a, DONNER, 1); } break;
+    case 'pestfeuer': if (!k) { wucht(st, a, PESTFEUER, 1, 'feuer'); N.rauch(st, x, y, { r: 130, weit: 170, n: 4, al: .6, dur: 1.9, steig: 60, farbe: GIFTDUNST }); } saeule(st, a, PESTFEUER, 1.15 * g, .85); blasen(st, a, 12 * g, 120, .9); break;
+    case 'blitzsturm': himmel(st, a, 0, DONNER, false, 'netz', 1.15 * g); himmel(st, a, .08, DONNER, false, 'schlag', 1.3 * g); if (!k) { himmel(st, a, .17, DONNER, false, 'gabel', 1.4); wucht(st, a, DONNER, 1, 'blitz'); } break;
     case 'hiebserie': treffer(st, a, { big: !k, power: 1.35, pal: STAHL, winkel: -.85 }); for (let i = 1; i < 4; i++) schnitt(st, x + rnd(-14, 14), y + rnd(-18, 18), 340 * g, -.85 + i * .72, i === 2 ? KRIT : STAHL, .035 * i, .9); bluten(st, a, 1.3 * g); break;
   }
 }
