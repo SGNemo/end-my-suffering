@@ -11,11 +11,11 @@ if nur == ['fenster']:
         a.save(f'{Z}/ort_klein_{n}.webp', quality=84, method=6)
     sys.exit()
 B = dict(grab='ort_grab', gitter='ort_gitter', papier='ort_karte_f', **{n: 'sz_' + n for n in 'leder wand klinge kerze markt schild zettel tafel galgenberg riese schacht zutat ruehrer dunkler rabe reiter kutscher amme naeher kutte'.split()}, hand='sz_greift',
-  uhr='sz_meister_ohne', vorn='sz_meister_vorn', raeder='sz_meister_rad', riese2='sz_riese_wach', tief='sz_schacht_tief', tief2='sz_schacht_tief_augen', kessel='sz_suppe_leer', kuthut='sz_kutscher_hut', braut='sz_rabe_braut', amme2='sz_amme_maul', wiege='sz_amme_wiege', nadelarm='sz_naeher_arm', fuchs='sz_fuchs2', pfote='sz_fuchs2_pfote')
+  uhr='sz_meister_ohne', vorn='sz_meister_vorn', raeder='sz_meister_rad', tief='sz_schacht_tief', tief2='sz_schacht_tief_augen', kessel='sz_suppe_leer', kuthut='sz_kutscher_hut', braut='sz_rabe_braut', wiege='sz_amme_wiege', nadelarm='sz_naeher_arm', fuchs='sz_fuchs2', pfote='sz_fuchs2_pfote')
 ENG = dict(schild=(560, 760), zettel=(580, 900), hand=(420, 560), pfote=(420, 760))  # freigestellt: auf das Motiv zugeschnitten, oben läuft das Seil aus dem Bild
 for n, d in B.items():
     if nur and n not in nur: continue
-    a = Image.open(f'{R}/{d}.png'); frei = n in ('gitter', 'papier', 'tafel', 'galgenberg', 'riese', 'riese2', 'tief', 'tief2', 'zutat', 'ruehrer', 'dunkler', 'rabe', 'reiter', 'kutscher', 'kuthut', 'braut', 'amme', 'amme2', 'wiege', 'naeher', 'nadelarm', 'kutte', 'vorn', 'raeder', *ENG); a = a.convert('RGBA' if frei else 'RGB')
+    a = Image.open(f'{R}/{d}.png'); frei = n in ('gitter', 'papier', 'tafel', 'galgenberg', 'riese', 'tief', 'tief2', 'zutat', 'ruehrer', 'dunkler', 'rabe', 'reiter', 'kutscher', 'kuthut', 'braut', 'amme', 'wiege', 'naeher', 'nadelarm', 'kutte', 'vorn', 'raeder', *ENG); a = a.convert('RGBA' if frei else 'RGB')
     if n in ENG:
         x0, y0, x1, y1 = a.getchannel('A').point(lambda v: 255 * (v > 20)).getbbox(); w, h = ENG[n]; k = min(w / (x1 - x0), h / (y1 - y0)); m = (x0 + x1) / 2; b = Image.new('RGBA', (w, h)); t = a.crop((x0, y0, x1, y1)).resize((round((x1 - x0) * k), round((y1 - y0) * k)), Image.LANCZOS); b.paste(t, ((w - t.width) // 2, h - t.height if n not in ('nadel', 'pfote') else 0)); a = b
     elif a.size != (1920, 1080): a = a.resize((1920, 1080), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.4, 45, 2))
