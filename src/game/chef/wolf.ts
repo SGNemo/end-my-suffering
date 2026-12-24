@@ -1,4 +1,5 @@
 /** Der Lahme Wolf im Kampf: Figur aus `altwolf.ts`, dazu Augenglut, weißer Rauch, Wunde und seine drei eigenen Schritte. */
+import { zerfaellt } from '../zerfall.ts';
 import { sfx } from '../audio.ts';
 import { Altwolf, WP } from '../altwolf.ts';
 import type { Wolfslage } from '../altwolf.ts';
@@ -28,7 +29,7 @@ function zeige(st: Stage, a: Actor, T: Bild[], weg: [number, number] = [0, 0], n
 const ENDE: Bild[] = [{ bis: .16, p: 'treffA', zittert: 1.6 }, { bis: .34, p: 'treffB' }, { bis: .82, p: 'kniet', sq: .95 }, { bis: 1.9, p: 'liegt', sq: .95 }, { bis: 9, p: 'ruht' }], AUGEN_AUS = 2.3, GEHT = 4.8;
 /** Was er gerade zeigt. Löst Treffer und Ende aus. */
 function jetzt(st: Stage, a: Actor): { b: Bild; i: number; k: number; key: string } | null {
-  const t = st.t; if (a.dead && !lauf?.tot) { zeige(st, a, ENDE); letzterAtem(st, a); }
+  const t = st.t; if (a.dead && !lauf?.tot) { zeige(st, a, ENDE); letzterAtem(st, a); zerfaellt(st, a, { stoff: 'licht', pal: [[1, 1, 1], [.66, .82, 1], [.10, .18, .36]], ab: 1.9, dur: 2.3, zieht: [-1, 0], wind: [40, -120], rauch: [.42, .50, .62], hell: 1.35, n: 720 }); }
   if (!a.dead && a.clip?.n === 't' && t - a.clip.t0 < .1 && !(lauf && t - lauf.t0 < lauf.T.at(-1)!.bis)) zeige(st, a, [{ bis: .12, p: 'treffA', sq: 1.05 }, { bis: .30, p: 'treffB', sq: .94 }]);
   if (!lauf) return null; const q = t - lauf.t0, ende = lauf.T.at(-1)!.bis; if (q >= ende + NACH) { lauf = null; return null; }
   let i = lauf.T.findIndex(s => q < s.bis); if (i < 0) i = lauf.T.length - 1; return { b: lauf.T[i]!, i, k: q < ende ? 1 : q < ende + NACH / 2 ? .6 : .25, key: `${lauf.t0}|${i}|${q < ende ? '' : q < ende + NACH / 2 ? 'a' : 'b'}` };
@@ -59,7 +60,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: { rot
   });
   if (!a.dead && (wild || auf)) { const [u, v] = F.wunde, s = wild ? 1 : auf / 14 * .5; st.r.add.glow(x + u * m, y + v * m, 70, ROT, .5 * s * puls * k, .8); if (wild) st.r.lights.push({ x: x + u * m, y: y + v * m, r: 300, s: .55 * puls * k, c: ROT }); }
   st.r.lights.push({ x: x - 70, y: y - 150, r: 430, s: .26 * born * geht, c: BLASS }); st.r.add.glow(x, y + 4, 210, BLASS, .10 * born * geht, .14);
-  const rot = J ? o.rot : o.rot * .5, al = a.al * born * geht; if (J?.b.wisch && spur.length) spur.forEach(([u, v], i) => st.r.sprites.push({ atlas: 'hero', f: String(VORBILD), x: u, y: v, z: sy - 2 + i, rot, sq: 1, scale: m, flip: 1, al: .22 + .16 * i, hi: .4, wh: 0, die: 0, tint: [.02, .03, .05, .75], rim: BLASS, left: false, ghost: 0, aura: 0, auraM: FAHL }));
+  const rot = J ? o.rot : o.rot * .5, al = a.al * born; if (J?.b.wisch && spur.length) spur.forEach(([u, v], i) => st.r.sprites.push({ atlas: 'hero', f: String(VORBILD), x: u, y: v, z: sy - 2 + i, rot, sq: 1, scale: m, flip: 1, al: .22 + .16 * i, hi: .4, wh: 0, die: 0, tint: [.02, .03, .05, .75], rim: BLASS, left: false, ghost: 0, aura: 0, auraM: FAHL }));
   spur = [...spur.slice(-1), [x, y]];
   st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot, sq: o.sq, scale: m, flip: 1, al, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: BLASS, left: false, ghost: 0, aura: a.dead ? .15 * geht + .35 * matt : (wild ? .85 : .5) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: FAHL });
 }
@@ -107,7 +108,7 @@ export const WOLF_BILD: Chefbild = {
     // Sein Atem steht in der kalten Luft, mit offener Naht hechelt er
     st.run(1e9, () => { if (a.dead || st.t < naechst) return; const wild = offen !== undefined; naechst = st.t + (wild ? .85 : 2.3); const [x, y] = schnauze(a); N.rauch(st, x - 16, y + 4, { r: wild ? 50 : 40, weit: 38, n: 3, al: wild ? .46 : .36, steig: 16, zieht: wild ? -90 : -58, dur: wild ? 1.3 : 1.9, farbe: HAUCH, sanft: true }); st.licht(x - 60, y, 210, BLASS, .55, 1.2); });
   } },
-  hit: .5, abschied: 4.1,
+  hit: .5, abschied: 4.8,
   /** Zwei Angriffe im Wechsel: der Sprung mit der Pranke und der Biss. */
   schlag(f, A, ziel, hit) {
     const st = f.st, voll = st.tempo < 4 && !st.calm; art = voll ? 1 - art : 1; const s = hit / .5; if (art) springt(st, A, ziel, hit, voll); else beisst(st, A, ziel, hit);

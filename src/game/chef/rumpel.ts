@@ -1,4 +1,5 @@
 /** Rumpelstilzchen im Kampf: Figur mit Spinnrad, seine drei eigenen Schritte und sein Hieb mit dem Goldfaden. */
+import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { ding, ladeDinge, legeDinge, wirf } from '../dinge.ts';
@@ -63,12 +64,12 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
     const p = matt ? R_POSEN.matt : schlag ? R_POSEN.zieh : zuckt ? R_POSEN.zuck : spinnt ? { ...N, g: [N.g[0] + .05 * z, N.g[1] + .03 * Math.cos(t * 3.4), N.g[2]] as typeof N.g, l: [N.l[0] - .06 * z, N.l[1] + .05 * z, N.l[2]] as typeof N.l, kr: [N.kr[0] + 3 * z, N.kr[1], N.kr[2]] as typeof N.kr } : rumpelRuhe(st.calm ? t % 7 : t);
     st.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(p, x, y, 1 / fps, t, Math.max(.6, 1.5 * st.r.quality), HB, a.dead || (t + 1.3) % 4.1 < .09 ? 1 : 0)); augen = F.leuchten().augen; const q = F.orte(); s.nabe = q.nabe; s.hand = q.hand; }
   { const k = Math.min(1, dt * 14); s.glatt = [s.glatt[0] + (s.hand[0] - s.glatt[0]) * k, s.glatt[1] + (s.hand[1] - s.glatt[1]) * k]; }
-  if (eigen) die = 0; const L: [number, number, number] = [.90, .62, .14], k = (1 - die) * born * da, m = a.scale, tot = a.dead ? t - a.dead : 0, kippt = eigen ? weich(klemm((tot - 2.2) / .5)) : 0, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
+  if (eigen) die = 0; const L: [number, number, number] = [.90, .62, .14], k = (1 - die) * born * da, m = a.scale, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
   if (wach(st, a) && (J || !matt)) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .74, .08], .55 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .96, .6], 1.4 * puls, .7); }
   if (s.voll > .02 && !a.dead) { const g = s.voll * (.9 + .1 * Math.sin(t * 7)), X = x + s.nabe[0] * m, Y = y + s.nabe[1] * m; const G: Pal[1] = FADEN[1]; st.r.add.glow(X, Y, 60 + 90 * s.voll, G, 1.1 * g); st.r.add.glow(X, Y, 14 + 22 * s.voll, [1, .86, .42], 1.9 * g); if (spinnt && !schlag) faden(st, [X, Y - 6], hand(a), 5 + 4 * Math.sin(t * 13), .8 * Math.min(1, s.voll * 4), 1.2); st.r.lights.push({ x: X, y: Y, r: 300 + 160 * s.voll, s: 1.1 * g * k, c: L }); }
   st.r.lights.push({ x, y: y - 100, r: 400, s: (.34 + (spinnt ? .2 : 0)) * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .15 * k, .16);
   // Das Rad steht fest auf dem Boden, nur im Tod kippt es mit
-  { const [rx, ry] = a.at(0), w = ((s.winkel / TEILUNG) % 1 + 1) % 1; st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + Math.floor(w * RAD) % RAD), x: rx, y: ry, z: sy - 1, rot: a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : -1.25 * kippt ** 2, sq: 1, scale: m, flip: 1, al: a.al * born * (eigen ? 1 - klemm((tot - 2.75) / .5) : 1), hi: .5, wh: 0, die, tint: [0, 0, 0, 0], rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .4 * s.voll, auraM: AURA }); }
+  { const [rx, ry] = a.at(0), w = ((s.winkel / TEILUNG) % 1 + 1) % 1; st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + Math.floor(w * RAD) % RAD), x: rx, y: ry, z: sy - 1, rot: a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0, sq: 1, scale: m, flip: 1, al: a.al * born, hi: .5, wh: 0, die, tint: [0, 0, 0, 0], rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .4 * s.voll, auraM: AURA }); }
   st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .6 + (spinnt ? .25 : 0) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
 }
 
@@ -82,27 +83,21 @@ function stampfen(st: Stage, A: Actor, ziel: Actor, hit: number): void {
     // Unter seinem Fuß springt das Gold aus den Ritzen
     N.spritzer(st, x, b - 20, { r: 210, farbe: GOLD, glanz: 1, dir: 1, durch: .7, boden: b, rot: -.9 }); wirf(st, 'muenze', x, b - 20, b, 7, { kraft: .9, hoch: [44, 68], rand: GOLD, liegt: 1.3 }); for (let i = 0; i < 4; i++) st.fleck(x - 90 + 60 * i, b + 6 * (i % 2), 12 + 5 * i, 0, .4, GOLD); });
 }
-/** Er löst sich in Goldfäden auf, sie schnellen aus der Mitte heraus und rollen sich ein. */
-function aufgetrennt(st: Stage, x: number, b: number): void {
-  const F = Array.from({ length: 24 }, (_, i) => ({ x: 34 * ((i * .457) % 1) - 17, h: 20 + 190 * ((i * .618) % 1), s: i % 2 ? 1 : -1, w: 60 + 260 * ((i * .381) % 1), hoch: -50 + 190 * ((i * .727) % 1), d: .3 * ((i * .27) % 1), c: 10 + 16 * ((i * .53) % 1) }));
-  st.run(1.5, (_, p) => { for (const f of F) { const k = klemm((p - f.d * .5) / .7), al = Math.min(1, k * 8) * (1 - klemm((k - .55) / .45)); if (al <= 0) continue; const g = 1 - (1 - k) ** 3; let v: P2 | null = null; for (let j = 0; j <= 24; j++) { const u = j / 24, r = f.c * u * u * 2, q: P2 = [x + f.x + f.s * (6 + f.w * g * u) + r * Math.cos(u * 9 + f.c), b - f.h - f.hoch * g * u + 90 * g * g * u + r * Math.sin(u * 9 + f.c)]; if (v) st.r.lines.seg(K.LINE, v[0], v[1], q[0], q[1], 1.7 * (1 - .6 * u), 8, ...FADEN, al); v = q; } } });
-}
 bewegt('rumpel', {
   treff: () => [{ bis: .12, p: P.treff1, zittert: 1.2, sq: 1.08 }, { bis: .32, p: P.treff2, sq: .88 }],
   geht: 3.4, augenAus: 1.9,
-  /** Wie im Märchen: Er stampft den Fuß in den Boden, zerrt mit beiden Händen am anderen und reißt sich entzwei, in lauter Fäden. */
+  /** Wie im Märchen: Er stampft den Fuß in den Boden, zerrt mit beiden Händen am anderen und zerreißt sich dabei zu lauter Gold. */
   stirbt(st, a) {
-    zeige(st, a, [{ bis: .14, p: P.treff1, zittert: 1.5 }, { bis: .27, p: P.tobt1 }, { bis: .39, p: P.tobt2 }, { bis: .51, p: P.tobt1 }, { bis: .70, p: P.springt, z: .9, fliegt: true, sq: 1.1 }, { bis: .78, p: P.zerrt, z: 0, fliegt: true }, { bis: 1.05, p: P.zerrt, sq: .84, zittert: 1.4 }, { bis: 1.24, p: P.zerrt2, zittert: .8 }, { bis: 1.40, p: P.zerrt, sq: .94 }, { bis: 1.88, p: P.zerrt2, sq: 1.08, zittert: 2 }, { bis: 2.16, p: P.zerrt2, sq: 1.16, sicht: [1, 0] }, { bis: 9, p: P.zerrt2, sicht: 0 }]);
+    zeige(st, a, [{ bis: .14, p: P.treff1, zittert: 1.5 }, { bis: .27, p: P.tobt1 }, { bis: .39, p: P.tobt2 }, { bis: .51, p: P.tobt1 }, { bis: .70, p: P.springt, z: .9, fliegt: true, sq: 1.1 }, { bis: .78, p: P.zerrt, z: 0, fliegt: true }, { bis: 1.05, p: P.zerrt, sq: .84, zittert: 1.4 }, { bis: 1.24, p: P.zerrt2, zittert: .8 }, { bis: 1.40, p: P.zerrt, sq: .94 }, { bis: 9, p: P.zerrt2, sq: 1.08 }]);
     const [x, b] = a.at(0), y = b - 100; st.after(.78, () => { st.shake(12); N.druck(st, x, b, 420, .8, HITZE); N.splitter(st, x, b - 10, b, 24, { stoff: 'stein', k: 1 }); st.fleck(x - 6, b, 34, 0, .7, [.02, .015, .01]); });
-    // Der Riss von oben nach unten, erst dünn, dann hell
-    st.run(.6, (_, p) => { let v: P2 | null = null; for (let j = 0; j <= 9; j++) { const u = j / 9; if (u > p * 1.5) break; const q: P2 = [x + 9 * Math.sin(j * 2.3) * (j % 2 ? 1 : -1), b - 205 + 190 * u]; if (v) st.r.lines.seg(K.LINE, v[0], v[1], q[0], q[1], 1.5 + 4 * p, 16, ...FADEN, .5 + .5 * p); v = q; } st.r.lights.push({ x, y, r: 260 + 420 * p, s: 1.5 * p, c: FADEN[1] }); }, 1.42);
-    st.after(1.92, () => { bossbild(st, x, y, GOLD, 'gold', 1.57); st.shake(10); st.licht(x, y, 1000, FADEN[1], 1.9, 1); st.welle(x, y, 620, 14, .5); N.funken(st, x, y, 34, { pal: FADEN, boden: b, tempo: [160, 1000], leben: [.4, 1.3] }); N.glut(st, x, y, 26, { pal: FADEN, weit: 90, dur: 1.8 }); aufgetrennt(st, x, b); wirf(st, 'muenze', x, y, b, 9, { kraft: .7, hoch: [40, 62], rand: GOLD, liegt: 1.3 }); });
-    st.after(2.7, () => { const [u, v] = nabe(a); N.staub(st, u, b, { r: 200, al: .6, dur: 1.2, farbe: HITZE }); N.splitter(st, u, v, b, 9, { stoff: 'holz', k: .6 }); st.shake(4); });
+    // Er leuchtet auf, dann blättert er von oben her als Blattgold davon, bis nichts mehr da ist, auch das Rad nicht
+    st.run(.9, (_, p) => { st.r.lights.push({ x, y, r: 300 + 700 * p, s: 1.4 * p * p, c: FADEN[1] }); st.r.add.glow(x, y, 80 + 60 * p, FADEN[1], .4 * p * p); }, 1.05);
+    zerfaellt(st, a, { stoff: 'gold', pal: [[1, .97, .76], [1, .74, .24], [.45, .22, .03]], ab: 1.8, dur: 2.2, zieht: [.2, .98], wind: [-90, -46], schwer: 80, hell: 1.5, eigen: .15, n: 950 });
   },
 });
 
 export const RUMPEL_BILD: Chefbild = {
-  look: { sprite: 'rumpel', size: 2.5, scale: 1.17 * GROESSE, shadow: 60 }, platz: id => id === 'rumpel' ? [9.4, .8] : undefined, hit: .5, abschied: 3, intro: INTRO_RUMPEL,
+  look: { sprite: 'rumpel', size: 2.5, scale: 1.17 * GROESSE, shadow: 60 }, platz: id => id === 'rumpel' ? [9.4, .8] : undefined, hit: .5, abschied: 4.8, intro: INTRO_RUMPEL,
   lade: st => laedt ??= (async () => { await Promise.all([ladeDinge('muenze'), ladeDinge('zahn')]); const f = new Rumpel3D(); await f.lade(datei('held.glb')); f.radbilder(RAD, 1.25, HB, (i, c) => st.r.heroPic(HB.n + 3 + i, c)); figur = f; st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   aufbau(f) {
     antreten(f.st, 'rumpel'); art = 1; const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'rumpel'); legeDinge(st, 'muenze'); legeDinge(st, 'zahn'); if (!A) return; let naechst = 0;

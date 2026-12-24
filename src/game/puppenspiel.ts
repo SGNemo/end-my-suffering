@@ -82,8 +82,8 @@ export function ort(st: Stage, n: keyof typeof FIGUR, a: Actor, knochen: string,
 export function spiele(st: Stage, n: keyof typeof FIGUR, a: Actor, T: Takt[], weg: P = [0, 0], nach = .3): void {
   FIGUR[n].akt = { t0: st.t, T, nach }; bewege(st, a, T, weg, nach);
 }
-/** Einschlagbild eines Bosses, nach denselben Regeln wie bei allen (`darfVoll`): kurz, nie im ruhigen Modus, nie ab Tempo 4×. */
-export function bossbild(st: Stage, x: number, y: number, c: V3, bild: Bild, winkel: number, /** 0: Kamera und Licht bleiben still (Gevatter Tod). */ ruck = 34): void { if (st.calm || st.tempo > 2.5 || !st.darfVoll(false)) return st.halt(.05); st.halt(.1); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 120 / Math.max(1, st.tempo * .7) }; if (ruck) { st.gegenlicht(x, y); st.kamera.ruck(st.t, winkel, ruck); } }
+/** Einschlagbild eines Bosses, nur bei einem starken Angriff (`stage.stark`), sonst geschieht hier nichts. Dann nach denselben Regeln wie bei allen (`darfVoll`): kurz, nie im ruhigen Modus, nie ab Tempo 4×. */
+export function bossbild(st: Stage, x: number, y: number, c: V3, bild: Bild, winkel: number, /** 0: Kamera und Licht bleiben still (Gevatter Tod). */ ruck = 34): void { if (!st.stark) return; /* gewöhnliche Hiebe leuchten nur, siehe raumlicht.ts */ if (st.calm || st.tempo > 2.5 || !st.darfVoll(false)) return st.halt(.05); st.halt(.1); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 120 / Math.max(1, st.tempo * .7) }; if (ruck) { st.gegenlicht(x, y); st.kamera.ruck(st.t, winkel, ruck); } }
 /** Was gerade zu sehen ist: ein Blatt oder nichts (Ruhe), dazu wie weit es schon in die Ruhe übergeht. */
 function blattJetzt(F: Figur, t: number): { T: Takt; i: number; k: number; rein: number } | null {
   const A = F.akt; if (!A) return null; const q = t - A.t0, i = A.T.findIndex(x => q < x.bis), L = A.T.at(-1)!; if (i >= 0) { const ab = i ? A.T[i - 1]!.bis : 0; return { T: A.T[i]!, i, k: 0, rein: (q - ab) / (A.T[i]!.bis - ab) }; }
@@ -109,7 +109,7 @@ export function figur(n: keyof typeof FIGUR, stirbt: (st: Stage, a: Actor) => vo
         const name = B.T.b, f = BLAETTER[n][name]!.fern ?? 1, wisch = !!BLAETTER[n][name]!.wisch, X = blattBild(n, name, Math.min(2.4, S / f), t, leben(n, t, st.calm ? .2 : 1), false);
         if (B.k > 0) { const k = stufe(0, 1, B.k), L: Lage = { t, ruhig: st.calm, wild }; X[0] = misch(X[0], n === 'gloeckner' ? gloeckner(L) : koenigin(L).H, k); X[4] = { fern: f, linsen: [...(X[4].linsen ?? []).map(([a, b, c, d]): [string, P, number, number] => [a, b, c, d * (1 - k)]), ...RUHE_LINSE[n].map(([a, b, c, d]): [string, P, number, number] => [a, b, c, d * k])] }; } else if (wisch && B.rein > .99) X[4].wisch = undefined;
         bild = F.p.male(...X); F.fern = f;
-        if (B.T.glas) { F.bruch ??= new Glasbruch(); const g = B.T.glas, w = `${F.akt?.t0}|${g === 'flieg' ? B.i - 1 : B.i}`, s = X[1]; if (F.bruchVon !== w) { F.bruchVon = w; F.bruch.nimm(bild, g === 'riss' ? 74 : 46, HB.x * s, (HB.y - 190 * f) * s, B.i + 1); } const k = g === 'da' ? 1 - B.rein : B.rein; bild = g === 'riss' ? F.bruch.reisst(k, s) : g === 'flieg' ? F.bruch.fliegt(k * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)), s * f, .36, 1 - stufe(.5, 1, k)) : F.bruch.fliegt(.42 * k * k, s * f, 0, 1 - stufe(.55, 1, k)); }
+        if (B.T.glas) { F.bruch ??= new Glasbruch(); const g = B.T.glas, w = `${F.akt?.t0}|${g === 'flieg' ? B.i - 1 : B.i}`, s = X[1]; if (F.bruchVon !== w) { F.bruchVon = w; F.bruch.nimm(bild, g === 'riss' ? 74 : 46, HB.x * s, (HB.y - 190 * f) * s, B.i + 1); } const k = g === 'da' ? 1 - B.rein : g === 'riss' ? Math.min(1, B.rein * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)) / .84) : B.rein; bild = g === 'riss' ? F.bruch.reisst(k, s) : g === 'flieg' ? F.bruch.fliegt(k * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)), s * f, .36, 1 - stufe(.5, 1, k)) : F.bruch.fliegt(.42 * k * k, s * f, 0, 1 - stufe(.55, 1, k)); }
       }
       st.r.heroPic(HB.n + 2, bild);
     }

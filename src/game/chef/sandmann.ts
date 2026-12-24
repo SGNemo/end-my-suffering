@@ -1,4 +1,5 @@
 /** Der Sandmann im Kampf: Er hockt auf dem Dach, Sand rieselt aus seinen Ärmeln, gestohlene Augen leuchten im Sack auf seinem Rücken in der Farbe ihrer Besitzer. Sein Angriff ist das Blinzeln (`lid.ts`): Das Bild schließt sich wie ein Lid, danach sitzt er schon vor dem Opfer. Figur in `sandmann3d.ts`, Regeln in `src/core/chef/sandmann.ts`. */
+import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, jetzt, maleSatz, takte, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { B, TROOPS } from '../../core/data.ts';
@@ -130,11 +131,8 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh, die: a.geht ? 0 : die, tint: o.tint, rim: [.80, .72, .56], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .34 + .13 * n + (st.calm ? 0 : .03 * Math.sin(t * 2)), auraM: AURA });
   if (S.f) for (const e of S.sack) { const w = st.actors.get(e.wer) ?? (e.wer === 'main' ? st.hero : null); if (w && !a.dead) lidzeichen(st, w, e); }
 }
-/** Besiegt zerfällt er zu Sand, die übrigen Augen fliegen nach Hause. */
-function zerfall(st: Stage, a: Actor): void {
-  const [x, y] = a.at(0); heim(st, a, S.sack, 0, .7); S.sack = []; for (let i = 0; i < 6; i++) { const d = .10 + .13 * (5 - i); guss(st, x + 24, y - 24 - 44 * i, y, 74, 60, [-3.1, 0], d, 1, 170); st.after(d, () => rauch(st, x + 24, y - 24 - 44 * i, { r: 105, weit: 40, farbe: DUNST, al: .5, dur: 1.3, steig: -34, n: 3 })); }
-  staub(st, x, y, { r: 230, farbe: TUCHSAND, al: .6, dur: 2.2, delay: .35 }); staub(st, x, y - 90, { r: 170, farbe: TUCHSAND, al: .4, dur: 1.8, delay: .1 });
-}
+/** Besiegt fliegen die übrigen Augen aus dem Sack nach Hause, während er selbst verweht. */
+function augenHeim(st: Stage, a: Actor): void { heim(st, a, S.sack, 0, .7); S.sack = []; }
 
 // ---------- Abläufe ----------
 const sackmund = (a: Actor): P2 => { const [x, y] = a.at(0), p = S.orte[0] ?? [60, -190]; return [x + p[0] * a.scale, y + p[1] * a.scale]; };
@@ -146,13 +144,14 @@ const rutsch = (st: Stage, x: number, y: number): void => { staub(st, x, y, { r:
 const P_RUHE = S_POSEN.ruhe;
 /** Getroffen: Der Kopf fliegt weg, dann krümmt er sich um seinen Sack. Besiegt: Der Sack reißt, er sucht seinen Sand zusammen, hebt eine Handvoll, und mit ihr zerrinnt er selbst. */
 bewegt('sandmann', {
-  geht: 3.2, blass: 2.0, augenAus: 1.9,
+  geht: 3.2, augenAus: 1.9,
   treff: () => [{ bis: .12, p: S_POSEN.treff1, miene: 'schmerz', sq: 1.06, zittert: .8 }, { bis: .32, p: S_POSEN.treff2, miene: 'schmerz', sq: .94 }],
   stirbt(st, a) {
     zeige(st, a, [{ bis: .22, p: S_POSEN.treff1, miene: 'schmerz', zittert: 1.6 }, { bis: 1.05, p: S_POSEN.sucht, miene: 'blind', sq: .92 }, { bis: 9, p: S_POSEN.hebt, miene: 'ruhig' }]);
     const p = sackmund(a), b = a.at(0)[1]; guss(st, p[0], p[1], b, 120, 760, [-3.0, -.15], .06, 1.2); st.after(.06, () => { rauch(st, p[0], p[1], { r: 130, weit: 80, farbe: DUNST, al: .6, dur: 1.4, steig: -26, n: 4 }); st.licht(p[0], p[1], 620, [.86, .70, .42], 1.3, .8); st.shake(9); }); staub(st, p[0], b, { r: 230, farbe: TUCHSAND, al: .5, dur: 1.6, delay: .25 });
     const hand = (): P2 => { const [x, y] = a.at(0), q = figur?.hand() ?? [-30, -120]; return [x + q[0] * a.scale + 8, y + q[1] * a.scale + 4]; }; st.run(1.5, (_, u) => { const [x, y] = hand(); riesel(st, x, y, b + 8, 1 - .6 * u, 40); riesel(st, x + 22, y + 3, b + 12, .8 - .6 * u, 47); }, 1.08);
-    st.after(1.75, () => { S.fort = true; zerfall(st, a); });
+    st.after(1.75, () => { S.fort = true; augenHeim(st, a); });
+    zerfaellt(st, a, { stoff: 'sand', pal: [[1, .93, .72], [.93, .74, .42], [.40, .26, .10]], ab: 1.6, dur: 2.3, zieht: [.25, .97], wind: [210, -20], schwer: 150, rauch: DUNST, hell: 1.35, eigen: .3, n: 1150 });
   },
 });
 /** Schließt sich das Bild gerade ganz? Dann braucht der Treffer kein Einschlagbild. */ let dunkelt = false;
@@ -167,7 +166,7 @@ function sackhieb(st: Stage, A: Actor, ziel: Actor, hit: number): void {
   st.after(1.1 * s, () => { sfx.zerrinnt(); const p = st.wo(A.x + W[0], A.y + W[1]); rutsch(st, p[0], p[1]); }); st.after(1.22 * s, () => { const p = A.at(0); staub(st, p[0], p[1], { r: 130, farbe: TUCHSAND, al: .4, dur: .8 }); });
 }
 export const SAND_BILD: Chefbild = {
-  hit: .5, abschied: 2.9,
+  hit: .5, abschied: 4.6,
   look: { sprite: 'sandmann', size: 3.5, scale: 1.4, shadow: 112 }, platz: id => id === 'sandmann' ? [8.6, .2] : undefined, intro: INTRO_SANDMANN,
   lade: st => (toeneLaden('sandmann'), laedt ??= (async () => { const f = new Sandmann3D(); await f.lade(datei('held.glb')); figur = f; held = null; st.maler.set('sandmann', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })()),
   aufbau(f) { toeneLaden('sandmann'); f.st.after(1.2, () => sfx.sand()); blatt = ''; antreten(f.st, 'sandmann'); sackdran = Math.random() < .5; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } const A = [...f.st.actors.values()].find(a => a.sprite === 'sandmann'); if (A) sanduhr(f.st, A); },
