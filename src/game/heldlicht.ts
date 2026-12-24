@@ -7,11 +7,11 @@ export type Zeichnung = HTMLCanvasElement & { /** Zeichnet die Richtungen in die
 export const FORMLICHT = `
 uniform sampler2D uF; uniform float uForm;
 vec3 formlicht(vec3 c,vec3 A,vec2 uv,vec2 P,vec2 M,float flip){ vec4 t=texture(uF,uv); if(t.a<.02) return c; vec3 n=t.rgb/t.a*2.-1.; n.x*=flip; n=length(n)<.3?vec3(0.,0.,1.):normalize(n);
-  vec3 hell=vec3(0.),kante=vec3(0.); float best=0.,schatt=0.;
+  vec3 hell=vec3(0.),kante=vec3(0.); float best=0.,schatt=0.; vec3 rund=vec3(0.);
   for(int i=0;i<uNL;i++){ vec2 m=uL[i].xy-M; float w=length(m); float k=pow(clamp(1.-w/(uL[i].z*1.35),0.,1.),1.2)*min(uL[i].w,2.4)*sst(45.,150.,w); if(k<.03) continue;
     vec3 l=normalize(vec3(uL[i].x-P.x,P.y-uL[i].y,70.+.18*w)); float d=dot(n,l), auf=sst(.36,.41,d), voll=sst(.74,.78,d), r=sst(.46,.56,1.-n.z)*sst(.30,.40,dot(normalize(n.xy+1e-4),normalize(l.xy+1e-4)));
-    hell+=uLC[i]*k*(auf*.72+voll*.38); kante+=uLC[i]*k*r; if(k>best){ best=k; schatt=1.-auf; } }
-  float tief=min(best,1.)*schatt; c*=1.-.5*tief; vec3 g=(A*1.7+.055)*hell*1.25+(A*.6+.42)*kante*1.2; // Grundfarbe bleibt erkennbar, nur die Kante darf fast weiß werden
+    hell+=uLC[i]*k*(auf*.72+voll*.38); kante+=uLC[i]*k*r; rund+=uLC[i]*k; if(k>best){ best=k; schatt=1.-auf; } }
+  float tief=min(best,1.)*schatt; c*=1.-.4*tief; vec3 g=(A*2.1+.075)*hell*1.25+(A*.9+.022)*rund*.55+(A*.6+.42)*kante*1.2; // Grundfarbe bleibt erkennbar, nur die Kante darf fast weiß werden
   return c+g/(1.+.42*max(g.r,max(g.g,g.b))); }
 `;
 

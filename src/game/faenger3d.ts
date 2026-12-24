@@ -16,7 +16,28 @@ export const F_POSEN = {
   zeig: { ...P0, h: [0, -.03, .04], hr: [-6, 2, 0], cr: [-10, 4, -4], kr: [2, 6, 6], g: [-.38, 1.27, .40], az: -14, el: 6, fr: [-.15, 0, .18], fl: [.14, 0, -.12] },
   zuck: { ...P0, h: [.04, -.08, -.07], hr: [16, -12, 5], cr: [6, -20, 9], kr: [14, -8, 14], g: [-.38, 1.0, .20], az: 50, el: -30 },
   matt: { ...P0, h: [0, -.42, .02], hr: [10, 20, 4], cr: [6, 28, 8], kr: [10, 28, 14], fr: [-.18, 0, .30], frr: [-20, 0, 0], fl: [.20, 0, -.34], flr: [24, 50, 0], g: [-.30, .78, .34], az: 10, el: -78, l: [.22, .92, .34], faust: .4 },
+  // Tänzer: auf der Fußspitze, ein Bein angezogen, die Flöte als Taktstock
+  dreh1: { ...P0, y: 96, h: [0, .03, 0], cr: [16, -12, 8], kr: [30, -10, 6], fr: [-.03, .05, 0], frr: [0, 34, 0], fl: [.16, .44, .02], flr: [60, 40, 0], g: [-.56, 1.60, .06], az: -90, el: 46, lf: 1, l: [.58, 1.36, -.06], faust: .1 },
+  dreh2: { ...P0, y: 216, h: [0, .03, 0], cr: [16, -12, -8], kr: [30, -10, -6], fr: [-.03, .05, 0], frr: [0, 34, 0], fl: [.16, .44, .02], flr: [60, 40, 0], g: [-.58, 1.52, 0], az: -90, el: 20, lf: 1, l: [.58, 1.46, 0], faust: .1 },
+  dreh3: { ...P0, y: 312, h: [0, .01, .02], cr: [10, -8, 0], kr: [30, 0, 0], fr: [-.03, .04, 0], frr: [0, 28, 0], fl: [.20, .30, -.18], flr: [40, 50, 0], g: [-.50, 1.66, -.10], az: -120, el: 40, lf: 1, l: [.56, 1.30, .10], faust: .1 },
+  takt: { ...P0, y: -64, h: [0, -.20, .12], hr: [0, 6, 0], cr: [-16, 4, -6], kr: [0, 2, -6], fr: [-.10, 0, .46], frr: [0, 0, 0], fl: [.12, 0, -.46], flr: [24, 40, 0], g: [-.10, 1.34, .74], az: 0, el: 26, lf: 1, l: [.36, 1.42, -.56], elb: [.7, -.4, -.4], faust: .1, wut: 1 },
+  // Gleitender Schritt, dann der Stoß
+  kreuzt: { ...P0, y: -34, h: [0, -.10, -.06], cr: [36, 0, 8], kr: [-8, 6, -4], fr: [.10, 0, .20], frr: [-10, 0, 0], fl: [-.06, 0, -.18], flr: [40, 36, 0], g: [-.46, 1.36, -.30], az: 10, el: 4, lf: 1, l: [.18, 1.30, .56], faust: .1, wut: .8 },
+  gleitet: { ...P0, y: -80, h: [0, -.34, .02], hr: [0, 12, 0], cr: [8, 22, 0], kr: [0, 0, 0], fr: [-.08, 0, .56], frr: [0, -10, 0], fl: [.10, .06, -.70], flr: [0, 66, 0], g: [-.26, 1.0, -.46], az: 0, el: -4, lf: 1, l: [.22, 1.16, .60], faust: .1, wut: 1 },
+  stich: { ...P0, y: -82, h: [0, -.32, .26], hr: [0, 14, 0], cr: [-22, 28, 0], kr: [0, 2, 0], fr: [-.08, 0, .66], frr: [0, 0, 0], fl: [.10, .02, -.62], flr: [0, 56, 0], g: [-.05, 1.06, .98], az: 0, el: 2, lf: 1, l: [.22, 1.34, -.62], elb: [.4, .6, -.6], faust: .1, wut: 1 },
+  /** Steht nach dem Stoß, dreht dem Opfer schon den Rücken zu. */ aus: { ...P0, y: 24, h: [0, -.02, 0], cr: [22, -6, 6], kr: [-40, 8, 8], fr: [-.05, 0, .10], fl: [.08, .02, -.14], flr: [40, 40, 0], g: [-.52, .92, .16], az: -80, el: -34, lf: 1, l: [.20, 1.02, .24], faust: .2 },
+  grinst: { ...P0, y: -6, h: [.02, -.02, 0], cr: [6, -4, 8], kr: [6, 22, 16], lf: 1, l: [.03, 1.62, .20], elb: [.9, .1, 0], faust: .3, g: [-.44, 1.0, .12] },
+  wirbelt: { ...P0, y: -10, h: [-.02, 0, 0], cr: [-4, -4, 2], kr: [-20, 8, 0], g: [-.42, 1.30, .22], az: -90, el: 4 },
+  treff1: { ...P0, y: 16, h: [.08, -.05, -.16], hr: [10, -14, 6], cr: [22, -32, 18], kr: [26, -40, 22], fr: [-.10, 0, .16], fl: [.30, .22, -.20], flr: [30, 30, 0], g: [-.60, 1.32, .02], az: -80, el: 40, lf: 1, l: [.58, 1.42, -.04], faust: 0 },
+  treff2: { ...P0, y: -26, h: [.04, -.26, -.08], hr: [0, 16, 0], cr: [14, 40, -8], kr: [10, 46, -10], fr: [-.18, 0, .28], fl: [.22, 0, -.30], flr: [20, 46, 0], g: [-.44, .60, .22], az: -30, el: -40, lf: 1, l: [.04, 1.46, .30], elb: [.9, .2, 0], faust: .5 },
+  weit: { ...P0, y: -16, h: [0, 0, 0], cr: [0, -14, 0], kr: [0, -10, 4], fr: [-.06, 0, .10], fl: [.08, 0, -.08], g: [-.64, 1.36, .04], az: -90, el: 10, lf: 1, l: [.64, 1.36, .04], faust: .1 },
+  verbeugt: { ...P0, y: -30, h: [0, -.12, -.16], hr: [0, 30, 0], cr: [0, 82, 0], kr: [0, 74, 0], fr: [-.08, 0, .26], frr: [0, -12, 0], fl: [.14, 0, -.20], flr: [30, 0, 0], g: [-.60, 1.0, -.10], az: -100, el: 16, lf: 1, l: [.02, .92, .26], elb: [.9, -.3, 0], faust: .3 },
 } satisfies Record<string, Pose>;
+/** Lässig, im Takt wippend. Alle paar Sekunden wirbelt die Flöte durch die Finger, dann zieht er den Hut. */
+export function faengerRuhe(t: number): Pose {
+  const u = t % 10.7 - 8.4; if (u > 0) return u < .95 ? { ...F_POSEN.wirbelt, el: 4 - Math.floor(u * 12) * 72 } : F_POSEN.grinst;
+  const R = F_POSEN.ruhe, w = Math.sin(t * 2.6), v = Math.sin(t * 1.3); return { ...R, h: [R.h[0] + .022 * v, R.h[1] - .012 * Math.abs(w), R.h[2]], hr: [R.hr[0], R.hr[1], R.hr[2] - 3 * v], cr: [R.cr[0] + 3 * v, R.cr[1], R.cr[2] + 3 * v], kr: [R.kr[0], R.kr[1] + 2 * w, R.kr[2] - 3 * v], fl: [R.fl[0], .02 * Math.max(0, w), R.fl[2]], flr: [R.flr[0], 14 * Math.max(0, w), 0] };
+}
 
 /** Zwei Töne nach dem Licht. zusatz: GLSL, das c ändert (u = uv, d = 1 im Licht). */
 export const flach = (hell: number, dunkel: number, zusatz = '', schwelle = .5) => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { L: { value: v([-.52, .62, .58]).normalize() }, a: { value: new T.Color(hell).convertLinearToSRGB() }, b: { value: new T.Color(dunkel).convertLinearToSRGB() } },

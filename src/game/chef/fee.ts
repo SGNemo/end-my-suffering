@@ -1,6 +1,7 @@
 /** Die Dreizehnte Fee im Kampf: Sie sitzt auf ihrem Dornenstuhl und deckt Teller (`world.gedeck`: du von links, sie von rechts). Ihr Angriff ist die Rosenknospe, eingeschlafene Karten stehen in Dornen auf der Tafel. Figur in `fee3d.ts`.
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Knospe, Blütenblätter und Dornen sind fotorealistische Bilder aus `tools/art/quellen/rosenknospe.py`, Staub, Holz und Glut kommen aus `natur.ts`. */
-import { jetzt, maleSatz } from '../posen.ts';
+import { antreten, bewegt, jetzt, maleSatz, takte, zeige as spiele } from '../posen.ts';
+import { bossbild } from '../puppenspiel.ts';
 import { B, CARDS } from '../../core/data.ts';
 import type { CardId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -30,8 +31,8 @@ async function dinge(st: Stage): Promise<void> {
 
 // ---------- Karten in Dornen ----------
 /** `platz`: Bildplatz, `da`: ab wann sie auf der Tafel steht. */
-interface Stand { karten: { id: CardId; platz: number; da: number }[]; fluchBis: number; tellerZurueck: number; fort: boolean }
-const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { karten: [], fluchBis: -1, tellerZurueck: -1, fort: false }); return s; };
+interface Stand { karten: { id: CardId; platz: number; da: number }[]; fluchBis: number; fort: boolean }
+const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { karten: [], fluchBis: -1, fort: false }); return s; };
 const KM = 1.12, stelle = (i: number, n: number): P2 => w2s(TAFEL.x + (i - (n - 1) / 2) * 1.75, TAFEL.y - .1, TAFEL.h + 1.28);
 /** Karte mit Mitte bei p. `zu` 0..1: wie weit die Dornen sie umschließen, `wach` 1: hell wie eine wache Karte. */
 function zeige(st: Stage, platz: number, p: P2, m: number, rot: number, z: number, al: number, zu: number, wach = 0): void {
@@ -56,6 +57,33 @@ function blaetterfall(st: Stage, x: number, y: number, hoch: number, breit: numb
     if (q > p.l) continue; const e = (1 - Math.exp(-q * 3.2)) / 3.2, fall = 150 * Math.max(0, q - .15) ** 1.35, ly = p.y + p.vy * e + fall, unten = ly > p.b, sw = unten ? 0 : Math.sin(q * p.w + p.p), dreh = p.r + p.d * Math.min(q, 1.4);
     ding(st, BLATT + p.f, p.x + p.vx * e + 26 * sw * Math.min(1, q * 2), unten ? p.b : ly, 1.05e4 + i * .01, p.s, dreh, klemm((p.l - q) * 2.4), .5, unten ? .42 : .38 + .62 * Math.abs(Math.cos(q * p.w * .8 + p.p)), i % 2 ? 1 : -1); } }, delay);
 }
+// ---------- Dornenranken ----------
+const RANKE = HB.n + 110, RL = 92; let rankeDa = false;
+/** Ein Stück Ranke: verholzter Trieb mit Rinde, Dornen und einem Glutrand, wo das Fensterlicht ihn trifft. */
+function rankeMalen(st: Stage): void {
+  if (rankeDa) return; rankeDa = true; for (let v = 0; v < 3; v++) {
+    const c = document.createElement('canvas'); c.width = HB.w; c.height = HB.h; const g = c.getContext('2d')!, zf = (i: number) => Math.abs(Math.sin((i + v * 31) * 91.7) * 43758.5) % 1, my = (x: number) => 3.4 * Math.sin((x / RL + .5) * Math.PI * 2 + v * 2) * Math.cos(Math.PI * x / RL), dick = 8.5; g.translate(HB.x, HB.y);
+    for (let i = 0; i < 6; i++) { const x = -RL / 2 + 9 + i * 15 + 6 * zf(i), o = i % 2 ? 1 : -1, y = my(x), l = 11 + 9 * zf(i + 9); const G = g.createLinearGradient(x, y, x + 6, y + o * (dick + l)); G.addColorStop(0, '#3a2015'); G.addColorStop(.6, '#8a4a26'); G.addColorStop(1, '#f0b98a'); g.fillStyle = G; g.beginPath(); g.moveTo(x - 6, y + o * (dick - 3)); g.quadraticCurveTo(x + 1, y + o * (dick + 1), x + 9, y + o * (dick + l)); g.quadraticCurveTo(x + 5, y + o * (dick + 1), x + 7, y + o * (dick - 3)); g.fill(); }
+    for (let x = -RL / 2 - 4; x <= RL / 2 + 4; x++) { const y = my(x), k = dick + 1.2 * Math.sin(x * .31 + v) + .8 * zf(Math.floor(x / 3)), G = g.createLinearGradient(0, y - k, 0, y + k); G.addColorStop(0, '#6d3f22'); G.addColorStop(.16, '#c07a45'); G.addColorStop(.34, '#6b3f26'); G.addColorStop(.7, '#2c1810'); G.addColorStop(1, '#120a08'); g.fillStyle = G; g.fillRect(x, y - k, 1.4, 2 * k); }
+    g.globalAlpha = .55; for (let i = 0; i < 46; i++) { const x = -RL / 2 + RL * zf(i + 40), y = my(x) + dick * (1.7 * zf(i + 90) - .85), l = 5 + 13 * zf(i + 140); g.strokeStyle = i % 3 ? '#150b07' : '#c98d5c'; g.lineWidth = .8 + .7 * zf(i); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + my(x + l) - my(x)); g.stroke(); }
+    st.r.heroPic(RANKE + v, c); }
+}
+/** Ranken laufen aus dem gekippten Teller über die Tafel, stürzen sich auf das Opfer, wickeln es ein und ziehen sich bei `hit` zu. */
+function ranken(st: Stage, von: P2, z: Actor, hit: number): void {
+  rankeMalen(st); const [x0, y0] = z.at(0), h = hoehe(z), r = 24 + h * .16, tafel = (i: number): P2 => { const p = st.world.teller(i); return [p[0], p[1] - 4]; }, W: P2[] = [von, [von[0] - 14, von[1] + 60], tafel(12), tafel(9), tafel(6), tafel(3), tafel(0), [x0 + 110, y0 - h * .95], [x0 + r + 8, y0 - h * .78]];
+  const kurve = (u: number): P2 => { const f = klemm(u) * (W.length - 1), i = Math.min(W.length - 2, Math.floor(f)), k = f - i, p = [W[Math.max(0, i - 1)]!, W[i]!, W[i + 1]!, W[Math.min(W.length - 1, i + 2)]!]; return [0, 1].map(d => .5 * (2 * p[1]![d]! + (p[2]![d]! - p[0]![d]!) * k + (2 * p[0]![d]! - 5 * p[1]![d]! + 4 * p[2]![d]! - p[3]![d]!) * k * k + (3 * p[1]![d]! - p[0]![d]! - 3 * p[2]![d]! + p[3]![d]!) * k ** 3)) as unknown as P2; };
+  const P: P2[] = [kurve(0)]; { let l = 0, a = P[0]!; for (let i = 1; i <= 400; i++) { const b = kurve(i / 400); l += Math.hypot(b[0] - a[0], b[1] - a[1]); a = b; if (l > 31) { l = 0; P.push(b); } } }
+  const n = P.length - 1, RUND = 3, um = 11, ges = n + RUND * um, los = hit * .34, m = .52, glied = (i: number, a: P2, b: P2, zt: number, al: number, dick = 1): void => { const w = Math.atan2(b[1] - a[1], b[0] - a[0]), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 2) ding(st, RANKE + i % 3, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, zt, m * dick, w, al, .85, 1, 1); };
+  st.run(hit + .62, q => {
+    if (q < los) return; const k = klemm((q - los) / (hit - los)), kopf = ges * (k < .5 ? (k / .5) ** 1.3 * n / ges : n / ges + (1 - n / ges) * ((k - .5) / .5)), welk = klemm((q - hit - .16) / .46), schwanz = ges * welk * 1.05, zieh = q > hit ? 1 - .34 * aus(klemm((q - hit) / .07)) + .10 * klemm((q - hit) / .4) : 1.12;
+    for (let i = Math.floor(schwanz); i < Math.min(n, kopf); i++) { const z1 = 14 * Math.sin(i * .9 + st.t * 20) * (1 - klemm((kopf - i) / 7)), a = P[i]!, b = P[i + 1]!; glied(i, [a[0], a[1] + z1 * .5], [b[0], b[1] + z1], 1.1e4 + i * .01, klemm((i - schwanz) / 3), .8 + .3 * klemm((kopf - i) / 5)); }
+    const [zx, zy] = z.at(0), ring = (j: number): [P2, number] => { const w = j / um * 6.283 + .2, f = j / (RUND * um); return [[zx + r * zieh * Math.cos(w) * (1 - .15 * f), zy - h * (.80 - .62 * f) + r * .30 * zieh * Math.sin(w)], Math.sin(w)]; };
+    for (let j = Math.max(0, Math.floor(schwanz) - n); j < Math.min(RUND * um, kopf - n); j++) { const [a, s0] = ring(j), [b, s1] = ring(j + 1); glied(j, a, b, s0 + s1 > 0 ? zy + 4 : zy - 4, klemm((j + n - schwanz) / 3), 1.1); }
+    const e = kopf < n ? P[Math.floor(kopf)]! : [zx, zy - h * .5] as P2; st.r.lights.push({ x: e[0], y: e[1], r: 380, s: .8 * (1 - welk), c: ABEND });
+  });
+  st.after(los * 1.1, () => { const p = tafel(12); N.staub(st, p[0], p[1], { r: 70, al: .4, farbe: STAUB, k: .6 }); N.splitter(st, p[0], p[1], p[1] + 40, 6, { stoff: 'holz', r: [2, 7], kraft: .4 }); });
+  st.after(hit, () => { const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; N.splitter(st, x, y, b, 18, { stoff: 'holz', r: [3, 10], kraft: .9 }); N.staub(st, x, b, { r: 170, al: .5, farbe: STAUB }); bossbild(st, x, y, TIEF, 'rose', 2.6); st.licht(x, y, 760, TIEF, 1.5, .8); });
+}
 const hoehe = (z: Actor): number => Math.max(110, z.at(0)[1] - z.at(z.size * z.scale)[1]);
 /** Ranken kommen aus dem Boden, schließen sich um das Opfer, ziehen sich nach `hit` Sekunden einmal zu und zerfallen. */
 function rose(st: Stage, z: Actor, hit: number): void {
@@ -70,17 +98,25 @@ function rose(st: Stage, z: Actor, hit: number): void {
 
 // ---------- Figur ----------
 let laedt: Promise<void> | null = null, figur: Fee3D | null = null, blatt = '', augen: P2[] = [];
+/** Wie sie sich bewegt: Sie sitzt. Alles kommt aus Hand, Kopf und Schultern, knapp und ohne Eile. */ const DP = DF_POSEN, OHNE = new Set<object>([DP.offen, DP.zu, DP.zieht, DP.treffA, DP.treffB, DP.stuetzt, DP.gesenkt, DP.erhoben]); let art = 1, laune = 0;
+bewegt('fee', {
+  treff: () => [{ bis: .12, p: DP.treffA, miene: 'schmerz', lid: 1 }, { bis: .34, p: DP.treffB, miene: 'kalt' }],
+  stirbt: (st, a) => {
+    spiele(st, a, [{ bis: .16, p: DP.treffA, miene: 'schmerz', lid: 1 }, { bis: .42, p: DP.matt, miene: 'schmerz' }, { bis: .72, p: DP.stuetzt, miene: 'schmerz', lid: .6 }, { bis: 1.50, p: DP.gesenkt, miene: 'ruhig', lid: 1 }, { bis: 9, p: DP.erhoben, miene: 'ruhig' }]);
+    st.after(1.50, () => { const [x, y] = a.at(3); st.licht(x, y, 1000, ABEND, 1.2, 1.6); });
+  }, geht: 4.4, augenAus: 2.3,
+});
 /** Alle 1/12 Sekunde ein neues Blatt. Besiegt steht sie zum ersten Mal auf und vergeht zu Blütenblättern. */
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, tot = a.dead ? t - a.dead : 0, stellt = !!c && q >= 0 && q < c.hit + c.hold + c.back * .6, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen, flucht = t < s.fluchBis;
-  F.steh = a.dead ? weich(klemm((tot - .25) / 1.1)) : 0; F.hat = !a.dead && !(stellt && q > c!.hit * .55) && t > s.tellerZurueck; if (stellt) s.tellerZurueck = c!.t0 + c!.hit + c!.hold + c!.back;
+  F.steh = a.dead ? weich(klemm((tot - .60) / .75)) : 0;
   const J = jetzt(st, a), da = J?.sicht ?? 1, b = J?.key ?? String(Math.floor(t * (stellt || a.dead ? 24 : 12)) * 8 + (a.dead ? 5 : matt ? 1 : flucht ? 2 : stellt ? 3 : zuckt ? 4 : 0)); if (b !== blatt) {
-    blatt = b; const w = Math.sin(t * 1.3), R = DF_POSEN.ruhe; F.miene = zuckt || matt ? 'schmerz' : stellt || flucht ? 'kalt' : 'ruhig';
-    const P = a.dead ? { ...DF_POSEN.steht } : matt ? DF_POSEN.matt : flucht ? DF_POSEN.fluch : stellt ? DF_POSEN.stell : zuckt ? DF_POSEN.zuck : { ...R, cr: [R.cr[0], R.cr[1] + w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 2 * Math.sin(t * .5), R.kr[2] + 2 * Math.sin(t * .37)] as typeof R.kr };
+    blatt = b; F.hat = J ? !OHNE.has(J.s.p) : !a.dead && !(stellt && q > c!.hit * .55); if (t > laune + 11) laune = t; const w = Math.sin(t * 1.3), R = DF_POSEN.ruhe; F.miene = zuckt || matt ? 'schmerz' : stellt || flucht ? 'kalt' : 'ruhig';
+    const P = a.dead ? { ...DF_POSEN.steht } : matt ? DF_POSEN.matt : flucht ? DF_POSEN.fluch : stellt ? DF_POSEN.stell : zuckt ? DF_POSEN.zuck : !st.calm && t - laune > 7.4 && t - laune < 9.2 ? DP.spiegelt : { ...R, cr: [R.cr[0], R.cr[1] + w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 2 * Math.sin(t * .5), R.kr[2] + 2 * Math.sin(t * .37)] as typeof R.kr };
     st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(P, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 2.1) % 6.3 < .09 ? 1 : 0)); augen = F.leuchten().augen;
   }
-  if (a.dead && !s.fort) { s.fort = true; st.after(1.9, () => { const [u, v] = a.at(0); blaetterfall(st, u, v, 330 * a.scale, 170, 80, 1.15); N.staub(st, u, v, { r: 260, al: .45, farbe: STAUB }); st.licht(u, v - 200, 900, ABEND, 1.1, 2); }); }
-  const weg = klemm((tot - 1.75) / .5), m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .86 + .14 * Math.sin(t * 1.9);
+  if (a.dead && !s.fort) { s.fort = true; st.after(2.55, () => { const [u, v] = a.at(0); blaetterfall(st, u, v, 330 * a.scale, 170, 80, 1.15); N.staub(st, u, v, { r: 260, al: .45, farbe: STAUB }); st.licht(u, v - 200, 900, ABEND, 1.1, 2); }); }
+  const weg = klemm((tot - 2.45) / .5), m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .86 + .14 * Math.sin(t * 1.9);
   if (!matt && !weg) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 10, [1, .42, .10], .6 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3, [1, .84, .60], 1.4 * puls, .7); }
   st.r.lights.push({ x: x - 60, y: y - 190, r: 470, s: .34 * born * (1 - weg), c: ABEND });
   ding(st, FIGUR, x, y, sy, m, a.dead ? 0 : o.rot * .4, a.al * born * da * (1 - weg), Math.max(o.hi, .5), 1 + (o.sq - 1) * .4); const S = st.r.sprites.at(-1)!; if (S.f === String(FIGUR)) Object.assign(S, { wh: o.wh, tint: o.tint, rim: TIEF, aura: a.dead ? 0 : matt ? .1 : .32 + (flucht ? .4 : 0), auraM: AURA });
@@ -96,8 +132,17 @@ function decke(st: Stage, wert: number, ihr: boolean, d = 0): void {
 export const DREIZEHN_BILD: Chefbild = {
   look: { sprite: 'fee', size: 4.4, scale: 1.1, shadow: 110 }, platz: id => id === 'fee' ? [9.0, 1.2] : undefined, intro: INTRO_FEE,
   lade: st => { toeneLaden('fee'); return laedt ??= (async () => { const f = new Fee3D(); await f.lade(datei('held.glb')); f.nimm(); await dinge(st); figur = f; st.maler.set('fee', (a, x, y, sy, o, _die, born) => male(st, a, x, y, sy, o, born)); })(); },
-  aufbau(f) { toeneLaden('fee'); blatt = ''; stufe = [-1, -1]; f.st.world.gedeck = { du: [], sie: [], leer: -9 }; for (const a of f.st.actors.values()) if (a.sprite === 'fee') a.geht = 4; for (const c of f.c.cards) void karte(c); },
-  schlag(f, A, ziel, hit) { f.st.act(A, hit, .5, .35); sfx.ranken(hit / f.st.tempo); rose(f.st, ziel, hit); },
+  aufbau(f) { toeneLaden('fee'); blatt = ''; stufe = [-1, -1]; f.st.world.gedeck = { du: [], sie: [], leer: -9 }; laune = f.st.t; art = 1; antreten(f.st, 'fee'); for (const c of f.c.cards) void karte(c); },
+  hit: .5, abschied: 3.7,
+  /** Zwei Angriffe im Wechsel: Sie schließt die Hand, und die Knospe schließt sich um das Opfer. Oder sie kippt den Teller aus, und Ranken laufen über die Tafel. */
+  schlag(f, A, ziel, hit) {
+    const st = f.st, voll = st.tempo < 4 && !st.calm; art = voll ? 1 - art : 0; sfx.ranken(hit / st.tempo);
+    if (art) { spiele(st, A, takte([{ bis: .16, p: DP.heb, miene: 'kalt' }, { bis: .24, p: DP.kipp, wisch: true, miene: 'kalt' }, { bis: .78, p: DP.kipp, miene: 'kalt' }, { bis: 1.25, p: DP.schaut, miene: 'ruhig', lid: .3 }], hit)); const h = A.at(0), m = A.scale; ranken(st, [h[0] - 116 * m, h[1] - 196 * m], ziel, hit); }
+    else {
+      spiele(st, A, takte([{ bis: .40, p: DP.offen, miene: 'kalt' }, { bis: .50, p: DP.zu, wisch: true, miene: 'kalt' }, { bis: .92, p: DP.zu, miene: 'kalt' }, { bis: 1.2, p: DP.zieht, miene: 'ruhig', lid: .3 }], hit)); rose(st, ziel, hit);
+      st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, ABEND, 'rose', 2.9); });
+    }
+  },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), w = s.wert ?? 0;
     if (s.was === 'teller' || s.was === 'gedeck') st.after(vor, () => {
@@ -108,6 +153,7 @@ export const DREIZEHN_BILD: Chefbild = {
     });
     if (s.was === 'fluch') {
       const K = s.karten ?? []; S.fluchBis = st.t + vor + .8;
+      spiele(st, A, [{ bis: vor * .6, p: DP.heb, miene: 'kalt' }, { bis: vor * .6 + .07, p: DP.fluch, wisch: true, miene: 'kalt' }, { bis: vor + .9, p: DP.fluch, miene: 'kalt' }]);
       if (w) {
         const id = K.at(-1)!, platz = Array.from({ length: PLAETZE }, (_, p) => p).find(p => !S.karten.some(k => k.platz === p)) ?? 0, c = karten.get(id), zur = .62, da = st.t + vor + .55 + zur; if (c) st.r.heroPic(KARTE + platz, c); S.karten.push({ id, platz, da });
         // Die Karte steigt aus der Brust, Dornen schließen sich darum, dann steht sie auf der Tafel

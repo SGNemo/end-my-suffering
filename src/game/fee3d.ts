@@ -25,6 +25,23 @@ export const DF_POSEN = {
   fluch: { ...P0, cr: [-3, 0, 0], kr: [-7, -14, 0], g: [-.30, 1.42, .34], az: -50, el: 60, lf: 1 },
   zuck: { ...P0, h: [.02, 0, -.03], cr: [-9, 8, 5], kr: [-12, 10, 8] },
   matt: { ...P0, cr: [16, 6, 5], kr: [30, 8, 12] },
+  // Knospe: Die Hand liegt offen in der Luft, dann schließt sie sich, sonst rührt sich nichts
+  offen: { ...P0, cr: [2, -20, 4], kr: [2, -30, -3], g: [-.58, 1.34, .40], az: -90, el: 0, faust: 0, er: [-.4, -.9, -.2] },
+  zu: { ...P0, h: [0, 0, .03], cr: [10, -14, 6], kr: [16, -26, 8], g: [-.50, 1.44, .40], az: -90, el: 40, faust: 1, er: [-.6, -.8, -.2] },
+  zieht: { ...P0, h: [0, 0, -.03], cr: [-7, 12, -5], kr: [-9, -26, -8], g: [-.24, 1.36, .30], az: -60, el: 60, faust: 1, er: [-.95, -.2, -.2] },
+  // Teller: Sie hebt ihn hoch vor sich, sieht ihn an und kippt ihn aus
+  heb: { ...P0, cr: [-5, -14, 0], kr: [-13, -20, -4], g: [-.42, 1.72, .34], az: -90, el: 6, er: [-.9, -.3, -.2] },
+  kipp: { ...P0, h: [0, 0, .05], cr: [9, -20, 9], kr: [10, -34, 10], g: [-.60, 1.50, .42], az: -90, el: -66, er: [-.5, .5, -.4] },
+  schaut: { ...P0, h: [0, 0, -.02], cr: [-7, 4, -4], kr: [-10, -30, -9], g: [-.52, 1.22, .36], az: -90, el: -80, l: [.13, 1.42, .20], er: [-.6, -.7, -.2] },
+  // Ruhe: Sie hält sich den blanken Teller wie einen Spiegel vor
+  spiegelt: { ...P0, cr: [-2, -6, 0], kr: [2, -14, 9], g: [-.24, 1.48, .44], az: -60, el: 78, l: [.10, 1.50, .20], er: [-.9, -.5, -.1] },
+  // Getroffen: Der Kopf fliegt zur Seite, dann sieht sie langsam zurück, die Hand in der Lehne
+  treffA: { ...P0, h: [.06, .02, -.08], hr: [0, 8, 6], cr: [-20, 24, 16], kr: [-24, 40, 26], g: [-.34, 1.40, .16], az: -40, el: 50, l: [.46, 1.16, .30], er: [-.9, .1, -.3], faust: 0 },
+  treffB: { ...P0, h: [.03, 0, .02], cr: [16, 10, 10], kr: [22, -8, 16], g: [-.30, 1.10, .34], az: 60, el: -10, l: [.50, 1.17, .34], faust: .9 },
+  // Ende: Sie stützt sich hoch, steht mit gesenktem Kopf, dann hebt sie ihn ein letztes Mal
+  stuetzt: { ...P0, h: [0, .06, .10], cr: [26, 0, 0], kr: [20, -6, 0], g: [-.50, 1.18, .40], az: -60, el: 0, l: [.50, 1.17, .36], er: [-.8, .4, -.5], elb: [.8, .4, -.5], faust: .9 },
+  gesenkt: { ...P0, cr: [8, 0, 0], kr: [30, -4, 0], fr: [-.07, PODEST, .62], fl: [.07, PODEST, .62], g: [-.24, 1.10, .80], l: [.24, 1.10, .80], az: -90, el: -80, faust: .1 },
+  erhoben: { ...P0, h: [0, .02, 0], cr: [-10, 0, 0], kr: [-22, -6, 0], fr: [-.07, PODEST, .62], fl: [.07, PODEST, .62], g: [-.50, 1.36, .84], l: [.50, 1.36, .80], az: -90, el: 20, er: [-.4, -.9, -.2], elb: [.4, -.9, -.2], faust: 0 },
   steht: { ...P0, kr: [2, -8, 0], fr: [-.07, PODEST, .62], fl: [.07, PODEST, .62], g: [-.165, 1.36, .84], l: [.200, 1.405, .735] },
 } satisfies Record<string, Pose>;
 
