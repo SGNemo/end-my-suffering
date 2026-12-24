@@ -43,9 +43,9 @@ export interface Opt { html: string; col?: string; cls?: string; off?: boolean; 
 
 /** Eine Zeile des Logs. Links die Kette mit Schaden, rechts wer wen trifft. */
 function zeileHtml(z: Zeile): string {
-  const mal = z.mal > 1 ? `<i class="mal">${z.mal}×</i>` : '';
+  const mal = z.mal > 1 ? `<i class="mal">${z.mal}. Mal</i>` : '';
   if (z.seite === 'ein') return `${mal}<span class="wer">${z.text}</span>${z.tot ? `<em class="tot">${z.tot}</em>` : ''}${z.block ? `<span class="plus sch">${icon('schild')}${z.block}</span>` : ''}${z.dmg ? `<b class="zahl">−${z.dmg}</b>` : ''}`;
-  const kette = z.links.map((k, i) => `<span class="link${i === z.an ? ' on' : ''}${k.l.zwei ? ' fusion' : ''}${k.krit ? ' krit' : ''}" style="--c:${k.krit ? COL.krit : k.l.col}">${icon(k.l.icon)}${k.l.zwei ? icon(k.l.zwei) : ''}<span>${k.l.name}</span>${k.n > 1 ? `<b>×${k.n}</b>` : ''}${k.mods.map(m => `<i class="mod" title="${m.name}">${icon(m.icon)}</i>`).join('')}</span>`).join('<i class="arr"></i>');
+  const kette = z.links.map((k, i) => `<span class="link${i === z.an ? ' on' : ''}${k.l.zwei ? ' fusion' : ''}${k.krit ? ' krit' : ''}" style="--c:${k.krit ? COL.krit : k.l.col}">${icon(k.l.icon)}${k.l.zwei ? icon(k.l.zwei) : ''}<span>${k.l.name}</span>${k.mods.map(m => `<i class="mod" title="${m.name}">${icon(m.icon)}</i>`).join('')}</span>`).join('<i class="arr"></i>');
   return `${mal}<span class="kette">${kette}</span>${z.heal ? `<span class="plus hei">${icon('herz')}+${z.heal}</span>` : ''}${z.schild ? `<span class="plus sch">${icon('schild')}+${z.schild}</span>` : ''}${z.dmg ? `<b class="zahl">${z.dmg}</b>` : ''}`;
 }
 
@@ -75,7 +75,13 @@ export class UI {
     for (const [k, e] of this.barEls) if (!seen.has(k)) { e.remove(); this.barEls.delete(k); }
     $('#strike').classList.toggle('ready', ready);
   }
-  pop(at: [number, number], text: string, l: Label, big: boolean): void {
+  /** Mehrere Treffer kurz nacheinander am selben Ziel: Jede Zahl bekommt ihren eigenen Platz, abwechselnd links und rechts, damit man sie zählen kann. */
+  private zuletzt: { x: number; y: number; t: number; n: number }[] = [];
+  private platz([x, y]: [number, number]): [number, number] {
+    const t = performance.now(); this.zuletzt = this.zuletzt.filter(z => t - z.t < 620 / this.v); const z = this.zuletzt.find(z => Math.abs(z.x - x) < 90 && Math.abs(z.y - y) < 90); if (!z) { this.zuletzt.push({ x, y, t, n: 0 }); return [x, y]; }
+    z.n++; z.t = t; const k = (z.n - 1) % 6 + 1; return [z.x + (k % 2 ? 1 : -1) * (70 + 14 * k), z.y - 20 * k];
+  }
+  pop(at0: [number, number], text: string, l: Label, big: boolean): void { const at = this.platz(at0);
     const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 36}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 20)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
   }
   bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }

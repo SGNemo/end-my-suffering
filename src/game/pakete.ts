@@ -8,8 +8,8 @@ export const PAKETE: Record<string, string[]> = {
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
   // Bosse: Intro und eigene Gegenstände
-  gloeckner: ['p_glocke', 'p_intro_gloeckner_'], altwolf: ['p_altwolf_', 'p_intro_wolf_'], dasirrlicht: ['p_intro_irrlicht_'],
-  koenigin: ['p_auftritt_', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_intro_hexe_', 'hfig_'], sandmann: ['p_intro_sandmann_'], blaubart: ['p_intro_blaubart_', 'gumg_'],
+  gloeckner: ['p_glocke', 'p_puppe_gloeckner', 'p_intro_gloeckner_'], altwolf: ['p_altwolf_', 'p_intro_wolf_'], dasirrlicht: ['p_intro_irrlicht_'],
+  koenigin: ['p_puppe_koenigin', 'p_spiegel_rahmen', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_intro_hexe_', 'hfig_'], sandmann: ['p_intro_sandmann_'], blaubart: ['p_intro_blaubart_', 'gumg_'],
   faenger: ['p_intro_faenger_', 'p_noten'], rumpel: ['p_intro_rumpel_'], zahnfee: ['p_intro_zahnfee_', 'p_fee_dinge', 'p_fee_fluegel'], fee: ['p_intro_fee_', 'p_fee_rose'], tod: ['p_intro_tod_'],
 };
 /** Welche Pakete ein Schauplatz braucht. In der Kerzenhöhle kämpfen Gegner aus Schloss und Stadt. */
