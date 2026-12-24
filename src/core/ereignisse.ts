@@ -84,8 +84,8 @@ export const EVENTS: GameEvent[] = [
     { text: 'Den Winkenden herunterziehen', chance: .65, win: [{ t: 'truppe' }], lose: [{ t: 'kampf', beute: [] }], winText: '„Ich habe denen gleich gesagt, dass ich noch lebe.“', loseText: 'Du hast nur den Arm. Er winkt den anderen, und die steigen ab.' },
     { text: 'Die Taschen durchsuchen', chance: .7, win: [{ t: 'zaehne', n: 14 }], lose: [{ t: 'hurt', pct: .14 }], winText: 'Die Toten haben nichts dagegen. Fast alle.', loseText: 'Einer hatte etwas dagegen.' },
     { text: 'Ein Stück mitfahren', chance: 1, win: [{ t: 'heal', pct: .18 }], lose: [], winText: 'Man liegt weich. Du steigst vor der letzten Station aus.', loseText: '' } ] },
-  { id: 'kerze', titel: 'Die letzte Kerze', text: 'Sie steht allein in einem Saal ohne Wände. Hinter ihr wartet etwas Großes darauf, dass sie ausgeht.', wahl: [
-    { text: 'Sie ausblasen', chance: 1, win: [{ t: 'pakt' }], lose: [], winText: 'Du hörst, wie es aufsteht. Es geht schon voraus.', loseText: '' },
+  { id: 'kerze', titel: 'Die letzte Kerze', text: 'Sie steht allein in einem Saal ohne Wände. Etwas Großes hält die Hände um sie, damit sie nicht ausgeht.', wahl: [
+    { text: 'Sie ausblasen', chance: 1, win: [{ t: 'pakt' }], lose: [], winText: 'Die Hände sinken. Du hörst, wie es aufsteht. Es geht schon voraus.', loseText: '' },
     { text: 'Die Hand in die Flamme halten', chance: 1, win: [{ t: 'hurt', pct: .22 }, { t: 'card', ab: 2 }], lose: [], winText: 'Im Rauch deiner Haut steht etwas geschrieben. Du schreibst es ab.', loseText: '' },
     { text: 'Dich an ihr wärmen', chance: 1, win: [{ t: 'heal', pct: .2 }], lose: [], winText: 'Sie wird dabei kürzer. Du tust so, als hättest du es nicht gesehen.', loseText: '' } ] },
   { id: 'hochzeit', titel: 'Die Hochzeit der Krähen', text: 'Ein Platz an der Tafel ist noch frei. Vor ihm steht ein Schild mit deinem Namen und dem Wort „Hauptgang“.', wahl: [
