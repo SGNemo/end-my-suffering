@@ -13,11 +13,11 @@ const zuf = (i: number, k = 0) => Math.abs(Math.sin(i * 91.7 + k * 47.3) * 43758
 /** Gestreckt gegen den Grundkörper. */
 const BEIN = 1.12, RUMPF = 1.04;
 /** Höhe des Podests, der Sitzfläche und der Lehne in Metern. */
-const PODEST = .30, SITZ = .84, LEHNE = 2.72;
+const PODEST = .30, SITZ = .84, LEHNE = 2.72, KNICK = 1.35;
 /** Hüfthöhe im Sitzen, gemessen am Boden. Im Stand rechnet `setze` sie aus dem Körper. */
 const HUEFTE = SITZ + .12;
 
-const P0: Pose = { x: 0, y: -26, h: [0, 0, 0], hr: [0, 0, 0], cr: [0, 0, 0], kr: [5, -3, 0], fr: [-.09, PODEST, .50], frr: [-4, 0, 0], fl: [.09, PODEST, .50], flr: [4, 0, 0], g: [-.165, 1.09, .27], az: 90, el: 0, ro: 0, l: [.200, 1.135, .165], lf: 1, sep: .33, er: [-.75, -.65, -.2], elb: [.75, -.65, -.2], faust: .30, wut: 0 };
+const P0: Pose = { x: 0, y: -26, h: [0, 0, 0], hr: [0, 0, 0], cr: [-4, -10, 4], kr: [-5, -16, 7], fr: [-.09, PODEST, .50], frr: [-4, 0, 0], fl: [.09, PODEST, .50], flr: [4, 0, 0], g: [-.50, 1.30, .40], az: -90, el: 0, ro: 0, l: [.50, 1.17, .34], lf: .7, sep: .33, er: [-.6, -.75, -.3], elb: [.85, -.4, -.4], faust: .30, wut: 0 };
 /** Haltungen: sitzen, Teller abstellen, zusehen wie der Fluch fällt, getroffen, benommen, aufgestanden. */
 export const DF_POSEN = {
   ruhe: P0,
@@ -72,7 +72,7 @@ function zopf(): T.Group {
 export function teller(): T.Group {
   const g = new T.Group(), P = ([[0, .004], [.095, .004], [.108, .012], [.158, .024], [.165, .021], [.155, .014], [.10, -.004], [0, -.006]] as [number, number][]).map(([x, y]) => new T.Vector2(x, y)), m = new T.Mesh(new T.LatheGeometry(P, 48), flach(0xe9e2dc, 0xa79a9c, '', .30)); m.rotation.z = Math.PI / 2; m.position.y = .165; g.add(m); return g;
 }
-const HOLZ: [number, number] = [0x261613, 0x0f0809], KANTE: [number, number] = [0x3a2118, 0x170b0b], POLSTER: [number, number] = [0x26120f, 0x100808];
+const HOLZ: [number, number] = [0x170e0e, 0x0a0607], KANTE: [number, number] = [0x251612, 0x100808], POLSTER: [number, number] = [0x150b0c, 0x0a0506];
 /** Dornenranke durch die Punkte, Knospen an den genannten Stellen glimmen an der Spitze. */
 function dornen(P: V[], dick: number, seed: number, knospen: number[] = []): T.Group {
   const G = new T.Group(), k = new T.CatmullRomCurve3(P.map(v)), M = flach(0x57492a, 0x231c12, '', .42), L = k.getLength(), n = Math.round(L / .085), Z = v([0, 1, 0]);
@@ -102,6 +102,9 @@ function stuhl(): T.Group {
   const A = (s: number, y0: number, y1: number, um: number, ph: number, r = .115): V[] => Array.from({ length: Math.round(um * 5) + 1 }, (_, i) => { const q = i / Math.round(um * 5), a = q * um * TAU + ph; return [s * .60 + Math.sin(a) * r, y0 + (y1 - y0) * q, -.42 + Math.cos(a) * (r + .01)]; });
   G.add(dornen([[-1.05, .0, .75], [-.88, .20, .45], [-.76, .5, .1], ...A(-1, 1.0, 2.45, 3, .6)], .021, 1, [.42, .74, .997]), dornen([[.95, .16, .85], [.84, .30, .55], [.75, .6, .1], ...A(1, 1.1, 2.55, 3.4, 2.4)], .023, 2, [.36, .58, .83, .997]), dornen([...A(-1, 1.9, 2.4, 1, 3, .10), [-.42, 2.50, -.33], [-.22, 2.64, -.32], [.02, 2.70, -.32], [.20, 2.60, -.31]], .015, 3, [.997]), dornen([[.55, 2.2, -.32], [.42, 2.38, -.31], [.30, 2.2, -.33], [.37, 1.95, -.335], [.30, 1.75, -.33]], .012, 4, [.997]), dornen([[-.52, 1.3, -.34], [-.36, 1.55, -.34], [-.40, 1.85, -.345], [-.27, 2.1, -.34]], .012, 5, [.997]));
   G.add(dornen([[-.95, .02, 1.0], [-.78, .30, .80], [-.70, .62, .50], [-.76, 1.02, .34], [-.60, 1.30, .22], [-.47, 1.10, .08], [-.52, .8, .1]], .019, 6, [.55]), dornen([[1.0, .02, 1.05], [.80, .34, .78], [.71, .75, .47], [.52, 1.05, .40], [.62, 1.31, .20], [.76, 1.0, .05]], .019, 7, [.62]), dornen([[-1.02, .02, 1.12], [-.6, .20, 1.16], [-.3, .05, 1.32], [.2, .06, 1.44]], .016, 8, [.997]));
+  // Die Lehne ist gedrungen, damit nicht der Stuhl, sondern sie den Platz füllt
+  G.updateMatrixWorld(true); const alle: T.Mesh[] = []; G.traverse(o => { if ((o as T.Mesh).isMesh) alle.push(o as T.Mesh); });
+  const flachgelegt = alle.map(o => { const m = new T.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld), o.material), P = m.geometry.getAttribute('position'); m.userData = o.userData; for (let i = 0; i < P.count; i++) if (P.getY(i) > KNICK) P.setY(i, KNICK + (P.getY(i) - KNICK) * .68); return m; }); G.clear(); G.add(...flachgelegt);
   return G;
 }
 
