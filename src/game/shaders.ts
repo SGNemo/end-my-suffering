@@ -54,6 +54,9 @@ export const FS_PLATZ = `${HEAD}
 in vec2 v; out vec4 o; uniform sampler2D uC,uM,uF,uH,uP,uQ,uNo,uW,uN,uSp,uLw,uLa,uLb; uniform float uT,uDim,uWind,uRegen; uniform vec3 uTint,uWet,uE[6]; uniform vec4 uSt[3];
 uniform int uNS; uniform vec4 uS[${MAX_SHADOWS}];
 vec3 sp(vec2 p){ return texture(uSp,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; }
+// Ein Schattenlicht wird zur Seite hin schwächer, damit der Rest des Platzes dunkel bleibt
+uniform float uLx[6];
+float ort(float x,int i){ float d=(x-uLx[i])/540.; return .16+1.06*exp(-d*d); }
 // Regen: feine Fäden in einer Tiefe, sichtbar fast nur, wo Licht sie trifft
 float faden(vec2 p,float w,float len,float v,float s){ p.x+=p.y*.09; float c=floor(p.x/w), h=fract(sin(c*127.1+s)*43758.55), g=fract(h*91.7), y=fract((p.y-uT*v*(.85+.3*g))/(len*7.)+h*13.)*7.; return y>1.?0.:sin(y*3.14)*(1.-sst(.35,1.15,abs((fract(p.x/w)-.5-(g-.5)*.7)*w)))*step(.3,h); }
 void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(uN,p/1024.).rgb;
@@ -66,7 +69,7 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
     float len=R*mix(${SCHATTENWERTE.wurf.toFixed(2)},2.3,w), u=dot(d,ax), l=clamp(u/len,0.,1.), q=length(d-ax*l*len)/(R*(.34+.26*l)); sm=max(sm,max(1.-sst(.5,1.15,l1),(1.-sst(.45-.35*l,1.15,q))*(.9-.6*l))*uS[i].w); }
   vec3 L=texture(uLw,vec2(p.x/1920.,1.-(p.y-20.)/1080.)).rgb*4.; L/=1.+.30*max(L.r,max(L.g,L.b));
   vec3 dl=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; dl.z*=.6; dl=normalize(dl+vec3(0.,0.,.001)); float s=clamp(dot(n,dl),0.,1.);
-  vec3 weit=uE[0]*a.r+uE[1]*a.g+uE[2]*a.b+uE[3]*b.r+uE[4]*b.g+uE[5]*b.b;
+  vec3 weit=uE[0]*a.r*ort(p.x,0)+uE[1]*a.g*ort(p.x,1)+uE[2]*a.b*ort(p.x,2)+uE[3]*b.r*ort(p.x,3)+uE[4]*b.g*ort(p.x,4)+uE[5]*b.b*ort(p.x,5);
   float fl=1.+.11*sin(uT*17.+p.x*.004)+.07*sin(uT*29.+1.+p.x*.009);
   vec3 c=m*uTint*.46*(1.-.45*uDim)*(1.-.5*sm)+fe*.55*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*uWet*1.1*(1.-.4*sm);
   if(G>.03) c+=(sp(p+n.xy*vec2(130.,-60.))*.6+sp(p+vec2(n1.g-.5,0.)*70.)*.4)*G*G*.42*(1.-.6*sm); // Nässe und Politur spiegeln jeden Effekt als Streifen
