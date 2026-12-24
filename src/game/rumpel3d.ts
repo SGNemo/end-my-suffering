@@ -18,7 +18,29 @@ export const R_POSEN = {
   /** Der Faden ist gerissen: sackt zusammen, Kopf hängt. */
   matt: { ...P0, h: [0, -.40, -.02], hr: [14, 12, 0], cr: [30, 14, 6], kr: [24, 10, 16], g: [-.26, .52, .34], el: -60, lf: 1, l: [.26, .50, .34], faust: .1 },
   zuck: { ...P0, h: [.04, -.18, -.08], hr: [14, -4, 5], cr: [10, -6, 9], kr: [16, -8, 14], g: [-.34, 1.1, .22], lf: 1, l: [.38, 1.16, .2], faust: .2 },
+  // Peitsche: ganz weggedreht, dann schnellt er vor
+  holt: { ...P0, y: 34, h: [.04, -.30, -.08], hr: [20, 6, 0], cr: [46, -4, 10], kr: [-40, 0, 6], fr: [-.24, 0, .16], fl: [.26, 0, -.14], g: [-.56, 1.42, -.26], az: -90, el: 20, lf: 1, l: [.50, 1.30, -.20], faust: 1, wut: 1 },
+  peitscht: { ...P0, y: -70, h: [0, -.32, .16], hr: [0, 14, 0], cr: [-26, 34, 0], kr: [0, 0, 0], fr: [-.12, 0, .48], fl: [.14, 0, -.46], flr: [20, 46, 0], g: [-.06, 1.04, .84], az: 0, el: 10, lf: 1, l: [.36, .92, -.46], faust: 1, wut: 1 },
+  // Stampfen: Hocke, Sprung mit angezogenen Beinen, Aufprall
+  hockt: { ...P0, y: -40, h: [0, -.56, -.04], hr: [0, 30, 0], cr: [0, 72, 0], kr: [0, 6, 0], fr: [-.28, 0, .10], frr: [-34, 0, 0], fl: [.28, 0, .06], flr: [34, 0, 0], g: [-.46, .40, .10], lf: 1, l: [.46, .40, .10], faust: 1, wut: 1 },
+  springt: { ...P0, y: -46, h: [0, .02, 0], hr: [0, -10, 0], cr: [0, -22, 0], kr: [0, 18, 0], fr: [-.26, .56, .18], frr: [-30, 20, 0], fl: [.26, .50, .10], flr: [30, 20, 0], g: [-.52, 1.70, -.04], az: -90, el: 10, lf: 1, l: [.52, 1.70, -.04], faust: 1, wut: 1 },
+  stampft: { ...P0, y: -48, h: [0, -.50, .02], hr: [0, 24, 0], cr: [0, 58, 0], kr: [0, 10, 0], fr: [-.20, 0, .34], frr: [-20, 0, 0], fl: [.30, 0, -.24], flr: [40, 10, 0], g: [-.56, .82, -.26], az: -110, el: 20, lf: 1, l: [.56, .82, -.26], faust: 1, wut: 1 },
+  // Wutanfall: von einem Bein aufs andere, Fäuste in der Luft
+  tobt1: { ...P0, y: -14, h: [.10, -.14, 0], cr: [10, 6, 16], kr: [14, 4, 22], fr: [-.24, .38, .12], frr: [-30, 20, 0], fl: [.16, 0, 0], g: [-.46, 1.60, .10], az: -90, el: 30, lf: 1, l: [.46, .96, .26], faust: 1, wut: 1 },
+  tobt2: { ...P0, y: -14, h: [-.10, -.14, 0], cr: [-10, 6, -16], kr: [-14, 4, -18], fr: [-.16, 0, 0], fl: [.24, .38, .12], flr: [30, 20, 0], g: [-.46, .96, .26], az: -90, el: -10, lf: 1, l: [.46, 1.60, .10], faust: 1, wut: 1 },
+  greift: { ...P0, y: -66, h: [0, -.26, .12], hr: [0, 16, 0], cr: [0, 40, 0], kr: [0, 0, 8], fr: [-.12, 0, .34], fl: [.16, 0, -.34], flr: [20, 40, 0], g: [-.16, 1.18, .74], az: -90, el: 0, lf: 1, l: [.18, 1.06, .70], faust: 0 },
+  jubelt: { ...P0, y: -18, h: [0, -.02, 0], cr: [0, -20, 0], kr: [0, -24, 8], fr: [-.16, .30, .08], frr: [-30, 30, 0], fl: [.14, .04, 0], flr: [20, 20, 0], g: [-.50, 1.66, .06], az: -90, el: 8, lf: 1, l: [.50, 1.66, .06], faust: .9 },
+  treff1: { ...P0, y: 10, h: [.10, -.16, -.18], hr: [0, -20, 8], cr: [10, -36, 18], kr: [20, -40, 24], fr: [-.12, .10, .30], frr: [-10, -30, 0], fl: [.22, 0, -.20], g: [-.56, 1.34, .16], az: -90, el: 20, lf: 1, l: [.54, 1.40, 0], faust: 0 },
+  treff2: { ...P0, y: -20, h: [.06, -.52, -.10], hr: [0, 20, 0], cr: [16, 66, -10], kr: [20, 40, -20], fr: [-.26, 0, .20], fl: [.28, 0, -.16], g: [-.44, .34, .30], lf: 1, l: [.26, 1.0, .36], faust: .3 },
+  // Ende wie im Märchen: ein Fuß steckt, er zerrt mit beiden Händen am anderen
+  zerrt: { ...P0, y: -10, h: [-.02, -.42, -.10], hr: [0, 0, -8], cr: [0, 18, -6], kr: [0, -18, 10], fr: [-.04, 0, .02], frr: [-10, 0, 0], fl: [.30, .62, .34], flr: [30, -30, 0], g: [.14, .74, .44], az: 90, el: 0, lf: 1, l: [.38, .78, .36], faust: 1, wut: 1 },
+  zerrt2: { ...P0, y: -10, h: [-.04, -.36, -.18], hr: [0, -16, -14], cr: [0, -14, -12], kr: [0, -46, 14], fr: [-.04, 0, .06], frr: [-10, 0, 0], fl: [.36, .92, .30], flr: [30, -50, 0], g: [.18, 1.02, .38], az: 90, el: 0, lf: 1, l: [.44, 1.06, .30], faust: 1, wut: 1 },
 } satisfies Record<string, Pose>;
+/** Steht nie still: tritt von einem Fuß auf den anderen, der Kopf zuckt. Alle paar Sekunden packt ihn ein kurzer Wutanfall. */
+export function rumpelRuhe(t: number): Pose {
+  const u = t % 8.9 - 7.7; if (u > 0) return Math.floor(u * 6) % 2 ? R_POSEN.tobt1 : R_POSEN.tobt2;
+  const R = R_POSEN.ruhe, w = Math.sin(t * 5), ruck = Math.floor(t * 1.3) % 3 - 1; return { ...R, h: [R.h[0] + .035 * Math.sign(w), R.h[1] + .02 * Math.abs(w), R.h[2]], cr: [R.cr[0], R.cr[1] + 2 * w, R.cr[2] + 5 * Math.sign(w)], kr: [R.kr[0] + 16 * ruck, R.kr[1], R.kr[2] - 7 * ruck], fr: [R.fr[0], w > .3 ? .05 : 0, R.fr[2]], fl: [R.fl[0], w < -.3 ? .05 : 0, R.fl[2]] };
+}
 
 type RGB = [number, number, number];
 const HAUT: RGB = [158, 122, 92], RUNZEL: RGB = [78, 52, 38], HEMD: RGB = [44, 48, 56], HNAHT: RGB = [26, 28, 34], HOSE: RGB = [40, 54, 66], HOSE2: RGB = [28, 38, 48];

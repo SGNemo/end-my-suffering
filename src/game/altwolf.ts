@@ -25,6 +25,35 @@ const ZUCKT: Partial<Wolfshaltung> = { v: [18, 10], h: [12, 18], kopf: 30, k: [2
 const HEULT: Partial<Wolfshaltung> = { v: [10, -10], h: [6, 26], kopf: 74, k: [6, -22], maul: .85, rute: -24, f: { vn: [0, 0, 0], vf: [-8, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } };
 const LECKT: Partial<Wolfshaltung> = { v: [6, 26], h: [-6, 6], kopf: 26, k: [70, -36], maul: .3, rute: 8, blick: -1, f: { vn: [16, -10, -16], vf: [-4, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } };
 const LIEGT: Partial<Wolfshaltung> = { v: [-34, 206], h: [16, 208], kopf: 26, k: [-46, -34], maul: .4, rute: -30, f: { vn: [-70, -8, 60], vf: [-96, -4, 60], hn: [-60, -8, 50], hf: [-80, -4, 50] } };
+/** Haltungen für den Kampf, dort stehen sie als einzelne Bilder still (`chef/wolf.ts`). Pfoten auf dem Boden bleiben bei 0, `vn` ist der kranke Lauf. */
+export const WP = {
+  /** Tief am Boden, das Gewicht hinten, alles gespannt. */ geduckt: { v: [44, 66], h: [26, 40], kopf: 16, k: [22, 40], maul: .2, rute: -30, f: { vn: [30, -10, -14], vf: [-6, 0, 0], hn: [6, 0, 0], hf: [-10, 0, 0] } },
+  /** Stößt sich mit den Hinterläufen ab. */ stoesst: { v: [-30, -56], h: [-34, 6], kopf: 26, k: [-20, -14], maul: .4, rute: 20, f: { vn: [-20, -110, 34], vf: [-46, -126, 40], hn: [34, 0, -30], hf: [46, 0, -30] } },
+  /** Lang gestreckt in der Luft. */ fliegt: { v: [-46, -26], h: [6, -18], kopf: 24, k: [-44, -14], maul: .85, rute: 34, f: { vn: [-96, -118, 44], vf: [-132, -150, 58], hn: [92, -52, -64], hf: [112, -66, -64] } },
+  /** Über dem Opfer, die gesunde Pranke erhoben. */ holtAus: { v: [-10, -52], h: [4, 14], kopf: 34, k: [-16, -30], maul: 1, rute: 26, f: { vn: [14, -96, -30], vf: [-120, -232, 78], hn: [16, 0, -8], hf: [26, 0, -8] } },
+  /** Die Pranke ist durch und steckt im Boden. */ pranke: { v: [-40, 56], h: [-20, -10], kopf: -4, k: [-48, 34], maul: .75, rute: 30, f: { vn: [26, -66, -30], vf: [-104, 2, -8], hn: [8, 0, -6], hf: [18, 0, -6] } },
+  /** Kommt auf dem kranken Lauf auf und knickt ein. */ knickt: { v: [2, 84], h: [6, 2], kopf: -16, k: [-10, 40], maul: .15, rute: -16, f: { vn: [26, 0, -10], vf: [-28, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  /** Flach und lang, schleicht heran. */ schleicht: { v: [-18, 52], h: [2, 34], kopf: 12, k: [-40, 34], maul: .1, rute: -8, f: { vn: [-20, -44, 20], vf: [26, 0, -8], hn: [-26, 0, 0], hf: [40, -10, -30] } },
+  schleicht2: { v: [-16, 66], h: [4, 30], kopf: 4, k: [-38, 46], maul: .25, rute: -14, f: { vn: [20, 0, -8], vf: [-54, -26, 20], hn: [40, -10, -30], hf: [-22, 0, 0] } },
+  /** Maul weit auf, der Kopf schießt vor. */ schnappt: { v: [-52, 24], h: [-26, 14], kopf: 40, k: [-62, -6], maul: 1.1, rute: 22, f: { vn: [-10, -30, 10], vf: [-34, 0, 0], hn: [20, 0, -14], hf: [30, 0, -14] } },
+  /** Hat gepackt: Kiefer zu, stemmt sich dagegen. */ packt: { v: [-34, 30], h: [-6, 22], kopf: 8, k: [-52, 10], maul: .2, rute: 6, f: { vn: [0, -12, -8], vf: [-46, 0, 0], hn: [14, 0, 0], hf: [28, 0, 0] } },
+  schuettelt: { v: [-10, 2], h: [4, 26], kopf: 44, k: [-22, -34], maul: .24, rute: -34, blick: .72, f: { vn: [0, -12, -8], vf: [-46, 0, 0], hn: [14, 0, 0], hf: [28, 0, 0] } },
+  schuettelt2: { v: [-46, 60], h: [-4, 14], kopf: -30, k: [-58, 44], maul: .2, rute: 38, f: { vn: [0, -12, -8], vf: [-46, 0, 0], hn: [14, 0, 0], hf: [28, 0, 0] } },
+  /** Reißt sich los, Kopf hoch. */ reisst: { v: [26, -8], h: [22, 30], kopf: 60, k: [20, -44], maul: .7, rute: -24, f: { vn: [10, -50, -16], vf: [-30, 0, 0], hn: [10, 0, 0], hf: [14, 0, 0] } },
+  /** Hüpft auf drei Beinen zurück. */ hoppelt: { v: [16, 12], h: [10, -8], kopf: 14, k: [10, 0], maul: .15, rute: 14, f: { vn: [16, -58, -30], vf: [30, -24, -20], hn: [-26, -20, 10], hf: [-16, -30, 10] } },
+  /** Getroffen: Kopf herumgerissen, dann sackt er auf den kranken Lauf. */ treffA: { v: [40, 8], h: [22, 16], kopf: 52, k: [42, -24], maul: .75, rute: -38, blick: .7, f: { vn: [40, -60, -34], vf: [-6, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  treffB: { v: [26, 70], h: [12, 10], kopf: -14, k: [16, 40], maul: .35, rute: -22, f: { vn: [30, 0, -16], vf: [-16, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  /** Schont den Lauf: hebt ihn an und sieht hin. */ schont: { v: [6, 4], h: [0, 4], kopf: -26, k: [22, 44], maul: 0, rute: -10, f: { vn: [-26, -74, -40], vf: [4, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  schont2: { v: [6, 8], h: [0, 4], kopf: -30, k: [26, 52], maul: 0, rute: -10, f: { vn: [-12, -56, -62], vf: [4, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  /** Scharrt mit der gesunden Pranke. */ scharrt: { v: [2, 40], h: [4, -4], kopf: 6, k: [-6, 34], maul: .3, rute: 16, f: { vn: [16, 0, -8], vf: [-74, -18, 20], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  scharrt2: { v: [6, 46], h: [2, -4], kopf: 2, k: [-6, 38], maul: .35, rute: 20, f: { vn: [16, 0, -8], vf: [48, -4, -26], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  /** Heult. */ holtLuft: { v: [22, 48], h: [8, 10], kopf: -26, k: [10, 44], maul: .1, rute: -20, f: { vn: [16, 0, -8], vf: [0, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  heult: { v: [10, -14], h: [6, 28], kopf: 76, k: [6, -26], maul: .95, rute: -26, f: { vn: [0, -30, -20], vf: [-10, 0, 0], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  /** Leckt die Naht. */ leckt: LECKT, leckt2: { ...LECKT, kopf: 14, k: [80, -52], maul: .1 },
+  /** Ende: Vorderläufe geben nach, er sitzt, legt sich, lässt den Kopf sinken. */ kniet: { v: [-10, 150], h: [6, 20], kopf: -6, k: [-18, 14], maul: .3, rute: -30, f: { vn: [-34, -6, 40], vf: [-52, -4, 50], hn: [0, 0, 0], hf: [0, 0, 0] } },
+  liegt: { v: [-34, 196], h: [16, 204], kopf: 34, k: [-40, -56], maul: .25, rute: -26, f: { vn: [-70, -8, 60], vf: [-96, -4, 60], hn: [-60, -8, 50], hf: [-80, -4, 50] } },
+  ruht: { v: [-34, 208], h: [16, 208], kopf: 20, k: [-46, -22], maul: .05, rute: -36, f: { vn: [-70, -8, 60], vf: [-96, -4, 60], hn: [-60, -8, 50], hf: [-80, -4, 50] } },
+} satisfies Record<string, Partial<Wolfshaltung>>;
 /** Gang auf der Stelle, u zählt Schritte: Der kranke Vorderlauf trägt nur kurz, dabei reißt er den Kopf hoch und fällt danach schwer auf den gesunden. */
 function gang(H: Wolfshaltung, u: number, weit: number): void {
   const F = { vn: [.50, .32], vf: [0, .72], hn: [.76, .62], hf: [.26, .66] } as const;
@@ -37,7 +66,7 @@ const NAHT: P[] = [[436, 150], [438, 166], [440, 180], [439, 194], [437, 208], [
 const MITTE: P = [488, 190], stelle = (s: number): P => { const x = Math.min(.9999, Math.max(0, s)) * (NAHT.length - 1), i = Math.floor(x), a = NAHT[i]!, b = NAHT[i + 1]!; return [mix(a[0], b[0], x - i), mix(a[1], b[1], x - i)]; };
 
 /** Was der Wolf gerade tut, Zeiten in Spielsekunden. */
-export interface Wolfslage { t: number; /** Angriff: Beginn, Einschlag, Rückweg. */ biss?: { t0: number; hit: number; back: number } | null; treffer?: number; tod?: number; /** Gerissene Stiche 0..14 und wann zuletzt. */ auf: number; riss: number; /** Naht ganz offen seit. */ offen?: number; leckt?: { t0: number; hit: number } | null; ruhig?: boolean }
+export interface Wolfslage { t: number; /** Angriff: Beginn, Einschlag, Rückweg. */ biss?: { t0: number; hit: number; back: number } | null; treffer?: number; tod?: number; /** Gerissene Stiche 0..14 und wann zuletzt. */ auf: number; riss: number; /** Naht ganz offen seit. */ offen?: number; leckt?: { t0: number; hit: number } | null; ruhig?: boolean; /** Augen geschlossen. */ zu?: boolean; /** Ein Bild aus `WP`, das jetzt steht, `k` unter 1: auf dem Weg dorthin oder zurück in die Ruhe. */ halt?: { h: Partial<Wolfshaltung>; k: number } | null }
 export class Altwolf {
   private c = document.createElement('canvas'); private g = this.c.getContext('2d')!; private gc = document.createElement('canvas'); private gl!: WebGL2RenderingContext; private ort!: WebGLBuffer; private kopf!: HTMLImageElement; private n = 0; private pos = new Float32Array(N.v.length);
   private M: [number, number, number, number, number, number][] = [];
@@ -55,6 +84,7 @@ export class Altwolf {
     H.v[1] += 2.5 * at; H.h[1] += 1.6 * at; H.kopf += 2.5 * Math.sin(t * .8); H.rute = 5 * Math.sin(t * 1.1); if (wild) { H.v[1] += 14; H.k[1] += 16; H.maul = .22 + .1 * at; H.kopf += 6; }
     // Alle paar Sekunden hinkt er ein Stück vor und wieder zurück
     const D = wild ? 3.6 : 6.4, W = wild ? .8 : 1.5, q = t % D, vor = stufe(.2, .2 + W, q), rueck = stufe(D / 2 + .2, D / 2 + .2 + W, q), geht = q < .2 + W + .1 && q > .15 || q > D / 2 + .15 && q < D / 2 + .3 + W; x = -74 * (vor - rueck); if (geht && !L.ruhig) { const G = structuredClone(H); gang(G, (q > D / 2 ? -1 : 1) * 2 * (q > D / 2 ? rueck : vor), 1); const r = q > D / 2 ? q - D / 2 : q; H = misch(H, G, Math.min(stufe(.15, .3, r), 1 - stufe(W + .1, W + .3, r))); } if (L.ruhig) x = 0;
+    if (L.halt) return { H: misch(H, R(L.halt.h), L.halt.k), x };
     if (L.leckt) { const p = t - L.leckt.t0; H = misch(H, R({ ...LECKT, k: [70, -36 + 9 * Math.sin(p * 13)] }), stufe(0, L.leckt.hit * .8, p) * (1 - stufe(L.leckt.hit + 1.5, L.leckt.hit + 1.9, p))); }
     if (wild) { const p = t - L.offen!; H = misch(H, R({ ...HEULT, kopf: 74 + 3 * Math.sin(p * 40) }), stufe(.02, .3, p) * (1 - stufe(1.25, 1.6, p))); }
     if (L.treffer !== undefined) { const p = t - L.treffer; H = misch(H, R(ZUCKT), Math.max(0, stufe(-.02, .05, p) * (1 - stufe(.08, .38, p))) * .85); }
@@ -91,13 +121,15 @@ export class Altwolf {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, Hh); g.drawImage(this.gc, 0, 0); g.setTransform(m, 0, 0, m, ox, oy); this.risse(g, L); const wo = (p: P): P => [(p[0] - FUSS[0]) * KLEIN, (p[1] - FUSS[1]) * KLEIN]; this.wunde = wo(this.punkt([472, 232]));
     // Kopf sitzt am Ende des Halses
     const a0 = N.knochen.hals[0] as P, an: P = [225, 292], e = drehe(an, a0, this.halsW), p: P = [e[0] + this.halsP[0] - a0[0] + H.k[0] * .4, e[1] + this.halsP[1] - a0[1] + H.k[1] * .4], w = H.kopf * GRAD, b = Math.max(.5, Math.abs(H.blick)) * (H.blick < 0 ? -1 : 1);
-    g.save(); g.translate(p[0], p[1]); g.scale(b, 1); g.rotate(w); g.translate(-an[0], -an[1]); this.rachen(g, H.maul); g.imageSmoothingQuality = 'high'; g.drawImage(this.kopf, 50, 180); this.iris(g); const T = g.getTransform(), raus = (x: number, y: number): P => { const q = T.transformPoint(new DOMPoint(x, y)); return [q.x / S - hb.x, q.y / S - hb.y]; }; g.restore();
+    g.save(); g.translate(p[0], p[1]); g.scale(b, 1); g.rotate(w); g.translate(-an[0], -an[1]); this.rachen(g, H.maul); g.imageSmoothingQuality = 'high'; g.drawImage(this.kopf, 50, 180); if (L.zu) this.lider(g); else this.iris(g); const T = g.getTransform(), raus = (x: number, y: number): P => { const q = T.transformPoint(new DOMPoint(x, y)); return [q.x / S - hb.x, q.y / S - hb.y]; }; g.restore();
     this.augen = [raus(170, 341), raus(112, 347)]; this.maul = raus(130, 440); return this.c;
   }
   /** Unsere gemalte Wolfsiris, klein: fahler Ring, runde Pupille, heller Punkt. */
   private iris(g: CanvasRenderingContext2D): void {
     for (const [x, y, r] of [[169, 342, 7.4], [112, 347, 5.2]] as const) { const v = g.createRadialGradient(x, y, r * .3, x, y, r); v.addColorStop(0, '#f4fbff'); v.addColorStop(.55, '#b9d2e6'); v.addColorStop(.9, '#5d7f9c'); v.addColorStop(1, 'rgba(40,60,80,0)'); g.fillStyle = v; g.beginPath(); g.ellipse(x, y, r, r * .92, 0, 0, 7); g.fill(); g.fillStyle = '#04070c'; g.beginPath(); g.arc(x, y, r * .36, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x - r * .3, y - r * .35, r * .2, 0, 7); g.fill(); }
   }
+  /** Geschlossene Augen: dunkles Lid mit einer Kante. */
+  private lider(g: CanvasRenderingContext2D): void { for (const [x, y, r] of [[169, 342, 9.5], [112, 347, 7]] as const) { g.fillStyle = '#0c1620'; g.beginPath(); g.ellipse(x, y, r * 1.15, r * .85, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(150,170,190,.8)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x, y + r * .7, x + r, y - 1); g.stroke(); } }
   /** Offenes Maul hinter der Schnauze: Rachen, Zunge, Reißzähne, Unterkiefer. */
   private rachen(g: CanvasRenderingContext2D, k: number): void {
     if (k < .04) return; const d: P = [196, 392], w = -42 * k * GRAD, r = (x: number, y: number): P => drehe([x, y], d, w), zahn = (q: P[]) => { g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
