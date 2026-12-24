@@ -1,5 +1,6 @@
 /** Die Dreizehnte Fee im Kampf: Sie sitzt auf ihrem Dornenstuhl und deckt Teller (`world.gedeck`: du von links, sie von rechts). Ihr Angriff ist die Rosenknospe, eingeschlafene Karten stehen in Dornen auf der Tafel. Figur in `fee3d.ts`.
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Knospe, Blütenblätter und Dornen sind fotorealistische Bilder aus `tools/art/quellen/rosenknospe.py`, Staub, Holz und Glut kommen aus `natur.ts`. */
+import { jetzt, maleSatz } from '../posen.ts';
 import { B, CARDS } from '../../core/data.ts';
 import type { CardId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -68,21 +69,21 @@ function rose(st: Stage, z: Actor, hit: number): void {
 }
 
 // ---------- Figur ----------
-let laedt: Promise<void> | null = null, figur: Fee3D | null = null, blatt = -1, augen: P2[] = [];
+let laedt: Promise<void> | null = null, figur: Fee3D | null = null, blatt = '', augen: P2[] = [];
 /** Alle 1/12 Sekunde ein neues Blatt. Besiegt steht sie zum ersten Mal auf und vergeht zu Blütenblättern. */
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, tot = a.dead ? t - a.dead : 0, stellt = !!c && q >= 0 && q < c.hit + c.hold + c.back * .6, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen, flucht = t < s.fluchBis;
   F.steh = a.dead ? weich(klemm((tot - .25) / 1.1)) : 0; F.hat = !a.dead && !(stellt && q > c!.hit * .55) && t > s.tellerZurueck; if (stellt) s.tellerZurueck = c!.t0 + c!.hit + c!.hold + c!.back;
-  const b = Math.floor(t * (stellt || a.dead ? 24 : 12)) * 8 + (a.dead ? 5 : matt ? 1 : flucht ? 2 : stellt ? 3 : zuckt ? 4 : 0); if (b !== blatt) {
+  const J = jetzt(st, a), da = J?.sicht ?? 1, b = J?.key ?? String(Math.floor(t * (stellt || a.dead ? 24 : 12)) * 8 + (a.dead ? 5 : matt ? 1 : flucht ? 2 : stellt ? 3 : zuckt ? 4 : 0)); if (b !== blatt) {
     blatt = b; const w = Math.sin(t * 1.3), R = DF_POSEN.ruhe; F.miene = zuckt || matt ? 'schmerz' : stellt || flucht ? 'kalt' : 'ruhig';
     const P = a.dead ? { ...DF_POSEN.steht } : matt ? DF_POSEN.matt : flucht ? DF_POSEN.fluch : stellt ? DF_POSEN.stell : zuckt ? DF_POSEN.zuck : { ...R, cr: [R.cr[0], R.cr[1] + w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 2 * Math.sin(t * .5), R.kr[2] + 2 * Math.sin(t * .37)] as typeof R.kr };
-    st.r.heroPic(FIGUR, F.male(P, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 2.1) % 6.3 < .09 ? 1 : 0)); augen = F.leuchten().augen;
+    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(P, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 2.1) % 6.3 < .09 ? 1 : 0)); augen = F.leuchten().augen;
   }
   if (a.dead && !s.fort) { s.fort = true; st.after(1.9, () => { const [u, v] = a.at(0); blaetterfall(st, u, v, 330 * a.scale, 170, 80, 1.15); N.staub(st, u, v, { r: 260, al: .45, farbe: STAUB }); st.licht(u, v - 200, 900, ABEND, 1.1, 2); }); }
-  const weg = klemm((tot - 1.75) / .5), m = a.scale, puls = st.calm ? 1 : .86 + .14 * Math.sin(t * 1.9);
+  const weg = klemm((tot - 1.75) / .5), m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .86 + .14 * Math.sin(t * 1.9);
   if (!matt && !weg) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 10, [1, .42, .10], .6 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3, [1, .84, .60], 1.4 * puls, .7); }
   st.r.lights.push({ x: x - 60, y: y - 190, r: 470, s: .34 * born * (1 - weg), c: ABEND });
-  ding(st, FIGUR, x, y, sy, m, a.dead ? 0 : o.rot * .4, a.al * born * (1 - weg), Math.max(o.hi, .5), 1 + (o.sq - 1) * .4); const S = st.r.sprites.at(-1)!; if (S.f === String(FIGUR)) Object.assign(S, { wh: o.wh, tint: o.tint, rim: TIEF, aura: a.dead ? 0 : matt ? .1 : .32 + (flucht ? .4 : 0), auraM: AURA });
+  ding(st, FIGUR, x, y, sy, m, a.dead ? 0 : o.rot * .4, a.al * born * da * (1 - weg), Math.max(o.hi, .5), 1 + (o.sq - 1) * .4); const S = st.r.sprites.at(-1)!; if (S.f === String(FIGUR)) Object.assign(S, { wh: o.wh, tint: o.tint, rim: TIEF, aura: a.dead ? 0 : matt ? .1 : .32 + (flucht ? .4 : 0), auraM: AURA });
   if (!a.dead) schlafende(st, a, born);
 }
 
@@ -95,7 +96,7 @@ function decke(st: Stage, wert: number, ihr: boolean, d = 0): void {
 export const DREIZEHN_BILD: Chefbild = {
   look: { sprite: 'fee', size: 4.4, scale: 1.1, shadow: 110 }, platz: id => id === 'fee' ? [9.0, 1.2] : undefined, intro: INTRO_FEE,
   lade: st => { toeneLaden('fee'); return laedt ??= (async () => { const f = new Fee3D(); await f.lade(datei('held.glb')); f.nimm(); await dinge(st); figur = f; st.maler.set('fee', (a, x, y, sy, o, _die, born) => male(st, a, x, y, sy, o, born)); })(); },
-  aufbau(f) { toeneLaden('fee'); blatt = -1; stufe = [-1, -1]; f.st.world.gedeck = { du: [], sie: [], leer: -9 }; for (const a of f.st.actors.values()) if (a.sprite === 'fee') a.geht = 4; for (const c of f.c.cards) void karte(c); },
+  aufbau(f) { toeneLaden('fee'); blatt = ''; stufe = [-1, -1]; f.st.world.gedeck = { du: [], sie: [], leer: -9 }; for (const a of f.st.actors.values()) if (a.sprite === 'fee') a.geht = 4; for (const c of f.c.cards) void karte(c); },
   schlag(f, A, ziel, hit) { f.st.act(A, hit, .5, .35); sfx.ranken(hit / f.st.tempo); rose(f.st, ziel, hit); },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), w = s.wert ?? 0;
