@@ -23,8 +23,11 @@ const RAUCH = 0, LEUCHT = 1;
 const blatt = (st: Stage, buch: number, f: number, x: number, y: number, rx: number, ry: number, was: number, s: number, pal: readonly [V3, V3, V3], al: number, rot = 0): void => (was ? st.r.add : st.r.front).box(K.BUCH, x, y, rx, ry, s > .5 ? 1 : -1, 1, [klemm(f, 0, 63.99), buch, was, s], pal[0], pal[1], pal[2], al, rot);
 
 export interface Wolke { /** Halbmesser */ r?: number; farbe?: V3; /** Deckkraft */ al?: number; dur?: number; /** steigt um so viele Punkte je Sekunde */ steig?: number; /** verteilt sich so weit */ weit?: number; /** treibt zur Seite, Punkte je Sekunde */ zieht?: number; n?: number; delay?: number; k?: number; /** weich einblenden (Atem, Nebel) statt aufplatzen */ sanft?: boolean; }
+/** Was aus Rauch und Staub wird: Er hängt danach in der Luft der Arena, Violettes als Gas. */
+const bleibt = (st: Stage, f: V3, x: number, y: number, r: number, menge: number): void => { const gas = f[2] > f[1] * 1.6 && f[2] > f[0] * 1.15, blut = f[0] > f[1] * 3; if (!blut) st.r.arena.qualm(gas ? 'gas' : f[0] > f[2] * 1.2 ? 'staub' : 'rauch', x, y, r, menge); };
 /** Rauch oder Nebel, quillt und löst sich auf. Farbe ist die Farbe des Rauchs, hell wird er nur im Licht. */
 export function rauch(st: Stage, x: number, y: number, o: Wolke = {}): void {
+  { const f = o.farbe ?? ASCHE, k = o.k ?? 1; st.after((o.delay ?? 0) + (o.dur ?? 1.6) * .3, () => bleibt(st, f, x, y - (o.steig ?? 45) * .4, ((o.r ?? 90) * 1.5 + (o.weit ?? 60)) * k, (o.al ?? .8) * (o.n ?? 3) * .085)); }
   const k = o.k ?? 1, r = (o.r ?? 90) * k, weit = (o.weit ?? 60) * k, dur = o.dur ?? 1.6, f = o.farbe ?? ASCHE, P = many(o.n ?? 3, i => { const w = rnd(0, 6.28), d = i ? rnd(.35, 1) : 0; return { x: Math.cos(w) * d, y: Math.sin(w) * d * .55, s: rnd(), r: rnd(.75, 1.2), v: rnd(.7, 1.3), w: rnd(-.5, .5), t: rnd(0, .08) }; });
   st.run(dur, (q, p) => { for (const c of P) { const u = klemm(p + c.t), g = 1 - Math.exp(-q * 4), R = r * c.r * (o.sanft ? .7 + .6 * u : .62 + .55 * g), h = o.sanft ? Math.sin(Math.PI * Math.min(1, u)) : Math.min(1, q * 16) * (1 - u) ** .8; const a = (o.al ?? .8) * h * raum(st, R, R, u);
     if (a > .01) blatt(st, 0, 15 + 46 * u ** .8, x + c.x * weit * (.35 + .65 * g) + (o.zieht ?? 0) * q * c.v, y + c.y * weit * (.35 + .65 * g) - (o.steig ?? 45) * q * c.v, R, R, RAUCH, c.s, [f, f, f], a, c.w); } }, o.delay ?? 0);
@@ -41,6 +44,7 @@ export function explosion(st: Stage, x: number, y: number, o: Knall = {}): void 
   const r = (o.r ?? 230) * (o.k ?? 1), dur = o.dur ?? 1.25, pal = o.pal ?? GLUT, f = o.rauch ?? ASCHE, P = many(3, i => ({ s: i === 1 ? rnd(0, .49) : rnd(.51, 1), x: [0, -.52, .55][i]! * r, y: [0, .20, .12][i]! * r, r: [1, .62, .56][i]!, t: [0, .045, .08][i]!, w: [0, 1.25, -1.05][i]! + rnd(-.35, .35) }));
   st.run(dur + .1, q => { for (const c of P) { const p = (q - c.t) / dur; if (p < 0 || p > 1) continue; const F = 6 + 57 * p ** .78 /* die ersten Blätter sind noch eine glatte Kugel */, R = r * c.r * (1.12 + .25 * p) * (.62 + .38 * (1 - Math.exp(-(q - c.t) * 34))), X = x + c.x, Y = y + c.y - r * .28 * p, m = raum(st, R, R, p), h = Math.exp(-(q - c.t) * 13); if (m < .01) continue; const heiss: Pal = [mischV(pal[0], pal[1], h), mischV(pal[1], pal[2], h), pal[2]]; // zuerst weißglühend, dann kühlt es ab
     blatt(st, 0, F, X, Y, R, R, RAUCH, c.s, [f, pal[1], f], .92 * Math.min(1, .3 + (q - c.t) * 6) /* erst Glut, dann Rauch */ * (1 - klemm((p - .45) / .55)) * m, c.w); blatt(st, 0, F, X, Y, R, R, LEUCHT, c.s, heiss, (st.calm ? .55 : 1.05 + 1.6 * h) * (1 - klemm((p - .3) / .45)), c.w); } }, o.delay ?? 0);
+  st.after((o.delay ?? 0) + dur * .3, () => { bleibt(st, f, x, y - r * .3, r * 1.5, .55); st.r.arena.qualm('hitze', x, y - r * .2, r * 1.2, .45); });
   if (!o.dunkel) st.licht(x, y, r * 4.2, pal[1], 1.7, dur * .8, o.delay ?? 0);
 }
 export interface Flamme { breite?: number; pal?: Pal; amp?: number; /** 0..1, damit nicht alle gleich brennen */ saat?: number; tempo?: number; /** kleine ruhige Flamme wie an einer Kerze */ ruhig?: boolean; neigung?: number; }
@@ -83,7 +87,7 @@ export interface Guss { r?: number; farbe?: V3; /** 0 matt, 1 nass */ glanz?: nu
 export function spritzer(st: Stage, x: number, y: number, o: Guss = {}): void {
   const R = (o.r ?? 190) * (o.k ?? 1), dir = o.dir ?? 1, dur = o.dur ?? .62, f = o.farbe ?? [.40, .008, .02], s = Math.sin(o.rot ?? 0), c = Math.cos(o.rot ?? 0), dx = .52 * R, dy = -.32 * R; // Austritt liegt im Bild links unten
   st.run(dur, (_, p) => { const a = raum(st, R, R, p * .5) * (1 - klemm((p - .62) / .38)); st.r.front.box(K.NASS, x + dir * (dx * c - dy * s), y + dx * s + dy * c, R, R, dir, 1, [63 * p ** .8, o.glanz ?? 1, dir, o.durch ?? .15], f, f, undefined, a, dir * (o.rot ?? 0)); }, o.delay ?? 0);
-  if (o.boden !== undefined) for (let i = 0, n = Math.min(7, Math.ceil(R / 34)); i < n; i++) st.fleck(x + dir * R * rnd(.05, 1.45), o.boden + rnd(-20, 38), R * rnd(.06, .19), 0, (o.delay ?? 0) + dur * rnd(.45, .95), f);
+  if (o.boden !== undefined) for (let i = 0, n = Math.min(7, Math.ceil(R / 34)); i < n; i++) { const blut = f[0] > .3 && f[1] < .05 && f[2] < .05, gift = f[2] > f[0] * 1.5 && f[1] < .1; st.fleck(x + dir * R * rnd(.05, 1.45), o.boden + rnd(-20, 38), R * rnd(.06, .19), gift ? 1 : 0, (o.delay ?? 0) + dur * rnd(.45, .95), blut || gift ? undefined : f); }
 }
 /** Lichtkegel im Dunst von (x0, y0) nach (x1, y1), am Ende so breit wie `breite`. Je Bild aufrufen. */
 export function kegel(st: Stage, x0: number, y0: number, x1: number, y1: number, breite: number, farbe: V3, amp = 1, anfang = .12): void {

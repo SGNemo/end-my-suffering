@@ -108,9 +108,10 @@ export function bluten(st: Stage, a: Actor, menge: number, dir = 1, weit = 1): v
   if (a.sprite === 'licht') { const [x, y] = a.at(a.size * .5); st.sparks(x, y, Math.round(8 + 22 * menge), TEAL, { sp: [120, 760] }); return; } // Flammen bluten nicht, sie sprühen
   if (a.sprite === 'ofen') { const [u, v] = a.at(a.size * .5); return st.sparks(u, v, Math.round(6 + 26 * menge), KRUME, { sp: [140, 820], grav: 1500, life: [.3, .9], w: 4 }); }
   if (TROCKEN.has(a.sprite)) { if (menge > .8) { const [u, v] = a.at(a.size * .5); N.funken(st, u, v, 10, { pal: BLUT, tempo: [90, 420], winkel: [-2.6, -.5], boden: a.at(0)[1], w: 2 }); } return; } // was wegfliegt, zeigt wesen.ts
-  const [x, y] = a.at(a.size * .5), boden = w2s(a.x, a.y)[1], G = 1500, F = menge, R = (105 + 135 * Math.min(1.7, F)) * (.55 + .45 * weit), T = many(6 + F * 16, () => { const w = rnd(-1.9, .5); return { c: Math.cos(w) * dir, s: Math.sin(w), v: rnd(90, 900) * weit, r: 1.2 + 5 * Math.random() ** 3, f: boden + rnd(-24, 50) }; });
+  const [x, y] = a.at(a.size * .5), boden = w2s(a.x, a.y)[1], G = 1500, F = menge, R = (105 + 135 * Math.min(1.7, F)) * (.55 + .45 * weit), T = many(6 + F * 16, () => { const w = rnd(-1.9, .5); return { c: Math.cos(w) * dir, s: Math.sin(w), v: rnd(90, 900) * weit, r: 1.2 + 5 * Math.random() ** 3, f: boden + rnd(-24, 50), da: false }; }), A = st.r.arena;
+  if (F > .2) st.after(.18, () => A.spur('blut', x + dir * R * rnd(.1, .4), boden + rnd(0, 16), 22 + 26 * Math.min(1.8, F), .20 + .20 * F, 1.2, rnd(-.12, .12))); // die Lache unter ihm wächst mit jedem Treffer
   if (F > .2) N.spritzer(st, x, y, { r: R, farbe: BLUTROT, dir, boden, rot: rnd(-.25, .2), dur: .64 + .14 * weit }); if (F > .8) N.spritzer(st, x, y - 12, { r: R * .72, farbe: BLUTROT, dir, rot: -.75, dur: .6, delay: .02 });
-  st.run(.95, q => { for (const d of T) { const f = (t: number): [number, number] => { const k = d.v * (1 - Math.exp(-1.5 * t)) / 1.5; return [x + d.c * k, y + d.s * k + G * t * t / 2]; }, p = f(q); if (p[1] > d.f) continue; const u = f(Math.max(0, q - .014)); st.r.front.seg(K.BLOOD, u[0], u[1], p[0], p[1], d.r * 2, d.r + 1, BLUTROT, BLUTROT, BLUTROT, 1); } });
+  st.run(.95, q => { for (const d of T) { const f = (t: number): [number, number] => { const k = d.v * (1 - Math.exp(-1.5 * t)) / 1.5; return [x + d.c * k, y + d.s * k + G * t * t / 2]; }, p = f(q); if (p[1] > d.f) { if (!d.da) { d.da = true; A.spur('blut', p[0], d.f, 4 + d.r * 2.2, .36, 1 + Math.abs(d.c) * d.v / 500, d.s * .2 * dir); } continue; } const u = f(Math.max(0, q - .014)); st.r.front.seg(K.BLOOD, u[0], u[1], p[0], p[1], d.r * 2, d.r + 1, BLUTROT, BLUTROT, BLUTROT, 1); } });
   if (F > .5) N.rauch(st, x + dir * 40, y, { r: 58 + 34 * F, weit: 50, n: 2, al: .5, dur: .7, steig: -10, zieht: dir * 90, farbe: BLUTDUNST });
 }
 const BLUTROT: V3 = [.40, .008, .02];
@@ -141,8 +142,11 @@ export function seuche(st: Stage, a: Actor): void {
 }
 
 // ---------- Feuer ----------
+/** Feuer hinterlässt schwarzen Boden, der noch glimmt, und Rauch, der stehen bleibt und mit dem Wind abzieht. */
+function verkohlt(st: Stage, [x, y]: readonly [number, number], r: number, k: number): void { const A = st.r.arena; A.spur('russ', x, y, r * 1.25, .6 * k); A.spur('glut', x, y, r, .95 * k); A.qualm('hitze', x, y - r * .5, r, .5 * k); for (let i = 0; i < 4; i++) st.after(.2 + .3 * i, () => A.qualm('rauch', x + rnd(-.5, .5) * r, y - r * (.25 + .25 * i), r * rnd(.8, 1.15) + 30, .20 * k)); }
 /** n: wie viele gleichzeitig Feuer fangen. Ihr Licht teilt sich auf, sonst wird alles weiß. */
 export function brand(st: Stage, a: Actor, hitze = 1, n = 1): void {
+  verkohlt(st, a.at(0), 95, .6);
   const [x, y] = a.at(0), k = Math.min(1.8, .8 + .12 * hitze), h = 105 * a.size * .5 * k + 60, S = many(3, i => ({ x: (i - 1) * 24 * a.size * .5, s: rnd(0, 60), h: rnd(.65, 1.25), d: rnd(0, .10) }));
   st.run(.62, q => { for (const f of S) { const u = q - f.d; if (u < 0) continue; const g = Math.min(1, u / .10), al = aus((u - .22) / .32, 1); flamme(st, x + f.x, y + 10, 74 * k * (.6 + .4 * g), h * f.h * g * 1.7, f.s, FEUER, (n > 2 ? .75 : 1.05) * al); } });
   leuchte(st, 'feuer', x, y - 70, FEUER, { r: 960, s: 1.55 * k / n ** .6, vy: -260, h: 70 }); N.glut(st, x, y - 50, 22 * k, { weit: 60, steig: 260, dur: 1.4 }); N.rauch(st, x, y - 120 * k, { r: 72 * k, weit: 34, n: 3, al: .55, dur: 1.7, steig: 120, farbe: RUSS, delay: .16 }); st.mod(a, .5, (q, _, o) => { o.tint = [1, .34, .04, .5 * (1 - q)]; });
@@ -152,6 +156,7 @@ export function brandTakt(st: Stage, a: Actor, hitze = 1): void {
   leuchte(st, 'feuer', x, y - 50, FEUER, { r: 640, s: 1.2, lang: .5, h: 50 }); N.glut(st, x, y - 50, 9 * k, { weit: 36, steig: 220, dur: 1.1 }); N.rauch(st, x, y - 100 * k, { r: 48 * k, weit: 20, n: 1, al: .4, dur: 1.2, steig: 110, farbe: RUSS, delay: .1 }); st.mod(a, .35, (q, _, o) => { o.tint = [1, .34, .04, .55 * (1 - q)]; });
 }
 export function feuerstoss(st: Stage, a: Actor, hitze = 1): void {
+  verkohlt(st, a.at(0), 270, 1.2);
   const [x, y] = a.at(a.size * .42), [gx, gy] = a.at(0), k = Math.min(1.5, .9 + .08 * hitze); einschlag(st, x, y, [1, .42, .04], .09, 'feuer'); st.gegenlicht(x, y); st.shake(24 * k); st.welle(x, y, 760 * k, 34, .55); st.stoss(.055, x, y);
   N.explosion(st, x, y - 20, { r: 290 * k, dur: 1.7, dunkel: true }); N.explosion(st, x + 30, y - 120 * k, { r: 170 * k, dur: 1.5, delay: .11, dunkel: true }); leuchte(st, 'feuer', x, y - 30, FEUER, { r: 1500, s: 2.3, lang: 1.4, vy: -700, h: 110, wetter: .5 });
   N.druck(st, gx, gy, 900 * k, 1.5); risse(st, gx, gy, 260 * k, [1, .42, .06], 1.2); N.splitter(st, gx, gy - 16, gy, 24, { k: 1.2, kraft: 1.35, glut: [1, .45, .08] }); N.funken(st, x, y, 90, { tempo: [300, 2100], leben: [.3, 1.3], boden: gy, w: 3 }); N.glut(st, x, y, 46, { weit: 190, steig: 230, dur: 2.4 }); N.rauch(st, x, y - 130, { r: 150 * k, weit: 90, n: 3, al: .6, dur: 2.6, steig: 90, farbe: RUSS, delay: .3 }); st.fleck(gx, gy, 150 * k, 2, 0);
@@ -172,10 +177,13 @@ export function schirmt(st: Stage, menge: number): void { const [x, y] = st.hero
 /** Anhaltende Zustände: Blut tropft, Gift blubbert, Feuer brennt an der Figur, solange die Werte da sind. */
 export function anhaltend(st: Stage, a: Actor, x: number, y: number, dt: number): void {
   const t = st.t, w = 24 * a.size * .5, h = 57 * a.size;
-  if (a.bleed > 0 && Math.random() < dt * Math.min(7, 1.2 + a.bleed * .5)) { const px = x + rnd(-w, w) * .7, y0 = y - h * rnd(.25, .6), f = y + rnd(-4, 14), T = Math.sqrt(2 * (f - y0) / 1300), r = rnd(1.8, 3.2), c: V3 = [.60, .012, .03]; st.run(T, q => { const v = y0 + 650 * q * q; st.r.front.seg(K.BLOOD, px, v - 5 - 18 * q, px, v, r * 1.7, r + 1, c, c, c, 1); }); if (Math.random() < .4) st.fleck(px, f, rnd(6, 13), 0, T); }
-  if (a.gift > 0) { const n = Math.min(6, 2 + Math.floor(a.gift / 3)); for (let i = 0; i < n; i++) { const z = t * (.7 + .13 * i) + i * .37 + a.phase, k = z % 1, s = Math.floor(z) * 12.9 + i * 7.1, u = Math.sin(s) * .5 + .5, v = Math.sin(s * 1.7) * .5 + .5; blase(st, x + (u - .5) * 2 * w + 4 * Math.sin(t * 5 + i), y - h * (.15 + .5 * v) - 38 * k, (3 + 5 * v) * Math.min(1, k * 3), k > .93 ? 0 : .9); } st.r.add.glow(x, y - h * .45, 70 * a.size * .5, GIFT[1], .16 + .02 * Math.min(8, a.gift)); }
+  if (a.bleed > 0 && Math.random() < dt * Math.min(7, 1.2 + a.bleed * .5)) { const px = x + rnd(-w, w) * .7, y0 = y - h * rnd(.25, .6), f = y + rnd(-4, 14), T = Math.sqrt(2 * (f - y0) / 1300), r = rnd(1.8, 3.2), c: V3 = [.60, .012, .03]; st.run(T, q => { const v = y0 + 650 * q * q; st.r.front.seg(K.BLOOD, px, v - 5 - 18 * q, px, v, r * 1.7, r + 1, c, c, c, 1); }); st.after(T, () => st.r.arena.spur('blut', px, f, rnd(7, 14), .30)); }
+  if (a.gift > 0) { const D = st.r.arena, k = Math.min(1, .45 + a.gift * .05), g = a.size * .5; // Gaswolke: hängt am Körper, kriecht am Boden weiter
+    D.qualm('gas', x + 46 * g * Math.sin(t * .9 + a.phase), y - h * .45, 95 * g + 34, dt * .82 * k, .9); D.qualm('gas', x + 80 * g * Math.sin(t * .5 + a.phase * 2), y - 8, 150 * g + 40, dt * .62 * k, .34); if (Math.random() < dt * 1.1) D.spur('gift', x + rnd(-w, w) * 1.6, y + rnd(-4, 14), rnd(9, 20), .32);
+    const n = Math.min(6, 2 + Math.floor(a.gift / 3)); for (let i = 0; i < n; i++) { const z = t * (.7 + .13 * i) + i * .37 + a.phase, k = z % 1, s = Math.floor(z) * 12.9 + i * 7.1, u = Math.sin(s) * .5 + .5, v = Math.sin(s * 1.7) * .5 + .5; blase(st, x + (u - .5) * 2 * w + 4 * Math.sin(t * 5 + i), y - h * (.15 + .5 * v) - 38 * k, (3 + 5 * v) * Math.min(1, k * 3), k > .93 ? 0 : .9); } st.r.add.glow(x, y - h * .45, 70 * a.size * .5, GIFT[1], .16 + .02 * Math.min(8, a.gift)); }
   if (a.brand > 0) {
     // Je heißer, desto größer. Kurz vor dem Hochgehen flackert alles hell und unruhig.
+    { const D = st.r.arena, k = Math.min(1.6, .6 + .1 * a.brand); D.qualm('rauch', x + rnd(-10, 10), y - h * 1.15, 62 + 22 * k, dt * .75 * k); D.qualm('hitze', x, y - h * .8, 70, dt * .9 * k); D.spur('russ', x + rnd(-w, w), y + rnd(-6, 10), 52, dt * .30); D.spur('glut', x + rnd(-w, w), y + rnd(-6, 10), 46, dt * .55 * k); }
     const k = Math.min(1.9, .55 + .11 * a.brand), gleich = a.zunder === 1, fl = gleich ? .75 + .45 * Math.abs(Math.sin(t * 17 + a.phase)) : 1 + .1 * Math.sin(t * 13 + a.phase), pal: Pal = gleich && Math.sin(t * 17 + a.phase) > .3 ? [[1, 1, .9], [1, .78, .32], [1, .30, .03]] : FEUER;
     for (let i = 0; i < 2; i++) flamme(st, x + (i ? 7 : -5) * a.size * .5, y + 9, (34 + 17 * a.size) * (.7 + .3 * k), (62 + 36 * a.size) * k * fl * (i ? .72 : 1), i * 3.7 + a.phase, pal, (i ? .55 : .8) * fl); st.r.lights.push({ x, y: y - 50, r: 330 + 90 * k, s: (.25 + .2 * k) * fl, c: [1, .46, .12] });
     if (Math.random() < dt * 7 * k) N.glut(st, x, y - h * .5, 1, { weit: 24, steig: 210, dur: 1.3 }); if (Math.random() < dt * 1.6) N.rauch(st, x, y - h * 1.1, { r: 34 + 14 * k, n: 1, al: .32, dur: 1.5, steig: 80, farbe: RUSS, sanft: true });
@@ -187,6 +195,7 @@ export function anhaltend(st: Stage, a: Actor, x: number, y: number, dt: number)
 export const ROT: Pal = [[1, .93, .84], [1, .20, .07], [.86, .02, .02]], PEST: Pal = [[.97, .88, 1], [.74, .26, 1], [.30, .02, .78]], PESTFEUER: Pal = [[1, .86, .98], [.84, .26, 1], [.40, .03, .78]], BLUTFEUER: Pal = [[1, .90, .66], [1, .22, .05], [.74, .01, .03]];
 /** Flammensäule, die hochschießt und oben abreißt. */
 export function saeule(st: Stage, a: Actor, pal: Pal, k = 1, dur = .7): void {
+  verkohlt(st, a.at(0), 170 * k, .9);
   const [x, y] = a.at(0), S = many(5, i => ({ x: (i - 2) * 26 * k, s: rnd(0, 60), h: rnd(.7, 1.25) * (i === 2 ? 1.35 : 1), d: rnd(0, .06) }));
   st.run(dur, q => { for (const f of S) { const u = q - f.d; if (u < 0) continue; const g = 1 - Math.exp(-u * 16), al = aus((u - .2) / (dur - .26), 1.2); flamme(st, x + f.x * g, y + 12, 84 * k, 330 * k * f.h * g, f.s, pal, .85 * al); } });
   leuchte(st, 'feuer', x, y - 90, pal, { r: 1200 * k, s: 1.8, vy: -520, h: 90 }); N.explosion(st, x, y - 40 * k, { r: 150 * k, pal, rauch: RUSS, dur: 1.2, dunkel: true }); N.staub(st, x, y, { r: 260 * k, al: .7 }); N.funken(st, x, y - 30, 40 * k, { pal, tempo: [250, 1500], winkel: [-2.3, -.8], leben: [.3, 1.1], boden: y }); N.glut(st, x, y - 140 * k, 26 * k, { pal, weit: 90, steig: 280, dur: 1.9 }); N.rauch(st, x, y - 260 * k, { r: 105 * k, weit: 50, n: 3, al: .5, dur: 1.9, steig: 130, farbe: RUSS, delay: .2 });
