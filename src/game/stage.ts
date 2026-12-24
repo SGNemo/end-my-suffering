@@ -45,7 +45,7 @@ export const GOLD: Pal = [[1, .95, .80], [1, .62, .16], [.95, .22, .05]], ICE: P
 /** Eigene Farbe des Helden: Aura und Schweif der Axt. */
 const BLICK_S = 1;
 /** Ein gezeichnetes Blatt des Helden. */
-interface Riss { x: number; y: number; w: number; }
+export interface Riss { x: number; y: number; w: number; }
 interface Stand { z0: Haltung; x: number; y: number; z: number; blatt: number; /** Schraffierter Weg von/nach. */ strich?: [{ x: number; y: number }, { x: number; y: number }]; /** Wischbild. */ wisch?: boolean; /** Länge der Klinge. */ dehn?: number; /** Hieb, dessen Bogen das Wischbild malt. */ hieb?: number; /** So tief steckt er im Boden. */ tief?: number; /** Nicht zu sehen. */ weg?: boolean; hut?: number; /** Augen zu. */ zu?: boolean; /** Anteil brennender Kerzen, Stärke der Aura, nur der Hut (spiel.ts). */ kerzen?: number; aura?: number; nurHut?: boolean; }
 /** Farbe seiner Hiebe, wechselt mit dem Helden (setzeHeld). */
 export let AURA: Pal = HELDEN.prinz.schein.hieb;
@@ -131,6 +131,7 @@ export class Stage {
   /** Bild der Waffe des Helden. */ get waffenbild(): Bild { return this.waffe === 'schaufel' ? 'schaufel' : this.waffe === 'besen' ? 'besen' : 'schwert'; }
   /** Der Getroffene bebt, solange die Zeit steht. */ private bebt = new Map<string, { t0: number; dur: number; k: number }>();
   /** Zeitlupe nach dem letzten Gegner, in echten Sekunden. Farbe hat dann nur noch der Held. */ private lupe = 0; private lupeVon = 1;
+  /** Kurze Zeitlupe nach einem kritischen Treffer, in echten Sekunden. */ traege(s: number): void { if (this.tempo < 2.5 && !this.calm && this.lupe <= 0) { this.lupe = s; this.lupeVon = 0; } }
   schluss(s = .75): void { if (this.tempo < 2.5 && !this.calm) { this.lupe = this.lupeVon = s; const [x, y] = w2s(this.hero.x + 1.4, this.hero.y, 1); this.kamera.fahrt(this.t, x, y, .14, .02, .16, .5); } }
   /** Stille vor dem Schlag: alles schwarz, nur der Held glimmt. */ private stillen: { von: number; bis: number; k: number }[] = [];
   still(in_: number, dauer: number, k = 1): void { if (this.tempo < 2.5 && !this.calm) this.stillen.push({ von: this.t + in_, bis: this.t + in_ + dauer, k }); }
@@ -409,7 +410,7 @@ export class Stage {
     // Balken und Zahlen gehen mit der Kamera mit
     const lage = L.z < 1.002 && Math.abs(L.dx) + Math.abs(L.dy) < .6 ? '' : `matrix(${L.z.toFixed(4)},0,0,${L.z.toFixed(4)},${(L.x * (1 - L.z) + L.dx).toFixed(1)},${(L.y * (1 - L.z) + L.dy).toFixed(1)})`; if (lage !== this.lagenBei) { this.lagenBei = lage; for (const e of this.lagen ??= [...document.querySelectorAll<HTMLElement>('#bars,#pops')]) e.style.transform = lage; }
     { const q = t - this.gegen.t0; if (q >= 0 && q < .34) r.gegen = [this.gegen.x, this.gegen.y, 330, 1 - (q / .34) ** 2]; }
-    this.stillen = this.stillen.filter(s => t < s.bis); for (const s of this.stillen) if (t >= s.von) r.stille = [this.heldOrt[0], this.heldOrt[1] - 95, 250, Math.max(r.stille[3], s.k * clamp((t - s.von) / .04 + .25))]; if (this.lupe > 0) r.grau = clamp(this.lupe / (this.lupeVon * .35));
+    this.stillen = this.stillen.filter(s => t < s.bis); for (const s of this.stillen) if (t >= s.von) r.stille = [this.heldOrt[0], this.heldOrt[1] - 95, 250, Math.max(r.stille[3], s.k * clamp((t - s.von) / .04 + .25))]; if (this.lupe > 0 && this.lupeVon) r.grau = clamp(this.lupe / (this.lupeVon * .35));
     if (this.riss) { const q = t - this.riss.t0, R = this.riss; if (q > .42) this.riss = null; else { const v = 105 * R.k * (q < .2 ? 1 - .25 * q / .2 : .75 * (1 - (q - .2) / .22) ** 2); r.schnitt = R.L.map(l => [l.x, l.y, l.w, v]); r.impactC = this.einschlag ? r.impactC : R.c; } }
     r.end();
   }
