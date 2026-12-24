@@ -89,6 +89,11 @@ void main(){ float S=texture(uS,v).r; if(S<.02) discard; float a=clamp(S*2.-1.,0
   vec3 n=vec3((texture(uX,v).r*2.-1.)*vF,texture(uY,v).r*2.-1.,0.); n.z=sqrt(max(0.,1.-dot(n.xy,n.xy))); float T=texture(uT_,v).r/.8, LQ=max(L.r,max(L.g,L.b)), s=seite(n,vP);
   float tn=sh*(.52+.45*dot(rgb,vec3(.33)))*vD, w=sst(-.12,.12,tn+LQ*.4*s-T)*sst(.03,.12,tn+LQ); vec3 ink=NACHT*.6+WELT*w*.17*vD*(1.-.45*uDim)*a; float k=sst(.03,.70,LQ);
   vec3 c=ink*(1.-k*.85)+rgb*uTint*(L*(.18+1.45*s*s+.25*s)+LQ*.03)*(.40+.80*sh)*(.50+.68*w)*a*k; c=mix(c,rgb,gl); o=vec4(c*ol,ol); }`;
+/** Krähen in den echten Orten: Das Bild trägt drei Lichter (R von links, G von rechts, B von hinten oben), das Spiel färbt und mischt sie. */
+export const FS_VOGEL = `${HEAD}
+in vec2 v,vP; flat in float vF,vD; out vec4 o; uniform sampler2D uC; uniform float uDim; uniform vec3 uTint; ${LESEN}
+void main(){ vec4 t=texture(uC,v); if(t.a<.02) discard; vec3 k=t.rgb*t.rgb, L=hell(vP); if(vF<0.) k.rg=k.gr; float r=clamp(-seite(vec3(-1.,0.,0.),vP)+seite(vec3(1.,0.,0.),vP),-1.,1.);
+  vec3 c=vec3(.30,.38,.55)*uTint*(k.b*.030+(k.r+k.g)*.003)*(1.-.45*uDim)+L*(mix(k.r,k.g,.5+.5*r)*.22+k.b*.06+.002); c/=1.+.6*max(c.r,max(c.g,c.b)); o=vec4(pow(c,vec3(.4545))*t.a,t.a); }`;
 /** Nebelband zwischen den Reihen. */
 export const FS_NEBEL = `${HEAD}
 in vec2 v; out vec4 o; uniform sampler2D uN; uniform float uT,uDim; uniform vec4 uB; uniform vec3 uMond; ${LESEN}

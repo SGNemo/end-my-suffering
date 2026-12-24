@@ -1,7 +1,7 @@
 /** Nimmt eine Szene Bild für Bild auf, unabhängig von der Rechnerleistung:
  *  node tools/film.mjs <ordner> <szene> [auflösung .25..1] [bilder/s] [sekunden] [ab sekunde]
  *  Szenen stehen unten. Danach z. B.: node tools/klang.ts mix ordner/ton.json ton.wav 3 && ffmpeg -framerate 60 -i ordner/%04d.jpg -i ton.wav film.mp4 *  Umgebung KAMPF='{"cards":[…],"troops":[…],"enemies":[…],"tier":2}' wählt einen anderen Kampf,
- *  SCHARF=2 verdoppelt die Bildpunkte, TEMPO=1|2|4|8 stellt das Kampftempo ein. NUR=12,42 speichert nur diese Bilder, ton.json hält fest, was wann erklingt. */
+ *  SCHARF=2 verdoppelt die Bildpunkte, TEMPO=1|2|4|8 stellt das Kampftempo ein, RUHIG=1 den ruhigen Modus. NUR=12,42 speichert nur diese Bilder, ton.json hält fest, was wann erklingt. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
@@ -28,6 +28,7 @@ if (process.env.SCHWACH) await p.evaluate(() => { for (const e of window.__spiel
 if (process.env.LEBEN) await p.evaluate(v => { const f = window.__spiel.fight; f.c.hp = f.mainHp = v; }, +process.env.LEBEN);
 // ORT=gang zeigt den Kampf an einem anderen Ort
 if (process.env.ORT) await p.evaluate(o => window.__spiel.stage.world.setze(o), process.env.ORT);
+if (process.env.RUHIG) { process.env.TEMPO ||= '1'; await p.evaluate(() => { __spiel.save.set.calm = true; }); } // ruhiger Modus, gilt ab dem nächsten Tempo-Klick
 if (process.env.TEMPO) await p.evaluate(v => document.querySelector(`#tempo button[data-v="${v}"]`).click(), process.env.TEMPO);
 // Ab hier laufen auch Wartezeiten und CSS-Bewegungen (Schadenszahlen, Leiste) nach der eigenen Uhr
 await p.evaluate(() => { const alt = window.__tick; let T = 0, W = []; const echt = window.setTimeout; window.setTimeout = (f, ms = 0, ...a) => typeof f === 'function' && ms > 60 ? (W.push([T + ms, f, a]), 1e6 + W.length) : echt(f, ms, ...a);
