@@ -103,10 +103,9 @@ export const sfx = {
   feuerTakt: () => auf('feuertakt', { g: .9, streu: .08 }, () => spiel('feuerTakt', { g: .9 })),
   /** Jede Fusion hat ihren eigenen Klang. */
   fusion: (id: string) => {
-    if (/blitz|donner/.test(id) && id !== 'pestblitz') knall(id === 'blitzsturm' ? 1 : .85, .9); if (id === 'blitzsturm') knall(.7, 1.15, .11); if (/feuer|flammen/.test(id)) auf('feuerkern', { g: .7, schlag: .12, nass: .2 }); if (id.startsWith('pest')) { auf('gas', { g: .9, at: .06, nass: .2 }); auf('gift', { g: .9, at: .1, nass: .2 }); } if (/hieb/.test(id)) auf('wucht', { g: .4, nass: .2, pause: .08 });
+    if (/blitz|donner/.test(id) && id !== 'pestblitz') knall(.85, .9); if (/feuer|flammen/.test(id)) auf('feuerkern', { g: .7, schlag: .12, nass: .2 }); if (id.startsWith('pest')) { auf('gas', { g: .9, at: .06, nass: .2 }); auf('gift', { g: .9, at: .1, nass: .2 }); } if (/hieb/.test(id)) auf('wucht', { g: .4, nass: .2, pause: .08 });
     if (id === 'roterblitz') spiel('rotblitz', { g: 1, nass: .32, pause: .1 }); else if (id === 'pestblitz') auf('blitz', { g: .8, r: 1.15, nass: .3, pause: .08 }, () => spiel('pestblitz', { g: 1, nass: .32, pause: .1 }));
     else if (id === 'pestfeuer') spiel('feuerstoss', { g: .7, r: .9, nass: .3, pause: .1 }); else if (id === 'blutfeuer') { spiel('feuerstoss', { g: 1, r: .9, nass: .28, pause: .08 }); spiel('platzen', { g: .8, pause: .08 }); }
-    else if (id === 'blitzsturm') { spiel('blitz', { g: 1, nass: .3, pause: .05 }); spiel('rotblitz', { g: .7, r: 1.3, nass: .35, pause: .1, at: .09 }); }
     else { spiel('machthieb', { g: 1, nass: .26, pause: .08 }); if (id === 'flammenhieb') spiel('feuerstoss', { g: .6, r: 1.25, nass: .25, pause: .08 }); if (id === 'donnerhieb') spiel('blitz', { g: .75, r: 1.1, nass: .3, pause: .08 }); }
   },
   /** Nahaufnahme: gezogene Klinge, dann Stille. */

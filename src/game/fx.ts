@@ -191,7 +191,5 @@ export function fusion(st: Stage, id: string, a: Actor, k: number): void {
     case 'donnerhieb': himmel(st, a, 0, DONNER, false, k ? 'schlag' : 'rueck', 1.35 * g); if (!k) wucht(st, a, DONNER, .9, 'blitz'); break;
     case 'blutfeuer': if (!k) { feuerstoss(st, a, 7); saeule(st, a, BLUTFEUER, 1.25, .85); } bluten(st, a, 1.7 * g, 1, 1.35); bluten(st, a, 1.2 * g, -1, 1.2); break;
     case 'pestfeuer': if (!k) { wucht(st, a, PESTFEUER, 1, 'feuer'); N.rauch(st, x, y, { r: 130, weit: 170, n: 4, al: .6, dur: 1.9, steig: 60, farbe: GIFTDUNST }); } saeule(st, a, PESTFEUER, 1.15 * g, .85); blasen(st, a, 12 * g, 120, .9); break;
-    case 'blitzsturm': himmel(st, a, 0, DONNER, false, 'netz', 1.15 * g); himmel(st, a, .08, DONNER, false, 'schlag', 1.3 * g); if (!k) { himmel(st, a, .17, DONNER, false, 'gabel', 1.4); wucht(st, a, DONNER, 1, 'blitz'); } break;
-    case 'hiebserie': treffer(st, a, { big: !k, power: 1.35, pal: STAHL, winkel: -.85 }); for (let i = 1; i < 4; i++) schnitt(st, x + rnd(-14, 14), y + rnd(-18, 18), 340 * g, -.85 + i * .72, i === 2 ? KRIT : STAHL, .035 * i, .9); bluten(st, a, 1.3 * g); break;
   }
 }
