@@ -25,6 +25,7 @@ import { anhaltend } from './fx.ts';
 import { ofenGlut } from './ofen.ts';
 import { WESEN, atmen, sterben, zucken } from './wesen.ts';
 import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
+import { gegnerBild, gegnerLampe, LAMPE } from './gegnerbild.ts';
 import * as N from './natur.ts';
 import { World } from './world.ts';
 import type { Clip } from './figures.ts';
@@ -57,7 +58,7 @@ export const FIRE = w2s(-10.2, 2.6, .35);
 
 /** Vorübergehende Bewegung einer Figur. */
 interface Mod { t0: number; dur: number; f: (p: number, q: number, o: Pose) => void; }
-export interface Pose { x: number; y: number; z: number; rot: number; sq: number; wh: number; hi: number; tint: [number, number, number, number]; /** -1: dreht sich solange um, etwa auf dem Heimweg. */ dreh?: number; /** Festes Bild der Figur, etwa im Sprung: a0 bis a6, t0, t1. */ bild?: string; /** Licht, das im Sprung mitgeht, damit man ihn im Dunkeln verfolgen kann. */ mit?: number; }
+export interface Pose { x: number; y: number; z: number; rot: number; sq: number; wh: number; hi: number; tint: [number, number, number, number]; /** -1: dreht sich solange um, etwa auf dem Heimweg. */ dreh?: number; /** Wo im Satz des Heimwegs, 0 bis 1. */ sprung?: number; /** Festes Bild der Figur, etwa im Sprung: a0 bis a6, t0, t1. */ bild?: string; /** Licht, das im Sprung mitgeht, damit man ihn im Dunkeln verfolgen kann. */ mit?: number; }
 export class Actor {
   key: string; sprite: string; x: number; y: number; scale: number; flip: number; left: boolean; size: number; float: boolean;
   /** Anhaltende Zustände, nur für die Anzeige: Stapel Blutung und Gift, Hitze, Takte bis zum Feuerstoß. */
@@ -479,7 +480,7 @@ export class Stage {
   private drawActor(a: Actor): void {
     const t = this.t, o = this.pose(a), fall = a.dead ? t - a.dead : 0, aus = FALL + (WESEN[a.sprite]?.liegt ?? 0), die = fall > aus ? clamp((fall - aus) / ZERFALL, .01) : 0; if (fall > (a.geht ? a.geht : a.sprite === 'tod' ? 1.5 : aus + ZERFALL + .03)) return; if (a.clip && clipOver(a.clip, t)) a.clip = null;
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .006 * br; if (a.float) o.z += .16 * br;
-    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const eigen = this.maler.get(a.sprite), hexe = a.sprite === 'hexe', tod = a.sprite === 'tod', boss = hexe || tod || a.sprite === 'faenger', f = boss || eigen || a.zeichner ? '' : a.fest || (o.bild && !a.dead ? `${a.sprite}_${o.bild}` : frameOf(a.sprite, t, a.phase, a.clip, a.dead));
+    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const eigen = this.maler.get(a.sprite), hexe = a.sprite === 'hexe', tod = a.sprite === 'tod', boss = hexe || tod || a.sprite === 'faenger', geg = this.r.hatGegner(a.sprite) ? gegnerBild(a.sprite, t, a.phase, a.clip, a.dead, o.sprung) : null, f = boss || eigen || a.zeichner || geg ? '' : a.fest || (o.bild && !a.dead ? `${a.sprite}_${o.bild}` : frameOf(a.sprite, t, a.phase, a.clip, a.dead));
     if (a.schein) { const c = a.schein, k = (1 - die) * (.85 + .15 * Math.sin(t * 5)); this.r.lights.push({ x, y: y - a.size * 30, r: 380, s: .75 * k, c }); this.r.add.glow(x, y - a.size * 28, a.size * 58, c, .34 * k, 1.1); }
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
     atmen(this, a, x, y, this.adt);
@@ -493,8 +494,12 @@ export class Stage {
     if (hexe) return this.drawHexe(a, x, y, sy, o, die, born);
     if (boss) return this.drawFaenger(a, x, y, sy, o, die, born);
     if (a.key === 'irrlicht' || a.sprite === 'irrlichtG') { const g = a.sprite === 'irrlichtG'; const c: V3 = g ? [.55, 1, .35] : [.35, .95, .85]; this.r.lights.push({ x, y: y - 60, r: 280, s: .4 * (1 - die), c }); this.r.add.glow(x, y - 70, 120, c, .38 * (1 - die)); }
-    if (a.sprite === 'kerze' && !a.dead) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }
-    this.r.sprites.push({ atlas: 'fig', f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip * (o.dreh ?? 1), al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
+    const lampe = geg && gegnerLampe(geg), L = lampe && LAMPE[geg.n];   // was die Figur selbst leuchten lässt, geht mit ihr mit
+    if (lampe && L && (!a.dead || fall < .4)) { const u = x + lampe[0] * a.scale * a.flip * (o.dreh ?? 1), v = y + lampe[1] * a.scale, k = born * (1 + .08 * Math.sin(t * 15 + a.phase) + .05 * Math.sin(t * 23)) * (a.dead ? 1 - fall / .4 : 1); this.r.lights.push({ x: u, y: v + 20, r: L.r, s: L.s * k, c: L.c }); this.r.add.glow(u, v, L.r * .16, L.c, .5 * k); }
+    else if (a.sprite === 'kerze' && !a.dead && !geg) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }
+    // Echte Figuren neigen und stauchen sich selbst, das ganze Bild kippt höchstens noch ein wenig.
+    if (geg) { o.rot *= .22; o.sq = 1 + (o.sq - 1) * .3; }
+    this.r.sprites.push({ atlas: geg ? 'geg' : 'fig', ...(geg ? { geg } : {}), f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip * (o.dreh ?? 1), al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
   }
   private blatt = ''; /** Neu gezeichnet wird nur, wenn ein neues Blatt dran ist. Dazwischen steht das Bild, gehaltene Posen bekommen alle 1/8 Sekunde ein neues Blatt für Haar und Mantel. */
   /** Der Held ohne Waffe, Arme und Beine gespreizt wie ein Lebkuchenmann, dazu seine Augen (Bildpunkte ab Fuß). Die Leinwand gehört der Figur, gleich kopieren. */

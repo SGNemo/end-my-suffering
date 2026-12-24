@@ -2,9 +2,9 @@
  *  Was hier nicht steht, ist von Anfang an da: Ein vergessener Eintrag kostet nur Ladezeit beim Start, kaputt geht nichts. */
 export const PAKETE: Record<string, string[]> = {
   // Orte: Boden, Kulissen, Gegner, Landschaft der Map
-  burg: ['sfig_'], schloss: ['boden_schloss_', 'platz_schloss_', 'sumg_', 'weg_schloss_'], dach: ['boden_dach_', 'platz_dach_', 'dumg_', 'weg_dach_'], lebkuchen: ['boden_lebkuchen_', 'platz_lebkuchen_', 'lumg_', 'lfig_', 'weg_lebkuchen_'],
-  stadt: ['boden_stadt_', 'platz_stadt_', 'tumg_', 'weg_stadt_'], stadtvolk: ['tfig_'], hoehle: ['boden_hoehle_', 'platz_hoehle_', 'humg_', 'weg_hoehle_'],
-  schlaf: ['boden_schlaf_', 'platz_schlaf_', 'fumg_', 'dfig_', 'weg_schlaf_'],
+  burg: ['sfig_', 'geg_apfel_', 'geg_kerze_', 'geg_ritter_'], schloss: ['boden_schloss_', 'platz_schloss_', 'sumg_', 'weg_schloss_'], dach: ['boden_dach_', 'platz_dach_', 'dumg_', 'weg_dach_'], lebkuchen: ['boden_lebkuchen_', 'platz_lebkuchen_', 'lumg_', 'lfig_', 'geg_lebmann_', 'geg_gummi_', 'geg_nussknacker_', 'weg_lebkuchen_'],
+  stadt: ['boden_stadt_', 'platz_stadt_', 'tumg_', 'weg_stadt_'], stadtvolk: ['tfig_', 'geg_pfeifratte_', 'geg_waechter_', 'geg_musikanten_'], hoehle: ['boden_hoehle_', 'platz_hoehle_', 'humg_', 'weg_hoehle_'],
+  schlaf: ['boden_schlaf_', 'platz_schlaf_', 'fumg_', 'dfig_', 'geg_kuechenjunge_', 'geg_wachhund_', 'geg_koch_', 'weg_schlaf_'],
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
   // Bosse: Intro und eigene Gegenstände

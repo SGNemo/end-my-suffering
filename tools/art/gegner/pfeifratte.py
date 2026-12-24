@@ -1,0 +1,42 @@
+"""Pfeifratte: rabenschwarze Straßenratte mit verbeultem Zylinder, grünem Halstuch und Knochenflöte, wirbelt herum und peitscht mit dem Schwanz."""
+import ratte as RT
+from ratte import *
+from leute import stahl
+RAHMEN=(400,260,80)
+def baue():
+    global A
+    A,o=RT.tier(); RT.A=A
+    for m in {m for q in [o] for m in q.data.materials if m}:   # Fell fast schwarz
+        N=m.node_tree.nodes; L=m.node_tree.links
+        for p in [x for x in N if 'Base Color' in x.inputs or 'Color' in x.inputs and x.type in('BSDF_HAIR','BSDF_HAIR_PRINCIPLED','BSDF_DIFFUSE')]:
+            i=p.inputs.get('Base Color') or p.inputs['Color']; h=N.new('ShaderNodeHueSaturation'); h.inputs['Value'].default_value=.30; h.inputs['Saturation'].default_value=.7
+            if i.links: L.new(i.links[0].from_socket,h.inputs['Color'])
+            else: h.inputs['Color'].default_value=i.default_value
+            L.new(h.outputs[0],i)
+    g=1000*F/1000; filz=glatt('filz',(.018,.020,.022),.55,beule=.5,korn=12); gr=foto('rough_linen',.3,ton=(.04,.26,.15),hell=.8,sat=.1,relief=.4)
+    H=dreh('zylinder',[(.001,.44),(.20,.44),(.215,.42),(.195,.30),(.185,.14),(.19,.02),(.20,.0),(.30,.02),(.325,.045),(.33,.035),(.30,.0),(.19,-.02)],filz,48,.035,5); B=dreh('band',[(.193,.02),(.203,.03),(.200,.10),(.190,.11)],gr,48,.035,5)
+    for t in (H,B):
+        for v in t.data.vertices: v.co.y+=.06*weich(v.co.z,.1,.44); v.co.x-=.035*math.sin(v.co.z*9)
+        t.scale=(.74,)*3; t.location=V3((.02,-.0225*1000*F,.0252*1000*F)); t.rotation_euler=(math.radians(10),math.radians(-12),0); A.haenge(t,'kopf')
+    T=[]; n=40; V=[]
+    for i in range(n):   # Halstuch
+        a=6.283*i/n
+        for k in range(5): r=(8.2+1.5*math.sin(k*1.4)+.6*math.sin(a*5+k))*F; V.append((r*math.sin(a),(-13.5-k*.9)*F-r*.30*math.cos(a)*.6,(17.5+.2*k)*F-r*.98*math.cos(a)))
+    t=netz('tuch',V,[(i*5+k,((i+1)%n)*5+k,((i+1)%n)*5+k+1,i*5+k+1) for i in range(n) for k in range(4)],gr); mod(t,'SOLIDIFY',thickness=.012); mod(t,'SUBSURF',levels=1,render_levels=1); A.binde(t,{},lambda x:x in('brust','hals'),2) if False else A.haenge(t,'hals')
+    kn=glatt('knochen',(.56,.47,.31),.42,sss=.01,beule=.2,korn=9); dl=glatt('loch',(.006,.005,.004),1); fl=[dreh('floete',[(.001,-.36),(.040,-.36),(.045,-.33),(.026,-.27),(.022,0),(.026,.25),(.040,.32),(.036,.36),(.001,.35)],kn,18,.06)]
+    for i in range(4): e=dreh('loch',[(.001,.004),(.010,.0),(.001,-.004)],dl,10); e.location=(0,-.024,-.12+.09*i); e.rotation_euler=(math.pi/2,0,0); fl.append(e)
+    M_=Matrix.Translation(V3((.0,-43*F,4.5*F)))@Matrix.Rotation(math.radians(-42),4,'X')
+    for t in fl: bpy.context.view_layer.update(); t.matrix_world=M_@t.matrix_world; A.haenge(t,'kopf')
+    for x in (-1,1): e=dreh('glut',[(.001,-.016),(.016,0),(.001,.016)],leucht('blick',(.12,1.,.42),4),12); e.location=(x*6.15*F,-26.3*F,17.3*F); A.haenge(e,'kopf')
+    A.o.rotation_euler=(0,0,math.radians(-60)); return A
+SP=plus(SITZ,{'arm.L':(-46,0,6),'arm.R':(-50,0,-6),'elle.L':(-30,0,0),'elle.R':(-36,0,0),'kopf':(6,0,0)})
+def haltung(z,u,f):
+    if z=='r':   # spielt: wiegt sich, die Finger laufen, der Schwanz schlägt den Takt
+        a=welle(u,2); s=welle(u); t=abs(welle(u,2,.1)); H=plus(SP,{'becken':(2*a,3*s,6*s,0,0,.3*a),'brust':(-2*a,0,4*s),'hals':(3*a,0,-4*s),'kopf':(4*a,8*welle(u,1,-.1),-6*s),'ohr.L':(0,6*a,0),'ohr.R':(0,-6*a,0),'arm.L':(2*a,0,3*s),'arm.R':(2*a,0,3*s),'hand.L':(16*welle(u,7),0,0),'hand.R':(16*welle(u,6,.2),0,0),'s2':(0,0,10*s),'s3':(-6*t,0,16*welle(u,1,-.1)),'s4':(-16*t,0,20*welle(u,1,-.2)),'s5':(-24*t,0,24*welle(u,1,-.3))})
+    elif z=='a':   # Drehung im Sprung, der Schwanz kommt als Peitsche herum
+        duck=plus(DUCK,{'becken':(0,0,-34),'hals':(0,0,16),'s1':(0,0,-20),'s2':(0,0,-20)}); LU={'ik:elle.L':0,'ik:elle.R':0,'ik:bein.L':0,'ik:bein.R':0}
+        d1=plus(FLUG,{'becken':(4,0,70,0,10,2),'s1':(-20,0,-30),'s2':(-10,0,-30),'s3':(-8,0,-34),'s4':(0,0,-30),'s5':(0,0,-20)}); d2=plus(FLUG,{'becken':(14,0,176,0,14,-6),'hals':(0,0,34),'kopf':(0,0,20),'s1':(4,0,22),'s2':(0,0,22),'s3':(0,0,16),'s4':(0,0,10)}); d3=plus(DUCK,{'becken':(0,0,300,0,0,2),'s1':(0,0,40),'s2':(0,0,34),'s3':(0,0,30)})
+        E=plus(SP,{'becken':(0,0,360)}); H=lage(u,[(0,SP),(.22,duck),(.30,duck),(.44,d1),(.60,d2),(.78,d3),(1,E)])
+    elif z=='t': H=lage(u,[(0,plus(SP,{'becken':(-24,0,12,0,4,2),'hals':(-18,0,0),'kopf':(-26,14,26),'arm.L':(-10,0,24),'arm.R':(-20,0,-24),'s1':(22,0,10)})),(.45,plus(SP,{'becken':(8,0,-4,0,0,-2),'kopf':(12,0,-8)})),(1,SP)])
+    else: return RT.haltung('d',u,f)
+    A.stelle(H,f)

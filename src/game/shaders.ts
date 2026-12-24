@@ -124,6 +124,25 @@ void main(){ float S=texture(uS,v).r, a=clamp(S*2.-1.,0.,1.), ol=clamp(S*2.,0.,1
   c=schattenT(c,hellAusForm(n)*.80+.10*clamp(lum*1.2,0.,1.)+.16*min(LQ,1.6),T); // dieselbe Schattenseite wie beim Helden
   c=mix(c,rgb,gl); c=mix(c,vec3(1.,.97,.9),uWh); c=mix(c,c*.35+uTintC.rgb*.7*(.4+w),uTintC.a); c*=1.-.6*uDie;
   float A=ol*k_*uAl; o=vec4(c*A,A); }`;
+/** Fotorealistische Gegner (`gegnerbild.ts`): zwei Bilder, dazwischen wandert jeder Punkt seinen Weg. C Farbe in vollem Licht, L Anteile des Lichts von links, rechts und des eigenen Leuchtens, der Rest kommt von hinten. */
+export const VS_GEG = `#version 300 es
+uniform vec2 uPos,uScl; uniform vec4 uKa; uniform float uRot,uFlip; out vec2 vK,vP;
+void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1); vK=mix(uKa.xy,uKa.zw,c); vec2 q=vK*uScl; q.x*=uFlip; float s=sin(uRot),k=cos(uRot); q=vec2(q.x*k-q.y*s,q.x*s+q.y*k); vP=uPos+q; gl_Position=vec4(vP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
+export const FS_GEG = `${HEAD}
+in vec2 vK,vP; out vec4 o; uniform sampler2D uC,uL_,uV,uR; ${LIGHTS}
+uniform float uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
+vec4 hol(sampler2D t,vec2 k,vec4 f,vec2 an){ vec2 p=k+an; if(p.x<.5||p.y<.5||p.x>f.z-.5||p.y>f.w-.5) return vec4(0.); return texture(t,(f.xy+p)/uAtlas); }
+void main(){ vec2 g=hol(uV,vK,uA,uAa).rg, g2=hol(uV,vK,uB,uBa).rg; vec2 m=dot(g,g)>0.?(g*255./127.5-1.)*uVm:vec2(0.); m*=step(1.5/127.*uVm,max(abs(m.x),abs(m.y)));
+  vec2 ka=vK-m*uQ, kb=vK+m*(1.-uQ); vec4 A=hol(uC,ka,uA,uAa), B=hol(uC,kb,uB,uBa); float a=mix(A.a,B.a,uQ); if(a<.01) discard; float wa=A.a*(1.-uQ), wb=B.a*uQ, w=max(wa+wb,.001);
+  vec3 C=(A.rgb*A.rgb*wa+B.rgb*B.rgb*wb)/w, l=(hol(uL_,ka,uA,uAa).rgb*wa+hol(uL_,kb,uB,uBa).rgb*wb)/w; if(uFlip<0.) l.rg=l.gr; if(uMode==2){ if(a*uAl*(1.-uDie)<.5) discard; o=vec4(0.,0.,0.,1.); return; } float hint=clamp(1.-l.r-l.g-l.b,0.,1.);
+  float k_=1.-sst(0.,1.,uDie);
+  if(uMode==1){ o=vec4(C*l.b*1.6*uAl*k_*(1.-uDie)*a,1.); return; }
+  vec3 EL=vec3(.0),ER=vec3(0.),EH=vec3(0.);
+  for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-vP; float r=sqrt(d.x*d.x+d.y*d.y*1.7), k=pow(clamp(1.-r/uL[i].z,0.,1.),1.5)*uL[i].w, n=sqrt(dot(d,d)+12100.); vec2 e=d/n; float v=110./n*.42; vec3 c=k*uLC[i]; EL+=c*(max(-e.x,0.)+v); ER+=c*(max(e.x,0.)+v); EH+=c*(max(-e.y,0.)*1.1+.45*abs(e.x)); }
+  EH+=vec3(.30,.38,.55)*uTint*.16+uMond*1.4+uWet*1.5; EL+=vec3(.30,.38,.55)*uTint*.008+uWet*.22; ER+=vec3(.30,.38,.55)*uTint*.022+uWet*.30;
+  vec3 c=C*(EL*l.r+ER*l.g+EH*hint)*2.6*(1.-.45*uDim*(1.-uHi))+C*l.b*1.4; c*=c/(c+.018)*1.04; c/=1.+.55*max(c.r,max(c.g,c.b));
+  float lum=dot(C,vec3(.3,.55,.15)); c=mix(c,uTintC.rgb*(dot(c,vec3(.33))*1.5+lum*.10),uTintC.a*.75); c=pow(max(c,0.),vec3(.4545)); c=mix(c,vec3(1.,.97,.9),uWh*.85);
+  float A_=a*k_*uAl; o=vec4(c*A_,A_); }`;
 /** Der Anime-Held: immer in voller Farbe, heller Außenrand, harte Lichtkante zur nächsten Lichtquelle. */
 export const FS_HERO = `${HEAD}
 in vec2 v,vP,vL; out vec4 o; uniform sampler2D uC; ${LIGHTS}${FORMLICHT}
