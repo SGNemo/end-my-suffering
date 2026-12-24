@@ -61,21 +61,21 @@ const WIEGE = `<svg class="schatten" width="1920" height="1080"><g transform="tr
 export const SZENEN: Record<string, Szene> = {
   grab: { bilder: ['grab'], dazu: l => { const n = BILD['p_ereignis_stein_' + l.id]; return n ? `<img class="name" src="${n}" alt="">` : ''; } },
   beichte: { male: blicke, takt: 24, dazu: () => `<i class="loecher"></i><img src="${BILD.p_ereignis_gitter}" alt="">` },
-  uhrmacher: { bilder: ['uhr'], dazu: l => `<canvas class="leben"></canvas><i class="dunkel"></i><div class="zeit">Deine Zeit <b>${l.leben}</b> von ${l.hoechst}</div>` },
+  uhrmacher: { bilder: ['uhr', 'uhrmacher'], dazu: l => `<canvas class="leben"></canvas><i class="dunkel"></i><div class="zeit">Deine Zeit <b>${l.leben}</b> von ${l.hoechst}</div>` },
   hochzeit: { male: gaeste, takt: 10, dazu: () => `<img src="${BILD.p_ereignis_tafel}" alt=""><canvas class="leben"></canvas><img class="papier" src="${BILD.p_ereignis_papier}" alt="">`, steht: (s, l) => { if (l.ergebnis) return; const h = document.createElement('div'); h.className = 'hauptgang'; h.innerHTML = `<i>Hauptgang</i><h3>${l.held}</h3><p>im eigenen Saft, für vierzig Gäste</p>`; s.querySelector('.opts')!.insertBefore(h, s.querySelectorAll('.opt')[2]!); } },
   brunnen: { bilder: ['schacht', 'tief', 'tief2'] },
   riesenkind: { bilder: ['riese'], dazu: () => '<i class="dunkel"></i>' },
   suppe: { bilder: ['kessel'], steht: s => { // Jeder Buchstabe treibt für sich
     const R = zufall(5); s.querySelectorAll<HTMLElement>('h2,h3').forEach(e => { e.innerHTML = (e.textContent ?? '').split(' ').map(w => `<span class="wort">${[...w].map(b => `<i style="--a:${(R() * 16 - 8).toFixed(1)}deg;--y:${(R() * 8 - 4).toFixed(1)}px;--d:${(-R() * 6).toFixed(2)}s">${b}</i>`).join('')}</span>`).join(' '); }); } },
-  fuchs: { bilder: ['fuchs'], steht: (s, l) => { // Seine Antworten sind Karten in seinen Pfoten
+  fuchs: { bilder: ['fuchs', 'fuchsmann'], steht: (s, l) => { // Seine Antworten sind Karten in seinen Pfoten
     const o = s.querySelector('.opts')!; if (l.ergebnis) return; o.querySelectorAll('.opt').forEach((e, i) => e.insertAdjacentHTML('afterbegin', `<svg class="bild" viewBox="0 0 200 200">${BLATT[i]}</svg>`)); for (const q of ['links', 'rechts']) o.insertAdjacentHTML('beforeend', `<img class="pfote ${q}" src="${BILD.p_ereignis_pfote}" alt="">`); } },
-  galgen: { bilder: ['galgenberg'],
+  galgen: { bilder: ['galgenberg', 'rabe'],
     steht: s => s.querySelectorAll('.opt').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_schild}" alt="">`)) },
   schuster: { bilder: ['leder', 'schuster', 'schuster_g'], steht: s => { s.insertAdjacentHTML('afterbegin', GARN); s.querySelectorAll<HTMLElement>('h2,h3').forEach(naht); } },
-  wiege: { bilder: ['wand'], dazu: () => WIEGE },
-  ritter: { bilder: ['reiter'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_klinge}" alt="">`)) },
+  wiege: { bilder: ['wand', 'amme'], dazu: () => WIEGE },
+  ritter: { bilder: ['reiter', 'ritter'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach(o => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_klinge}" alt="">`)) },
   markt: { bilder: ['markt'] },
-  karren: { bilder: ['kutscher'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
+  karren: { bilder: ['kutscher', 'kutschmann'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
   kerze: { bilder: ['kerze', 'dunkler'] },
   hinterhalt: { dazu: () => `<img class="wald" src="${BILD.p_ereignis_galgenberg}" alt="">` },
 };

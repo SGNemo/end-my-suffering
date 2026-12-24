@@ -1,0 +1,24 @@
+/** Wie der Schlag eines Bosses einschlägt: Farbe von Licht, Funken und Strich, je Boss ein Eintrag, keine zwei gleich. Ohne Eintrag der gewöhnliche Treffer. */
+import type { Pal } from '../stage.ts';
+
+export interface Treffer {
+  pal: Pal;
+  /** Striche durchs Bild: Winkel, Versatz in Bildpunkten, Länge. Nur, was schneidet, sticht oder peitscht. */ striche?: [number, number, number][];
+  /** Wie viel Blut (sonst 1). */ blut?: number;
+  /** Funken (sonst 1). */ funken?: number;
+  /** Nur die Figur zeigt den Treffer, sonst nichts. */ still?: boolean;
+}
+export const TREFFER: Partial<Record<string, Treffer>> = {
+  gloeckner: { pal: [[.96, 1, .80], [.74, .80, .20], [.26, .28, .04]], blut: .7, funken: 1.5 },
+  koenigin: { pal: [[1, .96, .96], [1, .30, .34], [.55, .02, .08]], striche: [[-1.15, -34, 300], [-.75, 6, 380], [-1.45, 44, 240]], funken: .6 },
+  faenger: { pal: [[.88, 1, .94], [.20, .92, .52], [.03, .40, .22]], blut: .4, funken: .7 },
+  hexe: { pal: [[1, .90, .84], [.94, .42, .40], [.42, .12, .12]], blut: .5, funken: .5 },
+  rumpel: { pal: [[1, .96, .78], [1, .74, .20], [.55, .30, .03]], striche: [[.07, 0, 460]], funken: 1.2 },
+  sandmann: { pal: [[1, .97, .88], [.80, .72, .54], [.32, .27, .18]], blut: .25, funken: .3 },
+  blaubart: { pal: [[.84, .92, 1], [.20, .36, .90], [.03, .06, .34]], striche: [[1.5708, 0, 420]], blut: .6, funken: .5 },
+  tod: { pal: [[1, 1, 1], [.7, .7, .7], [.2, .2, .2]], still: true },
+  fee: { pal: [[1, .88, .84], [.78, .10, .20], [.30, .01, .06]], funken: 0, blut: 1.2 },
+  zahnfee: { pal: [[1, .90, 1], [.96, .24, .78], [.40, .02, .34]], blut: .8, funken: .8 },
+  altwolf: { pal: [[1, .86, .80], [.80, .12, .08], [.34, .01, .02]], striche: [[-.62, -38, 300], [-.55, 0, 360], [-.48, 38, 300]], blut: 1.6, funken: 0 },
+  licht: { pal: [[.86, 1, 1], [.12, .82, .86], [.02, .30, .46]], blut: 0, funken: .6 },
+};
