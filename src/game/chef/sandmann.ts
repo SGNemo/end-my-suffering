@@ -1,4 +1,5 @@
 /** Der Sandmann im Kampf: Er hockt auf dem Dach, Sand rieselt aus seinen Ärmeln, gestohlene Augen leuchten im Sack auf seinem Rücken in der Farbe ihrer Besitzer. Sein Angriff ist das Blinzeln (`lid.ts`): Das Bild schließt sich wie ein Lid, danach sitzt er schon vor dem Opfer. Figur in `sandmann3d.ts`, Regeln in `src/core/chef/sandmann.ts`. */
+import { jetzt, maleSatz } from '../posen.ts';
 import { B, TROOPS } from '../../core/data.ts';
 import type { TroopId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -26,7 +27,7 @@ const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = 
 /** Ein Auge im Sack: `da` ab wann es dort liegt. `platz`: Bildplatz der Kugel. */
 interface Beute { wer: Wer; da: number; platz: number; iris: HTMLCanvasElement; f: V3 }
 interface Stand { sack: Beute[]; sand: P2[]; augen: P2[]; orte: P2[]; riss: number; zuletzt: number; f: Fight | null; fort: boolean }
-const S: Stand = { sack: [], sand: [], augen: [], orte: [], riss: -9, zuletzt: -9, f: null, fort: false }; let figur: Sandmann3D | null = null, laedt: Promise<void> | null = null, blatt = -1, held: Augenart | null = null, helf: V3 = [255, 200, 90];
+const S: Stand = { sack: [], sand: [], augen: [], orte: [], riss: -9, zuletzt: -9, f: null, fort: false }; let figur: Sandmann3D | null = null, laedt: Promise<void> | null = null, blatt = '', held: Augenart | null = null, helf: V3 = [255, 200, 90];
 const kopf = (a: Actor): P2 => a.at(a.size * (a.key === 'main' ? .93 : .74)), brust = (a: Actor): P2 => a.at(a.size * .52);
 
 // ---------- Augen ----------
@@ -84,13 +85,13 @@ function lidzeichen(st: Stage, a: Actor, b: Beute): void {
 // ---------- Figur ----------
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; if (held !== sandGegner()) { held = sandGegner(); helf = leuchtet(held); F.auge(held); } const t = st.t, c = a.clip, q = c?.n === 'a' ? t - c.t0 : -1, greift = !!c && q >= 0 && q < c.hit + c.hold + c.back * .5, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, n = S.sack.filter(b => t > b.da).length;
-  const b = Math.floor(t * (greift ? 24 : 12)) * 8 + (matt ? 1 : greift ? 3 : zuckt ? 4 : 0); if (b !== blatt) {
+  const J = jetzt(st, a), da = J?.sicht ?? 1, b = J?.key ?? String(Math.floor(t * (greift ? 24 : 12)) * 8 + (matt ? 1 : greift ? 3 : zuckt ? 4 : 0)); if (b !== blatt) {
     blatt = b; const w = Math.sin(t * 1.2), R = Math.floor(t / 7) % 2 ? S_POSEN.lauer : S_POSEN.ruhe; F.miene = matt ? 'blind' : zuckt ? 'schmerz' : greift || n > 1 ? 'gier' : 'ruhig';
     F.voll += (.12 + .26 * Math.min(3, n) - F.voll) * .16; const leer = t < S.riss ? 0 : t < a.benommen || a.dead ? 1 : 0; F.leer += (leer - F.leer) * (leer ? .4 : .08); F.drin = S.sack.map(e => ({ iris: e.iris, f: e.f, auf: klemm((t - e.da) * 5) }));
-    st.r.heroPic(FIGUR, F.male(matt ? S_POSEN.matt : greift ? S_POSEN.greif : zuckt ? S_POSEN.zuck : { ...R, cr: [R.cr[0] + 1.6 * w, R.cr[1], R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 5 * Math.sin(t * .5), R.kr[2] + 3 * Math.sin(t * .8)] as typeof R.kr }, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 1.3) % 6.3 < .11 ? 1 : 0));
+    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(matt ? S_POSEN.matt : greift ? S_POSEN.greif : zuckt ? S_POSEN.zuck : { ...R, cr: [R.cr[0] + 1.6 * w, R.cr[1], R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 5 * Math.sin(t * .5), R.kr[2] + 3 * Math.sin(t * .8)] as typeof R.kr }, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 1.3) % 6.3 < .11 ? 1 : 0));
     S.sand = F.sand(); S.augen = F.augen(); S.orte = F.sackorte().map(p => [p[0], p[1]] as P2);
   }
-  const m = a.scale, k = (1 - die) * born * a.al, L: V3 = [.66, .60, .48], hf = helf.map(v => v / 255) as V3;
+  const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * a.al * da, L: V3 = [.66, .60, .48], hf = helf.map(v => v / 255) as V3;
   if (a.dead && !S.fort) { S.fort = true; zerfall(st, a); }
   if (!a.dead && k > .3) {
     if (!matt) { const [[u, v], [u2, v2]] = S.augen as [P2, P2]; st.r.add.glow(x + u * m, y + v * m, 13, hf, .75 * k, .5); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .97, .90], 1.3 * k, .7); st.r.add.glow(x + u2 * m, y + v2 * m, 6, [.70, .76, .78], .28 * k, .5); }
@@ -98,7 +99,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
     S.sand.forEach(([u, v], i) => riesel(st, x + u * m, y + v * m, sy + 8 + 10 * i, matt ? .25 : (i ? .55 : 1) * k, 3 + 8 * i));
   }
   st.r.lights.push({ x, y: y - 150, r: 420, s: .34 * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .10 * k, .16);
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born, hi: Math.max(o.hi, .62), wh: o.wh, die, tint: o.tint, rim: [.80, .72, .56], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .34 + .13 * n + (st.calm ? 0 : .03 * Math.sin(t * 2)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh, die, tint: o.tint, rim: [.80, .72, .56], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .34 + .13 * n + (st.calm ? 0 : .03 * Math.sin(t * 2)), auraM: AURA });
   if (S.f) for (const e of S.sack) { const w = st.actors.get(e.wer) ?? (e.wer === 'main' ? st.hero : null); if (w && !a.dead) lidzeichen(st, w, e); }
 }
 /** Besiegt zerfällt er zu Sand, die übrigen Augen fliegen nach Hause. */
@@ -117,7 +118,7 @@ const rutsch = (st: Stage, x: number, y: number): void => { staub(st, x, y, { r:
 export const SAND_BILD: Chefbild = {
   look: { sprite: 'sandmann', size: 3.5, scale: 1.4, shadow: 112 }, platz: id => id === 'sandmann' ? [8.6, .2] : undefined, intro: INTRO_SANDMANN,
   lade: st => (toeneLaden('sandmann'), laedt ??= (async () => { const f = new Sandmann3D(); await f.lade(datei('held.glb')); figur = f; held = null; st.maler.set('sandmann', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })()),
-  aufbau(f) { toeneLaden('sandmann'); f.st.after(1.2, () => sfx.sand()); blatt = -1; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } },
+  aufbau(f) { toeneLaden('sandmann'); f.st.after(1.2, () => sfx.sand()); blatt = ''; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } },
   /** Das Blinzeln. Der Treffer sitzt im Dunkeln, danach hockt er kurz vor dem Opfer und zerrinnt zurück an seinen Platz. */
   schlag(f, A, ziel, hit) {
     const st = f.st, voll = st.t - S.zuletzt > 5 && st.tempo <= 2.5; if (voll) S.zuletzt = st.t; const vorn = .62, dunkel = voll ? .25 : .12; sfx.blinzeln(hit / st.tempo); st.blinzeln({ zu: Math.max(.16, hit - .10), dunkel, auf: .34, tief: voll ? 1 : .62 });

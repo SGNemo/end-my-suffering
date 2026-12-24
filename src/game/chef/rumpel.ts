@@ -1,4 +1,5 @@
 /** Rumpelstilzchen im Kampf: Figur mit Spinnrad, seine drei eigenen Schritte und sein Hieb mit dem Goldfaden. */
+import { eigenesEnde, jetzt, maleSatz, wach } from '../posen.ts';
 import { ding, ladeDinge, legeDinge, wirf } from '../dinge.ts';
 import * as N from '../natur.ts';
 import { B } from '../../core/data.ts';
@@ -38,24 +39,24 @@ function zaehne(st: Stage, a: P2, b: () => P2, n: number, dur: number, gold: boo
 /** Durchhängender Faden zwischen zwei Punkten. */
 function faden(st: Stage, a: P2, b: P2, hang: number, amp: number, w = 1.5): void { const f = (u: number): P2 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + hang * 4 * u * (1 - u)]; for (let i = 0; i < 14; i++) { const p = f(i / 14), q = f((i + 1) / 14); st.r.lines.seg(K.LINE, p[0], p[1], q[0], q[1], w, 11, ...FADEN, amp); } }
 
-let laedt: Promise<void> | null = null, figur: Rumpel3D | null = null, blatt = -1, augen: P2[] = [];
+let laedt: Promise<void> | null = null, figur: Rumpel3D | null = null, blatt = '', augen: P2[] = [];
 /** Bilder des Rads von einer Speiche zur nächsten, einmal beim Laden gezeichnet. */ const RAD = 12;
 /** Die Figur bekommt alle 1/12 Sekunde ein neues Blatt, beim Spinnen alle 1/24. Rad und Faden laufen in jedem Bild weiter, sonst ruckeln die Speichen. */
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .3, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, spinnt = s.spinnt && !a.dead;
   const dt = klemm(t - s.zuletzt, 0, .1); s.zuletzt = t; s.tempo += ((spinnt ? st.calm ? 1.6 : 3.4 : 0) - s.tempo) * Math.min(1, dt * (spinnt ? 3 : 1.6)); s.winkel -= s.tempo * dt; s.voll += ((spinnt ? s.fuelle * (1 - Math.exp(-(t - s.seit) * .9)) : 0) - s.voll) * Math.min(1, dt * 6);
-  const fps = spinnt ? 24 : 12, b = Math.floor(t * fps) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : spinnt ? 2 : 0); if (b !== blatt) {
+  const fps = spinnt ? 24 : 12, J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), b = J?.key ?? String(Math.floor(t * fps) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : spinnt ? 2 : 0)); if (b !== blatt) {
     blatt = b; const w = Math.sin(t * 1.9), R = R_POSEN.ruhe, N = R_POSEN.spinn, z = Math.sin(t * 3.4); F.spinnt = spinnt && !schlag; F.gerissen = matt;
     const p = matt ? R_POSEN.matt : schlag ? R_POSEN.zieh : zuckt ? R_POSEN.zuck : spinnt ? { ...N, g: [N.g[0] + .05 * z, N.g[1] + .03 * Math.cos(t * 3.4), N.g[2]] as typeof N.g, l: [N.l[0] - .06 * z, N.l[1] + .05 * z, N.l[2]] as typeof N.l, kr: [N.kr[0] + 3 * z, N.kr[1], N.kr[2]] as typeof N.kr } : { ...R, cr: [R.cr[0], R.cr[1] + 2 * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1], R.kr[2] + 4 * Math.sin(t * .8)] as typeof R.kr };
-    st.r.heroPic(HB.n + 2, F.male(p, x, y, 1 / fps, t, Math.max(.6, 1.5 * st.r.quality), HB, a.dead || (t + 1.3) % 4.1 < .09 ? 1 : 0)); augen = F.leuchten().augen; const q = F.orte(); s.nabe = q.nabe; s.hand = q.hand; }
+    st.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(p, x, y, 1 / fps, t, Math.max(.6, 1.5 * st.r.quality), HB, a.dead || (t + 1.3) % 4.1 < .09 ? 1 : 0)); augen = F.leuchten().augen; const q = F.orte(); s.nabe = q.nabe; s.hand = q.hand; }
   { const k = Math.min(1, dt * 14); s.glatt = [s.glatt[0] + (s.hand[0] - s.glatt[0]) * k, s.glatt[1] + (s.hand[1] - s.glatt[1]) * k]; }
-  const L: [number, number, number] = [.90, .62, .14], k = (1 - die) * born, m = a.scale, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
-  if (!a.dead && !matt) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .74, .08], .55 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .96, .6], 1.4 * puls, .7); }
+  if (eigen) die = 0; const L: [number, number, number] = [.90, .62, .14], k = (1 - die) * born * da, m = a.scale, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
+  if (wach(st, a) && (J || !matt)) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .74, .08], .55 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .96, .6], 1.4 * puls, .7); }
   if (s.voll > .02 && !a.dead) { const g = s.voll * (.9 + .1 * Math.sin(t * 7)), X = x + s.nabe[0] * m, Y = y + s.nabe[1] * m; const G: Pal[1] = FADEN[1]; st.r.add.glow(X, Y, 60 + 90 * s.voll, G, 1.1 * g); st.r.add.glow(X, Y, 14 + 22 * s.voll, [1, .86, .42], 1.9 * g); if (spinnt && !schlag) faden(st, [X, Y - 6], hand(a), 5 + 4 * Math.sin(t * 13), .8 * Math.min(1, s.voll * 4), 1.2); st.r.lights.push({ x: X, y: Y, r: 300 + 160 * s.voll, s: 1.1 * g * k, c: L }); }
   st.r.lights.push({ x, y: y - 100, r: 400, s: (.34 + (spinnt ? .2 : 0)) * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .15 * k, .16);
   // Das Rad steht fest auf dem Boden, nur im Tod kippt es mit
-  { const [rx, ry] = a.at(0), w = ((s.winkel / TEILUNG) % 1 + 1) % 1; st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + Math.floor(w * RAD) % RAD), x: rx, y: ry, z: sy - 1, rot: a.dead ? -.9 * klemm((t - a.dead) / FALL) : 0, sq: 1, scale: m, flip: 1, al: a.al * born, hi: .5, wh: 0, die, tint: [0, 0, 0, 0], rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .4 * s.voll, auraM: AURA }); }
-  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead ? -.9 * klemm((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale, flip: 1, al: a.al * born, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .6 + (spinnt ? .25 : 0) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
+  { const [rx, ry] = a.at(0), w = ((s.winkel / TEILUNG) % 1 + 1) % 1; st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + Math.floor(w * RAD) % RAD), x: rx, y: ry, z: sy - 1, rot: a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0, sq: 1, scale: m, flip: 1, al: a.al * born, hi: .5, wh: 0, die, tint: [0, 0, 0, 0], rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .4 * s.voll, auraM: AURA }); }
+  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .6 + (spinnt ? .25 : 0) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
 }
 
 export const RUMPEL_BILD: Chefbild = {
