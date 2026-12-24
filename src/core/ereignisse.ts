@@ -41,7 +41,7 @@ export const EVENTS: GameEvent[] = [
     { text: 'Unter die Finger greifen', chance: .5, win: [{ t: 'card', ab: 1 }], lose: [{ t: 'hurt', pct: .22 }], winText: 'Du ziehst eine seltene Karte heraus. Ein Lid zuckt, mehr nicht.', loseText: 'Die Hand schließt sich im Schlaf. Du hörst deine Rippen.' },
     { text: 'Einen Milchzahn ziehen', chance: .75, win: [{ t: 'zaehne', n: 15 }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Er wackelte schon. Er wiegt so viel wie fünfzehn andere.', loseText: 'Er wackelte noch nicht.' },
     { text: 'Zudecken und danebenlegen', chance: 1, win: [{ t: 'heal', pct: .12 }, { t: 'troopHeal' }], lose: [], winText: 'Es atmet einmal in der Stunde. Du schläfst besser als sonst.', loseText: '' } ] },
-  { id: 'suppe', titel: 'Suppe bei der Hexe', text: '„Iss, Kind. Ist fast nichts Lebendiges mehr drin.“ Der Löffel rührt sich von selbst.', wahl: [
+  { id: 'suppe', titel: 'Suppe bei der Hexe', text: '„Iss, Kind. Ist fast nichts Lebendiges mehr drin.“ Sie rührt weiter, ohne hinzusehen.', wahl: [
     { text: 'Den Teller leeren', chance: .7, win: [{ t: 'maxHp', n: 20 }], lose: [{ t: 'maxHp', n: -10 }], winText: 'Etwas in dir wächst. Du fragst nicht, was.', loseText: 'Etwas darin hat zurückgegessen.' },
     { text: 'Eine Karte in den Topf werfen', chance: 1, win: [{ t: 'hurt', pct: .1 }, { t: 'tausch' }], lose: [], winText: 'Sie fischt etwas anderes heraus. Du verbrennst dir die Finger daran.', loseText: '' },
     { text: 'Höflich nippen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'heal', pct: .08 }], lose: [], winText: 'Deine Gefährten leeren den Rest. Niemand spricht dabei.', loseText: '' } ] },
