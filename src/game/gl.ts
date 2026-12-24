@@ -24,7 +24,7 @@ const figTex = (a: string): [string, string][] => [['uC', a + '_c'], ['uS', a + 
 /** Kulissen je Ort und Figuren je Etappe liegen in eigenen Atlanten. */
 export const KULISSEN = { wald: 'umg', moor: 'umg', schloss: 'sumg', stadt: 'tumg', lebkuchen: 'lumg', hoehle: 'humg', schlaf: 'fumg', gang: 'gumg', dach: 'dumg' } as const, FIGUREN = ['fig', 'sfig', 'tfig', 'lfig', 'hfig', 'dfig'] as const;
 /** Orte mit fotorealistischer Kulisse: `platz_<ort>_<lage>.webp` aus tools/art/platz. Fehlt eine Lage, zeichnet der alte Weg. */
-/** Wo es regnet und wie stark. */ const REGEN: Record<string, number> = { dach: 1, stadt: .8, moor: .5 }, /** Orte mit hellem Stein nehmen weniger Licht an. */ HELL: Record<string, number> = { dach: .68, stadt: .82, lebkuchen: .85 };
+/** Wo es regnet und wie stark. */ const REGEN: Record<string, number> = { dach: 1, stadt: .8, moor: .5 }, /** Orte mit hellem Stein nehmen weniger Licht an. */ HELL: Record<string, number> = { dach: .95, stadt: .82, lebkuchen: .85 };
 const LAGEN = ['c', 'm', 'f', 'h', 'p', 'q', 'n', 'w'] as const, /** Wo die sechs Schattenlichter stehen, in Bildpunkten (wie PX in lib.py). */ LICHTX = [-9, -5, -1, 3, 6.5, 10].map(x => 960 + 69 * x);
 const KUL = { umg: kulTex('umg'), sumg: kulTex('sumg'), tumg: kulTex('tumg'), lumg: kulTex('lumg'), humg: kulTex('humg'), fumg: kulTex('fumg'), gumg: kulTex('gumg'), dumg: kulTex('dumg') }, FIG = { fig: figTex('fig'), sfig: figTex('sfig'), tfig: figTex('tfig'), lfig: figTex('lfig'), hfig: figTex('hfig'), dfig: figTex('dfig') };
 /** Sammelt Vierecke für einen Zeichenaufruf. */
@@ -78,7 +78,7 @@ export class Renderer {
     if (!gl) throw new Error('WebGL2 fehlt'); this.gl = gl;
     this.half = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     this.pr = {
-      wurf: this.prog(VS_WURF, FS_WURF), world: this.prog(S.VS_FULL, S.FS_WORLD), platz: this.prog(S.VS_FULL, S.FS_PLATZ), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
+      wurf: this.prog(VS_WURF, FS_WURF), world: this.prog(S.VS_FULL, S.FS_WORLD), platz: this.prog(S.VS_FULL, S.FS_PLATZ), licht: this.prog(S.VS_FULL, S.FS_LICHT), kul: this.prog(S.VS_KUL, S.FS_KUL), vogel: this.prog(S.VS_KUL, S.FS_VOGEL), nebel: this.prog(S.VS_FULL, S.FS_NEBEL), fig: this.prog(S.VS_SPR, S.FS_FIG), hero: this.prog(S.VS_SPR, S.FS_HERO), fx: this.prog(S.VS_FX, S.FS_FX),
       blur: this.prog(S.VS_FULL, S.FS_BLUR), copy: this.prog(S.VS_FULL, S.FS_COPY), post: this.prog(S.VS_FULL, S.FS_POST),
     };
     for (const [k, im] of Object.entries(images)) this.lege(k, im);
@@ -172,6 +172,13 @@ export class Renderer {
     gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); if (H && !mode) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
   private get lb(): [string, WebGLTexture][] { return [['uLa', this.t.la!.tex], ['uLb', this.t.lb!.tex]]; }
+  /** Krähen an den echten Orten, gleiche 13 Zahlen wie `kul`, zwei Tiefen: 0 sitzt hinter den Figuren, 1 fliegt davor. */
+  readonly vogel: number[][] = [[], []];
+  private voegel(n: number): void {
+    const a = this.vogel[n]!; if (!a.length || !this.tex.kraehe) return; const gl = this.gl, u = this.use('vogel', [['uC', 'kraehe'], ...this.lb]);
+    gl.uniform2f(u.uAtlas!, 975, 520); gl.uniform1f(u.uT!, 0); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, new Array(12).fill(0));
+    gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, a.length / 13);
+  }
   private kulisse(n: number): void {
     const a = this.kul[n]!; if (!a.length) return; const gl = this.gl, satz = KULISSEN[this.ort], A = this.atlas[satz]!, u = this.use('kul', [...KUL[satz], ...this.lb]);
     gl.uniform2f(u.uAtlas!, A.w, A.h); gl.uniform1f(u.uT!, this.time % 3600); gl.uniform1f(u.uDim!, this.dim); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
@@ -201,9 +208,9 @@ export class Renderer {
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat());
     this.full(this.t.img!); }
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // Kulissen zaehlen im Impact-Frame nicht als Figur
-    this.kulisse(0); this.nebel(60, 420, 16, .95); this.kulisse(1); this.nebel(170, 520, 22, .80); this.kulisse(2);
+    this.kulisse(0); this.nebel(60, 420, 16, .95); this.kulisse(1); this.nebel(170, 520, 22, .80); this.kulisse(2); this.voegel(0);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.batch(this.img);
-    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); for (const s of sp) this.wurf(s); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const s of sp) this.sprite(s, 0); /* Impact-Frames zeigen nur Umrisse, kein Rauch davor */ if (!this.impact[2]) this.batch(this.front); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.nebel(560, 1010, -26, .42); this.kulisse(3); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); for (const s of sp) this.wurf(s); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); for (const s of sp) this.sprite(s, 0); /* Impact-Frames zeigen nur Umrisse, kein Rauch davor */ if (!this.impact[2]) this.batch(this.front); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.nebel(560, 1010, -26, .42); this.kulisse(3); this.voegel(1); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const ad = this.t.add!; gl.bindFramebuffer(gl.FRAMEBUFFER, ad.fb); gl.viewport(0, 0, ad.w, ad.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); this.batch(this.lines); gl.blendEquation(gl.FUNC_ADD); this.batch(this.add);
     for (const s of sp) if (!s.ghost) this.sprite(s, 1);
