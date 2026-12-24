@@ -49,7 +49,7 @@ const probe = (): Run => { const r = R.startRun(save.meta, 5, {}); r.zaehne = 34
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 /** Jede Auswahl im Run bekommt denselben Rahmen. Bühne und Ereignisse haben ihren eigenen, Menü und Heldenwahl stehen für sich. */
-ui.rahmen = (s, opts) => { if (!run || ['buehne', 'szene', 'herd', 'helden', 'frei'].some(k => s.classList.contains(k))) return; const r = run, platz = !szenen.an && !orte.on; const gut = s.classList.contains('gut'); if (s.classList.contains('ende')) void lager.show('feuer', gut ? 1.7 : 0, gut ? .12 : .34, gut ? 1 : 0); else if (platz && !s.classList.contains('lagerplatz')) void lager.show('wahl', gut ? 1.4 : .82); rahmen(s, opts, { run: r, lager, platz, deck: () => deck(r), ruhig: save.set.calm }); };
+ui.rahmen = (s, opts) => { if (!run || ['szene', 'herd', 'helden', 'frei'].some(k => s.classList.contains(k))) return; const r = run, platz = !szenen.an && !orte.on; const gut = s.classList.contains('gut'); if (s.classList.contains('ende')) void lager.show('feuer', gut ? 1.7 : 0, gut ? .12 : .34, gut ? 1 : 0); else if (platz && !s.classList.contains('lagerplatz')) void lager.show('wahl', gut ? 1.4 : .82); rahmen(s, opts, { run: r, lager, platz, deck: () => deck(r), ruhig: save.set.calm }); };
 
 // ---------- Uhr ----------
 interface Sleeper { at: number; res: () => void; } let clock = 0, sleepers: Sleeper[] = [];
@@ -272,12 +272,16 @@ async function shop(r: Run): Promise<void> {
 }
 /** Böses Erwachen: Der letzte Kiosk ist kein Kiosk. Sie grüßt so lieb wie immer, dann geht das Licht aus und ihre Augen an. */
 async function erwachen(r: Run): Promise<void> {
-  if (dbg.auto) return; camp(r); lager.hide(); musik('nachtbeat'); await orte.show('shop'); kioskLicht(1); await Promise.all([heldGross([255, 70, 190]), zeigeGross(gegen, 'zahnfee', [255, 70, 190])]);
-  const sagt = (sub: string, los: string, cls = '') => ui.choose({ title: 'Nachtkiosk', sub: `<small>Die Zahnfee</small>${sub}`, cls: `buehne o-shop danach ${cls}`, opts: [{ html: los, cls: 'los' }], foot: stand(r) });
+  if (dbg.auto) return; camp(r); lager.hide(); musik('nachtbeat'); $('#spiel').classList.add('im-laden'); await orte.show('shop'); kioskLicht(1); await Promise.all([heldGross([255, 70, 190]), zeigeGross(gegen, 'zahnfee', [255, 70, 190])]);
+  // Dieselbe Theke wie im Shop, nur leer. Sie steht hinter den Texten und geht mit dem Neon aus.
+  const theke = Object.assign(document.createElement('img'), { className: 'theke solo', src: BILD.laden_theke ?? '' }); $('#screens').before(theke); const hell = (k: number): void => { kioskLicht(k); theke.style.filter = `brightness(${.05 + .42 * k})`; }; hell(1);
+  const sagt = (sub: string, los: string, cls = '') => ui.choose({ title: 'Nachtkiosk', sub: `<small>Die Zahnfee</small>${sub}`, cls: `laden leergekauft ${cls}`, opts: [{ html: los, cls: 'los' }] });
   await sagt('„Da bist du ja! Heute habe ich leider nichts mehr da. Du hast mir alles abgekauft.“', 'Dann gehe ich'); musik(null);
   // Das Neon stirbt in drei Zügen, höchstens drei Wechsel je Sekunde. Im ruhigen Modus dimmt es nur.
-  const zuege: [number, number][] = save.set.calm ? [[1.4, 0]] : [[.12, .35], [.34, .85], [.10, .15], [.42, .6], [.9, 0]]; let k = 1; for (const [s, z] of zuege) { const a = k, t0 = clock; for (let q = 0; q < 1; q = Math.min(1, (clock - t0) / s)) { kioskLicht(a + (z - a) * q); await sleep(1 / 60); } kioskLicht(k = z); }
-  await sleep(.5); await sagt('„Bezahlt hast du aber noch nicht richtig. Mach mal den Mund auf.“', 'Waffe ziehen', 'schlecht'); gross.weg(); gegen.weg(); orte.hide(); kioskLicht(1);
+  const zuege: [number, number][] = save.set.calm ? [[1.4, 0]] : [[.12, .35], [.34, .85], [.10, .15], [.42, .6], [.9, 0]]; let k = 1; for (const [s, z] of zuege) { const a = k, t0 = clock; for (let q = 0; q < 1; q = Math.min(1, (clock - t0) / s)) { hell(a + (z - a) * q); await sleep(1 / 60); } hell(k = z); }
+  // Im Dunkeln bleiben nur ihre Augen, sie kommen langsam. Orte in Punkten ihrer Fläche.
+  $('#gegen').style.filter = ''; $('#gegen').classList.add('nuraugen'); gegen.leuchte();
+  await sleep(1.1); await sagt('„Bezahlt hast du aber noch nicht richtig. Mach mal den Mund auf.“', 'Waffe ziehen', 'schlecht'); theke.remove(); $('#gegen').classList.remove('nuraugen'); gross.weg(); gegen.weg(); orte.hide(); kioskLicht(1); $('#spiel').classList.remove('im-laden');
 }
 async function fireplace(r: Run): Promise<void> {
   camp(r); const gabe = R.geschenk(r); if (gabe.length) { sfx.neu(); const k = await ui.pickCard('Unter deinem Kissen', 'Drei Karten in Seidenpapier. „Nichts für ungut. Deine Zahnfee.“ Nimm eine.', gabe, syn(r)); R.nimmGeschenk(r, gabe[k]!); sfx.karte(); }
@@ -369,7 +373,8 @@ async function zeigMenue(was: string, akt = 0, saat = 5): Promise<void> {
   if (was !== 'karte') { r.cards = ['klinge', 'himmel', 'wunde', 'haut', 'groll', 'funke', ...(was === 'deck' ? ['rausch', 'henker', 'adern'] as CardId[] : [])]; r.troops = (['priesterin', 'wolf', 'egel'] as TroopId[]).map(id => ({ id, hp: TROOPS[id].hp })); r.hp = Math.round(r.maxHp * .6); placeTroops(stage, r.troops); }
   if (was === 'karte' || was === 'weg') { if (was === 'weg') for (let k = 0; k < 3; k++) { const n = R.paths(r)[0]!; r.way.push(n.id); r.stage++; } void showMap(r, { boden, ruhig: false, held: wer(), info: nodeHtml, karten: () => deck(r), auto: () => false, tick: f => ticks.push(f) }); return; }
   if (was === 'shopvoll') r.zaehne = 90;
-  void ({ wahl: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne. Längste Kette: 6 Glieder. 2 neue Ketten entdeckt.', R.offer(r).slice(0, 3)), wahl5: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne.', ['klinge', 'himmel', 'rausch', 'henker', 'adern']), shop: () => shop(r), shopvoll: () => shop(r), feuer: () => fireplace(r), deck: () => deck(r), besser: () => verbessern(r), ausbau: () => ausbauen(r), ende: () => { r.done = true; r.killer = 'Moorkröte'; r.stage = 5; r.longest = 7; return finish(r); }, sieg: () => { r.done = r.won = true; r.stage = 26; r.longest = 14; return finish(r); } } as Record<string, () => unknown>)[was]?.();
+  if (was === 'zwischen') { const o = ORTTEXT[R.etappe(R.chef(r)).ort]; void ui.choose({ title: CHEFTEXT[r.route[r.akt]!].sieg, sub: o.text, cls: 'ergebnis gut', opts: [{ html: o.los, cls: 'btn' }], foot: `Du hast dich ausgeruht: Leben ${r.hp} von ${r.maxHp}. Deine Gefährten sind wieder wach und geheilt.` }); return; }
+  void ({ erwachen: () => erwachen(r), wahl: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne. Längste Kette: 6 Glieder. 2 neue Ketten entdeckt.', R.offer(r).slice(0, 3)), wahl5: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne.', ['klinge', 'himmel', 'rausch', 'henker', 'adern']), shop: () => shop(r), shopvoll: () => shop(r), feuer: () => fireplace(r), deck: () => deck(r), besser: () => verbessern(r), ausbau: () => ausbauen(r), ende: () => { r.done = true; r.killer = 'Moorkröte'; r.stage = 5; r.longest = 7; return finish(r); }, sieg: () => { r.done = r.won = true; r.stage = 26; r.longest = 14; return finish(r); } } as Record<string, () => unknown>)[was]?.();
 }
 
 // ---------- Start ----------

@@ -114,24 +114,6 @@ em{font-style:normal;color:#ffc98a}
 .mini{display:flex;gap:16px}.mini img{height:104px;max-width:130px;object-fit:contain;filter:drop-shadow(0 0 16px #6f7fa86b)}.tafel .lohn{margin:0;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:4px 22px;font-size:27px;width:430px;max-width:none}.tafel .lohn small{flex-basis:100%;font-size:22px;color:#a79e96}.tafel .lohn b{font-weight:600;display:flex;align-items:center;gap:8px;color:#ffd9a4}
 
 /* Bühne: ein festes Gerüst für Shop und Ereignisse. Links der Held, rechts der Ort, unten Gespräch und Auswahl. Je Ort wechselt nur die Lichtfarbe --l. */
-.buehne{--l:#ffcf80;color:#ece4d6}
-.buehne:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#040309 25%,#040309d8 36%,#04030940 56%,transparent 74%);-webkit-mask:linear-gradient(90deg,#0003 300px,#000 660px);mask:linear-gradient(90deg,#0003 300px,#000 660px)}
-.o-shop{--l:#ff60be}
-.buehne.weiter{animation:none}.buehne header{position:static;max-width:none;text-align:left}
-.buehne h2{position:absolute;left:90px;bottom:66px;width:500px;font-size:46px;font-weight:500;line-height:1.05;letter-spacing:.5px;text-shadow:0 0 18px #000,0 0 6px #000}
-.buehne header p{position:absolute;left:640px;right:90px;bottom:396px;margin:0;font-size:40px;line-height:1.22;color:#ece4d6;text-shadow:0 0 16px #000,0 0 6px #000}.buehne:has(.los) header p{right:400px}.buehne header small{display:block;font-size:27px;margin-bottom:8px;color:var(--l)}
-.buehne .opts{position:absolute;left:640px;right:90px;bottom:44px;height:272px;gap:0;border-top:1px solid color-mix(in srgb,var(--l) 55%,#ece4d640)}
-.buehne .opt{flex:1 1 0;min-width:0;padding:22px 26px 0;border:0;border-left:1px solid #ece4d61f;background:none;text-align:left;display:flex;flex-direction:column;align-items:stretch;color:inherit}.buehne .opt:first-child{border-left-color:transparent}
-.buehne .opt:before{content:"";position:absolute;inset:-1px 0 0;border-top:3px solid var(--l);background:linear-gradient(180deg,color-mix(in srgb,var(--l) 20%,transparent),transparent 82%);opacity:0;transition:opacity .18s;pointer-events:none}
-.buehne .opt:not(:disabled):not(.btn):hover{transform:none;box-shadow:none;border-color:#ece4d61f}.buehne .opt:not(:disabled):hover:before,.buehne .gewaehlt:before{opacity:1}.buehne .opt.gewaehlt{transform:none!important;filter:none}
-.buehne .opt>*{position:relative}.buehne .kopf{flex:none;height:70px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-.buehne svg{width:64px;height:64px;overflow:visible}.buehne svg *{fill:none!important;stroke:#ece4d6!important;stroke-width:1.6!important;opacity:1!important}.buehne .kopf img{height:92px;max-width:130px;object-fit:contain;filter:saturate(.5)}
-.buehne .kopf b{display:flex;gap:8px;align-items:center;font:400 38px/1 Grenze,serif}.buehne .kopf b svg{width:30px;height:30px}
-.buehne .opt h3{font-family:Grenze,serif;font-size:32px;font-weight:400;line-height:1.05;margin-top:14px}.buehne .opt p{font-size:24px;line-height:1.22;color:#b9afa9;margin-top:7px}.buehne .opt small{position:absolute;right:26px;top:18px;font-size:21px}
-.buehne .kopf h3{font-size:40px;margin:0}.buehne em{font-style:normal;color:#ece4d6}
-.buehne .opt:disabled{opacity:.36}.buehne .leer{opacity:.25}
-.buehne .opt.los{position:absolute;right:0;bottom:334px;height:84px;padding:0 0 0 40px;border:0;flex-direction:row;align-items:center;font-size:32px;text-shadow:0 0 12px #000}.buehne .los:after{content:"→";margin-left:14px;color:var(--l);transition:translate .18s}.buehne .los:before{display:none}.buehne .los:hover:after{translate:8px 0}
-.buehne footer{position:absolute;right:90px;top:52px;display:flex;gap:38px;font-size:30px;color:#cfc6ba}.buehne footer span{display:flex;gap:10px;align-items:center}.buehne footer svg{width:30px;height:30px}.buehne footer svg *{stroke-width:2!important}
 .danach.schlecht{--l:#ff7a5a}
 
 /* Nahaufnahme der Augen vor sehr starken Hieben */
@@ -198,9 +180,9 @@ em{font-style:normal;color:#ffc98a}
 .lagerplatz .opt:not(:disabled):after{content:"";position:absolute;left:50%;top:352px;width:46px;height:3px;translate:-50% 0;background:var(--c);opacity:.6;transition:width .2s,opacity .2s}.lagerplatz .opt:not(:disabled):hover:after{width:240px;opacity:1}
 
 /* Nachtkiosk: oben Held und Zahnfee, unten die Theke. Links echte Karten, rechts die Dinge, an jeder Ware ein Preisschild */
-#gross,#gegen{transform-origin:0 0}.im-laden #gross{left:330px;top:-6px;transform:scale(.6);-webkit-mask:linear-gradient(90deg,#0000 2%,#000 26%);mask:linear-gradient(90deg,#0000 2%,#000 26%)}.im-laden #gegen{left:1010px;top:62px;transform:scale(.58)}
+#gross,#gegen{transform-origin:0 0}.im-laden #gross{left:330px;top:-6px;transform:scale(.6);-webkit-mask:linear-gradient(90deg,#0000 2%,#000 26%);mask:linear-gradient(90deg,#0000 2%,#000 26%)}.im-laden #gegen{left:1010px;top:104px;transform:scale(.58)}
 .laden.rund.ueber{background:linear-gradient(0deg,#040209 18%,#04020900 62%)}.laden header p{position:absolute;left:0;top:104px;width:286px;font-size:31px;color:#ece4d6}.laden header small{display:block;font-size:25px;color:#ff8acb;margin-bottom:4px}
-.theke{position:absolute;left:0;top:486px;width:1920px;height:604px;pointer-events:none;filter:brightness(.62);box-shadow:0 -20px 40px #020104cc}.theke+*{z-index:1}
+.theke{position:absolute;left:0;top:486px;width:1920px;height:604px;pointer-events:none;filter:brightness(.78)}.theke+*{z-index:1}
 .laden .opts{position:absolute;inset:0;display:block}.laden .ware{position:absolute;text-align:center}.laden .opt.ware:not(:disabled):hover{transform:none;box-shadow:none}.laden .opt.ware:disabled{opacity:1}
 .laden .karte{width:276px;height:440px;top:540px;left:calc(60px + var(--i)*292px);animation:teilt .5s cubic-bezier(.2,.8,.25,1) calc(var(--i)*70ms) both}.laden.weiter .karte{animation:none}.laden .k .card,.laden .karte .card[class*=st-]{width:276px;display:block;animation:none;transition:transform .18s,filter .18s;filter:drop-shadow(0 18px 14px #000)}.laden .karte .kt p{font-size:20px;line-height:1.14}.laden .karte .kf{font-size:17px;margin-top:2.4cqw}
 .laden .karte:not(:disabled):hover{z-index:3}.laden .karte:not(:disabled):hover .card{transform:translateY(-46px) scale(1.24);filter:drop-shadow(0 26px 20px #000) drop-shadow(0 0 30px color-mix(in srgb,var(--c) 60%,transparent))}
@@ -241,3 +223,16 @@ em{font-style:normal;color:#ffc98a}
 .tliste{display:flex;gap:26px}.tliste>div{flex:1 1 0;display:flex;gap:20px;padding:22px;border-radius:6px;background:radial-gradient(60% 90% at 14% 30%,color-mix(in srgb,var(--c) 22%,transparent),#0006);box-shadow:inset 0 0 0 1px #c9a97033;font-size:24px;line-height:1.24;color:#cfc6ba}.tliste>div>i{flex:none;width:132px}.tliste img{width:132px;height:132px;object-fit:contain;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--c) 50%,transparent))}.tliste h3{font-size:36px;color:#fff}.tliste p{margin-top:6px}.tliste .aus{filter:grayscale(.8) brightness(.7)}
 .zug{position:absolute;left:0;right:0;top:590px;text-align:center;font-size:26px;color:#c9c0b4;text-shadow:0 0 8px #000}.zug .hand{position:static;margin-top:18px}.zug .hand i{width:104px;height:128px}
 .laden .kf i{display:none}.laden .karte:hover .kf i{display:inline}
+/* Runde zwei: Licht liegt in Flecken auf der Theke, die Kante wirft Schatten, unter der gezeigten Ware wird es hell */
+.laden .opts:before{content:"";position:absolute;left:0;top:446px;width:1920px;height:634px;pointer-events:none;background:linear-gradient(180deg,#05020a00 0,#05020af0 38px,#05020a00 130px),radial-gradient(860px 420px at 1500px 60px,#05020a00 20%,#05020a90 100%),radial-gradient(1300px 620px at 600px 330px,#05020a00 30%,#05020a70 100%),linear-gradient(0deg,#05020a 60px,#05020a00 150px)}
+.laden .theke+*,.laden .theke~*{z-index:1}.laden .ware:before{content:"";position:absolute;z-index:-1;inset:-120px -150px;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 62%,#fff2),#0000);mix-blend-mode:screen;opacity:0;transition:opacity .25s;pointer-events:none}.laden .ware:not(:disabled):hover:before{opacity:.75}
+.laden:before{content:"";position:absolute;inset:0 0 auto;height:190px;background:linear-gradient(180deg,#030206e8 20%,#03020600);pointer-events:none}.laden .los{bottom:14px}
+.held>img{top:64px}.held:first-child>img{top:150px}
+.leiste .deck{pointer-events:auto}.sheet .liste .klein[class*=st-]{width:318px;height:398px}
+.ende.rund:before{background:linear-gradient(180deg,#030204d8,#03020470 34%,#030204b0 48%,#030204b0)}
+.troop[class*=st-]>.kt p{line-height:1.12;margin-top:1.1cqw}.troop[class*=st-]>.kt{bottom:12.6cqw}
+.rund .hand{filter:drop-shadow(0 0 10px #000)}
+.laden{overflow:clip}.troop[class*=st-]>.kt p{padding:0 1.6cqw}
+.ende.gut.rund:before{background:radial-gradient(640px 200px at 50% 38%,#030204a0,#03020400),linear-gradient(180deg,#030204b0,#03020440 34%,#03020490 48%,#03020480)}
+.theke.solo{animation:auf .3s}.laden.schlecht:before{opacity:.5}.laden.schlecht header small{color:#c0305a}.laden.schlecht .opts:before{opacity:0}
+#gegen.nuraugen{-webkit-mask:radial-gradient(40px 17px at 396px 317px,#000 55%,#0000),radial-gradient(40px 17px at 534px 282px,#000 55%,#0000);mask:radial-gradient(40px 17px at 396px 317px,#000 55%,#0000),radial-gradient(40px 17px at 534px 282px,#000 55%,#0000);filter:saturate(1.7) brightness(.95) drop-shadow(0 0 14px #ff2ad0);animation:auf 1.6s ease-in}
