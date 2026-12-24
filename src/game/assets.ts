@@ -16,6 +16,6 @@ export const skript = async (d: string): Promise<void> => { await hole(d); for (
 export async function bitmap(adresse: string): Promise<ImageBitmap> { const t = atob(adresse.slice(adresse.indexOf(',') + 1)), b = new Uint8Array(t.length); for (let i = 0; i < b.length; i++) b[i] = t.charCodeAt(i); return createImageBitmap(new Blob([b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }
 export const ATLAS = atlas as unknown as Record<string, Atlas>;
 export async function loadImages(onStep: (p: number) => void): Promise<Record<string, TexImageSource>> {
-  const names = Object.keys(BILD).filter(k => !/^(p|ort|karte|rahmen|weg|lager)_/.test(k)) /* nur, was in die Grafikkarte gehört */, out: Record<string, TexImageSource> = {}; let n = 0;
+  const names = Object.keys(BILD).filter(k => !/^(p|ort|karte|rahmen|weg|lager|laden)_/.test(k)) /* nur, was in die Grafikkarte gehört */, out: Record<string, TexImageSource> = {}; let n = 0;
   await Promise.all(names.map(async k => { const im = new Image(); im.src = BILD[k]!; await im.decode(); out[k] = im; onStep(++n / names.length); })); return out;
 }

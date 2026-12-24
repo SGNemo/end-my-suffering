@@ -64,7 +64,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   const lights = (hot?: MapNode, me: P = now) => {
     const L: Weglicht[] = [{ x: me[0], y: me[1], h: 110, r: 330, s: 1.6, c: HELDC }]; if (hot) { const [x, y] = pos(hot); L.unshift({ x, y: y + 30, h: 90, r: 300, s: 2, c: FARBE[art(hot)] }); }
     for (const n of open) if (n !== hot) { const [x, y] = pos(n); L.push({ x, y: y + 26, h: 85, r: 220, s: 1.5, c: FARBE[art(n)] }); }
-    for (const n of run.map) if (!openIds.has(n.id) && n !== hot && (reach.has(n.id) && art(n) !== 'kampf' || n.kind === 'boss')) { const [x, y] = pos(n); L.push({ x, y: y + 16, h: 64, r: art(n) === 'feuer' ? 150 : 110, s: art(n) === 'feuer' ? 1.1 : .55, c: FARBE[art(n)] }); } o.boden.licht = L;
+    for (const n of run.map) if (!openIds.has(n.id) && n !== hot && (reach.has(n.id) && art(n) !== 'kampf' || n.kind === 'boss')) { const [x, y] = pos(n); L.push({ x, y: y + 16, h: 64, r: n.kind === 'boss' ? 210 : art(n) === 'feuer' ? 150 : 110, s: n.kind === 'boss' ? 1.7 : art(n) === 'feuer' ? 1.1 : .55, c: FARBE[art(n)] }); } o.boden.licht = L;
   };
   const zeichen = await img('weg_muenze_g'); await Promise.all([...new Set(run.map.filter(n => n.reward).map(n => 'p_' + n.reward))].map(img));
   /** Ohne `hot`: was geht jetzt, was kommt später. Mit `hot`: welche Wege zu diesem Feld führen und welche von dort weiter. */
@@ -79,7 +79,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
     for (const n of run.map) {
       if (n.id === at) continue; const [x, y] = pos(n), R = radius(n), zu = !!to?.has(n.id), an = h ? zu : openIds.has(n.id), weg = !reach.has(n.id), matt = weg ? done.has(n.id) ? .45 : .74 : h && !zu && !on!.has(n.id) ? .6 : 0, q = R * 2.32, k = STREIFEN.indexOf(art(n));
       if (matt) { const v = g.createRadialGradient(x, y, R * .8, x, y, R * 1.35); v.addColorStop(0, `rgba(4,3,8,${matt})`); v.addColorStop(1, 'rgba(4,3,8,0)'); g.fillStyle = v; g.fillRect(x - R * 1.4, y - R * 1.4, R * 2.8, R * 2.8); }
-      if (!weg) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = n === hot ? .9 : an ? .62 : matt ? .08 : .30; if (an || n === hot) { g.shadowColor = `rgb(${FARBE[art(n)].map(v => v * 255 | 0).join()})`; g.shadowBlur = 30; } g.drawImage(zeichen, k * 240, 0, 240, 240, x - q / 2, y - q / 2, q, q); g.restore(); }
+      if (!weg) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = n === hot ? .9 : an || n === boss ? .62 : matt ? .08 : .30; if (an || n === hot || n === boss) { g.shadowColor = `rgb(${FARBE[art(n)].map(v => v * 255 | 0).join()})`; g.shadowBlur = 30; } g.drawImage(zeichen, k * 240, 0, 240, 240, x - q / 2, y - q / 2, q, q); g.restore(); }
       const t = n.reward ? imgs.get('p_' + n.reward) : undefined;
       if (t?.naturalWidth && !weg) { const s = 58 / Math.max(t.naturalWidth, t.naturalHeight); g.save(); g.globalAlpha = matt ? .4 : 1; g.translate(x + R * .80, y - R * .74); g.beginPath(); g.arc(0, 0, 25, 0, 7); g.fillStyle = '#0b1118'; g.fill(); g.strokeStyle = '#7fe0d0'; g.lineWidth = 2.5; g.stroke(); g.clip(); g.drawImage(t, -t.naturalWidth * s / 2, -t.naturalHeight * s / 2, t.naturalWidth * s, t.naturalHeight * s); g.restore(); }
       knopf.get(n.id)?.classList.toggle('zu', !h || zu); knopf.get(n.id)?.classList.toggle('hot', n === hot);
