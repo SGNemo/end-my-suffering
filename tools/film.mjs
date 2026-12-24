@@ -24,6 +24,8 @@ const EINZEL = { hieb: 'schlag', krit: 'schlag', blitz: 'blitz', priesterin: 'bl
 if (process.env.HELD && !/^muenze/.test(szene)) await p.evaluate(id => window.__spiel.held(id), process.env.HELD);
 // SCHWACH=1: alle Gegner sterben am ersten Treffer, zeigt den letzten Schlag eines Kampfs
 if (process.env.SCHWACH) await p.evaluate(() => { for (const e of window.__spiel.fight.c.enemies) e.hp = 1; });
+// LEBEN=1: so viel Leben hat der Held noch, zeigt die angeschlagene Haltung und seinen Fall
+if (process.env.LEBEN) await p.evaluate(v => { const f = window.__spiel.fight; f.c.hp = f.mainHp = v; }, +process.env.LEBEN);
 // ORT=gang zeigt den Kampf an einem anderen Ort
 if (process.env.ORT) await p.evaluate(o => window.__spiel.stage.world.setze(o), process.env.ORT);
 if (process.env.TEMPO) await p.evaluate(v => document.querySelector(`#tempo button[data-v="${v}"]`).click(), process.env.TEMPO);
@@ -78,6 +80,8 @@ await p.evaluate(id => { const f = window.__spiel.fight, q = f.c.enemies.find(x 
 await p.evaluate(id => { const f = window.__spiel.fight, q = f.c.enemies.find(x => x.id === 'tod'); if (!q || !/^(lichter|todhieb)$/.test(id)) return; const basis = { i: 0, parent: -1, amount: 0, by: 'gegner', kind: 'chef', actor: q.uid, hits: [], mods: [], main: { hp: 120, shield: 0, charge: 0 } };
   if (id === 'todhieb') return f.step({ ...basis, kind: 'angriff', amount: 22, onMain: { dmg: 22, blocked: 0, broke: false, guarded: false } }, 1, 0);
   for (const [t, was, wen, max] of [[0, 'sechs'], [2.2, 'loescht', 'priesterin'], [4.4, 'loescht', undefined, 135], [6.6, 'licht', undefined, 150], [8, 'licht', 'priesterin'], [9.6, 'finster']]) f.st.after(t, () => { f.vor = .6; f.step({ ...basis, was, wen, i: Math.round(t * 10) + 1, main: { ...basis.main, max: max ?? 150 } }, 1, 0); }); }, szene);
+// Auftritt, Sieg, Fall, Geste, angeschlagene Haltung des Helden: spiel:auftritt|sieg|fall|geste|matt
+if (szene.startsWith('spiel:')) await p.evaluate(a => { const st = window.__spiel.stage; if (a === 'matt') st.matt = true; else if (a === 'fall') st.faellt(); else { st.spiel = null; st.gesteT = -9; st.spiele(a); } }, szene.slice(6));
 // Treffer gegen den Helden, alle 1,3 (oder TAKT) Sekunden einer: treff:8,30,30b,h (Schaden, b = Schild hält, h = eigener Hieb)
 if (szene.startsWith('treff:')) await p.evaluate(([id, takt]) => { const f = window.__spiel.fight, e = f.c.enemies[0], basis = { i: 0, parent: -1, amount: 0, by: 'gegner', actor: e.uid, hits: [], mods: [], main: { hp: f.mainHp, shield: 0, charge: 0 } };
   id.split(',').forEach((x, i) => f.st.after(takt * i, () => { if (x === 'h') return void f.st.strike(f.st.actor(e.uid), 1, .5); const d = parseInt(x), b = x.endsWith('b'); f.step({ ...basis, kind: 'angriff', amount: d, onMain: { dmg: b ? 0 : d, blocked: b ? d : 0, broke: false, guarded: false } }, 1, 0); })); }, [szene.slice(6), +(process.env.TAKT ?? 1.3)]);

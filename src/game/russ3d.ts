@@ -91,7 +91,9 @@ export class Russ3D extends Held3D {
         a.setXYZ(n, c.x + x.x * r * Math.cos(t) + z.x * r * 1.08 * Math.sin(t), c.y + x.y * r * Math.cos(t) + z.y * r * 1.08 * Math.sin(t), c.z + x.z * r * Math.cos(t) + z.z * r * 1.08 * Math.sin(t)); }
       a.needsUpdate = true; g.computeVertexNormals(); });
   }
-  override setze(p: Pose, t: number): void { super.setze(p, t); this.scene.updateMatrixWorld(true); this.hosenbeine(); this.hutfliegt(); }
+  override setze(p: Pose, t: number): void { super.setze(p, t); this.scene.updateMatrixWorld(true); this.hosenbeine(); this.hutfliegt(); this.verbirg(); }
+  /** Blendet alles außer dem Hut aus. */ private weg: T.Object3D[] | null = null;
+  private verbirg(): void { if (!!this.weg === this.nurHut) return; if (this.weg) { for (const o of this.weg) o.visible = true; this.weg = null; return; } const hut = new Set<T.Object3D>(); this.hut.traverse(o => hut.add(o)); const W: T.Object3D[] = this.weg = []; this.scene.traverse(o => { if ((o as T.Mesh).isMesh && o.visible && !hut.has(o)) W.push(o); }); for (const o of W) o.visible = false; }
   private fest: { p: T.Vector3; q: T.Quaternion } | null = null;
   /** Ein Treffer reißt ihm den Hut vom Kopf: Er fliegt im Bogen hoch, überschlägt sich und landet wieder dort, wo der Kopf dann ist. */
   private hutfliegt(): void {
