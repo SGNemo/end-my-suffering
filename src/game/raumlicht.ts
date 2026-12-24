@@ -61,7 +61,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
 };
 /** Eine Fähigkeit des Bosses lässt den Raum in seiner Farbe aufgehen, langsamer und weicher als ein Hieb. Einmal je Schritt `kind: 'chef'`, `vor`: Sekunden bis sie wirkt. */
 export function faehigkeit(st: Stage, A: Actor, was: string, opfer: Actor, vor: number): void {
-  const R = RAUM[A.sprite], F = FAEHIG[A.sprite]?.[was]; if (!R || !F) return; const [k, wo] = F, still = !R.n, eile = st.tempo >= 4 || st.calm, dur = eile ? .9 : 1.4 + 1.2 * k;
+  const R = RAUM[A.sprite], F = FAEHIG[A.sprite]?.[was]; if (!R || !F) return; const [k, wo] = F, still = !R.n, eile = st.tempo >= 4 || st.calm, dur = eile ? .9 : 1.4 + 1.2 * k; if (k > .5) { st.glimmt = A; st.glimmtBis = st.t + vor + .7; }
   st.after(Math.max(0, vor - .15), () => {
     const z = wo === 'er' ? A.at(A.size * .5) : opfer.at(opfer.size * .5), x = wo === 'mitte' ? 1000 : z[0], y = wo === 'mitte' ? 480 : z[1], b = (wo === 'er' ? A : opfer).at(0)[1];
     st.run(dur, (q, p) => { const an = weich(q / .28) * (1 - weich((p - .2) / .8)) * k * (st.calm ? .5 : 1), s = 1.5 * an * (still ? 1 : .96 + .04 * Math.sin(q * 6)); if (s < .02) return; const c = R.pal[1];

@@ -110,6 +110,7 @@ export class Stage {
   mod(a: Actor, dur: number, f: Mod['f'], delay = 0): void { a.mods.push({ t0: this.t + delay, dur, f }); }
   run(dur: number, f: Fx['f'], delay = 0): void { this.fx.push({ t0: this.t + delay, dur, f }); }
   after(delay: number, f: () => void): void { const x: Fx = { t0: this.t + delay, dur: 1e-3, offen: true, f: () => { if (x.offen) { x.offen = false; f(); } } }; this.fx.push(x); }
+  /** Trifft seine eigene Fähigkeit einen Boss, wird er bis dahin nicht ganz weiß, sondern glimmt im Licht des Raums auf. */ glimmt: Actor | null = null; glimmtBis = 0;
   /** Bis dahin wackelt und stößt das Bild nur sacht: gewöhnlicher Hieb eines Bosses. */ sachtBis = 0;
   shake(s: number, delay = 0): void { if (this.t < this.sachtBis) s *= .4; this.shakes.push({ t0: this.t + delay, s: this.calm ? s * .35 : s }); }
 
@@ -309,6 +310,7 @@ export class Stage {
     });
   }
   flinch(a: Actor, k: number, white = true): void {
+    if (white && a === this.glimmt && this.t < this.glimmtBis) { white = false; this.mod(a, .5, (p, _, o) => { o.wh = Math.max(o.wh, .30 * (1 - p) ** 2); }); }
     if (a !== this.hero && !this.calm) { if (this.rest > .02) this.bebt.set(a.key, { t0: performance.now(), dur: Math.min(520, this.rest * 1000 / this.tempo), k: Math.min(1.5, k) }); if (white) this.mod(a, .1, (_, q, o) => { if (q > .042) { o.wh = 0; o.tint = [.01, .01, .03, .95]; } else o.wh = 1; }, .001); }
     if (a === this.hero && !this.getroffen(k > .9 ? .7 : .3)) { white = false; k *= .3; }
     if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: .13, hold: 0 };
