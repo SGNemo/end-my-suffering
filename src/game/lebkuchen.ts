@@ -87,14 +87,3 @@ export function durchbrechen(st: Stage, hexe: Actor, z: Actor, hit: number): voi
     // Dasselbe geschieht am Opfer: Der Bruch reißt Krümel und Staub heraus
     N.splitter(st, x, y, u, 34, { stoff: 'krume', k: 1.2, r: [6, 24] }); N.staub(st, x, u, { r: 240, al: .6, dur: 1.2, farbe: [.55, .42, .32] }); st.welle(x, y, 420, 12, .35); st.licht(x, y, 520, [1, .30, .56], 1.1, .4); });
 }
-
-/** Ausschnitt des Figurenbilds, der gebacken wird: Breite, Höhe, Mitte über dem Fuß. */ const TEIL = { b: 250, h: 236, mitte: -106 };
-/** Backt eine fertige Zeichnung (Figurenbild bei Schärfe 1) für `selbstBrechen`. */
-export function backeFigur(name: string, q: HTMLCanvasElement): void { const p = einpassen(q, HB.x - TEIL.b / 2, HB.y + TEIL.mitte - TEIL.h / 2, TEIL.b, TEIL.h, false); fertig.set(name, brechen(backen(p, p))); }
-/** Die Hexe wird selbst zu Gebäck: ab `da` hart, Risse bis `ab`, dann fallen die Hälften und zerspringen am Boden. */
-export function selbstBrechen(st: Stage, a: Actor, da: number, ab: number): void {
-  const paar = fertig.get(a.sprite); if (!paar) return; paar.forEach((c, i) => st.r.heroPic(PLATZ[i]!, c)); const m = a.scale / Math.min(BREIT / TEIL.b, HOCH / TEIL.h), [x, b] = a.at(0), y = b + TEIL.mitte * a.scale, FALLT = .42;
-  st.run(ab + FALLT, q => { if (q < da) return; const n = Math.max(0, q - ab), al = clamp((q - da) / .22), bebt = !st.calm && n <= 0 && q > ab - .3 ? 1.6 * Math.sin(q * 90) : 0;
-    for (const s of n > 0 ? [0, 1] : [2]) { const w = s === 2 ? 0 : s ? 1 : -1, k = clamp(n / FALLT); st.r.sprites.push({ atlas: 'hero', f: String(PLATZ[s]!), x: x + w * (10 * clamp(n / .06) + 74 * k) + bebt + (HB.x - MX) * m, y: y + 58 * k * k + (HB.y - MY) * m, z: b + 2 + (s === 1 ? 1 : 0), rot: w * (.06 * clamp(n / .06) + 1.0 * k * k), sq: 1, scale: m, flip: 1, al, hi: .85, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [.7, .24, .30], left: false, ghost: 0 }); }
-    if (n <= 0) riss(st, x + bebt, y, m, clamp((q - da - .2) / (ab - da - .2)), .9, 200); });
-}

@@ -1,4 +1,5 @@
 /** Gevatter Tod im Kampf: Figur (`tod3d.ts`), sechs Lebenslichter (`lichter.ts`) und seine eigenen Schritte. Alles bleibt still: keine Funken, kein Beben, kein Blitz. */
+import { zerfaellt } from '../zerfall.ts';
 import type { TroopId } from '../../core/data.ts';
 import { TROOPS } from '../../core/data.ts';
 import { antreten, bewegt, takte, zeige } from '../posen.ts';
@@ -23,9 +24,9 @@ const flamme = (st: Stage, ort: () => [number, number], dauer: number, delay: nu
 const fingerspitze = (st: Stage, a: Actor) => (): [number, number] => { const [x, y] = a.at(0), q = st.tod?.finger() ?? [30, -220]; return [x + q[0] * a.scale, y + q[1] * a.scale]; };
 /** Getroffen neigt er nur den Kopf. Am Ende hält er seine eigene Flamme in der Hand, sieht sie an und drückt sie aus. Dann ist er fort. */
 bewegt('tod', {
-  geht: 3.6, blass: 2.5, augenAus: 2.1,
+  geht: 3.6, augenAus: 2.1,
   treff: () => [{ bis: .30, p: T_POSEN.neigt }, { bis: .42, p: T_POSEN.zuck }],
-  stirbt(st, a) { zeige(st, a, [{ bis: .45, p: T_POSEN.matt }, { bis: 2.1, p: T_POSEN.haelt }, { bis: 9, p: T_POSEN.loescht }]); flamme(st, fingerspitze(st, a), 1.55, .55, 1.15); st.after(2.1, () => { sfx.loeschen(); st.dimTo = Math.max(st.dimTo, .5); st.run(1.4, () => { st.dimTo = Math.max(st.dimTo, .5); }); }); },
+  stirbt(st, a) { zeige(st, a, [{ bis: .45, p: T_POSEN.matt }, { bis: 2.1, p: T_POSEN.haelt }, { bis: 9, p: T_POSEN.loescht }]); flamme(st, fingerspitze(st, a), 1.55, .55, 1.15); zerfaellt(st, a, { stoff: 'licht', pal: [[1, 1, 1], [.72, .80, 1], [.2, .24, .34]], ab: 2.35, dur: 1.9, zieht: [0, -1], n: 0, hell: .7 }); /* keine Teilchen, kein Rauch: Er verlischt nur */ st.after(2.1, () => { sfx.loeschen(); st.dimTo = Math.max(st.dimTo, .5); st.run(1.4, () => { st.dimTo = Math.max(st.dimTo, .5); }); }); },
 });
 /** Stand er zuletzt über dem Opfer? */ let stand = false;
 /** Er geht nicht hin. Im nächsten Bild steht er hinter dem Opfer, über dessen Scheitel brennt eine Flamme, und er drückt sie aus. Im übernächsten ist er wieder an seinem Platz. */
@@ -35,7 +36,7 @@ function ueber(st: Stage, A: Actor, z: Actor, hit: number): void {
 }
 
 export const TOD_BILD: Chefbild = {
-  hit: .5, abschied: 3.4,
+  hit: .5, abschied: 4.6,
   look: { sprite: 'tod', size: 5.4, scale: 1.5, shadow: 96 }, platz: id => id === 'tod' ? [9.2, .8] : undefined, intro: INTRO_TOD,
   async lade(st) { laedt ??= (async () => { const h = new Tod3D(); await h.lade(datei('held.glb')); return h; })(); const [h] = await Promise.all([laedt, ladeLichter(st.wer.bild)]); st.tod = h; },
   aufbau(f) { antreten(f.st, 'tod'); stand = Math.random() < .5; const L = new Lichter(f.st, f.c.troops.filter(t => t.hp > 0).map(t => t.id), id => (f.hp.get(id)?.hp ?? 0) > 0); lichter.set(f, L); },

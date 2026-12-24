@@ -26,6 +26,8 @@ if (process.env.HELD && !/^muenze/.test(szene)) await p.evaluate(id => window.__
 if (process.env.SCHWACH) await p.evaluate(() => { for (const e of window.__spiel.fight.c.enemies) e.hp = 1; });
 // LEBEN=1: so viel Leben hat der Held noch, zeigt die angeschlagene Haltung und seinen Fall
 if (process.env.LEBEN) await p.evaluate(v => { const f = window.__spiel.fight; f.c.hp = f.mainHp = v; }, +process.env.LEBEN);
+// ZUSTAND=gift:8,blut:6,feuer:4 hält Zustände am ersten Gegner fest (für Gaswolke, Lache und Rauch aus arena.ts)
+if (process.env.ZUSTAND) await p.evaluate(z => { const st = window.__spiel.stage, alt = st.draw.bind(st), Z = z.split(',').map(x => x.split(':')); st.draw = () => { const a = [...st.actors.values()].find(x => !x.left && !x.dead); if (a) for (const [k, n] of Z) a[{ gift: 'gift', blut: 'bleed', feuer: 'brand' }[k]] = +n; alt(); }; }, process.env.ZUSTAND);
 // ORT=gang zeigt den Kampf an einem anderen Ort
 if (process.env.ORT) await p.evaluate(o => window.__spiel.stage.world.setze(o), process.env.ORT);
 if (process.env.RUHIG) { process.env.TEMPO ||= '1'; await p.evaluate(() => { __spiel.save.set.calm = true; }); } // ruhiger Modus, gilt ab dem nächsten Tempo-Klick

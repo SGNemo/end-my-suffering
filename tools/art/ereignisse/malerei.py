@@ -32,8 +32,6 @@ def kutscher():
     r=raum('kutscher'); m=P(r.shape,[[(360,230),(845,230),(830,560),(815,672),(380,672),(345,560)]],5); m=np.maximum(m,P(r.shape,[[(262,362),(350,362),(350,492),(296,492)],[(1000,412),(1056,470),(1052,500),(1000,540),(978,610),(966,668),(926,664),(928,628),(944,570),(948,470)]],2)); r[...,3]*=1-m; schreib('kutscher',r,84)
     h=schneide(lies('hut'),[[(206,8),(430,8),(430,140),(372,146),(300,140),(262,150),(210,135)]],20,[[(270,20),(370,20),(372,95),(270,120)]]); schreib('kuthut',h[0:160,200:436])
 def braut(): schreib('braut',schneide(lies('braut'),[[(20,360),(60,215),(300,215),(420,225),(560,330),(580,760),(700,1088),(230,1088),(110,860),(100,700),(180,500),(20,500)]],62,[[(200,380),(400,420),(520,640),(640,1040),(640,1088),(250,1088),(130,760),(170,500)],[(215,262),(310,262),(310,335),(215,335)]]))
-def dunkler():
-    b=schneide(lies('dunkler'),[[(80,0),(752,0),(752,240),(690,380),(560,520),(500,800),(420,1088),(390,1088),(320,800),(280,520),(140,380),(80,140)]],58,None,True); schreib('dunkler',b)
 def kutte():
     b=schneide(lies('kutte'),[[(415,170),(590,430),(660,600),(720,1088),(120,1088),(160,600),(240,430)]],40,[[(415,190),(560,430),(660,640),(690,1088),(140,1088),(170,640),(260,430)]]); b[...,3]*=np.clip((1088-np.arange(1088)[:,None])/150,0,1); schreib('kutte',lege(leer(),b,968-415*.9,300-440*.9,.9))
 def dreh(ziel,b,mitte,ort,k,grad):
@@ -123,11 +121,16 @@ def raeume(*namen):
             y=np.arange(H)[:,None]; b[:,int(.8*W):,3]*=np.clip((y-.472*H)/16,0,1); h=cv2.imread(ZIEL+'hand.webp',-1).astype('f4'); h[...,3]*=np.clip((540-np.arange(h.shape[0])[:,None])/170,0,1); h[...,:3]*=[.62,.95,1.0]; b=lege(b,h,1612,14,.58)
         schreib(n,b,86)
 def amme(): schreib('amme',schneide(lies('amme'),[[(130,140),(300,10),(560,20),(810,110),(600,430),(832,600),(832,1088),(100,1088),(280,680),(130,480)]],26,[[(180,160),(520,120),(530,480),(700,640),(832,900),(832,1088),(160,1088),(300,680),(180,480)]]))
+def haende():
+    """Die zwei Hände um die letzte Kerze, vor Schwarz gemalt; was dunkel ist und am Rand hängt, fällt weg"""
+    for n in 'lr':
+        b=lies('hand'+n); g=cv2.GaussianBlur(b.max(2),(0,0),1.5); H,W=g.shape; m=cv2.connectedComponents((g<30).astype('u1'),connectivity=4)[1]; rand=np.unique(np.concatenate([m[0],m[:700,0],m[:700,-1]])); weg=np.isin(m,rand[rand>0])
+        a=cv2.GaussianBlur(cv2.morphologyEx((~weg).astype('u1'),cv2.MORPH_OPEN,np.ones((9,9))).astype('f4'),(0,0),1.6); schreib('hand'+n,np.dstack([b*1.1,255*a]),88)
 def markt():
-    """vier einzeln gemalte Stände nebeneinander, darunter das nasse Pflaster aus dem ersten Bild"""
-    b=cv2.resize(lies('markt'),(1920,1080),interpolation=cv2.INTER_CUBIC); b[:92]*=np.clip((np.arange(92)[:,None,None]-60)/32,0,1)
+    """vier Schatten vor leuchtendem Nebel (768 x 1024, gemalt nach einfachen Umrissen), je 480 Punkte breit, darunter das nasse Pflaster"""
+    b=cv2.resize(lies('markt'),(1920,1080),interpolation=cv2.INTER_CUBIC); b[:700]=0
     for i in range(4):
-        q=cv2.resize(lies(f'stand{i}'),(500,666),interpolation=cv2.INTER_AREA); m=np.zeros((1080,1920),'f4'); x=i*480-10; f=np.zeros_like(b); a,e=max(0,x),min(1920,x+500); f[66:732,a:e]=q[:,a-x:e-x]; m[66:732,a:e]=1; m[:,a:e]*=np.minimum(1,np.minimum(np.arange(a,e)-x+(99 if i==0 else 0),x+500-np.arange(a,e)+(99 if i==3 else 0))/20); m*=np.clip((732-np.arange(1080)[:,None])/46,0,1); b=b*(1-m[...,None])+f*m[...,None]
-    b[700:]*=.9; schreib('markt',b*.9,86)
+        q=cv2.resize(lies(f'schatten{i}'),(510,680),interpolation=cv2.INTER_AREA)[:,15:495]; b[60:740,i*480:i*480+480]=q
+    schreib('markt',b,88)
 if __name__=='__main__':
     raeume(*sys.argv[2:]) if sys.argv[1]=='raeume' else [globals()[n]() for n in sys.argv[1:]]

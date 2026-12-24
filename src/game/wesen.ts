@@ -1,5 +1,6 @@
 /** Gegner und Truppen: wie schwer jeder ist, wie er angreift, zuckt und stirbt. Kennt keine Spielregeln.
  *  Je Figur ein Eintrag in `WESEN`. Wer keinen hat, bewegt sich wie bisher. */
+import { GEGNER, gegnerName } from './gegnerbild.ts';
 import { farbe } from './schein.ts';
 import type { V3 } from './gl.ts';
 import { druck, funken, glut, kugel, rauch, splitter, spritzer, staub } from './natur.ts';
@@ -133,10 +134,10 @@ const DUCK = .20, LAND = .82;
 /** Haltung auf dem Heimweg. s 0..1 über alle Sätze. Gibt zurück, wie weit der Weg geschafft ist. */
 function satz(h: Heimweg, a: Actor, s: number, d: number, o: Pose): number {
   const z = Math.min(h.n - 1e-6, s * h.n), i = Math.floor(z), u = z - i, f = klemm((u - DUCK) / (LAND - DUCK)), k = i === h.n - 1 ? .8 : 1, um = h.um ? -1 : 1;
-  if (u < DUCK) { o.bild = h.bild[0]; o.sq -= .15 * Math.sin(Math.PI * .5 * u / DUCK) * (i ? .8 : 1); o.rot += d * um * .07 * u / DUCK; }
+  o.sprung = u; if (u < DUCK) { o.bild = h.bild[0]; o.sq -= .15 * Math.sin(Math.PI * .5 * u / DUCK) * (i ? .8 : 1); o.rot += d * um * .07 * u / DUCK; }
   else if (u < LAND) {
     o.bild = h.bild[f < .5 ? 1 : 2]; o.z += h.hoch * k * 4 * f * (1 - f); o.sq += .10 * Math.cos(Math.PI * f) ** 2 * (f < .5 ? 1 : .5);
-    if (h.salto === i) { const w = -d * 2 * Math.PI * weich(f), c = a.size * .5; o.rot += w; o.x -= c * .84 * Math.sin(w); o.z += c * (1 - Math.cos(w)); } // um die Mitte, nicht um die Füße
+    if (h.salto === i && !GEGNER[gegnerName(a.sprite)]) { const w = -d * 2 * Math.PI * weich(f), c = a.size * .5; o.rot += w; o.x -= c * .84 * Math.sin(w); o.z += c * (1 - Math.cos(w)); } // um die Mitte, nicht um die Füße
     else o.rot += d * (h.um ? 1 : -1) * h.kipp * Math.cos(Math.PI * f);
   } else { const n = (u - LAND) / (1 - LAND); o.bild = h.bild[3]; o.sq -= .17 * k * (1 - n) * Math.cos(n * 4); o.rot += d * um * .05 * (1 - n); }
   o.dreh = h.um && s < .97 ? -1 : 1; o.hi = .45 * Math.min(1, (1 - s) * 6); o.mit = .75 * Math.min(1, (1 - s) * 5); return (i + f) / h.n;
@@ -199,7 +200,7 @@ export function sterben(st: Stage, a: Actor, fall: number): boolean {
 /** Atem in der kalten Luft, je Bild aufgerufen. */
 export function atmen(st: Stage, a: Actor, x: number, y: number, dt: number): void {
   const m = WESEN[a.sprite]?.atem; if (!m || a.dead || a.clip || st.tempo > 2.5) return; const z = (st.t + a.phase) / m[0]; if (Math.floor(z) === Math.floor(z - dt / m[0])) return;
-  const d = a.left ? 1 : -1; rauch(st, x + d * m[1], y - m[2], { r: 26, n: 2, weit: 12, al: .5, farbe: [.62, .68, .80], steig: 14, zieht: d * 34, dur: 1.5, sanft: true, k: .7 + a.size * .12 });
+  const d = a.left ? 1 : -1; rauch(st, x + d * m[1], y - m[2] * (GEGNER[a.sprite] ? .9 : 1), { r: 26, n: 2, weit: 12, al: GEGNER[a.sprite] ? .2 : .5, farbe: [.62, .68, .80], steig: 14, zieht: d * 34, dur: 1.5, sanft: true, k: .7 + a.size * .12 });
 }
 /** Truppen, die nicht zuschlagen: Die Kröte stampft für den Schild auf, das Irrlicht sprüht. */
 export function wirkt(st: Stage, a: Actor): void {
