@@ -60,7 +60,7 @@ export class Renderer {
   kul: number[][] = [[], [], [], []]; ort: keyof typeof KULISSEN = 'wald'; /** Farbe des Mondlichts im Dunst. */ mond: V3 = [0, 0, 0]; stoss: [number, number, number, number][] = [];
   private kvao: WebGLVertexArrayObject; private kvbo: WebGLBuffer;
   img = new Batch(); front = new Batch(); add = new Batch(); lines = new Batch();
-  dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: [number, number, number, number] = [0, 0, 0, 0]; impactC: V3 = [1, 1, 1]; /** Schnittlinien der Impact-Frames eines kritischen Hiebs: Punkt, Winkel, an. */ hieb: number[][] = []; /** Fortschritt des stehenden Blatts, 0..1. */ hiebZeit = 0; /** Bild zerschnitten: höchstens zweimal, je Punkt, Winkel, Versatz in Bildpunkten. */ schnitt: [number, number, number, number][] = []; waves: [number, number, number, number][] = []; ab = 0; fade = 1; dark = 0;
+  dim = 0; tint: V3 = [1, 1, 1]; cam = { x: 960, y: 560, z: 1, dx: 0, dy: 0 }; impact: [number, number, number, number] = [0, 0, 0, 0]; impactC: V3 = [1, 1, 1]; /** Welches Impact-Bild (BILD in impact.ts) und in welche Richtung der Hieb geht. */ art = 0; winkel = 0; /** Ort, Radius, Stärke: Hier steht das Licht hinter den Figuren. */ gegen: [number, number, number, number] = [0, 0, 0, 0]; /** Stille vor dem Schlag: Ort des Helden, Radius, Stärke. */ stille: [number, number, number, number] = [0, 0, 0, 0]; /** Farbe weg außer am Helden, 0..1. */ grau = 0; /** Nachbild der Silhouetten: Stärke und Farbe, `merke` hält die Figuren dieses Bilds fest. */ nachK = 0; nachC: V3 = [1, 1, 1]; merke = false; /** Schnittlinien der Impact-Frames eines kritischen Hiebs: Punkt, Winkel, an. */ hieb: number[][] = []; /** Fortschritt des stehenden Blatts, 0..1. */ hiebZeit = 0; /** Bild zerschnitten: höchstens zweimal, je Punkt, Winkel, Versatz in Bildpunkten. */ schnitt: [number, number, number, number][] = []; waves: [number, number, number, number][] = []; ab = 0; fade = 1; dark = 0;
   private tex: Record<string, WebGLTexture> = {}; private atlas: Record<string, Atlas>;
   private pr: Record<string, Prog>; private vbo: WebGLBuffer; private vao: WebGLVertexArrayObject; private empty: WebGLVertexArrayObject;
   private heroTex: WebGLTexture[] = []; private t: Record<string, Target> = {}; private half: boolean;
@@ -76,7 +76,7 @@ export class Renderer {
     };
     for (const [k, im] of Object.entries(images)) this.lege(k, im);
     // Danach zwei für den Doppelgänger, eins für die Bossfigur und zwölf feste Bilder für bewegte Teile eines Bosses (Spinnrad), dann drei für die Lichter des Irrlichts und zuletzt zwei für die Lebenslichter des Todes, fünfzehn für die Zahnfee, zum Schluss fünfzehn für die echten Gegenstände (dinge.ts, Glocke), die jeder Boss vor seinem Kampf neu belegt. Danach fünf für Blaubart (Türrahmen, Schatten, Schlüsselloch) und fünf für die Augen im Sack des Sandmanns. Ab HB.n + 60 vierzehn für die Dreizehnte Fee, ab HB.n + 74 sechzehn für die Gefährten und Moorfunken (gefaehrten.ts). Sonst: Kein Boss teilt feste Bilder mit einem anderen, sie werden nur einmal geladen
-    this.heroTex = Array.from({ length: HB.n + 90 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
+    this.heroTex = Array.from({ length: HB.n + 93 }, () => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; });
     this.empty = gl.createVertexArray()!; this.vao = gl.createVertexArray()!; this.vbo = gl.createBuffer()!;
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); let o = 0;
     [2, 2, 1, 4, 3, 3, 3, 1].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, FLOATS * 4, o * 4); o += n; });
@@ -119,7 +119,7 @@ export class Renderer {
   }
   resize(): void {
     const w = Math.round(1920 * this.quality), h = Math.round(1080 * this.quality); this.canvas.width = w; this.canvas.height = h;
-    this.target('img', w, h, false); this.target('add', w, h, true);
+    this.target('img', w, h, false); this.target('add', w, h, true); this.target('nach', w >> 1, h >> 1, false);
     [[480, 270], [160, 90], [64, 36]].forEach(([a, b], i) => { this.target(`b${i}`, a!, b!, true); this.target(`c${i}`, a!, b!, true); });
   }
   private use(k: string, tex: [string, string | WebGLTexture][]): Prog['u'] {
@@ -158,7 +158,7 @@ export class Renderer {
     gl.bindVertexArray(this.kvao); gl.bindBuffer(gl.ARRAY_BUFFER, this.kvbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STREAM_DRAW); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, a.length / 13);
   }
   private nebel(y0: number, y1: number, v: number, k: number): void { if (this.ort === 'hoehle' || this.ort === 'schlaf') return; /* in der Kerzenhöhle bewegt sich nur das Feuer, im schlafenden Schloss nur der Staub */ const u = this.use('nebel', [['uN', 'rauschen'], ...this.lb]); this.gl.uniform1f(u.uT!, this.time % 3600); this.gl.uniform1f(u.uDim!, this.dim); this.gl.uniform4f(u.uB!, y0, y1, v, k); this.gl.uniform3fv(u.uMond!, this.mond); const gl = this.gl, t = this.t.img!, h = t.h / 1080; gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor((1080 - y1) * h), t.w, Math.ceil((y1 - y0) * h) + 1); this.full(t); gl.disable(gl.SCISSOR_TEST); }
-  begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.hieb = []; this.schnitt = []; this.waves = []; this.ab = 0; }
+  begin(time: number): void { this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.hieb = []; this.schnitt = []; this.waves = []; this.ab = 0; this.gegen[3] = 0; this.stille[3] = 0; this.grau = 0; this.nachK = 0; this.merke = false; }
   end(): void {
     const gl = this.gl; gl.disable(gl.BLEND);
     let u = this.use('licht', []); gl.uniform1i(u.uMode!, 0); this.full(this.t.la!); gl.uniform1i(u.uMode!, 1); this.full(this.t.lb!); gl.uniform1i(u.uMode!, 2); this.full(this.t.ls!);
@@ -169,7 +169,7 @@ export class Renderer {
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); // Kulissen zaehlen im Impact-Frame nicht als Figur
     this.kulisse(0); this.nebel(60, 420, 16, .95); this.kulisse(1); this.nebel(170, 520, 22, .80); this.kulisse(2);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.batch(this.img);
-    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); for (const s of sp) this.sprite(s, 0); this.batch(this.front); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.nebel(560, 1010, -26, .42); this.kulisse(3); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const sp = this.sprites.slice().sort((a, b) => a.z - b.z); for (const s of sp) this.sprite(s, 0); /* Impact-Frames zeigen nur Umrisse, kein Rauch davor */ if (!this.impact[2]) this.batch(this.front); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); this.nebel(560, 1010, -26, .42); this.kulisse(3); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const ad = this.t.add!; gl.bindFramebuffer(gl.FRAMEBUFFER, ad.fb); gl.viewport(0, 0, ad.w, ad.h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE); this.batch(this.lines); gl.blendEquation(gl.FUNC_ADD); this.batch(this.add);
     for (const s of sp) if (!s.ghost) this.sprite(s, 1);
@@ -178,7 +178,8 @@ export class Renderer {
       const b = this.t[`b${i}`]!, c = this.t[`c${i}`]!; u = this.use('copy', [['uC', src.tex]]); gl.uniform2f(u.uDir!, .5 / b.w, .5 / b.h); this.full(b);
       u = this.use('blur', [['uC', b.tex]]); gl.uniform2f(u.uDir!, 1 / b.w, 0); this.full(c); u = this.use('blur', [['uC', c.tex]]); gl.uniform2f(u.uDir!, 0, 1 / b.h); this.full(b); src = b;
     }
-    u = this.use('post', [['uI', this.t.img!.tex], ['uA', ad.tex], ['uB1', this.t.b0!.tex], ['uB2', this.t.b1!.tex], ['uB3', this.t.b2!.tex], ['uR', 'rauschen']]);
-    gl.uniform4f(u.uCam!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform3f(u.uCam2!, this.cam.dx, this.cam.dy, 0); gl.uniform4fv(u.uImpact!, this.impact); gl.uniform3fv(u.uImpC!, this.impactC); gl.uniform4fv(u.uHieb!, [0, 1].flatMap(i => this.hieb[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uHiebT!, this.hiebZeit); gl.uniform4fv(u.uSchnitt!, [0, 1].flatMap(i => this.schnitt[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uAb!, this.ab); gl.uniform4fv(u.uWave!, [0, 1, 2, 3].flatMap(i => this.waves[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uFade!, this.fade); gl.uniform1f(u.uDark!, this.dark); this.full(null);
+    if (this.merke) { const a = this.t.img!, b = this.t.nach!; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.fb); gl.blitFramebuffer(0, 0, a.w, a.h, 0, 0, b.w, b.h, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
+    u = this.use('post', [['uNach', this.t.nach!.tex], ['uI', this.t.img!.tex], ['uA', ad.tex], ['uB1', this.t.b0!.tex], ['uB2', this.t.b1!.tex], ['uB3', this.t.b2!.tex], ['uR', 'rauschen']]);
+    gl.uniform4f(u.uCam!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform3f(u.uCam2!, this.cam.dx, this.cam.dy, 0); gl.uniform4fv(u.uImpact!, this.impact); gl.uniform3fv(u.uImpC!, this.impactC); gl.uniform1i(u.uArt!, this.art); gl.uniform1f(u.uWinkel!, this.winkel); gl.uniform4fv(u.uGegen!, this.gegen); gl.uniform4fv(u.uStille!, this.stille); gl.uniform1f(u.uGrau!, this.grau); gl.uniform1f(u.uNachK!, this.nachK); gl.uniform3fv(u.uNachC!, this.nachC); gl.uniform4fv(u.uHieb!, [0, 1].flatMap(i => this.hieb[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uHiebT!, this.hiebZeit); gl.uniform4fv(u.uSchnitt!, [0, 1].flatMap(i => this.schnitt[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uAb!, this.ab); gl.uniform4fv(u.uWave!, [0, 1, 2, 3].flatMap(i => this.waves[i] ?? [0, 0, 0, 0])); gl.uniform1f(u.uFade!, this.fade); gl.uniform1f(u.uDark!, this.dark); this.full(null);
   }
 }

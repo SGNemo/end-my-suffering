@@ -7,7 +7,7 @@ Alle Fassungen eines Geräuschs werden gleich laut (lauteste Zehntelsekunde = ZI
 import sys, subprocess, numpy as np
 from scipy.signal import butter, sosfiltfilt
 SR = 44100
-OHNE_ENTRAUSCHEN = {'sandmann', 'kampf'}
+OHNE_ENTRAUSCHEN = {'sandmann', 'kampf', 'wuchtig'}
 WEICH = {'sand': .3, 'auge': .6, 'weht': .4, 'zerfall': .08, 'pfiff': .12, 'note': .05, 'feuerkern': .1}  # so lange blendet ein Geräusch ein, das mitten in der Aufnahme beginnt, sonst 6 ms
 TOENE = {
     'fee': {
@@ -35,6 +35,13 @@ TOENE = {
         'sackriss': (-13, [('sack3', .27, 1.14, .30, 90, 1.5, {'spitz': 6}), ('sack1', .33, .97, .35, 90, 1.5, {'spitz': 6})]),
     },
     # Gemeinsame Kampfgeräusche, zweite Lieferung. Herkunft der Kurznamen: toene/geraeusche/kampf/herkunft.txt im Projektordner.
+    # Schichten um einen schweren Treffer: tiefer Schlag im Stillstand, Einatmen und Einrasten vor dem stillen Schnitt, Holz und Knochen für trockene Gegner
+    'wuchtig': {
+        'bass': (-12, [('bass_4', 0, .95, .02, 28, 3.2), ('bass_2', 0, .95, .02, 28, 3.2), ('bass_1', 0, .95, .01, 28, 3.6)]),
+        'sog': (-17, [('sog_1', .30, .985, .975, 300, 0), ('sog_3', .30, .985, .975, 300, 0), ('sog_4', .30, .985, .975, 300, 0)]),
+        'klick': (-16, [('klick_1', .07, .62, .125, 120, 0), ('klick_4', .11, .72, .175, 120, 0)]),
+        'holz': (-18, [('holz_4', .08, .42, .10, 90, 0, {'spitz': 3}), ('holz_3', .19, .52, .21, 90, 0, {'spitz': 3}), ('holz_1', .25, .62, .29, 90, 0, {'spitz': 3}), ('holz_2', .25, .55, .29, 90, 0, {'spitz': 3})]),
+    },
     'kampf': {
         'kritlang': (-7, [('krit2', .10, .98, .165, 50, 0), ('krit3', .11, 1.06, .175, 50, 0)]),  # tobt unter dem stehenden Bild weiter
         'kritkurz': (-7, [('krit1', .10, .66, .125, 50, 1), ('krit4', .10, .66, .125, 50, 1)]),
