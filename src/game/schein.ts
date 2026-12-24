@@ -24,6 +24,7 @@ export interface Leuchten {
 }
 /** Alles zusammen darf nur so hell werden, sonst brennt das Bild aus. Was schon leuchtet, macht den nächsten Schlag nicht heller, sondern bunter. */
 const GRENZE = 2.6; /** Heller Boden wirft mehr Licht zurück und brennt sonst weiß aus. */ const STEIN: Partial<Record<Ort, number>> = { dach: .9 }; export const stein = (st: Stage): number => STEIN[st.world.ort] ?? 1;
+/** Himmel, wenn es blitzt */ const KALT: V3 = [.70, .84, 1.08];
 const jetzt = { t: -1, s: 0, vor: 0 };
 const anteil = (t: number, s: number): number => { if (t !== jetzt.t) { jetzt.vor = t < jetzt.t || t - jetzt.t > .2 ? 0 : jetzt.s; jetzt.s = 0; jetzt.t = t; } jetzt.s += s; return Math.min(1, GRENZE / Math.max(.01, jetzt.vor)); };
 const misch = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -38,7 +39,9 @@ export function leuchte(st: Stage, stoff: Stoff, x: number, y: number, pal: Pal,
     if (an < 0) { an = 1; k = 1 + .3 * st.kette; }
     const s0 = (o.s ?? 1.4) * k * V.f(q, l) * Math.min(1, (1 - p) * 5) * (st.calm ? .5 : 1); if (s0 < .02) return;
     const s = Math.min(2.1, s0 * anteil(st.t, s0)) * stein(st), weg = .16 * (1 - Math.exp(-q / .16)), c = q < .07 ? misch(pal[0], satt, .25 + q / .1) : misch(satt, tief, .55 * Math.min(1, (q - .07) / (.7 * l)));
-    const X = x + (o.vx ?? 0) * weg, Y = y + (o.vy ?? 0) * weg; st.r.lights.push({ x: X, y: Y, r: (o.r ?? 800) * eng * (.72 + .28 * Math.min(1, V.f(q, l))) * (1 + .12 * st.kette), s, c, ...(o.h === undefined ? {} : { h: o.h }) });
-    if (o.wetter && !st.calm) { const w = (st.r as { wetter?: number[] }).wetter, g = o.wetter * V.f(q, l) * k * eng ** 4; if (w) for (let i = 0; i < 3; i++) w[i] = Math.min(1, (w[i] ?? 0) + g * pal[1][i as 0 | 1 | 2]); }
+    const X = x + (o.vx ?? 0) * weg, Y = y + (o.vy ?? 0) * weg, R = (o.r ?? 800) * eng * (.72 + .28 * Math.min(1, V.f(q, l))) * (1 + .12 * st.kette), kalt = stoff === 'blitz' && R > 700;
+    // Ein großer Blitz ist zweierlei: Gold nur am Einschlag, der Platz selbst liegt im kalten Himmelslicht, das von der Seite kommt und lange Schatten wirft
+    st.r.lights.push({ x: X, y: Y, r: kalt ? Math.min(R, 700) : R, s, c, ...(o.h === undefined ? {} : { h: o.h }) }); if (kalt) st.r.lights.push({ x: X + (X > 960 ? -620 : 620), y: Y - 420, r: R * .92, s: s * .82, c: KALT, h: 420 });
+    if (o.wetter && !st.calm) { const w = (st.r as { wetter?: number[] }).wetter, g = o.wetter * V.f(q, l) * k * eng ** 4; if (w) for (let i = 0; i < 3; i++) w[i] = Math.min(1.15, (w[i] ?? 0) + g * (stoff === 'blitz' ? KALT : pal[1])[i as 0 | 1 | 2]); }
   }, o.delay ?? 0);
 }

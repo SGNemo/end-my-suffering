@@ -141,7 +141,7 @@ const KERZE: V3 = [1, .60, .24], LAMPEN: Partial<Record<Ort, [number, number, nu
   stadt: [[-6.55, 5.95, 2.95, 340, .34, [.45, 1, .66]], [8.75, 5.95, 2.95, 340, .34, [.45, 1, .66]]],
   lebkuchen: [[-5.92, 5.0, 2.05, 280, .36, KERZE]],
   dach: [[-5.92, 4.9, 2.35, 280, .36, KERZE]],
-  schloss: [[-6.0, 5.3, 2.78, 260, .30, KERZE], [12.4, 4.8, 2.78, 260, .30, KERZE], [3.0, 5.7, 2.68, 240, .24, KERZE], [-2.7, 5.7, 2.68, 240, .24, KERZE]],
+  schloss: [[-5.6, 5.5, 2.78, 260, .30, KERZE], [12.5, 4.9, 2.78, 260, .30, KERZE], [2.95, 7.1, .75, 240, .24, KERZE], [-1.9, 7.0, .75, 240, .24, KERZE]],
 };
 
 type Put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d?: number) => void;
@@ -156,7 +156,7 @@ export class World {
   tueren: Tuer[] = [];
   setze(o: Ort): void {
     this.tueren = o === 'gang' ? TUER_X.map(() => ({ riegel: 5, los: [], auf: 0, licht: .35 })) : [];
-    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' ? [] as number[][] : o === 'schlaf' ? [[-11.6, 6.0, .95, 1], [5.6, 6.4, 1.10, -1]] : o === 'dach' ? [[3.32, 6.0, 2.2, -1], [9.3, 4.5, 2.24, -1]] : o === 'lebkuchen' ? [[-1.35, 8.9, 3.45, -1], [-6.2, 5.3, 2.98, 1]] : o === 'stadt' ? [[1.0, 7.5, 2.92, -1], [4.6, 7.0, 1.32, -1], [12.9, 6.0, 1.45, -1]] : o === 'schloss' ? [[8.55, 5.7, 3.35, -1], [-8.45, 5.7, 3.35, 1]] : o === 'wald' ? [[8.95, 7.6, 3.7, -1], [4.6, 6.4, 1.25, -1], [-6.5, 5.3, 2.72, 1]] : [[5.0, 6.7, 1.48, -1], [-6.5, 5.3, 2.72, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
+    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' ? [] as number[][] : o === 'schlaf' ? [[-12.9, 4.8, .90, 1], [-1.7, 4.9, .91, -1]] : o === 'dach' ? [[13.0, 4.4, 2.70, -1], [9.3, 4.6, 2.27, -1], [-8.3, 4.7, 2.25, 1]] : o === 'lebkuchen' ? [[4.6, 4.6, .72, -1], [-3.5, 5.4, 1.34, 1]] : o === 'stadt' ? [[3.7, 6.3, 3.26, -1], [12.6, 5.6, 2.30, -1], [-3.0, 5.5, 1.20, 1]] : o === 'schloss' ? [[9.7, 5.7, .87, -1], [5.0, 4.75, .66, 1]] : o === 'wald' ? [[8.4, 8.0, 1.62, -1], [2.2, 5.0, 1.22, -1], [-6.45, 5.27, 2.87, 1]] : [[6.3, 5.6, .73, -1], [-6.45, 5.27, 2.58, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
     const R = wuerfel(o === 'wald' ? 5 : 11); this.augen = Array.from({ length: 6 }, (_, i) => ({ x: 420 + 250 * i + 90 * R(), y: 150 + 90 * R(), g: .8 + .5 * R(), o: R() * 20, c: i % 3 ? [1, .62, .16] : [.62, 1, .30], zu: -99 }));
   }
   /** Druckwelle: Gras und Zweige weichen aus, Kraehen fliegen auf, Augen schliessen sich. */
@@ -237,7 +237,7 @@ export class World {
     const G = this.gedeck, n = G.du.length + G.sie.length, aus = G.leer > 0 ? Math.max(0, 1 - (t - G.leer) / .7) : 1;
     for (let i = 0; i < 13; i++) {
       const [x, y] = this.teller(i), da = i < G.du.length ? G.du[i]! : 12 - i < G.sie.length ? G.sie[12 - i]! : Infinity, q = t - da, ihr = i >= G.du.length, h = q < 0 ? 0 : Math.min(1, q / .12) * aus, neu = q < 0 ? 0 : Math.exp(-q * 3.2) * aus, C = ihr ? TIEF : ABEND;
-      put(2, 'teller', x, y, 1, 1, 0); r.add.glow(x, y - 9, 23, ABEND, .26 * k * (1 - h), .2);
+      if (!r.hatPlatz('schlaf')) put(2, 'teller', x, y, 1, 1, 0); r.add.glow(x, y - 9, 23, ABEND, .26 * k * (1 - h), .2);
       // Gedeckt: Glut liegt im Teller. Der letzte freie wartet dunkel und pulsiert, sobald zwölf stehen
       if (h) { r.add.glow(x, y - 9, 38 + 20 * neu, C, (1.9 + 1.6 * neu) * h, .34); r.add.glow(x, y - 10, 19, [1, .74, .36], (2 + 1.4 * neu) * h, .34); r.add.glow(x, y - 34, 62 + 60 * neu, C, (.5 + .6 * neu) * h, 1.1); }
       else if (n === 12 && aus === 1) { const p = .5 + .5 * Math.sin(t * 2.4); r.add.glow(x, y - 9, 30 + 5 * p, [1, .30, .10], .35 + .45 * p, .3); r.add.glow(x, y - 60, 70, TIEF, .10 + .12 * p, 1.8); }
@@ -274,7 +274,7 @@ export class World {
     if (this.ort === 'schlaf') { this.tafelLicht(r, t, k, put); for (const a of FENSTER) { const [x, y] = this.p(a - 1.4, 4.4, 0); r.lights.push({ x, y, r: 460, s: .30 * k, c: [1, .47, .15], fest: true }); } }
     if (this.ort === 'lebkuchen') for (const x of [7.1, 10.2]) { const [u, v] = this.p(x, 7.4, 1.5); r.lights.push({ x: u, y: v + 60, r: 380, s: .30 * k * (1 + .04 * Math.sin(t * 1.3 + x)), c: [1, .22, .40] }); r.add.glow(u, v, 90, [1, .20, .40], .16 * k); }
     if (this.ort === 'dach') { for (const [x, y] of [[664, 108], [678, 72], [712, 48], [672, 142]] as const) r.add.glow(x, y, 34, [.80, .90, 1], .50 * k, 1); r.add.glow(730, 110, 250, [.40, .58, 1], .20 * k, .8); }
-    if (this.ort === 'hoehle') { r.mond = [.012, .013, .018]; (PLATZFLAMMEN as unknown as number[][]).forEach(([x, y, z, g], i) => { const o = i * 1.7, f = .86 + .09 * Math.sin(t * 9 + o) + .05 * Math.sin(t * 23 + o * 2), [u, v] = this.p(x!, y!, z!), h = 9 + 60 * g!; r.add.glow(u + 1.1 * Math.sin(t * 2.3 + o), v - h * .3, h * .55, [1, .86, .62], .75 * f * k, 1.45); r.add.glow(u, v - h * .3, h * 2, [1, .52, .18], .22 * f * k); if (i % 7 === 0) r.lights.push({ x: u, y: v + 24, r: 230, s: .24 * f * k, c: [1, .62, .32] }); }); }
+    if (this.ort === 'hoehle') { r.mond = [.012, .013, .018]; (PLATZFLAMMEN as unknown as number[][]).forEach(([x, y, z, g], i) => { const o = i * 1.7, f = .86 + .09 * Math.sin(t * 9 + o) + .05 * Math.sin(t * 23 + o * 2), [u, v] = this.p(x!, y!, z!), h = 9 + 60 * g!; r.add.glow(u + 1.1 * Math.sin(t * 2.3 + o), v - h * .3, h * .55, [1, .86, .62], .75 * f * k, 1.45); r.add.glow(u, v - h * .3, h * 2, [1, .52, .18], .22 * f * k); if (i % 12 === 0) r.lights.push({ x: u, y: v + 24, r: 230, s: .24 * f * k, c: [1, .62, .32] }); }); }
     (LAMPEN[this.ort] ?? []).forEach(([x, y, z, reich, s, c], i) => { const aus = this.ort === 'stadt' && Math.sin(t * .9 + i * 3) > .96 ? .5 : 1, fl = (1 + .06 * Math.sin(t * 13 + i * 2) + .04 * Math.sin(t * 31 + i)) * aus, [u, v] = this.p(x, y, z); r.lights.push({ x: u, y: v, r: reich, s: s * fl * (1 - .4 * dim), c }); r.add.glow(u, v, 52, c, .42 * fl); r.add.glow(u, v, 9, [1, .9, .7], .8 * fl); });
   }
   private malen(r: Renderer, t: number, dim: number, blitz: number, platz: boolean): void {
