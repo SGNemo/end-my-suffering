@@ -13,9 +13,9 @@ import type { Pose as Haltung3D } from './haltung.ts';
 import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
 import { HELDEN, type HeldEintrag } from './helden.ts';
-import { F_POSEN } from './faenger3d.ts';
+import { F_POSEN, faengerRuhe } from './faenger3d.ts';
 import type { Faenger3D } from './faenger3d.ts';
-import { H_POSEN } from './hexe3d.ts';
+import { H_POSEN, hexeRuhe } from './hexe3d.ts';
 import { eigenesEnde, jetzt, maleSatz, wach } from './posen.ts';
 import { T_POSEN, type Tod3D } from './tod3d.ts';
 import type { Hexe3D } from './hexe3d.ts';
@@ -413,7 +413,7 @@ export class Stage {
     const F = this.faenger; if (!F) return; const t = this.t, c = a.clip, schlag = c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, spielt = t < a.spielt, S = Math.max(.6, 1.5 * this.r.quality);
     const J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 12) * 8 + (matt ? 1 : spielt ? 2 : schlag ? 3 : zuckt ? 4 : 0)), da = J?.sicht ?? 1, lebt = wach(this, a), ende = eigenesEnde(a); if (ende) die = 0; if (b !== this.fBlatt) {
       this.fBlatt = b; const P = matt ? F_POSEN.matt : spielt ? F_POSEN.spiel : schlag ? F_POSEN.zeig : zuckt ? F_POSEN.zuck : F_POSEN.ruhe, w = Math.sin(t * 1.7);
-      F.miene = matt || zuckt ? 'schmerz' : schlag ? 'wut' : spielt ? 'ernst' : 'grins'; const p = spielt ? { ...P, hr: [P.hr[0] + 6 * Math.sin(t * 2.6), P.hr[1], P.hr[2] + 3 * Math.sin(t * 2.6)] as typeof P.hr } : P === F_POSEN.ruhe ? { ...P, cr: [P.cr[0], P.cr[1] + 1.6 * w, P.cr[2]] as typeof P.cr } : P;
+      F.miene = matt || zuckt ? 'schmerz' : schlag ? 'wut' : spielt ? 'ernst' : 'grins'; const p = spielt ? { ...P, hr: [P.hr[0] + 6 * Math.sin(t * 2.6), P.hr[1], P.hr[2] + 3 * Math.sin(t * 2.6)] as typeof P.hr } : P === F_POSEN.ruhe ? this.calm ? { ...P, cr: [P.cr[0], P.cr[1] + 1.6 * w, P.cr[2]] as typeof P.cr } : faengerRuhe(t) : P;
       this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(p, x, y, 1 / 12, t, S, HB, spielt || (t + 1.3) % 4.7 < .09 ? 1 : 0)); this.fGlut = F.leuchten().augen; this.fRohr = F.rohr(); }
     if (!a.dead && this.fRohr.length) { const [p, q] = this.fRohr as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.2, 12, [.90, 1, .95], [.34, .80, .56], [.04, .30, .16], spielt || schlag ? .8 : .42); }
     if (lebt && !spielt && (J || !matt)) for (const [u, v] of this.fGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 10, [.16, .95, .52], .55, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 3.2, [.80, 1, .90], 1.5, .7); }
@@ -424,7 +424,7 @@ export class Stage {
   /** Zeichnet die Knusperhexe live, alle 1/12 Sekunde ein neues Blatt. Sie bleibt dunkel, nur Umriss und Augen glühen rosa. */
   private drawHexe(a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
     const F = this.hexe; if (!F) return; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.5 * this.r.quality), J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 12) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0)), da = J?.sicht ?? 1, lebt = wach(this, a), ende = eigenesEnde(a); if (ende) die = 0;
-    if (b !== this.hBlatt) { this.hBlatt = b; const w = Math.sin(t * 1.5), R = H_POSEN.ruhe, P = matt ? H_POSEN.matt : schlag ? H_POSEN.zeig : zuckt ? H_POSEN.zuck : { ...R, cr: [R.cr[0], R.cr[1] + 1.8 * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0] + 3 * Math.sin(t * .7), R.kr[1], R.kr[2] + 2 * Math.sin(t * .9)] as typeof R.kr };
+    if (b !== this.hBlatt) { this.hBlatt = b; const P = matt ? H_POSEN.matt : schlag ? H_POSEN.zeig : zuckt ? H_POSEN.zuck : hexeRuhe(this.calm ? t % 8 : t);
       F.miene = matt || zuckt ? 'schmerz' : schlag ? 'wut' : 'mild'; this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(P, x, y, 1 / 12, t, S, HB, (t + 1.3) % 5.3 < .09 ? 1 : 0)); this.hGlut = F.leuchten().augen; this.hStock = F.rohr(); }
     const k = (1 - die) * born * da, L: V3 = [1, .30, .62], puls = this.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
     if (!a.dead && this.hStock.length) { const [p, q] = this.hStock as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.1, 10, [1, .80, .88], [1, .22, .50], [.40, .02, .20], schlag ? .7 : .28); }

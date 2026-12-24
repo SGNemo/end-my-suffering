@@ -20,7 +20,29 @@ export const H_POSEN = {
   lauer: { ...P0, cr: [6, 54, 4], kr: [10, -4, 12], h: [0, -.025, -.06] },
   zuck: { ...P0, h: [.05, -.03, -.10], cr: [-14, 14, 8], kr: [-10, -8, 14] },
   matt: { ...P0, h: [0, -.03, -.07], cr: [6, 58, 6], kr: [8, 34, 12] },
+  // Ruhe: kichert in sich hinein, dreht dann viel zu weit den Kopf
+  kichert: { ...P0, h: [0, -.05, -.07], cr: [0, 62, -6], kr: [-6, -8, 16], g: [-.075, .66, .36], lf: 1, l: [.03, 1.12, .24], elb: [.8, -.7, .2], faust: .3 },
+  dreht: { ...P0, cr: [10, 50, 0], kr: [-62, -10, -14] },
+  // Bricht die Lebkuchenfigur: hoch über den Kopf, dann übers Knie
+  hebt: { ...P0, y: -26, h: [0, .01, -.02], cr: [0, -16, 0], kr: [-8, -20, 0], g: [-.24, 1.50, .22], az: -90, el: 12, lf: 1, l: [.24, 1.50, .22], faust: .9, wut: .6 },
+  bricht: { ...P0, y: -34, h: [0, -.03, .02], cr: [0, 74, 0], kr: [-6, 22, -8], g: [-.24, .70, .44], az: -90, el: -16, lf: 1, l: [.24, .70, .44], faust: 1, wut: 1 },
+  // Huscht tief übers Feld, hakt mit der Krücke ein, reißt das Opfer heran
+  duckt: { ...P0, y: -58, h: [0, -.03, -.06], cr: [0, 88, 0], kr: [0, 4, 10], g: [-.24, .46, .02], az: 0, el: 8, lf: 1, l: [.20, .40, .40], faust: .2, wut: .8 },
+  huscht: { ...P0, y: -78, h: [0, -.03, .10], cr: [0, 92, 0], kr: [0, -4, 0], g: [-.24, .62, -.28], az: 0, el: 16, lf: 1, l: [.16, .60, .66], faust: 0, wut: 1 },
+  hakt: { ...P0, y: -80, h: [0, -.03, .14], cr: [0, 56, 0], kr: [0, 0, 0], g: [-.06, 1.02, .80], az: 0, el: 10, lf: 1, l: [.26, .84, -.36], faust: .2, wut: 1 },
+  reisst: { ...P0, y: -40, h: [.04, -.03, -.12], cr: [-34, -22, 10], kr: [-34, -4, 8], g: [-.44, 1.06, -.04], az: -40, el: 34, lf: 1, l: [.40, 1.02, .16], faust: .2, wut: 1 },
+  wirft: { ...P0, y: -62, h: [0, -.03, .06], cr: [-18, 34, 0], kr: [-6, -6, -6], lf: 1, l: [.06, 1.10, .70], elb: [.5, -.8, 0], faust: 0 },
+  beschwoert: { ...P0, y: -20, cr: [0, -4, 0], kr: [-6, -14, 0], g: [-.34, 1.42, .26], az: -20, el: 74, lf: 1, l: [.42, 1.36, .18], faust: 0, wut: .8 },
+  schlingt: { ...P0, y: -30, h: [0, -.03, 0], cr: [0, 58, 0], kr: [0, 16, 0], lf: 1, g: [-.12, .92, .34], l: [.03, 1.10, .28], elb: [.8, -.5, .2], faust: .4, wut: 1 },
+  treff1: { ...P0, y: 4, h: [.06, -.02, -.14], cr: [-22, -26, 16], kr: [-18, -36, 22], g: [-.42, 1.02, .24], az: -60, el: 44, lf: 1, l: [.44, 1.12, .10], faust: 0 },
+  treff2: { ...P0, y: -30, h: [.04, -.03, -.08], cr: [12, 90, -10], kr: [16, 62, -16], g: [-.075, .70, .40], lf: 1, l: [.28, .58, .30], faust: .1 },
+  /** Ende: mitten in der Gebärde hart geworden. */ starr: { ...P0, y: -8, h: [0, -.01, -.02], cr: [8, 6, -12], kr: [12, -28, 18], g: [-.38, 1.00, .30], az: -26, el: 66, lf: 1, l: [.36, 1.34, .16], elb: [.9, -.4, 0], faust: 0 },
 } satisfies Record<string, Pose>;
+/** Harmlos auf den Stock gestützt. Alle paar Sekunden kichert sie in sich hinein, und dann dreht sich nur der Kopf, viel zu weit. */
+export function hexeRuhe(t: number): Pose {
+  const R = H_POSEN.ruhe, u = t % 11.3 - 8.9; if (u > 0) { const K = u < 1.2 ? H_POSEN.kichert : H_POSEN.dreht, z = u < 1.2 ? Math.floor(u * 12) % 2 : 0; return { ...K, h: [K.h[0], K.h[1] + .014 * z, K.h[2]], cr: [K.cr[0], K.cr[1] - 5 * z, K.cr[2]] }; }
+  return { ...R, cr: [R.cr[0], R.cr[1] + 1.8 * Math.sin(t * 1.5), R.cr[2]], kr: [R.kr[0] + 3 * Math.sin(t * .7), R.kr[1], R.kr[2] + 2 * Math.sin(t * .9)] };
+}
 
 type RGB = [number, number, number];
 const BLUSE: RGB = [30, 27, 34], NAHT: RGB = [92, 84, 100], SCHURZ: RGB = [124, 126, 146], SCHURZ_L: RGB = [74, 74, 92], KNOPF: RGB = [170, 162, 176], HAUT: RGB = [172, 140, 134], HOHL: RGB = [146, 112, 112];
