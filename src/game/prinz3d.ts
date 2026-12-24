@@ -23,9 +23,9 @@ const jacke = (p: T.Vector3): RGB => { const x = Math.abs(p.x), y = p.y, k = (d:
 /** Verlauf längs der Strähnen, dunkel am Ansatz, eine gebrochene Glanzbahn über der Stirn, fahle Spitzen. u: Strähne, v: Ansatz bis Spitze. */
 function verlauf(): T.CanvasTexture {
   const W = 128, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!, B = g.createImageData(W, H), r = (n: number) => { const q = Math.sin(n * 91.7) * 43758.5; return q - Math.floor(q); };
-  const S: [number, RGB][] = [[0, [78, 58, 104]], [.45, [96, 72, 128]], [.72, [138, 112, 172]], [1, [222, 208, 236]]];
+  const S: [number, RGB][] = [[0, [56, 40, 80]], [.45, [70, 50, 98]], [.70, [104, 82, 138]], [1, [208, 194, 226]]];
   for (let x = 0; x < W; x++) { const a = r(x >> 1), b = r((x >> 2) + 40), s = .86 + .22 * a; for (let y = 0; y < H; y++) { const t = y / (H - 1); let i = 0; while (i < S.length - 2 && t > S[i + 1]![0]) i++; const [t0, f0] = S[i]!, [t1, f1] = S[i + 1]!; let f = mix(f0, f1, (t - t0) / (t1 - t0));
-    const glanz = t > .30 + .05 * a && t < .345 + .07 * b && b > .22 ? .55 : 0; f = mix(f, [214, 176, 214], glanz); const o = (y * W + x) * 4; for (let q = 0; q < 3; q++) B.data[o + q] = Math.min(255, f[q]! * s); B.data[o + 3] = 255; } }
+    const mb = .335 + .03 * Math.sin(x * .39), glanz = .42 * clamp(1.6 - Math.abs(t - mb) / (.018 + .022 * a)) * (.55 + .45 * b); f = mix(f, [186, 142, 196], clamp(glanz)); const o = (y * W + x) * 4; for (let q = 0; q < 3; q++) B.data[o + q] = Math.min(255, f[q]! * s); B.data[o + 3] = 255; } }
   g.putImageData(B, 0, 0); const t = new T.CanvasTexture(c); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = T.RepeatWrapping; return t;
 }
 /** Lange, schmale Strähnen in Bündeln, dazwischen einzelne feine Haare, die weiter abstehen. */
@@ -33,7 +33,7 @@ const LANG: [number, number, number, number][] = [-1, 1].flatMap(s => ([[60, .01
 
 export class Prinz3D extends Held3D {
   protected override tracht: Tracht = { jacke, hose: () => HOSE, haende, schultern: 1.2, kopf: .93, haar: { licht: 0xffffff, schatten: 0x6f5f96, lang: LANG, verlauf }, brauen: 0x1c1026, haut: 0x8d5a86,
-    stoff: { aussen: 'vec3(.128,.120,.176)', aussenTief: 'vec3(.058,.052,.096)', innen: 'vec3(.30,.17,.235)', innenTief: 'vec3(.155,.080,.130)', naht: 'c', nahtInnen: 'c', laenge: .90, weit: 3.8, futter: 'c=mix(c,vec3(.74,.54,.26)*(.6+.4*d),smoothstep(.017,.012,abs(min(min(u.x,1.-u.x)*3.2,1.-u.y)-.018)));',
+    stoff: { aussen: 'vec3(.128,.120,.176)', aussenTief: 'vec3(.058,.052,.096)', innen: 'vec3(.30,.17,.235)', innenTief: 'vec3(.155,.080,.130)', naht: 'c', nahtInnen: 'c', laenge: 1.0, weit: 5.5, futter: 'c=mix(c,vec3(.74,.54,.26)*(.6+.4*d),smoothstep(.017,.012,abs(min(min(u.x,1.-u.x)*3.2,1.-u.y)-.018)));',
       // Eine feine Goldkante, darüber Ranken: Stiel als Welle, Blätter als Tropfen beiderseits, zu den vorderen Ecken dichter
       muster: `float ex=min(u.x,1.-u.x)*3.2,ey=1.-u.y,ek=min(ex,ey);vec3 gold=mix(vec3(.50,.33,.15),vec3(.85,.63,.30),d);float g=smoothstep(.017,.012,abs(ek-.018));
         float vorne=smoothstep(.34,.02,min(u.x,1.-u.x)),hoch=.10+.17*vorne,px=u.x*13.,st=.055+.035*sin(px*3.1)+.02*sin(px*7.3),y=ey-st;g=max(g,.9*smoothstep(.0075,.0035,abs(y)));
@@ -41,7 +41,7 @@ export class Prinz3D extends Held3D {
         c=mix(c,gold,g);` } };
   protected override schmuck(kopf: T.Vector3): void {
     besatz(n => this.welt(n), this.scene, 0x15131d, 0xc08a3e, 0x241603, true); const an = (o: T.Object3D, n: string) => { this.scene.add(o); o.traverse(q => { q.frustumCulled = false; }); o.updateMatrixWorld(true); this.welt(n).attach(o); };
-    this.setzeKrone(krone(), v([kopf.x, kopf.y + .178, kopf.z - .006]));
+    this.setzeKrone(krone(true), v([kopf.x, kopf.y + .178, kopf.z - .006]));
     const brust = this.welt('upperChest') ? 'upperChest' : 'chest', stoff = flach(0x252333, 0x100e18, '', .35), gold = flach(0xdfa850, 0x7a4c1e, '', .3), glut = new T.MeshBasicMaterial({ color: 0xffb648 }), kern = new T.MeshBasicMaterial({ color: 0xfff0c8 });
     // Hoher offener Kragen, nach außen gebogen
     const K = (e: number) => flaeche(40, 6, (u, w) => { const a = (-148 + 296 * u) * D, r = .074 + .022 * w * w + e, vorn = Math.max(0, -Math.cos(a)); return [Math.sin(a) * r * 1.12, 1.476 + (.062 - .010 * vorn) * w - .012 * vorn, -.012 - Math.cos(a) * r * (a ? 1 : 1)]; });
