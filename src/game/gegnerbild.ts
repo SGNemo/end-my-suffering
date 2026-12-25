@@ -29,5 +29,7 @@ export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip 
     if (clip.n === 't') { /* der Schlag steht kurz in ihm, dann richtet er sich auf */ if (q < clip.hit + clip.back) return reihe('t', Math.max(0, q - .07) / (clip.hit + clip.back - .07)); }
     else if (q < clip.hit + clip.hold + clip.back) return reihe('a', q < clip.hit ? EINSCHLAG * q / clip.hit : q < clip.hit + clip.hold ? EINSCHLAG + .06 * (q - clip.hit) / Math.max(.01, clip.hold) : EINSCHLAG + .06 + (.94 - EINSCHLAG) * (q - clip.hit - clip.hold) / clip.back);
   }
+  // Zwei Ruhen im Wechsel (Ratte: aufrecht, dann schnüffelnd am Boden), je Figur versetzt, damit gleiche Gegner nie gleich dastehen. Beide fangen gleich an
+  if (G.zu.h) { const R = ruheZeit(sprite), H = 5.2, W = 2 * R + H, u = ((t / R + phase) * R % W + W) % W; if (u >= 2 * R) { const N = G.zu.h, x = (u - 2 * R) / H * N, i = Math.min(N - 1, Math.floor(x)); return { n, a: 'h' + i, b: i + 1 < N ? 'h' + (i + 1) : 'r0', q: x - i }; } phase = u / R; t = 0; }
   const N = G.zu.r!, T = ruheZeit(sprite), x = ((t / T + phase) % 1 + 1) % 1 * N, i = Math.floor(x) % N; return { n, a: 'r' + i, b: 'r' + (i + 1) % N, q: x - Math.floor(x) };
 }

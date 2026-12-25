@@ -1,6 +1,7 @@
 """Pfeifratte: rabenschwarze Straßenratte mit verbeultem Zylinder, grünem Halstuch und Knochenflöte, sticht im Sprung zu und peitscht mit dem Schwanz."""
 import ratte as RT
 from ratte import *
+ZU=ZU[:4]
 from leute import stahl
 RAHMEN=(400,320,80)
 def baue():
