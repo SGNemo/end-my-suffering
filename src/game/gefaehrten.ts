@@ -1,7 +1,5 @@
-/** Die Gefährten hinter dem Helden. Ziel (Entscheidung des Auftraggebers, 25.12.): alle als 3D-Modelle (`modelle.ts`). Wer noch keins hat, zeigt Bilder des Auftraggebers (Posen oder bewegliche Netze, `tools/art/gefaehrten/bauen.py`), nie nachgezeichnet.
+/** Die Gefährten hinter dem Helden: plastische Körper aus den gezeichneten Posen des Auftraggebers (`relief.ts`, Posen aus `tools/art/posen/`), nie nachgezeichnet.
  *  Aufladung zeigt sich an der Figur selbst: `ladung` 0..1 lässt ihre leuchtenden Stellen nacheinander angehen. Der große Moment steht in `moment()`. */
-import egel from './gefaehrten/egel.json' with { type: 'json' }; import priesterin from './gefaehrten/priesterin.json' with { type: 'json' }; import knecht from './gefaehrten/knecht.json' with { type: 'json' }; import kroete from './gefaehrten/kroete.json' with { type: 'json' }; import irrlicht from './gefaehrten/irrlicht.json' with { type: 'json' };
-import wolf from './gefaehrten/wolf.json' with { type: 'json' };
 import posen from './gefaehrten/posen.json' with { type: 'json' };
 import type { TroopId } from '../core/data.ts';
 import { BILD } from './assets.ts';
@@ -9,90 +7,37 @@ import * as blitz from './blitz.ts';
 import * as fx from './fx.ts';
 import { HB } from './gl.ts';
 import type { V3 } from './gl.ts';
-import { MODELLE } from './modelle.ts';
-import type { Modell3D } from './modell3d.ts';
 import * as N from './natur.ts';
+import { Relief } from './relief.ts';
+import type { Pose3, Stand3 } from './relief.ts';
 import { ICE, RED, clamp, w2s } from './stage.ts';
 import type { Actor, Pal, Pose, Stage } from './stage.ts';
 import { WESEN } from './wesen.ts';
 
-type P = [number, number]; type M = [number, number, number, number, number, number];
-/** Je Knochen: Drehung in Grad (plus: im Uhrzeigersinn), Versatz in Bildpunkten der Vorlage, Größe. Größe erbt sich nicht. */
-type Stellung = Record<string, [rot: number, dx?: number, dy?: number, s?: number]>;
-interface Netz { w: number; h: number; null: number[]; teile: number; fuss: number[]; knochen: Record<string, unknown[]>; lagen: { v: number[]; t: number[]; b: number[]; g: number[] }[] }
-const GRAD = Math.PI / 180, stufe = (a: number, b: number, x: number): number => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+type P = [number, number]; type Feder = [ort: number, tempo: number];
+const stufe = (a: number, b: number, x: number): number => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 /** Was die Figur gerade tut: ausholen, zuschlagen, getroffen, bewusstlos, in der Luft, großer Moment (jeweils 0..1). */
 interface Lage { t: number; holt: number; los: number; au: number; aus: number; luft: number; moment: number; lad: number; /** Großer Moment: Zeit bis zum Einschlag, 0..1, danach mehr. */ vor?: number }
 
-interface Art { netz: Netz; /** Spielbildpunkte je Bildpunkt der Vorlage. */ m: number; farbe: V3; hell: V3; /** Wo Licht sitzt: Knochen, Ort in der Vorlage, Größe. */ licht: [string, number, number, number][]; pose: (l: Lage) => Stellung;
-  /** Was nachschwingt, je Knochen: Schwingungen je Sekunde, Dämpfung (1 = kein Überschwingen), wie stark ihn der eigene Schwung mitreißt (Grad je Bildpunkt und Bild). */ lose: Record<string, [f: number, d: number, zug: number]>;
-  /** Weiches, das sich in sich biegt statt sich als Ganzes zu drehen (Stoff, Haar, Schwanz): Knochen, Ausschlag am Ende in Bildpunkten der Vorlage, Tempo, Wellen auf der Länge. */ weich: [string, number, number, number][];
-  /** Wo der Atem den Körper weitet: Ort, Radien, Ausschlag, Tempo. */ atem: [number, number, number, number, number, number][];
-  /** Kleine Dinge, die er nebenbei tut, im Wechsel: Blick, Gewicht verlagern, wittern. */ geste: [dauer: number, Stellung][] }
-const misch = (l: Lage, S: Record<'holt' | 'los' | 'au' | 'aus' | 'moment', Stellung>, ruhe: Stellung): Stellung => {
-  const o: Record<string, [number, number, number, number]> = {}, dazu = (q: Stellung, k: number) => { if (k) for (const n in q) { const [r, x = 0, y = 0, s = 1] = q[n]!, z = o[n] ??= [0, 0, 0, 1]; z[0] += r * k; z[1] += x * k; z[2] += y * k; z[3] *= 1 + (s - 1) * k; } };
-  dazu(ruhe, 1 - l.aus); for (const n of ['holt', 'los', 'au', 'aus', 'moment'] as const) dazu(S[n], l[n]); return o;
+/** Wie sich eine Figur bewegt. farbe, hell: ihr Leuchten. weh: Ausschlag von Stoff, Haar, Ketten, bieg: langsames Biegen des Körpers, atem: wie stark sich die Brust weitet (Spielbildpunkte oder Anteil).
+ *  wiegt: wie weit sie sich in Ruhe dreht, blick: wie weit der Kopf umherschaut (Bogenmaß), wucht: wie heftig der ganze Körper in einen Schlag geht. */
+interface Art { farbe: V3; hell: V3; weh: number; bieg: number; atem: number; wiegt: number; blick: number; wucht: number; /** Wie weit er sich höchstens zum Betrachter und von ihm weg dreht: weiter zeigt die Zeichnung nichts mehr. */ dreh: [number, number] }
+const ARTEN: Record<TroopId, Art> = {
+  egel: { farbe: [.92, .02, .02], hell: [1, .10, .07], weh: 2, bieg: 7, atem: 1.7, wiegt: .16, blick: .10, wucht: 1.1, dreh: [.5, .28] },
+  priesterin: { farbe: [.22, .55, 1], hell: [.75, .93, 1], weh: 6, bieg: 3.5, atem: .8, wiegt: .12, blick: .22, wucht: .8, dreh: [.3, .15] },
+  knecht: { farbe: [1, .16, .50], hell: [1, .74, .86], weh: 3, bieg: 2, atem: 1.4, wiegt: .10, blick: .28, wucht: 1.3, dreh: [.24, .16] },
+  kroete: { farbe: [.12, .95, .80], hell: [.75, 1, .94], weh: 1, bieg: 1, atem: 2.2, wiegt: .07, blick: .08, wucht: .8, dreh: [.42, .25] },
+  wolf: { farbe: [.56, .70, 1], hell: [.95, .98, 1], weh: 3.5, bieg: 2, atem: 1.5, wiegt: .10, blick: .16, wucht: 1.1, dreh: [.32, .25] },
+  irrlicht: { farbe: [.25, 1, .34], hell: [.82, 1, .72], weh: 3.5, bieg: 4, atem: 0, wiegt: .26, blick: 0, wucht: 1, dreh: [.3, .3] },
+  kraehe: { farbe: [.62, .22, 1], hell: [.88, .70, 1], weh: 5, bieg: 3, atem: .9, wiegt: .14, blick: .30, wucht: 1, dreh: [.3, .18] },
+  knochen: { farbe: [1, .46, .10], hell: [1, .84, .48], weh: 3, bieg: 1.6, atem: .6, wiegt: .09, blick: .24, wucht: 1.2, dreh: [.24, .16] },
+  ranke: { farbe: [.36, .95, .20], hell: [.80, 1, .60], weh: 2.5, bieg: 7, atem: 1, wiegt: .18, blick: 0, wucht: .9, dreh: [.28, .2] },
 };
-/** Wer von Anfang an gezeichnete Posen hat, braucht kein bewegliches Netz, nur seine Farben. */
-const nurPosen = (farbe: V3, hell: V3): Art => ({ netz: { w: 1, h: 1, null: [0, 0], teile: 1, fuss: [0, 0], knochen: {}, lagen: [] }, m: 1, farbe, hell, licht: [], pose: () => ({}), lose: {}, weich: [], atem: [], geste: [] });
-const ARTEN: Record<string, Art> = {
-  kraehe: nurPosen([.62, .22, 1], [.88, .70, 1]), knochen: nurPosen([1, .46, .10], [1, .84, .48]), ranke: nurPosen([.36, .95, .20], [.80, 1, .60]),
-  // Steht aus dem Liegen auf wie eine Schlange, holt nach hinten aus und schnellt vor. Der Bauch füllt sich von unten mit Blut.
-  egel: { netz: egel as unknown as Netz, m: .205, farbe: [.92, .02, .02], hell: [1, .10, .07], licht: [['k6', 930, 520, 60], ['k5', 860, 620, 46]],
-    lose: { k7: [2.6, .5, 0], k8: [2.5, .45, 0], k9: [2.4, .42, 0], k10: [2.3, .4, 0], k11: [2.2, .38, 0], k12: [2.4, .4, 0] }, weich: [], atem: [[770, 545, 120, 80, 7, 2.4], [838, 400, 70, 90, 5, 2.4]], geste: [[2.4, { k9: [-7], k10: [-16], k11: [-14], k12: [-12] }], [1.8, { k8: [6], k10: [14], k11: [12], k12: [8], k13: [0, 0, 0, 1.1] }]],
-    pose: l => misch(l, {
-      holt: { k6: [-9], k7: [-14], k8: [-15], k9: [-10], k10: [16], k11: [14] }, los: { k5: [6], k6: [20, 10], k7: [26], k8: [24], k9: [6], k10: [-26], k11: [-24], k12: [-14, 0, 0, 1.12], k13: [0, 0, 0, 1.25] },
-      au: { k6: [-10], k7: [-12], k8: [-10], k10: [18], k12: [12] }, aus: { k5: [14], k6: [44], k7: [36], k8: [14], k9: [-12], k10: [-38], k11: [-30], k12: [-6] }, moment: { k6: [-7], k7: [-10], k9: [8], k10: [-16], k11: [-20], k13: [0, 0, 0, 1.3] },
-    }, { ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`k${i + 6}`, [2.6 * Math.sin(l.t * 1.5 - i * .55) + (i > 4 ? 2 * Math.sin(l.t * .7) : 0)]])), k5: [0, 0, 0, 1 + .13 * l.lad + .02 * Math.sin(l.t * 2.4)], k6: [2.2 * Math.sin(l.t * 1.5), 0, 0, 1 + .16 * l.lad + .025 * Math.sin(l.t * 2.4 - .8)], k7: [2.4 * Math.sin(l.t * 1.5 - .5), 0, 0, 1 + .10 * l.lad * l.lad] }) },
-  // Kaum Bewegung, nur Schleier, Schirm und Schleppe. Am Schirm leuchtet eine Rippe nach der anderen.
-  priesterin: { netz: priesterin as unknown as Netz, m: .335, farbe: [.22, .55, 1], hell: [.75, .93, 1], licht: [['schirm', 608, 123, 60], ['schirm', 541, 230, 34]],
-    lose: { schirm: [1.5, .5, .10], haar: [1.3, .32, .6], zug: [1.0, .4, .5], arm: [1.8, .5, .15], hand: [2.2, .42, .2], kopf: [2.0, .7, 0] }, weich: [['haar', 14, 1.7, 1.1], ['zug', 19, 1.2, .9], ['saum', 8, 1.1, 1.4]], atem: [[232, 255, 60, 50, 2.6, 1.6]], geste: [[3.4, { kopf: [-7], schirm: [5], arm: [-10], hand: [-8] }], [3, { kopf: [6], rumpf: [1.6, 2, 0], schirm: [-4] }]],
-    pose: l => misch(l, {
-      holt: { rumpf: [-4, -4, 6], schirm: [-11], kopf: [5], arm: [6] }, los: { rumpf: [5, 6, 0], schirm: [15, 4, -16], kopf: [-3], arm: [-34], hand: [-18] },
-      au: { rumpf: [-9, -8, 5], kopf: [-7], schirm: [-9], arm: [14], haar: [18] }, aus: { rock: [0, 0, 262, 1.2], rumpf: [15, 10, 322], kopf: [20], schirm: [8, 0, 20], arm: [-30], haar: [-14] }, moment: { rumpf: [-5, 0, -6], kopf: [-9], schirm: [12, 0, -26], arm: [-52], hand: [-20], haar: [26], zug: [-10] },
-    }, { rumpf: [.8 * Math.sin(l.t * .9), 0, 1.6 * Math.sin(l.t * 1.6)], kopf: [1.4 * Math.sin(l.t * .9 - .6)], schirm: [1.8 * Math.sin(l.t * .75 + 1)], haar: [6 * Math.sin(l.t * 1.3)], zug: [3 * Math.sin(l.t * .8)], arm: [1.2 * Math.sin(l.t * .9 - 1)] }) },
-  // Reißt das Beil über den Kopf und lässt es fallen. Die Schneide glüht von unten nach oben auf.
-  knecht: { netz: knecht as unknown as Netz, m: .355, farbe: [1, .16, .50], hell: [1, .74, .86], licht: [['beil', 860, 640, 60], ['kopf', 675, 105, 16]],
-    lose: { mantel: [1.35, .34, .55], schoss: [1.6, .36, .45], kopf: [2.3, .62, 0], beil: [2.6, .5, .1] }, weich: [['mantel', 21, 1.5, 1.0], ['schoss', 13, 1.7, .9]], atem: [[125, 235, 70, 70, 4, 1.5]], geste: [[2.8, { rumpf: [2.2, 5, 3], kopf: [-7], unterarm: [-5], beil: [4] }], [2.2, { kopf: [8], rumpf: [-1.5, -4, 0] }], [1.6, { unterarm: [-16], beil: [15], kopf: [4] }]],
-    pose: l => misch(l, {
-      holt: { rumpf: [-9, -8, 6], kopf: [5], unterarm: [-112], beil: [-88], mantel: [8], schoss: [-6] }, los: { rumpf: [17, 14, 12], kopf: [-8], unterarm: [-8], beil: [-58], mantel: [-16], schoss: [10] },
-      au: { rumpf: [-10, -9, 4], kopf: [-9], unterarm: [-10], beil: [-6], mantel: [10] }, aus: { bein: [0, 0, 100], rumpf: [20, 0, 178], kopf: [24], unterarm: [-32, 0, -10], beil: [8], mantel: [-6, 0, -86], schoss: [0, 0, -86] }, moment: { rumpf: [-6], unterarm: [-20], beil: [-10] },
-    }, { rumpf: [.8 * Math.sin(l.t * 1.5), 0, 2.4 * Math.sin(l.t * 1.5)], kopf: [1.6 * Math.sin(l.t * .8)], mantel: [2.2 * Math.sin(l.t * 1.1)], schoss: [2 * Math.sin(l.t * 1.1 - .7)], unterarm: [-.8 * Math.sin(l.t * 1.5)] }) },
-  // Atmet wie ein Berg, das Maul klappt auf. Die Risse gehen vom Rücken zum Kopf an.
-  kroete: { netz: kroete as unknown as Netz, m: .215, farbe: [.12, .95, .80], hell: [.75, 1, .94], licht: [['kopf', 957, 188, 26], ['rumpf', 610, 330, 90], ['kiefer', 960, 340, 50]],
-    lose: { kopf: [1.9, .55, 0], kiefer: [2.6, .4, .2], arm: [2, .6, 0] }, weich: [], atem: [[560, 380, 300, 190, 12, 1.1], [800, 330, 130, 80, 13, 4.4]], geste: [[2.6, { kopf: [-5, 0, -6], kiefer: [4] }], [1.4, { kiefer: [11, 0, 2], kopf: [-4] }], [3, { kopf: [5, 4, 6], rumpf: [.8, 6, 0] }]],
-    pose: l => misch(l, {
-      holt: { rumpf: [3, -10, 34], kopf: [7, -6, 10], kiefer: [2] }, los: { rumpf: [-6, 14, -22], kopf: [-15, 6, -10], kiefer: [27, 0, 6] },
-      au: { rumpf: [-3, -14, 16], kopf: [-8], kiefer: [8] }, aus: { rumpf: [2, 0, 84], kopf: [11, 4, 44], kiefer: [4], arm: [6, 0, 20], knie: [0, -10, 40] }, moment: { rumpf: [-4, 0, -8], kopf: [-22, -4, -14], kiefer: [40, -4, 8] },
-    }, { rumpf: [.5 * Math.sin(l.t * 1.1), 0, 5 * Math.sin(l.t * 1.1), 1 + .012 * Math.sin(l.t * 1.1)], kopf: [1.3 * Math.sin(l.t * 1.1 - .7)], kiefer: [1.2 + 1.2 * Math.sin(l.t * 2.2)] }) },
-  // Lauert geduckt, springt mit offenem Fang. Das Mondlicht läuft vom Schwanz über den Rücken zum Kopf, zuletzt die Augen. Im großen Moment heult er.
-  wolf: { netz: wolf as unknown as Netz, m: .215, farbe: [.56, .70, 1], hell: [.95, .98, 1], licht: [['kopf', 1067, 242, 22], ['hals', 850, 190, 60], ['rumpf', 520, 210, 70]],
-    lose: { schwanz: [1.7, .35, .5], spitze: [1.4, .28, .7], kette1: [1.5, .22, .9], kette2: [1.7, .2, .9], hals: [2.6, .6, 0], kopf: [2.8, .55, 0], kiefer: [3.4, .5, 0] }, weich: [['schwanz', 13, 2.1, .7], ['spitze', 32, 2.1, 1]], atem: [[470, 270, 210, 110, 9, 2.6]], geste: [[2.2, { hals: [-9], kopf: [-8] }], [2.4, { hals: [8], kopf: [10], kiefer: [3] }], [1.5, { schwanz: [18], spitze: [14], kopf: [-3] }]],
-    pose: l => { const f = Math.min(1, l.luft / .5) * (1 - l.aus), a = Math.sin(l.t * 1.7); return misch({ ...l, los: l.los * (1 - l.moment) ** 2 }, {
-      holt: { rumpf: [3, -26, 34], hals: [10], kopf: [-6], kiefer: [6], schwanz: [16], hoberN: [22], hunterN: [-42], hpfoteN: [17], hoberF: [22], hunterF: [-42], hpfoteF: [17], voberN: [34], vunterN: [-58], vpfoteN: [21], voberF: [34], vunterF: [-58], vpfoteF: [21] },
-      los: { rumpf: [-7, 26, -18], hals: [4], kopf: [-12, 6, 0], kiefer: [30], schwanz: [34], spitze: [12], hoberN: [30], hunterN: [12], hpfoteN: [26], hoberF: [24], hunterF: [12], hpfoteF: [26], voberN: [-46], vunterN: [-14], voberF: [-58], vunterF: [-10] },
-      au: { rumpf: [-4, -18, 8], hals: [-8], kopf: [-12], kiefer: [12], schwanz: [-14] },
-      aus: { rumpf: [2, 0, 196], hals: [34], kopf: [-8], schwanz: [16], spitze: [20], hoberN: [-52], hunterN: [-16], hpfoteN: [20], hoberF: [-60], hunterF: [-18], hpfoteF: [20], voberN: [-74], vunterN: [-6], vpfoteN: [40], voberF: [-82], vunterF: [2], vpfoteF: [40], kette1: [40], kette2: [20] },
-      moment: { rumpf: [-4, 0, 4], hals: [-30], kopf: [-32], kiefer: [20], schwanz: [-10], kette1: [30] },
-    }, { rumpf: [0, 0, 3 * a, 1 + .008 * a], hals: [1.6 * Math.sin(l.t * .9)], kopf: [1.8 * Math.sin(l.t * .9 - .8)], schwanz: [4 * Math.sin(l.t * 1.1) + 16 * f], spitze: [6 * Math.sin(l.t * 1.1 - .9)], kette1: [5 * Math.sin(l.t * 1.6)], kette2: [5 * Math.sin(l.t * 1.6 - .8)],
-      hoberN: [20 * f], hunterN: [14 * f], hoberF: [12 * f], hunterF: [10 * f], voberN: [-24 * f], vunterN: [20 * f], voberF: [-34 * f], vunterF: [24 * f] }); } },
-  // Schwebende Grablaterne, die Kette schwingt nach. Glied für Glied wird die Kette grün.
-  irrlicht: { netz: irrlicht as unknown as Netz, m: .275, farbe: [.25, 1, .34], hell: [.82, 1, .72], licht: [['flamme', 672, 380, 70], ['g3', 824, 400, 26]],
-    lose: { ring: [1.15, .22, .5], ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`g${i}`, [1.5 + .1 * i, .24, .12]])) } as Art['lose'], weich: [['flamme', 22, 7, .8]], atem: [], geste: [[2, { ring: [7] }], [2.4, { ring: [-6], flamme: [0, 0, -6, 1.12] }]],
-    pose: l => { const w = (i: number) => Math.sin(l.t * 1.7 - i * .6), z = l.holt * 16 - l.los * 26 + l.au * 14; return misch(l, {
-      holt: { ring: [16] }, los: { ring: [-22], flamme: [0, 0, -8, 1.3] }, au: { ring: [20], flamme: [0, 0, 0, .7] }, aus: { ring: [-74, -260, 415], g0: [78], g1: [20], g2: [66], g3: [-8], g5: [10], flamme: [0, 0, 0, .3] }, moment: { flamme: [0, 0, -26, 1.55] },
-    }, { ring: [3.4 * Math.sin(l.t * 1.7)], flamme: [2 * Math.sin(l.t * 6.1), 0, 0, .86 + .22 * l.lad + .05 * Math.sin(l.t * 11) + .04 * Math.sin(l.t * 17)], ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`g${i}`, [(i ? 2.4 : 1) * w(i + 1) - z * .35 * Math.min(1, i * .4) - (i ? 0 : 3.4 * Math.sin(l.t * 1.7))]])) }); } },
-};
-const mal = (a: M, b: M): M => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
-const auf = (m: M, x: number, y: number): P => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 
 // ---------- Gezeichnete Posen (tools/art/posen/einbauen.py) ----------
-/** Wer hier einen Eintrag hat, wechselt zwischen gezeichneten Posen, statt sein eines Bild zu verbiegen. Haltungen in ARTEN gelten dann nicht mehr, Farben und große Momente schon. */
-interface Blatt { r: number[]; fuss: number[]; licht: number[][]; weh: number[] }
+interface Blatt extends Pose3 { licht: number[][] }
 interface Satz { w: number; h: number; fein: number; posen: Record<string, Blatt> }
-const POSEN = posen as unknown as Record<string, Satz>, NX = 12, NY = 12;
-/** Wie weit loser Stoff, Haar und Ketten wehen und wie sehr sich der Körper biegt (Spielbildpunkte). */
-const WEHT: Record<string, [weh: number, bieg: number]> = { egel: [2, 7], priesterin: [6, 3.5], knecht: [3, 2.5], kroete: [1, 1.5], wolf: [3.5, 2], irrlicht: [3.5, 3], kraehe: [5, 3], knochen: [3, 2], ranke: [2.5, 6] };
+const POSEN = posen as unknown as Record<string, Satz>;
 /** Welche Pose zur Lage passt. Der Henkersknecht sammelt sich im großen Moment erst auf dem Knie und springt dann. */
 function poseVon(id: string, l: Lage, S: Satz): string {
   const da = (...n: string[]) => n.find(q => S.posen[q]) ?? 'ruhe'; if (l.aus > .3) return da('liegt'); if (l.aus > .02) return da('matt', 'treff');
@@ -104,114 +49,49 @@ function nebenbei(l: Lage, S: Satz): string {
   let z = 0; while (S.posen[`geste${z + 1}`]) z++; if (!z) return 'ruhe';
   const n = Math.floor(l.t / 3.7), q = l.t - n * 3.7, g = (n * 5 + 1) % (z + 1); return g === z ? 'ruhe' : q < (g ? 1.5 : .22) ? `geste${g + 1}` : 'ruhe';
 }
-/** Beim Wechsel der Pose schwingt der Körper: Neigung und Streckung als Federn, damit das neue Blatt nicht starr einrastet. */
-interface Schwung { pose: string; lehn: [number, number]; streck: [number, number] }
-const STOSS: Record<string, [lehn: number, streck: number]> = { ruhe: [-.5, -.7], holt: [-1.5, -1.1], los: [3.4, 1.9], moment: [.4, 2.2], treff: [-3.2, -1.2], matt: [.8, -.8], liegt: [0, -1.6], rast: [0, -.4] };
-function schwung(q: Schwung, pose: string, vx: number, dt: number): void {
-  if (q.pose !== pose) { const [a, b] = STOSS[pose] ?? [0, 0]; q.pose = pose; q.lehn[1] += a; q.streck[1] += b; }
-  const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, feder = (z: [number, number], ziel: number, f: number, d: number) => { const w = f * 6.28; for (let i = 0; i < n; i++) { z[1] += (w * w * (ziel - z[0]) - 2 * d * w * z[1]) * h; z[0] += z[1] * h; } };
-  feder(q.lehn, pose === 'liegt' ? 0 : -.012 * vx, 2.3, .34); feder(q.streck, 0, 3.4, .36);
-}
-
-// ---------- Zeichner: eine Leinwand für alle ----------
-let gl: WebGL2RenderingContext, leinwand: HTMLCanvasElement, prog: WebGLProgram; const U: Record<string, WebGLUniformLocation | null> = {};
-const VS = '#version 300 es\nin vec2 a,b; out vec2 v; void main(){ v=b; gl_Position=vec4(a,0.,1.); }', FS = `#version 300 es
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D c,m; uniform vec3 f; uniform vec4 q; /* Ladung, Leben, Zeit, nur Licht */ uniform vec2 l; uniform vec4 r; /* Pose im Bogen, z = 0: altes Bild */
-void main(){ vec2 u=r.z>0.?r.xy+v*r.zw:v; float w=texture(m,u).b; u+=w*vec2(sin(v.y*46.+q.z*8.)*.012,sin(v.x*38.+q.z*6.3)*.006)*(r.z>0.?r.zw:vec2(1.)); vec2 z=r.z>0.?u:vec2(u.x,(u.y+l.x)/l.y); vec4 C=texture(c,z,-.7), D=texture(c,z,1.6); C.rgb=clamp(C.rgb+.75*(C.rgb-D.rgb/max(D.a,.05)*C.a),0.,C.a); // klein gezeichnet bleiben die Tuschelinien sonst nicht stehen
-  vec3 k=texture(m,u).rgb;
-  float an=q.y*smoothstep(k.g-.035,k.g+.012,q.x+.02), front=an*exp(-max(0.,q.x-k.g)*9.)*step(.03,k.g)*step(.01,q.x); // die Stelle, die gerade angeht, ist am hellsten
-  if(q.w<.5){ C.rgb=mix(C.rgb,C.rgb*C.rgb*2.6/max(C.a,.05),.55); o=vec4(C.rgb*(1.-(r.z>0.?.5:.94)*min(1.,k.r*1.5)*(1.-an)),C.a); return; } float hof=texture(m,u,2.6).r+texture(m,u,3.8).r, s=clamp((k.r*1.3+hof*.85)*(.9+.6*front)*an,0.,1.)*C.a; // Kern und weicher Hof
-  vec3 g=C.a>.01?C.rgb/C.a:vec3(0.); o=vec4((r.z>0.?max(g*1.25,f*mix(.7,.45,k.r)):max(g*1.6,f*(.75+.6*k.r)))*s,s); } // gezeichnete Posen behalten im Leuchten ihr Gesicht`;
-function vorbereiten(): void {
-  leinwand = document.createElement('canvas'); gl = leinwand.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true })!; const sh = (a: number, s: string) => { const x = gl.createShader(a)!; gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('Gefährten: ' + gl.getShaderInfoLog(x)); return x; };
-  prog = gl.createProgram()!; gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(prog, 0, 'a'); gl.bindAttribLocation(prog, 1, 'b'); gl.linkProgram(prog); gl.useProgram(prog); for (const n of ['c', 'm', 'f', 'q', 'l', 'r']) U[n] = gl.getUniformLocation(prog, n); gl.uniform1i(U.c!, 0); gl.uniform1i(U.m!, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+/** Der Körper hängt an Federn: Er dreht sich gegen den Schlag auf und reißt dann hinein, schwingt nach jedem Wechsel der Pose nach und schaut in der Ruhe umher. So bewegt er sich auch innerhalb einer Zeichnung im Raum. */
+interface Schwung { pose: string; lehn: Feder; streck: Feder; gier: Feder; nick: Feder; kopf: Feder; wind: Feder }
+const neuerSchwung = (): Schwung => ({ pose: 'ruhe', lehn: [0, 0], streck: [0, 0], gier: [0, 0], nick: [0, 0], kopf: [0, 0], wind: [0, 0] });
+/** Stoß beim Wechsel in diese Pose: Neigung, Streckung, Drehung, Nicken, Fahrtwind. */
+const STOSS: Record<string, [lehn: number, streck: number, gier: number, nick: number, wind: number]> = { ruhe: [-.5, -.7, -.6, -.3, -6], holt: [-1.5, -1.1, -3.2, -1, -14], los: [3.4, 1.9, 6.5, 3, 34], moment: [.4, 2.2, 2.4, -1.6, 20], treff: [-3.2, -1.2, -5, -2.6, -30], matt: [.8, -.8, 1.6, 1, 8], liegt: [0, -1.6, 0, 0, 10], rast: [0, -.4, 0, 0, 0] };
+function schwung(q: Schwung, pose: string, l: Lage, A: Art, vx: number, dt: number): void {
+  if (q.pose !== pose) { const z = STOSS[pose] ?? [0, 0, 0, 0, 0], k = A.wucht; q.pose = pose; q.lehn[1] += z[0]; q.streck[1] += z[1]; q.gier[1] += z[2] * k; q.nick[1] += z[3] * k; q.wind[1] += z[4]; }
+  const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, liegt = pose === 'liegt', feder = (z: Feder, ziel: number, f: number, d: number) => { const w = f * 6.28; for (let i = 0; i < n; i++) { z[1] += (w * w * (ziel - z[0]) - 2 * d * w * z[1]) * h; z[0] += z[1] * h; } };
+  // Blick: alle paar Sekunden ein neues Ziel, dort bleibt er
+  const ruhig = Math.max(0, 1 - 2 * (l.holt + l.los + l.au + l.moment)) * (1 - l.aus), m = Math.floor(l.t / 2.3 + .35 * Math.sin(l.t * .31)), hin = [-.9, .25, -.35, 0, -.7, .4, 0][(m * 5 % 7 + 7) % 7]!;
+  feder(q.lehn, liegt ? 0 : -.012 * vx, 2.3, .34); feder(q.streck, 0, 3.4, .36); feder(q.wind, liegt ? 0 : .32 * vx, 1.6, .28);
+  feder(q.gier, liegt ? 0 : A.wiegt * ruhig * Math.sin(l.t * .62) + A.wucht * (-.36 * l.holt + .15 * l.los - .10 * l.moment) - .26 * l.au, l.los > .1 ? 4.2 : 1.9, .42); feder(q.nick, liegt ? 0 : A.wucht * (-.07 * l.holt + .13 * l.los) - .10 * l.au + .03 * ruhig * Math.sin(l.t * .43 + 1), 2.8, .4); feder(q.kopf, A.blick * ruhig * hin, 1.5, .62);
 }
 const bild = async (n: string): Promise<HTMLImageElement> => { const i = new Image(); i.src = BILD[n]!; await i.decode(); return i; };
-function textur(i: HTMLImageElement, pm: boolean): WebGLTexture { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pm); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; }
+/** Aussehen einer Figur: ihre Posen und der Körper daraus. */
 class Figur {
-  private c: WebGLTexture; private l: WebGLTexture; private lagen: { vao: WebGLVertexArrayObject; ort: WebGLBuffer; pos: Float32Array; n: number }[]; private X: Record<string, M> = {};
-  readonly art: Art; readonly farbe: HTMLImageElement; readonly satz: Satz | undefined; private pose = 'ruhe'; readonly id: string; private gitter?: { vao: WebGLVertexArrayObject; ort: WebGLBuffer; pos: Float32Array; n: number }; private weg: (x: number, y: number) => P = (x, y) => [x, y];
-  /** Hat ein 3D-Modell (modelle.ts): dann braucht sie keine Bilder. */ readonly raum: boolean; readonly stark: boolean;
-  constructor(id: string, art: Art, farbe?: HTMLImageElement, licht?: HTMLImageElement, stark = false) {
-    this.id = id; this.art = art; this.farbe = farbe!; this.stark = stark; this.raum = !!MODELLE[id]; this.satz = this.raum ? undefined : POSEN[id + (stark ? '2' : '')]; if (this.raum) { this.c = this.l = null!; this.lagen = []; return; }
-    const Z = art.netz; this.c = textur(farbe!, true); this.l = textur(licht!, false); if (this.satz) { this.lagen = []; this.baueGitter(); return; }
-    this.lagen = Z.lagen.map(L => { const vao = gl.createVertexArray()!, ort = gl.createBuffer()!, pos = new Float32Array(L.v.length); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ort); gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(L.v.map((q, i) => q / (i % 2 ? Z.h : Z.w))), gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(L.t), gl.STATIC_DRAW); return { vao, ort, pos, n: L.t.length }; });
-  }
-  private baueGitter(): void {
-    const uv: number[] = [], t: number[] = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { uv.push(i / NX, j / NY); if (i < NX && j < NY) { const a = j * (NX + 1) + i, b = a + NX + 1; t.push(a, a + 1, b, a + 1, b + 1, b); } }
-    const vao = gl.createVertexArray()!, ort = gl.createBuffer()!, pos = new Float32Array(uv.length); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ort); gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(t), gl.STATIC_DRAW); this.gitter = { vao, ort, pos, n: t.length };
-  }
-  /** Eine gezeichnete Pose: Sie steht, aber der Körper biegt sich, atmet, federt nach, und Loses weht. */
-  malePose(l: Lage, q: Schwung, S: number, lege: (licht: boolean, c: HTMLCanvasElement) => void): void {
-    const Z = this.satz!, B = Z.posen[this.pose = q.pose]!, G = this.gitter!, W = Math.round(HB.w * S), H = Math.round(HB.h * S), [, , w, h] = B.r as [number, number, number, number], [fx, fy] = B.fuss as P, f = 1 / Z.fein, hoch = Z.posen.ruhe!.r[3]! * f, lebt = 1 - l.aus, [weh, bieg] = WEHT[this.id]!, wild = 1 + 1.4 * Math.max(l.los, l.au, l.moment), fehlt = l.aus > .3 && q.pose !== 'liegt'; if (leinwand.width !== W || leinwand.height !== H) { leinwand.width = W; leinwand.height = H; }
-    const kipp = fehlt ? -84 * GRAD * stufe(.3, 1, l.aus) : 0, c = Math.cos(kipp), s = Math.sin(kipp), wo = (x: number, y: number, los: number): P => {
-      let X = (x - fx) * f, Y = (y - fy) * f; const u = clamp(-Y / hoch, 0, 1.6), breit = X / hoch; // u: Höhe über dem Boden, was oben ist, kommt später an
-      Y *= 1 + q.streck[0] * .9 + .011 * lebt * Math.sin(l.t * 1.9 - u); X *= 1 - q.streck[0] * .6 + .008 * lebt * Math.sin(l.t * 1.9 - u - .6);
-      X += u ** 1.5 * (q.lehn[0] * hoch * .5 + bieg * lebt * Math.sin(l.t * 1.1 - 1.1 * u)); if (this.id === 'irrlicht') Y += 2.5 * lebt * Math.sin(l.t * 1.7);
-      if (los) { const a = los * weh * lebt * wild; X += a * (.8 * Math.sin(l.t * 2.7 - breit * 5 - u * 4) + .35 * Math.sin(l.t * 4.6 - u * 7 + 1)); Y += a * .55 * Math.sin(l.t * 3.1 - breit * 7 + .8); } return [X * c - Y * s, X * s + Y * c - (fehlt ? 18 * l.aus : 0)]; };
-    this.weg = (x, y) => wo(x, y, 0); for (let j = 0, k = 0; j <= NY; j++) for (let i = 0; i <= NX; i++, k++) { const [x, y] = wo(i / NX * w, j / NY * h, B.weh[k]! / 99); G.pos[k * 2] = 2 * (HB.x + x) / HB.w - 1; G.pos[k * 2 + 1] = 1 - 2 * (HB.y + y) / HB.h; }
-    gl.bindBuffer(gl.ARRAY_BUFFER, G.ort); gl.bufferSubData(gl.ARRAY_BUFFER, 0, G.pos); gl.viewport(0, 0, W, H); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.l); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.c); gl.uniform3fv(U.f!, [...this.art.farbe]); gl.uniform4f(U.r!, B.r[0]! / Z.w, B.r[1]! / Z.h, w / Z.w, h / Z.h); gl.bindVertexArray(G.vao);
-    for (const licht of [false, true]) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.q!, l.lad, 1 - l.aus, l.t % 100, licht ? 1 : 0); gl.drawElements(gl.TRIANGLES, G.n, gl.UNSIGNED_SHORT, 0); lege(licht, leinwand); }
-  }
-  /** Leuchtende Stelle i, vom Fuß aus in Spielbildpunkten, dazu ihre Größe. */
-  stelle(i: number): [number, number, number] | null {
-    if (!this.satz) { const q = this.art.licht[i]; if (!q) return null; return [...this.ort(q[0], q[1], q[2]), q[3] * this.art.m]; }
-    const L = this.satz.posen[this.pose]!.licht, q = L[i]; return q ? [...this.weg(q[0]!, q[1]!), q[2]! / this.satz.fein] : null;
-  }
-  /** Bildpunkt der Vorlage, vom Fuß aus in Spielbildpunkten, so wie die Figur gerade steht. */
-  ort(k: string, x: number, y: number): P { const Z = this.art.netz, [u, v] = auf(this.X[k] ?? [1, 0, 0, 1, 0, 0], x - Z.null[0]!, y - Z.null[1]!); return [(u - Z.fuss[0]!) * this.art.m, (v - Z.fuss[1]!) * this.art.m]; }
-  /** Zeichnet Figur und Licht in ihre beiden Plätze. */
-  male(l: Lage, st: Stellung, S: number, lege: (licht: boolean, c: HTMLCanvasElement, rahmen: [number, number, number, number]) => void): void {
-    const R: [number, number, number, number] = [1, 1, -1, -1];
-    const Z = this.art.netz, erbe: Record<string, M> = {}, W = Math.round(HB.w * S), H = Math.round(HB.h * S), m = this.art.m; if (leinwand.width !== W || leinwand.height !== H) { leinwand.width = W; leinwand.height = H; }
-    for (const [n, [von, ax, ay, bx, by]] of Object.entries(Z.knochen) as [string, [string, number, number, number, number]][]) {
-      const [r = 0, dx = 0, dy = 0, s = 1] = st[n] ?? [], c = Math.cos(r * GRAD), z = Math.sin(r * GRAD); let q: M = [c, z, -z, c, ax + dx - c * ax + z * ay, ay + dy - z * ax - c * ay]; if (von) q = mal(erbe[von]!, q); erbe[n] = q; const mx = (ax + bx) / 2, my = (ay + by) / 2; this.X[n] = s === 1 ? q : mal(q, [s, 0, 0, s, mx * (1 - s), my * (1 - s)]);
-    }
-    const na = Object.keys(Z.knochen), lebt = 1 - l.aus, wild = 1 + 1.2 * Math.max(l.los, l.au, l.moment), W2 = this.art.weich.map(([n, a, w, k]) => { const [, ax, ay, bx, by] = Z.knochen[n] as [string, number, number, number, number], L = Math.hypot(bx - ax, by - ay); return { i: na.indexOf(n), ax, ay, tx: (bx - ax) / L, ty: (by - ay) / L, L, a: a * lebt * wild, w, k: k * 6.28 }; }), A = this.art.atem.map(([x, y, rx, ry, a, w]) => ({ x, y, rx, ry, a: a * lebt * Math.sin(l.t * w) }));
-    const K = na.map(n => this.X[n]!), kx = 2 * m / HB.w, ky = -2 * m / HB.h, ox = 2 * HB.x / HB.w - 1 - Z.fuss[0]! * kx, oy = 1 - 2 * HB.y / HB.h - Z.fuss[1]! * ky;
-    Z.lagen.forEach((L, i) => { const p = this.lagen[i]!; for (let j = 0, n = L.v.length / 2; j < n; j++) { let x = L.v[j * 2]!, y = L.v[j * 2 + 1]!, u = 0, v = 0, dx = 0, dy = 0;
-      for (const b of A) { const p = (x - b.x) / b.rx, q = (y - b.y) / b.ry, e = p * p + q * q; if (e < 6) { const f = b.a * Math.exp(-e) * 1.6; dx += p * f; dy += q * f; } }
-      for (const b of W2) { let g = 0; for (let w = j * 4; w < j * 4 + 4; w++) if (L.b[w] === b.i) g += L.g[w]! / 100; if (g < .02) continue; const s = Math.min(1.4, Math.max(0, ((x - b.ax) * b.tx + (y - b.ay) * b.ty) / b.L)), f = g * b.a * s ** 1.4 * (Math.sin(l.t * b.w - s * b.k) + .35 * Math.sin(l.t * b.w * 1.7 - s * b.k * 1.6 + 1)); dx -= b.ty * f; dy += b.tx * f; }
-      x += dx; y += dy; for (let w = j * 4; w < j * 4 + 4; w++) { const g = L.g[w]! / 100; if (!g) continue; const q = K[L.b[w]!]!; u += g * (q[0] * x + q[2] * y + q[4]); v += g * (q[1] * x + q[3] * y + q[5]); } const X = p.pos[j * 2] = u * kx + ox, Y = p.pos[j * 2 + 1] = v * ky + oy; if (X < R[0]) R[0] = X; if (Y < R[1]) R[1] = Y; if (X > R[2]) R[2] = X; if (Y > R[3]) R[3] = Y; } gl.bindBuffer(gl.ARRAY_BUFFER, p.ort); gl.bufferSubData(gl.ARRAY_BUFFER, 0, p.pos); });
-    const rahmen: [number, number, number, number] = [(R[0] + 1) / 2 * HB.w, (1 - R[3]) / 2 * HB.h, (R[2] + 1) / 2 * HB.w, (1 - R[1]) / 2 * HB.h];
-    gl.viewport(0, 0, W, H); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.l); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.c); gl.uniform3fv(U.f!, [...this.art.farbe]); gl.uniform4f(U.r!, 0, 0, 0, 0);
-    for (const licht of [false, true]) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.q!, l.lad, 1 - l.aus, l.t % 100, licht ? 1 : 0); this.lagen.forEach((p, i) => { gl.uniform2f(U.l!, i, Z.teile); gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_SHORT, 0); }); lege(licht, leinwand, rahmen); }
+  readonly id: string; readonly art: Art; readonly satz: Satz; readonly farbe: HTMLImageElement; readonly relief: Relief;
+  constructor(id: string, art: Art, satz: Satz, bilder: HTMLImageElement[]) { this.id = id; this.art = art; this.satz = satz; this.farbe = bilder[0]!; this.relief = new Relief(bilder, satz, satz.posen.ruhe!); }
+  static async lade(id: string, blatt: string): Promise<Figur> { return new Figur(id, ARTEN[id as TroopId], POSEN[blatt]!, await Promise.all(['', '_l', '_z', '_h'].map(q => bild(`p_pose_${blatt}${q}`)))); }
+  /** Wie der Körper jetzt steht. */
+  steht(l: Lage, q: Schwung): Stand3 {
+    const A = this.art, lebt = 1 - l.aus, wild = 1 + 1.4 * Math.max(l.los, l.au, l.moment), eng = (v: number, a: number, b: number) => v < 0 ? -a * Math.tanh(-v / a) : b * Math.tanh(v / b);
+    return { t: l.t, lad: l.lad, lebt, gier: eng(q.gier[0], ...A.dreh), nick: eng(q.nick[0], .3, .3), kopf: q.kopf[0], lehn: q.lehn[0], streck: q.streck[0], bieg: A.bieg * lebt, weh: A.weh * lebt * wild, atem: A.atem * lebt * (1 + .8 * l.holt), wind: eng(q.wind[0], 2.4, 2.4), hebt: this.id === 'irrlicht' ? 2.5 * lebt * Math.sin(l.t * 1.7) : 0 };
   }
 }
+/** Schlüssel: Gefährte, mit `2` dahinter sein Aussehen nach dem Ausbau. */
 const figuren = new Map<string, Figur>();
 /** Kleiner Gegner mit demselben Aussehen. */ const GLEICH: Record<string, string> = { irrlichtG: 'irrlicht', wolfG: 'wolf' };
 
 // ---------- Im Kampf ----------
-interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number; /** Je losem Knochen Winkel und Geschwindigkeit. */ feder: Record<string, [number, number]>; tempo: P; schwung: Schwung; gezeigt?: string; /** Der Knochenritter ist gerade zerfallen und setzt sich wieder zusammen, seit wann. */ zerlegt?: number; /** Dornen, die bei den Gegnern aus dem Boden stehen: Ort, Größe, seit wann. */ hecke?: { x: number; y: number; k: number; t0: number }[] }
+interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number; tempo: P; schwung: Schwung; gezeigt?: string; /** Pose und Haltung des Bilds, das gerade zu sehen ist. */ steht?: [Blatt, Stand3]; /** Der Knochenritter ist gerade zerfallen und setzt sich wieder zusammen, seit wann. */ zerlegt?: number; /** Dornen, die bei den Gegnern aus dem Boden stehen: Ort, Größe, seit wann. */ hecke?: { x: number; y: number; k: number; t0: number }[] }
 const stand = new WeakMap<Actor, Stand>(); let naechster = 0;
-/** Je Platz auf der Bühne ein eigener Körper, damit zwei gleiche Figuren sich nicht dieselben Federn teilen. */
-const koerper = new Map<string, Modell3D>();
-const modellVon = (F: Figur, s: Stand): Modell3D => { const k = `${s.platz}:${F.id}:${F.stark}`; let m = koerper.get(k); if (!m) { for (const [alt, q] of koerper) if (alt.startsWith(`${s.platz}:`)) { q.frei(); koerper.delete(alt); } koerper.set(k, m = MODELLE[F.id]!(F.stark)); } return m; };
 /** Leuchtende Stelle i, vom Fuß aus in Spielbildpunkten, dazu ihre Größe. */
-const stelleVon = (F: Figur, s: Stand, i: number): [number, number, number] | null => F.raum ? modellVon(F, s).stelle(i) : F.stelle(i);
-const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, feder: {}, tempo: [0, 0], schwung: { pose: 'ruhe', lehn: [0, 0], streck: [0, 0] } }); return s; };
+const stelleVon = (F: Figur, s: Stand, i: number): [number, number, number] | null => { const [B, q] = s.steht ?? [F.satz.posen.ruhe!, F.steht({ t: 0, holt: 0, los: 0, au: 0, aus: 0, luft: 0, moment: 0, lad: 0 }, s.schwung)], v = B.licht[i]; return v ? [...F.relief.ort(B, q, v[0]!, v[1]!, v[3]), v[2]! / F.satz.fein] : null; };
+const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, tempo: [0, 0], schwung: neuerSchwung() }); return s; };
 /** Wer ausgebaut ist, sieht anders aus: Bilder `p_pose_<id>2`, Eintrag `<id>2` in posen.json. Bis sie geladen sind oder wenn es keine gibt, bleibt das normale Aussehen. */
 let laedt = false; const artVon = (a: Actor): Figur | undefined => {
-  const g = GLEICH[a.sprite] ?? a.sprite; if (MODELLE[g]) return figuren.get(a.stark ? g + '2' : g);
   const n = a.sprite + '2', F = a.stark ? figuren.get(n) : undefined; if (a.stark && !F && !laedt && POSEN[n] && BILD['p_pose_' + n]) { laedt = true; void ladeAusgebaute().catch(() => {}).finally(() => { laedt = false; }); }
   return F ?? figuren.get(GLEICH[a.sprite] ?? a.sprite);
 };
 /** Die leuchtende Stelle auf dem Schirm. */
 const herz = (a: Actor, i = 0): P => { const F = artVon(a), s = stand.get(a); if (!F || !s) return a.at(a.size * .6); const p = stelleVon(F, s, i) ?? stelleVon(F, s, 0)!; return [s.ort[0] + p[0] * s.flip * a.scale, s.ort[1] + p[1] * a.scale]; };
 
-/** Haltung samt der Kleinigkeit, die er gerade nebenbei tut. Alle paar Sekunden eine andere, nie während er kämpft. */
-function geste(A: Art, l: Lage, phase: number): Stellung {
-  const o = A.pose(l), ruhig = (1 - l.holt) * (1 - l.los) * (1 - l.au) * (1 - l.aus) * (1 - l.moment); if (ruhig < .02 || !A.geste.length) return o;
-  const takt = 6.3 + phase % 1 * 2.4, n = Math.floor(l.t / takt), q = l.t - n * takt, [dauer, G] = A.geste[(n * 7 + 3) % A.geste.length]!, k = 1.35 * ruhig * stufe(0, dauer * .32, q) * (1 - stufe(dauer * .62, dauer, q)); if (k < .002) return o;
-  for (const b in G) { const [r, x = 0, y = 0, s = 1] = G[b]!, [R, X = 0, Y = 0, S = 1] = o[b] ?? [0]; o[b] = [R + r * k, X + x * k, Y + y * k, S * (1 + (s - 1) * k)]; } return o;
-}
-/** Lose Teile folgen ihrer Haltung wie an einer Feder: Sie kommen später an, schwingen über und werden von Sprüngen mitgerissen. straff: Im Schlag folgen Arme und Waffe fast sofort, damit der Einschlag sitzt, nur Stoff und Haar bleiben lose. */
-function schwinge(A: Art, s: Stand, z: Stellung, dt: number, still: boolean, straff: number): Stellung {
-  if (still) return z; const [vx, vy] = s.tempo, n = Math.max(1, Math.ceil(dt / .012)), h = dt / n;
-  for (const b in A.lose) { const [f, d, zug] = A.lose[b]!, alt = z[b] ?? [0], ziel = alt[0] + zug * (vx * 1.6 + vy * .8), q = s.feder[b] ??= [ziel, 0], w = f * 6.28 * (zug < .4 ? straff : 1); for (let i = 0; i < n; i++) { q[1] += (w * w * (ziel - q[0]) - 2 * d * w * q[1]) * h; q[0] += q[1] * h; } z[b] = [q[0], alt[1] ?? 0, alt[2] ?? 0, alt[3] ?? 1]; } return z;
-}
 function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
   const F = artVon(a)!, s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, flip = a.flip * (o.dreh ?? 1) * (GLEICH[a.sprite] ? -1 : 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)), vx = dt ? clamp((x - s.ort[0]) / dt / 60, -14, 14) * flip : s.tempo[0], vy = dt ? clamp((y - s.ort[1]) / dt / 60, -14, 14) : s.tempo[1]; s.ort = [x, y]; s.tempo = [vx, vy]; s.flip = flip; s.zuletzt = t;
   if (a.dead && !s.tot) { s.tot = true; s.moment = null; s.ziel = 0; } if (!a.dead) s.tot = false;
@@ -221,36 +101,37 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   if (s.moment) { const q = t - s.moment.t0; if (q > s.moment.dauer) s.moment = null; else mo = stufe(s.moment.hit * .6, s.moment.hit, q) * (1 - stufe(s.moment.dauer - .35, s.moment.dauer, q)); }
   const z0 = s.zerlegt === undefined ? 9 : t - s.zerlegt; if (z0 >= 1.5) delete s.zerlegt;
   const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : z0 < 1.5 ? stufe(0, .16, z0) * (1 - stufe(1, 1.4, z0)) : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
-  if (F.satz) schwung(s.schwung, poseVon(F.id, l, F.satz), vx, dt);
-  const neu = F.satz && s.gezeigt !== s.schwung.pose, haltung = F.satz || F.raum ? {} : schwinge(A, s, geste(A, l, a.phase), dt, still0, 1 + 2.4 * Math.max(holt, los, mo));
-  // In Ruhe zwölf Blätter je Sekunde wie beim Helden, in schnellen Bewegungen doppelt so viele. Bewusstlose werden nicht mehr neu gemalt.
-  const still = a.dead && t - a.dead > .9, b = still ? -2 : Math.floor(t * (c || a.dead || mo || Math.abs(s.schwung.lehn[1]) > .25 ? 24 : 12) + s.platz * .17 /* nicht alle im selben Bild */) * 2 + (c ? 1 : 0); if (b !== s.blatt || neu) { s.blatt = b; s.gezeigt = s.schwung.pose; const S = Math.max(.6, (F.raum ? 1.5 /* wie der Held, damit die gemeinsame Leinwand ihre Größe behält */ : 1.6) * st.r.quality), lege = (licht: boolean, bild: HTMLCanvasElement, rahmen?: [number, number, number, number]) => st.r.heroPic(s.platz + (licht ? 1 : 0), bild, rahmen); if (F.raum) modellVon(F, s).male({ ...l, vx: s.tempo[0], vy: s.tempo[1] }, S, HB, flip, lege); else if (F.satz) F.malePose(l, s.schwung, S, lege); else F.male(l, haltung, S, lege); }
+  schwung(s.schwung, poseVon(F.id, l, F.satz), l, A, vx, dt);
+  // In Ruhe zwanzig Blätter je Sekunde, in schnellen Bewegungen dreißig. Bewusstlose werden nicht mehr neu gemalt.
+  const neu = s.gezeigt !== s.schwung.pose, b = still0 ? -2 : Math.floor(t * (c || a.dead || mo || Math.abs(s.schwung.gier[1]) > .5 ? 30 : 20) + s.platz * .17 /* nicht alle im selben Bild */) * 2 + (c ? 1 : 0);
+  if (b !== s.blatt || neu) {
+    s.blatt = b; s.gezeigt = s.schwung.pose; const B = F.satz.posen[s.schwung.pose]!, q = F.steht(l, s.schwung), f = F.satz.fein, [, , w, h] = B.r as [number, number, number, number], X = HB.x - B.fuss[0]! / f, Y = HB.y - B.fuss[1]! / f; s.steht = [B, q];
+    const rahmen: [number, number, number, number] = [Math.max(0, X - 45), Math.max(0, Y - 40), Math.min(HB.w, X + w / f + 45), Math.min(HB.h, Y + h / f + 25)]; F.relief.male(B, q, Math.max(.6, 1.6 * st.r.quality), HB, flip, A.farbe, (licht, bild) => st.r.heroPic(s.platz + (licht ? 1 : 0), bild, rahmen));
+  }
   const k = born * a.al * (1 - aus) * (tot ? 0 : 1), voll = s.ladung > .985 ? 1 : 0, puls = st.calm ? 1 : 1 + (.05 + .13 * voll) * Math.sin(t * (voll ? 6.5 : 2.6) + a.phase), glut = (.16 + .62 * s.ladung + .35 * voll + 1.1 * mo) * puls;
-  if (k > .02) { [0, 1, 2].forEach(i => { const p = stelleVon(F, s, i); if (!p) return; const X = x + p[0] * flip * m, Y = y + p[1] * m, r = F.satz || F.raum ? p[2] : A.licht[i]![3]; st.r.add.glow(X, Y, r * (1 + .6 * mo) * m, A.farbe, (i ? .05 : .09) * glut * k, .9); if (!i) st.r.lights.push({ x: X, y: Y, r: 170 + 130 * s.ladung + 300 * mo, s: Math.min(1.5, .20 * glut + .05) * k, c: A.farbe, h: Math.max(20, sy - Y) }); }); }
-  const farbig = [0, 1, 2].flatMap(i => [.36, .10, .50].map(q => q * A.farbe[i]!)), al = a.al * born * (tot ? 1 - aus : 1), gemein = { atlas: 'hero' as const, x, y, rot: o.rot * (a.dead ? .25 : F.satz || F.raum ? .35 : .75), sq: o.sq, scale: m, flip, wh: o.wh, die: 0, tint: o.tint, rim: A.farbe.map(q => q * (.10 + .10 * voll + (F.raum ? .1 /* sein Körper bekommt das Licht der Szene schon über seine Form */ : .5) * mo)) as unknown as V3, left: false };
+  if (k > .02) { [0, 1, 2].forEach(i => { const p = stelleVon(F, s, i); if (!p) return; const X = x + p[0] * flip * m, Y = y + p[1] * m, r = p[2]; st.r.add.glow(X, Y, r * (1 + .6 * mo) * m, A.farbe, (i ? .05 : .09) * glut * k, .9); if (!i) st.r.lights.push({ x: X, y: Y, r: 170 + 130 * s.ladung + 300 * mo, s: Math.min(1.5, .20 * glut + .05) * k, c: A.farbe, h: Math.max(20, sy - Y) }); }); }
+  const farbig = [0, 1, 2].flatMap(i => [.36, .10, .50].map(q => q * A.farbe[i]!)), al = a.al * born * (tot ? 1 - aus : 1), gemein = { atlas: 'hero' as const, x, y, rot: o.rot * (a.dead ? .25 : .35), sq: o.sq, scale: m, flip, wh: o.wh, die: 0, tint: o.tint, rim: A.farbe.map(q => q * (.10 + .10 * voll + /* sein Körper bekommt das Licht der Szene schon über seine Form */ .1 * mo)) as unknown as V3, left: false };
   st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo) * puls * (1 - aus), auraM: farbig });
-  if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0, weiss: F.raum /* Modelle leuchten in ihren eigenen Farben */ });
+  if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0, weiss: true /* leuchtet in den eigenen Farben */ });
   // Dieselben Ranken brechen bei jedem Gegner aus dem Boden und ziehen sich danach zurück.
   if (s.hecke) { for (const h of s.hecke) { const q = t - h.t0, g = stufe(0, .16, q) * (1 - stufe(.62, .95, q)); if (g < .02) continue; const p = { ...gemein, f: String(s.platz), x: h.x, y: h.y, rot: 0, sq: g * (1 + .08 * Math.sin(q * 30) * Math.exp(-q * 6)), scale: m * h.k * Math.sqrt(g), wh: 0, tint: gemein.tint };
     st.r.sprites.push({ ...p, z: h.y + 2, al: 1, hi: .8, ghost: 0, aura: .2, auraM: farbig }, { ...p, f: String(s.platz + 1), z: h.y + 2.05, al: 1, hi: 1, rim: A.hell, ghost: .9, aura: 0 }); } if (t - s.hecke[0]!.t0 > 1) delete s.hecke; }
 }
 /** Lädt das Aussehen der Ausgebauten beim ersten Zeichnen, sobald ihr Paket da ist (`ausbauBilder` in nachschub.ts). */
 async function ladeAusgebaute(): Promise<void> {
-  await Promise.all(Object.keys(ARTEN).map(async n => { if (MODELLE[n] || !POSEN[n + '2'] || figuren.has(n + '2') || !BILD[`p_pose_${n}2`]) return; const [c, l] = await Promise.all([bild(`p_pose_${n}2`), bild(`p_pose_${n}2_l`)]); if (!gl) vorbereiten(); if (!figuren.has(n + '2')) figuren.set(n + '2', new Figur(n, ARTEN[n]!, c, l, true)); }));
+  await Promise.all(Object.keys(ARTEN).map(async n => { if (POSEN[n + '2'] && !figuren.has(n + '2') && BILD[`p_pose_${n}2`]) figuren.set(n + '2', await Figur.lade(n, n + '2')); }));
 }
 /** Lädt alle sechs und meldet sie auf der Bühne an. Bis dahin stehen die alten Bilder da. */
 export async function ladeGefaehrten(st: Stage): Promise<void> {
-  for (const n of Object.keys(MODELLE)) for (const k of [false, true]) if (!figuren.has(n + (k ? '2' : ''))) figuren.set(n + (k ? '2' : ''), new Figur(n, ARTEN[n]!, undefined, undefined, k));
-  const B = await Promise.all(Object.keys(ARTEN).filter(n => !MODELLE[n]).map(async n => [n, await bild((POSEN[n] ? 'p_pose_' : 'p_gef_') + n), await bild(`${POSEN[n] ? 'p_pose_' : 'p_gef_'}${n}_l`)] as const)); if (!gl) vorbereiten(); for (const [n, c, l] of B) if (!figuren.has(n)) figuren.set(n, new Figur(n, ARTEN[n]!, c, l));
+  await Promise.all(Object.keys(ARTEN).map(async n => { const F = await Figur.lade(n, n); if (!figuren.has(n)) figuren.set(n, F); }));
   for (const n of [...Object.keys(ARTEN), ...Object.keys(GLEICH)]) st.maler.set(n, (a, x, y, sy, o, die, born) => zeichne(st, a, x, y, sy, o, born * (a.left ? 1 : 1 - die)));
   const alt = st.priestTip.bind(st); st.priestTip = a => a.sprite === 'priesterin' && stand.has(a) ? herz(a) : alt(a);
 }
 /** Hat diese Figur ihr neues Bild schon? */ export const istNeu = (sprite: string): boolean => figuren.has(sprite);
 /** Ruhebild als Leinwand, für Umrisse (Lebkuchen, Röntgen), dazu Größe und Fußpunkt in Spielbildpunkten. */
 export function gefaehrtBild(id: string): { bild: HTMLCanvasElement; b: number; h: number; ax: number; ay: number } | null {
-  const F = figuren.get(id); if (!F) return null; const c = document.createElement('canvas'); if (F.raum) { const S = 2, m = MODELLE[id]!(false); c.width = HB.w * S; c.height = HB.h * S; m.male({ t: 0, holt: 0, los: 0, au: 0, aus: 0, moment: 0, lad: .4, vx: 0, vy: 0 }, S, HB, 1, (licht, b) => { if (!licht) c.getContext('2d')!.drawImage(b, 0, 0); }); m.frei(); return { bild: c, b: HB.w, h: HB.h, ax: HB.x, ay: HB.y }; } if (F.satz) { const { r, fuss } = F.satz.posen.ruhe!, f = 1 / F.satz.fein, [x, y, w, h] = r as [number, number, number, number]; c.width = w; c.height = h; c.getContext('2d')!.drawImage(F.farbe, x, y, w, h, 0, 0, w, h); return { bild: c, b: w * f, h: h * f, ax: fuss[0]! * f, ay: fuss[1]! * f }; }
-  const { netz: Z, m } = F.art, h = F.farbe.height / Z.teile; c.width = F.farbe.width; c.height = h; const g = c.getContext('2d')!; for (let i = 0; i < Z.teile; i++) g.drawImage(F.farbe, 0, i * h, c.width, h, 0, 0, c.width, h);
-  return { bild: c, b: Z.w * m, h: Z.h * m, ax: Z.fuss[0]! * m, ay: Z.fuss[1]! * m };
+  const F = figuren.get(id); if (!F) return null; const c = document.createElement('canvas'), { r, fuss } = F.satz.posen.ruhe!, f = 1 / F.satz.fein, [x, y, w, h] = r as [number, number, number, number];
+  c.width = w; c.height = h; c.getContext('2d')!.drawImage(F.farbe, x, y, w, h, 0, 0, w, h); return { bild: c, b: w * f, h: h * f, ax: fuss[0]! * f, ay: fuss[1]! * f };
 }
 
 /** Neuer Ladestand. Ein Funke fliegt vom auslösenden Glied zur Figur, dann geht dort das nächste Stück an. */
@@ -300,7 +181,7 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
   } else if (id === 'irrlicht') {
     // Die Flamme sprengt das Glas und springt auf den Helden über
     st.after(vor, () => { const [x, y] = nun(); if (st.darfBlitzen()) st.flash(x, y, 260, farbe, 1.2, .4, 1.4); N.funken(st, x, y, 26, { pal, k: .9 }); st.stream([x, y], () => st.hero.at(1.6), pal, 26, .45); licht(x, y, 1100, 1.8, 1); st.shake(8); st.after(.42, () => { const [u, v] = st.hero.at(1.5); st.licht(u, v, 620, farbe, 1.5, .6); N.glut(st, u, v, 18, { pal, weit: 60, steig: 110, dur: 1.2 }); }); });
-    st.run(dauer - .15, q => { const [x, y] = nun(), k = stufe(vor * .8, vor, q) * (1 - stufe(dauer - .5, dauer - .15, q)); if (k > .02 && !F?.raum) N.feuer(st, x, y + 40, 250 * k, { breite: 74 * k, pal, amp: .9 * k, saat: .37 }); });
+    st.run(dauer - .15, q => { const [x, y] = nun(), k = stufe(vor * .8, vor, q) * (1 - stufe(dauer - .5, dauer - .15, q)); if (k > .02) N.feuer(st, x, y + 40, 250 * k, { breite: 74 * k, pal, amp: .9 * k, saat: .37 }); });
   } else if (id === 'kraehe') {
     // Ein Schwarm Krähen stürzt aus dem Himmel über ihr auf jeden Gegner, wo er einschlägt, steht giftiger Dunst
     st.run(vor, (_, p) => { const [x, y] = nun(); st.r.add.glow(x, y, 150 * p, farbe, 1.1 * p, .8); st.r.lights.push({ x, y, r: 760 * p, s: 1.2 * p, c: farbe }); });

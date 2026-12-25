@@ -8,7 +8,7 @@ export const PAKETE: Record<string, string[]> = {
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
   // Zweites Aussehen der Gefährten, sobald sie ausgebaut sind (gefaehrten.ts)
-  ausbau: ['p_pose_knecht2', 'p_pose_kroete2', 'p_pose_wolf2', 'p_pose_kraehe2', 'p_pose_knochen2', 'p_priesterin2', 'p_wolf2'],
+  ausbau: ['p_pose_egel2', 'p_pose_ranke2', 'p_pose_knecht2', 'p_pose_kroete2', 'p_pose_wolf2', 'p_pose_kraehe2', 'p_pose_knochen2', 'p_priesterin2', 'p_wolf2'],
   // Anfang, Sieg und Niederlage (geschichte.ts)
   geschichte: ['p_story_'],
   // Bosse: Intro und eigene Gegenstände
