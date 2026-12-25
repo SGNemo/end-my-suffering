@@ -51,7 +51,7 @@ function schwingt(st: Stage, ziel: Actor, hit: number): void {
 const TURM = HB.n + 134, TURM_GROSS = .68; /** Bis dahin ist sie selbst auf dem Weg zum Opfer (`schwingt`). */ let unterwegs = 0;
 function turmglocke(st: Stage, A: Actor): void {
   if (!bild || !kette) return; const c = document.createElement('canvas') as Zeichnung; c.width = 640; c.height = 580; c.gemalt = true; const g = c.getContext('2d')!; (kette as Zeichnung).gemalt = true; st.r.heroPic(TURM + 1, kette); unterwegs = 0; let da = 1, steht = -1, w = 5, v = 0, stoss = false, alt = st.t;
-  const px = 1310, py = -600, lang = 860;
+  const px = 1175, py = -665, lang = 860; // links über ihm, sein Kopf bleibt frei
   st.run(1e9, () => { const dt = Math.min(.05, st.t - alt); alt = st.t; da = clamp(da + (st.t < unterwegs ? -9 : 1.2) * dt); if (da <= 0) return; if (A.dead) v *= 1 - .9 * dt; else if (A.clip?.n === 'a') { if (!stoss) { stoss = true; v += st.calm ? 4 : 13; } } else stoss = false;
     // Pendel, das nie ganz einschläft, solange er lebt
     v += (-w * 2.3 - v * (A.dead ? .8 : .12) + (A.dead || Math.abs(w) > 6 ? 0 : Math.sign(v || 1) * 1.1)) * dt; w += v * dt; const W = Math.max(-16, Math.min(16, w)), i = Math.round((W + 60) / 5), s = Math.sin(W * GRAD), k = Math.cos(W * GRAD), x = px + lang * s, y = py + lang * k;

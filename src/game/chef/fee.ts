@@ -146,7 +146,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, bo
   if (!matt && !weg) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 10, [1, .42, .10], .6 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3, [1, .84, .60], 1.4 * puls, .7); }
   kranz(st, a, x, y, sy, m, a.al * born * (1 - weg), a.dead ? klemm((tot - .5) / 1.8) : matt ? .28 : 0, flucht ? 1 : J && !zuckt && [DP.heb, DP.kipp, DP.offen, DP.zu].includes(J.s.p as never) ? 1 : 0);
   st.r.lights.push({ x: x - 60, y: y - 190, r: 470, s: .34 * born * (1 - weg), c: ABEND });
-  ding(st, FIGUR, x, y, sy, m, a.dead ? 0 : o.rot * .4, a.al * born * da, Math.max(o.hi, .5), 1 + (o.sq - 1) * .4); const S = st.r.sprites.at(-1)!; if (S.f === String(FIGUR)) Object.assign(S, { wh: o.wh, tint: o.tint, rim: TIEF, aura: a.dead ? 0 : matt ? .1 : .32 + (flucht ? .4 : 0), auraM: AURA });
+  ding(st, FIGUR, x, y, sy, m, a.dead ? 0 : o.rot * .4, a.al * born * da, Math.max(o.hi, .5), 1 + (o.sq - 1) * .4); const S = st.r.sprites.at(-1)!; if (S.f === String(FIGUR)) Object.assign(S, { wh: o.wh, tint: o.tint, rim: TIEF, aura: a.dead ? 0 : matt ? .1 : .72 + (flucht ? .4 : 0), auraM: AURA });
   if (!a.dead) schlafende(st, a, born);
 }
 
