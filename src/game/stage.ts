@@ -21,6 +21,7 @@ import { FAENGER_P, HEXE_P, TOD_P, faengerRuhe, hexeRuhe } from './bossposen.ts'
 import { eigenesEnde, jetzt, maleSatz, wach, nachglut } from './posen.ts';
 import type { Blattfigur } from './bossblatt.ts';
 import { anhaltend } from './fx.ts';
+import { ahnung, reif } from './zuendpunkt.ts';
 import { ofenGlut } from './ofen.ts';
 import { WESEN, atmen, sterben, zucken, TROCKEN } from './wesen.ts';
 import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
@@ -62,7 +63,7 @@ export interface Pose { x: number; y: number; z: number; rot: number; sq: number
 export class Actor {
   key: string; sprite: string; x: number; y: number; scale: number; flip: number; left: boolean; size: number; float: boolean;
   /** Anhaltende Zustände, nur für die Anzeige: Stapel Blutung und Gift, Hitze, Takte bis zum Feuerstoß. */
-  bleed = 0; gift = 0; brand = 0; zunder = 0;
+  bleed = 0; gift = 0; brand = 0; zunder = 0; /** Henkerschlag steht kurz bevor. */ reif = false;
   /** Gefährte mit ausgebauter Fähigkeit, er sieht dann anders aus (`gefaehrten.ts`). */ stark = false;
   mods: Mod[] = []; /** So viele Sekunden bleibt er nach dem Tod zu sehen und zeichnet sein Ende selbst, ohne Zerfall. */ geht = 0; /** Läuft sein Zerfall (`zerfall.ts`)? `gemalt`: womit er zuletzt gezeichnet war. */ zerfall: Laeuft | null = null; gemalt: Sprite[] | null = null; /** Figur mit eigenem Zeichner statt Bildern aus dem Atlas (Bosse in `chef/`). */ zeichner: ((st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void) | null = null; /** Festes Bild statt Bewegung, zum Beispiel der Spiegel mit seinen Rissen. */ fest = ''; /** Schein um die Figur. */ schein: V3 | null = null; /** Töne des Lieds, die über einer verführten Truppe kreisen. */ toene = 0; /** Rattenfänger: spielt bis, benommen bis. */ spielt = 0; benommen = 0; /** Ofen der Knusperhexe: jemand sitzt drin, letztes Klopfen. */ voll = false; klopft = 0; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0; clip: Clip | null = null;
   constructor(o: { key: string; sprite: string; x: number; y: number; left: boolean; size?: number; scale?: number; flip?: number; float?: boolean; shadow?: number }) {
@@ -87,7 +88,7 @@ export const ENEMY_POS: [number, number][] = [[4.2, -.3], [6.2, 2.4], [6.6, -2.7
 export class Stage {
   r: Renderer; world: World; t = 0; actors = new Map<string, Actor>(); fx: Fx[] = []; hero: Actor; atlas: Record<string, Atlas>;
   calm = false; dimTo = 0; private dimNow = 0; private shakes: { t0: number; s: number }[] = []; private punch: { t0: number; a: number; x: number; y: number }[] = [];
-  private move: HeroMove | null = null; heroAlive = true; heroVisible = true; shield = 0; charge = 0; ready = false; stageTint: V3 = [1, 1, 1];
+  private move: HeroMove | null = null; heroAlive = true; heroVisible = true; shield = 0; /** Gesammelte Ladung des Donnergrolls, 0 bis 1. */ charge = 0; /** Kritische Treffer in Folge. */ serie = 0; ready = false; stageTint: V3 = [1, 1, 1];
   private pics: { x: number; y: number; t: number }[] = []; private pic = 0; private lastDt = 0; private blink = 0; private nextBlink = 2; hieb = 0;
   held: Held3D; /** Wie stark der Build ist, 0..1: mehr Hiebe, größere Schweife, Aura. */ macht = 0;
   veil = 0; private veilNow = 0; fire = 1;
@@ -104,7 +105,7 @@ export class Stage {
   /** Das Bild schließt sich wie ein Lid (Sandmann). */ private lidB: Blinzeln | null = null;
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
-  reset(): void { const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  reset(): void { const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -507,7 +508,7 @@ export class Stage {
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
     atmen(this, a, x, y, this.adt);
     if (o.mit) this.r.lights.push({ x: x - 30, y: y - a.size * 45, r: 230 + 40 * a.size, s: o.mit * Math.min(.85, 2 / a.size), c: a.left ? [.62, .76, 1] : [.95, .80, .62] });
-    if (!a.dead && (a.bleed || a.gift || a.brand)) anhaltend(this, a, x, y, this.adt);
+    if (!a.dead && (a.bleed || a.gift || a.brand)) anhaltend(this, a, x, y, this.adt); if (a.reif && !a.dead && a.bleed) reif(this, a);
     if (a.toene && !a.dead) for (let i = 0; i < a.toene; i++) { const w = t * 1.5 + i * 6.283 / Math.max(3, a.toene), k = .72 + .28 * Math.sin(w); this.note(x + 62 * Math.cos(w), y - a.size * 58 - 34 + 15 * Math.sin(w), 9 * (.8 + .3 * k), LIED, .55 + .45 * k, 0, i); }
     if (eigen) return eigen(a, x, y, sy, o, die, born);
     if (a.zeichner) return a.zeichner(this, a, x, y, sy, o, die, born);
@@ -573,7 +574,8 @@ export class Stage {
     if (p.strich) { const [A, B] = p.strich, n = 5; for (let i = 0; i < n; i++) { const f = i / n, [gx, gy] = w2s(A.x + (B.x - A.x) * f, A.y + (B.y - A.y) * f, p.z * f); this.r.sprites.push({ ...base, x: gx, y: gy, z: sy - 9 + i, ghost: 1.12 + .6 * f, al: 1 }); } }
     const mv = this.move, mq = mv ? this.t - mv.t0 : -1, vorn = mv ? .82 * (mv.folge ? 1 : clamp((mq - mv.hit + .1) / .06)) * clamp((mv.leave + .12 - mq) / .12) : 0; /* im Schlag steht er vor dem Feuer, nicht dahinter */ this.r.sprites.push({ ...base, x, y, z: sy, ghost: 0, vorn, auraM: this.wer.schein.aura, aura: (p.aura ?? 1) * (.8 + .5 * this.macht) * (1 + .6 * vorn) /* im hellen Treffer mehr, sonst geht sie unter */ * (p.wisch ? .5 : 1) * (1 + (this.calm ? 0 : .06 * Math.sin(this.t * 3.1))) }); this.glimmen(p, x, y);
     if (this.shield > 0 && this.heroAlive) { const k = clamp(.45 + this.shield / 45), [cx, cy] = w2s(o.x, o.y, o.z + 1.35); this.r.add.box(K.DOME, cx, cy, 132, 150, 1.15, 1.15, [], TEAL[0], TEAL[1], TEAL[2], .75 * k); this.r.lights.push({ x: cx + 30, y: cy, r: 300, s: .45 * k, c: [.15, .85, .8] }); }
-    if (this.charge > 0) { const [cx, cy] = w2s(o.x + .55, o.y, o.z + .35), k = clamp(this.charge / 40, .25); this.r.add.glow(cx, cy, 90 + 50 * k, [1, .7, .2], .9 * k); if (Math.random() < .3 + k * .5) { const an = rnd(0, 6.28), l = rnd(30, 80); this.bolt([[cx, cy], [cx + l * Math.cos(an), cy + l * Math.sin(an)]], GOLD, .7, 1.8, .22, 0); } }
+    if ((this.charge > 0 || this.serie > 0) && this.heroAlive) { const [cx, cy] = w2s(o.x + .55, o.y, o.z + 1.1); ahnung(this, cx, cy, this.charge, this.serie); }
+    if (this.charge > 0) { const [cx, cy] = w2s(o.x + .55, o.y, o.z + .35), k = clamp(this.charge, .2); if (Math.random() < .3 + k * .5) { const an = rnd(0, 6.28), l = rnd(30, 80); this.bolt([[cx, cy], [cx + l * Math.cos(an), cy + l * Math.sin(an)]], GOLD, .7, 1.8, .22, 0); } }
     const aus = this.heroAlive || !this.spiel ? 0 : clamp((this.t - this.spiel.t0 - 1.2) / .8); if (aus) this.r.lights.push({ x: sx + 100, y: sy - 140, r: 280, s: .85 * aus, c: this.wer.schein.licht }); // letzter Schein, damit man sieht, was von ihm bleibt
     if (this.ready && !this.move && this.heroAlive) { const k = .5 + .5 * Math.sin(this.t * 3); this.r.add.box(K.RING, sx, sy, 100, 42, 1.2, 1.2, [.06], [1, .72, .3], undefined, undefined, .35 + .35 * k); }
   }

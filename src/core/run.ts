@@ -1,5 +1,6 @@
 /** Ablauf eines Runs: Etappen, Angebote, Ereignisse, Belohnungen. Ohne Grafik. */
 import { BASE_TROOPS, B, CARDS, LADEN, ZAEHNE, CARD_IDS, CHANCE, HEARTH, MAX_TROOPS, START_CARDS, STUFEN, TROOPS, TROOP_IDS } from './data.ts';
+import { BUILDS, richtung } from './builds.ts';
 import type { Art } from './gefaehrten.ts';
 import type { CardId, Sig, Stufe, TroopId } from './data.ts';
 import { BOSSE, BOSS_COL, STAGES, auslosen, buildMap, etappe, felder, kampfgruppen } from './map.ts';
@@ -111,7 +112,7 @@ function draw(r: Run, from: CardId[], score?: (c: CardId) => number): CardId | u
   for (const x of st) { w -= CHANCE[x.s][0] + (CHANCE[x.s][1] - CHANCE[x.s][0]) * k; if (w <= 0 || x === st.at(-1)) { const neu = x.c.filter(c => !r.pity.has(c)), l = neu.length ? neu : x.c; return score ? l.map(c => ({ c, v: score(c) + r.rng.next() * 1.5 })).sort((a, b) => b.v - a.v)[0]!.c : l[0]; } }
   return undefined;
 }
-/** Drei Karten: eine passt zur Kette, eine öffnet einen anderen Weg, eine ist zufällig. Ab Etappe 4 liegt einmal sicher ein passender Build-Unlocker dabei. */
+/** Drei Karten: eine gehört zum Build, auf den der Run hinausläuft (sonst passt sie zur Kette), eine öffnet einen anderen Weg, eine ist zufällig. Ab Etappe 4 liegt einmal sicher ein passender Build-Unlocker dabei. */
 export function offer(r: Run, fest?: number): CardId[] {
   const n = fest ?? Math.max(traegt(r, 'blatt') ? RB.karten : 3, r.blick ? 5 : 3); if (r.blick && !fest) r.blick--;
   const ids = r.troops.map(t => t.id), free = r.rng.shuffle(CARD_IDS.filter(c => r.open.has(c) && !r.cards.includes(c)));
@@ -119,8 +120,10 @@ export function offer(r: Run, fest?: number): CardId[] {
   const score = (c: CardId) => { const s = cardSynergy(c, r); return s.cards.length + s.troops.length; }, some = (c: CardId) => Math.min(2, score(c));
   const out: CardId[] = [], rest = (l: CardId[]) => l.filter(c => !out.includes(c));
   const add = (c?: CardId) => { if (c && !out.includes(c)) out.push(c); };
-  const fit = live.filter(c => score(c) > 0), sure = r.stage >= 3 && !r.epic ? fit.filter(c => CARDS[c].stufe === 'epic') : [];
-  add(draw(r, sure.length ? sure : fit, some));
+  // Hat der Run eine Richtung, liegt immer eine Karte ihres Builds dabei. Die anderen bleiben frei gemischt.
+  const ziel = richtung(r.cards, ids), bau = ziel ? live.filter(c => BUILDS[ziel].karten.includes(c) && score(c) > 0) : [];
+  const fit = live.filter(c => score(c) > 0), epic = r.stage >= 3 && !r.epic ? fit.filter(c => CARDS[c].stufe === 'epic') : [], sure = epic.filter(c => bau.includes(c)).length ? epic.filter(c => bau.includes(c)) : epic;
+  add(draw(r, sure.length ? sure : bau.length ? bau : fit, some));
   add(draw(r, rest(live).filter(c => score(c) <= 1)));
   while (out.length < n) { const c = draw(r, rest(live)) ?? draw(r, rest(free)); if (!c) break; add(c); }
   for (const c of out) { r.pity.add(c); if (STUFEN[CARDS[c].stufe].rang >= 2) r.epic = true; }
