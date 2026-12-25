@@ -42,5 +42,5 @@ export function bilanz(r: Run, vorBoss: boolean): { titel: string; text: string 
   if (r.won) return { titel: T.sieg, text: `Alle Bosse dieses Wegs sind besiegt. ${SCHLUSS[c] ?? ''}`.trim() };
   if (vorBoss) return { titel: '', text: `Diesmal war ${T.kurz} stärker. ${T.rat}` };
   if (weg.length) return { titel: '', text: `Besiegt: ${gross(reihe(weg))}. Als Nächstes wartet ${T.kurz}.` };
-  return { titel: '', text: 'Dein Held bleibt dir erhalten. Gefährten und Karten gehörten nur zu diesem Run.' };
+  return { titel: '', text: 'Dein Wissen bleibt dir. Gefährten und Karten gehörten nur zu diesem Run.' };
 }
