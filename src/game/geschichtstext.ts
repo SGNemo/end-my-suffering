@@ -4,7 +4,7 @@ import type { Schauplatz } from '../core/map.ts';
 type P = [number, number];
 /** Ein Bild der Geschichte, Datei `assets/p_story_<bild>.webp`. Alle Orte in Punkten eines Bilds von 1920 × 1080. */
 export interface Seite {
-  bild: string; text: string; /** Vorher dreht sich die Zeit zurück. */ zurueck?: true;
+  bild: string; text: string; /** Vorher dreht sich die Zeit zurück. */ zurueck?: true; /** Bild, in das die Seite nach einem Moment übergeht (die Kerze geht aus). */ dann?: string;
   /** Langsame Fahrt: Vergrößerung und Bildmitte am Anfang und am Ende. */ fahrt: [number, P, number, P];
   /** Lichter, die ruhig atmen: Ort, Radius, Farbe, Stärke. */ licht?: { x: number; y: number; r: number; f: [number, number, number]; k: number }[];
   /** Nebel (Stärke) und Glut (Zahl der Funken, Farbe). */ nebel?: number; glut?: [number, [number, number, number], string];
@@ -20,11 +20,13 @@ export const SIEG: Seite[] = [
 ];
 /** Beim ersten gescheiterten Run nach der Auswertung, danach dreht sich nur noch kurz die Zeit zurück. Ihr erstes Bild steht immer hinter der Auswertung. */
 export const NIEDERLAGE: Seite[] = [
-  { bild: '6_niederlage', text: 'Das Feuer ist fast aus. Im nassen Laub liegt nur noch, was sie getragen haben.<br>Da greift der Alte in die Glut und dreht die Zeit zurück.', fahrt: [1.12, [900, 500], 1.03, [960, 540]], licht: [{ x: 445, y: 300, r: 360, f: [255, 120, 40], k: .30 }], nebel: .3, glut: [6, [255, 130, 40], '#ffd890'] },
-  { bild: '3_ankunft', zurueck: true, text: '„Noch einmal“, sagt er. Für die Welt ist nichts davon geschehen.<br>Nur ihr wisst noch, was euch umgebracht hat.', fahrt: [1.15, [980, 520], 1.03, [960, 540]], licht: [{ x: 980, y: 330, r: 520, f: [255, 190, 120], k: .26 }], nebel: .3, glut: [16, [255, 170, 80], '#ffe2b0'] },
+  { bild: '6_niederlage', text: 'Das Feuer ist fast aus. Im nassen Laub liegt nur noch, was ihr getragen habt.<br>Jemand kommt, um euch abzuholen. Er war schon unterwegs.', fahrt: [1.12, [900, 500], 1.03, [960, 540]], licht: [{ x: 445, y: 300, r: 360, f: [255, 120, 40], k: .30 }], nebel: .3, glut: [6, [255, 130, 40], '#ffd890'] },
+  { bild: '7_tod_weit', text: 'Für jeden, der lebt, brennt bei Gevatter Tod eine Kerze.<br>Eure hat er sich schon herausgesucht.', fahrt: [1.03, [960, 540], 1.24, [960, 420]], glut: [8, [255, 170, 80], '#ffe2b0'] },
+  { bild: '8_tod', dann: '9_tod_aus', text: '„Es ist Zeit“, sagt er und senkt den Löscher.<br>Der Alte am Feuer hört das und greift in die Glut. Zeit hat er noch.', fahrt: [1.02, [960, 540], 1.12, [1100, 500]], licht: [{ x: 1110, y: 642, r: 420, f: [255, 160, 70], k: .30 }] },
+  { bild: '3_ankunft', zurueck: true, text: '„Noch einmal“, sagt der Alte. Für die Welt ist nichts davon geschehen.<br>Nur ihr wisst noch, was euch umgebracht hat.', fahrt: [1.15, [980, 520], 1.03, [960, 540]], licht: [{ x: 980, y: 330, r: 520, f: [255, 190, 120], k: .26 }], nebel: .3, glut: [16, [255, 170, 80], '#ffe2b0'] },
 ];
-/** Was beim Zurückdrehen der Zeit rückwärts vorbeizieht. */
-export const RUECKWAERTS = ['6_niederlage', '2_bosse', '1_welt_bricht', '3_ankunft'];
+/** Was beim Zurückdrehen der Zeit rückwärts vorbeizieht: Zuerst brennt die gelöschte Kerze wieder. */
+export const RUECKWAERTS = ['9_tod_aus', '8_tod', '2_bosse', '1_welt_bricht', '3_ankunft'];
 /** Ein Satz über der Auswertung, je nachdem, wo der Run geendet hat. */
 export const GEFALLEN: Record<Schauplatz, string> = {
   wald: 'Der Wald rückt wieder zusammen und tut so, als wäre nichts gewesen.',
