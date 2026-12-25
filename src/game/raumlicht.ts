@@ -1,4 +1,4 @@
-/** Wie der gewöhnliche Hieb eines Bosses den Raum erhellt: Beim Ausholen wandert ein Licht aus seinem Stoff mit ihm zum Opfer, beim Treffer geht es weich über den ganzen Platz auf und glüht lange nach, und in dieser Helligkeit treibt etwas, das nur ihm gehört.
+/** Wie der gewöhnliche Hieb eines Bosses den Raum erhellt: Beim Ausholen wandert ein Licht aus seinem Stoff mit ihm zum Opfer, beim Treffer glüht seine Farbe eng am Einschlag, während fast weißes Licht von der Seite kurz die ganze Welt in ihren eigenen Farben zeigt (`erhellt`), dann ist es schnell wieder dunkel, und in dieser Helligkeit treibt etwas, das nur ihm gehört.
  *  Ein Einschlagbild (`bossbild`) gibt es nur bei starken Angriffen (`stage.stark`, gesetzt in `fight.ts`). Aufgerufen einmal je Angriff. */
 import * as N from './natur.ts';
 import { leuchte, type Stoff } from './schein.ts';
@@ -24,6 +24,14 @@ const RAUM: Partial<Record<string, Raum>> = {
   // Der Tod: nur Licht, das kommt und geht. Nichts treibt, nichts wallt
   tod: { pal: [[1, 1, 1], [.76, .84, 1], [.22, .26, .36]], licht: 'heil', schwebt: 'licht', wind: [0, 0], n: 0, hell: .75 },
 };
+/** Zweierlei Licht (wie in einem Film bei Nacht): Am Einschlag glüht seine eigene Farbe, stark und eng. Die Welt dahinter sieht man in ihren EIGENEN Farben, weil von der Seite kurz fast weißes Licht über Boden, Mauern und Figuren streift und lange Schatten wirft. So wird der Platz hell, ohne einfarbig zu werden, und ist schnell wieder dunkel. */
+const NACHT: V3 = [.80, .88, 1.04], welt = (R: Raum): V3 => [0, 1, 2].map(i => R.pal[0][i]! * .38 + NACHT[i]! * .62) as unknown as V3;
+/** Schneller Schlag, kurzes Verglimmen: q Sekunden seit dem Treffer, d Dauer des Verglimmens. */ const puls = (q: number, d: number): number => Math.min(1, q / .035) * (.55 * Math.exp(-q / .09) + .7 * Math.exp(-q / d));
+function erhellt(st: Stage, R: Raum, x: number, b: number, k: number, d: number): void {
+  const c = welt(R), seite = x > 960 ? -640 : 640, K = k * (st.calm ? .5 : 1) * (st.r.ort === 'schlaf' ? .5 : 1); // Abendlicht und heller Stein: dort reicht wenig
+  st.run(d * 3.6, (q, p) => { const s = 1.35 * K * puls(q, d) * Math.min(1, (1 - p) * 4); if (s < .02) return; st.r.lights.push({ x: x + seite + 90 * p, y: b - 470, r: 1500, s, c, h: 430 });
+    if (R.n && !st.calm) for (let i = 0; i < 3; i++) st.r.wetter[i] = Math.min(1, st.r.wetter[i]! + .34 * K * puls(q, d * .8) * c[i as 0 | 1 | 2]); });
+}
 const weich = (x: number): number => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 
 /** `hit`: Sekunden bis zum Treffer, `stark`: starker Angriff. Liefert false, wenn der Boss hier keinen Eintrag hat. */
@@ -32,10 +40,8 @@ export function raumlicht(st: Stage, A: Actor, ziel: Actor, hit: number, stark: 
   // Ausholen: Das Licht löst sich vom Boss und läuft ihm voraus
   st.run(hit, (_, p) => { const u = weich(p) ** 1.5, [zx, zy] = ziel.at(ziel.size * .5), x = ax + (zx - ax) * u, y = ay + (zy - ay) * u, s = (.25 + .75 * u) * k; st.r.lights.push({ x, y, r: 500 + 500 * u, s: s * .9, c: R.pal[1] }); if (!still) st.r.add.glow(x, y, 120, R.pal[1], .10 * s); });
   st.after(hit, () => {
-    const [x, y] = ziel.at(ziel.size * .5), b = ziel.at(0)[1], L = eile ? 1 : 2.1;
-    leuchte(st, R.licht, x + 30, y - 40, R.pal, { r: 1500, s: 1.75 * k, lang: L, h: 190, vx: still ? 0 : 260, vy: still ? 0 : -160, wetter: still ? 0 : .34 * k });
-    // Ein zweites, weiches Licht aus der Mitte des Raums, damit auch die andere Seite aufgeht
-    st.run(eile ? .8 : 2.7, (_, p) => { const s = weich(p * 5) * (1 - weich(p)) * 1.05 * k * (st.calm ? .5 : 1); st.r.lights.push({ x: 960 + 160 * p, y: b - 260, r: 1500, s, c: R.pal[1], h: 260 }); });
+    const [x, y] = ziel.at(ziel.size * .5), b = ziel.at(0)[1], L = eile ? .7 : 1.05;
+    leuchte(st, R.licht, x + 30, y - 40, R.pal, { r: 740, s: 2.0 * k, lang: L, h: 190, vx: still ? 0 : 200, vy: still ? 0 : -120 }); erhellt(st, R, x, b, k * (still ? .7 : 1), eile ? .16 : .34);
     if (still) return;
     schweben(st, x + 120, y - 40, [520, 190], R.n * k, R.schwebt, R.pal, { wind: R.wind, schwer: R.schwer ?? 0, boden: b + 30, dur: 2.7, ...(R.farbe ? { farbe: R.farbe } : {}) });
     if (R.dunst && !eile) N.rauch(st, x + 60, b - 60, { r: 200, weit: 260, n: 4, al: .30, dur: 2.2, steig: 16, zieht: R.wind[0] * .5, farbe: R.dunst, sanft: true });
@@ -61,12 +67,12 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
 };
 /** Eine Fähigkeit des Bosses lässt den Raum in seiner Farbe aufgehen, langsamer und weicher als ein Hieb. Einmal je Schritt `kind: 'chef'`, `vor`: Sekunden bis sie wirkt. */
 export function faehigkeit(st: Stage, A: Actor, was: string, opfer: Actor, vor: number): void {
-  const R = RAUM[A.sprite], F = FAEHIG[A.sprite]?.[was]; if (!R || !F) return; const [k, wo] = F, still = !R.n, eile = st.tempo >= 4 || st.calm, dur = eile ? .9 : 1.4 + 1.2 * k; if (k > .5) { st.glimmt = A; st.glimmtBis = st.t + vor + .7; }
+  const R = RAUM[A.sprite], F = FAEHIG[A.sprite]?.[was]; if (!R || !F) return; const [k, wo] = F, still = !R.n, eile = st.tempo >= 4 || st.calm, dur = eile ? .8 : 1.1 + .7 * k; if (k > .5) { st.glimmt = A; st.glimmtBis = st.t + vor + .7; }
   st.after(Math.max(0, vor - .15), () => {
     const z = wo === 'er' ? A.at(A.size * .5) : opfer.at(opfer.size * .5), x = wo === 'mitte' ? 1000 : z[0], y = wo === 'mitte' ? 480 : z[1], b = (wo === 'er' ? A : opfer).at(0)[1];
     st.run(dur, (q, p) => { const an = weich(q / .28) * (1 - weich((p - .2) / .8)) * k * (st.calm ? .5 : 1), s = 1.5 * an * (still ? 1 : .96 + .04 * Math.sin(q * 6)); if (s < .02) return; const c = R.pal[1];
-      st.r.lights.push({ x, y: y - 30, r: 700 + 900 * Math.min(1, k), s, c, h: 170 }); if (k > .5) st.r.lights.push({ x: x > 960 ? x - 700 : x + 700, y: 460, r: 1300, s: s * .5, c, h: 260 });
-      if (!still && !st.calm && k > .5) for (let i = 0; i < 3; i++) st.r.wetter[i] = Math.min(1, st.r.wetter[i]! + .2 * an * c[i as 0 | 1 | 2]); });
+      st.r.lights.push({ x, y: y - 30, r: 560 + 380 * Math.min(1, k), s: s * 1.15, c, h: 170 }); if (k > .5) st.r.lights.push({ x: x > 960 ? x - 700 : x + 700, y: 380, r: 1400, s: s * .62, c: welt(R), h: 380 });
+      if (!still && !st.calm && k > .5) for (let i = 0; i < 3; i++) st.r.wetter[i] = Math.min(1, st.r.wetter[i]! + .2 * an * welt(R)[i as 0 | 1 | 2]); });
     if (still || k < .5) return;
     schweben(st, x, y - 20, [360, 170], R.n * .7 * k, R.schwebt, R.pal, { wind: R.wind, schwer: R.schwer ?? 0, boden: b + 30, dur: 2.4, ...(R.farbe ? { farbe: R.farbe } : {}) });
   });

@@ -466,7 +466,7 @@ export class Stage {
     if (b !== this.tBlatt) { this.tBlatt = b; const P = matt ? TOD_P.matt : schlag ? TOD_P.loesch : zuckt ? TOD_P.zuck : TOD_P.ruhe; this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(P, x, y, 1 / 6, t, S, HB)); this.tGlut = F.augen(); }
     const weg = a.dead && !ende ? clamp((t - a.dead - .2) / 1.2) : 0, k = (1 - weg) * born * (J?.sicht ?? 1), m = a.scale * (J?.gross ?? 1), L: V3 = [.72, .80, 1]; // besiegt bleibt er stehen und verlischt
     if (lebt && (J || !matt)) for (const [u, v] of this.tGlut) { this.r.add.glow(x + u * m, y + v * m, 6, [.80, .88, 1], .28, .5); this.r.add.glow(x + u * m, y + v * m, 2.4, [1, 1, 1], 1.9, .8); }
-    this.r.lights.push({ x, y: y - 190, r: 460, s: .55 * k, c: L }); // die Augen bleiben schwarz, nur der Punkt leuchtet
+    this.world.steht = k > .5 ? [x, y, 62 * m, 250 * m] : null; this.r.lights.push({ x, y: y - 190, r: 460, s: .55 * k, c: L }); // die Augen bleiben schwarz, nur der Punkt leuchtet
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot * .3, sq: 1, scale: m, flip: 1, al: a.al * k, hi: Math.max(o.hi, .8), wh: o.wh, die: 0, tint: o.tint, rim: [.30, .34, .46], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .36, weiss: true });
   }
   /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
