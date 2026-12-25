@@ -4,7 +4,7 @@ RAHMEN=(330,250,65)
 def pfanne():
     ku=glatt('kupfer',(.62,.24,.10),.34,1,beule=.35,korn=5); ru=glatt('russ',(.02,.017,.015),.75,beule=.4,korn=9); T=[]
     p=dreh('pfanne',[(.001,-.05),(.24,-.05),(.29,-.03),(.33,.07),(.345,.075),(.335,.085),(.32,.07),(.28,-.01),(.23,-.03),(.001,-.03)],ku,48,.012); p.matrix_world=Matrix.Translation((0,0,.98))@Matrix.Rotation(math.pi/2,4,'Y'); T.append(p); b=dreh('boden',[(.001,-.056),(.235,-.056),(.24,-.05)],ru,40); b.matrix_world=p.matrix_world; T.append(b)
-    T.append(rohr('stiel',[(0,0,-.22),(0,0,0),(-.01,0,.35),(-.03,0,.66)],[.032,.028,.022,.03],foto('dark_wood',.3,hell=.5),3)); T.append(rohr('oese',[(0,.03,-.22),(0,.05,-.28),(0,0,-.32),(0,-.05,-.28),(0,-.03,-.22)],.009,ku,2)); return T
+    T.append(rohr('stiel',[(0,0,-.22),(0,0,0),(-.01,0,.35),(-.02,0,.66),(-.01,0,.80)],[.032,.028,.024,.034,.030],foto('dark_wood',.3,hell=.5),3)); T.append(rohr('oese',[(0,.03,-.22),(0,.05,-.28),(0,0,-.32),(0,-.05,-.28),(0,-.03,-.22)],.009,ku,2)); return T
 def baue():
     global A,M
     M=Mensch({ZU_[0]:1,ZU_[1]:1,'expression/units/caucasian/mouth-open':.3,'nose/nose-volume-incr':.3},{'male-child-averagemuscle-minweight':1.},hoehe=1.72,haut='young_caucasian_male',ton=(.80,.80,.74),hell=.75,sat=.55,rau=.5,beule=.08,spreiz=8,schmutz=.6)

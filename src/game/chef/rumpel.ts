@@ -53,6 +53,22 @@ function zaehne(st: Stage, a: P2, b: () => P2, n: number, dur: number, gold: boo
   const Z = Array.from({ length: n }, (_, i) => ({ d: n > 1 ? .4 * i / (n - 1) : 0, h: 90 + 70 * ((i * .618) % 1), o: (i * .381 % 1 - .5) * 70, w: 3 + 3 * ((i * .53) % 1) }));
   st.run(dur, (_, p) => { const e = b(); for (const z of Z) { const k = (p - z.d) / .6; if (k <= 0 || k >= 1) continue; const w = weich(k), g = gold ? w : 1 - w, al = Math.min(1, 7 * k, 7 * (1 - k)), x = a[0] + (e[0] - a[0]) * w + z.o * (1 - w), y = a[1] + (e[1] - a[1]) * w - z.h * Math.sin(k * Math.PI), m = weich(klemm((g - .3) / .3)); if (m < 1) ding(st, 'zahn', 0, x, y, 74, z.w * k * 2, { rot: z.w * k, al: al * (1 - m), rand: [.4, .3, .14] }); if (m > 0) ding(st, 'muenze', 0, x, y, 70, z.w * k * 3, { rot: z.w * k * .5, al: al * m, rand: GOLD }); st.r.add.glow(x, y, 60, GOLD, .5 * al * 4 * m * (1 - m) + .12 * al * m); } });
 }
+/** Goldgarn: drei dünne, umeinander gedrehte Fasern entlang einer Bahn. Licht läuft in Glanzpunkten darüber, dazwischen bleibt es dunkles Metall. */
+function garn(st: Stage, P: P2[], q: number, al: number, dick = 1): void {
+  const n = P.length - 1; let l = 0; const L = P.map((p, i) => l += i ? Math.hypot(p[0] - P[i - 1]![0], p[1] - P[i - 1]![1]) : 0), N_ = P.map((_, i): P2 => { const a = P[Math.max(0, i - 1)]!, b = P[Math.min(n, i + 1)]!, d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(a[1] - b[1]) / d, (b[0] - a[0]) / d]; });
+  for (let f = 0; f < 3; f++) { const o = (i: number): P2 => { const s = 2.5 * dick * Math.sin(L[i]! * .16 + f * 2.094) * (1 + 1.6 * klemm((i / n - .88) / .12)); return [P[i]![0] + N_[i]![0] * s, P[i]![1] + N_[i]![1] * s]; };
+    for (let i = 0; i < n; i++) { const a = o(i), b = o(i + 1), vorn = .5 + .5 * Math.cos(L[i]! * .16 + f * 2.094), glanz = Math.max(0, Math.sin(L[i]! * .021 - q * 26 + f)) ** 6; st.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], (.55 + .45 * vorn) * dick, 3 + 5 * glanz, ...FADEN, al * (.22 + .3 * vorn + .75 * glanz)); } }
+}
+/** Der Faden als Peitsche von a nach e. `rolle`: wie weit sich das Ende einrollt (Bogenmaß), `welle`: wie weit er ausschlägt. */
+function peitsche(st: Stage, a: P2, e: P2, q: number, rolle: number, welle: number, al: number): void {
+  const n = 64, dx = e[0] - a[0], dy = e[1] - a[1], l = Math.hypot(dx, dy) || 1, w0 = Math.atan2(dy, dx), R: P2[] = [[0, 0]]; let x = 0, y = 0;
+  for (let i = 1; i <= n; i++) { const u = i / n, w = w0 + rolle * klemm((u - .62) / .38) ** 1.5; x += Math.cos(w) * l / n; y += Math.sin(w) * l / n; R.push([x, y]); }
+  // Das Ende landet genau in e, dazwischen läuft eine Welle nach vorn und wird zur Spitze hin kürzer
+  const fx = dx - x, fy = dy - y, P = R.map(([X, Y], i): P2 => { const u = i / n, s = welle * Math.sin(u * u * 13 - q * 34) * Math.sin(Math.PI * u) + 16 * 4 * u * (1 - u) * (1 - klemm(Math.abs(rolle))); return [a[0] + X + fx * u - dy / l * s * .4, a[1] + Y + fy * u + s]; }); garn(st, P, q, al);
+  const p = P[n]!; st.r.add.glow(p[0], p[1], 16, FADEN[1], .5 * al); st.r.lights.push({ x: p[0], y: p[1], r: 300, s: .7 * al, c: FADEN[1] });
+}
+/** Schlingen um das Opfer: Nur die Hälfte vor dem Körper ist zu sehen. */
+function schlingen(st: Stage, m: P2, r: number, q: number, al: number): void { for (let j = -1; j <= 1; j++) garn(st, Array.from({ length: 19 }, (_, i): P2 => { const w = Math.PI * i / 18; return [m[0] + r * (1 - .1 * Math.abs(j)) * Math.cos(w), m[1] + 17 * j + 5 * Math.cos(w) * (j + .4) + r * .26 * Math.sin(w)]; }), q + j, al); }
 /** Durchhängender Faden zwischen zwei Punkten. */
 function faden(st: Stage, a: P2, b: P2, hang: number, amp: number, w = 1.5): void { const f = (u: number): P2 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + hang * 4 * u * (1 - u)]; for (let i = 0; i < 14; i++) { const p = f(i / 14), q = f((i + 1) / 14); st.r.lines.seg(K.LINE, p[0], p[1], q[0], q[1], w, 11, ...FADEN, amp); } }
 
@@ -110,8 +126,12 @@ export const RUMPEL_BILD: Chefbild = {
   schlag(f, A, ziel, hit) {
     const st = f.st, von_ = () => hand(A), nach = () => ziel.at(ziel.size * .5); sfx.peitsche(hit); art = st.tempo < 4 && !st.calm && !von(A).spinnt ? 1 - art : 0; if (art) return stampfen(st, A, ziel, hit);
     zeige(st, A, takte([{ bis: .24, p: P.holt, sq: 1.06, zittert: .8 }, { bis: .31, p: P.peitscht, wisch: true, gross: 1.06 }, { bis: .84, p: P.peitscht, gross: 1.06, sq: .95 }], hit));
-    // Der Faden schnellt vor, trifft und schnurrt zurück
-    st.run(hit + .3, q => { const k = q < hit ? klemm((q - hit * .52) / (hit * .48)) ** 2 : 1 - weich(klemm((q - hit) / .3)); if (k <= 0) return; const a = von_(), b = nach(), e: P2 = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; faden(st, a, e, (q < hit ? -70 : 60) * k * (1 - k) - 14 * Math.sin(q * 40) * (1 - k), 1, 2.6); st.r.add.glow(e[0], e[1], 26, FADEN[1], .9); });
+    // Der Faden rollt sich im Flug aus, schlingt sich kurz um das Opfer und schnurrt dann lose zurück
+    const HALT = .16, AB = .34;
+    st.run(hit + HALT + AB, q => { const zu = q < hit, r = klemm((q - hit - HALT) / AB), k = zu ? klemm((q - hit * .52) / (hit * .48)) ** 2 : 1 - r ** 1.6; if (k <= .01) return; const a = von_(), b = nach();
+      if (zu) peitsche(st, a, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - 60 * k * (1 - k)], q, 5.2 * (1 - k), 26 * (1 - k), 1);
+      else if (r <= 0) { const z = klemm((q - hit) / HALT); peitsche(st, a, [b[0] + 34, b[1]], q, 0, 9 * (1 - z), 1); schlingen(st, b, 46 - 10 * z, q, 1); }
+      else { peitsche(st, a, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + 120 * r * (1 - r)], q, -6 * weich(klemm(r * 2.2)), 30 * r, 1 - r ** 3); if (r < .35) schlingen(st, [b[0], b[1] + 60 * r], 36 + 60 * r, q, 1 - r / .35); } });
     st.after(hit, () => { const [x, y] = nach(); bossbild(st, x, y, GOLD, 'gold', 3); const b = ziel.at(0)[1]; N.spritzer(st, x, y, { r: 230, farbe: GOLD, glanz: 1, dir: -1, durch: .7, boden: b }); N.spritzer(st, x, y, { r: 150, farbe: GOLD, glanz: 1, dir: 1, durch: .7, boden: b, rot: -.5 }); st.licht(x, y, 760, FADEN[1], 1.5, .6); st.welle(x, y, 380, 10, .35); N.funken(st, x, y, 20, { pal: FADEN, boden: b }); wirf(st, 'muenze', x, y, b, st.tempo < 4 ? 8 : 3, { kraft: .8, hoch: [44, 66], rand: GOLD, liegt: 1.3 }); });
   },
   schritt(f, s, A, vor) {

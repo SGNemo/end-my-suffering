@@ -1,4 +1,5 @@
 /** Bühne: Figuren, Posen und Effekte über der Zeit. Kennt keine Spielregeln. */
+import { Schwung } from './schwung.ts';
 import { lid, lidWeg, lidstand } from './lid.ts';
 import type { Blinzeln } from './lid.ts';
 import { AUF, Augenfilm } from './augenfilm.ts';
@@ -178,7 +179,15 @@ export class Stage {
   private ruhe(): Haltung {
     if (this.move) { this.ruht = this.t; this.kunst = 4.5; } const q = this.t - this.ruht - this.kunst, L = this.w.kunst[this.w.kunst.length - 1]![0]; if (q > L) this.kunst += L + rnd(5, 8); if (this.waffe === 'schaufel' && q >= G_WURF && this.kunstQ < G_WURF && q < L) { const [x, y] = w2s(HERO.x, HERO.y); N.splitter(this, x - 30, y - 190, y, 12, { k: .7, kraft: .55, winkel: [-2.9, -2.1] }); N.staub(this, x + 30, y, { r: 110, al: .6, dur: .9 }); } this.kunstQ = q; return this.matt ? ruhe(SPIEL[this.waffe].matt, this.t) : ruhe(this.w, this.t, q > 0 && q < L && this.heroAlive ? q : -1);
   }
+  private schwung = new Schwung(); private schwungT = 0; private schwungB = '';
+  /** Legt die Zwischenphasen über das Blatt (schwung.ts). Bei hohem Tempo und wenn er nicht zu sehen ist, steht das Blatt für sich. */
   private heroPose(): Stand {
+    const s = this.blattPose(), dt = this.t - this.schwungT; this.schwungT = this.t; const F = this.schwung; if (this.tempo > 2.5 || s.weg || s.nurHut || dt > .2) { F.frei(); return s; } if (dt <= 0 && this.letzt) return this.letzt;
+    const key = `${this.move?.t0 ?? 0}|${s.blatt}`, neu = key !== this.schwungB, art = this.move ? 0 : this.treff ? 1 : 2; this.schwungB = key; if (s.wisch && !neu) return this.letzt = s; const hart = neu && (!!s.wisch || !!s.strich || art === 1 && s.blatt % 20 === 0);
+    const T = this.waffe === 'schaufel' ? .72 : this.waffe === 'besen' ? 1.1 : 1, z0 = F.mit(s.z0, dt, art === 2 ? T * .7 : T, hart), [x, y, z, tief] = F.ort([s.x, s.y, s.z, s.tief ?? 0], dt, !!s.wisch || !!s.strich); return this.letzt = { ...s, z0, x, y, z, tief: tief > .03 ? tief : undefined };
+  }
+  private letzt: Stand | null = null;
+  private blattPose(): Stand {
     const m = this.move; if (m) { const p = (this.t - m.t0 - m.leave) / m.back; this.ruht = this.t; this.kunst = 4.5; if (p >= 1) this.move = null; }
     return (this.move && this.blattZeit(this.move, this.t - this.move.t0)) ?? this.treffZeit() ?? this.spielZeit() ?? { z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, blatt: Math.floor(this.t * 8) };
   }
@@ -415,8 +424,9 @@ export class Stage {
     let ab = 0; for (const p of this.punch) ab += p.a * Math.exp(-(t - p.t0) * 11); r.ab = Math.min(.016, ab * .22);
     // Lange Impact-Frames gehören dem Bild allein: Balken, Knöpfe und Log treten so lange zurück (bleiben aber anklickbar)
     const frei = !!this.einschlag?.linien && this.einschlag.dur > 300 / this.tempo && performance.now() - this.einschlag.t0 <= this.einschlag.dur; if (frei !== this.frei) { this.frei = frei; document.querySelector('#hud')?.classList.toggle('impact', frei); }
-    const blatt = !!this.einschlag && performance.now() - this.einschlag.t0 <= this.einschlag.dur; if (blatt !== this.blattDa) { this.blattDa = blatt; document.querySelector('#hud')?.classList.toggle('einschlagbild', blatt); }
-    if (this.einschlag) { const e = this.einschlag, q = performance.now() - e.t0; if (q > e.dur) { const n = 1 - (q - e.dur) / 260; if (n <= 0) this.einschlag = null; else { r.nachK = n * n * .8; r.nachC = [e.c[0] * .7 + .1, e.c[1] * .7 + .05, e.c[2] * .7 + .15]; } } else { r.art = BILD[e.bild]; r.winkel = e.winkel; if (!e.gemerkt) { e.gemerkt = true; r.merke = true; } if (e.linien) { const p = q / e.dur, B = e.dur > 300 / this.tempo ? [.11, .33, .70] : [.2, .5, 1]; let i = 0; while (i < 3 && p >= B[i]!) i++; const a = i ? B[i - 1]! : 0; // Blatt für Blatt, die Tusche wechselt nur alle 1/12 s
+    const blatt = !!this.einschlag && performance.now() - this.einschlag.t0 <= this.einschlag.dur + (this.riss ? 0 : 125 / this.tempo); if (blatt !== this.blattDa) { this.blattDa = blatt; document.querySelector('#hud')?.classList.toggle('einschlagbild', blatt); }
+    if (this.einschlag) { const e = this.einschlag, q = performance.now() - e.t0; if (q > e.dur) { const n = 1 - (q - e.dur) / 260, z = Math.floor((q - e.dur) * this.tempo / 42); if (!this.riss && z < 5) { r.rest = [1, .86, .66, .42, .18][z]!; r.art = BILD[e.bild]; r.winkel = e.winkel; r.impact = [e.x, e.y, e.linien ? 4 : 2, .37]; r.impactC = e.c; r.hieb = [0, 1].map(j => { const l = e.linien?.[j]; return l ? [l.x, l.y, l.w, 1] : [0, 0, 0, 0]; }); r.hiebZeit = 1; } else // Blatt für Blatt verbrennt das Bild und gibt die Welt frei
+         if (n <= 0 || !this.riss) this.einschlag = null; else { r.nachK = n * n * .8; r.nachC = [e.c[0] * .7 + .1, e.c[1] * .7 + .05, e.c[2] * .7 + .15]; } } else { r.art = BILD[e.bild]; r.winkel = e.winkel; if (!e.gemerkt) { e.gemerkt = true; r.merke = true; } if (e.linien) { const p = q / e.dur, B = e.dur > 300 / this.tempo ? [.11, .33, .70] : [.2, .5, 1]; let i = 0; while (i < 3 && p >= B[i]!) i++; const a = i ? B[i - 1]! : 0; // Blatt für Blatt, die Tusche wechselt nur alle 1/12 s
         r.impact = [e.x, e.y, i + 1, (Math.floor(q / 83) * .37 + .13) % 1]; r.hieb = [0, 1].map(j => { const l = e.linien![j]; return l ? [l.x, l.y, l.w, 1] : [0, 0, 0, 0]; }); r.hiebZeit = (p - a) / ((B[i] ?? 1) - a); zo += .035 * p; } else r.impact = [e.x, e.y, q < e.dur * .42 ? 1 : 2, Math.random()]; r.impactC = e.c; } }
     const L = this.kamera.lage(t); r.cam = { x: L.x, y: L.y, z: L.z + zo - 1, dx: L.dx + sh * Math.sin(t * 72 + 1), dy: L.dy + sh * .7 * Math.cos(t * 93) };
     // Balken und Zahlen gehen mit der Kamera mit
@@ -510,7 +520,7 @@ export class Stage {
     if (geg) { o.rot *= .22; o.sq = 1 + (o.sq - 1) * .3; }
     this.r.sprites.push({ atlas: geg ? 'geg' : 'fig', ...(geg ? { geg } : {}), f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip * (o.dreh ?? 1), al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
   }
-  private blatt = ''; /** Neu gezeichnet wird nur, wenn ein neues Blatt dran ist. Dazwischen steht das Bild, gehaltene Posen bekommen alle 1/8 Sekunde ein neues Blatt für Haar und Mantel. */
+  /** Neu gezeichnet wird bei jedem neuen Blatt und dazwischen 24-mal je Sekunde (Ruhe 17-mal), bei hohem Tempo nur 8-mal. */
   /** Der Held ohne Waffe, Arme und Beine gespreizt wie ein Lebkuchenmann, dazu seine Augen (Bildpunkte ab Fuß). Die Leinwand gehört der Figur, gleich kopieren. */
   heldGespreizt(): { bild: HTMLCanvasElement; augen: [number, number][] } {
     const [x, y] = w2s(this.hero.x, this.hero.y), H = this.held, p: Haltung3D = { ...this.w.ruhe, y: 0, h: [0, 0, 0], hr: [0, 0, 0], cr: [0, 0, 0], kr: [0, 0, 0], fr: [-.24, 0, 0], frr: [-24, 0, 0], fl: [.24, 0, 0], flr: [24, 0, 0], g: [-.62, 1.16, .06], l: [.62, 1.16, .06], lf: 1, er: [-.6, -.6, -.2], elb: [.6, -.6, -.2] };
@@ -521,7 +531,7 @@ export class Stage {
     const [x, y] = w2s(this.hero.x, this.hero.y), H = this.held, bild = H.male(this.w.ruhe, x, y, .4, this.t, S, HB, 0), l = H.leuchten(); return { bild, ort: n => H.knochen(n), augen: l.augen, klinge: l.schneide.filter(q => q[2]).map(([u, v]) => [u, v]) };
   }
   private malen(p: Stand, x: number, y: number): void {
-    const s = `${this.move?.t0 ?? 0}|${p.blatt}|${Math.floor(this.t * 12)}`; const halte = p.blatt + '|' + (this.move?.t0 ?? 0), neu = halte !== this.halte; if (!neu && (s === this.blatt || this.t - this.pics[this.pic]!.t < .12)) return; this.blatt = s; this.halte = halte;
+    const halte = p.blatt + '|' + (this.move?.t0 ?? 0), neu = halte !== this.halte; if (!neu && this.t - this.pics[this.pic]!.t < (this.tempo > 2.5 || p.wisch ? .12 : this.move || this.treff || this.spiel ? .038 : .058)) return; this.halte = halte;
     this.pic = (this.pic + 1) % HB.n; const S = Math.max(.6, 1.5 * this.r.quality), b = p.zu ? .92 : this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement; this.held.dehn = p.dehn ?? 1; this.held.los = p.hut ?? 0; this.held.nurHut = !!p.nurHut;
     if (p.wisch && m) { const n = p.hieb ?? m.hieb, h = (t: number) => { const H = haltung(this.w, n, t); return m.um ? { ...H, y: -H.y } : H; }, ohne = !!ABLAUF[this.waffe].ohneBogen?.includes(n), F = (this.klinge ?? AURA)[1].map(v => Math.round(255 * v)).join(','); c = this.held.wische(p.z0, [h(1.53), h(1.62)], ohne ? [] : Array.from({ length: 19 }, (_, i) => h(1.49 + .25 * i / 18)), x, y, this.t, S, HB, ['#120a26', `rgb(${F})`, '#ffffff']); }
     else { c = this.held.male(p.z0, x, y, this.lastDt, this.t, S, HB, b); this.glut = this.held.leuchten(); this.dampf = this.held.rauch(); } if (p.tief) c = this.versenkt(c, S, p.tief); this.lastDt = 0; this.pics[this.pic] = { x, y, t: this.t }; this.r.heroPic(this.pic, c);
@@ -552,7 +562,7 @@ export class Stage {
     const m = this.move, e = s.findLast(q => q[2]), q = m ? (this.t - m.t0) / m.hit : 1; if (e && q < .8) { A.glow(x + e[0], y + e[1], 26 + 60 * q, this.wer.schein.klinge[1], .75 * q); A.glow(x + e[0], y + e[1], 9, this.wer.schein.klinge[0], 1.1 * q); } // Aufladen der Klinge
   }
   private drawHero(): void {
-    const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z - (p.tief ?? 0); const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); this.heldOrt = [x, y]; if (p.weg) return;
+    const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z - (p.tief ?? 0); const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); this.heldOrt = [x, y]; if (p.weg) { if (this.waffe === 'schaufel') this.r.lights.push({ x: sx, y: sy - 6, r: 430, s: 1.5, c: this.wer.schein.licht, h: 24 }); return; } // Unter der Erde sieht man nur sein Licht wandern
     this.malen(p, x, y);
     this.nachbilder = this.nachbilder.filter(n => this.t - n.t0 < .36); if (!this.blattDa) for (const n of this.nachbilder) { const q = Math.max(0, this.t - n.t0) / .36; this.r.sprites.push({ atlas: 'hero', f: String(n.platz), x: n.x - 14 * q * q, y: n.y, z: n.z, rot: 0, sq: 1, scale: 1, flip: 1, al: 1, hi: 0, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: this.wer.schein.klinge[1], left: true, ghost: 1.02 + .66 * (1 - q) ** 1.3 }); }
     if (!p.tief) this.aura(sx, y, p.aura); this.schweif();

@@ -26,14 +26,17 @@ export interface HeldEintrag { name: string; /** Ein Satz für die Auswahl. */ s
 export const HELDEN = {
   prinz: {
     name: 'Der Kerzenprinz', satz: 'Trägt sein Licht als Krone und das Schwert ganz beiläufig.', farbe: '#a878ff', bild: 'p_wahl_prinz', karte: 'p_heldkarte', figur: () => new Prinz3D(), waffe: 'schwert', augen: HELD, intro: INTRO_PRINZ,
+    nah: [null, { bild: 'p_nah_prinz_1', ort: [520, 430], hoehe: 1.14, augen: [[513, 261], [586, 263]], klinge: [[457, 368], [1272, 284]] }, { bild: 'p_nah_prinz_2', ort: [1065, 514], hoehe: .97, augen: [[714, 256], [760, 262]], klinge: [[1148, 434], [1978, 340]] }],
     schein: { hieb: [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]], auge: [[1, .55, .12], [1, .88, .55]], klinge: [[.92, .86, 1], [.5, .3, 1], [.2, .06, .8]], licht: [.55, .38, 1], rauch: ['255,54,110', '255,140,30', '255,240,180', '255,150,60'], hof: ['255,196,70', '255,110,40', '255,40,90', '255,190,60'] },
   },
   grab: {
     name: 'Der Totengräber', satz: 'Hebt die Gräber aus, bevor der Kampf beginnt. Das spart Zeit.', farbe: '#5aa0ff', bild: 'p_wahl_grab', karte: 'p_heldkarte_grab', figur: () => new Graeber3D(), waffe: 'schaufel', augen: ART_GRAB, intro: INTRO_GRAB,
+    nah: [null, { bild: 'p_nah_grab_1', ort: [600, 470], hoehe: 1.12, augen: [[565, 388], [627, 388]] }, { bild: 'p_nah_grab_2', ort: [860, 480], hoehe: 1.12, augen: [[812, 183], [866, 193]], klinge: [[960, 690], [1290, 830]] }],
     schein: { hieb: [[1, 1, 1], [.34, .52, 1], [.06, .16, .95]], aura: [.3, .3, 0, 0, .4, .45, 0, 0, 1], auge: [[.10, .42, 1], [.62, .88, 1]], klinge: [[.86, .95, 1], [.24, .48, 1], [.05, .16, .75]], licht: [.30, .50, 1], rauch: ['60,60,255', '30,120,255', '190,235,255', '70,160,255'], hof: ['90,180,255', '40,110,255', '50,50,255', '80,170,255'] },
   },
   russ: {
     name: 'Der Rußgänger', satz: 'Wirft vor jedem Kampf eine Münze und hat bei Ereignissen mehr Glück.', farbe: '#c46cff', bild: 'p_wahl_russ', karte: 'p_heldkarte_russ', figur: () => new Russ3D(), waffe: 'besen', augen: ART_RUSS, intro: INTRO_RUSS, glueck: true,
+    nah: [null, { bild: 'p_nah_russ_1', ort: [620, 640], hoehe: 1.08, augen: [[565, 560], [634, 553]] }, { bild: 'p_nah_russ_2', ort: [769, 558], hoehe: 1.21, augen: [[418, 385], [480, 371]] }],
     schein: { hieb: [[1, 1, 1], [.78, .36, 1], [.42, .05, .85]], aura: [1.25, .1, .02, 0, .75, 0, .05, 0, .9], auge: [[.62, .12, 1], [.95, .72, 1]], klinge: [[.97, .88, 1], [.66, .30, 1], [.34, .06, .75]], licht: [.66, .34, 1], rauch: ['120,40,255', '190,60,255', '250,215,255', '215,110,255'], hof: ['205,120,255', '150,50,255', '90,30,255', '200,110,255'] },
   },
 } satisfies Record<string, HeldEintrag>;

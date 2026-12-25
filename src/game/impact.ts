@@ -8,13 +8,17 @@ export const SCHLAG = `
 const vec3 PAPIER=vec3(.97,.95,.90), TINTE=vec3(.025,.02,.045);
 float rr(vec2 p){ return texture(uR,p/1024.).r; } float rb(vec2 p){ return texture(uR,p/1024.).b; }
 float hz(float n){ return fract(sin(n*127.1+uImpact.w*31.7)*43758.5453); }
+/* Zackenlinie aus geraden Stücken */
+float knick(float x,float k){ float i=floor(x); return mix(hz(i+k*13.),hz(i+1.+k*13.),x-i); }
 /* Verästelte Linien, die vom Einschlag nach außen laufen: n Strahlen, b Breite in der Mitte, z wie zackig, weit wie lang */
 float zacken(vec2 d,float n,float b,float z,float weit){ float r=length(d)+1., a=atan(d.y,d.x)/6.2832*n, m=0.;
-  for(int i=-1;i<2;i++){ float c=floor(a)+float(i), k=mod(c,n), lang=weit*(.35+.75*hz(k+9.)), ziel=c+.5+.5*(hz(k)-.5)+z*(rr(vec2(r*1.5,k*71.+uImpact.w*400.))-.5)+z*.5*(rb(vec2(r*2.6,k*37.))-.5);
-    float w=b*(1.-r/lang); if(w<=0.) continue; m=max(m,1.-sst(w-1.2,w+1.2,abs(a-ziel)/n*6.2832*r)); } return m; }
+  for(int i=-1;i<2;i++){ float c=floor(a)+float(i), k=mod(c,n), lang=weit*(.35+.75*hz(k+9.)), ziel=c+.5+.5*(hz(k)-.5)+z*.72*(knick(r/(70.+60.*hz(k+4.)),k)-.5)+z*.22*(knick(r/23.,k+31.)-.5);
+    float w=b*(1.-r/lang)*(.75+.5*hz(floor(r/60.)+k*3.)); if(w>0.) m=max(m,1.-sst(w-1.2,w+1.2,abs(a-ziel)/n*6.2832*r));
+    for(int j=0;j<2;j++){ float s=hz(k+19.+float(j)*7.), ab=lang*(.16+.34*s), q=r-ab; if(q<0.||q>lang*.42) continue; float zw=ziel+(s>.5?1.:-1.)*q/(q+260.)*(.75+.4*s)+z*.35*(knick(r/31.,k+60.+float(j)*9.)-.5), u=b*.45*(1.-q/(lang*.42)); m=max(m,1.-sst(u-1.1,u+1.1,abs(a-zw)/n*6.2832*r)); } } return m; }
 /* Große eckige Brocken, die auf die Kamera zufliegen. x Fläche, y Kante */
 vec2 brocken(vec2 d,float weit,float von,float bis){ vec2 o=vec2(0.); for(int i=0;i<7;i++){ float f=float(i)+20., w=mix(von,bis,hz(f)), t=hz(f+3.)*6.3, s=(16.+74.*hz(f+5.)*hz(f+6.))*(.7+.5*weit); vec2 k=d-vec2(cos(w),sin(w))*(190.+520.*hz(f+1.))*weit; k=mat2(cos(t),-sin(t),sin(t),cos(t))*k;
-    float e=max(abs(k.x)*1.15+.32*k.y,abs(k.y)*1.05)-s; if(e<0.) o=vec2(1.,max(step(-4.,e),step(abs(k.x-.25*k.y+s*.2),2.)*step(k.y,s*.3))); } return o; }
+    float e=-1e4; for(int j=0;j<6;j++){ float g=(float(j)+.6*hz(f*3.+float(j)))*1.0472; e=max(e,dot(k,vec2(cos(g),sin(g)))-s*(.62+.5*hz(f*5.+float(j)*3.))); } if(e<0.){ vec2 l=d-vec2(cos(w),sin(w))*(190.+520.*hz(f+1.))*weit; float rau=rr(k*2.2+f*90.)-.5; // Felsbrocken aus Flächen: eine im Licht mit trockenem Strich, der Rest Tinte, dazu eine Kante
+      float licht=-dot(l,vec2(.55,.83))+s*.05+rau*s*.30, strich=step(.40,rb(vec2(dot(l,vec2(.83,-.55))*6.+f*50.,dot(l,vec2(.55,.83))*.35))); o=vec2(1.,max(step(0.,licht),step(-2.5,e)*step(-s*.4,licht))); } } return o; }
 vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
   vec2 d=p-uImpact.xy, e=vec2(cos(uWinkel),sin(uWinkel)), nr=vec2(-e.y,e.x); float ph=uImpact.z, s=uImpact.w, r=length(d*vec2(1.,1.25)), an=atan(d.y*1.25,d.x)/6.2832, l=dot(d,e), h=dot(d,nr), g=1.-clamp(r/1500.,0.,1.);
   float fig=sst(.15,.4,I.a), held=1.-min(1.,abs(I.a-.5)*4.), gross=ph>3.5?uHiebT:0.; vec3 C=uImpC, x; bool auf=ph>3.5, lang=ph>2.5;

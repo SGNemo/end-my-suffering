@@ -1,5 +1,6 @@
 /** Die Gefährten hinter dem Helden: plastische Körper aus den gezeichneten Posen des Auftraggebers (`relief.ts`, Posen aus `tools/art/posen/`), nie nachgezeichnet.
  *  Aufladung zeigt sich an der Figur selbst: `ladung` 0..1 lässt ihre leuchtenden Stellen nacheinander angehen. Der große Moment steht in `moment()`. */
+import { pinselhieb } from './pinsel.ts';
 import posen from './gefaehrten/posen.json' with { type: 'json' };
 import type { TroopId } from '../core/data.ts';
 import { BILD } from './assets.ts';
@@ -79,11 +80,11 @@ const figuren = new Map<string, Figur>();
 /** Kleiner Gegner mit demselben Aussehen. */ const GLEICH: Record<string, string> = { irrlichtG: 'irrlicht', wolfG: 'wolf' };
 
 // ---------- Im Kampf ----------
-interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number; tempo: P; schwung: Schwung; gezeigt?: string; /** Pose und Haltung des Bilds, das gerade zu sehen ist. */ steht?: [Blatt, Stand3]; /** Der Knochenritter ist gerade zerfallen und setzt sich wieder zusammen, seit wann. */ zerlegt?: number; /** Dornen, die bei den Gegnern aus dem Boden stehen: Ort, Größe, seit wann. */ hecke?: { x: number; y: number; k: number; t0: number }[] }
+interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number; tempo: P; schwung: Schwung; /** Wo er in den letzten Zehntelsekunden war, für die Pinselfahnen hinter ihm. */ bahn: [number, number, number][]; gezeigt?: string; /** Pose und Haltung des Bilds, das gerade zu sehen ist. */ steht?: [Blatt, Stand3]; /** Der Knochenritter ist gerade zerfallen und setzt sich wieder zusammen, seit wann. */ zerlegt?: number; /** Dornen, die bei den Gegnern aus dem Boden stehen: Ort, Größe, seit wann. */ hecke?: { x: number; y: number; k: number; t0: number }[] }
 const stand = new WeakMap<Actor, Stand>(); let naechster = 0;
 /** Leuchtende Stelle i, vom Fuß aus in Spielbildpunkten, dazu ihre Größe. */
 const stelleVon = (F: Figur, s: Stand, i: number): [number, number, number] | null => { const [B, q] = s.steht ?? [F.satz.posen.ruhe!, F.steht({ t: 0, holt: 0, los: 0, au: 0, aus: 0, luft: 0, moment: 0, lad: 0 }, s.schwung)], v = B.licht[i]; return v ? [...F.relief.ort(B, q, v[0]!, v[1]!, v[3]), v[2]! / F.satz.fein] : null; };
-const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, tempo: [0, 0], schwung: neuerSchwung() }); return s; };
+const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, tempo: [0, 0], schwung: neuerSchwung(), bahn: [] }); return s; };
 /** Wer ausgebaut ist, sieht anders aus: Bilder `p_pose_<id>2`, Eintrag `<id>2` in posen.json. Bis sie geladen sind oder wenn es keine gibt, bleibt das normale Aussehen. */
 let laedt = false; const artVon = (a: Actor): Figur | undefined => {
   const n = a.sprite + '2', F = a.stark ? figuren.get(n) : undefined; if (a.stark && !F && !laedt && POSEN[n] && BILD['p_pose_' + n]) { laedt = true; void ladeWeitere().catch(() => {}).finally(() => { laedt = false; }); }
@@ -111,7 +112,14 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   const k = born * a.al * (1 - aus) * (tot ? 0 : 1), voll = s.ladung > .985 ? 1 : 0, puls = st.calm ? 1 : 1 + (.05 + .13 * voll) * Math.sin(t * (voll ? 6.5 : 2.6) + a.phase), glut = (.16 + .62 * s.ladung + .35 * voll + 1.1 * mo) * puls;
   if (k > .02) { [0, 1, 2].forEach(i => { const p = stelleVon(F, s, i); if (!p) return; const X = x + p[0] * flip * m, Y = y + p[1] * m, r = p[2]; st.r.add.glow(X, Y, r * (1 + .6 * mo) * m, A.farbe, (i ? .05 : .09) * glut * k, .9); if (!i) st.r.lights.push({ x: X, y: Y, r: 170 + 130 * s.ladung + 300 * mo, s: Math.min(1.5, .20 * glut + .05) * k, c: A.farbe, h: Math.max(20, sy - Y) }); }); }
   const farbig = [0, 1, 2].flatMap(i => [.36, .10, .50].map(q => q * A.farbe[i]!)), al = a.al * born * (tot ? 1 - aus : 1), gemein = { atlas: 'hero' as const, x, y, rot: o.rot * (a.dead ? .25 : .35), sq: o.sq, scale: m, flip, wh: o.wh, die: 0, tint: o.tint, rim: A.farbe.map(q => q * (.10 + .10 * voll + /* sein Körper bekommt das Licht der Szene schon über seine Form */ .1 * mo)) as unknown as V3, left: false };
-  st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo) * puls * (1 - aus), auraM: farbig });
+  // Im Angriff reißt sein Umriss in Pinselfahnen seiner Farbe ab, und ein Licht läuft vor ihm her, damit man ihn über das dunkle Feld kommen sieht
+  s.bahn = s.bahn.filter(p => t - p[2] < .22); if (a.left && !a.dead && !st.calm && st.tempo < 4) {
+    const alt = s.bahn[0], weg = alt ? Math.hypot(x - alt[0], y - alt[1]) / Math.max(.03, t - alt[2]) : 0, k = stufe(420, 1100, weg) * Math.max(holt, los, .6 * mo);
+    if (k > .05) { const n = 9, ziel = (u: number): P => { const T = t - .15 * u; let i = s.bahn.length - 1; while (i > 0 && s.bahn[i]![2] > T) i--; const p = s.bahn[i] ?? [x, y, t], q = s.bahn[i + 1] ?? [x, y, t], f = clamp((T - p[2]) / Math.max(.001, q[2] - p[2])); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
+      for (let i = n; i > 0; i--) { const [u, v] = ziel(i / n); st.r.sprites.push({ ...gemein, x: u, y: v, f: String(s.platz), z: sy - .5 - i * .1, al: 1, hi: 0, wh: 0, tint: [0, 0, 0, 0], rim: A.farbe.map((h, j) => .5 * h + .35 * A.hell[j]!) as unknown as V3, ghost: 1.03 + .62 * (1 - i / (n + 1)) ** 1.3 * k }); } }
+    const an = Math.max(los, .55 * holt); if (an > .05) st.r.lights.push({ x: x + 190 * flip, y: y - 170, r: 520, s: 1.05 * an, c: A.farbe.map((h, i) => .55 * h + .45 * A.hell[i]!) as unknown as V3, h: 170 });
+  } s.bahn.push([x, y, t]);
+  st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo + (a.left ? .45 : 0) * Math.max(los, .6 * holt)) * puls * (1 - aus), auraM: farbig });
   if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0, weiss: true /* leuchtet in den eigenen Farben */ });
   // Dieselben Ranken brechen bei jedem Gegner aus dem Boden und ziehen sich danach zurück.
   if (s.hecke) { for (const h of s.hecke) { const q = t - h.t0, g = stufe(0, .16, q) * (1 - stufe(.62, .95, q)); if (g < .02) continue; const p = { ...gemein, f: String(s.platz), x: h.x, y: h.y, rot: 0, sq: g * (1 + .08 * Math.sin(q * 30) * Math.exp(-q * 6)), scale: m * h.k * Math.sqrt(g), wh: 0, tint: gemein.tint };
@@ -205,6 +213,12 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     // Wolfswelpe: heult, und alle hören es
     st.after(vor, () => { const [x, y] = ganz ? w2s(-2.6, -1.2, a.size) : a.at(a.size); st.ring(x, y, 30, 620, farbe, .8, .8, .8); st.ring(x, y, 30, 460, farbe, .8, .8, .6, .16); st.welle(x, y, 760, 14, .7); licht(x, y, 1000, 1.6, 1); const [u, v] = F ? herz(a) : [x + 26, y + 6]; N.rauch(st, u + 26, v - 34, { r: 40, n: 4, weit: 26, al: .55, farbe: [.70, .78, .92], steig: 50, zieht: 70, dur: 1.5, sanft: true }); st.shake(7); });
   }
+}
+/** Der gemalte Hieb eines Gefährten, in seiner Farbe: Beil und Schwert ein breiter Pinselstrich, der Welpe drei Krallen. Wer beißt oder wirft, malt nichts. */
+export function hieb(st: Stage, a: Actor, ziel: Actor): void {
+  const A = ARTEN[a.sprite as TroopId]; if (!A || st.calm) return; const [x, y] = ziel.at(ziel.size * .5), b = ziel.at(0)[1], pal: Pal = [A.hell.map((h, i) => .45 * h + .5 * A.farbe[i]!) as unknown as V3, A.farbe.map(h => h * .6 + .04) as unknown as V3, A.farbe.map(h => h * .30) as unknown as V3];
+  if (a.sprite === 'knecht') pinselhieb(st, x, y, b, .55, pal, 1, 'beil'); else if (a.sprite === 'knochen') pinselhieb(st, x, y, b, -.35, pal, 1, 'zweihand');
+  else if (a.sprite === 'wolf') for (let i = 0; i < 3; i++) pinselhieb(st, x - 26 + 30 * i, y - 34 + 30 * i, b, .55, pal, .55, 'kralle', .02 * i);
 }
 /** Wurzeln laufen unter der Erde von `a` zu `z`: Der Boden bricht der Reihe nach auf. */
 export function wurzeln(st: Stage, a: Actor, z: Actor, dauer: number): void {
