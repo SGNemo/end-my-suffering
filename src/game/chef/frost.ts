@@ -39,7 +39,7 @@ let S = neu(), laedt: Promise<void> | null = null, figur: Blattfigur | null = nu
 
 // ---------- Was in der Luft hängt ----------
 /** Orte der Zapfen: ein flacher Bogen zwischen den beiden Seiten. */ const haken = (i: number): P2 => [690 + 92 * i, 262 - 30 * Math.sin(Math.PI * (i + .5) / 7) + 26 * (i % 2)];
-const plattenort = (i: number): P2 => [388 + 146 * i, 232 + 20 * i];
+const plattenort = (i: number): P2 => [372 + 164 * i, 232 + 20 * i];
 /** Ein Zapfen mit der Farbe seiner Karte im Inneren. `rot`: 0 heißt Spitze nach unten. */
 function zapfen(st: Stage, z: Pick<Zapfen, 'k' | 'form'>, x: number, y: number, hoch: number, rot: number, al = 1, glut = 1, tiefe = 1.05e4): void {
   const f = farbe(z.k), s = Math.sin(rot), c = Math.cos(rot), q = hoch / 170; ding(st, 'eis', z.form, x, y, hoch, 0, { rot, z: tiefe, al, hell: 1.15 });
@@ -55,14 +55,14 @@ function platte(st: Stage, p: Platte, i: number): void {
   if (rest < .95) for (let j = 0; j < 4; j++) { const v = (st.t * (.7 + .2 * j) + hash(j + i * 9)) % 1; if (hash(j * 3 + i) < rest) continue; st.r.add.glow(x - 52 + 34 * j, y + 88 + 210 * v * v, 3, [.80, .94, 1], .9 * (1 - v)); }
 }
 /** Kristalle der Eisfront: feste Orte auf dem Platz, `d` ist ihr Abstand zu ihm auf dem Weg zu dir. */
-const FRONT = Array.from({ length: 20 }, (_, i) => { const d = .5 + 9.2 * hash(i * 1.7), y = -2.9 + 5.2 * hash(i * 3.1); return { x: 6.9 - d + .5 * (hash(i) - .5), y, d: d + .18 * y * y * .5, h: 62 + 74 * hash(i * 5.3) ** 2, w: (hash(i * 7.9) - .5) * .7, f: i % 4, s: hash(i * 2.3) }; });
+const FRONT = Array.from({ length: 15 }, (_, i) => { const d = .5 + 9.2 * hash(i * 1.7), y = -2.9 + 5.2 * hash(i * 3.1); return { x: 7.8 - d + .5 * (hash(i) - .5), y, d: d + .18 * y * y * .5, h: 62 + 74 * hash(i * 5.3) ** 2, w: (hash(i * 7.9) - .5) * .7, f: i % 4, s: hash(i * 2.3) }; });
 /** Ein Nest aus Eiskristallen, das aus dem Schnee wächst. `x`, `y` ist sein Fuß, `k` wie weit es heraus ist. */
-function kristall(st: Stage, art: number, x: number, y: number, hoch: number, rot: number, k: number, al = 1, tiefe = y): void { const h = hoch * k; ding(st, 'eis', NEST + art, x + Math.sin(rot) * h * .5, y - Math.cos(rot) * h * .5, h, 0, { rot, z: tiefe, al, hell: .7 }); }
+function kristall(st: Stage, art: number, x: number, y: number, hoch: number, rot: number, k: number, al = 1, tiefe = y): void { const h = hoch * k; ding(st, 'eis', NEST + art, x + Math.sin(rot) * h * .5, y - Math.cos(rot) * h * .5, h, 0, { rot, z: tiefe, al, hell: 1 }); }
 function eisfront(st: Stage, A: Actor): void {
   const da = S.platten.length && !A.dead ? .16 + .84 * klemm(S.zeigt / Math.max(1, S.ganz)) : 0, weit = 9.6 * da;
   for (const c of FRONT) { const k = weich((weit - c.d) / .9); if (k < .02) continue; const [x, y] = w2s(c.x, c.y), h = c.h * (.3 + .7 * k) * (c.d > weit - 1.6 ? 1.35 : 1); const al = klemm(k * 1.5);
-kristall(st, c.f % 3 ? 0 : 1, x, y + 5, h * 1.15, c.w * .25, k, al); st.r.add.glow(x, y - h * .25, h * .5, EIS[1], .10 * k); const b = Math.max(0, Math.sin(st.t * 1.1 + c.s * 40)) ** 24; if (b > .05) st.r.add.glow(x, y - h * .6, 7, EIS[0], .8 * b * k); }
-  if (weit > 1) { const [x, y] = w2s(6.9 - weit, -.3); st.r.lights.push({ x, y, r: 330, s: .20, c: EIS[1], h: 10 }); }
+kristall(st, c.f % 3 ? 0 : 1, x, y + 5, h * 1.75, c.w * .25, k, al); st.r.add.glow(x, y - h * .25, h * .5, EIS[1], .10 * k); const b = Math.max(0, Math.sin(st.t * 1.1 + c.s * 40)) ** 24; if (b > .05) st.r.add.glow(x, y - h * .6, 7, EIS[0], .8 * b * k); }
+  if (weit > 1) { const [x, y] = w2s(7.8 - weit, -.3); st.r.lights.push({ x, y, r: 330, s: .20, c: EIS[1], h: 10 }); }
 }
 function haengt(st: Stage, A: Actor): void {
   let vor = st.t; st.run(1e9, () => {
@@ -137,7 +137,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
 let art = 0;
 export const FROST_BILD: Chefbild = {
   hit: .5, abschied: 4.6,
-  look: { sprite: 'frost', size: 4.2, scale: 1.24, shadow: 96 }, platz: id => id === 'frost' ? [7.5, .2] : undefined, intro: INTRO_FROST,
+  look: { sprite: 'frost', size: 4.2, scale: 1.24, shadow: 96 }, platz: id => id === 'frost' ? [8.4, .2] : undefined, intro: INTRO_FROST,
   lade: st => laedt ??= (async () => { const [f] = await Promise.all([new Blattfigur('frost').lade(), ladeDinge('eis')]); figur = f; st.maler.set('frost', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = null; blatt = ''; },
   aufbau(f) { const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'frost'); S = neu(); blatt = ''; art = Math.random() < .5 ? 1 : 0; legeDinge(st, 'eis'); antreten(st, 'frost'); for (const c of f.c.cards) void karte(c); if (A) haengt(st, A); },

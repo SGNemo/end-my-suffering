@@ -50,7 +50,7 @@ def schlaf():
         for p in P[4::9]: [kugel(p[0]+R.gauss(0,.12),p[1]-.4+.03*k,p[2]+.1+R.gauss(0,.08),.30-.05*k,ro,.8,12) for k in range(3)]
 def winter():
     eis=glatt('eisz',(.42,.62,.78),.12,0,.5,(.25,.6,1)); schn=glatt('schn',(.10,.12,.15),.8)
-    da('fir_sapling_medium',1900,1290,6.5,1); da('fir_sapling_medium',1700,1330,5.0,2.2)
+    da('wine_barrel_01',1900,1330,5.0,2.4)
     da('wine_barrel_01',70,1200,5.2,.4); um(lambda:kugel(0,0,0,.78,schn,.42,20),92,958,1.25); da('wooden_bucket_01',330,1185,3.0,1)
     zweige(1990,-50,430,7,borke,None,-1); zweige(-70,-60,300,5,borke)
     for i in range(22): # Traufe voller Eiszapfen, links oben und schmal rechts
