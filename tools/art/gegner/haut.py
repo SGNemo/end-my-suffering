@@ -38,16 +38,36 @@ def mische(name,kraft=1.):
     aus=lambda q:np.pad(q,((I['h'],)*2,(I['w'],)*2,(0,0)))[I['y']+I['h']:I['y']+2*I['h'],I['x']+I['w']:I['x']+2*I['w']]
     a=X[...,:3]*I['hell']; n=lege(passend(aus(X[...,:3]*I['hell']),lin(H+name+'_foto.png'),aus(X[...,3:4])[...,0])); m=nd.binary_erosion(X[...,3]>.97,iterations=2)
     def we(x,s): w=nd.gaussian_filter(m.astype(np.float32),s)+1e-4; return np.stack([nd.gaussian_filter(x[...,i]*m,s)/w for i in range(3)],-1)
-    e=.012; grob=(we(n,7)+e)/(we(a,7)+e); fein=(n+e)/(we(n,7)+e); R=np.clip(grob,.2,3.)*np.clip(fein**1.25,.22,2.8)*(we(a,7)+e)/(we(a,1.5)+e)   # Farbe breit, Zeichnung fein
+    e=.012; grob=(we(n,7)+e)/(we(a,7)+e); fein=(n+e)/(we(n,7)+e); gr=(n.mean(-1,keepdims=True)+e)/(we(n,7).mean(-1,keepdims=True)+e); fein=gr*(fein/gr)**.45; R=np.clip(grob,.2,3.)*np.clip(fein**1.25,.22,2.8)*(we(a,7)+e)/(we(a,1.5)+e)   # Farbe breit, Zeichnung fein
     R=np.clip(R,.12,4.)**kraft; h=np.clip(np.log(fein.mean(-1)),-1.2,1.)*.35+.5; ix=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); R=R[ix[0],ix[1]]; h=h[ix[0],ix[1]]
     mittel={int(q):[float(x) for x in np.exp(np.log(R[m&(mi==q)]).mean(0))] for q in np.unique(mi[m]) if (m&(mi==q)).sum()>200}
     def bildchen(nm,x):
         b=bpy.data.images.new(nm,B_,H_,float_buffer=True,alpha=False,is_data=True); y=np.ones((H_,B_,4),np.float32); y[...,:3]=x if x.ndim==3 else x[...,None]; b.pixels.foreach_set(y[::-1].ravel()); b.pack(); return b
-    return bildchen('ratio',R),bildchen('zeich',np.stack([h,np.minimum(Z,900),h*0],-1)),mittel
+    ganz=np.clip(n[ix[0],ix[1]]/(I['hell']*1.3)*np.array(TON.get(name,(1,1,1)),np.float32),.003,.9)   # Fell: die Farbe selbst statt ihrer Änderung
+    mittel['ganz']={int(q):[float(x) for x in np.median(ganz[m&(mi==q)],0)] for q in np.unique(mi[m]) if (m&(mi==q)).sum()>60}; I['Z']=np.where(X[...,3]>.6,Z,900)
+    return bildchen('ratio',R),bildchen('zeich',np.stack([h,np.minimum(Z,900),h*0],-1)),mittel,bildchen('ganz',ganz),I['Z']
+TON=dict(pfeifratte=(.42,.46,.55))   # Fell nachträglich färben: Straßenratte fast schwarz
+TIERE=('musikanten','wachhund','ratte','pfeifratte')   # Fell liegt als Foto auf dem Körper, echte Haare stehen nur am Umriss
+def pelz(o,ev,P,Nz,Zt,sc,asp):
+    """Körper bis unter die Haarspitzen aufdicken, Haare zur Kamera hin ausdünnen. Gibt die Tiefe zurück, unter der das Foto diesen Punkt zeigt."""
+    n=len(P); hb,bb=Zt.shape; u=np.clip(((P[:,0]/sc+.5)*bb).astype(int),0,bb-1); v=np.clip(((.5-P[:,1]/(sc*asp))*hb).astype(int),0,hb-1); d=-P[:,2]-Zt[v,u]; gut=(Nz>.35)&(d>-.02)&(d<.07); med=float(np.median(d[gut])) if gut.any() else .01
+    d_=np.where(gut,np.clip(d,0,2.2*med),med*.8); e=np.empty(len(o.data.edges)*2,int); o.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); deg=np.bincount(e.ravel(),minlength=n)+1e-9
+    for _ in range(8): q=np.zeros(n); np.add.at(q,e[:,0],d_[e[:,1]]); np.add.at(q,e[:,1],d_[e[:,0]]); d_=.5*d_+.5*q/deg
+    g=o.matrix_world.to_scale()[0]; C=np.empty(n*3); o.data.vertices.foreach_get('co',C); N=np.empty(n*3); o.data.vertices.foreach_get('normal',N); o.data.vertices.foreach_set('co',(C.reshape(-1,3)+N.reshape(-1,3)*(.62*d_/g)[:,None]).ravel()); o.data.update()
+    ring=1-np.clip((Nz-.22)/.25,0,1); alt={p.vertex_group_density for p in o.particle_systems}
+    for a in alt:
+        G=o.vertex_groups.get(a) if a else None; w=np.ones(n)
+        if G: w=np.array([next((x.weight for x in v_.groups if x.group==G.index),0.) for v_ in o.data.vertices])
+        z=o.vertex_groups.new(name='ring_'+(a or 'x'))
+        for i in np.nonzero(w*ring>.02)[0]: z.add([int(i)],float(w[i]*ring[i]),'REPLACE')
+        for p in o.particle_systems:
+            if p.vertex_group_density==a: p.vertex_group_density=z.name
+    print('PELZ',o.name,round(med,3),flush=True); return np.where((d>-.05)&(d<.45),Zt[v,u],-P[:,2])
+ALT=dict(waechter=1.,kerze=.8,scheuche=.9,kuechenjunge=.9,koch=.7,ritter=.7,riese=.45,lebmann=.5)   # wie getragen und fleckig
 def lege(s,name,beule=.5):
     """An der Figur im Ruhebild r0 aufrufen (Zeitpunkt steht)."""
     if not os.path.exists(H+name+'_foto.png'): return
-    nummern(); R,Zb,mittel=mische(name); kam=s.camera; M=kam.matrix_world.inverted(); sc=kam.data.ortho_scale; asp=s.render.resolution_y/s.render.resolution_x; O=[o for o in s.collection.all_objects if o.type=='MESH' and not o.hide_render]; aus=[]
+    nummern(); R,Zb,mittel,ganz,Zt=mische(name); alt=ALT.get(name,0); felle=set(); farbe={}; kam=s.camera; M=kam.matrix_world.inverted(); sc=kam.data.ortho_scale; asp=s.render.resolution_y/s.render.resolution_x; O=[o for o in s.collection.all_objects if o.type=='MESH' and not o.hide_render]; aus=[]
     for o in O:
         for q in o.modifiers:
             if q.type!='ARMATURE' and q.show_viewport: q.show_viewport=False; aus.append(q)
@@ -56,14 +76,19 @@ def lege(s,name,beule=.5):
         if o.data.name in fertig: o.data=o.data.copy(); dg.update()
         ev=o.evaluated_get(dg); me=ev.data; n=len(o.data.vertices)
         if len(me.vertices)!=n: print('ANDERS',o.name); continue
-        P=np.empty(n*3,np.float32); me.vertices.foreach_get('co',P); N=np.empty(n*3,np.float32); me.vertices.foreach_get('normal',N); W=np.array(M@ev.matrix_world); P=P.reshape(-1,3)@W[:3,:3].T+W[:3,3]; N=N.reshape(-1,3)@np.linalg.inv(W[:3,:3]); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
-        for nm,v in (('proj',np.stack([P[:,0]/sc+.5,P[:,1]/(sc*asp)+.5,-P[:,2]],1)),('blick',np.stack([np.abs(N[:,2])]*3,1))):
+        P=np.empty(n*3,np.float32); me.vertices.foreach_get('co',P); N=np.empty(n*3,np.float32); me.vertices.foreach_get('normal',N); W=np.array(M@ev.matrix_world); P=P.reshape(-1,3)@W[:3,:3].T+W[:3,3]; N=N.reshape(-1,3)@np.linalg.inv(W[:3,:3]); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9); tief=-P[:,2]
+        if name in TIERE and len(o.particle_systems): tief=pelz(o,ev,P,N[:,2],Zt,sc,asp); felle|={m for m in o.data.materials if m}; f_=[mittel['ganz'][m.pass_index] for m in o.data.materials if m and m.pass_index in mittel['ganz']]; farbe.update({m:mittel['ganz'].get(m.pass_index,f_[0] if f_ else (.1,.1,.1)) for m in o.data.materials if m})
+        if name=='pfeifratte' and o.name.startswith('tuch'): tief=tief-99   # Halstuch: im Foto liegt dort Fell
+        for nm,v in (('proj',np.stack([P[:,0]/sc+.5,P[:,1]/(sc*asp)+.5,tief],1)),('ort',P/sc),('blick',np.stack([np.abs(N[:,2])]*3,1))):
             t=o.data.attributes.new(nm,'FLOAT_VECTOR','POINT'); t.data.foreach_set('vector',v.astype(np.float32).ravel())
         fertig.add(o.data.name)
     for q in aus: q.show_viewport=True
     benutzt={m for o in O for m in o.data.materials if m}
     for m in benutzt:
         N=m.node_tree.nodes; L=m.node_tree.links; p=N.get('Principled BSDF') or next((x for x in N if x.type=='BSDF_PRINCIPLED'),None)
+        if m in felle and any(x.type=='HAIR_INFO' for x in N):   # Haare am Umriss in der Farbe des Fotos
+            for x in N:
+                if x.type=='MIX' and not x.inputs[6].links: x.inputs[6].default_value=(*(min(.9,q*1.25) for q in farbe[m]),1)
         if not p or any(x.type=='HAIR_INFO' for x in N): continue
         def neu(t,**k):
             x=N.new(t)
@@ -75,11 +100,18 @@ def lege(s,name,beule=.5):
         sp=neu('ShaderNodeSeparateXYZ'); L.new(at.outputs['Vector'],sp.inputs[0]); sz=neu('ShaderNodeSeparateColor'); L.new(tx[1].outputs[0],sz.inputs[0]); d=rech('ABSOLUTE',rech('SUBTRACT',sp.outputs[2],sz.outputs[1]),0.); nah=neu('ShaderNodeMapRange'); L.new(d,nah.inputs[0]); nah.inputs[1].default_value=.05; nah.inputs[2].default_value=.13; nah.inputs[3].default_value=1; nah.inputs[4].default_value=0
         vo=neu('ShaderNodeMapRange'); L.new(bl.outputs['Fac'],vo.inputs[0]); vo.inputs[1].default_value=.12; vo.inputs[2].default_value=.38; w=rech('MULTIPLY',nah.outputs[0],vo.outputs[0])
         g=neu('ShaderNodeMix',data_type='RGBA'); L.new(w,g.inputs[0]); g.inputs[6].default_value=(*mittel.get(m.pass_index,(1,1,1)),1); L.new(tx[0].outputs[0],g.inputs[7])
+        if m in felle: tx[0].image=ganz; g.inputs[6].default_value=(*farbe[m],1)
         x=neu('ShaderNodeMix',data_type='RGBA',blend_type='MULTIPLY',clamp_result=False); x.inputs[0].default_value=1; bc=p.inputs['Base Color']
-        if bc.links: L.new(bc.links[0].from_socket,x.inputs[6])
+        if m in felle: x.inputs[6].default_value=(1,1,1,1)
+        elif bc.links: L.new(bc.links[0].from_socket,x.inputs[6])
         else: x.inputs[6].default_value=bc.default_value
         L.new(g.outputs[2],x.inputs[7]); k=neu('ShaderNodeMix',data_type='RGBA',blend_type='DARKEN'); k.inputs[0].default_value=1; k.inputs[7].default_value=(.92,.92,.92,1); L.new(x.outputs[2],k.inputs[6]); L.new(k.outputs[2],bc)
         hh=neu('ShaderNodeMix',data_type='FLOAT'); L.new(w,hh.inputs[0]); hh.inputs[2].default_value=.5; L.new(sz.outputs[0],hh.inputs[3]); bu=neu('ShaderNodeBump'); bu.inputs['Strength'].default_value=beule; bu.inputs['Distance'].default_value=.05; L.new(hh.outputs[0],bu.inputs['Height']); no=p.inputs['Normal']
         if no.links: L.new(no.links[0].from_socket,bu.inputs['Normal'])
         L.new(bu.outputs[0],no)
+        if alt and m not in felle and not p.inputs['Metallic'].default_value>.3 and not p.inputs['Emission Strength'].links and p.inputs['Roughness'].default_value>.4:   # Stoff ist getragen: Flecken, ausgeblichene Stellen, Fasern, auch wo das Foto nicht hinreicht
+            ot=neu('ShaderNodeAttribute',attribute_name='ort'); fl=neu('ShaderNodeTexNoise'); fl.inputs['Scale'].default_value=9; fl.inputs['Detail'].default_value=9; fl.inputs['Roughness'].default_value=.68; L.new(ot.outputs['Vector'],fl.inputs['Vector'])
+            mr=neu('ShaderNodeMapRange'); L.new(fl.outputs[0],mr.inputs[0]); mr.inputs[1].default_value=.33; mr.inputs[2].default_value=.66; mr.inputs[3].default_value=1-.62*alt; mr.inputs[4].default_value=1+.34*alt
+            y=neu('ShaderNodeMix',data_type='RGBA',blend_type='MULTIPLY',clamp_result=False); st=neu('ShaderNodeMapRange'); L.new(w,st.inputs[0]); st.inputs[3].default_value=1; st.inputs[4].default_value=.4; L.new(st.outputs[0],y.inputs[0]); L.new(k.outputs[2],y.inputs[6]); L.new(mr.outputs[0],y.inputs[7]); L.new(y.outputs[2],bc)
+            ma=neu('ShaderNodeMapping'); L.new(ot.outputs['Vector'],ma.inputs[0]); ma.inputs['Scale'].default_value=(1,.22,1); fa=neu('ShaderNodeTexNoise'); fa.inputs['Scale'].default_value=95; fa.inputs['Detail'].default_value=5; L.new(ma.outputs[0],fa.inputs['Vector']); b2=neu('ShaderNodeBump'); b2.inputs['Strength'].default_value=.55*alt; b2.inputs['Distance'].default_value=.05; L.new(fa.outputs[0],b2.inputs['Height']); L.new(bu.outputs[0],b2.inputs['Normal']); L.new(b2.outputs[0],no)
     print('HAUT',name,len(O),flush=True)

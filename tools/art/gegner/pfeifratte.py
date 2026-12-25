@@ -21,7 +21,7 @@ def baue():
     T=[]; n=40; V=[]
     for i in range(n):   # Halstuch
         a=6.283*i/n
-        for k in range(5): r=(8.2+1.5*math.sin(k*1.4)+.6*math.sin(a*5+k))*F; V.append((r*math.sin(a),(-13.5-k*.9)*F-r*.30*math.cos(a)*.6,(17.5+.2*k)*F-r*.98*math.cos(a)))
+        for k in range(5): r=(10.2+1.5*math.sin(k*1.4)+.6*math.sin(a*5+k))*F; V.append((r*math.sin(a),(-13.5-k*.9)*F-r*.30*math.cos(a)*.6,(17.5+.2*k)*F-r*.98*math.cos(a)))
     t=netz('tuch',V,[(i*5+k,((i+1)%n)*5+k,((i+1)%n)*5+k+1,i*5+k+1) for i in range(n) for k in range(4)],gr); mod(t,'SOLIDIFY',thickness=.012); mod(t,'SUBSURF',levels=1,render_levels=1); A.binde(t,{},lambda x:x in('brust','hals'),2) if False else A.haenge(t,'hals')
     kn=glatt('knochen',(.56,.47,.31),.42,sss=.01,beule=.2,korn=9); dl=glatt('loch',(.006,.005,.004),1); fl=[dreh('floete',[(.001,-.36),(.040,-.36),(.045,-.33),(.026,-.27),(.022,0),(.026,.25),(.040,.32),(.036,.36),(.001,.35)],kn,18,.06)]
     for i in range(4): e=dreh('loch',[(.001,.004),(.010,.0),(.001,-.004)],dl,10); e.location=(0,-.024,-.12+.09*i); e.rotation_euler=(math.pi/2,0,0); fl.append(e)
