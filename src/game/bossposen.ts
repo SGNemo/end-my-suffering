@@ -64,9 +64,11 @@ export const FROST_P = satz({
   steht: { b: 'k1' }, horcht: { b: 'k1', kopf: -7, dreh: -4 }, neigt: { b: 'k1', kopf: 3, lehn: -.012, sy: .992 }, hebt: { b: 'k1', dy: -10, sy: 1.012, lehn: .02 }, stoesst: { b: 'k1', sy: .975, lehn: -.03, dreh: -6 }, haucht: { b: 'k1', lehn: -.05, dreh: -10, kipp: 5 }, wirft: { b: 'k1', lehn: -.07, dreh: -14, sy: .985 },
   treff1: { b: 'k1', lehn: .06, rot: .02, dreh: 6 }, treff2: { b: 'k1', lehn: .03, sy: .985 }, matt: { b: 'k1', lehn: -.03, sy: .96, kipp: 6 },
 });
-/** Teufel: k0 sitzt gelangweilt im Sessel. Bis Kampf-, Reaktions- und Angriffsblatt des Auftraggebers da sind, stehen alle Haltungen auf dieser einen Zeichnung; er greift an, ohne aufzustehen. */
-export const TEUFEL_P = satz({
-  ruhe: { b: 'k0' }, atmet: { b: 'k0', sy: .994 }, blickt: { b: 'k0', dreh: -6 }, holt: { b: 'k0', dreh: 4, lehn: .012 }, sticht: { b: 'k0', dreh: -9, lehn: -.014 }, zuck: { b: 'k0', lehn: .03, sy: .985 }, treff1: { b: 'k0', lehn: .035, rot: .015 }, treff2: { b: 'k0', sy: .985 }, matt: { b: 'k0', lehn: .02, sy: .97 }, zorn: { b: 'k0', dreh: -8, sy: 1.015 }, endet: { b: 'k0', sy: .95, lehn: .03 },
+/** Teufel: k1 steht mit dem Dreizack, eine Hand in der Tasche, k2 stößt zu, r1 taumelt getroffen, r2 kniet am Dreizack, a1 holt über der Schulter aus, a2 rammt den Dreizack in den Boden. */
+export const TEUFEL_P = satz({ // k1 höchstens 6 Grad drehen, sonst knickt der Stab an der Hand
+  ruhe: { b: 'k1', dreh: -2 }, blickt: { b: 'k1', dreh: -4, lehn: -.012 }, mustert: { b: 'k1', dreh: -2, lehn: .012, kopf: -4 }, befiehlt: { b: 'k1', dreh: -4, lehn: -.02, sy: 1.012 }, zorn: { b: 'k1', lehn: -.045 }, wiegt: { b: 'k1', lehn: .06, dreh: -8, sy: .985 },
+  holt: { b: 'a1', lehn: .02 }, spannt: { b: 'a1', lehn: .05, dreh: 5, sy: .985 }, rammt: { b: 'a2', sy: .965, sx: 1.012 }, haelt: { b: 'a2' }, setztan: { b: 'k2', lehn: .05, dreh: 8, sy: .97 }, sticht: { b: 'k2', lehn: -.03, dreh: -4 }, bohrt: { b: 'k2', lehn: -.045, dreh: -7, sy: .985 },
+  treff1: { b: 'r1', lehn: .03 }, treff2: { b: 'r1', sy: .985 }, zuck: { b: 'r1', lehn: .02 }, matt: { b: 'r2' }, endet: { b: 'r2', lehn: -.03, sy: .97, kipp: 5 },
 });
 /** Blaubart: k1 ruht auf dem Schlüssel, k2 holt aus, k3 stößt und dreht, k4 kniet vor dem zerbrochenen Schlüssel, r1 getroffen, r2 hält den Schlüssel quer, r3 befiehlt mit ausgestrecktem Arm, r4 hängt gebeugt über dem Schlüssel. */
 export const BLAUBART_P = satz({

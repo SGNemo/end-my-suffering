@@ -60,6 +60,21 @@ def leuchtet(b, bg, ab):
     f = b.astype('f'); d = np.abs(cv2.GaussianBlur(f, (0, 0), .7) - bg).max(2); a = st(38, 66, d); L, n = nd.label(a < .5); g = np.bincount(L.ravel()); a[(g < 260)[L] & (L > 0)] = 1
     v = np.clip((d - 5) / 105, 0, 1); a = np.where(np.arange(b.shape[1])[None] >= ab, v, a); return np.dstack([np.clip(bg + (f - bg) / np.maximum(a, .16)[..., None], 0, 255), a * 255]).astype('u1')
 
+def dunkelhaar(p, wo):
+    """Überzählige goldene Strähnen in die Farbe des übrigen Haars bringen. wo: je Strähne ein Linienzug. Haut daneben bleibt, sie ist viel blasser als Gold."""
+    p = p.copy(); m = np.zeros(p.shape[:2], 'u1')
+    for v in wo: cv2.polylines(m, [np.array(v)], False, 255, 13)
+    c = p[..., :3].astype('f'); b, g, r = c[..., 0], c[..., 1], c[..., 2]; k = cv2.dilate(st(.24, .36, (np.minimum(r, g * 1.25) - b) / np.maximum(r, 40)), np.ones((2, 2))) * cv2.GaussianBlur(m, (0, 0), 1) / 255
+    p[..., :3] = (c * (1 - k[..., None]) + (c.mean(2) * .12 + 18)[..., None] * k[..., None]).clip(0, 255).astype('u1'); return p
+
+def goldhaar(p, orte, dick=3):
+    """Die verbliebenen goldenen Strähnen etwas breiter, sonst sind sie im Kampf nur einen halben Bildpunkt stark. orte: ein Punkt auf jeder Strähne."""
+    p = p.copy(); c = p[..., :3].astype('f'); r = c[..., 2]; m = (np.minimum(r, c[..., 1] * 1.25) - c[..., 0] > .30 * r) & (r > 110) & (p[..., 3] > 200); L, n = nd.label(nd.binary_dilation(m, iterations=1)); g = np.bincount(L.ravel(), m.ravel().astype(float)); k = np.zeros_like(m)
+    for x, y in orte:
+        v = L[y - 14:y + 15, x - 14:x + 15].ravel(); v = v[v > 0]
+        if len(v): k |= m & (L == max(set(v), key=lambda i: g[i]))
+    k = nd.binary_closing(k, iterations=2); d = nd.distance_transform_edt(~k); w = cv2.GaussianBlur((k & m).astype('f'), (0, 0), 4)[..., None]; gold = cv2.GaussianBlur(c * (k & m)[..., None], (0, 0), 4) / np.maximum(w, 1e-4) * (1.16 - .15 * d[..., None]); u = np.clip(dick + .5 - d, 0, 1)[..., None]; p[..., :3] = (c * (1 - u) + np.where(k[..., None], np.maximum(c, gold), gold) * u).clip(0, 255).astype('u1'); p[..., 3] = np.maximum(p[..., 3], (u[..., 0] * 255)).astype('u1'); return p
+
 def zwei(q):
     """Blatt mit zwei Figuren: Lose Teile gehören zur näheren."""
     m = q[..., 3] > 60; L, k = nd.label(nd.binary_dilation(m, iterations=3)); g = np.bincount(L.ravel(), m.ravel().astype(float)); g[0] = 0; a, b = sorted(np.argsort(-g)[:2], key=lambda i: nd.center_of_mass(L == i)[1]); naeher = nd.distance_transform_edt(L != a) <= nd.distance_transform_edt(L != b); klein = g[L] < 12
@@ -88,6 +103,7 @@ def reihe(q, n):
 def blaetter(n, ordner):
     P = {}
     for blatt, namen in (('kampf', ['k1', 'k2', 'k3', 'k4']), ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
+        if B[n].get('zweier'): namen = namen[:2]  # neue Figuren: auf jedem Blatt genau zwei Posen
         datei = f"{os.environ.get('SEITEN', ordner) if blatt in ('seite', 'angriff') else ordner}/{n}_{B[n].get('datei', {}).get(blatt, blatt)}." + ('png' if blatt == 'paar' else 'jpg')
         if not os.path.exists(datei): continue
         b = cv2.imread(datei); bg = np.median(b[:20].reshape(-1, 3), 0); q = leuchtet(b, bg, B[n]['licht'][blatt]) if 'licht' in B[n] else freistellen(b)
@@ -102,8 +118,8 @@ def blaetter(n, ordner):
             for v in B[n].get('flaeche', {}).get(k, []): p[..., 3] = np.maximum(p[..., 3], cv2.fillPoly(np.zeros(p.shape[:2], 'u1'), [np.array(v)], 255, cv2.LINE_AA))
             if B[n].get('lose'): p = nurgross(p)
             if k in B[n].get('flamme', {}): p = ohneflamme(p, *B[n]['flamme'][k])
+            if k in B[n].get('schwarz', {}): p = dunkelhaar(p, B[n]['schwarz'][k]); p = goldhaar(p, [v for o, v in B[n]['posen'][k]['ort'].items() if o[:4] == 'haar'])
             P[k] = p
-    if os.path.exists(f'{ordner}/{n}_sitzt.png'): P['k0'] = ausschnitt(cv2.imread(f'{ordner}/{n}_sitzt.png', -1))  # schon freigestellt (teufel/sitzt.py)
     for k in B[n].get('posen', {}):  # schon freigestellt mitgeliefert (<boss>_<pose>.png)
         if os.path.exists(f'{ordner}/{n}_{k}.png'): P[k] = cv2.imread(f'{ordner}/{n}_{k}.png', cv2.IMREAD_UNCHANGED)
     return P
