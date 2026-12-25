@@ -55,6 +55,10 @@ def ort_winter():
     a = tex('snow_02', 5.6, 24, (.90, .94, 1.0), .16, .3); b = tex('cobblestone_floor_04', 4.4, 14, (.42, .52, .66), .16, .4); g = misch(a, b, fbm(21, 3)*1.0-.24)
     d = [('fir_sapling_medium', 3.2, 4, 'rand'), ('wooden_bucket_01', .9, 3, 'rand'), ('wine_barrel_01', 1.5, 2, 'rand'), ('dry_branches_medium_01', 2.0, 6, 'rand'), ('wooden_lantern_01', 1.0, 2, 'rand'), ('tree_stump_01', 2.2, 1, 'rand')]
     return g, d, dict(sonne=('#b8d6ff', 2.0, 26, 132), himmel=('#16305a', .32), aeste=6, fenster=[('#ff9c48', -5.0, 1.6)])
+def ort_dorn():
+    a = tex('forest_leaves_03', 5.0, 14, (.86, .68, .58), .16); b = tex('brown_mud_leaves_01', 4.6, -18, (.80, .74, .74), .10); g = misch(a, b, fbm(27, 3)*1.1-.10)
+    d = [('pine_roots', 5.5, 2, 'rand'), ('single_root', 4.4, 7, 'rand'), ('root_cluster_01', 3.4, 4, 'rand'), ('root_cluster_02', 3.6, 4, 'rand'), ('dead_tree_trunk', 5.2, 1, 'rand'), ('dry_branches_medium_01', 2.4, 14, 'rand'), ('wooden_lantern_01', 1.0, 4, 'rand'), ('fern_02', 1.6, 6, 'rand'), ('rock_moss_set_01', 2.8, 2, 'rand'), ('bark_debris_01', 1.0, 6, 'frei')]
+    return g, d, dict(sonne=('#a4b8ff', 2.8, 30, 130), himmel=('#201c3c', .26), aeste=12, fenster=[('#ff8a3a', -5.2, 1.6)])
 def ort_hoehle():
     a = tex('rocks_ground_02', 5.0, 8, (.62, .60, .66), .26, .5); b = tex('rock_ground', 4.6, -14, (.56, .54, .60), .22, .5); g = misch(a, b, fbm(17, 3))
     d = [('rock_moss_set_02', 3.4, 3, 'rand'), ('namaqualand_boulder_04', 2.4, 3, 'rand'), ('stone_01', .5, 9, 'frei'), ('wooden_candlestick', 1.2, 4, 'rand'), ('brass_candleholders', 1.2, 3, 'rand')]

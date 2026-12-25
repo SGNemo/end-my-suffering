@@ -19,6 +19,19 @@ borke=stoff('pine_bark',1.4,(.7,.72,.78),.5,sat=.4)
 def wald():
     um(lambda:grab(0,0,0,1.6,1.05,.26,1,stei,R),120,1120,3.0,.35,(0,.15)); da('fern_02',330,1130,6,0); da('fern_02',30,1040,5.5,2); da('fern_02',620,1190,5,1)
     P=[wo(1905,1200),wo(1880,900),wo(1915,600),wo(1890,250),wo(1950,-60)]; rohr([Vector(p) for p in P],[2.0,1.35,1.1,1.0,1.1],borke,6); da('root_cluster_01',1770,1190,2.6,1); da('fern_02',1560,1150,6.5,3); da('fern_02',1180,1200,4.5,1); zweige(-60,-30,330,6,borke); zweige(1930,120,60,3,borke,None,-1)
+def dorn():
+    """Dicke Dornenranken in den unteren Ecken und eine, die oben links hereinhängt."""
+    V=[];F=[]; m=glatt('dv',(.16,.09,.06),.5)
+    def kante(P,r):
+        P=[Vector(wo(*p)) for p in P]; P=[P[0]*2-P[1]]+P+[P[-1]*2-P[-2]]; Q=[]
+        for i in range(1,len(P)-2):
+            a,b,c,d=P[i-1:i+3]
+            for k in range(14): t=k/14; Q.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
+        n=len(Q); rohr(Q,[r*(1-.6*i/n) for i in range(n)],borke,4)
+        for i in range(2,n-1,2):
+            t=(Q[i+1]-Q[i-1]).normalized(); w=Vector((-t.z,0,t.x))*R.choice((-1,1))+Vector((0,-.3,0)); w.normalize(); rr=r*(1-.6*i/n); l=rr*R.uniform(1.6,2.8); p=Q[i]+w*rr*.8; k=len(V); s_=t*rr*.55; V.extend([tuple(p-s_),tuple(p+s_),tuple(p+Vector((0,rr*.5,0))),tuple(p+w*l+t*l*.35)]); F.extend([(k,k+1,k+3),(k+1,k+2,k+3),(k+2,k,k+3)])
+    kante([(-80,760),(60,860),(150,1000),(330,1050),(470,1160)],.62); kante([(-60,1010),(110,960),(260,930),(330,1010),(300,1140)],.34); kante([(1990,640),(1880,800),(1850,950),(1690,1010),(1560,1150)],.66); kante([(1980,980),(1830,900),(1720,900),(1640,980),(1690,1120)],.36); kante([(-70,60),(90,60),(230,20),(380,-50)],.32); kante([(120,-60),(130,60),(90,160),(120,230)],.16)
+    netz('dv',V,F,m); da('fern_02',560,1190,4.6,1); da('fern_02',1420,1200,4.6,3)
 def moor():
     h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
     for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
