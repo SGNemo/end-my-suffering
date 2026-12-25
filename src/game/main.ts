@@ -18,7 +18,7 @@ import { INTRO_FAENGER } from './intro_faenger.ts';
 import { sandHeld } from './intro_sandmann.ts';
 import { HELDEN, HELD_IDS, heldId, type HeldEintrag, type HeldId } from './helden.ts';
 import { figurenLeinwand, raeumeFiguren, type Held3D } from './held3d.ts';
-import { prinzMenue } from './intro_prinz.ts';
+import { titelMenue } from './titelbild.ts';
 import { wirf } from './muenze.ts';
 import { ladeGefaehrten } from './gefaehrten.ts';
 import { Fight, ORT, placeTroops } from './fight.ts';
@@ -326,7 +326,7 @@ async function finish(r: Run): Promise<void> {
 let menueAn = false;
 async function menue(an: boolean): Promise<void> {
   const c = $<HTMLCanvasElement>('#menue'); if (!an) { menueAn = false; c.hidden = true; return; } if (menueAn) return;
-  const g = c.getContext('2d')!, male = await prinzMenue(); let t = 0; male(g, t); menueAn = true; c.hidden = false; ticks.push(dt => { if (!menueAn) return false; if (!save.set.calm) male(g, t += dt); return true; });
+  const g = c.getContext('2d')!, male = await titelMenue(); let t = 0; male(g, t); menueAn = true; c.hidden = false; ticks.push(dt => { if (!menueAn) return false; if (!save.set.calm) male(g, t += dt); return true; });
 }
 async function home(): Promise<void> {
   for (;;) {

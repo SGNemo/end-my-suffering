@@ -100,7 +100,7 @@ let art = 1, laune = 0;
 bewegt('zahnfee', {
   treff: () => [{ bis: .12, p: ZP.treffA, miene: 'schmerz', z: .35, rot: .10, zittert: 1.2 }, { bis: .32, p: ZP.treffB }],
   stirbt: (st, a) => {
-    zeige(st, a, [{ bis: .18, p: ZP.treffA, miene: 'schmerz', z: .4, rot: .12, zittert: 2 }, { bis: .46, p: ZP.treffB, sq: .9 }, { bis: 9, p: ZP.faellt }]);
+    zeige(st, a, [{ bis: .18, p: ZP.treffA, miene: 'schmerz', z: .4, rot: .12, zittert: 2 }, { bis: .70, p: ZP.faellt, sq: .94 }, { bis: 9, p: ZP.kauert }]);
     st.after(1.3, () => motten(st, a));
     zerfaellt(st, a, { stoff: 'licht', pal: [[1, .90, .98], [1, .38, .80], [.34, .04, .26]], ab: 1.1, dur: 2.2, zieht: [0, -1], wind: [24, -120], rauch: [.34, .26, .34], hell: 1.15, n: 700 });
   }, geht: 4.6, augenAus: 1.05,
@@ -175,7 +175,7 @@ export const FEE_BILD: Chefbild = {
       S.halt = s.wert!; S.ruck = st.t; S.wucht = w; sfx.locker(!!s.krit); if (s.krit) { const p = band(st, A, 0); N.funken(st, p[0], p[1], 16, { pal: STAHL, boden: b, tempo: [160, 700], k: .8 }); st.licht(p[0], p[1], 420, LICHT, .9, .4); }
     });
     if (s.was === 'perlen') st.after(vor, () => {
-      const alt = S.karten.map((k, i) => ({ ...k, von: band(st, A, STELLE[i]!) })), p = band(st, A, 0); S.karten = []; S.halt = 0; A.benommen = st.t + B.zahnfee.baff * WAIT; A.clip = null;
+      const alt = S.karten.map((k, i) => ({ ...k, von: band(st, A, STELLE[i]!) })), p = band(st, A, 0); S.karten = []; S.halt = 0; A.benommen = st.t + B.zahnfee.baff * WAIT; A.clip = null; zeige(st, A, [{ bis: .16, p: ZP.treffA, z: .3, zittert: 1.5 }, { bis: 1.0, p: ZP.faellt }]);
       if (st.darfBlitzen()) st.flash(p[0], p[1], 240, ROSA[1], 1.3, .34, 1.6); st.halt(.10); st.stoss(.035, p[0], p[1]); st.welle(p[0], p[1], 460, 9, .45); st.flinch(A, 1.6); st.shake(10); sfx.perlen();
       const b = w2s(A.x, A.y)[1]; prasseln(st, p[0], p[1], b, st.calm ? 12 : 30, 1, [22, 40]); N.splitter(st, p[0], p[1], b, 14, { stoff: 'knochen', r: [4, 12], kraft: 1 }); N.funken(st, p[0], p[1], 30, { pal: STAHL, boden: b, tempo: [260, 1300] }); N.rauch(st, p[0], p[1] + 30, { r: 95, weit: 110, n: 3, steig: 40, al: .5, dur: 1.4, farbe: STAUB }); N.staub(st, p[0], b, { r: 330, al: .7, farbe: STAUB }); st.licht(p[0], p[1], 1000, LICHT, 1.5, 1.1);
       alt.forEach((k, i) => st.run(.62 + .08 * i, (_, u) => { const w = weich(u), z = brust(st.hero), v = mix([k.von[0], k.von[1] + 9], [z[0], z[1] - 30], w); zeigeKarte(st, k.platz, [v[0], v[1] - (110 + 40 * i) * Math.sin(u * Math.PI)], (1 + .5 * Math.sin(u * Math.PI)) * (u > .85 ? (1 - u) / .15 : 1), -6.28 * w * (i % 2 ? 1 : -1), 1, 1.2e4); st.r.add.glow(v[0], v[1], 70, ROSA[1], .4 * (1 - u)); }));

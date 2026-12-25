@@ -3,6 +3,7 @@ python3 schneiden.py <bild> <name> <ausgabe> [breit] [spiegeln]   schreibt <ausg
 breit: zwei Posen oben, zwei unten (Tiere). Ohne Angabe entscheidet die Lage der Figuren. spiegeln: Figur schaut im Blatt falsch herum.
 FREI="ganz" lässt Löcher im Körper zu (graue Figuren wie die Steinkröte), FREI="locker" öffnet auch getönte Löcher im oberen Viertel (Ring und Kette der Laterne), FREI="schleier" macht grauen durchsichtigen Stoff dunkel und halb durchsichtig, FREI="schatten" nimmt zusätzlich einen gemalten Schatten auf dem Grund weg.
 FREI="alles" öffnet jede graue Fläche (dunkle Figuren ohne eigenes Grau, Dornenranke).
+FREI="hart" sucht keinen gemalten Schein (Silber, weißes Haar: Bosse).
 LOCH="x,y;x,y" öffnet zusätzlich genau die Flächen an diesen Punkten des Bilds (Spalt zwischen Arm und Mantel, Schatten), mit FREI="ganz" nur diese, einbauen.py nimmt fürs zweite Blatt LOCH2.
 Braucht numpy, scipy, opencv."""
 import cv2, os, sys, numpy as np
@@ -30,7 +31,7 @@ def freistellen(b):
     if punkte:
         gl = cv2.GaussianBlur(f, (0, 0), 1.5)
         for px, py in punkte: px, py = int(px), int(py); q, _ = nd.label((np.abs(gl - np.median(gl[py - 3:py + 4, px - 3:px + 4], (0, 1))).max(2) < 13) & ~hinten); q = (q == q[py, px]) & (q > 0); print('Loch', px, py, int(q.sum())); hinten = hinten | (nd.binary_dilation(q, iterations=2) & (gl.max(2) > 45))
-    schein, ka = leuchtsaum(f, bg, hinten, 'schatten' in art); hinten = hinten | (schein > 0) | (ka < 0)
+    schein, ka = (np.zeros_like(d), np.ones_like(d)) if 'hart' in art else leuchtsaum(f, bg, hinten, 'schatten' in art); hinten = hinten | (schein > 0) | (ka < 0)
     vorn = nd.binary_opening(~hinten, iterations=1) | (~hinten & (d > 60))
     nah = nd.distance_transform_edt(vorn); a = np.where(nah > 2.2, 1, np.clip((d - rausch) / 60, 0, 1) * vorn).astype('f')
     rein = nah > 2.8; ort = nd.distance_transform_edt(~rein, return_distances=False, return_indices=True); innenfarbe = f[ort[0], ort[1]]

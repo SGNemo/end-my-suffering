@@ -23,11 +23,11 @@ const verdunkle = (st: Stage, id: TroopId, aus: boolean, delay: number): void =>
 /** Eine Flamme zwischen seinen Fingern: brennt `dauer` Sekunden ruhig, dann ist sie einfach weg. */
 const flamme = (st: Stage, ort: () => [number, number], dauer: number, delay: number, k = 1): void => st.run(dauer, () => { const [x, y] = ort(); st.r.add.glow(x, y - 8 * k, 46 * k, [1, .56, .18], .4, 1); N.feuer(st, x, y + 3, 44 * k, { ruhig: true, breite: 15 * k, saat: .3, amp: 1.2 }); st.r.lights.push({ x, y: y - 6, r: 420, s: .8, c: [1, .62, .28] }); }, delay);
 /** `weg`: wie weit er gerade von seinem Platz entfernt steht. */ const fingerspitze = (st: Stage, a: Actor, weg = [0, 0]) => (): [number, number] => { const [x, y] = w2s(a.x + weg[0]!, a.y + weg[1]!), q = st.tod?.ort('finger', [-76, -219]) ?? [-76, -219]; return [x + q[0] * a.scale, y + q[1] * a.scale]; };
-/** Getroffen neigt er nur den Kopf. Am Ende hält er seine eigene Flamme in der Hand, sieht sie an und drückt sie aus. Dann ist er fort. */
+/** Getroffen weicht er einen Schritt zurück. Am Ende hält er seine eigene Flamme in der Hand, sieht sie an und drückt sie aus, dann sinkt er an seinem Stab auf ein Knie. */
 bewegt('tod', {
   geht: 3.6, augenAus: 2.1,
-  treff: () => [{ bis: .30, p: TOD_P.neigt }, { bis: .42, p: TOD_P.zuck }],
-  stirbt(st, a) { zeige(st, a, [{ bis: .45, p: TOD_P.matt }, { bis: 2.1, p: TOD_P.haelt }, { bis: 9, p: TOD_P.loescht }]); flamme(st, fingerspitze(st, a), 1.55, .55, 1.15); zerfaellt(st, a, { stoff: 'licht', pal: [[1, 1, 1], [.72, .80, 1], [.2, .24, .34]], ab: 2.35, dur: 1.9, zieht: [0, 1], n: 0, hell: .7 }); /* keine Teilchen, kein Rauch: Er verlischt nur */ st.after(2.1, () => { sfx.loeschen(); st.dimTo = Math.max(st.dimTo, .5); st.run(1.4, () => { st.dimTo = Math.max(st.dimTo, .5); }); }); },
+  treff: () => [{ bis: .16, p: TOD_P.treff1 }, { bis: .42, p: TOD_P.treff2 }],
+  stirbt(st, a) { zeige(st, a, [{ bis: .18, p: TOD_P.treff1 }, { bis: .45, p: TOD_P.taumelt }, { bis: 2.1, p: TOD_P.haelt }, { bis: 9, p: TOD_P.kniet }]); flamme(st, fingerspitze(st, a), 1.55, .55, 1.15); zerfaellt(st, a, { stoff: 'licht', pal: [[1, 1, 1], [.72, .80, 1], [.2, .24, .34]], ab: 2.35, dur: 1.9, zieht: [0, 1], n: 0, hell: .7 }); /* keine Teilchen, kein Rauch: Er verlischt nur */ st.after(2.1, () => { sfx.loeschen(); st.dimTo = Math.max(st.dimTo, .5); st.run(1.4, () => { st.dimTo = Math.max(st.dimTo, .5); }); }); },
 });
 /** Stand er zuletzt über dem Opfer? */ let stand = false;
 /** Er geht nicht hin. Im nächsten Bild steht er vor dem Opfer, über dessen Scheitel brennt eine Flamme, und er drückt sie aus. Im übernächsten ist er wieder an seinem Platz. */
@@ -49,15 +49,15 @@ export const TOD_BILD: Chefbild = {
   },
   schritt(f, s, A, vor) {
     const L = lichter.get(f), st = f.st; if (!L) return;
-    if (s.was === 'sechs') { L.reihe.forEach((_, i) => { const d = vor * .3 + i * .16; L.zuendeAn(i, d); st.after(d, () => sfx.zuenden(i)); }); return; }
+    if (s.was === 'sechs') { zeige(st, A, [{ bis: vor * .3, p: TOD_P.neigt }, { bis: vor * .3 + .7, p: TOD_P.laeutet }, { bis: vor * .3 + 1.3, p: TOD_P.gebietet }], [0, 0], .01); L.reihe.forEach((_, i) => { const d = vor * .3 + i * .16; L.zuendeAn(i, d); st.after(d, () => sfx.zuenden(i)); }); return; }
     if (s.was === 'loescht') {
       const i = L.finde(s.wen, false); zeige(st, A, [{ bis: vor * .6, p: TOD_P.senkt }, { bis: vor + .7, p: TOD_P.loesch }], [0, 0], .01); if (i >= 0) L.loesche(i, vor); st.after(vor * .85, () => sfx.loeschen()); if (s.wen) verdunkle(st, s.wen, true, vor);
       st.after(vor, () => { st.krone = L.held(); if (!erklaert.has(f)) { erklaert.add(f); f.ui.banner(s.wen ? `${TROOPS[s.wen].name}: Licht aus` : 'Eine deiner Kerzen ist aus', 'Mit jedem Viertel, das er verliert, geht ein Licht wieder an.'); } }); return;
     }
     if (s.was === 'licht') {
-      const i = L.finde(s.wen, true); L.zuendeAn(i, vor * .6); st.after(vor * .6, () => { st.krone = L.held(); sfx.zuenden(4); });
+      zeige(st, A, [{ bis: vor * .6, p: TOD_P.treff2 }, { bis: vor + .5, p: TOD_P.taumelt }], [0, 0], .01); const i = L.finde(s.wen, true); L.zuendeAn(i, vor * .6); st.after(vor * .6, () => { st.krone = L.held(); sfx.zuenden(4); });
       if (s.wen) { const b = f.hp.get(s.wen); verdunkle(st, s.wen, false, vor * .6); if (b) b.hp = Math.max(b.hp, Math.round(b.max / 2)); const a = st.actors.get(s.wen); if (a) { if (a.dead) { /* auch Gefallene kehren zurück */ a.dead = 0; a.clip = null; a.born = st.t + vor * .6; } st.after(vor, () => st.heal(a, .1)); } } else st.after(vor, () => st.heal(st.hero, .1)); return;
     }
-    if (s.was === 'finster') { zeige(st, A, [{ bis: vor, p: TOD_P.haelt }, { bis: vor + 1.2, p: TOD_P.loescht }], [0, 0], .01); flamme(st, fingerspitze(st, A), vor * .8, vor * .2); st.after(vor, () => { sfx.glocke(); st.dimTo = Math.max(st.dimTo, .35); f.ui.banner('Nur deine letzte Kerze brennt', 'Jetzt schlägt er härter zu.'); }); }
+    if (s.was === 'finster') { zeige(st, A, [{ bis: vor, p: TOD_P.haelt }, { bis: vor + .7, p: TOD_P.laeutet }, { bis: vor + 1.5, p: TOD_P.gebietet }], [0, 0], .01); flamme(st, fingerspitze(st, A), vor * .8, vor * .2); st.after(vor, () => { sfx.glocke(); st.dimTo = Math.max(st.dimTo, .35); f.ui.banner('Nur deine letzte Kerze brennt', 'Jetzt schlägt er härter zu.'); }); }
   },
 };

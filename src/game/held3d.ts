@@ -14,9 +14,9 @@ const basis = (d: T.Vector3, p: T.Vector3) => { const x = d.clone().normalize(),
 const aus = (d: T.Vector3, p: T.Vector3, d0: V, p0: V) => basis(d, p).multiply(basis(v(d0), v(p0)).invert());
 
 /** Alle Figuren teilen sich einen Zeichner und eine Leinwand: ein Bildspeicher statt bis zu fünfzehn, und die Programme der Grafikkarte werden nur einmal übersetzt. Deshalb das Bild von male() immer sofort verwenden oder kopieren. */
-/** Zählt jedes Zeichnen auf der gemeinsamen Leinwand. */ let zeichnung = 0;
+/** Zählt jedes Zeichnen auf der gemeinsamen Leinwand. */ let zeichnung = 0; /** Für Figuren ohne `Held3D` (modell3d.ts): meldet ein neues Bild auf der gemeinsamen Leinwand an. */ export const neuesBild = (): number => ++zeichnung, istNeuestes = (nr: number): boolean => nr === zeichnung;
 let zeichner: T.WebGLRenderer | undefined; const alleFiguren = new Set<Held3D>();
-function gemeinsam(): T.WebGLRenderer { if (!zeichner) { zeichner = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: false, preserveDrawingBuffer: true }); zeichner.setClearColor(0, 0); } return zeichner; }
+export function gemeinsam(): T.WebGLRenderer { if (!zeichner) { zeichner = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: false, preserveDrawingBuffer: true }); zeichner.setClearColor(0, 0); } return zeichner; }
 /** Leinwand aller Figuren, damit main.ts merkt, wenn die Grafikkarte sie verliert. */
 export const figurenLeinwand = (): HTMLCanvasElement => gemeinsam().domElement;
 /** Nimmt alle Figuren außer dieser aus der Grafikkarte. Wer wieder auftritt, wird von selbst neu hineingelegt. */
