@@ -16,6 +16,9 @@ import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { finger, HANDBILD, handbild, neueHand } from './haende.ts';
+import type { Hand } from './haende.ts';
+import { ladePuppen, Puppen } from './puppen.ts';
 
 type P2 = [number, number];
 const MINT: Pal = [[.94, 1, .97], [.24, .92, .66], [.02, .32, .24]], GARN: Pal = [[.86, .96, .92], [.42, .62, .56], [.08, .20, .17]], HOLZSTAUB: [number, number, number] = [.40, .36, .30];
@@ -23,12 +26,12 @@ const MINT: Pal = [[.94, 1, .97], [.24, .92, .66], [.02, .32, .24]], GARN: Pal =
 /** Bildplätze: Figur, linke und rechte Hand. */ const FIGUR = HB.n + 2, HAND = HB.n + 140;
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => { x = klemm(x); return x * x * (3 - 2 * x); };
 /** In der Reihenfolge, in der sie fallen (wie FAEDEN in den Regeln): Stelle an der Figur, welche Hand, Ring am Finger (Bildpunkte im Handbild). */
-const FAEDEN: { ort: string; hand: 0 | 1; ring: P2 }[] = [{ ort: 'arm0', hand: 0, ring: [92, 362] }, { ort: 'bein0', hand: 0, ring: [372, 95] }, { ort: 'arm1', hand: 1, ring: [457, 355] }, { ort: 'bein1', hand: 1, ring: [182, 75] }, { ort: 'kopf', hand: 0, ring: [428, 258] }];
+const FAEDEN: { ort: string; hand: 0 | 1; ring: P2; /** Finger, an dem er hängt (0 der kleine, 4 der Daumen). */ finger: number }[] = [{ ort: 'arm0', hand: 0, finger: 0, ring: [92, 362] }, { ort: 'bein0', hand: 0, finger: 3, ring: [372, 95] }, { ort: 'arm1', hand: 1, finger: 0, ring: [457, 355] }, { ort: 'bein1', hand: 1, finger: 3, ring: [182, 75] }, { ort: 'kopf', hand: 0, finger: 4, ring: [428, 258] }];
 /** Größe der Hände, ihr Abstand zur Mitte, ihre Höhe auf dem Schirm. */ const HS = .54, SEIT = 142, OBEN = 142;
 
-interface Stand { /** Fäden, die halten. */ faeden: number; /** Wann welcher Faden riss oder neu geknüpft wurde. */ ab: number[]; an: number[]; /** Hände: Ort, Tempo, wie weit sie zurückgezogen sind. */ x: number; vx: number; y: number; vy: number; weg: number; ruck: [number, number]; /** Wie hoch er hängt. */ hoch: number; vh: number; neig: number; vn: number; zuletzt: number; liegt: number; orte: P2[]; augen: P2[]; zorn: number }
-const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { faeden: B.marionette.faeden, ab: Array(5).fill(-99), an: Array(5).fill(-99), x: NaN, vx: 0, y: OBEN - 260, vy: 0, weg: 0, ruck: [-99, -99], hoch: 26, vh: 0, neig: 0, vn: 0, zuletzt: 0, liegt: 0, orte: FAEDEN.map((): P2 => [0, -120]), augen: [], zorn: 0 }); return s; };
-let laedt: Promise<void> | null = null, figur: Blattfigur | null = null, blatt = '', art = 1;
+interface Stand { /** Fäden, die halten. */ faeden: number; /** Wann welcher Faden riss oder neu geknüpft wurde. */ ab: number[]; an: number[]; /** Hände: Ort, Tempo, wie weit sie zurückgezogen sind. */ x: number; vx: number; y: number; vy: number; weg: number; ruck: [number, number]; /** Wie hoch er hängt. */ hoch: number; vh: number; neig: number; vn: number; zuletzt: number; liegt: number; orte: P2[]; augen: P2[]; zorn: number; /** Finger beider Hände. */ hand: [Hand, Hand]; /** Wohin die Hände gerade greifen statt über sie, und seit wann nicht mehr. */ greift: Actor | null; /** Scheinwerfer: Ort, auf wem er bis wann liegt. */ lx: number; ly: number; auf: Actor | null; aufBis: number }
+const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { faeden: B.marionette.faeden, ab: Array(5).fill(-99), an: Array(5).fill(-99), x: NaN, vx: 0, y: OBEN - 260, vy: 0, weg: 0, ruck: [-99, -99], hoch: 26, vh: 0, neig: 0, vn: 0, zuletzt: 0, liegt: 0, orte: FAEDEN.map((): P2 => [0, -120]), augen: [], zorn: 0, hand: [neueHand(0), neueHand(1)], greift: null, lx: NaN, ly: 0, auf: null, aufBis: 0 }); return s; };
+let laedt: Promise<void> | null = null, figur: Blattfigur | null = null, blatt = '', art = 1, puppen: Puppen | null = null, haendeBild: HTMLImageElement | null = null;
 /** Schwache Fäden: Er hängt am meisten auf der Seite, deren Faden noch hält. */
 const schief = (n: number): number => [.0, .16, .10, .13, .05, 0][n]!;
 
@@ -47,11 +50,15 @@ function ende(st: Stage, p: P2, lang: number, q: number, seit: number, amp: numb
 function haengen(st: Stage, a: Actor, s: Stand, x: number, y: number, m: number, rot: number, k: number): void {
   const t = st.t, C = Math.cos(rot), S = Math.sin(rot), tot = a.dead ? t - a.dead : 0;
   for (const i of [0, 1] as const) {
+    const H = s.hand[i], fest = s.greift ? .5 : 0, q0 = t - s.ruck[i], packt = q0 >= 0 && q0 < .3 ? .42 : 0;
+    // Finger 0 bis 4: in der Ruhe spielen sie leise, beim Ziehen krümmen sie sich nacheinander, ohne Faden hängen sie schlaff
+    for (let f = 0; f < 5; f++) { const j = FAEDEN.findIndex(F => F.hand === i && F.finger === f), schlaff = j >= 0 && j < 5 - s.faeden; H.ziel[f] = (st.calm ? .3 : 1) * (.075 * Math.sin(t * 1.7 + f * 1.3 + i * 2.2) + .05 * Math.sin(t * 2.9 + f * 2.1)) + (q0 >= .03 * f ? packt : 0) + fest * (.6 + .08 * f) - (schlaff ? .20 : 0) - (a.dead && tot > .5 ? .22 : 0); }
+    handbild(st, H, haendeBild!, HAND + i, t);
     const zieht = Math.exp(-Math.max(0, t - s.ruck[i]) * 6) * (t >= s.ruck[i] ? 1 : 0), d = (i ? 1 : -1) * (.03 * Math.sin(t * 1.1 + i * 2) * (st.calm ? .3 : 1) + .16 * zieht) - s.vx * .00014, hx = s.x + (i ? SEIT : -SEIT), hy = s.y - 22 * zieht + (st.calm ? 0 : 4 * Math.sin(t * .9 + i * 1.4)), al = .94 * k * (1 - weich((tot - 2.2) / 1.2));
-    st.r.sprites.push({ atlas: 'hero', f: String(HAND + i), x: hx, y: hy, z: -400, rot: d, sq: 1, scale: 1, flip: 1, al, hi: 1.25, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [.10, .42, .32], left: false, ghost: 0, aura: 0, bleibt: true });
+    st.r.sprites.push({ atlas: 'hero', f: String(HAND + i), x: hx - Math.sin(d) * 170 * HANDBILD, y: hy + Math.cos(d) * 170 * HANDBILD, z: -400, rot: d, sq: 1, scale: HANDBILD, flip: 1, al, hi: 1.25, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [.10, .42, .32], left: false, ghost: 0, aura: 0, bleibt: true });
     st.r.lights.push({ x: hx, y: hy + 50, r: 250, s: .34 * al, c: [.42, .92, .78] });
     FAEDEN.forEach((F, j) => {
-      if (F.hand !== i) return; const u = (F.ring[0] - 270) * HS, v = (F.ring[1] - 210) * HS, r: P2 = [hx + u * Math.cos(d) - v * Math.sin(d), hy + u * Math.sin(d) + v * Math.cos(d)], [ox, oy] = s.orte[j]!, z: P2 = [x + (ox * C - oy * S) * m, y + (ox * S + oy * C) * m], haelt = j >= 5 - s.faeden && !a.dead, qa = t - s.ab[j]!, qn = t - s.an[j]!;
+      if (F.hand !== i) return; const [rx, ry] = finger(H, F.ring[0], F.ring[1]), u = (rx - 270) * HS, v = (ry - 210) * HS, r: P2 = [hx + u * Math.cos(d) - v * Math.sin(d), hy + u * Math.sin(d) + v * Math.cos(d)], [ox, oy] = s.orte[j]!, z: P2 = [x + (ox * C - oy * S) * m, y + (ox * S + oy * C) * m], haelt = j >= 5 - s.faeden && !a.dead, qa = t - s.ab[j]!, qn = t - s.an[j]!;
       if (haelt) {
         const p = weich(qn / .34), e: P2 = p < 1 ? [r[0] + (z[0] - r[0]) * p, r[1] + (z[1] - r[1]) * p] : z, locker = p < 1 ? 14 : Math.max(0, 40 - s.hoch) * .25; schnur(st, r, e, locker, p < 1 ? 5 : 5 * Math.exp(-(qn - .34) * 7) + 2.5 * zieht, .92 * k);
         if (p < 1 || qn < .7) { const g = p < 1 ? 1 : 1 - (qn - .34) / .36; st.r.add.glow(e[0], e[1], 22, MINT[1], .9 * g * k); st.r.add.glow(e[0], e[1], 5, MINT[0], 1.3 * g * k); }
@@ -68,8 +75,8 @@ function haengen(st: Stage, a: Actor, s: Stand, x: number, y: number, m: number,
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, s = von(a), c = a.clip, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, liegt = t < a.benommen || !!a.dead, dt = klemm(t - s.zuletzt, 0, .1); s.zuletzt = t; if (Number.isNaN(s.x)) s.x = x;
   // Die Hände laufen ihm voraus, wenn er zuschlägt, und ziehen sich hoch, wenn nichts mehr zu halten ist
-  const J = jetzt(st, a), zy = OBEN - 200 * s.weg - 1.1 * klemm(sy - y - 60, 0, 420), n = Math.max(1, Math.ceil(dt * 120)), d = dt / n, ziel = liegt ? 0 : s.faeden ? 20 + 1.4 * s.faeden : 0, nz = liegt ? 0 : schief(s.faeden);
-  for (let i = 0; i < n; i++) { s.vx += ((x - s.x) * 190 - s.vx * 24) * d; s.x += s.vx * d; s.vy += ((zy - s.y) * 90 - s.vy * 17) * d; s.y += s.vy * d; s.vh += ((ziel - s.hoch) * 70 - s.vh * 6) * d; s.hoch += s.vh * d; s.vn += ((nz - s.neig) * 60 - s.vn * 5) * d; s.neig += s.vn * d; } if (s.hoch < 0) { s.hoch = 0; s.vh *= -.2; }
+  const J = jetzt(st, a), hin = s.greift && !a.dead ? s.greift.at(0)[0] + 20 : x, zy = OBEN - 200 * s.weg - 1.1 * klemm(sy - y - 60, 0, 420), n = Math.max(1, Math.ceil(dt * 120)), d = dt / n, ziel = liegt ? 0 : s.faeden ? 20 + 1.4 * s.faeden : 0, nz = liegt ? 0 : schief(s.faeden);
+  for (let i = 0; i < n; i++) { s.vx += ((hin - s.x) * 190 - s.vx * 24) * d; s.x += s.vx * d; s.vy += ((zy - s.y) * 90 - s.vy * 17) * d; s.y += s.vy * d; s.vh += ((ziel - s.hoch) * 70 - s.vh * 6) * d; s.hoch += s.vh * d; s.vn += ((nz - s.neig) * 60 - s.vn * 5) * d; s.neig += s.vn * d; } if (s.hoch < 0) { s.hoch = 0; s.vh *= -.2; }
   const pendel = liegt || st.calm ? 0 : .022 * Math.sin(t * 1.25) + .010 * Math.sin(t * 2.1 + 1), rot = (liegt && !J ? 0 : pendel + s.neig) + o.rot, da = J?.sicht ?? 1;
   const b = J?.key ?? String(Math.floor(t * 12) * 4 + (liegt ? 1 : zuckt ? 2 : 0)); if (b !== blatt) {
     blatt = b; const U = (t + 3) % 11, R = st.calm ? P.haengt : U < 1.6 ? P.schaut : U > 5 && U < 6.8 ? P.schwankt : U > 8.4 && U < 9.6 ? P.lauscht : P.haengt;
@@ -80,7 +87,27 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   if (wach(st, a)) for (const [u, v] of s.augen) { const ex = X + (u * C - v * S) * m, ey = Y + (u * S + v * C) * m, h = (liegt ? .35 : 1) * puls * born * da; st.r.add.glow(ex, ey, 12 + 5 * s.zorn, MINT[1], .75 * h, .5); st.r.add.glow(ex, ey, 2.8, MINT[0], 1.3 * h, .7); }
   st.r.lights.push({ x: X, y: Y - 130, r: 400, s: (.38 + .1 * s.zorn) * k, c: L });
   st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x: X, y: Y, z: sy, rot, sq: o.sq, scale: m, flip: 1, al: a.al * k, hi: Math.max(o.hi, .6), wh: o.wh * .3, die: 0, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .78 * nachglut(st, a) : liegt ? .26 : .80 + .12 * s.zorn + (st.calm ? 0 : .05 * Math.sin(t * 2.3)), auraM: AURA });
-  haengen(st, a, s, X, Y, m, rot, born);
+  haengen(st, a, s, X, Y, m, rot, born); scheinwerfer(st, a, s, X, sy, born, dt); puppen?.male(born);
+}
+/** Ein alter Bühnenscheinwerfer aus dem Dachgebälk. Er folgt ihr träge, und kurz bevor sie zuschlägt, springt er auf ihr Opfer: So sieht man, wen es trifft. */
+function scheinwerfer(st: Stage, a: Actor, s: Stand, x: number, y: number, k: number, dt: number): void {
+  const wen = s.auf && st.t < s.aufBis ? s.auf : null, [zx, zy] = wen ? wen.at(0) : [x, y]; if (Number.isNaN(s.lx)) { s.lx = zx; s.ly = zy; } const f = 1 - Math.exp(-dt * (wen ? 16 : 3.2)); s.lx += (zx - s.lx) * f; s.ly += (zy - s.ly) * f;
+  const aus = a.dead ? Math.max(0, 1 - (st.t - a.dead) / 3.4) : 1, fl = st.calm ? 1 : .94 + .06 * Math.sin(st.t * 23) * Math.sin(st.t * 3.1), h = k * aus * fl * (wen ? 1.35 : 1); if (h < .02) return;
+  N.kegel(st, 1210 + (s.lx - 1210) * .12, -90, s.lx, s.ly + 14, 150, [.46, .80, .74], .15 * h, .10); st.r.lights.push({ x: s.lx, y: s.ly - 26, r: 270, s: .62 * h, c: [.66, .94, .88], h: 220 });
+}
+/** Ihr eigenster Angriff: Die Hände lassen sie hängen, greifen über das Opfer, haken ihm Fäden ein und führen es selbst wie eine Puppe, erst hoch, dann auf die Bretter. */
+function fuehrt(st: Stage, A: Actor, z: Actor, hit: number): void {
+  const s = hit / .5, S = von(A), W = bis(A, z, 1.6, -.1); S.greift = z; st.after(hit + .30 * s, () => { S.greift = null; S.ruck = [st.t, st.t]; });
+  zeige(st, A, takte([{ bis: .16, p: P.schwankt, weg: .10, z: .4, rot: -.12, fliegt: true }, { bis: .40, p: P.schlaff, weg: .34, z: .5, rot: -.26, fliegt: true }, { bis: .56, p: P.haengt, weg: .36, z: .2, rot: -.14, fliegt: true }, { bis: .82, p: P.schaut, weg: .36, z: .2, rot: -.08, fliegt: true }, { bis: 1.3, p: P.schwankt, weg: 0, z: .1, fliegt: true }], hit), W, .3);
+  const einh = z.at(0)[1] - z.at(1)[1], g = z.size * einh, HUB = 2.7, an: [number, number][] = [[-.26, .52], [.24, .50], [-.10, .92], [.12, .90], [0, .14]], hebt = (q: number): number => q < .24 * s ? 0 : q < hit - .07 ? weich((q - .24 * s) / (.17 * s)) : Math.max(0, 1 - (q - hit + .07) / .07) ** 1.5;
+  st.mod(z, hit + .3 * s, (_, q, o) => { const k = hebt(q); o.z += HUB * k; o.rot += (.16 * Math.sin(q * 30) + .10) * k; o.sq *= 1 + .05 * k; });
+  st.run(hit + .62 * s, (_, p) => {
+    const q = p * (hit + .62 * s), [bx, by] = z.at(0), hoch = 1 - weich((q - .08 * s) / (.15 * s)), ab = Math.max(0, q - hit - .10 * s);
+    for (const [j, F] of FAEDEN.entries()) { const [u, v] = an[j]!, i = F.hand, [rx, ry] = finger(S.hand[i], ...F.ring), r: P2 = [S.x + (i ? SEIT : -SEIT) + (rx - 270) * HS, S.y + (ry - 210) * HS], e: P2 = [bx + u * g * .8, by - v * g - HUB * einh * hebt(q)], y = r[1] + (e[1] - r[1]) * (1 - hoch), x = r[0] + (e[0] - r[0]) * (1 - hoch), k = klemm(1 - ab / (.40 * s)); if (q < .06 * s) continue;
+      schnur(st, r, ab ? [x + 40 * Math.sin(q * 20 + j) * ab, r[1] + (y - r[1]) * (1 - weich(ab / (.4 * s)))] : [x, y], ab ? 26 : 10 * (1 - hebt(q)), ab ? 6 : 3 * hebt(q), 1.1 * k, 1.1); if (!ab && hoch < .05) st.r.add.glow(e[0], e[1], 13, MINT[1], .7); }
+  });
+  st.after(.24 * s, () => { const [x, y] = z.at(z.size * .5); st.licht(x, y, 420, MINT[1], 1.0, .3); N.staub(st, z.at(0)[0], z.at(0)[1], { r: 70, al: .35, farbe: HOLZSTAUB }); });
+  st.after(hit, () => { const [x, b] = z.at(0), y = b - g * .35; bossbild(st, x, y, MINT[1], 'faden', 1.57); N.druck(st, x, b, 460, .9, HOLZSTAUB); N.splitter(st, x, b - 6, b, 14, { stoff: 'holz', kraft: 1 }); st.shake(12); st.stoss(.035, x, y); });
 }
 
 /** Die Hände reißen ihn aus dem Bild, und er stürzt von oben auf das Opfer. */
@@ -108,6 +135,7 @@ bewegt('marionette', {
     const s = von(a), [x, y] = a.at(0); for (let j = 0; j < 5; j++) if (j >= 5 - s.faeden) s.ab[j] = st.t; s.ruck = [st.t + .1, st.t + .1]; const lag = s.faeden === 0; s.faeden = 0;
     zeige(st, a, lag ? [{ bis: 9, p: P.liegt }] : [{ bis: .16, p: P.schlaff, z: .1 }, { bis: .34, p: P.knickt }, { bis: 9, p: P.haufen, sq: .9 }]);
     if (!lag) st.after(.34, () => { N.staub(st, x + 120, y, { r: 170, al: .6, dur: 1.6, farbe: HOLZSTAUB }); st.shake(9); N.splitter(st, x + 160, y - 10, y, 6, { stoff: 'knochen', kraft: .5 }); });
+    puppen?.haengt(0); s.greift = null;
     // Die Hände lassen los und verschwinden nach oben, sein Staub folgt ihnen
     st.after(2.1, () => { s.weg = 1.6; }); zerfaellt(st, a, { stoff: 'glas', pal: [[1, 1, 1], [.42, .96, .74], [.05, .32, .25]], ab: 1.35, dur: 2.2, zieht: [.98, -.18], wind: [-24, -150], schwer: 0, hell: 1.45, eigen: .6, n: 850 });
   },
@@ -118,21 +146,21 @@ export const MARIONETTE_BILD: Chefbild = {
   look: { sprite: 'marionette', size: 4.0, scale: 1.18, shadow: 78 }, platz: id => id === 'marionette' ? [7.5, .2] : undefined, intro: INTRO_MARIONETTE,
   lade: st => laedt ??= (async () => {
     const [F, H] = await Promise.all([new Blattfigur('marionette').lade(), ladeBild(BILD['p_blatt_marionette_haende']!)]); figur = F;
-    for (const i of [0, 1]) { const c = document.createElement('canvas'), f = 2; c.width = HB.w * f; c.height = HB.h * f; const g = c.getContext('2d')!; g.scale(f, f); g.translate(HB.x, HB.y); g.drawImage(H, i * 540, 0, 540, 420, -270 * HS, -210 * HS, 540 * HS, 420 * HS); (c as HTMLCanvasElement & { gemalt?: boolean }).gemalt = true; st.r.heroPic(HAND + i, c); }
+    haendeBild = H; await ladePuppen();
     st.maler.set('marionette', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born));
   })(),
-  aufbau(f) { blatt = ''; antreten(f.st, 'marionette'); art = Math.random() < .5 ? 1 : 0; },
-  schlag(f, A, ziel, hit) { art = 1 - art; if (art) pendel(f.st, A, ziel, hit); else sturzflug(f.st, A, ziel, hit); /* TON: Fäden ziehen an */ },
+  aufbau(f) { blatt = ''; puppen = new Puppen(f.st); antreten(f.st, 'marionette'); art = Math.floor(Math.random() * 3); },
+  schlag(f, A, ziel, hit) { art = (art + 1) % 3; const S = von(A), st = f.st; S.auf = ziel; S.aufBis = st.t + hit + .35; [pendel, sturzflug, fuehrt][art]!(st, A, ziel, hit); st.after(hit * .5, () => puppen?.zuckt(1, -1, hit * .5 + .25)); /* TON: Fäden ziehen an */ },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), M = B.marionette;
     if (s.was === 'fadenab') st.after(vor, () => { /* TON: Faden reißt */
-      const j = 4 - s.wert!, p = stelle(A, j); S.faeden = s.wert!; S.ab[j] = st.t; S.vn += j % 2 ? .9 : -.9; S.vh -= 60; S.ruck[FAEDEN[j]!.hand] = st.t;
+      const j = 4 - s.wert!, p = stelle(A, j); S.faeden = s.wert!; S.ab[j] = st.t; puppen?.haengt(s.wert! - 1); { const H = S.hand[FAEDEN[j]!.hand]; H.v[FAEDEN[j]!.finger] = -9; } S.vn += j % 2 ? .9 : -.9; S.vh -= 60; S.ruck[FAEDEN[j]!.hand] = st.t;
       st.licht(p[0], p[1] - 60, 380, MINT[1], 1.3, .45); N.funken(st, p[0], p[1] - 40, 16, { pal: MINT, tempo: [80, 420], winkel: [-2.6, -.5] }); st.halt(.05); if (s.wert) f.ui.pop([p[0], p[1] - 40], s.wert === 1 ? 'noch 1 Faden' : `noch ${s.wert} Fäden`, { name: '', icon: '', col: '#9df5d4' }, false); });
-    if (s.was === 'knoten') { const j = 5 - s.wert!; st.after(Math.max(0, vor - .34), () => { S.faeden = s.wert!; S.an[j] = st.t; S.ruck[FAEDEN[j]!.hand] = st.t; }); st.after(vor, () => { S.vh += 90; S.vn -= .5; const p = stelle(A, j); st.licht(p[0], p[1], 260, MINT[1], .8, .35); /* TON: Knoten zieht fest */ }); }
+    if (s.was === 'knoten') { const j = 5 - s.wert!; st.after(Math.max(0, vor - .34), () => { S.faeden = s.wert!; S.an[j] = st.t; puppen?.haengt(s.wert! - 1); S.ruck[FAEDEN[j]!.hand] = st.t; }); st.after(vor, () => { S.vh += 90; S.vn -= .5; const p = stelle(A, j); st.licht(p[0], p[1], 260, MINT[1], .8, .35); /* TON: Knoten zieht fest */ }); }
     if (s.was === 'sturz') st.after(vor, () => { /* TON: Porzellan auf Holz */
       const [x, y] = A.at(0); S.faeden = 0; A.clip = null; A.benommen = st.t + (M.liegt + .2) * WAIT; S.weg = .28; S.zorn = 0; zeige(st, A, [{ bis: .10, p: P.schlaff }, { bis: .24, p: P.knickt }, { bis: .7, p: P.haufen, sq: .86, zittert: .5 }], [0, 0], .05);
       st.after(.24, () => { st.shake(13); N.druck(st, x + 130, y, 460, .8, HOLZSTAUB); N.splitter(st, x + 150, y - 12, y, 9, { stoff: 'knochen', kraft: .6 }); N.splitter(st, x + 60, y - 6, y, 8, { stoff: 'holz', kraft: .7 }); st.licht(x + 90, y - 60, 620, MINT[1], 1.5, .8); }); f.ui.banner('Kein Faden mehr', 'Sie liegt schutzlos da, bis die Hände neue herunterlassen.'); });
-    if (s.was === 'aufzug') { S.weg = 0; st.after(Math.max(0, vor - .3), () => { S.faeden = s.wert!; for (let j = 0; j < 5; j++) S.an[j] = st.t - .05 * (4 - j) + .1; });
+    if (s.was === 'aufzug') { S.weg = 0; st.after(Math.max(0, vor - .3), () => { S.faeden = s.wert!; puppen?.haengt(4); for (let j = 0; j < 5; j++) S.an[j] = st.t - .05 * (4 - j) + .1; });
       st.after(vor, () => { /* TON: alle Fäden straffen sich */ const [x, y] = A.at(0); A.benommen = 0; S.ruck = [st.t, st.t]; S.zorn = Math.min(1, S.zorn + .5); S.vh += 240; zeige(st, A, [{ bis: .16, p: P.knickt, z: .3, fliegt: true }, { bis: .36, p: P.hoch, z: 1.5, fliegt: true }, { bis: .8, p: P.schwankt, z: .1, fliegt: true }], [0, 0], .3); N.staub(st, x + 60, y, { r: 150, al: .5, farbe: HOLZSTAUB }); st.licht(x, y - 160, 680, MINT[1], 1.5, .8); st.shake(6); }); }
   },
 };
