@@ -11,11 +11,22 @@ GANG=dict(waechter=dict(S=.42,hoch=.08,hinkt=.18,arm=10,vor=8),riese=dict(S=.50,
 F=importlib.import_module(name); gb,gh,KN=MASS.get(name,(1,1,{})); B,H,U=F.RAHMEN; B,H,U=round(B*max(gb,1)*1.04),round(H*max(gh,1)*1.12),U; s=szene(B,H,U,q*2,spp); sk=F.baue(); sk.o.scale=[x*y for x,y in zip(sk.o.scale,(gb,gb,gh))]
 for k_,v_ in KN.items(): sk.o.pose.bones[k_].scale=(v_,)*3
 basis._Q.clear(); f=1; jobs=[]
-ZU_=list(getattr(F,'ZU',ZU))+([('g',10)] if name in GANG else [])
+# Schnelle Bewegungen brauchen dichte Bilder, sonst springt die Waffe: Stellen der Bilder im Ablauf (0 bis 1), eng um den Hieb, `gegnerbild.ts` liest sie aus `zeit`
+reihe=lambda *P:[round(a+(b-a)*i/n,4) for a,b,n in P for i in range(n)]+[1.]
+ZEIT=dict(a=reihe((0,.42,12),(.42,.6,11),(.6,.66,2),(.66,1,13)),t=[0,.06,.13,.21,.30,.40,.52,.66,.82,1.],d=reihe((0,.5,11),(.5,1,4)))
+ZU_=[(z,len(ZEIT.get(z,()) or range(n))) for z,n in getattr(F,'ZU',ZU)]+([('g',10)] if name in GANG else [])
+def beine(u):
+    """Wer Gangbilder hat, rennt schon im Ausholen los und geht aus dem Schlag heraus in den ersten Schritt nach Hause (g0): eine Bewegung, kein Schnitt."""
+    G={k:v for k,v in GANG[name].items() if k!='tier'}; tr=GANG[name].get('tier'); gang=trab if tr else schritt
+    if u<.5: w=weich(u,0,.09)*(1-weich(u,.36,.5)); G['S']=G['S']*(1.25 if tr else 1.5); G['hoch']=G.get('hoch',.16)*1.4; tr or G.update(arm=G.get('arm',22)*.5,vor=G.get('vor',4)+10); return mal(gang(u/.42*1.5,**G),w)
+    return mal(gang((1-u)/.26*.5,**G),weich(u,.74,1)) if u>.74 else {}   # rückwärts, darum läuft der Schritt hier andersherum
 for z,n in ZU_:
     for i in range(n+(z in 'rgh')):
         if z=='g': basis.ZUSATZ=(trab if GANG[name].get('tier') else schritt)(i/n,**{k:v for k,v in GANG[name].items() if k!='tier'}); F.haltung('r',0,f); basis.ZUSATZ={}
-        else: F.haltung(z,i/n if z in 'rh' else i/(n-1),f)
+        else:
+            u=i/n if z in 'rh' else ZEIT[z][i]
+            if z=='a' and name in GANG: basis.ZUSATZ=beine(u)
+            F.haltung(z,u,f); basis.ZUSATZ={}
         if i<n: jobs.append((f'{z}{i}',f,1 if (z in 'rgh' or i<n-1) else 0))
         f+=1
 s.frame_start=1; s.frame_end=f
@@ -26,10 +37,21 @@ im=s.render.image_settings
 try: im.media_type='MULTI_LAYER_IMAGE'
 except Exception: pass
 im.file_format='OPEN_EXR_MULTILAYER'; im.color_depth='16'
-out=S+f'geg/{name}/'; os.makedirs(out,exist_ok=True); json.dump({'rahmen':[B,H,U],'q':q,'zu':ZU_},open(out+'info.json','w'))
+out=S+f'geg/{name}/'; os.makedirs(out,exist_ok=True); json.dump({'rahmen':[B,H,U],'q':q,'zu':ZU_,'zeit':ZEIT},open(out+'info.json','w'))
 s.frame_set(1)
 if nur==['vor']: haut.lege(s,name) if os.environ.get('NOCHMAL') else None; haut.vor(s,name); sys.exit()
 if os.environ.get('HAUT','1')!='0': haut.lege(s,name)
+def rand():
+    """Nur der Ausschnitt um die Figur: Das Entrauschen kostet sonst mehr als das Rechnen."""
+    from bpy_extras.object_utils import world_to_camera_view as wcv
+    dg=bpy.context.evaluated_depsgraph_get(); P=[]
+    for o in bpy.data.objects:
+        if o.type!='MESH' or o.hide_render: continue
+        e=o.evaluated_get(dg); m=e.matrix_world; me=e.data; n=len(me.vertices)
+        if not n: continue
+        a=np.empty(n*3,np.float32); me.vertices.foreach_get('co',a); a=a.reshape(-1,3); Mw=np.array(m); a=a@Mw[:3,:3].T+Mw[:3,3]; P+=[wcv(s,s.camera,V3(k)) for d in np.array([[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0],[0,1,1],[0,-1,-1],[0,-1,1],[0,1,-1]]) for k in [a[(a@d).argmax()]]]
+    r=s.render; r.use_border=True; r.use_crop_to_border=False; r.border_min_x=max(0,min(p.x for p in P)-.03); r.border_max_x=min(1,max(p.x for p in P)+.03); r.border_min_y=max(0,min(p.y for p in P)-.04); r.border_max_y=min(1,max(p.y for p in P)+.04)
+s.cycles.denoising_quality='BALANCED'; s.cycles.denoising_prefilter='FAST'
 jobs=[j for j in jobs if not nur or j[0] in nur][teil::von]
 for n,f,fl in jobs:
-    t=time.time(); s.frame_set(f); s.render.filepath=out+n+'.exr'; bpy.ops.render.render(write_still=True); print('BILD',n,round(time.time()-t,1),flush=True)
+    t=time.time(); s.frame_set(f); rand(); s.render.filepath=out+n+'.exr'; bpy.ops.render.render(write_still=True); print('BILD',n,round(time.time()-t,1),flush=True)

@@ -10,11 +10,11 @@ const klemm = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x)), 
 type Gang = 'wucht' | 'satz' | 'taumel' | 'fern';
 export interface Wesen {
   gang: Gang;
-  /** Sekunden bis zum Einschlag seines eigenen Angriffs bei Tempo 1. Höchstens .5, so lange reserviert `pace.ts` für einen Angriff. */ hit: number;
+  /** Sekunden bis zum Einschlag seines eigenen Angriffs bei Tempo 1. Höchstens .64, so lange reserviert `pace.ts` für einen Angriff. */ hit: number;
   /** 0 federleicht, 1 kaum zu bewegen. */ schwer: number;
   /** Was an seinem Rückweg anders ist als bei der Gangart. */ heim?: Partial<Heimweg>;
   /** Wie hoch der Anlauf bei `wucht` springt. */ hoch?: number;
-  /** Doppelschritte auf dem Heimweg. */ schritte?: number;
+  /** Doppelschritte auf dem Heimweg, ganze Zahl. */ schritte?: number;
   /** Farben seiner Kugel bei `fern`, Höhe, aus der sie kommt. */ schuss?: [() => Pal, number];
   /** Sekunden, die der Tote liegen bleibt, bevor er vergeht. */ liegt: number;
   /** Was wegfliegt, wenn er getroffen wird. (x, y) Mitte, `dir` weg vom Angreifer, k Stärke. */ ab(st: Stage, x: number, y: number, boden: number, dir: number, k: number): void;
@@ -42,7 +42,7 @@ const seite = (dir: number): [number, number] => dir > 0 ? [-1.7, .1] : [-3.25, 
 const klein = (st: Stage, x: number, y: number, b: number, dir: number, trocken: boolean, r = 115): void => { if (!trocken) spritzer(st, x, y, { r, dir, boden: b }); staub(st, x - dir * 40, b, { r: 130, al: .7, dur: .8, farbe: SAND }); schein(st, x, y, 400, ROT, 1.3, .6); st.shake(5); };
 /** Schwerer Schlag: Druckwelle, Steine, Staub, Beben. */
 const schwer = (st: Stage, x: number, y: number, b: number, k: number, c: V3 = WARM): void => { druck(st, x, b, 560 * k, .42 * k, SAND); /* der Staub bleibt dünn, sonst steht der Gegner als Lehmklumpen da */ splitter(st, x, b - 10, b, 16 * k, { stoff: 'stein', r: [4, 13] }); schein(st, x, y + 20, 700 * k, c, 2.1, 1); st.stoss(.03 * k, x, y); st.halt(.04 * k); st.shake(13 * k); };
-const ratte = (blech: boolean): Wesen => ({ gang: 'satz', hit: .27, schwer: .1, liegt: .35, heim: { weg: .7, hoch: .5, staub: .3 },
+const ratte = (blech: boolean): Wesen => ({ gang: 'satz', hit: .38, schwer: .1, liegt: .35, heim: { weg: .7, hoch: .5, staub: .3 },
   ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 6 * k, { stoff: 'fetzen', farbe: FELL, r: [3, 8], kraft: .7, winkel: seite(dir), liegt: .5 }); if (blech) funken(st, x, y - 14, 9 * k, { pal: BLECH, boden: b, k: .7 }); },
   trifft: (st, x, y, b, dir, t) => klein(st, x, y, b, dir, t),
   stirbt: (st, x, b, f) => { splitter(st, x, b - 40, b, 6, { stoff: 'fetzen', farbe: FELL, r: [4, 10], kraft: .7 }); if (blech) splitter(st, x, b - 60, b, 3, { stoff: 'blech', r: [9, 15], kraft: .7, liegt: 1.2 }); else splitter(st, x, b - 50, b, 3, { stoff: 'holz', r: [4, 9], kraft: .7 }); st.after(f * .8, () => auf(st, x, b, WARM, 130)); } });
@@ -68,29 +68,29 @@ const feder: Teile = (st, x, y, b, k, winkel) => { splitter(st, x, y - 50, b, 15
 const WACHS: V3 = [.92, .82, .60], GELEE: V3 = [.80, .07, .25], SAFT: V3 = [.55, .16, .10], ZUCKER: V3 = [.95, .82, .84];
 const KLEINE: Record<string, Wesen> = {
   ratte0: ratte(true), ratte1: ratte(true), ratte2: ratte(true), pfeifratte: ratte(false),
-  moorkroete: { ...kroete(MOOR), hit: .38 }, kroete: { ...kroete([.10, .22, .24]), hit: .38 },
+  moorkroete: { ...kroete(MOOR), hit: .48 }, kroete: { ...kroete([.10, .22, .24]), hit: .38 },
   irrlichtG: { ...licht(() => LEAF), hit: .36, schuss: [() => LEAF, 1.5] }, irrlicht: { ...licht(() => LEAF), hit: .3 },
   // Der Apfel rollt: jeder Satz zurück ist ein Überschlag
-  apfel: { gang: 'satz', hit: .28, schwer: .1, liegt: .4, heim: { n: 2, weg: .7, hoch: .8, um: false, salto: 0, staub: .3 },
+  apfel: { gang: 'satz', hit: .4, schwer: .1, liegt: .4, heim: { n: 2, weg: .7, hoch: .8, um: false, salto: 0, staub: .3 },
     ab: (st, x, y, b, dir, k) => { spritzer(st, x, y, { r: 95 * k, dir, farbe: SAFT, boden: b, durch: .5 }); splitter(st, x, y, b, 6 * k, { stoff: 'krume', farbe: [[.45, .36, .18], [.96, .88, .62]], r: [4, 9], winkel: seite(dir) }); },
     trifft: (st, x, y, b, dir, t) => klein(st, x, y, b, dir, t, 135),
     stirbt: (st, x, b) => { for (const d of [-1, 1]) spritzer(st, x, b - 40, { r: 150, dir: d, farbe: SAFT, boden: b, durch: .5 }); splitter(st, x, b - 45, b, 12, { stoff: 'krume', farbe: [[.45, .36, .18], [.96, .88, .62]], r: [5, 14], liegt: 1.3 }); splitter(st, x, b - 45, b, 8, { stoff: 'krume', farbe: [[.25, .01, .03], [.80, .08, .12]], r: [6, 14], liegt: 1.3 }); rauch(st, x, b - 40, { r: 62, weit: 50, al: .4, farbe: [.55, .25, .90], steig: 50, dur: 1.3 }); schein(st, x, b - 40, 440, [.80, .45, .85], 1.5, 1); } },
-  kerze: { gang: 'taumel', hit: .38, schwer: .35, liegt: .6, heim: { salto: undefined },
+  kerze: { gang: 'taumel', hit: .52, schwer: .35, liegt: .6, heim: { salto: undefined },
     ab: (st, x, y, b, dir, k) => { spritzer(st, x, y, { r: 110 * k, dir, farbe: WACHS, boden: b, glanz: .8, durch: .4 }); splitter(st, x, y, b, 8 * k, { stoff: 'wachs', r: [4, 11], winkel: seite(dir), liegt: 1.2 }); },
     trifft: (st, x, y, b) => { funken(st, x, y, 26, { boden: b }); splitter(st, x, y, b, 7, { stoff: 'wachs', r: [4, 9], kraft: .7 }); glut(st, x, y, 9, { weit: 50, steig: 80, dur: 1 }); schein(st, x, y, 560, [1, .56, .22], 1.8, .7); st.shake(7); },
     stirbt: (st, x, b, f) => { splitter(st, x, b - 90, b, 14, { stoff: 'wachs', r: [6, 16], liegt: 1.6 }); rauch(st, x, b - 150, { r: 40, n: 3, weit: 14, al: .6, farbe: [.62, .62, .70], steig: 95, dur: 2, sanft: true }); schein(st, x, b - 90, 480, [1, .60, .28], 1.5, 1.4); st.after(f, () => { for (const d of [-1, 1]) spritzer(st, x, b - 14, { r: 150, dir: d, farbe: WACHS, boden: b, glanz: .8, durch: .4 }); staub(st, x, b, { r: 140, al: .5, farbe: SAND }); }); } },
-  ritter: { ...brocken(blech, .95, [.85, .84, 1]), hit: .46 },
-  lebmann: { gang: 'taumel', hit: .28, schwer: .1, liegt: .4, heim: { n: 3, weg: .75, hoch: .6, staub: .28 },
+  ritter: { ...brocken(blech, .95, [.85, .84, 1]), hit: .6 },
+  lebmann: { gang: 'taumel', hit: .44, schwer: .1, liegt: .4, heim: { n: 3, weg: .75, hoch: .6, staub: .28 },
     ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 14 * k, { stoff: 'krume', r: [3, 9], winkel: seite(dir) }); splitter(st, x, y, b, 3 * k, { stoff: 'krume', farbe: weiss, r: [3, 6], winkel: seite(dir) }); },
     trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t); splitter(st, x, y, b, 6, { stoff: 'krume', r: [3, 7], kraft: .6 }); },
     stirbt: (st, x, b, f) => { splitter(st, x, b - 50, b, 26, { stoff: 'krume', r: [5, 16], liegt: 1.5 }); splitter(st, x, b - 50, b, 6, { stoff: 'krume', farbe: [[.45, .05, .12], [.98, .30, .42]], r: [5, 9], liegt: 1.5 }); schein(st, x, b - 40, 430, WARM, 1.5, 1.1); st.after(f * .7, () => staub(st, x, b, { r: 150, al: .7, farbe: ZUCKER })); } },
-  gummi: { gang: 'wucht', hit: .40, schwer: .5, liegt: .55, hoch: 1.9, heim: { n: 3, weg: 1.05, hoch: 1.0, bild: ['a5', 'a1', 'a2', 'a6'], staub: .4, beben: 2 },
+  gummi: { gang: 'wucht', hit: .54, schwer: .5, liegt: .55, hoch: 1.9, heim: { n: 3, weg: 1.05, hoch: 1.0, bild: ['a5', 'a1', 'a2', 'a6'], staub: .4, beben: 2 },
     ab: (st, x, y, b, dir, k) => { spritzer(st, x, y, { r: 140 * k, dir, farbe: GELEE, boden: b, durch: .9 }); },
     trifft: (st, x, y, b) => { schwer(st, x, y, b, .65, [1, .50, .55]); for (const d of [-1, 1]) spritzer(st, x, b - 18, { r: 160, dir: d, farbe: GELEE, boden: b, durch: .9 }); },
     stirbt: (st, x, b, f) => { spritzer(st, x, b - 80, { r: 190, dir: 1, farbe: GELEE, boden: b, durch: .9 }); schein(st, x, b - 70, 480, [1, .50, .60], 1.5, 1.4); st.after(f, () => { for (const d of [-1, 1]) spritzer(st, x, b - 18, { r: 210, dir: d, farbe: GELEE, boden: b, durch: .9 }); }); } },
-  nussknacker: { ...brocken(holz, .95, WARM), hit: .46 },
-  waechter: { ...brocken(tuch, .8, GRUEN), hit: .42, atem: [4.2, 24, 150] },
-  musikanten: { ...brocken(feder, 1.05, [.80, .92, .80]), hit: .47 },
+  nussknacker: { ...brocken(holz, .95, WARM), hit: .58 },
+  waechter: { ...brocken(tuch, .8, GRUEN), hit: .58, atem: [4.2, 24, 150] },
+  musikanten: { ...brocken(feder, 1.05, [.80, .92, .80]), hit: .6 },
   egel: { gang: 'satz', hit: .22, schwer: .2, liegt: .4, heim: { n: 2, weg: .65, hoch: .75, um: false, bild: ['a5', 'a3', 'a4', 'a6'], staub: .3 },
     ab: (st, x, y, b, dir, k) => spritzer(st, x, y, { r: 110 * k, dir, boden: b, farbe: [.36, .01, .06] }),
     trifft: (st, x, y, b, dir, t) => klein(st, x, y, b, dir, t, 165),
@@ -111,11 +111,11 @@ const KLEINE: Record<string, Wesen> = {
     stirbt: (st, x, b, f) => { splitter(st, x, b - 90, b, 12, { stoff: 'fetzen', farbe: [[.03, .05, .14], [.24, .36, .72]], r: [6, 15], kraft: .8, liegt: 1.4 }); funken(st, x, b - 110, 20, { pal: ICE, boden: b }); schein(st, x, b - 80, 480, [.40, .60, 1], 1.5, 1.4); st.after(f, () => staub(st, x, b, { r: 160, al: .7, farbe: SAND })); } },
 };
 export const WESEN: Record<string, Wesen> = {
-  riese: { gang: 'wucht', hit: .48, schwer: 1, liegt: .75, atem: [3.4, 34, 205],
+  riese: { gang: 'wucht', hit: .62, schwer: 1, liegt: .75, atem: [3.4, 34, 205],
     ab: (st, x, y, b, dir, k) => { splitter(st, x, y - 30, b, 4 * k, { stoff: 'fetzen', farbe: [[.09, .05, .03], [.42, .28, .17]], r: [6, 15], kraft: .7 }); staub(st, x + dir * 20, b, { r: 210 * k, al: .75, dur: 1, farbe: SAND }); },
     trifft: (st, x, y, b, dir) => { druck(st, x + dir * 10, b, 640, 1, SAND); splitter(st, x, b - 10, b, 24, { stoff: 'stein', kraft: 1.05, r: [4, 15] }); splitter(st, x, y, b, 7, { stoff: 'holz', kraft: .8, r: [5, 12] }); rauch(st, x, b - 30, { r: 110, weit: 170, n: 4, al: .36, farbe: SAND, steig: 50, dur: 1.3 }); schein(st, x, y + 20, 736, WARM, 2.33, 1.05); st.stoss(.035, x, y); st.halt(.05); st.shake(16); },
     stirbt: (st, x, b, f) => { st.after(f, () => { druck(st, x, b, 620, .8, SAND); rauch(st, x, b - 20, { r: 120, weit: 170, n: 4, al: .5, farbe: SAND, steig: 34, dur: 1.5 }); splitter(st, x, b - 8, b, 16, { stoff: 'stein', kraft: .6, r: [5, 15] }); splitter(st, x - 70, b - 40, b, 6, { stoff: 'holz', kraft: .7, r: [5, 13] }); schein(st, x, b - 70, 713, WARM, 1.71, 1.47); st.shake(13); }); } },
-  scheuche: { gang: 'taumel', hit: .40, schwer: .25, liegt: .5,
+  scheuche: { gang: 'taumel', hit: .54, schwer: .25, liegt: .5,
     ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 30 * k, { stoff: 'stroh', r: [5, 12], kraft: .95, winkel: dir > 0 ? [-1.9, .2] : [-3.3, -1.2], liegt: 1.6 }); staub(st, x, b, { r: 120, farbe: STROH, al: .45, dur: .9 }); rauch(st, x + dir * 20, y, { r: 62, weit: 70, al: .28, farbe: STROH, steig: 12, zieht: dir * 70, dur: .9 }); },
     trifft: (st, x, y, b) => { splitter(st, x, y, b, 24, { stoff: 'stroh', r: [5, 12], kraft: .9, liegt: 1.4 }); splitter(st, x, y, b, 4, { stoff: 'holz', r: [4, 9], kraft: .7 }); rauch(st, x, y, { r: 62, weit: 70, al: .28, farbe: STROH, steig: 20, dur: .9 }); schein(st, x, y, 552, WARM, 1.71, 0.84); st.shake(6); },
     stirbt: (st, x, b, f) => { splitter(st, x, b - 85, b, 70, { stoff: 'stroh', r: [6, 14], kraft: 1.2, winkel: [-3, -.14], liegt: 2.2 }); splitter(st, x, b - 90, b, 8, { stoff: 'fetzen', r: [7, 17], kraft: .7, liegt: 1.4 }); rauch(st, x, b - 80, { r: 78, weit: 120, n: 5, al: .26, farbe: STROH, steig: 26, dur: 1.1 }); schein(st, x, b - 80, 575, WARM, 1.55, 1.26); st.after(f, () => { splitter(st, x, b - 14, b, 7, { stoff: 'holz', r: [5, 12], kraft: .5, liegt: 1.4 }); staub(st, x, b, { r: 170, farbe: STROH, al: .6 }); st.shake(5); }); } },
@@ -123,11 +123,11 @@ export const WESEN: Record<string, Wesen> = {
   wolf: { ...wolf, hit: .26, schwer: .45 },
   wolfG: { ...wolf, hit: .28, schwer: .5 },
   // Schlafendes Schloss: Sie schlagen im Schlaf zu, getroffen brechen die Dornen, die sie halten
-  wachhund: { ...wolf, hit: .30, schwer: .6, atem: [3.4, 60, 66], ab: (st, x, y, b, dir, k) => { wolf.ab(st, x, y, b, dir, k * .6); ranken(st, x, y, b, dir, k); } },
-  kuechenjunge: { gang: 'taumel', hit: .34, schwer: .3, heim: { salto: undefined, hoch: .5 }, liegt: .9, ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k),
+  wachhund: { ...wolf, hit: .44, schwer: .6, atem: [3.4, 60, 66], ab: (st, x, y, b, dir, k) => { wolf.ab(st, x, y, b, dir, k * .6); ranken(st, x, y, b, dir, k); } },
+  kuechenjunge: { gang: 'taumel', hit: .5, schwer: .3, heim: { salto: undefined, hoch: .5 }, liegt: .9, ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k),
     trifft: (st, x, y, b) => { funken(st, x, y, 12, { pal: BLECH, boden: b, tempo: [160, 700], k: .8 }); staub(st, x, b, { r: 160, al: .6, dur: .9, farbe: SAND }); schein(st, x, y, 470, WARM, 1.5, .7); st.shake(5); },
     stirbt: (st, x, b, f) => { ranken(st, x, b - 80, b, 1, 1); st.after(f, () => { staub(st, x, b, { r: 170, al: .6, farbe: SAND }); schein(st, x, b - 40, 400, WARM, .9, .9); }); } },
-  koch: { gang: 'wucht', hit: .46, schwer: .85, hoch: .5, heim: { hoch: .6, weg: 1.3 }, liegt: 1.0, atem: [4.2, 40, 150], ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k * 1.3),
+  koch: { gang: 'wucht', hit: .6, schwer: .85, hoch: .5, heim: { hoch: .6, weg: 1.3 }, liegt: 1.0, atem: [4.2, 40, 150], ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k * 1.3),
     trifft: (st, x, y, b) => { druck(st, x, b, 330, .9, SAND); staub(st, x, b, { r: 250, al: .8, dur: 1.1, farbe: SAND }); schein(st, x, y, 600, WARM, 1.8, .85); st.shake(11); },
     stirbt: (st, x, b, f) => { ranken(st, x, b - 130, b, 1, 1.6); st.after(f, () => { druck(st, x, b, 380, 1, SAND); staub(st, x, b, { r: 300, al: .8, farbe: SAND }); schein(st, x, b - 60, 560, WARM, 1.2, 1.1); st.shake(12); }); } },
 };
@@ -159,24 +159,24 @@ function spuren(st: Stage, h: Heimweg, weg: number, t0: number, ort: (p: number)
 
 /** Wer noch unterwegs ist: Nummer des Laufs und wo er gerade gegen seinen Platz steht. */
 const UNTERWEGS = new WeakMap<Actor, { nr: number; x: number; y: number }>();
-/** Zweibeiner mit eigenen Gangbildern (`g` im Atlas): Sie rennen mit echten Schritten hin, stehen nach dem Schlag mit ihrem Gewicht da und gehen Schritt für Schritt rückwärts heim, den Helden im Blick. Der Hund (`um`) springt am Ende und trabt mit dem Kopf voran zurück.
+/** Zweibeiner mit eigenen Gangbildern (`g` im Atlas): Sie rennen mit echten Schritten hin, stehen nach dem Schlag mit ihrem Gewicht da und gehen Schritt für Schritt rückwärts heim, den Helden im Blick. Der Hund (`um`) springt am Ende und trabt rückwärts heim, die Zähne zum Helden.
  *  Ein Treffer hält sie auf, stirbt einer unterwegs, wirft ihn der Schlag bis an seinen Platz. */
 function laeuft(st: Stage, a: Actor, hit: number, sp: number, tx: number, ty: number, d: number, w: Wesen, h: Heimweg, ort: (p: number) => [number, number]): true {
-  const L = UNTERWEGS.get(a) ?? { nr: 0, x: 0, y: 0 }, nr = ++L.nr, x0 = L.x, y0 = L.y, halt = (.12 + .14 * w.schwer) / sp, stand = (.20 + .10 * w.schwer) / sp, weg = (1.05 + .55 * w.schwer) / sp, kreise = w.schritte ?? 3.4, ab = hit * (h.um ? .42 : .60); UNTERWEGS.set(a, L);
-  st.act(a, hit, .5 / sp, halt); const [vx, vy] = ort(1); tritt(st, vx, vy, .35 + .3 * w.schwer, hit * .08); { const [x, y] = ort(.45); tritt(st, x, y, .25 + .25 * w.schwer, hit * .45); }
-  let p = 0, zuletzt = 0, fuss = 0, tx1 = 0, ty1 = 0, seitTod = -1;
+  const L = UNTERWEGS.get(a) ?? { nr: 0, x: 0, y: 0 }, nr = ++L.nr, x0 = L.x, y0 = L.y, halt = (.12 + .14 * w.schwer) / sp, back = (.62 + .14 * w.schwer) / sp, stand = back * .3, weg = (1.15 + .55 * w.schwer) / sp, kreise = w.schritte ?? 3, ab = hit * .7; UNTERWEGS.set(a, L);
+  st.act(a, hit, back, halt); const [vx, vy] = ort(1); tritt(st, vx, vy, .35 + .3 * w.schwer, hit * .08); { const [x, y] = ort(.45); tritt(st, x, y, .25 + .25 * w.schwer, hit * .45); }
+  let p = 0, los = -1, zuletzt = 0, fuss = 0, tx1 = 0, ty1 = 0, seitTod = -1;
   st.mod(a, hit + halt + stand + weg + 3, (_, q, o) => {
     if (L.nr !== nr) return; const dt = Math.max(0, q - zuletzt); zuletzt = q;
     if (a.dead) { if (seitTod < 0) { seitTod = q; tx1 = L.x; ty1 = L.y; } const k = (1 - klemm((q - seitTod) / .34)) ** 2; o.x += L.x = tx1 * k; o.y += L.y = ty1 * k; return; }
     if (q < hit) { // zwei, drei schnelle Schritte, dann trägt der Schlag das Gewicht hinein
-      const u = q / hit, k = u ** 1.55; L.x = x0 + (tx - x0) * k; L.y = y0 + (ty - y0) * k; o.x += L.x; o.y += L.y; if (q < ab) o.gang = 1.35 * (q / ab) ** 1.2; else o.z += (h.um ? .75 : h.hoch * .16) * Math.sin(Math.PI * (q - ab) / (hit - ab));
-      o.rot += d * .10 * Math.sin(Math.PI * Math.min(1, u * .9)); o.hi = .5; o.mit = .75; return; }
+      const u = q / hit, k = .25 * u + .75 * u ** 2.1; L.x = x0 + (tx - x0) * k; L.y = y0 + (ty - y0) * k; o.x += L.x; o.y += L.y; if (q > ab) o.z += (h.um ? .55 : .10) * Math.sin(Math.PI * (q - ab) / (hit - ab));   // die Schritte stecken in den Bildern des Angriffs
+      o.hi = .5; o.mit = .75; return; }
     const n = q - hit;
     if (n < halt + stand) { const v = weich(klemm((n - halt) / stand)) * .06; o.x += L.x = tx * (1 - v); o.y += L.y = ty * (1 - v); o.sq -= .05 * w.schwer * Math.exp(-n * 12) * Math.cos(n * 26); o.mit = .7; p = v; return; }
     if (p >= 1) { L.x = L.y = 0; return; }
     if (a.clip?.n !== 't') p = Math.min(1, p + dt / weg * Math.min(1, .35 + 9 * (p - .05), .32 + 5 * (1 - p)));
     L.x = tx * (1 - p); L.y = ty * (1 - p); o.x += L.x; o.y += L.y; o.mit = .7 * Math.min(1, (1 - p) * 5);
-    if (p < 1) { const g = 20 + (h.um ? kreise * p : kreise * (1 - p)); if (a.clip?.n !== 't') { o.gang = g; if (h.um) o.dreh = p < .985 ? -1 : 1; } const f = Math.floor(g * 2); if (f !== fuss) { if (fuss) { const [x, y] = ort(p); tritt(st, x, y, .16 + .26 * w.schwer, 0); if (h.beben) st.shake(h.beben * .28); } fuss = f; } }
+    if (p < 1) { if (!a.clip && los < 0) los = p; const g = 20 + kreise * (los < 0 ? 1 : 1 - (p - los) / (1 - los)); if (!a.clip) o.gang = g; /* der erste Schritt gehört noch zum Schlag, sein letztes Bild ist das erste des Gangs */ const f = Math.floor(g * 2); if (f !== fuss) { if (fuss) { const [x, y] = ort(p); tritt(st, x, y, .16 + .26 * w.schwer, 0); if (h.beben) st.shake(h.beben * .28); } fuss = f; } }
     else a.phase = -st.t / ruheZeit(a.sprite); // Die Ruhe beginnt dort, wo der letzte Schritt endet
   });
   return true;
