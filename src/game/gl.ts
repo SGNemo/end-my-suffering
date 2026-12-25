@@ -239,9 +239,24 @@ export class Renderer {
       for (let j = 0; j < 3; j++) { E[i]![j]! += k * (1 - q) * l.c[j]!; E[i + 1]![j]! += k * q * l.c[j]!; W[j]! += hint * l.c[j]!; } }
     const summe = Math.max(...[0, 1, 2].map(j => E.reduce((a, e) => a + e[j]!, 0))), weich = 1 / (1 + .16 * summe), wm = 1 / (1 + .5 * Math.max(...W));
     this.feld = E.flatMap(e => e.map(x => x * weich * hell)); gl.uniform1fv(u.uLx!, LICHTX); gl.uniform3fv(u.uE!, this.feld); this.himmel = W.map(x => x * wm); gl.uniform3fv(u.uWet!, this.himmel); gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uWind!, 1); gl.uniform1f(u.uRegen!, REGEN[this.ort] ?? 0); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
-    const q = LUFT[this.ort]!, F = [0, 1, 2, 3, 4].map(i => q.fenster?.[i] ?? [0, 0, 0, 0, 0, 0, 0]); gl.uniform3fv(u.uMo!, q.ton.map(x => x * q.mond)); gl.uniform1f(u.uWarm!, q.warm); gl.uniform3fv(u.uDunst!, q.dunst); gl.uniform3fv(u.uStrahl!, q.strahl ?? q.fensterLicht ?? [0, 0, 0]);
+    const q = LUFT[this.ort]!, F = [0, 1, 2, 3, 4].map(i => q.fenster?.[i] ?? [0, 0, 0, 0, 0, 0, 0]); gl.uniform3fv(u.uMo!, q.ton.map(x => x * q.mond)); gl.uniform1f(u.uWarm!, q.warm); this.buehne(u as Record<string, WebGLUniformLocation>); gl.uniform3fv(u.uDunst!, q.dunst); gl.uniform3fv(u.uStrahl!, q.strahl ?? q.fensterLicht ?? [0, 0, 0]);
     gl.uniform4f(u.uLuft!, q.dicht, q.hoch, this.ruhig ? q.zug * .4 : q.zug, 0); gl.uniform4f(u.uStr!, q.neig ?? 0, q.mitte ?? 0, q.breit ?? 1, q.strahl ? 1 : 0); gl.uniform4fv(u.uFe!, F.flatMap(f => f.slice(0, 4))); gl.uniform3fv(u.uFd!, F.flatMap(f => f.slice(4)));
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat()); this.full(this.t.img!);
+  }
+  /** Held und Boss für `buehne()` in FS_PLATZ: Mitte, Ausdehnung, Farbe ihres Leuchtens, Stärke und Fußpunkt. Läuft der Figur weich nach. */
+  private bu = [0, 1].map(() => ({ q: [0, 0, 1, 1], f: [0, 0, 0], y: 0, k: 0 })); private buT = 0;
+  private buehne(u: Record<string, WebGLUniformLocation>): void {
+    const gl = this.gl, dt = Math.max(0, Math.min(.1, this.time - this.buT)), hero = this.sprites.filter(s => s.atlas === 'hero' && !s.ghost && s.al > .2 && (s.aura ?? 0) > 0); this.buT = this.time;
+    this.bu.forEach((b, i) => {
+      const s = hero.filter(s => i ? +s.f > HB.n && +s.f < HB.n + 74 : +s.f < HB.n).sort((a, c) => (c.aura ?? 0) * c.al - (a.aura ?? 0) * a.al)[0], e = b.k < .02 ? 1 : 1 - Math.exp(-dt * 9);
+      if (s) {
+        const R = this.rahmen.get(+s.f) ?? [HB.x - 95, HB.y - 260, HB.x + 95, HB.y], w = (R[2] - R[0]) / 2 * s.scale, h = (R[3] - R[1]) / 2 * s.scale, M = s.auraM ?? EINS, C = s.weiss ? [.5, .56, .72] : [0, 1, 2].map(j => Math.max(0, M[j * 3]! * .42 + M[j * 3 + 1]! * .16 + M[j * 3 + 2]!)), g = Math.max(.01, ...C);
+        const ziel = [s.x + ((R[0] + R[2]) / 2 - HB.x) * s.scale, s.y + ((R[1] + R[3]) / 2 - HB.y) * s.scale, Math.min(330, w + 120), Math.min(420, h + 130)], kf = Math.min(1, .35 + (s.aura ?? 0)) * s.al * .55;
+        b.q = b.q.map((v, j) => v + (ziel[j]! - v) * e); b.f = b.f.map((v, j) => v + (C[j]! / g * kf - v) * e); b.y += (s.z - b.y) * e;
+      } else b.f = b.f.map(v => v * (1 - e));
+      b.k += ((s ? 1 : 0) - b.k) * (1 - Math.exp(-dt * 4)); if (dt === 0 && s) b.k = 1;
+    });
+    const an = this.impact[2] ? 0 : 1; gl.uniform4fv(u.uBu!, this.bu.flatMap(b => b.q)); gl.uniform3fv(u.uBf!, this.bu.flatMap(b => b.f.map(v => v * an))); gl.uniform2fv(u.uBy!, this.bu.flatMap(b => [b.k * an, b.y]));
   }
   private feld: number[] = new Array(18).fill(0); private himmel: number[] = [0, 0, 0];
   /** Spiegelbild in Pfützen und auf nassem Boden, vor den Figuren gezeichnet. */
