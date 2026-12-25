@@ -26,7 +26,7 @@ def packe(W):
         o[t[0]]=(x,y); x+=ww; z=max(z,hh)
     return o,y+z
 W=min((abs(packe(k)[1]-k),k) for k in range(max(t[3].shape[1] for t in T)+16,4096,64))[1]; O,Hh=packe(W); W+=-W%8; Hh+=-Hh%8
-DUNKLER=dict(ratte=2.5,moorkroete=1.7,musikanten=2.9,pfeifratte=1.6,wachhund=4.4,scheuche=3.8,gummi=3.1,lebmann=2.2,nussknacker=1.9,apfel=1.7,riese=2.1,koch=1.6,kuechenjunge=3.6,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
+DUNKLER=dict(ratte=2.5,moorkroete=1.7,musikanten=2.9,pfeifratte=1.6,wachhund=4.4,scheuche=3.8,gummi=3.1,lebmann=1.5,nussknacker=1.9,apfel=1.7,riese=2.1,koch=1.6,kuechenjunge=3.6,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
 C=np.zeros((Hh,W,3),np.float32); Al=np.zeros((Hh,W),np.float32); LL=np.zeros((Hh,W,4),np.float32); VV=np.zeros((Hh,W,2),np.float32); eigen=lambda t:t[2][3]/np.maximum(sum(t[2]),1e-4); P=np.concatenate([t[1][(t[3]>.9)&(eigen(t)<.3)].max(-1) for t in T]); hell=min(np.percentile(P,99.6),2.2*np.percentile(P,85))*DUNKLER.get(n,1)   # Flammen zählen nicht, sonst wird der Rest dunkel, Glanzlichter dürfen ausbrennen
 J={}; LICHT=1e9 if n not in('kerze','waechter') else .5
 for f,c,l,a,v,x0,y0 in T:
@@ -34,7 +34,8 @@ for f,c,l,a,v,x0,y0 in T:
     if f=='r0': print('eigenes Licht',round(float(g.sum()),2))
     if g.sum()>LICHT: yy,xx=np.mgrid[:hh,:ww]; J[f]+=[round(float((g*xx).sum()/g.sum()-J[f][4])/A,1),round(float((g*yy).sum()/g.sum()-J[f][5])/A,1)]
 # Ränder nach außen ziehen, sonst entstehen helle Säume
-ix=nd.distance_transform_edt(Al<.25,return_distances=False,return_indices=True); nah=nd.binary_dilation(Al>0,iterations=6); C=np.where((nah&(Al<.25))[...,None],C[ix[0],ix[1]],C*(Al>=.25)[...,None])
+SAUM=dict(lebmann=.97,apfel=.9).get(n,.25)   # hoch: Halbdurchsichtiges am Umriss bekommt die Farbe von innen, sonst sieht fester Teig am Rand wie Plüsch aus
+ix=nd.distance_transform_edt(Al<SAUM,return_distances=False,return_indices=True); nah=nd.binary_dilation(Al>0,iterations=6); C=np.where((nah&(Al<SAUM))[...,None],C[ix[0],ix[1]],C*(Al>=SAUM)[...,None])
 K=LL[...,:3].reshape(Hh//2,2,W//2,2,3).mean((1,3)); g=LL[...,3].reshape(Hh//2,2,W//2,2).mean((1,3)); s=K.sum(-1)+g; m=s>1e-4; Z=np.where(m[...,None],np.stack([K[...,0],K[...,1],g],-1)/np.maximum(s,1e-4)[...,None],0); jx=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); Z=Z[jx[0],jx[1]]
 gw=(Al>.2).astype(np.float32); zahl=gw.reshape(Hh//4,4,W//4,4).sum((1,3)); v=(VV*gw[...,None]).reshape(Hh//4,4,W//4,4,2).sum((1,3))/np.maximum(zahl,1)[...,None]
 for k in J.values():   # Weg der nächsten Stelle bis an den Rand des Kastens, sonst findet der Zeichner Dünnes nicht wieder und zeigt es doppelt
@@ -43,11 +44,12 @@ gr=float(np.percentile(np.abs(v),99.95)*1.05+.01)
 u8=lambda x:(np.clip(x,0,1)*255+.5).astype('uint8')
 Image.fromarray(np.dstack([u8(np.sqrt(np.clip(C,0,1))),u8(Al)])).save(f'{ziel}/geg_{n}_c.webp',quality=86,alpha_quality=90,method=6,exact=True)
 Image.fromarray(u8(Z)).save(f'{ziel}/geg_{n}_l.webp',quality=84,method=6)
-Image.fromarray(np.dstack([u8(v/gr*.5+.5),np.zeros((Hh//4,W//4),'uint8')])).save(f'{ziel}/geg_{n}_v.webp',lossless=True,method=6)
+# Wurzel: In der Ruhe sind Wege kleiner als ein Bildpunkt, im Angriff Hunderte. Gerade gespeichert fransten ruhige Ränder aus. FS_GEG quadriert wieder
+Image.fromarray(np.dstack([u8(np.sign(v)*np.sqrt(np.minimum(np.abs(v)/gr,1))*.5+.5),np.zeros((Hh//4,W//4),'uint8')])).save(f'{ziel}/geg_{n}_v.webp',lossless=True,method=6)
 eilig=[]   # Bilder, nach denen eine Waffe zu weit springt, um dazwischen zu schieben
 for f,k in J.items():
     x,y,ww,hh=[z//4 for z in k[:4]]; d=np.hypot(*np.moveaxis(v[y:y+hh,x:x+ww],-1,0)); d=d[d>3]
     if f[0]!='r' and len(d) and np.percentile(d,98)>38.5*A: eilig.append(f)
-GROSS=dict(gummi=1.18,koch=1.14,nussknacker=1.12,ritter=1.06,riese=1.08)   # im Spiel größer zeigen, ohne neu zu rechnen: Neben Held (265 hoch) und Ratte muss ein Mensch wie ein Mensch dastehen
+GROSS=dict(apfel=1.42,lebmann=1.12,gummi=1.18,koch=1.14,nussknacker=1.12,ritter=1.06,riese=1.08)   # im Spiel größer zeigen, ohne neu zu rechnen: Neben Held (265 hoch) und Ratte muss ein Mensch wie ein Mensch dastehen
 g_=GROSS.get(n,1); J={f:k[:6]+[round(z*g_,1) for z in k[6:]] for f,k in J.items()}
 import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':round(A/g_,4),'v':round(gr,3),'zu':dict(I['zu']),'eilig':eilig,'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')

@@ -1,7 +1,7 @@
 """Pfeifratte: rabenschwarze Straßenratte mit verbeultem Zylinder, grünem Halstuch und Knochenflöte, sticht im Sprung zu und peitscht mit dem Schwanz."""
 import ratte as RT
 from ratte import *
-ZU=ZU[:4]
+ZU=ZU[:4]+[('h',16)]
 from leute import stahl
 RAHMEN=(400,320,80)
 def baue():
@@ -31,9 +31,15 @@ def baue():
     for x in (-1,1): e=dreh('glut',[(.001,-.016),(.016,0),(.001,.016)],leucht('blick',(.12,1.,.42),4),12); e.location=(x*6.15*F,-26.3*F,17.3*F); A.haenge(e,'kopf')
     A.o.rotation_euler=(0,0,math.radians(-60)); return A
 SP=plus(SITZ,{'arm.L':(-46,0,6),'arm.R':(-50,0,-6),'elle.L':(-30,0,0),'elle.R':(-36,0,0),'kopf':(6,0,0)})
+def wittert(u):
+    """Zweite Ruhe: Sie setzt die Flöte ab, reckt sich, wittert nach dir und spielt dann weiter."""
+    n=welle(u,6)*weich(u,.24,.32)*(1-weich(u,.70,.78)); ab={'arm.L':(-16,0,10),'arm.R':(-14,0,-10),'hand.L':(-10,0,0),'hand.R':(-10,0,0)}
+    H=lage(u,[(0,SP),(.16,plus(SP,{**ab,'kopf':(8,0,0),'hals':(4,0,0)})),(.32,plus(SP,{**ab,'becken':(-6,0,6),'hals':(-16,0,10),'kopf':(-14,6,16),'s2':(0,0,10)})),(.50,plus(SP,{**ab,'becken':(-4,0,-4),'hals':(-12,0,-10),'kopf':(-10,-6,-16),'s2':(0,0,-10)})),(.68,plus(SP,{**ab,'becken':(6,0,0),'brust':(6,0,0),'hals':(8,0,0),'kopf':(-4,0,-4)})),(.84,plus(SP,{'kopf':(5,0,0)})),(1,SP)])
+    return plus(H,{'kopf':(3*n,0,0),'kiefer':(2*abs(n),0,0),'ohr.L':(0,8*n,8*welle(u,1)),'ohr.R':(0,-6*n,0),'s4':(0,0,12*welle(u,2)),'s5':(0,0,18*welle(u,2,-.12))})
 def haltung(z,u,f):
     if z=='r':   # spielt: wiegt sich, die Finger laufen, der Schwanz schlägt den Takt
         a=welle(u,2); s=welle(u); t=abs(welle(u,2,.1)); H=plus(SP,{'becken':(2*a,3*s,6*s,0,0,.3*a),'brust':(-2*a,0,4*s),'hals':(3*a,0,-4*s),'kopf':(4*a,8*welle(u,1,-.1),-6*s),'ohr.L':(0,6*a,0),'ohr.R':(0,-6*a,0),'arm.L':(2*a,0,3*s),'arm.R':(2*a,0,3*s),'hand.L':(16*welle(u,7),0,0),'hand.R':(16*welle(u,6,.2),0,0),'s2':(0,0,10*s),'s3':(-6*t,0,16*welle(u,1,-.1)),'s4':(-16*t,0,20*welle(u,1,-.2)),'s5':(-24*t,0,24*welle(u,1,-.3))})
+    elif z=='h': H=wittert(u)
     elif z=='a':   # Satz nach vorn, die Knochenflöte sticht zu, der Schwanz peitscht hinterher
         st=plus(BISS,{'becken':(6,0,-10),'hals':(6,0,-6),'kopf':(-12,0,-8),'s1':(-26,0,14),'s2':(-18,0,18),'s3':(-12,0,20)})
         H=lage(u,[(0,SP),(.2,plus(DUCK,{'hals':(10,0,10),'kopf':(14,8,12),'s2':(0,0,-22),'s3':(0,0,-24)})),(.28,plus(DUCK,{'hals':(12,0,12),'kopf':(16,8,14),'s2':(0,0,-28),'s3':(0,0,-30)})),(.47,plus(FLUG,{'kopf':(-10,0,4),'s2':(-14,0,-10),'s3':(-16,0,-14)})),(.6,st),(.7,plus(st,{'kopf':(8,12,20),'s1':(20,0,-24),'s2':(10,0,-34),'s3':(0,0,-36)})),(.82,plus(SP,{'becken':(4,0,6),'kopf':(6,-8,-10),'s2':(0,0,16)})),(1,SP)])

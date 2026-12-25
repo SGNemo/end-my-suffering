@@ -14,9 +14,9 @@ P=dict(
  scheuche='full body of a scarecrow, burlap sack head with stitches, old felt hat, straw, faded torn blue linen coat, wooden pole, rusty sickle',
  kuechenjunge='full body of a medieval kitchen boy servant, brown wool cap, stained linen smock, wrinkled cloth, copper frying pan, thorny vines, leather shoes',
  nussknacker='full body of a tall haunted soldier carved from old driftwood, cracked weathered grey wood, almost all red paint peeled off, faded torn uniform cloth, tarnished brass, matted white beard, moth-eaten black bearskin hat',
- lebmann='full body of a man-shaped creature of burnt stale gingerbread, porous cracked crumbling crust, mold, broken dirty icing, deep cracks',
+ lebmann='full body of a man-shaped creature of burnt stale gingerbread, porous cracked crumbling crust, mold, broken dirty icing, deep cracks bleeding dark red jam, torn jagged mouth',
  gummi='monstrous bear made of dark cloudy red jelly, wet slime, dirt and leaves stuck to it, bubbles and swallowed bones inside, translucent flesh',
- apfel='rotten red apple with a jagged mouth, wrinkled bruised skin, brown rot, mold, crumbly flesh, worm, twig, withered leaf',
+ apfel='rotten red apple with a jagged mouth, shrivelled wrinkled bruised skin, brown rot, grey mold, sunken eye sockets, rotting wet flesh, maggot, gnarled tree roots as legs, withered leaf',
  moorkroete='giant toad made of wet stone and moss, warty wet amphibian skin, lichen, green moss on the back, golden crown, amber eye',
  ratte='large brown rat, wet matted dirty fur, whiskers, pink feet, wearing a brass bell as a hat',
  pfeifratte='large brown rat, wet matted dirty fur, whiskers, wearing a small worn grey felt top hat, bone flute',
@@ -25,5 +25,5 @@ P=dict(
 
 p=lade(); p.vae.enable_tiling()
 for a in sys.argv[1:]:
-    n,k,s=(a.split(':')+['','',''])[:3]; I=Image.open(f'{W}{n}_vor.png').convert('RGB'); w,h=I.size
-    bild(p,STIL+P[n],NEIN,w,h,int(s or 1),int(os.environ.get('SCHRITTE',24)),5.5,init=kodiere(p,I),noise=float(k or .5)).save(f'{W}{n}_foto{"_"+k+"_"+s if s else ""}.png'); print('FOTO',a,flush=True)
+    n,k,s=(a.split(':')+['','',''])[:3]; I=Image.open(f'{W}{n}_vor.png').convert('RGB'); W0=I.size; g=float(os.environ.get('GROESSE',1)); w,h=(round(x*g/64)*64 for x in W0); I=I.resize((w,h),Image.LANCZOS)   # GROESSE=.7 auf Rechnern ohne AMX, dort dauert ein Schritt sonst Minuten
+    bild(p,STIL+P[n],NEIN,w,h,int(s or 1),int(os.environ.get('SCHRITTE',24)),5.5,init=kodiere(p,I),noise=float(k or .5)).resize(W0,Image.LANCZOS).save(f'{W}{n}_foto{"_"+k+"_"+s if s else ""}.png'); print('FOTO',a,flush=True)

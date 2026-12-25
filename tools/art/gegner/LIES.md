@@ -45,3 +45,10 @@ Woran man eine Spielfigur erkennt, und was dagegen steht:
 
 ## Neue Figur
 `<name>.py` mit `RAHMEN`, `baue()` und `haltung(z, u, i)`. Bausteine: `mensch.py` (Körper aus Reglern, Kleidung, Röcke), `leute.py` (Waffen, Ranken, Wickel, `rechts()` für Rechtshänder), `vierbein.py` (Tiere mit Fell), `form.py` (Körper aus Formen: Lebkuchen, Gummi, Holz). Haltungen sind Drehungen in Achsen der Figur, Füße Zielpunkte (`z_fuss.*`). Anbauteile in der Ruhelage anbringen, erst danach skalieren und drehen. Helle Kleidung in `DUNKLER` (`packen.py`) dämpfen. Danach in `pakete.ts` dem Ort zuordnen.
+
+## Ohne Bildmodell und mit altem Foto
+- `korn.py <name>` malt Poren, Krümel und Flecken auf das Ruhebild und ersetzt `foto_ki.py`, wenn das Bildmodell die Form umdeutet (Lebkuchen wurde zum Overall, der Apfel zum Kürbis) oder der Rechner kein AMX hat (dann über zwei Minuten je Schritt, `GROESSE=.7 SCHRITTE=14` halbiert das). Der Grund muss glatt bleiben, daran erkennt `haut.py` den Umriss. So gebaut: `apfel`, `lebmann`, `moorkroete`.
+- Ändert sich nur ein Teil der Figur (Schurz des Riesen, Schürze, Mantel), bleibt das alte Foto überall dort, wo altes und neues Ruhebild gleich sind, sonst kommt das neue Ruhebild hinein. Fotos immer ansehen: Beim Riesen hatte das Modell ein Gesicht auf Bauch und Keule gemalt.
+- Stoff (`rock` in `mensch.py`): `tief` legt hängende Falten mit scharfen Tälern (`zahl` rundum), `folgt` unter 1 lässt ihn unter dem Bauch nach innen fallen. Ohne beides sieht er wie ein Topf aus.
+- Größe im Spiel: `GROSS` in `packen.py`, `size` in `fight.ts` stellt nur Balken und Treffpunkte. `SAUM` nimmt festen Figuren den hellen Plüschrand.
+- Netze klein halten: über etwa 150 000 Punkte braucht ein Prozess 5 GB, drei davon beendet der Kernel.
