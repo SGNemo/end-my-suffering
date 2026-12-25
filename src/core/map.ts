@@ -89,7 +89,7 @@ export const BOSSE = {
   gloeckner:   { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: BOSS, bereit: true },
   altwolf:     { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['altwolf'], bereit: true },
   dasirrlicht: { stufe: 0, name: 'Wald und Moor', ort: 'wald', fights: FIGHTS, boss: ['dasirrlicht'], bereit: true },
-  frost:       { stufe: 0, name: 'Das erfrorene Dorf', ort: 'winter', fights: FIGHTS, boss: ['frost'] },
+  frost:       { stufe: 0, name: 'Das erfrorene Dorf', ort: 'winter', fights: FIGHTS, boss: ['frost'], bereit: true },
   koenigin:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], bereit: true },
   hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: LEBKUCHEN, boss: ['hexe'], bereit: true },
   sandmann:    { stufe: 1, name: 'Die Schlossdächer', ort: 'dach', fights: SCHLOSS, boss: ['sandmann'], bereit: true },

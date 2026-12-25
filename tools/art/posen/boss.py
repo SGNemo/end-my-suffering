@@ -40,6 +40,14 @@ def dunst(p, bg, wo, art, saat=()):
     if art == 'schatten': u = cv2.GaussianBlur(m.astype('f'), (0, 0), .7); p[..., 3] = (p[..., 3] * (1 - np.clip(u * 1.3, 0, 1))).astype('u1'); return p
     a = np.clip((r - (g + b) / 2 - 4) / 118, 0, 1) if art == 'rot' else np.clip((g - 130) / 125, 0, 1); f = np.array([70, 52, 255] if art == 'rot' else [255, 250, 246], 'f'); hart = m & (a < .98); p[..., :3] = np.where(hart[..., None], f, c); p[..., 3] = np.where(hart, np.minimum(p[..., 3], a * 255), p[..., 3]); return p
 
+def ohnehof(p, bg, wo):
+    """Schwacher gemalter Schein auf dem Grau (Laterne, Krone) fällt ganz weg, das Spiel leuchtet selbst. Er ist glatt und hängt außen an der Figur; an der Tuschelinie hört er auf."""
+    p = p.copy(); c = p[..., :3].astype('f'); w = cv2.GaussianBlur(c, (0, 0), 1); kante = np.abs(cv2.GaussianBlur(c, (0, 0), 2.2) - w).max(2); d = w - bg
+    m = (kante < 7) & (np.abs(d).max(2) < 62) & (d.min(2) > -14); k = np.zeros(m.shape, bool)
+    for x0, y0, x1, y1 in wo: k[y0:y1, x0:x1] = True
+    m &= k; frei = p[..., 3] < 60; L, n = nd.label(m | frei); gross = np.bincount(L.ravel(), frei.ravel()) > 30; gross[0] = False; weg = gross[L] & k
+    u = cv2.GaussianBlur(cv2.dilate(weg.astype('u1'), np.ones((5, 5), 'u1')).astype('f'), (0, 0), .8); p[..., 3] = np.where(k, p[..., 3] * (1 - np.clip(u * 1.1, 0, 1)), p[..., 3]).astype('u1'); return p
+
 def nurgross(p):
     """Lose Ränder und Splitter um die Figur weglassen: Effekte zeichnet das Spiel echt."""
     L, n = nd.label(p[..., 3] > 40); g = np.bincount(L.ravel()); g[0] = 0; gut = np.isin(L, np.flatnonzero(g > .004 * p.shape[0] * p.shape[1])); p = p.copy(); p[..., 3] = np.where(cv2.dilate(gut.astype('u1'), np.ones((5, 5), 'u1')) > 0, p[..., 3], 0); return p
@@ -91,6 +99,7 @@ def blaetter(n, ordner):
          ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
         datei = f"{os.environ.get('SEITEN', ordner) if blatt in ('seite', 'angriff') else ordner}/{n}_{B[n].get('datei', {}).get(blatt, blatt)}." + ('png' if blatt == 'paar' else 'jpg')
         if not os.path.exists(datei): continue
+        if B[n].get('zuzweit'): namen = namen[:2]  # nur zwei Figuren je Blatt (Väterchen Frost)
         b = cv2.imread(datei); bg = np.median(b[:20].reshape(-1, 3), 0); q = leuchtet(b, bg, B[n]['licht'][blatt]) if 'licht' in B[n] else freistellen(b)
         if 'schein' in B[n]: q = mitschein(q, b, bg, B[n]['schein'], B[n].get('fest', {}).get(blatt, []))
         for x0, y0, x1, y1 in B[n].get('trenn', []) if blatt == 'kampf' else []: cv2.line(z := q[..., 3].copy(), (x0, y0), (x1, y1), 0, 3); q[..., 3] = z
@@ -99,6 +108,7 @@ def blaetter(n, ordner):
             for x0, y0, x1, y1 in B[n].get('weg', {}).get(k, []): p[y0:y1, x0:x1, 3] = 0
             p = kerzenschein(p, B[n].get('kerzen', {}).get(k, []))
             for art in ('schatten', 'rot', 'weiss'): p = dunst(p, bg, W, art, B[n].get('innen', {}).get(k, []) if art == 'rot' else ()) if (W := B[n].get(art, {}).get(k)) else p
+            if k in B[n].get('hof', {}): p = ohnehof(p, bg, B[n]['hof'][k])
             for x0, y0, x1, y1 in B[n].get('voll', {}).get(k, []): p[y0:y1, x0:x1, 3] = 255
             for v in B[n].get('flaeche', {}).get(k, []): p[..., 3] = np.maximum(p[..., 3], cv2.fillPoly(np.zeros(p.shape[:2], 'u1'), [np.array(v)], 255, cv2.LINE_AA))
             if B[n].get('lose'): p = nurgross(p)
