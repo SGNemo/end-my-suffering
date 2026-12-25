@@ -14,7 +14,7 @@ const SCHRIFT = [74, 26, 850, 442] as const;
 const VS = `#version 300 es
 out vec2 v; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
 const FS = `#version 300 es
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC,uH,uM,uN,uS,uK; uniform float uT,uA; uniform vec2 uP; uniform vec4 uW,uR,uO,uL[${MAX}]; uniform int uZ; uniform float uG;
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC,uH,uM,uN,uS,uK; uniform float uT,uA; uniform vec2 uP; uniform vec4 uW,uR,uO,uL[${MAX}]; uniform int uZ; uniform float uG,uV;
 const vec2 G=vec2(1920.,1080.);
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
@@ -62,19 +62,19 @@ void main(){ vec2 p=v*G, q=(p-G*.5)/1.022+G*.5; vec3 c;
   // Links ruht das Bild, damit das Menü lesbar bleibt
   c*=mix(.40,1.,smoothstep(330.,1010.,p.x+(p.y-540.)*.12)); c*=.42+.58*smoothstep(1.32,.42,length((v-vec2(.56,.47))*vec2(1.3,1.35)));
   // Kerzen des Menüs beleuchten Dunst und Schriftzug
-  vec3 WA=vec3(1.,.50,.16); float ks=0.; for(int i=0;i<uZ;i++){ vec2 d=p-uL[i].xy+vec2(0.,24.); float g=uL[i].z*fk; c+=WA*g*(.085*exp(-dot(d,d)/2600.)+.030*exp(-dot(d,d)/42000.)*(.6+.8*ne)); ks+=g*exp(-length(d*vec2(.6,1.))/360.); }
+  vec3 WA=vec3(1.,.50,.16); float ks=0.; for(int i=0;i<uZ;i++){ vec2 d=p-uL[i].xy+vec2(0.,24.); float g=uL[i].z*fk*uV; c+=WA*g*(.085*exp(-dot(d,d)/2600.)+.030*exp(-dot(d,d)/42000.)*(.6+.8*ne)); ks+=g*exp(-length(d*vec2(.6,1.))/360.); }
   // Schriftzug aus Eisen: kaltes Licht vom Himmel, warmes von den Kerzen, Glut in den Rissen
-  vec2 su=(p-uP*vec2(5.,2.5)-uO.xy)/uO.zw; if(su.x>-.05&&su.x<1.05&&su.y>-.05&&su.y<1.1){ float sch=textureLod(uS,su-vec2(.008,.020),3.).a; c*=1.-.72*sch; vec4 s=texture(uS,su); vec4 sw=textureLod(uS,su,4.); float at=.55+.45*vn(vec2(su.x*5.-uT*.16,su.y*3.+uT*.22));
-    vec3 GL=vec3(1.,.24,.035); c+=GL*sw.b*at*(.16+.3*ks); if(s.a>.003){ vec3 t=pow(s.rgb/s.a,vec3(2.2)); vec2 md=(su-.5-uP*.5)*vec2(1.6,1.); float gl=exp(-dot(md,md)*7.); vec3 e=t.r*KA*(.30+.55*gl+uW.y*1.5+uW.w*2.6)+t.g*WA*(.16+1.5*ks+.25*gl)+GL*pow(t.b,1.2)*at*(1.7+2.*ks); e+=vec3(1.,.75,.4)*pow(t.b,3.)*at*.8; c=mix(c,e,s.a); } }
+  vec2 su=(p-uP*vec2(5.,2.5)-uO.xy)/uO.zw; if(uV>.003&&su.x>-.05&&su.x<1.05&&su.y>-.05&&su.y<1.1){ float sch=textureLod(uS,su-vec2(.008,.020),3.).a; c*=1.-.72*sch*uV; vec4 s=texture(uS,su); vec4 sw=textureLod(uS,su,4.); float at=.55+.45*vn(vec2(su.x*5.-uT*.16,su.y*3.+uT*.22));
+    vec3 GL=vec3(1.,.24,.035); c+=GL*sw.b*at*(.16+.3*ks)*uV; if(s.a>.003){ vec3 t=pow(s.rgb/s.a,vec3(2.2)); vec2 md=(su-.5-uP*.5)*vec2(1.6,1.); float gl=exp(-dot(md,md)*7.); vec3 e=t.r*KA*(.30+.55*gl+uW.y*1.5+uW.w*2.6)+t.g*WA*(.16+1.5*ks+.25*gl)+GL*pow(t.b,1.2)*at*(1.7+2.*ks); e+=vec3(1.,.75,.4)*pow(t.b,3.)*at*.8; c=mix(c,e,s.a*uV); } }
   // Kerzen selbst: Wachs leuchtet von innen
-  for(int i=0;i<uZ;i++){ vec2 d=(p-uL[i].xy)/(.56*uG); float g=uL[i].z; vec2 ku=(d+vec2(75.,60.))/vec2(150.,240.); if(ku.x>.01&&ku.x<.99&&ku.y>.01&&ku.y<.99){ vec4 k=textureLod(uK,vec2((ku.x+float(int(uL[i].w)%3))/3.,ku.y),.6); if(k.a>.003){ vec3 t=pow(k.rgb/k.a,vec3(2.2)); c=mix(c,t.r*vec3(1.,.56,.22)*g*fk*1.25+t.g*KA*(.13+uW.y*.5+uW.w*.8)+t.b*WA*.16*(ks+.3),k.a); } c+=vec3(1.,.3,.05)*exp(-dot(d-vec2(1.,2.),d-vec2(1.,2.))/9.)*(1.-g)*.5; }
+  for(int i=0;i<uZ;i++){ vec2 d=(p-uL[i].xy)/(.56*uG); float g=uL[i].z*uV; vec2 ku=(d+vec2(75.,60.))/vec2(150.,240.); if(ku.x>.01&&ku.x<.99&&ku.y>.01&&ku.y<.99){ vec4 k=textureLod(uK,vec2((ku.x+float(int(uL[i].w)%3))/3.,ku.y),.6); if(k.a>.003){ vec3 t=pow(k.rgb/k.a,vec3(2.2)); c=mix(c,t.r*vec3(1.,.56,.22)*g*fk*1.25+t.g*KA*(.13+uW.y*.5+uW.w*.8)+t.b*WA*.16*(ks+.3),k.a*uV); } c+=vec3(1.,.3,.05)*exp(-dot(d-vec2(1.,2.),d-vec2(1.,2.))/9.)*(1.-g)*.5*uV; }
     if(g>.02&&abs(d.x)<120.&&d.y<30.&&d.y>-190.) c+=flamme(p,uL[i].xy+vec2(1.,2.),(30.+30.*g)*uG*min(1.,g*3.),uL[i].w+9.)*min(1.,g*1.6); }
   // Funken aus Krone und Kerzen
   for(int i=0;i<3;i++){ float k=float(i); vec2 r=vec2(p.x/(170.+70.*k)+.35*sin(uT*.5+k+p.y*.004),p.y/(230.+80.*k)+uT*(.20+.08*k)), id=floor(r), w2=fract(r)-.5-.3*vec2(sin(uT*1.1+h1(id)*40.),h1(id+3.)-.5); float an=step(.86-.10*uR.x,h1(id+k*7.))*(exp(-pow((p.x-1145.)/330.,2.))*smoothstep(760.,420.,p.y)*(.5+uR.x)+.5*ks); c+=vec3(1.,.40,.09)*an*exp(-dot(w2,w2)*(15000.-3500.*k))*2.2; }
   c=c*(1.+c*.30)/(1.+c*.80); o=vec4(pow(max(c,0.),vec3(1./2.2))*uA+(h1(gl_FragCoord.xy+fract(uT))-.5)/200.,1.); }`;
 
 export class Titelszene {
-  calm = false; regung: Regung = ''; kerzen: Kerze[] = []; /** Größe der Kerzen. */ mass = 1; readonly canvas: HTMLCanvasElement;
+  calm = false; regung: Regung = ''; kerzen: Kerze[] = []; /** Größe der Kerzen. */ mass = 1; /** Schriftzug und Kerzen treten zurück, solange die Einstellungen offen sind. */ zurueck = false; private vorn = 1; readonly canvas: HTMLCanvasElement;
   private auf = 0; private gl: WebGL2RenderingContext | null; private u: Record<string, WebGLUniformLocation | null> = {}; private tex: WebGLTexture[] = []; private da: Promise<void> | undefined; private an = false;
   private t = 40; private a = 0; private z = [0, 0]; private p = [0, 0]; private r = [0, 0, 0]; private g: number[] = []; private naechst = 3.2; private seit = 99; private bx = 700; private saat = 1; private stark = .5;
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false }); addEventListener('pointermove', e => { this.z = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; }); }
@@ -82,7 +82,7 @@ export class Titelszene {
   private async lade(): Promise<void> {
     const gl = this.gl!, p = gl.createProgram()!;
     for (const [k, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) { const h = gl.createShader(k)!; gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h) ?? 'Shader'); gl.attachShader(p, h); }
-    gl.linkProgram(p); gl.useProgram(p); for (const n of ['uC', 'uH', 'uM', 'uN', 'uS', 'uK', 'uT', 'uA', 'uP', 'uW', 'uR', 'uO', 'uL', 'uZ', 'uG']) this.u[n] = gl.getUniformLocation(p, n); gl.bindVertexArray(gl.createVertexArray());
+    gl.linkProgram(p); gl.useProgram(p); for (const n of ['uC', 'uH', 'uM', 'uN', 'uS', 'uK', 'uT', 'uA', 'uP', 'uW', 'uR', 'uO', 'uL', 'uZ', 'uG', 'uV']) this.u[n] = gl.getUniformLocation(p, n); gl.bindVertexArray(gl.createVertexArray());
     const B = await Promise.all(BILDER.map(n => ladeBild(BILD[n]!)));
     B.forEach((b, i) => { const t = gl.createTexture()!; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, i === 4 || i === 5); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D);
       for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); this.tex.push(t); gl.uniform1i(this.u[['uC', 'uH', 'uM', 'uN', 'uS', 'uK'][i]!]!, i); });
@@ -96,7 +96,7 @@ export class Titelszene {
     // Wetterleuchten alle 6 bis 13 s: flackert sanft auf und klingt lange nach, nur manchmal mit einem Blitz. Im ruhigen Modus keins.
     let leucht = 0, blitz = 0; this.seit += dt; if (!ruhig) { this.naechst -= dt; if (this.naechst < 0) { this.naechst = 6 + Math.random() * 7; this.seit = 0; this.saat = Math.random() * 90; this.stark = .55 + Math.random() * .45; this.bx = Math.random() < .5 ? 980 + Math.random() * 760 : 380 + Math.random() * 480; } const s = this.seit; leucht = this.stark * (Math.min(1, s / .10) * Math.exp(-s * 1.5) * (.75 + .25 * Math.sin(s * 23)) + .55 * Math.exp(-Math.pow((s - .55) / .16, 2))); blitz = this.stark > .72 ? Math.min(1, s / .05) * Math.exp(-s * 5.5) * (.8 + .2 * Math.sin(s * 41)) : 0; }
     const w = Math.round(1920 * quality), h = Math.round(1080 * quality); if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = h; } gl.viewport(0, 0, w, h);
-    const L = this.kerzen.slice(0, MAX); gl.uniform1f(u.uT!, this.t % 3600); gl.uniform1f(u.uA!, this.a * this.a * (3 - 2 * this.a)); gl.uniform2fv(u.uP!, this.p); gl.uniform4f(u.uW!, this.bx, leucht, this.saat, blitz); gl.uniform4f(u.uR!, this.r[0]!, this.r[1]!, this.r[2]!, 0); gl.uniform4fv(u.uO!, SCHRIFT); gl.uniform1i(u.uZ!, L.length); gl.uniform1f(u.uG!, this.mass); if (L.length) gl.uniform4fv(u.uL!, L.flatMap((l, i) => [l.x, l.y, this.g[i] ?? 0, i]));
+    const L = this.kerzen.slice(0, MAX); gl.uniform1f(u.uT!, this.t % 3600); gl.uniform1f(u.uA!, this.a * this.a * (3 - 2 * this.a)); gl.uniform2fv(u.uP!, this.p); gl.uniform4f(u.uW!, this.bx, leucht, this.saat, blitz); gl.uniform4f(u.uR!, this.r[0]!, this.r[1]!, this.r[2]!, 0); gl.uniform4fv(u.uO!, SCHRIFT); gl.uniform1i(u.uZ!, L.length); gl.uniform1f(u.uG!, this.mass); this.vorn += ((this.zurueck ? 0 : 1) - this.vorn) * Math.min(1, dt * 7); gl.uniform1f(u.uV!, this.vorn); if (L.length) gl.uniform4fv(u.uL!, L.flatMap((l, i) => [l.x, l.y, this.g[i] ?? 0, i]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   /** Nur für Prüfbilder: Wetterleuchten jetzt, an dieser Stelle. */
