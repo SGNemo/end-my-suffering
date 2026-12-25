@@ -150,28 +150,33 @@ export const VS_GEG = `#version 300 es
 uniform vec2 uPos,uScl; uniform vec4 uKa; uniform float uRot,uFlip; out vec2 vK,vP;
 void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1); vK=mix(uKa.xy,uKa.zw,c); vec2 q=vK*uScl; q.x*=uFlip; float s=sin(uRot),k=cos(uRot); q=vec2(q.x*k-q.y*s,q.x*s+q.y*k); vP=uPos+q; gl_Position=vec4(vP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
 export const FS_GEG = `${HEAD}
-in vec2 vK,vP; out vec4 o; uniform sampler2D uC,uL_,uV,uR; ${LIGHTS}
-uniform float uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm,uFuss,uNass; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
+in vec2 vK,vP; out vec4 o; uniform sampler2D uC,uL_,uV,uR,uUmg; ${LIGHTS}
+uniform vec2 uBew; uniform float uSchu,uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm,uFuss,uNass; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
 vec4 hol(sampler2D t,vec2 k,vec4 f,vec2 an){ vec2 p=k+an; if(p.x<.5||p.y<.5||p.x>f.z-.5||p.y>f.w-.5) return vec4(0.); return texture(t,(f.xy+p)/uAtlas); }
-vec2 weg(vec2 k){ vec2 p=clamp(k+uAa,vec2(2.),uA.zw-2.), g=texture(uV,(uA.xy+p)/uAtlas).rg, m=dot(g,g)>0.?g*255./127.5-1.:vec2(0.); m*=abs(m)*uVm; return m*step(.04,max(abs(m.x),abs(m.y))); }
+vec2 weg(vec2 k){ vec2 p=clamp(k+uAa,vec2(2.),uA.zw-2.), g=texture(uV,(uA.xy+p)/uAtlas).rg, m=dot(g,g)>0.?g*255./127.5-1.:vec2(0.); m*=-abs(m)*uVm; /* Blender schreibt den Weg vom nächsten Bild zurück, darum das Minus: ohne lief jede Figur zwischen zwei Bildern rückwärts und sprang dann vor */ return m*step(.04,max(abs(m.x),abs(m.y))); }
 void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*uQ),i<3?1.:.5);   // welche Stelle kommt bis jetzt hierher?
-  vec2 ka=vK-m*uQ, kb=vK+m*(1.-uQ); vec4 A=hol(uC,ka,uA,uAa), B=hol(uC,kb,uB,uBa); float qb=sst(.62,1.,uQ), a=mix(A.a,B.a,qb); if(a<.01) discard; float wa=A.a*(1.-qb), wb=B.a*qb, /* erst übernehmen, wenn das verschobene Bild fast dort ist, sonst steht die Figur doppelt */ w=max(wa+wb,.001);
-  vec3 C=(A.rgb*A.rgb*wa+B.rgb*B.rgb*wb)/w, l=(hol(uL_,ka,uA,uAa).rgb*wa+hol(uL_,kb,uB,uBa).rgb*wb)/w; if(uFlip<0.) l.rg=l.gr; if(uMode==2){ if(a*uAl*(1.-uDie)<.5) discard; o=vec4(0.,0.,0.,1.); return; } float hint=clamp(1.-l.r-l.g-l.b,0.,1.);
+  // Offene Blende: Was sich schnell bewegt (Waffe, Beine, der ganze Körper im Sprung), verwischt entlang seines Wegs
+  vec2 zug=m*uSchu+uBew; float weit=length(zug); int n_=weit<1.6?0:weit<14.?2:4; float qb=sst(.62,1.,uQ), a=0., w=0.; vec3 C=vec3(0.), l=vec3(0.); vec2 ka=vK-m*uQ;
+  for(int i=-n_;i<=n_;i++){ vec2 k=vK+(n_>0?zug*float(i)/float(2*n_):vec2(0.)), a_=k-m*uQ, b_=k+m*(1.-uQ); vec4 A=hol(uC,a_,uA,uAa), B=hol(uC,b_,uB,uBa); float wa=A.a*(1.-qb), wb=B.a*qb; /* das nächste Bild übernimmt erst, wenn das verschobene fast dort ist, sonst steht die Figur doppelt */
+    a+=wa+wb; C+=A.rgb*A.rgb*wa+B.rgb*B.rgb*wb; l+=hol(uL_,a_,uA,uAa).rgb*wa+hol(uL_,b_,uB,uBa).rgb*wb; } w=max(a,.001); C/=w; l/=w; a/=float(2*n_+1); if(a<.01) discard; if(uFlip<0.) l.rg=l.gr; if(uMode==2){ if(a*uAl*(1.-uDie)<.5) discard; o=vec4(0.,0.,0.,1.); return; } float hint=clamp(1.-l.r-l.g-l.b,0.,1.);
   float k_=1.-sst(0.,1.,uDie);
   if(uMode==1){ o=vec4(C*l.b*1.6*uAl*k_*(1.-uDie)*a,1.); return; }
   vec3 EL=vec3(.0),ER=vec3(0.),EH=vec3(0.);
   for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-vP; float r=sqrt(d.x*d.x+d.y*d.y*1.7), k=pow(clamp(1.-r/uL[i].z,0.,1.),1.5)*uL[i].w, n=sqrt(dot(d,d)+12100.); vec2 e=d/n; float v=110./n*.42; vec3 c=k*uLC[i]; EL+=c*(max(-e.x,0.)+v); ER+=c*(max(e.x,0.)+v); EH+=c*(max(-e.y,0.)*1.1+.45*abs(e.x)); }
-  EH+=vec3(.30,.38,.55)*uTint*.16+uMond*7.5+uWet*1.5; EL+=uMond*.45; ER+=uMond*.9; EL+=vec3(.30,.38,.55)*uTint*.008+uWet*.22; ER+=vec3(.30,.38,.55)*uTint*.022+uWet*.30;
+  EH+=vec3(.30,.38,.55)*uTint*.16+uMond*7.5+uWet*1.5; EL+=uMond*.16; ER+=uMond*1.05; EL+=vec3(.30,.38,.55)*uTint*.008+uWet*.22; ER+=vec3(.30,.38,.55)*uTint*.022+uWet*.30;
   vec3 c=C*(EL*l.r+ER*l.g+EH*hint)*2.6*(1.-.45*uDim*(1.-uHi))+C*l.b*1.4; c*=c/(c+.018)*1.04; c/=1.+.55*max(c.r,max(c.g,c.b));
   // Kante: Mond und Himmel von hinten oben, jedes Licht von seiner Seite. So hebt sich die Figur auch in der Ruhe vom Dunkel ab, und im Einschlag steht ihr Umriss im Licht.
   if(a>.5){ float b_=uFuss>0.?1./uFuss:2.; vec2 fl=vec2(uFlip,1.); float n_=.65+.7*texture(uR,vK*uFuss/260.).r, w1=2.1*b_*n_;
     float eo=(1.-(hol(uC,ka+fl*vec2(-.35,-1.)*w1*.7,uA,uAa).a+hol(uC,ka+fl*vec2(-.25,-1.)*w1*1.9,uA,uAa).a)*.5)*mix(.4,1.,sst(.15,.7,hint)), el=1.-hol(uC,ka+vec2(-1.,-.25)*fl*w1*1.15,uA,uAa).a, er=1.-hol(uC,ka+vec2(1.,-.25)*fl*w1*1.15,uA,uAa).a;
-    vec3 kl=.25+.75*C/(max(C.r,max(C.g,C.b))+.02); float unten=sst(4.,70.,-vK.y*uFuss); // am Boden keine Kante, dort steht er im Schatten
+    eo*=exp(-weit*.05); el*=exp(-weit*.05); er*=exp(-weit*.05); vec3 kl=.25+.75*C/(max(C.r,max(C.g,C.b))+.02); float unten=sst(4.,70.,-vK.y*uFuss); // am Boden keine Kante, dort steht er im Schatten
     c+=kl*unten*(1.-.6*uDim*(1.-uHi))*((uMond*2.3+uWet*.8)*(eo+.30*er*sst(.1,.6,hint))+min(EL,vec3(1.6))*el*.26*sst(.1,.6,l.r)+min(ER,vec3(1.6))*er*.26*sst(.1,.6,l.g)); }
   float lum=dot(C,vec3(.3,.55,.15)); if(uNass>0.) c+=uNass*(EH*.55+(EL+ER)*.35)*pow(clamp(lum*1.35,0.,1.),3.)*.5; // nasses Fell, Metall und Tuch glänzt auf, wo es hell ist
+  // Ort: Die Figur bekommt das Licht, das von der Welt hinter ihr zurückkommt, ihre Farbe zieht dorthin, um ihren Rand greift die Welt herum, zum Boden hin steht sie in deren Schleier
+  { vec3 U=texture(uUmg,vec2(vP.x/1920.,1.-vP.y/1080.)).rgb; U*=U; float lu=dot(U,vec3(.3,.55,.15)); vec3 ut=min(U/(lu+.003),vec3(2.2)); float lc=dot(c,vec3(.3,.55,.15)), rand=0., f_=uFuss>0.?1./uFuss:2.; for(int i=0;i<4;i++){ float w4=1.571*float(i)+.6; rand+=hol(uC,ka+vec2(cos(w4),sin(w4))*5.*f_,uA,uAa).a*.25; } rand=1.-rand;
+    c+=C*U*2.; c=mix(c,lc*ut,.55*(1.-l.b)); c+=U*rand*1.4; float tief=1.-sst(6.,150.,-vK.y*uFuss); c=mix(c,U,.12+.18*tief); }
   c=mix(c,uTintC.rgb*(dot(c,vec3(.33))*1.5+lum*.10),uTintC.a*.75); c=pow(max(c,0.),vec3(.4545));
   c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.02),0.); c=mix(c,c*c*(3.-2.*c),.75);   // kräftiger wie ein Foto: tiefe Schatten, satte eigene Farben
-  c*=mix(.34,1.,sst(-4.,86.,-vK.y*uFuss));   // am Boden nimmt die Umgebung das Licht weg, sonst schwebt die Figur
+  c*=mix(.5,1.,sst(-4.,60.,-vK.y*uFuss))*mix(.74,1.06,sst(0.,250.,-vK.y*uFuss));   // am Boden nimmt die Umgebung das Licht weg, sonst schwebt die Figur
   c=mix(c,vec3(1.,.97,.9),uWh*.85);
   float A_=a*k_*uAl; o=vec4(c*A_,A_); }`;
 /** Der Anime-Held: immer in voller Farbe, heller Außenrand, harte Lichtkante zur nächsten Lichtquelle. */
