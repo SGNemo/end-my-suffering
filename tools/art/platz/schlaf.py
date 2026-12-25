@@ -1,10 +1,10 @@
 import sys; sys.path.insert(0,sys.argv[1]); from licht4 import *; from bau import *
 # Das schlafende Schloss: Das Fest wurde vom Schlaf überrascht. Ein uralter Dornenstamm ist rechts durch Fenster und Boden gebrochen und greift quer durch den Saal nach der Tafel. Links steht noch das Spinnrad.
 q=float(sys.argv[2]); s=neu(int(1920*q),int(1080*q),int(sys.argv[3])); R=random.Random(14); BX,BY=9.6,5.6
-b=fleck(stoff('rock_pitted_mossy',4.2,(1,.82,.66),.80,.80,.10,1.0,True,.18),.5,(.55,.55,.55),(1.2,1.12,1.0)); auf=lambda x,y: math.exp(-(((x-BX)/3.4)**2+((y-BY)/1.7)**2)); H=lambda x,y: .03*n2(x,y,.3)+.26*auf(x,y)*(1+n2(x,y,1.1,4))
+b=fleck(stoff('rock_pitted_mossy',4.2,(.50,.51,.57),.62,.80,.10,1.0,True,.18),.5,(.55,.55,.55),(1.2,1.12,1.0)); auf=lambda x,y: math.exp(-(((x-BX)/3.4)**2+((y-BY)/1.7)**2)); H=lambda x,y: .03*n2(x,y,.3)+.26*auf(x,y)*(1+n2(x,y,1.1,4))
 platten(R,b,.21,H,(-17,17,-14,9),(.85,1.35),(.9,2.1),lambda x,y:min(1,1.5*auf(x,y))+.12*max(0,n2(x,y,.3,8)),lambda x,y:.5*auf(x,y)**2)
 erde=fleck(stoff('brown_mud_leaves_01',3,(.7,.55,.42),.5,sat=.6),.8); boden(lambda x,y:-.16+.30*auf(x,y)+.05*n2(x,y,1.5),erde,(300,280),(-18,18),(-15,9))
-wand=fleck(stoff('castle_wall_slates',5.5,(.90,.80,.72),.7,sat=.5),.45,(.5,.52,.5),(1.2,1.1,1.0)); E=brocken(wand,8,5,.7); Y=0; W=3.3; zu,zk,zo=.9,3.5,5.2; blei=glatt('blei',(.01,.01,.012),.4); FX=[(-13.6,6.1,.34),(-8.2,7.45,.15),(-2.8,7.9,0),(2.6,7.9,0),(8.0,7.7,-.08),(13.4,6.7,-.28)]; bruch=4
+wand=fleck(stoff('castle_wall_slates',5.5,(.66,.67,.76),.62,sat=.5),.45,(.5,.52,.5),(1.2,1.1,1.0)); E=brocken(wand,8,5,.7); Y=0; W=3.3; zu,zk,zo=.9,3.5,5.2; blei=glatt('blei',(.01,.01,.012),.4); FX=[(-13.6,6.1,.34),(-8.2,7.45,.15),(-2.8,7.9,0),(2.6,7.9,0),(8.0,7.7,-.08),(13.4,6.7,-.28)]; bruch=4
 def rund(xc,b,n=10): return [(xc+b/2*(1-(i/n)**1.55),zk+(zo-zk)*math.sin(i/n*math.pi/2)) for i in range(n+1)]
 def fenster(nr_):
     xc=0
@@ -63,6 +63,25 @@ liegt=tuch(((-4.6,5.35,.06),(-3.4,5.75,.05),(-3.1,4.9,.04),(-4.5,4.7,.05)),vor,R
 # Wappenschild und Hellebarde der eingeschlafenen Wache
 stell('kite_shield',-4.75,6.75,.0,1.0,.1,None,(-.28,0)); stell('antique_estoc',6.25,6.7,.0,1.05,0,None,(-.2,.12))
 
+# Zerschlissener Festläufer, schräg durch den Saal zur Tafel, von Motten zerfressen
+lf=fleck(stoff('velour_velvet',1.4,(.27,.045,.05),.42,sat=.7),1.6,(.35,.32,.34),(1.25,1.1,1.0)); bo=fleck(glatt('borte',(.34,.22,.08),.5,.6),2,(.4,.4,.4),(1.1,1,1)); LA=lambda u,v:(-15+22.5*u+.35*math.sin(u*9)-v*.55,-6.2+10.6*u**1.15+v*.95+.12*math.sin(u*17))
+falte=lambda x,y: sum(h_*math.exp(-((x-x0-k_*y)/b_)**2) for x0,k_,h_,b_ in ((-7.2,.5,.20,.24),(-6.3,.3,.12,.2),(.9,.6,.17,.22),(4.6,-.4,.15,.25)))
+nx,ny=420,60; V=[]; Q=[]
+for j in range(ny):
+    for i in range(nx): x,y=LA(i/(nx-1),(j/(ny-1)-.5)*3.6); V.append((x,y,H(x,y)+.035+.05*max(0,n2(x,y,1.1,31))**2+falte(x,y)+.02*n2(x,y,2.5,32)))
+for j in range(ny-1):
+    for i in range(nx-1):
+        x,y,_=V[j*nx+i]; rand=min(j,ny-2-j)/ny
+        if n2(x,y,1.3,41)+.55*n2(x,y,4,42)>.80 or rand<.03+.035*max(0,n2(x,y,2.2,43)): continue
+        Q.append((j*nx+i,j*nx+i+1,(j+1)*nx+i+1,(j+1)*nx+i))
+netz('laeufer',V,Q,lf,True)
+for v in (-1.52,-1.36,1.36,1.52):
+    P=[]
+    for i in range(300):
+        x,y=LA(i/299,v)
+        if n2(x,y,1.3,41)>.42 or R.random()<.01: len(P)>2 and rohr(P,.022,bo,1); P=[]
+        else: P.append((x,y,H(x,y)+.06+.05*max(0,n2(x,y,1.1,31))**2+falte(x,y)))
+    len(P)>2 and rohr(P,.022,bo,1)
 # Der Dornenstamm: ein Ursprung, dicke verdrehte Äste, die sich verzweigen und der Wand entlang zur Tafel greifen
 dorn=fleck(stoff('pine_bark',1.2,(.62,.55,.50),.42,sat=.4),1.4,(.5,.5,.45),(1.2,1.1,1)); spitz=glatt('spitz',(.10,.05,.03),.4); lb=blattstoff('dornlaub',(.030,.055,.018),(.10,.060,.020)); rb=blattstoff('rosen',(.26,.008,.014),(.13,.004,.010),.5)
 blaetterliste=[]; rosen=[]
@@ -102,7 +121,8 @@ X=vier(M=0,F=0); m=X['M'][0][0]; so=(5.5,19,8.6); m.data.energy=5.0; m.data.colo
 S_=X['S'][0][0]; S_.data.energy=16; S_.data.color=(1,.80,.62); S_.data.angle=.02; S_.rotation_euler=(Vector((0,0,0))-Vector((-5,19,10))).to_track_quat('-Z','Y').to_euler()
 nt=s.world.node_tree; lp=nt.nodes.new('ShaderNodeLightPath'); bg=nt.nodes['Background']; mu=nt.nodes.new('ShaderNodeMath'); mu.operation='MULTIPLY_ADD'; mu.inputs[1].default_value=.94; mu.inputs[2].default_value=.06; va=nt.nodes.new('ShaderNodeMath'); va.operation='MULTIPLY'; nt.links.new(lp.outputs['Is Camera Ray'],mu.inputs[0]); nt.links.new(mu.outputs[0],va.inputs[0]); nt.links.new(va.outputs[0],bg.inputs[1])
 tc=nt.nodes.new('ShaderNodeTexCoord'); se=nt.nodes.new('ShaderNodeSeparateXYZ'); ra=nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(tc.outputs['Window'],se.inputs[0]); nt.links.new(se.outputs[1],ra.inputs[0]); e=ra.color_ramp.elements; e[0].position=.74; e[0].color=(1.5,.62,.22,1); e[1].position=1.; e[1].color=(.30,.10,.10,1); e_=e.new(.86); e_.color=(1.0,.34,.09,1)
-mz=nt.nodes.new('ShaderNodeMix'); mz.data_type='RGBA'; mz.blend_type='MULTIPLY'; mz.inputs[0].default_value=1; nt.links.new(ra.outputs[0],mz.inputs[6]); nt.links.new(mz.outputs[2],bg.inputs[0])
+mz=nt.nodes.new('ShaderNodeMix'); mz.data_type='RGBA'; mz.blend_type='MULTIPLY'; mz.inputs[0].default_value=1; kal=nt.nodes.new('ShaderNodeMix'); kal.data_type='RGBA'; kal.inputs[6].default_value=(1.0,1.35,2.6,1); nt.links.new(lp.outputs['Is Camera Ray'],kal.inputs[0]); nt.links.new(ra.outputs[0],kal.inputs[7]); nt.links.new(kal.outputs[2],mz.inputs[6]); # sehen: Abendhimmel, auf die Dinge fällt die blaue Stunde
+nt.links.new(mz.outputs[2],bg.inputs[0])
 import lib
 def him(f,k): mz.inputs[7].default_value=(*f,1); va.inputs[1].default_value=k
 lib.himmel=him
