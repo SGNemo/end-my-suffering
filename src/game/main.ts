@@ -11,7 +11,7 @@ import { auftakt, bossMusik, danach, kampfMusik, musik, musikLaut, musikStand, m
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
 import { alles, ausbauBilder, brauche, ereignisBilder, geschichtsBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
 import { Faenger3D } from './faenger3d.ts';
-import { spiele } from './intro.ts';
+import { glut, nebel, spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
 import { HeldGross } from './held_gross.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
@@ -191,9 +191,17 @@ const figur = (id: HeldId): Promise<Held3D> => { let p = figuren.get(id); if (!p
 async function nimmHeld(id: HeldId): Promise<void> { const f = await figur(id); stage.setzeHeld(f, HELDEN[id]); sandHeld(HELDEN[id].augen); if (save.set.held !== id) { save.set.held = id; keep(); } }
 const wer = (): HeldEintrag => HELDEN[heldId(save.set.held)];
 /** Vor jedem Run: Wer zieht los? Liefert false, wenn die Person zurück ans Herdfeuer will. */
+/** Hinter der Heldenwahl liegt der Ort dessen, auf den die Maus zeigt: ein Kampfplatz des Spiels, darüber Dunst und Funken in seiner Farbe. */
+function heldenOrte(): void {
+  const w = document.querySelector<HTMLElement>('.helden:not(.weg)')!, bilder = [...w.querySelectorAll<HTMLElement>('.orte img')], c = w.querySelector('canvas')!, g = c.getContext('2d')!; let auf = Math.max(0, HELD_IDS.indexOf(heldId(save.set.held))), t = 0, k = 1;
+  const F: Record<string, { d: [number, number, number]; f: [number, number, number]; n: number }> = { prinz: { d: [120, 84, 46], f: [255, 150, 50], n: 26 }, grab: { d: [70, 110, 170], f: [90, 180, 255], n: 10 }, russ: { d: [104, 84, 140], f: [200, 120, 255], n: 16 } };
+  const zeig = (i: number): void => { if (i !== auf) k = 0; auf = i; bilder.forEach((b, n) => b.classList.toggle('da', n === i)); }; zeig(auf); w.querySelectorAll('.held').forEach((b, i) => b.addEventListener('pointerenter', () => zeig(i))); w.addEventListener('pointermove', e => { w.style.setProperty('--mx', String(e.clientX / innerWidth * 2 - 1)); w.style.setProperty('--my', String(e.clientY / innerHeight * 2 - 1)); });
+  const male = (): void => { const f = F[HELD_IDS[auf]!] ?? F.prinz!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 1920, 1080); nebel(g, t, 640, 460, .5 * k, 26, f.d); glut(g, t * .7, f.n, 5, 7 + auf * 13, k, f.f); };
+  male(); ticks.push(dt => { if (!w.isConnected || w.classList.contains('weg')) return false; if (save.set.calm) return true; t += dt; k = Math.min(1, k + dt * 1.4); male(); return true; });
+}
 async function heldWaehlen(): Promise<boolean> {
   if (dbg.auto) return true; for (const id of HELD_IDS) { void auftakt(HELDEN[id].intro.id); } void HELDEN[heldId(save.set.held)].intro.lade(); void (async () => { for (const id of HELD_IDS) { await sleep(.3); await figur(id); } })();
-  const i = await ui.choose({ title: 'Wer zieht los?', sub: 'Karten und Gefährten sind für alle gleich.', cls: 'helden', opts: [...HELD_IDS.map(id => { const h = HELDEN[id]; return { html: `<img src="${BILD[`p_intro_${id}_ganz`] ?? BILD[h.bild]}" alt="" draggable="false"><span><h3>${h.name}</h3><p>${h.satz}</p></span>`, col: h.farbe, cls: `held ${id === save.set.held ? 'zuletzt' : ''}` }; }), { html: 'Zurück', cls: 'btn leise zurueck' }] });
+  const wahl = ui.choose({ title: 'Wer zieht los?', sub: 'Karten und Gefährten sind für alle gleich.', cls: 'helden', extra: `<div class="orte">${HELD_IDS.map(id => `<img src="${BILD[`wahlort_${id}`] ?? ''}" alt="" draggable="false">`).join('')}<canvas width="1920" height="1080"></canvas></div>`, opts: [...HELD_IDS.map(id => { const h = HELDEN[id]; return { html: `<img src="${BILD[`wahl_${id}`] ?? BILD[`p_intro_${id}_ganz`] ?? BILD[h.bild]}" alt="" draggable="false"><span><h3>${h.name}</h3><p>${h.satz}</p></span>`, col: h.farbe, cls: `held ${id === save.set.held ? 'zuletzt' : ''}` }; }), { html: 'Zurück', cls: 'btn leise zurueck' }] }); heldenOrte(); const i = await wahl;
   if (i >= HELD_IDS.length) return false; sfx.karte(); await gleich(gezeichnet().then(() => nimmHeld(HELD_IDS[i]!)), true); return true;
 }
 async function playRun(alt: Run | null = null, lang = false): Promise<void> {
@@ -327,7 +335,7 @@ async function finish(r: Run): Promise<void> {
 /** Die Szene hinter dem Hauptmenü, sie lebt, solange es offen ist. Im ruhigen Modus steht das Bild. */
 let menueAn = false;
 async function menue(an: boolean): Promise<void> {
-  if (!an) { menueAn = false; titel.hide(); return; } titel.calm = save.set.calm; if (menueAn) return; await titel.show(); menueAn = true; ticks.push(dt => { if (!menueAn) return false; titel.calm = save.set.calm; titel.draw(dt, stage.r.quality); return true; });
+  const c = $('#menue'); if (!an) { if (menueAn) { menueAn = false; if (!titel.on || dbg.auto || save.set.calm) titel.hide(); else { c.classList.add('geht'); setTimeout(() => { if (!menueAn) { titel.hide(); c.classList.remove('geht'); } }, 600); } } else if (!c.classList.contains('geht')) titel.hide(); return; } c.classList.remove('geht'); titel.calm = save.set.calm; if (menueAn) return; await titel.show(); menueAn = true; ticks.push(dt => { if (!menueAn) return false; titel.calm = save.set.calm; titel.zurueck = !!document.querySelector('.sheet.haus'); titel.draw(dt, stage.r.quality); return true; });
 }
 /** Stellt vor jeden Menüpunkt eine Kerze. Der erste brennt, die anderen gehen an, wenn die Maus auf sie zeigt. */
 function kerzen(): void {
@@ -355,7 +363,7 @@ async function home(): Promise<void> {
 function settings(done: () => void, head = '<h2>Einstellungen</h2>', withGiveUp = false): void {
   const s = save.set, row = (n: string, k: string, o: [string, string][], cur: string) => `<div class="zeile"><span>${n}</span><span class="wahl" data-k="${k}">${o.map(([v, t]) => `<button data-v="${v}" class="${v === cur ? 'an' : ''}">${t}</button>`).join('')}</span></div>`;
   const e = ui.sheet(`${head}${row('Tempo der Kämpfe', 'speed', SPEEDS.map(v => [String(v), `${v}×`]), String(s.speed))}${row('Geräusche', 'vol', [['0', 'Aus'], ['0.3', 'Leise'], ['0.6', 'Normal'], ['1', 'Laut']], String(s.vol))}${row('Musik', 'musik', [['0', 'Aus'], ['0.3', 'Leise'], ['0.6', 'Normal'], ['1', 'Laut']], String(s.musik))}${row('Lichtblitze', 'calm', [['false', 'Normal'], ['true', 'Weniger']], String(s.calm))}${row('Grafik', 'quality', [['auto', 'Automatisch'], ['hoch', 'Hoch'], ['niedrig', 'Schnell']], s.quality)}${row('Leistung anzeigen', 'leistung', [['false', 'Aus'], ['true', 'An']], String(s.leistung))}<div class="zeile unten"><button class="link-btn voll">Vollbild</button>${withGiveUp ? '<button class="link-btn auf">Run aufgeben</button>' : '<button class="link-btn story">Geschichte ansehen</button><button class="link-btn neu">Fortschritt löschen</button>'}</div>`, done);
-  if (!withGiveUp) e.querySelector('.zu')!.textContent = 'Fertig';
+  if (!withGiveUp) { e.querySelector('.zu')!.textContent = 'Fertig'; if (menueAn) e.classList.add('haus'); }
   e.addEventListener('click', ev => {
     const b = ev.target as HTMLElement, w = b.closest<HTMLElement>('.wahl');
     if (w && b.dataset.v !== undefined) { const v = b.dataset.v; for (const x of w.children) x.classList.toggle('an', x === b); if (w.dataset.k === 'speed') speed(+v); if (w.dataset.k === 'vol') { s.vol = +v; unlock(); speed(); sfx.karte(); } if (w.dataset.k === 'musik') { s.musik = +v; unlock(); musikLaut(s.musik); } if (w.dataset.k === 'calm') { s.calm = v === 'true'; speed(); } if (w.dataset.k === 'quality') { s.quality = v as typeof s.quality; quality(); } if (w.dataset.k === 'leistung') leistung.schalte(s.leistung = v === 'true'); keep(); }
