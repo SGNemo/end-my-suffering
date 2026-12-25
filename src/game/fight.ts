@@ -35,7 +35,7 @@ const LOOK: Record<EnemyId, Look> = {
   apfel: { sprite: 'apfel', size: 2.0, shadow: 50 }, kerze: { sprite: 'kerze', size: 3, shadow: 42 }, ritter: { sprite: 'ritter', size: 2.9, shadow: 58 }, koenigin: CHEFBILD.koenigin!.look,
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.8, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
   lebmann: { sprite: 'lebmann', size: 2.5, shadow: 54 }, gummi: { sprite: 'gummi', size: 2.8, shadow: 84 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
-  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: NEUE.sandmann.look, fee: NEUE.fee.look, blaubart: NEUE.blaubart.look, marionette: NEUE.marionette.look, teufel: NEUE.teufel.look,
+  altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: NEUE.sandmann.look, fee: NEUE.fee.look, blaubart: NEUE.blaubart.look, marionette: NEUE.marionette.look, teufel: NEUE.teufel.look, frost: NEUE.frost.look,
   kuechenjunge: { sprite: 'kuechenjunge', size: 2.6, shadow: 52 }, wachhund: { sprite: 'wachhund', size: 2.0, shadow: 70 }, koch: { sprite: 'koch', size: 3.4, shadow: 76 }, ...DINGE,
 };
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
@@ -52,7 +52,7 @@ export function placeTroops(st: Stage, troops: { id: TroopId; passiv?: boolean; 
 const SPIEGEL: [number, number] = [7.2, 2.2], GLAS: typeof GOLD = [[.95, .99, 1], [.50, .78, 1], [.24, .22, .85]];
 const SCHLOSS: EnemyId[] = ['apfel', 'kerze', 'ritter', 'koenigin'], STADT: EnemyId[] = ['pfeifratte', 'waechter', 'musikanten', 'faenger'], SCHLAF: EnemyId[] = ['kuechenjunge', 'wachhund', 'koch', 'fee'];
 /** Kulisse je Schauplatz. */
-export const ORT: Record<Schauplatz, Ort> = { wald: 'wald', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schlaf', dach: 'dach', theater: 'theater', hoelle: 'hoelle' };
+export const ORT: Record<Schauplatz, Ort> = { wald: 'wald', schloss: 'schloss', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schlaf', dach: 'dach', theater: 'theater', hoelle: 'hoelle', winter: 'winter' };
 /** Hierhin läuft eine Truppe, die dem Lied folgt. */
 const DRUEBEN: [number, number] = [6.4, -.9];
 const place = (slot: number, id: EnemyId, all: EnemyId[]): [number, number] => {

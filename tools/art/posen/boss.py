@@ -104,6 +104,8 @@ def blaetter(n, ordner):
             if k in B[n].get('flamme', {}): p = ohneflamme(p, *B[n]['flamme'][k])
             P[k] = p
     if os.path.exists(f'{ordner}/{n}_sitzt.png'): P['k0'] = ausschnitt(cv2.imread(f'{ordner}/{n}_sitzt.png', -1))  # schon freigestellt (teufel/sitzt.py)
+    for k in B[n].get('posen', {}):  # schon freigestellt mitgeliefert (<boss>_<pose>.png)
+        if os.path.exists(f'{ordner}/{n}_{k}.png'): P[k] = cv2.imread(f'{ordner}/{n}_{k}.png', cv2.IMREAD_UNCHANGED)
     return P
 
 def richtung(p, h):

@@ -19,6 +19,7 @@ export const TREFFER: Partial<Record<string, Treffer>> = {
   // Fäden schnüren sich ein: lange, senkrechte Schnitte
   marionette: { pal: [[.94, 1, .97], [.30, .92, .68], [.03, .34, .26]], striche: [[1.45, -42, 420], [1.60, 6, 520], [1.70, 48, 380]], blut: .6, funken: .4 },
   teufel: { pal: [[1, .92, .70], [1, .30, .06], [.44, .03, .01]], striche: [[-1.5708, -46, 260], [-1.5708, 0, 380], [-1.5708, 46, 260]], blut: .7, funken: 1.4 },
+  frost: { pal: [[.94, .99, 1], [.34, .74, 1], [.05, .18, .42]], blut: .3, funken: .5 },
   tod: { pal: [[1, 1, 1], [.7, .7, .7], [.2, .2, .2]], still: true },
   fee: { pal: [[1, .88, .84], [.78, .10, .20], [.30, .01, .06]], funken: 0, blut: 1.2 },
   zahnfee: { pal: [[1, .90, 1], [.96, .24, .78], [.40, .02, .34]], blut: .8, funken: .8 },

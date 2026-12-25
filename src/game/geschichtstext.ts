@@ -37,5 +37,6 @@ export const GEFALLEN: Record<Schauplatz, string> = {
   stadt: 'Hinter dem Fenster hat jemand aufgehört zu zählen.',
   hoelle: 'Der Teufel lehnt sich zurück und schreibt deinen Namen ins Buch, ganz unten, mit Bleistift.',
   schlaf: 'Die Dornen schließen sich, und es ist wieder Abend, wie seit hundert Jahren.',
+  winter: 'Über deinen Spuren liegt schon neuer Schnee. Neben seinen liegt nie welcher.',
   hoehle: 'Eine Kerze ist ausgegangen. Jemand stellt sie beiseite, falls man sie noch einmal braucht.',
 };

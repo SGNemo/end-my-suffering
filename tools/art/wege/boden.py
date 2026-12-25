@@ -51,6 +51,10 @@ def ort_stadt():
     a = tex('cobblestone_floor_04', 4.2, 14, (.70, .78, .78), .20, .6); b = tex('cobblestone_floor_08', 4.4, -8, (.55, .62, .60), .18, .5); g = misch(a, b, fbm(15, 2)*1.0-.05)
     d = [('street_rat', 1.0, 9, 'rand'), ('wooden_crate_02', 1.6, 3, 'rand'), ('wine_barrel_01', 1.5, 3, 'rand'), ('wooden_lantern_01', 1.0, 3, 'rand'), ('wooden_bucket_01', .9, 3, 'rand'), ('wicker_basket_02', 1.1, 2, 'rand'), ('wooden_ladder', 4.6, 1, 'rand')]
     return g, d, dict(sonne=('#a4d8d0', 2.0, 28, 142), himmel=('#12282c', .30), fenster=[('#5dffb0', -4.4, 1.9), ('#5dffb0', 3.4, -1.9)])
+def ort_winter():
+    a = tex('snow_02', 5.6, 24, (.90, .94, 1.0), .16, .3); b = tex('cobblestone_floor_04', 4.4, 14, (.42, .52, .66), .16, .4); g = misch(a, b, fbm(21, 3)*1.0-.24)
+    d = [('fir_sapling_medium', 3.2, 4, 'rand'), ('wooden_bucket_01', .9, 3, 'rand'), ('wine_barrel_01', 1.5, 2, 'rand'), ('dry_branches_medium_01', 2.0, 6, 'rand'), ('wooden_lantern_01', 1.0, 2, 'rand'), ('tree_stump_01', 2.2, 1, 'rand')]
+    return g, d, dict(sonne=('#b8d6ff', 2.0, 26, 132), himmel=('#16305a', .32), aeste=6, fenster=[('#ff9c48', -5.0, 1.6)])
 def ort_hoehle():
     a = tex('rocks_ground_02', 5.0, 8, (.62, .60, .66), .26, .5); b = tex('rock_ground', 4.6, -14, (.56, .54, .60), .22, .5); g = misch(a, b, fbm(17, 3))
     d = [('rock_moss_set_02', 3.4, 3, 'rand'), ('namaqualand_boulder_04', 2.4, 3, 'rand'), ('stone_01', .5, 9, 'frei'), ('wooden_candlestick', 1.2, 4, 'rand'), ('brass_candleholders', 1.2, 3, 'rand')]

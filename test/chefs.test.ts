@@ -94,6 +94,21 @@ test('Sandmann: der Sack reißt nach dem Schaden der ganzen Kette, danach ist er
   }
 });
 
+test('Väterchen Frost: höchstens zwei Karten im Eis, was sie getan hätten, hängt als Zapfen, beim Eissturz kommen alle zurück', () => {
+  for (const cards of [STARK, ['klinge', 'himmel', 'wunde'] as CardId[]]) {
+    const c = zaeh(make('frost', { cards })), max = Math.min(B.frost.karten, Math.max(1, Math.floor(cards.length / 3))); let eis = 0, zapfen = 0, sturz = 0, hieb = 0;
+    lauf(c, 700, S => { for (const s of S) if (s.kind === 'chef') {
+      assert.ok(s.eis!.length <= max && s.karten!.length <= B.frost.zapfen);
+      if (s.was === 'einfrieren') { eis += B.frost.eis; assert.equal(s.wert, eis); zapfen = s.karten!.length; }
+      if (s.was === 'erstarrt') { assert.ok(s.eis!.includes(s.karten!.at(-1)!), 'nur eingefrorene Karten erstarren'); assert.equal(s.karten!.length, ++zapfen); }
+      if (s.was === 'tauen') { assert.ok(s.wert! < eis && s.wert! >= eis - B.frost.jeKette); eis = s.wert!; }
+      if (s.was === 'zapfenhieb') { hieb++; assert.ok(s.beute); zapfen--; }
+      if (s.was === 'eissturz') { sturz++; if (zapfen) assert.ok(s.hits.length); for (const k of s.eis!) assert.ok(c.cards.includes(k)); assert.deepEqual([...c.cards].sort(), [...cards].sort()); eis = zapfen = 0; }
+    } });
+    assert.ok(sturz > 1, `Eisstürze ${sturz}`); if (cards === STARK) assert.ok(hieb > 1);
+  }
+  const eine = zaeh(make('frost', { cards: ['klinge'] })); assert.ok(!arten(eine).size, 'die einzige Karte friert nie ein');
+});
 test('Fee: jede Kette deckt genau einen Teller, der dreizehnte bringt Fluch oder Rückfall, danach ist abgeräumt', () => {
   for (const cards of [STARK, STARK.slice(0, 5)]) {
     const c = zaeh(make('fee', { cards })), max = Math.max(1, Math.floor(cards.length / 3)); let voll = 0, je = B.fee.je, fluch = 0, rueck = 0;
