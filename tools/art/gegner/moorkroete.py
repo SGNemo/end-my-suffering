@@ -11,6 +11,15 @@ def haut(name,hell):
     L.new(n.outputs[0],r.inputs[0]); L.new(v.outputs['Distance'],w.inputs[0]); x=N.new('ShaderNodeMix'); x.data_type='RGBA'; x.inputs[7].default_value=(.21,.16,.075,1) if not hell else (.42,.36,.24,1); k=N.new('ShaderNodeMath'); k.operation='MULTIPLY'; k.inputs[1].default_value=.55; L.new(w.outputs[0],k.inputs[0]); L.new(k.outputs[0],x.inputs[0]); L.new(r.outputs[0],x.inputs[6]); L.new(x.outputs[2],p.inputs['Base Color'])
     b=N.new('ShaderNodeBump'); b.inputs['Strength'].default_value=1 if not hell else .5; b.inputs['Distance'].default_value=.09; L.new(w.outputs[0],b.inputs['Height']); c=N.new('ShaderNodeBump'); c.inputs['Strength'].default_value=.6; c.inputs['Distance'].default_value=.02; L.new(v2.outputs['Distance'],c.inputs['Height']); L.new(b.outputs[0],c.inputs['Normal']); L.new(c.outputs[0],p.inputs['Normal'])
     p.inputs['Roughness'].default_value=.5; p.inputs['Coat Weight'].default_value=.22; p.inputs['Coat Roughness'].default_value=.3; p.inputs['Subsurface Weight'].default_value=.3; p.inputs['Subsurface Scale'].default_value=.05; return m
+def schnauze(c):
+    """Echte Kröte statt Kasten: von oben gesehen läuft das Maul in einem runden Bogen zu, die Stirn fällt nach vorn ab, breite Maulspalte, Wülste über den Augen, Ohrdrüsen."""
+    c=c.copy(); t=max(0,min(1,(-c.y-.45)/.95)); x=abs(c.x); m=V3((0,-.55,.95))
+    for q,r,h in (((.74,-1.02,1.40),.20,.05),((.66,-.45,1.38),.26,.13),((.80,-.20,1.22),.20,.09)):   # Augenwulst, Ohrdrüsen
+        k=math.exp(-((V3((x,c.y,c.z))-V3(q)).length/r)**2); c+=(c-m).normalized()*h*k
+    if t<=0: return c
+    s=.86-.10*t+.05*math.sin(x*5); c-=(c-m).normalized()*.085*math.exp(-((c.z-s)/.045)**2)*weich(t,.12,.4)   # Maulspalte
+    c.x*=1-.36*t**2.4; c.z-=.24*t**2.2*weich(c.z,.80,1.25); c.z+=.08*t**2*weich(.80-c.z,0,.3); c.y+=.30*t*weich(x,.25,.85)**1.5
+    return c
 def baue():
     global A
     o=tier('frog','Frog'); 
@@ -18,13 +27,21 @@ def baue():
         c=v.co; rumpf=weich(.62-abs(c.x)+.12*(c.z>.6),0,.25)*(1-weich(c.y,1.2,1.5)); w=1+.95*rumpf*weich(c.y,-1.7,-.6); c.x*=w; c.z=c.z*(1+.10*rumpf)-.20*rumpf*weich(.85-c.z,0,.5)*(1-weich(c.y,.6,1.2))
         if c.y<-1.1: c.y=-1.1+(c.y+1.1)*.72
         if rumpf<.2: c+=v.normal*.055
-    ma={m.name:i for i,m in enumerate(o.data.materials)}
-    for n,m in (('Green',haut('oben',False)),('Yellow',haut('unten',True)),('Red',glatt('iris',(.62,.30,.03),.05,mantel=1)),('Black',glatt('pupille',(.004,.004,.004),.04,mantel=1))):
+    sb=mod(o,'SUBSURF',levels=2,render_levels=2); o.data=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear()
+    for v in o.data.vertices: v.co=schnauze(v.co)
+    ma={m.name:i for i,m in enumerate(o.data.materials)}; HO=haut('lid',False)
+    for n,m in (('Green',haut('oben',False)),('Yellow',haut('unten',True)),('Red',HO),('Black',HO)):
         for k,i in ma.items():
             if k.startswith(n): o.data.materials[i]=m
-    A=Skelett('kroete',{n:(a,b,e) for n,(a,b,e) in K.items()},{'bein.L':(2,'fuss.L'),'bein.R':(2,'fuss.R'),'elle.L':(2,'hand.L'),'elle.R':(2,'hand.R')}); A.binde(o,{'becken':1.0,'brust':1.05,'kopf':.95,'kehle':.5,'arm':.24,'elle':.2,'hand':.24,'schenkel':.28,'bein':.2,'fuss':.24},glaette=5); mod(o,'SUBSURF',levels=1,render_levels=2)
+    A=Skelett('kroete',{n:(a,b,e) for n,(a,b,e) in K.items()},{'bein.L':(2,'fuss.L'),'bein.R':(2,'fuss.R'),'elle.L':(2,'hand.L'),'elle.R':(2,'hand.R')}); A.binde(o,{'becken':1.0,'brust':1.05,'kopf':.95,'kehle':.5,'arm':.24,'elle':.2,'hand':.24,'schenkel':.28,'bein':.2,'fuss':.24},glaette=5); mod(o,'SUBSURF',levels=1,render_levels=1)
     t=bpy.data.textures.new('w','CLOUDS'); t.noise_scale=.16; t.noise_depth=2; mod(o,'DISPLACE',texture=t,strength=.10,mid_level=.55)
     gruppe(o,'moos',lambda c,n:weich(n.z,.45,.85)*weich(noise.noise(c*2.1)+.18,0,.35)*(c.y>-.35)*(abs(c.x)<.85)); fell(o,420,.022,haar('moos',(.07,.105,.018),.8,.6),60,.009,'moos',.05,.2,zug=(0,.2,.5),kringel=.012)
+    iris=glatt('iris',(.30,.13,.018),.10,mantel=1,beule=.3,korn=30); pup=glatt('pupille',(.004,.004,.004),.05,mantel=1)
+    for x in (1,-1):   # nasse Augen mit waagrechtem Schlitz, halb unter dem Lid
+        c=V3((.60*x,-1.0,1.345)); d=V3((.80*x,-.60,.10)).normalized(); r=.155; M_=Matrix.Translation(c)@d.to_track_quat('Z','Y').to_matrix().to_4x4()
+        e=dreh('auge',[(r*math.sin(k*math.pi/12)+.0005,-r*math.cos(k*math.pi/12)) for k in range(13)],iris,28); e.matrix_world=M_; A.haenge(e,'kopf')
+        e=dreh('pupille',[(.001,-.02),(.060,-.012),(.066,0),(.050,.010),(.001,.014)],pup,20); e.matrix_world=M_@Matrix.Translation((0,0,r-.004))@Matrix.Diagonal((1.25,.50,1,1)); A.haenge(e,'kopf')
+        for s,h,dk in ((1,.055,.060),(-1,-.10,.045)): P=[M_@V3((math.sin(a)*(r+.02),h+s*math.cos(a)*(r*.45),math.cos(a)*(r+.005))) for a in np.linspace(-1.45,1.45,9)]; A.haenge(rohr('lid',P,[dk*.6]+[dk]*7+[dk*.6],HO,3),'kopf')
     gold=glatt('gold',(.62,.40,.12),.36,1,beule=.35,korn=6); n=54; V=[]; R=random.Random(1)
     for j in range(n+1):
         a=2*math.pi*j/n; zc=.20+.16*(abs(((j/n*6)%1)-.5)*2)**1.4; 
