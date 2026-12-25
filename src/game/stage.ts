@@ -24,7 +24,7 @@ import { anhaltend } from './fx.ts';
 import { ofenGlut } from './ofen.ts';
 import { WESEN, atmen, sterben, zucken, TROCKEN } from './wesen.ts';
 import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
-import { gegnerBild, gegnerLampe, LAMPE } from './gegnerbild.ts';
+import { gegnerBild, gegnerLampe, LAMPE, ruheZeit } from './gegnerbild.ts';
 import * as N from './natur.ts';
 import { World } from './world.ts';
 import type { Clip } from './figures.ts';
@@ -58,7 +58,7 @@ export const FIRE = w2s(-10.2, 2.6, .35);
 
 /** Vorübergehende Bewegung einer Figur. */
 interface Mod { t0: number; dur: number; f: (p: number, q: number, o: Pose) => void; }
-export interface Pose { x: number; y: number; z: number; rot: number; sq: number; wh: number; hi: number; tint: [number, number, number, number]; /** -1: dreht sich solange um, etwa auf dem Heimweg. */ dreh?: number; /** Wo im Satz des Heimwegs, 0 bis 1. */ sprung?: number; /** Festes Bild der Figur, etwa im Sprung: a0 bis a6, t0, t1. */ bild?: string; /** Licht, das im Sprung mitgeht, damit man ihn im Dunkeln verfolgen kann. */ mit?: number; }
+export interface Pose { x: number; y: number; z: number; rot: number; sq: number; wh: number; hi: number; tint: [number, number, number, number]; /** -1: dreht sich solange um, etwa auf dem Heimweg. */ dreh?: number; /** Wo im Satz des Heimwegs, 0 bis 1. */ sprung?: number; /** Wo im Doppelschritt, für Gegner mit Gangbildern. */ gang?: number; /** Festes Bild der Figur, etwa im Sprung: a0 bis a6, t0, t1. */ bild?: string; /** Licht, das im Sprung mitgeht, damit man ihn im Dunkeln verfolgen kann. */ mit?: number; }
 export class Actor {
   key: string; sprite: string; x: number; y: number; scale: number; flip: number; left: boolean; size: number; float: boolean;
   /** Anhaltende Zustände, nur für die Anzeige: Stapel Blutung und Gift, Hitze, Takte bis zum Feuerstoß. */
@@ -319,7 +319,7 @@ export class Stage {
     if (white && a === this.glimmt && this.t < this.glimmtBis) { white = false; this.mod(a, .5, (p, _, o) => { o.wh = Math.max(o.wh, .30 * (1 - p) ** 2); }); }
     if (a !== this.hero && !this.calm) { if (this.rest > .02) this.bebt.set(a.key, { t0: performance.now(), dur: Math.min(520, this.rest * 1000 / this.tempo), k: Math.min(1.5, k) }); if (white) this.mod(a, .1, (_, q, o) => { if (q > .042) { o.wh = 0; o.tint = [.01, .01, .03, .95]; } else o.wh = 1; }, .001); }
     if (a === this.hero && !this.getroffen(k > .9 ? .7 : .3)) { white = false; k *= .3; }
-    if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: .13, hold: 0 };
+    if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: this.r.hatGegner(a.sprite) ? .34 : .13, hold: 0 };
     if (white && zucken(this, a, k)) return;
     const d = a.left ? -1 : 1; this.mod(a, .45, (p, q, o) => { o.x += d * .45 * k * Math.exp(-q * 8); o.rot += d * .14 * k * Math.exp(-q * 9) * Math.cos(q * 26); if (white && q < .07 && !this.calm) o.wh = 1; });
   }
@@ -489,9 +489,9 @@ export class Stage {
     const dx = a.x - x, dy = a.y - y; a.x = x; a.y = y; if (delay) this.mod(a, delay, (_, __, o) => { o.x += dx; o.y += dy; }); this.mod(a, dur, (p, q, o) => { const k = 1 - ease(p); o.x += dx * k; o.y += dy * k; o.z += .14 * Math.abs(Math.sin(q * 9)) * Math.min(1, 4 * k); }, delay); this.after(delay, () => { a.left = links; a.flip = links ? 1 : -1; });
   }
   private drawActor(a: Actor): void {
-    const t = this.t, o = this.pose(a), fall = a.dead ? t - a.dead : 0, aus = FALL + (WESEN[a.sprite]?.liegt ?? 0), die = fall > aus ? clamp((fall - aus) / ZERFALL, .01) : 0; if (fall > (a.geht ? a.geht : a.sprite === 'tod' ? 1.5 : aus + ZERFALL + .03)) return; if (a.clip && clipOver(a.clip, t)) a.clip = null;
+    const t = this.t, o = this.pose(a), fall = a.dead ? t - a.dead : 0, aus = FALL + (WESEN[a.sprite]?.liegt ?? 0), die = fall > aus ? clamp((fall - aus) / ZERFALL, .01) : 0; if (fall > (a.geht ? a.geht : a.sprite === 'tod' ? 1.5 : aus + ZERFALL + .03)) return; if (a.clip && clipOver(a.clip, t)) { a.clip = null; if (this.r.hatGegner(a.sprite)) a.phase = -t / ruheZeit(a.sprite); /* Ruhe beginnt am Anfang, sonst springt das Bild */ }
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .006 * br; if (a.float) o.z += .16 * br;
-    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const eigen = this.maler.get(a.sprite), hexe = a.sprite === 'hexe', tod = a.sprite === 'tod', boss = hexe || tod || a.sprite === 'faenger', geg = this.r.hatGegner(a.sprite) ? gegnerBild(a.sprite, t, a.phase, a.clip, a.dead, o.sprung) : null, f = boss || eigen || a.zeichner || geg ? '' : a.fest || (o.bild && !a.dead ? `${a.sprite}_${o.bild}` : frameOf(a.sprite, t, a.phase, a.clip, a.dead));
+    const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const eigen = this.maler.get(a.sprite), hexe = a.sprite === 'hexe', tod = a.sprite === 'tod', boss = hexe || tod || a.sprite === 'faenger', geg = this.r.hatGegner(a.sprite) ? gegnerBild(a.sprite, t, a.phase, a.clip, a.dead, o.sprung, o.gang) : null, f = boss || eigen || a.zeichner || geg ? '' : a.fest || (o.bild && !a.dead ? `${a.sprite}_${o.bild}` : frameOf(a.sprite, t, a.phase, a.clip, a.dead));
     if (a.schein) { const c = a.schein, k = (1 - die) * (.85 + .15 * Math.sin(t * 5)); this.r.lights.push({ x, y: y - a.size * 30, r: 380, s: .75 * k, c }); this.r.add.glow(x, y - a.size * 28, a.size * 58, c, .34 * k, 1.1); }
     this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
     atmen(this, a, x, y, this.adt);

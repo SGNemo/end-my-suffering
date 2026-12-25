@@ -113,6 +113,16 @@ class Skelett:
 _Q={}
 ZUSATZ={}   # kommt zu jeder Haltung dazu, `rechne.py` legt so den Gang über die Ruhe
 # ---------- Bewegung ----------
+def trab(u,S=.42,hoch=.20,wippt=.05,steht=.48,kopf=6):
+    """Vierbeiner: ein Vorder- und das gegenüberliegende Hinterbein gehen zusammen, Rücken wippt zweimal je Runde, Kopf und Schwanz kommen nach."""
+    c=lambda n=1,ph=0.: math.cos(2*math.pi*(n*u-ph)); H={}
+    for k,p0 in (('z_hand.L',0.),('z_zeh.R',.03),('z_hand.R',.5),('z_zeh.L',.53)):
+        p=(u+p0)%1; v='hand' in k
+        if p<steht: t=p/steht; y=S*(2*t-1); z=0.; r=30*max(0,(t-.6)/.4)**1.5
+        else: t=(p-steht)/(1-steht); y=S*(1-2*weich(t)); z=hoch*(1.15 if v else .8)*math.sin(math.pi*t); r=30*(1-weich(t*1.6))+(34*math.sin(math.pi*t) if v else 0)
+        H[k]=(r,0,0,0,y,z)
+    H['becken']=(1.5*c(2,.1),2*c(1,.2),3*c(1,0),0,0,-.05-wippt*c(2,.05)); H['brust']=(-2*c(2,.12),-2*c(1,.24),-4*c(1,.04)); H['hals']=(kopf*.6*c(2,.2),0,2*c(1,.1)); H['kopf']=(-kopf*.7*c(2,.26),0,1.5*c(1,.14)); H['s1']=(6*c(2,.22),0,8*c(1,.2)); H['s2']=(8*c(2,.32),0,12*c(1,.32)); H['ohr.L']=(8*c(2,.3),0,0); H['ohr.R']=(8*c(2,.34),0,0)
+    return H
 def schritt(u,S=.5,hoch=.16,arm=22,waffe=.3,wiege=1.,vor=4,hinkt=0.,steht=.56):
     """Zwei Schritte im Kreis, u 0 bis 1: Fuß setzt mit der Ferse auf, rollt ab, schwingt mit gebeugtem Knie vor. Becken sinkt beim Aufsetzen und legt sich auf das Standbein, Brust und Arme gehen gegenläufig und etwas später."""
     c=lambda n=1,ph=0.: math.cos(2*math.pi*(n*u-ph)); H={}
