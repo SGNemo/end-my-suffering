@@ -45,10 +45,15 @@ def schaele(p, t, hoch):
     # Umriss dahinter: alles außer dünnen Teilen vor leerem Grund. Immer ein Stück hinter der Zeichnung, sonst deckt es sie zu
     A = (rest | cv2.morphologyEx(a.astype('u1'), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(9, int(hoch * .05)) | 1,) * 2)).astype(bool) & (nd.distance_transform_edt(~rest) < hoch * .045)).astype('u1') * 255; d = np.where(f & a, np.minimum(d, t - .05), d - .01).clip(0, 1)
     return None, None, np.dstack([c, cv2.GaussianBlur(cv2.medianBlur(A, 5), (0, 0), 1)]), d.astype('f')
+def ruhig(t, a, q, f, k, kopf):
+    """`flach` in boss.json, [Anteil, Kopfradius]: flachere Tiefe und ein geglätteter Kopf. Für Figuren, bei denen Haar, Gesicht oder dünne Ärmel sonst beim Drehen aufreißen."""
+    m = a.astype('f'); w = cv2.GaussianBlur(m, (0, 0), 7 * f); g = cv2.GaussianBlur(t * m, (0, 0), 7 * f) / np.maximum(w, 1e-3); X, Y = q['ort'].get('haar2', q['auge'][0] if q['auge'] else [0, -240])[:2]; y, x = np.mgrid[:t.shape[0], :t.shape[1]]; d = np.hypot(x - q['fuss'][0] - (X + 5) * f, y - q['fuss'][1] - (Y + 12) * f) / f
+    u = np.clip((kopf - d) / 6, 0, 1); t = t * (1 - u) + g * u; return (.5 + (t - .5) * k).astype('f')
+FL = {n: v['flach'] for n, v in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/boss.json')).items() if 'flach' in v}
 for n in (sorted(f[:-5] for f in os.listdir(R + 'src/game/blatt')) if sys.argv[1] == 'alle' else sys.argv[1].split(',')):
     B = json.load(open(R + f'src/game/blatt/{n}.json')); C = cv2.imread(R + f'assets/p_blatt_{n}.webp', -1); F_ = [np.zeros(C.shape[:2], 'f') for _ in range(2)]; HC = np.zeros_like(C)
     for k, q in B['posen'].items():
-        x, y, w, h = q['r']; T = tiefe(C[y:y + h, x:x + w]); D_ = ANG.get(n, {}).get('duenn'); T = kopfglatt(C[y:y + h, x:x + w], duenn(C[y:y + h, x:x + w], T, D_), q, B['fein']).astype('f') if D_ else T; f = B['fein']; an = lambda v, r=2: round(float(np.median(T[max(0, int(q['fuss'][1] + v[1] * f) - r):int(q['fuss'][1] + v[1] * f) + r + 1, max(0, int(q['fuss'][0] + v[0] * f) - r):int(q['fuss'][0] + v[0] * f) + r + 1])), 3)
+        x, y, w, h = q['r']; f = B['fein']; T = tiefe(C[y:y + h, x:x + w]); D_ = ANG.get(n, {}).get('duenn'); T = kopfglatt(C[y:y + h, x:x + w], duenn(C[y:y + h, x:x + w], T, D_), q, f).astype('f') if D_ else T; T = ruhig(T, C[y:y + h, x:x + w, 3] > 160, q, f, *FL[n]) if n in FL else T; an = lambda v, r=2: round(float(np.median(T[max(0, int(q['fuss'][1] + v[1] * f) - r):int(q['fuss'][1] + v[1] * f) + r + 1, max(0, int(q['fuss'][0] + v[0] * f) - r):int(q['fuss'][0] + v[0] * f) + r + 1])), 3)
         # Zwei Lagen: die Zeichnung selbst und was hinter ihren vorderen Teilen liegt. _z: oben Tiefe der Zeichnung, unten Tiefe dahinter. _h: Farbe dahinter.
         _, _, HC[y:y + h, x:x + w], t2 = schaele(C[y:y + h, x:x + w], T, B['posen'].get('k1', B['posen'].get('k0'))['r'][3]); F_[0][y:y + h, x:x + w] = T; F_[1][y:y + h, x:x + w] = t2
         # Drehachse: Tiefe und Mitte des Rumpfs. Orte und Augen bekommen ihre Tiefe als dritte Zahl.

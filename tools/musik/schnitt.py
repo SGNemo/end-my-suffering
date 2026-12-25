@@ -27,6 +27,7 @@ STUECKE = {
     'sandmann': dict(datei='Midnight_Cradle.flac', art='ausklang', teile=[(19.837, 67.279), (89.604, 134.255), (156.581, 212.395)], ziel=22.628),   # 172/min; vom leisen Anfang bleiben zwei Takte
     'fee': dict(datei='The_Sleeping_Court.flac', art='blende', teile=[(14.147, 128.5)], ziel=38.147),   # 170/min, Takt 91 klingt wie Takt 27; der zweite Taktschlag nach dem Anfang (2,82 s) trifft ihren Namen im Intro
     'blaubart': dict(datei='Labyrinth_of_Iron.flac', art='blende', teile=[(19.92, 84.47), (108.47, 132.47)], ziel=36.47),   # 120/min, Abschnitte zu 12 s; der Einbruch bei 85 bis 96 s und der Anlauf danach fehlen, ein Schlag liegt 1,05 s nach dem Anfang
+    'teufel': dict(datei='Shattered_Mirror_Duel.flac', art='ausklang', teile=[(0, 141.047)], ziel=13.047),   # 150/min, Platzhalter bis zu seinem eigenen Stück
     'tod': dict(datei='Patient_Shadow.flac', art='ausklang', teile=[(0, 157.714)], ziel=6.857, laut=-17.5),   # 70/min, mit Absicht ruhig
 }
 AUFTAKT = {   # schlag: wo er in der Quelle liegt, ende: Länge, aus: Ausblenden
