@@ -1,5 +1,6 @@
 /** Die Gefährten hinter dem Helden: plastische Körper aus den gezeichneten Posen des Auftraggebers (`relief.ts`, Posen aus `tools/art/posen/`), nie nachgezeichnet.
  *  Aufladung zeigt sich an der Figur selbst: `ladung` 0..1 lässt ihre leuchtenden Stellen nacheinander angehen. Der große Moment steht in `moment()`. */
+import { pinselhieb } from './pinsel.ts';
 import posen from './gefaehrten/posen.json' with { type: 'json' };
 import type { TroopId } from '../core/data.ts';
 import { BILD } from './assets.ts';
@@ -114,8 +115,8 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   // Im Angriff reißt sein Umriss in Pinselfahnen seiner Farbe ab, und ein Licht läuft vor ihm her, damit man ihn über das dunkle Feld kommen sieht
   s.bahn = s.bahn.filter(p => t - p[2] < .22); if (a.left && !a.dead && !st.calm && st.tempo < 4) {
     const alt = s.bahn[0], weg = alt ? Math.hypot(x - alt[0], y - alt[1]) / Math.max(.03, t - alt[2]) : 0, k = stufe(420, 1100, weg) * Math.max(holt, los, .6 * mo);
-    if (k > .05) { const n = 8, ziel = (u: number): P => { const T = t - .20 * u; let i = s.bahn.length - 1; while (i > 0 && s.bahn[i]![2] > T) i--; const p = s.bahn[i] ?? [x, y, t], q = s.bahn[i + 1] ?? [x, y, t], f = clamp((T - p[2]) / Math.max(.001, q[2] - p[2])); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
-      for (let i = n; i > 0; i--) { const [u, v] = ziel(i / n); st.r.sprites.push({ ...gemein, x: u, y: v, f: String(s.platz), z: sy - .5 - i * .1, al: 1, hi: 0, wh: 0, tint: [0, 0, 0, 0], rim: A.farbe.map((h, j) => .7 * h + .9 * A.hell[j]!) as unknown as V3, ghost: 1.18 + .78 * (1 - i / (n + 1)) * k }); } }
+    if (k > .05) { const n = 9, ziel = (u: number): P => { const T = t - .15 * u; let i = s.bahn.length - 1; while (i > 0 && s.bahn[i]![2] > T) i--; const p = s.bahn[i] ?? [x, y, t], q = s.bahn[i + 1] ?? [x, y, t], f = clamp((T - p[2]) / Math.max(.001, q[2] - p[2])); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
+      for (let i = n; i > 0; i--) { const [u, v] = ziel(i / n); st.r.sprites.push({ ...gemein, x: u, y: v, f: String(s.platz), z: sy - .5 - i * .1, al: 1, hi: 0, wh: 0, tint: [0, 0, 0, 0], rim: A.farbe.map((h, j) => .5 * h + .35 * A.hell[j]!) as unknown as V3, ghost: 1.03 + .62 * (1 - i / (n + 1)) ** 1.3 * k }); } }
     const an = Math.max(los, .55 * holt); if (an > .05) st.r.lights.push({ x: x + 190 * flip, y: y - 170, r: 520, s: 1.05 * an, c: A.farbe.map((h, i) => .55 * h + .45 * A.hell[i]!) as unknown as V3, h: 170 });
   } s.bahn.push([x, y, t]);
   st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo + (a.left ? .45 : 0) * Math.max(los, .6 * holt)) * puls * (1 - aus), auraM: farbig });
@@ -212,6 +213,12 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     // Wolfswelpe: heult, und alle hören es
     st.after(vor, () => { const [x, y] = ganz ? w2s(-2.6, -1.2, a.size) : a.at(a.size); st.ring(x, y, 30, 620, farbe, .8, .8, .8); st.ring(x, y, 30, 460, farbe, .8, .8, .6, .16); st.welle(x, y, 760, 14, .7); licht(x, y, 1000, 1.6, 1); const [u, v] = F ? herz(a) : [x + 26, y + 6]; N.rauch(st, u + 26, v - 34, { r: 40, n: 4, weit: 26, al: .55, farbe: [.70, .78, .92], steig: 50, zieht: 70, dur: 1.5, sanft: true }); st.shake(7); });
   }
+}
+/** Der gemalte Hieb eines Gefährten, in seiner Farbe: Beil und Schwert ein breiter Pinselstrich, der Welpe drei Krallen. Wer beißt oder wirft, malt nichts. */
+export function hieb(st: Stage, a: Actor, ziel: Actor): void {
+  const A = ARTEN[a.sprite as TroopId]; if (!A || st.calm) return; const [x, y] = ziel.at(ziel.size * .5), b = ziel.at(0)[1], pal: Pal = [A.hell.map((h, i) => .45 * h + .5 * A.farbe[i]!) as unknown as V3, A.farbe.map(h => h * .6 + .04) as unknown as V3, A.farbe.map(h => h * .30) as unknown as V3];
+  if (a.sprite === 'knecht') pinselhieb(st, x, y, b, .55, pal, 1, 'beil'); else if (a.sprite === 'knochen') pinselhieb(st, x, y, b, -.35, pal, 1, 'zweihand');
+  else if (a.sprite === 'wolf') for (let i = 0; i < 3; i++) pinselhieb(st, x - 26 + 30 * i, y - 34 + 30 * i, b, .55, pal, .55, 'kralle', .02 * i);
 }
 /** Wurzeln laufen unter der Erde von `a` zu `z`: Der Boden bricht der Reihe nach auf. */
 export function wurzeln(st: Stage, a: Actor, z: Actor, dauer: number): void {

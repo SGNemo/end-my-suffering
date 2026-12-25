@@ -561,7 +561,7 @@ export class Stage {
     const m = this.move, e = s.findLast(q => q[2]), q = m ? (this.t - m.t0) / m.hit : 1; if (e && q < .8) { A.glow(x + e[0], y + e[1], 26 + 60 * q, this.wer.schein.klinge[1], .75 * q); A.glow(x + e[0], y + e[1], 9, this.wer.schein.klinge[0], 1.1 * q); } // Aufladen der Klinge
   }
   private drawHero(): void {
-    const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z - (p.tief ?? 0); const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); this.heldOrt = [x, y]; if (p.weg) return;
+    const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z - (p.tief ?? 0); const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); this.heldOrt = [x, y]; if (p.weg) { if (this.waffe === 'schaufel') this.r.lights.push({ x: sx, y: sy - 6, r: 430, s: 1.5, c: this.wer.schein.licht, h: 24 }); return; } // Unter der Erde sieht man nur sein Licht wandern
     this.malen(p, x, y);
     this.nachbilder = this.nachbilder.filter(n => this.t - n.t0 < .36); if (!this.blattDa) for (const n of this.nachbilder) { const q = Math.max(0, this.t - n.t0) / .36; this.r.sprites.push({ atlas: 'hero', f: String(n.platz), x: n.x - 14 * q * q, y: n.y, z: n.z, rot: 0, sq: 1, scale: 1, flip: 1, al: 1, hi: 0, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: this.wer.schein.klinge[1], left: true, ghost: 1.02 + .66 * (1 - q) ** 1.3 }); }
     if (!p.tief) this.aura(sx, y, p.aura); this.schweif();
