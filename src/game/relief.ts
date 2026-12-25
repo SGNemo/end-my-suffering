@@ -31,7 +31,8 @@ void main(){ vec2 u=(uR.xy+vE)/uG; vec4 c=uLage==2?texture(uH,u):texture(uC,u,-.
  vec2 g=vec2(z(vE-vec2(4.,0.))-z(vE+vec2(4.,0.)),z(vE+vec2(0.,4.))-z(vE-vec2(0.,4.)))*20.,g2=vec2(z(vE-vec2(12.,0.))-z(vE+vec2(12.,0.)),z(vE+vec2(0.,12.))-z(vE-vec2(0.,12.)))*7.; g=g/(1.+length(g))*.55+g2/(1.+.6*length(g2)); vec3 n=normalize(vec3(g,.72));
  float C=cos(vD.x),S=sin(vD.x),K=cos(vD.y),L=sin(vD.y); n=vec3(n.x*C+n.z*S,n.y,n.z*C-n.x*S); n=vec3(n.x,n.y*K-n.z*L,n.z*K+n.y*L); if(uArt==2){ o=vec4((normalize(n)*.5+.5)*a,a); return; }
  vec3 b=c.rgb; if(uLage<2) b=clamp(b+.6*(b-texture(uC,u,1.6).rgb)*step(.9,a),0.,1.); // klein gezeichnet bleiben die Tuschelinien sonst nicht stehen
- b*=mix(.70,1.12,smoothstep(.02,.16,dot(n,normalize(vec3(-.55*uL.w,.6,.58)))-.10)); o=vec4(b*(1.-.5*min(1.,k.r*1.5)*(1.-an))*a,a); }`;
+ b=mix(b,b*b*1.7,.55*(1.-smoothstep(.30,.65,dot(b,vec3(.3,.6,.1))))); // Schwarz bleibt schwarz, wenn das Licht der Szene darauf fällt
+ b*=mix(.66,1.14,smoothstep(.02,.16,dot(n,normalize(vec3(-.55*uL.w,.6,.58)))-.10)); o=vec4(b*(1.-.5*min(1.,k.r*1.5)*(1.-an))*a,a); }`;
 let gl: WebGL2RenderingContext | null = null, U: Record<string, WebGLUniformLocation | null> = {};
 function zeichner(): WebGL2RenderingContext {
   if (gl && !gl.isContextLost()) return gl; const c = document.createElement('canvas'), g = gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true })!, P = g.createProgram()!;
