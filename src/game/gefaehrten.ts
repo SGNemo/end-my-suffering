@@ -301,8 +301,8 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
   } else if (id === 'knochen') {
     // Das Schwert fängt Feuer, dann rennt er mitten durch alle hindurch und ist wieder zurück
     const weit = Math.max(...ziele.map(z => z.x), a.x + 3) - .1 - a.x, tief = ziele.reduce((s_, z) => s_ + z.y, 0) / Math.max(1, ziele.length) - a.y;
-    st.mod(a, dauer + .2, (_, q, o) => { const v = (q - vor + .10) / .30, k = v < 0 ? 0 : v < 1 ? v : 1 - stufe(vor + .42, dauer + .15, q); o.x += (weit + 2.9) * k * (ganz ? 1 : 0) + (ganz ? 0 : weit * k); o.y += (tief + 1.2) * k; o.hi = 1; if (v > 1 && k > 0) o.z += .9 * 4 * k * (1 - k); });
-    st.run(vor + .3, (q, p) => { const [x, y] = nun(); if (q > vor * .35) N.feuer(st, x, y + 30, 210 * Math.min(1, p * 1.6), { breite: 62, pal, amp: .8, saat: .61, neigung: q > vor ? -.9 : 0 }); });
+    st.mod(a, dauer + .2, (_, q, o) => { const v = (q - vor + .10) / .30, k = v < 0 ? 0 : v < 1 ? v : 1 - stufe(vor + .42, dauer + .15, q); o.x += (weit + 1.4) * k * (ganz ? 1 : 0) + (ganz ? 0 : weit * k); o.y += (tief + 1.2) * k; o.hi = 1; if (v > 1 && k > 0) o.z += .9 * 4 * k * (1 - k); });
+    st.run(vor + .3, (q, p) => { const [x, y] = vonAct(a).ort /* wo er gerade wirklich steht, mitten im Lauf */; if (q > vor * .35) N.feuer(st, x + 26, y - 175, 190 * Math.min(1, p * 1.6), { breite: 58, pal, amp: .7, saat: .61, neigung: q > vor - .1 && q < vor + .2 ? -.5 : 0 }); });
     ziele.forEach((z, k) => st.after(vor + .05 + .05 * k, () => { leise(); treffe(z, k); const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; if (!k) st.slash(z, true, pal, 0); N.funken(st, x, y, 16, { pal, boden: b, winkel: [-1.1, .3] }); N.glut(st, x, y, 9, { pal, weit: 60, steig: 90, dur: 1.2 }); if (!k) { licht(x, y, 1250, 2, .9); st.stoss(.05, x, y); st.halt(.08); } }));
     st.after(vor, () => st.shake(14));
   } else if (id === 'ranke') {
