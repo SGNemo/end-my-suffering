@@ -1,7 +1,8 @@
 /** Der Teufel mit den drei goldenen Haaren im Kampf. Sein Zustand steht in seinem Haar: Was glüht, wirkt gerade, was ausgerissen ist, bleibt schwarz, dazu wechselt seine Aura die Farbe (Höllenfeuer rot mit loderndem Kamin, Hochmut golden, Zins umkreist von brennenden Rechnungen).
- *  Sein Angriff ist der Dreizack von unten: Er steht dafür nicht auf. Drei Glutspuren laufen durch den Boden auf das Opfer zu, dort stoßen drei Zinken aus dem Stein. Papier und Bodenglut gehören nur ihm.
+ *  Sein Angriff ist der Dreizack von unten: Er steht dafür nicht auf. Ein glühender Riss läuft durch den Boden auf das Opfer zu, dort stößt ein riesiger Dreizack aus dem Stein. Papier und Bodenglut gehören nur ihm.
  *  Figur: gezeichnete Pose aus dem Bild des Auftraggebers (`TEUFEL_P`), bis die Kampfblätter da sind. Eigene Töne fehlen noch (Ton-KI des Auftraggebers). */
 import { B } from '../../core/data.ts';
+import { BILD } from '../assets.ts';
 import { WAIT } from '../../core/pace.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { TEUFEL_P as P } from '../bossposen.ts';
@@ -79,27 +80,35 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
 }
 
 // ---------- Glut im Boden ----------
-/** Eine Glutspur läuft von a nach b durch den Stein, der Kopf voran, dahinter kühlt sie aus. k: wie weit sie ist, al: wie hell. */
-function spur(st: Stage, a: P2, b: P2, k: number, al: number, saat: number): void {
-  const N = 16, p = (i: number): P2 => { const u = i / N, z = Math.sin(u * Math.PI) * 26; return [a[0] + (b[0] - a[0]) * u + z * .4 * Math.sin(i * 2.3 + saat), a[1] + (b[1] - a[1]) * u + z * .5 * Math.sin(i * 1.7 + saat * 2)]; }, e = Math.min(N, k * N); if (al < .02) return;
-  for (let i = 0; i < e; i++) { const n = Math.min(1, e - i), u = p(i), w = p(i + 1), v: P2 = [u[0] + (w[0] - u[0]) * n, u[1] + (w[1] - u[1]) * n], h = klemm(1 - (e - i) / 9) * .7 + .3; st.r.lines.seg(K.LINE, u[0], u[1], v[0], v[1], 3.4 * h + 1.2, 13, ROT[0], ROT[1], ROT[2], al * h); }
-  if (k < 1) { const i = Math.floor(e), u = p(i), w = p(Math.min(N, i + 1)), n = e - i, x = u[0] + (w[0] - u[0]) * n, y = u[1] + (w[1] - u[1]) * n; st.r.add.glow(x, y, 46, ROT[1], .8 * al, .5); st.r.add.glow(x, y, 14, ROT[0], al, .6); st.r.lights.push({ x, y: y - 12, r: 260, s: .55 * al, c: ROT[1], h: 20 }); }
+/** Ein Riss läuft durch den Stein auf das Opfer zu: der Kopf voran, kurze Abzweige, dahinter kühlt er aus. Er hat scharfe Knicke und wird zum Ende breiter, flach wie der Boden. */
+interface Riss { p: P2[]; w: number[]; ab: number }
+function risse(a: P2, b: P2): Riss[] {
+  const N = 22, p: P2[] = Array.from({ length: N + 1 }, (_, i) => { const u = i / N, z = i && i < N ? 1 : 0; return [a[0] + (b[0] - a[0]) * u + z * rnd(-9, 9), a[1] + (b[1] - a[1]) * u + z * (rnd(-11, 11) + 13 * Math.sin(u * 7))]; }), R: Riss[] = [{ p, w: p.map((_, i) => (2.2 + 4.6 * (i / N) ** 1.4) * rnd(.55, 1.25)), ab: 0 }];
+  for (let i = 2; i < N; i += 1 + Math.floor(rnd(0, 2.4))) { const d = Math.random() < .5 ? -1 : 1, n = 2 + Math.floor(rnd(0, 3)), q: P2[] = [p[i]!]; for (let j = 0; j < n; j++) q.push([q[j]![0] - rnd(4, 24), q[j]![1] + d * rnd(5, 13)]); R.push({ p: q, w: q.map((_, j) => 2.6 * (1 - j / (n + .6))), ab: i / N }); }
+  return R;
 }
-/** Ein Zinken stößt aus dem Boden: glühendes Eisen, spitz, die Spitze zuerst weiß. h: Höhe, k: wie weit er heraus ist. */
-function zinken(st: Stage, x: number, b: number, h: number, k: number, heiss: number, al: number): void {
-  if (k < .02 || al < .02) return; const y = b - h * k, w = 7 + h * .035;
-  for (const [s, l] of [[-1, .30], [1, .30]] as const) st.r.lines.seg(K.LINE, x, y + h * .02, x + s * w * 1.9, y + h * l * k, w * .55, 9, ROT[0], ROT[1], ROT[2], al * (.5 + .5 * heiss)); // Widerhaken
-  st.r.lines.seg(K.LINE, x, b, x, y, w * .9, 14, ROT[0], ROT[1], ROT[2], al); st.r.add.glow(x, y, 26, ROT[0], .8 * heiss * al); st.r.add.glow(x, b, 40, ROT[1], .55 * al, .45);
+function reisst(st: Stage, R: Riss[], k: number, al: number): void {
+  if (al < .02) return; const N = R[0]!.p.length - 1;
+  R.forEach((r, n) => { const L = r.p.length - 1, e = n ? klemm((k - r.ab) * 9) * L : k * N; for (let i = 0; i < Math.min(L, e); i++) { const m = Math.min(1, e - i), u = r.p[i]!, w = r.p[i + 1]!, x = u[0] + (w[0] - u[0]) * m, y = u[1] + (w[1] - u[1]) * m, alt = klemm(((n ? r.ab * N : 0) + e - i) / 14), b = r.w[i]!; st.r.img.seg(K.LINE, u[0], u[1], x, y, b * 2.6, 2, [.02, .008, .006], [.02, .008, .006], [.02, .008, .006], .9 * Math.min(1, al * 1.6)); st.r.lines.seg(K.LINE, u[0], u[1], x, y, b * .8, 5, [1, .74 - .42 * alt, .34 - .30 * alt], ROT[1], ROT[2], al * (1 - .45 * alt)); } });
+  const i = Math.min(N, Math.round(k * N)), [x, y] = R[0]!.p[i]!; if (k < 1) { st.r.add.glow(x, y, 60, ROT[1], .7 * al, .4); st.r.lights.push({ x, y: y - 14, r: 300, s: .7 * al, c: ROT[1], h: 20 }); }
+}
+/** Der Dreizack selbst: geschmiedetes Eisen mit glühenden Spitzen (`tools/art/quellen/dreizack.py`). Er steckt im Boden, sichtbar ist nur, was heraus ist. */
+let gabel: HTMLImageElement | null = null; const GABEL = HB.n + 165; let gabelBild: Zeichnung | null = null;
+function eisen(st: Stage, x: number, b: number, h: number, k: number, heiss: number): void {
+  if (!gabel || k < .02) return; const c = gabelBild ??= document.createElement('canvas') as Zeichnung; if (!c.width || c.width !== 640) { c.width = 640; c.height = 580; } const g = c.getContext('2d')!, H = 560, W = H * gabel.width / gabel.height; g.clearRect(0, 0, 640, 580); g.save(); g.beginPath(); g.ellipse(320, 548, 190, 22, 0, 0, Math.PI); g.lineTo(130, 0); g.lineTo(510, 0); g.closePath(); g.clip(); g.drawImage(gabel, 320 - W / 2, 10 + H * (1 - k), W, H); g.restore(); c.gemalt = true; st.r.heroPic(GABEL, c);
+  const s = h / H; st.r.sprites.push({ atlas: 'hero', f: String(GABEL), x, y: b - 90 * s, z: b + 40, rot: 0, sq: 1, scale: s, flip: 1, al: 1, hi: .62 + .5 * heiss, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [1, .3, .06], left: false, ghost: 0 });
+  for (const [u, v] of [[-.34, .83], [0, .96], [.34, .83]] as const) { const y = b - h * (v - (1 - k)); if (y < b) { st.r.add.glow(x + u * h * .64, y + h * .08, h * .11, ROT[1], .75 * (.45 + heiss), .8); } }
+  st.r.add.glow(x, b, h * .5, ROT[1], .6 * k, .3); st.r.lights.push({ x, y: b - h * .5 * k, r: 460, s: .6 + .8 * heiss, c: ROT[1] });
 }
 function dreizack(st: Stage, A: Actor, z: Actor, hit: number): void {
-  const [zx, zb] = z.at(0), [ax, ab] = A.at(0), eng = klemm(z.size / 3, .55, 1.1), X = [-58, 0, 58].map(d => zx + d * eng), Y = [zb + 8, zb + 20, zb + 8], H = [150, 220, 160].map(h => h * eng), HALT = .30, los = hit * .22;
+  const [zx, zb] = z.at(0), [ax, ab] = A.at(0), eng = klemm(z.size / 3, .55, 1.1), HALT = .42, los = hit * .16, y = zb + 22, h = 330 * eng, x = zx + 26 * eng, R = risse([ax - 96, ab + 10], [x, y]), weite = 120 * eng;
+  const stern = Array.from({ length: 7 }, (_, i): Riss => { const w = i * .9 + rnd(-.25, .25), n = 3, p: P2[] = [[x, y]]; for (let j = 1; j <= n; j++) p.push([x + Math.cos(w) * weite * j / n + rnd(-10, 10), y + Math.sin(w) * weite * .30 * j / n + rnd(-5, 5)]); return { p, w: [5, 3.4, 1.8, .8], ab: 0 }; });
   zeige(st, A, takte([{ bis: .18, p: P.holt }, { bis: .40, p: P.sticht }, { bis: .95, p: P.sticht, gross: 1.02 }], hit));
-  st.run(hit + HALT + .55, q => {
-    const k = klemm((q - los) / (hit * .72)), weg = 1 - klemm((q - hit - HALT) / .5);
-    X.forEach((x, i) => spur(st, [ax - 70, ab + 6 + (i - 1) * 16], [x, Y[i]!], weich(k), weg * .95, i * 2.1 + 1));
-    X.forEach((x, i) => { const u = klemm((q - hit + .05 - (i === 1 ? 0 : .025)) / .07), zu = klemm((q - hit - HALT) / .16); zinken(st, x, Y[i]!, H[i]!, aus(u) * (1 - zu * zu), 1 - klemm((q - hit) / .35), Math.min(1, u * 3)); });
+  st.run(hit + HALT + .8, q => {
+    const k = klemm((q - los) / (hit - los)), weg = 1 - klemm((q - hit - .3) / .9); reisst(st, R, k ** .8, weg); if (q > hit) for (const s of stern) reisst(st, [s], klemm((q - hit) / .07), weg);
+    const u = klemm((q - hit + .05) / .08), zu = klemm((q - hit - HALT) / .2); eisen(st, x, y, h, aus(u) * (1 - zu * zu) * (u < 1 ? 1 : 1 - .05 * Math.sin(klemm((q - hit) / .16) * Math.PI)), 1 - klemm((q - hit) / .4));
   });
-  st.after(hit, () => { X.forEach((x, i) => { splitter(st, x, Y[i]! - 4, Y[i]! + 12, i === 1 ? 9 : 5, { kraft: .8 }); funken(st, x, Y[i]! - 20, 12, { pal: ROT, tempo: [200, 980], winkel: [-2.3, -.8], boden: Y[i]! }); st.after(HALT, () => rauch(st, x, Y[i]!, { r: 40, al: .4, dur: 1.4, steig: 60, sanft: true })); }); staub(st, zx, zb + 12, { r: 150 * eng, al: .5 }); st.shake(9); st.stoss(.03, zx, zb - 80); });
+  st.after(hit, () => { for (const d of [-1, 0, 1]) { splitter(st, x + d * 60 * eng, y - 4, y + 12, d ? 5 : 9, { kraft: .85 }); funken(st, x + d * 60 * eng, y - 20, 13, { pal: ROT, tempo: [200, 980], winkel: [-2.3, -.8], boden: y }); } staub(st, x, y, { r: 170 * eng, al: .5 }); st.after(HALT + .1, () => rauch(st, x, y, { r: 70, al: .4, dur: 1.5, steig: 60, sanft: true })); st.shake(9); st.stoss(.03, x, y - 80); });
 }
 /** Höllenfeuer: Der Boden unter dem Opfer reißt auf, eine Reihe Flammen steht kurz hoch, der Kamin lodert mit. */
 function flammen(st: Stage, z: Actor, vor: number): void {
@@ -141,7 +150,7 @@ let gesagt = new Set<string>();
 export const TEUFEL_BILD: Chefbild = {
   hit: .5, abschied: 4.9,
   look: { sprite: 'teufel', size: 3.7, scale: 1.34, shadow: 120 }, platz: id => id === 'teufel' ? [7.6, .2] : undefined, intro: INTRO_TEUFEL,
-  lade: st => laedt ??= (async () => { figur = await new Blattfigur('teufel').lade(); st.maler.set('teufel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { figur = await new Blattfigur('teufel').lade(); const g = new Image(); g.src = BILD.p_teufel_dreizack!; await g.decode(); gabel = g; st.maler.set('teufel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   aufbau(f) {
     blatt = ''; gesagt = new Set(); antreten(f.st, 'teufel'); papier(f.st); const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'teufel'); if (!A) return; stand.delete(A);
     // Der Kamin folgt ihm: Er lodert im Höllenfeuer und im Zorn, mit jedem verlorenen Haar brennt er sonst kleiner
