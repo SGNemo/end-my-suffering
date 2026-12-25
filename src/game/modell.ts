@@ -86,3 +86,6 @@ export class Umlage {
     A.needsUpdate = true; this.mesh.geometry.computeVertexNormals();
   }
 }
+
+/** Feine dunkle Strähnen längs im Haar, für `verlauf` in der Tracht. */
+export const straehnen = (dunkel: string) => (): T.Texture => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 128); g.strokeStyle = dunkel; for (let i = 0; i < 9; i++) { g.globalAlpha = .35 + .15 * (i % 3); g.lineWidth = 1 + i % 3; g.beginPath(); g.moveTo(4 + i * 7, 6 + (i * 37) % 40); g.quadraticCurveTo(i * 7, 64, 5 + i * 7, 128); g.stroke(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; return t; };

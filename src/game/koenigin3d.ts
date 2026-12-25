@@ -4,7 +4,7 @@ import { Stoffbild, kurve, schmal, stufe } from './modell.ts';
 import BLATT from './modell/koenigin.json' with { type: 'json' };
 import { flach, flaeche } from './faenger3d.ts';
 import { SPIEGEL_AUGEN } from './intro_glocke_spiegel.ts';
-import { antlitz, taille } from './zahnfee3d.ts';
+import { antlitz, taille } from './koerperform.ts';
 import type { Tracht } from './prinz.ts';
 import type { Pose, V } from './haltung.ts';
 import * as T from 'three';
