@@ -24,6 +24,8 @@ const RAUM: Partial<Record<string, Raum>> = {
   altwolf: { pal: [[1, 1, 1], [.70, .84, 1], [.14, .22, .40]], licht: 'schlag', schwebt: 'licht', wind: [-70, -20], n: 60, dunst: [.44, .50, .60] },
   licht: { pal: [[.90, 1, 1], [.20, .84, .92], [.03, .26, .50]], licht: 'blitz', schwebt: 'licht', wind: [0, -90], n: 110, hell: 1.1 },
   teufel: { pal: [[1, .90, .70], [1, .28, .07], [.42, .03, .01]], licht: 'feuer', schwebt: 'glut', wind: [-10, -120], n: 100, dunst: [.22, .08, .06] },
+  // Glühendes Eisen: Funken prasseln und springen weit, Rost rieselt im roten Schein
+  heinrich: { pal: [[1, .88, .74], [.98, .26, .12], [.34, .02, .02]], licht: 'feuer', schwebt: 'glut', wind: [-46, 40], schwer: 70, n: 110, farbe: [.62, .20, .10], dunst: [.24, .07, .06], am: (st, x, y, b, k) => N.funken(st, x, b - 14, 34 * k, { pal: [[1, .95, .80], [1, .42, .14], [.44, .05, .01]], tempo: [260, 1300], winkel: [2.5, 4.2], boden: b, leben: [.4, 1.2] }) },
   // Der Tod: nur Licht, das kommt und geht. Nichts treibt, nichts wallt
   tod: { pal: [[1, 1, 1], [.76, .84, 1], [.22, .26, .36]], licht: 'heil', schwebt: 'licht', wind: [0, 0], n: 0, hell: .75 },
 };
@@ -69,6 +71,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   altwolf: { offen: [1.1, 'er'], naht: [.6, 'er'], leckt: [.55, 'er'] },
   licht: { lichter: [.7, 'er'], echt: [.4, 'er'] },
   teufel: { hoellenfeuer: [.75, 'er'], hochmut: [.75, 'er'], zins: [.6, 'er'], flamme: [.8, 'opfer'], zinsen: [.7, 'er'], haarriss: [1.2, 'er'], kahl: [1.1, 'er'] },
+  heinrich: { eisenglut: [.34, 'er'], radlast: [.6, 'er'], bandbruch: [1.25, 'er'], herzbruch: [1.1, 'er'], herzschlag: [.3, 'er'] },
   tod: { sechs: [.5, 'mitte'], licht: [.8, 'mitte'] },
 };
 /** Eine Fähigkeit des Bosses lässt den Raum in seiner Farbe aufgehen, langsamer und weicher als ein Hieb. Einmal je Schritt `kind: 'chef'`, `vor`: Sekunden bis sie wirkt. */
