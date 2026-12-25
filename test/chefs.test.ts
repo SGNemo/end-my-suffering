@@ -124,3 +124,11 @@ test('Blaubart: jede Karte und Truppe öffnet je Tür nur einen Riegel, hinter d
     assert.equal(offen, 3); if (o.cards?.[0] !== 'flink') assert.ok(schatten > 5);
   }
 });
+test('Ein verlorenes Fünftel eines Bosses zählt wie ein Tod, jedes nur einmal', () => {
+  for (const id of ['altwolf', 'gloeckner', 'koenigin'] as EnemyId[]) {
+    const c = new Combat({ hp: 99999, maxHp: 99999, cards: ['ernte', 'ansteckung', 'klinge'], troops: [], enemies: [id], tier: 8, seed: 3, boss: true }), uid = c.enemies[0]!.uid;
+    let ernten = 0, tote = 0, tief = 1; const max = c.enemies[0]!.maxHp;
+    lauf(c, 900, S => { for (const s of S) { if (s.by === 'ernte') ernten++; for (const h of s.hits) { if (h.dead) tote++; else if (h.uid === uid) tief = Math.min(tief, h.hp / max); } } });
+    const teile = Math.min(B.kerben - 1, Math.floor((1 - tief) * B.kerben + 1e-9)); assert.ok(teile >= 2, `${id}: ${teile}`); assert.ok(ernten > 0 && ernten <= teile + tote, `${id}: ${ernten} Ernten, ${teile} Fünftel, ${tote} Tote`);
+  }
+});

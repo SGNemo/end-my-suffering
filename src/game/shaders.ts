@@ -131,7 +131,7 @@ uniform vec2 uPos,uScl; uniform vec4 uKa; uniform float uRot,uFlip; out vec2 vK,
 void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1); vK=mix(uKa.xy,uKa.zw,c); vec2 q=vK*uScl; q.x*=uFlip; float s=sin(uRot),k=cos(uRot); q=vec2(q.x*k-q.y*s,q.x*s+q.y*k); vP=uPos+q; gl_Position=vec4(vP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
 export const FS_GEG = `${HEAD}
 in vec2 vK,vP; out vec4 o; uniform sampler2D uC,uL_,uV,uR; ${LIGHTS}
-uniform float uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
+uniform float uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm,uFuss; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
 vec4 hol(sampler2D t,vec2 k,vec4 f,vec2 an){ vec2 p=k+an; if(p.x<.5||p.y<.5||p.x>f.z-.5||p.y>f.w-.5) return vec4(0.); return texture(t,(f.xy+p)/uAtlas); }
 void main(){ vec2 g=hol(uV,vK,uA,uAa).rg, g2=hol(uV,vK,uB,uBa).rg; vec2 m=dot(g,g)>0.?(g*255./127.5-1.)*uVm:vec2(0.); m*=step(1.5/127.*uVm,max(abs(m.x),abs(m.y)));
   vec2 ka=vK-m*uQ, kb=vK+m*(1.-uQ); vec4 A=hol(uC,ka,uA,uAa), B=hol(uC,kb,uB,uBa); float a=mix(A.a,B.a,uQ); if(a<.01) discard; float wa=A.a*(1.-uQ), wb=B.a*uQ, w=max(wa+wb,.001);
@@ -142,7 +142,10 @@ void main(){ vec2 g=hol(uV,vK,uA,uAa).rg, g2=hol(uV,vK,uB,uBa).rg; vec2 m=dot(g,
   for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-vP; float r=sqrt(d.x*d.x+d.y*d.y*1.7), k=pow(clamp(1.-r/uL[i].z,0.,1.),1.5)*uL[i].w, n=sqrt(dot(d,d)+12100.); vec2 e=d/n; float v=110./n*.42; vec3 c=k*uLC[i]; EL+=c*(max(-e.x,0.)+v); ER+=c*(max(e.x,0.)+v); EH+=c*(max(-e.y,0.)*1.1+.45*abs(e.x)); }
   EH+=vec3(.30,.38,.55)*uTint*.16+uMond*1.4+uWet*1.5; EL+=vec3(.30,.38,.55)*uTint*.008+uWet*.22; ER+=vec3(.30,.38,.55)*uTint*.022+uWet*.30;
   vec3 c=C*(EL*l.r+ER*l.g+EH*hint)*2.6*(1.-.45*uDim*(1.-uHi))+C*l.b*1.4; c*=c/(c+.018)*1.04; c/=1.+.55*max(c.r,max(c.g,c.b));
-  float lum=dot(C,vec3(.3,.55,.15)); c=mix(c,uTintC.rgb*(dot(c,vec3(.33))*1.5+lum*.10),uTintC.a*.75); c=pow(max(c,0.),vec3(.4545)); c=mix(c,vec3(1.,.97,.9),uWh*.85);
+  float lum=dot(C,vec3(.3,.55,.15)); c=mix(c,uTintC.rgb*(dot(c,vec3(.33))*1.5+lum*.10),uTintC.a*.75); c=pow(max(c,0.),vec3(.4545));
+  c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.28),0.); c=mix(c,c*c*(3.-2.*c),.75);   // kräftiger wie ein Foto: tiefe Schatten, satte eigene Farben
+  c*=mix(.34,1.,sst(-4.,86.,-vK.y*uFuss));   // am Boden nimmt die Umgebung das Licht weg, sonst schwebt die Figur
+  c=mix(c,vec3(1.,.97,.9),uWh*.85);
   float A_=a*k_*uAl; o=vec4(c*A_,A_); }`;
 /** Der Anime-Held: immer in voller Farbe, heller Außenrand, harte Lichtkante zur nächsten Lichtquelle. */
 export const FS_HERO = `${HEAD}
@@ -173,9 +176,10 @@ void main(){ if(uKante.w>0.){ float n=texture(uR,vP*1.9/1024.).r*.52+texture(uR,
   if(uGhost>0.){ float q=a*uGhost,l=dot(A,vec3(.3,.5,.2)); o=vec4(mix(uRim*.35,mix(uRim,vec3(1.),.45),l)*q,q); return; }
   A=min(A*1.16,vec3(1.)); vec3 c=A*(1.-.12*uDim*(1.-uHi)); vec2 c0=vec2(uPos.x,uPos.y-100.); vec3 add=vec3(0.);
   if(uForm>.5) c=formlicht(c,A,v,vP,c0,uFlip); else {
-  for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.25),0.,1.)*min(uL[i].w,2.2); if(k<.03) continue; vec2 u=r>30.?d/r:vec2(0.,-1.); float e=a*(1.-al(u*4.5))+a*(1.-al(u*9.))*.35; add+=(e*.16+.22*A)*k*uLC[i]; }
+  bool innen=grob(vec2(0.),20.)>.997; // ringsum nur Körper: Dort liegt kein Rand, die Blicke dorthin fallen weg
+  for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.25),0.,1.)*min(uL[i].w,2.2); if(k<.03) continue; vec2 u=r>30.?d/r:vec2(0.,-1.); float e=innen?0.:a*(1.-al(u*4.5))+a*(1.-al(u*9.))*.35; add+=(e*.16+.22*A)*k*uLC[i]; }
   c+=min(add*.30,vec3(.16))*sst(.02,.20,dot(A,vec3(.33))+.12); // flache Farben behalten, Licht nur als Hauch
-  vec3 kante=vec3(0.); for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.1),0.,1.)*min(uL[i].w,1.6); if(k<.06||r<130.) continue; vec2 u=d/r; kante=max(kante,uLC[i]*k*step(.5,a*(1.-al(u*5.)))); } kante*=1.-.6*clamp(uAura,0.,1.); c=mix(c,min(c*.45+kante*1.5,vec3(1.)),clamp(max(kante.r,max(kante.g,kante.b))*1.5,0.,.85)); } // gezeichnete Lichtkante
+  vec3 kante=vec3(0.); if(!innen) for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.1),0.,1.)*min(uL[i].w,1.6); if(k<.06||r<130.) continue; vec2 u=d/r; kante=max(kante,uLC[i]*k*step(.5,a*(1.-al(u*5.)))); } kante*=1.-.6*clamp(uAura,0.,1.); c=mix(c,min(c*.45+kante*1.5,vec3(1.)),clamp(max(kante.r,max(kante.g,kante.b))*1.5,0.,.85)); } // gezeichnete Lichtkante
   c=mix(mix(uRim,vec3(1.),.15)*(.55-.2*uDim*(1.-uHi)),c,a);
   // Der Körper bleibt dunkel, bis Licht darauf fällt. Klinge, Augen und Aura leuchten selbst, die kommen aus stage.ts dazu.
   vec3 H=lit0(vP); float hq=max(H.r,max(H.g,H.b)); c*=.34+.66*sst(.12,1.1,hq)+.25*uHi;

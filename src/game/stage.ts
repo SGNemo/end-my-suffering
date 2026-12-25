@@ -100,7 +100,7 @@ export class Stage {
   }
   wer: HeldEintrag = HELDEN.prinz;
   /** Tauscht den spielenden Helden: Figur, Waffe, Augen und Farben. */
-  setzeHeld(figur: Held3D, wer: HeldEintrag): void { this.held = figur; this.wer = wer; this.waffe = wer.waffe; AURA = wer.schein.hieb; this.move = null; this.kunst = 5; this.ruht = this.t; this.kritNaechste = Math.floor(Math.random() * this.arten); this.nahbild = new Nahbild(wer.augen, wer.schein); const n = this.nahbild; setTimeout(() => n.vorbereiten(), 1200); this.blickFilm = undefined; }
+  setzeHeld(figur: Held3D, wer: HeldEintrag): void { this.held = figur; this.wer = wer; this.waffe = wer.waffe; AURA = wer.schein.hieb; this.move = null; this.kunst = 5; this.ruht = this.t; this.kritNaechste = Math.floor(Math.random() * this.arten); this.nahbild = new Nahbild(wer.augen, wer.schein, wer.nah); const n = this.nahbild; setTimeout(() => n.vorbereiten(), 1200); this.blickFilm = undefined; }
   /** Das Bild schließt sich wie ein Lid (Sandmann). */ private lidB: Blinzeln | null = null;
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
@@ -128,7 +128,7 @@ export class Stage {
   darfBlitzen(): boolean { const t = performance.now(); if (t - this.blitzT < 340) return false; this.blitzT = t; return true; }
   // ---------- Trefferstufen ----------
   // Leicht: nur der Getroffene kippt in Weiß und Schwarz. Schwer: zwei Blätter übers ganze Feld, Stillstand, Stoß der Kamera. Finale: die volle Folge mit vier Blättern.
-  kamera = new Kamera(); /** Wie weit die laufende Kette ist, 0..1: jedes Glied stößt etwas härter. */ kette = 0;
+  kamera = new Kamera(); /** Wie weit die laufende Kette ist, 0..1: jedes Glied stößt etwas härter. */ kette = 0; /** Wie viele Glieder sie hat, 0 ohne Kette. */ glieder = 0;
   private vollT = -1e9; /** Spielzeit, zu der das Finale der laufenden Kette einschlägt. Kurz davor gibt es keine anderen ganzen Bilder. */ finaleBei = -1;
   /** Darf gerade ein ganzes Bild stehen? Schwere Treffer höchstens etwa jede Sekunde einmal, damit sie etwas Besonderes bleiben. */
   darfVoll(finale: boolean): boolean { const t = performance.now(); if (!finale && (t - this.vollT < 950 || this.finaleBei > this.t + .001 && this.finaleBei - this.t < .7)) return false; if (!this.darfBlitzen()) return false; this.vollT = t; return true; }
