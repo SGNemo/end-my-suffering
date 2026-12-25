@@ -2,6 +2,7 @@
 import { zerfaellt } from '../zerfall.ts';
 import { ding, ladeDinge, legeDinge, schiess, wirf } from '../dinge.ts';
 import { sfx } from '../audio.ts';
+import { gegnerBild } from '../gegnerbild.ts';
 import type { V3 } from '../gl.ts';
 import * as N from '../natur.ts';
 import { LIED, w2s } from '../stage.ts';
@@ -51,11 +52,23 @@ bewegt('faenger', {
     zerfaellt(st, a, { stoff: 'licht', pal: LIED, ab: 1.35, dur: 2.2, zieht: [-.8, -.6], wind: [-190, -64], rauch: RAUCH, hell: 1.2, n: 700 })
   },
 });
+/** Seine echten Ratten: Sie sitzen hinter ihm, laufen in kleinen Sätzen umher, ducken sich bei seinem Schlag und fliehen, wenn er fällt. Nur Umgebung, keine Gegner: klein, dunkel, ohne Leben. */
+const RATTEN: readonly (readonly [number, number, number])[] = [[-118, -40, .64], [-196, -118, .46], [96, -132, .42], [168, -30, .70], [232, -96, .50], [-28, -150, .38], [52, -2, .70]];
+function ratten(st: Stage, A: Actor): void {
+  if (!st.r.hatGegner('ratte')) return; const [hx, hy] = w2s(A.x, A.y), zufall = (a: number, b: number): number => a + (b - a) * Math.random();
+  const R = RATTEN.map(([x, y, s], i) => ({ x: hx + x, y: hy + y, s, von: hx + x, nach: hx + x, los: st.t + .4 + i * 1.1, blick: i % 3 === 1 ? 1 : -1, ph: i * .37 })); let weg = false;
+  st.run(1e9, () => { const t = st.t; if (A.dead && !weg) { weg = true; for (const r of R) { r.von = r.x; r.nach = 2200; r.los = t + zufall(.1, .7); r.blick = 1; } }
+    for (const [i, r] of R.entries()) { const weit = Math.abs(r.nach - r.von), saetze = Math.max(1, Math.round(weit / 95)), dauer = saetze * (weg ? .22 : .30), q = (t - r.los) / dauer; let hoch = 0, sprung: number | undefined;
+      if (q >= 0 && q < 1 && weit > 1) { const n = q * saetze, k = n - Math.floor(n); r.x = r.von + (r.nach - r.von) * (Math.floor(n) + k * k * (3 - 2 * k)) / saetze; hoch = 22 * r.s * Math.sin(Math.PI * k); sprung = .2 + .62 * k; }
+      else if (q >= 1) { r.x = r.von = r.nach; if (weg) continue; r.nach = Math.min(1840, Math.max(hx - 330, hx + RATTEN[i]![0] + zufall(-150, 150))); r.los = t + zufall(st.calm ? 9 : 2.6, st.calm ? 16 : 7); r.blick = r.nach > r.von ? 1 : -1; if (Math.abs(r.nach - r.von) < 50) r.nach = r.von; }
+      const g = gegnerBild('ratte', t, r.ph, null, 0, sprung); if (!g || r.x > 2100) continue; const duckt = A.clip?.n === 'a' ? .94 : 1; st.r.shadows.push([r.x, r.y + 3, 62 * r.s, .7]);
+      st.r.sprites.push({ atlas: 'geg', geg: g, f: '', x: r.x, y: r.y - hoch, z: r.y, rot: 0, sq: duckt, scale: r.s, flip: r.blick < 0 ? 1 : -1, al: 1, hi: 0, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 }); } });
+}
 export const FAENGER_BILD: Chefbild = {
   look: { sprite: 'faenger', size: 3.6, scale: 1.3, shadow: 74 }, hit: .5, abschied: 4.3,
   lade: () => ladeDinge('noten'),
   aufbau(f) {
-    const st = f.st; antreten(st, 'faenger'); art = 1; const A = [...st.actors.values()].find(a => a.sprite === 'faenger'); legeDinge(st, 'noten'); st.echteNote = (x, y, s, amp, rot, dreh) => { ding(st, 'noten', Math.floor(dreh) & 1, x, y - s, s * 7.6, st.t * 1.7 + dreh, { rot, al: amp, rand: GRUEN }); }; if (!A) return; let naechst = 0;
+    const st = f.st; antreten(st, 'faenger'); art = 1; const A = [...st.actors.values()].find(a => a.sprite === 'faenger'); legeDinge(st, 'noten'); st.echteNote = (x, y, s, amp, rot, dreh) => { ding(st, 'noten', Math.floor(dreh) & 1, x, y - s, s * 7.6, st.t * 1.7 + dreh, { rot, al: amp, rand: GRUEN }); }; if (!A) return; ratten(st, A); let naechst = 0;
     // Solange er spielt, quillt fahler Rauch aus der Flöte und treibt zum Lager
     st.run(1e9, () => { if (A.dead || A.spielt <= st.t || st.t < naechst) return; naechst = st.t + .22; const p = floete(A); N.rauch(st, p[0], p[1], { r: 46, weit: 26, n: 2, steig: 34, al: .42, dur: 1.9, farbe: RAUCH, zieht: -95, sanft: true }); });
   },

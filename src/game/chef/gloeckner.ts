@@ -35,7 +35,7 @@ function haengt(st: Stage, px: number, py: number, w: number, z: number, al: num
 }
 /** Die Glocke schwingt aus dem Dunkel herein, prallt ab, pendelt aus und wird hochgezogen. */
 function schwingt(st: Stage, ziel: Actor, hit: number): void {
-  if (!bild || !kette) return; (kette as Zeichnung).gemalt = true; blatt = -1; st.r.heroPic(PLATZ + 1, kette);
+  if (!bild || !kette) return; unterwegs = st.t + hit + 1.5; (kette as Zeichnung).gemalt = true; blatt = -1; st.r.heroPic(PLATZ + 1, kette);
   const [tx, ty] = ziel.at(ziel.size * .55), z = w2s(ziel.x, ziel.y)[1] + 2, px = tx + 168 - LANG * Math.sin(AUF * GRAD), py = ty - 66 - LANG * Math.cos(AUF * GRAD);
   const winkel = (q: number) => q < hit ? AUF + (LOS - AUF) * Math.cos(clamp(q / hit) ** 1.25 * Math.PI / 2) : AUF + 21 * Math.sin((q - hit) * 3.3) * Math.exp(-(q - hit) * .9);
   // Beim Loslassen rieselt Rost und Staub von der Kette
@@ -46,6 +46,18 @@ function schwingt(st: Stage, ziel: Actor, hit: number): void {
     const [x, y] = haengt(st, px, py - hoch, w, z, al), nah = clamp(1 - hoch / 500), boden = w2s(0, ziel.y)[1];
     st.r.shadows.push([x, boden + 6, 190, .75 * nah * al * weich((y - 100) / 400)]); st.r.lights.push({ x: x - 150, y: y + 120, r: 620, s: .75 * nah, c: BRONZE });
   });
+}
+/** Seine große Glocke hängt den ganzen Kampf im Dunst hinter ihm und pendelt schwer. Jeder seiner Schläge stößt sie an, am Ende verstummt sie und bleibt hängen. */
+const TURM = HB.n + 134, TURM_GROSS = .68; /** Bis dahin ist sie selbst auf dem Weg zum Opfer (`schwingt`). */ let unterwegs = 0;
+function turmglocke(st: Stage, A: Actor): void {
+  if (!bild || !kette) return; const c = document.createElement('canvas') as Zeichnung; c.width = 640; c.height = 580; c.gemalt = true; const g = c.getContext('2d')!; (kette as Zeichnung).gemalt = true; st.r.heroPic(TURM + 1, kette); unterwegs = 0; let da = 1, steht = -1, w = 5, v = 0, stoss = false, alt = st.t;
+  const px = 1310, py = -600, lang = 860;
+  st.run(1e9, () => { const dt = Math.min(.05, st.t - alt); alt = st.t; da = clamp(da + (st.t < unterwegs ? -9 : 1.2) * dt); if (da <= 0) return; if (A.dead) v *= 1 - .9 * dt; else if (A.clip?.n === 'a') { if (!stoss) { stoss = true; v += st.calm ? 4 : 13; } } else stoss = false;
+    // Pendel, das nie ganz einschläft, solange er lebt
+    v += (-w * 2.3 - v * (A.dead ? .8 : .12) + (A.dead || Math.abs(w) > 6 ? 0 : Math.sign(v || 1) * 1.1)) * dt; w += v * dt; const W = Math.max(-16, Math.min(16, w)), i = Math.round((W + 60) / 5), s = Math.sin(W * GRAD), k = Math.cos(W * GRAD), x = px + lang * s, y = py + lang * k;
+    if (i !== steht) { steht = i; g.clearRect(0, 0, 640, 580); g.drawImage(bild!, i % 5 * 640, Math.floor(i / 5) * 580, 640, 580, 0, 0, 640, 580); st.r.heroPic(TURM, c); }
+    const setze = (f: number, mx: number, my: number, rot: number, z: number) => { const u = 170 * TURM_GROSS; st.r.sprites.push({ atlas: 'hero', f: String(f), x: mx - Math.sin(rot) * u, y: my + Math.cos(rot) * u, z, rot, sq: 1, scale: TURM_GROSS, flip: 1, al: da, hi: 0, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 }); };
+    const d = (247 + 290) * TURM_GROSS; setze(TURM + 1, x - d * s, y - d * k, -W * GRAD, 1); setze(TURM, x, y, -(W - (i * 5 - 60)) * GRAD, 2); st.r.lights.push({ x: x - 170, y: y + 90, r: 380, s: .20, c: BRONZE }); });
 }
 /** Mitte seiner Handglocke, sie ist Keule und Geläut. */
 const handglocke = (_: Stage, A: Actor): [number, number] => ort('gloeckner', A, 'glocke', [-130, -70]);
@@ -103,7 +115,7 @@ export const GLOECKNER_BILD: Chefbild = {
     if (phase) { glueht.add(A); FIGUR.gloeckner.wild = 1; FIGUR.gloeckner.seit = st.t + .9; st.after(1.15, () => { const q = A.at(0); st.shake(18); N.einschlag(st, q[0] - 40, q[1] - 60, q[1], { kraft: 1.05, pal: GUSS, staub: MOOR }); }); }
   },
   aufbau(f) {
-    const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'gloeckner'); if (!A) return; neu('gloeckner'); A.geht = 3; A.zeichner = figur('gloeckner', stirbt); let naechst = 0, funke = 0;
+    const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'gloeckner'); if (!A) return; neu('gloeckner'); turmglocke(st, A); A.geht = 3; A.zeichner = figur('gloeckner', stirbt); let naechst = 0, funke = 0;
     // Solange er lebt, liegt Moordunst um ihn. Kämpft er selbst, glüht seine Glocke von innen.
     st.run(1e9, () => {
       if (A.dead) return; const heiss = glueht.has(A), [x, y] = handglocke(st, A), b = A.at(0)[1], t = st.t;
