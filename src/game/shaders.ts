@@ -61,10 +61,13 @@ float ort(float x,int i){ float d=(x-uLx[i])/540.; return .16+1.06*exp(-d*d); }
 uniform float uWarm; uniform vec3 uMo,uDunst,uStrahl; uniform vec4 uLuft,uStr,uFe[5]; uniform vec3 uFd[5];
 // Regentropfen in Pfützen: Ringe, die aufgehen und verlaufen. xy Neigung, z Helligkeit
 vec3 ringe(vec2 p,float s,float t){ vec2 g=p/vec2(s,s*.55), z=floor(g), f=fract(g)-.5; float h=fract(sin(dot(z,vec2(127.1,311.7)))*43758.5), h2=fract(h*57.3), u=fract(t*(.7+.5*h2)+h), n=floor(t*(.7+.5*h2)+h); vec2 m=(vec2(fract(h*13.7+n*.37),fract(h*71.3+n*.61))-.5)*.5, d=f-m; float r=length(d), w=sin((r-u*.42)*60.)*exp(-pow((r-u*.42)*17.,2.))*(1.-u)*(1.-u); return vec3(d/max(r,.01)*w,max(w,0.)); }
+// Bühne: Hinter Held und Boss tritt die Welt zurück (dunkler, ohne Dunst), damit ihr eigenes Leuchten trägt. xy Mitte, zw Ausdehnung; uBf ihre Farbe, die auf dem Boden um ihre Füße liegt, uBy ihr Fußpunkt.
+uniform vec4 uBu[2]; uniform vec3 uBf[2]; uniform vec2 uBy[2];
+float buehne(vec2 p){ float g=0.; for(int i=0;i<2;i++){ if(uBy[i].x<=0.) continue; vec2 d=(p-uBu[i].xy)/uBu[i].zw; g=max(g,exp(-dot(d,d)*dot(d,d))*uBy[i].x); } return g; }
 // Luft zwischen den Dingen: fünf Schichten Dunst hintereinander, jede verdeckt nur, was weiter weg steht. Mondstrahlen, Lampen und jeder Effekt leuchten darin.
-vec3 luft(vec3 c,vec2 p,vec2 uv,vec3 L){ float Y=-14.-22.*log(max(1.-texture(uW,vec2(clamp(uv.x,.001,.999),clamp(uv.y,.001,.998)*.72727)).r,.02)); if(Y<-3.) return c;
+vec3 luft(vec3 c,vec2 p,vec2 uv,vec3 L,float bg){ float Y=-14.-22.*log(max(1.-texture(uW,vec2(clamp(uv.x,.001,.999),clamp(uv.y,.001,.998)*.72727)).r,.02)); if(Y<-3.) return c;
   vec3 e=vec3(0.); for(int i=0;i<6;i++) e+=uE[i]*ort(p.x,i); vec3 la=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; la/=1.+.5*max(la.r,max(la.g,la.b)); e=zahm(e*.034+uWet*.075+L*.09)+la*.028;
-  float still=1.-.55*uDim, st=0.; if(uStr.w>0.){ float s=p.x-(540.-p.y)*uStr.x, q=(s-uStr.y)/uStr.z; st=sst(.40,.66,texture(uN,vec2(s*.42+uT*1.6,37.)/1024.).g*.62+texture(uN,vec2(s*1.3-uT*2.6,91.)/1024.).r*.42)*exp(-q*q)*sst(1000.,330.,p.y); }
+  float still=(1.-.55*uDim)*(1.-.80*bg), st=0.; if(uStr.w>0.){ float s=p.x-(540.-p.y)*uStr.x, q=(s-uStr.y)/uStr.z; st=sst(.40,.66,texture(uN,vec2(s*.42+uT*1.6,37.)/1024.).g*.62+texture(uN,vec2(s*1.3-uT*2.6,91.)/1024.).r*.42)*exp(-q*q)*sst(1000.,330.,p.y); }
   for(int i=4;i>=0;i--){ float k=float(i), y=2.6+k*2.6+k*k*.55, z=1.3+((540.-p.y)/69.-y*.5446)/.8387, vi=sst(0.,1.8,Y-y); if(vi<=0.) continue;
     float r=texture(uN,vec2(p.x*.42+y*131.+uT*uLuft.z*(1.4-.2*k),z*46.+y*57.)/1024.).g, f=texture(uN,vec2(p.x*1.15-y*71.+uT*uLuft.z*2.1,z*120.+uT*uLuft.z*.3)/1024.).r;
     float d=vi*exp(-max(z,0.)/uLuft.y)*sst(.16,.80,r*.72+f*.34)*uLuft.x; c=c*(1.-d*.55)+(uDunst*still+uStrahl*st*still*(.6+.8*f)+e)*d; }
@@ -88,10 +91,10 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
   vec3 weit=uE[0]*a.r*ort(p.x,0)+uE[1]*a.g*ort(p.x,1)+uE[2]*a.b*ort(p.x,2)+uE[3]*b.r*ort(p.x,3)+uE[4]*b.g*ort(p.x,4)+uE[5]*b.b*ort(p.x,5);
   float fl=1.+.11*sin(uT*17.+p.x*.004)+.07*sin(uT*29.+1.+p.x*.009);
   float wo=uLuft.z>0.?.42+1.15*sst(.30,.68,texture(uN,(p*vec2(.20,.36)+uT*vec2(3.2,1.1))/1024.).g):1.; // Wolken ziehen vor dem Mond vorbei
-  vec3 c=m*uTint*.46*uMo*wo*(1.-.45*uDim)*(1.-.5*sm)+fe*.55*uWarm*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*zahm(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*zahm(uWet)*1.1*(1.-.4*sm);
+  float bg=buehne(p); vec3 c=m*uTint*.46*uMo*wo*(1.-.45*uDim)*(1.-.5*sm)*(1.-.62*bg)+fe*.55*uWarm*(1.-.45*bg)*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*zahm(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*zahm(uWet)*1.1*(1.-.4*sm);
   if(G>.03) c+=zahm(sp(p+n.xy*vec2(130.,-60.))*.6+sp(p+vec2(n1.g-.5,0.)*70.)*.4)*G*G*.42*(1.-.6*sm); // Nässe und Politur spiegeln jeden Effekt als Streifen
   c+=uDunst*sst(.62,1.,G)*(.10+.50*wo)*(1.-.55*uDim)*(1.-.6*sm)*(1.+3.*ring)+uDunst*nass*haut*.05*(1.-.5*uDim); // in Pfützen steht der helle Dunst des Himmels, Lachen glänzen ruhig mit
-  c+=glut; c=luft(c,p,uv,L); if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05);
+  c+=glut; for(int i=0;i<2;i++){ vec2 d=(p-vec2(uBu[i].x,uBy[i].y))/vec2(uBu[i].z*1.35,uBu[i].z*.46); float f=exp(-dot(d,d)); c+=uBf[i]*f*((al+.006)*(.55+.45*n1.g)+G*G*.10*exp(-d.x*d.x*3.)); } c=luft(c,p,uv,L,bg); if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05);
   c/=1.+.45*max(c.r,max(c.g,c.b)); c=pow(max(c,0.),vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.35); o=vec4(c*sst(0.,.10,max(c.r,max(c.g,c.b)))+(n1.b-.5)*.006,0.); }`; // gerechnet wird in echtem Licht, erst hier in Bildwerten
 /** Kulissen: je Ding ein Streifen aus sechs Feldern, der sich im Wind biegt. */
 export const VS_KUL = `#version 300 es
