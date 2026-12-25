@@ -29,7 +29,7 @@ Q=[]; w,h=1280,720; ag=gr(alb@lum,w,h); mg=gr(m[...,0],w,h)
 for i in range(6): p=gr(rgb(f'P{i}'),w,h)@lum; q=p/(ag+.035); q=q*(1-.5*mg)+mg*.12; Q.append(np.sqrt(np.clip(q,0,4)/4))
 sch('p',np.dstack(Q[:3]),82); sch('q',np.dstack(Q[3:]),82)
 glanz=np.clip((.42-rau)/.36,0,1); sch('n',np.dstack([r_*.5+.5,u_*.5+.5,glanz]),84)
-sch('w',cv2.resize(cv2.GaussianBlur(np.dstack([ob>.5]*3).astype(np.float32),(0,0),3),(480,270)),80)
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from tiefe import schreibe; schreibe(P[...,:3],ob,f'{Z}/platz_{n}_w.webp')
 print({k:os.path.getsize(f'{Z}/platz_{n}_{k}.webp')//1000 for k in 'cmfhpqnw'})
 g=lambda c:np.uint8(np.clip(c/(1+.25*c),0,1)**(1/2.2)*255)[...,::-1]
 up=lambda i:(Q[i]**2*4)[...,None]
