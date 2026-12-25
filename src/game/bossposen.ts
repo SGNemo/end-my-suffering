@@ -75,6 +75,14 @@ export const BLAUBART_P = satz({
   treff1: { b: 'a3', lehn: .03 }, treff2: { b: 'a3', sy: .98 }, zuck: { b: 'a3' }, matt: { b: 'r4' }, sinkt: { b: 'r4', lehn: -.04, sy: .95 }, liegt: { b: 'k4' },
 });
 
+/** Geist im Glas: k1 schwebt mit hängenden Ketten, k2 stürzt greifend vor, r1 getroffen, r2 wird hochgerissen und läuft unten zu Rauch aus, a1 breitet die Arme aus, a2 reißt an den Ketten. Wie groß er ist, stellt `chef/geist.ts` ein. */
+export const GEIST_P = satz({
+  schwebt: { b: 'k1' }, senkt: { b: 'k1', lehn: -.03, kipp: 5, kopf: 8 }, mustert: { b: 'k1', dreh: -12, kopf: -10 }, reckt: { b: 'k1', sy: 1.035, sx: .985, kopf: 6 },
+  ballt: { b: 'r2', lehn: .06, dreh: -8 }, stuerzt: { b: 'k2', lehn: -.05, rot: -.05 }, durch: { b: 'k2', lehn: -.12, sx: 1.06, rot: -.10 }, haelt: { b: 'k2', dreh: -10 },
+  breitet: { b: 'a1', dreh: -6 }, waechst: { b: 'a1', sy: 1.04, lehn: .02 }, thront: { b: 'a1' }, reisst: { b: 'a2', lehn: -.05 }, zerrt: { b: 'a2', lehn: .05, sy: .98 },
+  treff1: { b: 'r1', lehn: .06, rot: .03 }, treff2: { b: 'r1', sy: .97 }, saugt: { b: 'r2' }, saugt2: { b: 'r2', sy: 1.10, sx: .93 }, greift: { b: 'r2', lehn: -.07 }, matt: { b: 'r1', kipp: 10, sy: .96 },
+});
+
 /** Marionette, vorläufig: Es gibt nur k1 (hängt an den Fäden, aus dem Ganzbild geschnitten). Kommen ihre Posenblätter, bekommen genau diese Haltungen die richtigen Zeichnungen: `haengt` und `schwankt` Kampfblatt links, `schwingt` und `faellt` Kampfblatt rechts oder Angriffsblatt, `treff1` und `treff2` Reaktion links, `liegt` und `haufen` Reaktion rechts. */
 export const MARIONETTE_P = satz({
   haengt: { b: 'k1', dreh: -8 }, schwankt: { b: 'k1', dreh: -15, lehn: .02 }, schaut: { b: 'k1', dreh: -6, kopf: -14 }, lauscht: { b: 'k1', dreh: 4, kopf: 12 },

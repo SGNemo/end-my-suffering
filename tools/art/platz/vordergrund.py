@@ -81,6 +81,17 @@ def hoelle():
     ket(70,-60,470); ket(190,-60,250,.8); ket(1850,-60,380); ket(1735,-60,170,.8)
     def boecke(): [rohr([(x,0,0),(x*1.05,0,1.0),(x*.8,0,1.9),(x*1.1,0,2.4)],[.12,.10,.08,.02],eis) for x in (-.5,0,.5)]; rohr([(-.7,0,.75),(.7,0,.75)],.09,eis)
     um(boecke,1880,1130,2.6,.2,(0,-.12)); um(lambda:[block(E,R.gauss(0,1.3),0,R.random()*.25,.6,.5,.42,R,R.random()*3,(R.random(),R.random())) for _ in range(11)],70,1130,2.4); um(lambda:[block(E,R.gauss(0,.9),0,R.random()*.15,.5,.5,.36,R,R.random()*3,(R.random(),R.random())) for _ in range(7)],1560,1150,1.9)
+def gruft():
+    # Bauchige Flaschen links und rechts, eine liegt, Eichenwurzeln hängen von oben herein
+    gl=glatt('fgl',(.10,.12,.11),.10,.1); ko=glatt('fko',(.30,.20,.12),.9); PR=((0,.0),(0,.62),(.10,.74),(.45,.80),(.85,.76),(1.12,.52),(1.28,.27),(1.45,.22),(1.95,.21),(1.98,.29),(2.10,.29),(2.12,.18))
+    def fl():
+        n=40; V=[(r*math.cos(a*math.tau/n),r*math.sin(a*math.tau/n),z) for z,r in PR for a in range(n)]; o=netz('fl',V,[(j*n+a,j*n+(a+1)%n,(j+1)*n+(a+1)%n,(j+1)*n+a) for j in range(len(PR)-1) for a in range(n)],gl,True); walze(0,0,1.95,.19,.42,ko,20)
+    um(fl,105,1150,2.9,0,(0,-.07)); um(fl,330,1165,1.7,0,(0,.10)); um(fl,1845,1155,2.5,0,(0,.09)); um(fl,1600,1135,1.5,.4,(0,1.35)); um(lambda:[block(E,R.gauss(0,1.1),0,R.random()*.2,.55,.5,.36,R,R.random()*3,(R.random(),R.random())) for _ in range(9)],1740,1165,2.0)
+    for px,l,r,d in ((40,520,.34,1),(215,260,.17,1),(1880,430,.30,-1),(1700,210,.15,-1),(1790,300,.10,-1)):
+        P=[Vector(wo(px,-70))]; x,y=px,-70; w=0
+        while y<l: w=w*.7+R.gauss(0,9); x+=w; y+=R.uniform(26,44); P.append(Vector(wo(x,y)))
+        n=len(P); rohr(P,[r*(1-.9*k/n)*(1+.18*noise.noise(Vector((k*.6,px,0))))+.012 for k in range(n)],borke,5)
+        for k in range(2,n,2): d_=Vector((R.gauss(0,.8),0,-R.uniform(.5,1.6))); rohr([P[k],P[k]+d_*.5+Vector((R.gauss(0,.16),0,0)),P[k]+d_],[r*.28,r*.16,.01],borke,2)
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))

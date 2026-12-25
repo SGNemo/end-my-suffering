@@ -23,6 +23,7 @@ const RAUM: Partial<Record<string, Raum>> = {
   frost: { pal: [[.94, .99, 1], [.34, .74, 1], [.05, .18, .42]], licht: 'schild', schwebt: 'licht', wind: [-90, 46], schwer: 30, n: 120, dunst: [.36, .46, .58] },
   altwolf: { pal: [[1, 1, 1], [.70, .84, 1], [.14, .22, .40]], licht: 'schlag', schwebt: 'licht', wind: [-70, -20], n: 60, dunst: [.44, .50, .60] },
   licht: { pal: [[.90, 1, 1], [.20, .84, .92], [.03, .26, .50]], licht: 'blitz', schwebt: 'licht', wind: [0, -90], n: 110, hell: 1.1 },
+  geist: { pal: [[.94, .88, 1], [.50, .24, 1], [.10, .02, .36]], licht: 'gift', schwebt: 'licht', wind: [-20, -60], n: 70, dunst: [.16, .09, .30] },
   teufel: { pal: [[1, .90, .70], [1, .28, .07], [.42, .03, .01]], licht: 'feuer', schwebt: 'glut', wind: [-10, -120], n: 100, dunst: [.22, .08, .06] },
   // Der Tod: nur Licht, das kommt und geht. Nichts treibt, nichts wallt
   tod: { pal: [[1, 1, 1], [.76, .84, 1], [.22, .26, .36]], licht: 'heil', schwebt: 'licht', wind: [0, 0], n: 0, hell: .75 },
@@ -68,6 +69,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   frost: { einfrieren: [.7, 'opfer'], erstarrt: [.3, 'mitte'], tauen: [.25, 'mitte'], zapfenhieb: [.45, 'er'], eissturz: [1.2, 'er'] },
   altwolf: { offen: [1.1, 'er'], naht: [.6, 'er'], leckt: [.55, 'er'] },
   licht: { lichter: [.7, 'er'], echt: [.4, 'er'] },
+  geist: { waechst: [.40, 'er'], schrumpft: [.30, 'er'], woge: [.9, 'mitte'], eingesaugt: [.95, 'er'], entkorkt: [1, 'er'], zersprungen: [1.2, 'er'] },
   teufel: { hoellenfeuer: [.75, 'er'], hochmut: [.75, 'er'], zins: [.6, 'er'], flamme: [.8, 'opfer'], zinsen: [.7, 'er'], haarriss: [1.2, 'er'], kahl: [1.1, 'er'] },
   tod: { sechs: [.5, 'mitte'], licht: [.8, 'mitte'] },
 };

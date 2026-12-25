@@ -177,3 +177,16 @@ test('Teufel: Hochmut dämpft, der Zins heilt höchstens einen Teil des Schadens
   lauf(c, 400, S => { for (const s of S) { if (HAARE.includes(s.was as 'zins')) { glut = s.was!; summe = 0; } for (const h of s.hits) if (s.by === 'main') { (hieb[glut] ??= []).push(h.dmg); summe += h.dmg; } if (s.was === 'zinsen') { zins++; assert.equal(glut, 'zins'); assert.ok(s.amount > 0 && s.amount <= summe * B.teufel.zins + 1); glut = ''; } } });
   const m = (k: string) => hieb[k]!.reduce((a, x) => a + x, 0) / hieb[k]!.length; assert.ok(zins > 3); assert.ok(m('hochmut') < m('hoellenfeuer') * (B.teufel.zu + .1));
 });
+test('Geist im Glas: Er wächst, Schaden drückt ihn klein, die Flasche hält ihn genau so oft, wie sie soll', () => {
+  let ein = 0, hin = 0, woge = 0; for (const seed of [3, 4, 5]) for (const cards of [STARK, ['klinge', 'funke'] as CardId[]]) {
+    const c = make('geist', { seed, cards }), b = c.enemies[0]!; /* er heilt hier ständig, damit der Kampf lang genug läuft */ let gross = 0, drin = false, mal = 0, kaputt = false;
+    lauf(c, 1500, S => { b.hp = b.maxHp; for (const s of S) {
+      if (s.was === 'waechst') { assert.ok(!drin && !kaputt); assert.ok(s.wert! > gross && s.wert! <= 5); gross = s.wert!; }
+      if (s.was === 'schrumpft') { assert.ok(!drin); assert.ok(s.wert! >= 1); gross = s.wert!; }
+      if (s.was === 'eingesaugt') { assert.ok(!drin && !kaputt); drin = true; ein++; assert.equal(s.wert, ++mal); assert.ok(mal <= B.geist.haelt); }
+      if (s.was === 'entkorkt' || s.was === 'zersprungen') { assert.ok(drin); drin = false; gross = s.tuer!; assert.equal(s.was === 'zersprungen', mal === B.geist.haelt); if (s.was === 'zersprungen') { kaputt = true; hin++; } }
+      if (s.was === 'woge') { assert.ok(!drin); assert.equal(gross, 5); woge++; }
+      if (s.kind === 'angriff') assert.ok(!drin, 'in der Flasche greift er nicht an');
+    } });
+  } assert.ok(ein > 3 && hin > 0 && woge > 0, `${ein} ${hin} ${woge}`);
+});
