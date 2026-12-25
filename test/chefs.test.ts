@@ -5,7 +5,7 @@ import type { CardId, EnemyId, TroopId } from '../src/core/data.ts';
 import { Combat } from '../src/core/combat.ts';
 import type { Setup, Step } from '../src/core/combat.ts';
 import { CHEFS, chefText } from '../src/core/chef/index.ts';
-import { auslosen, buildMap } from '../src/core/map.ts';
+import { auslosen, BOSSE, buildMap } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
 import { playRun } from '../sim/player.ts';
 
@@ -42,8 +42,8 @@ test('Tod: immer sechs Lichter, die letzte Kerze bleibt, je Viertel geht eins wi
   }
 });
 test('Auslosen: je Etappe ein Boss, der Tod am Ende, der lange Weg nimmt alle', () => {
-  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 12);
-  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 12); assert.equal(l.at(-1), 'tod');
+  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } const n = Object.keys(BOSSE).length; assert.equal(da.size, n);
+  const l = auslosen(5, true, true); assert.equal(new Set(l).size, n); assert.equal(l.at(-1), 'tod');
   for (let s = 0; s < 200; s++) { const m = buildMap(s, ['egel', 'knecht'], [], ['a', 'b'], 'tod', 3); assert.equal(Math.max(...m.map(n => n.col)), 4); assert.ok(m.some(n => n.kind === 'shop')); assert.equal(m.filter(n => n.kind === 'boss').length, 1); for (const n of m) if (n.kind === 'kampf') assert.ok(n.enemies.length); }
 });
 test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den langen frei', () => {
@@ -132,3 +132,15 @@ test('Ein verlorenes Fünftel eines Bosses zählt wie ein Tod, jedes nur einmal'
     const teile = Math.min(B.kerben - 1, Math.floor((1 - tief) * B.kerben + 1e-9)); assert.ok(teile >= 2, `${id}: ${teile}`); assert.ok(ernten > 0 && ernten <= teile + tote, `${id}: ${ernten} Ernten, ${teile} Fünftel, ${tote} Tote`);
   }
 });
+
+test('Marionette: je Kette fällt höchstens ein Faden, die Hände knüpfen nach, ohne Fäden liegt sie schutzlos', () => {
+  const c = zaeh(make('marionette')), b = c.enemies[0]!; let n: number = B.marionette.faeden, ab = 0, knoten = 0, stuerze = 0, liegt = false;
+  lauf(c, 900, S => { assert.ok(S.filter(s => s.was === 'fadenab').length <= 1); for (const s of S) {
+    if (s.was === 'fadenab') { assert.ok(!liegt); assert.equal(s.wert, --n); ab++; assert.ok(S.filter(q => q.by !== 'gegner' && q.kind !== 'chef').length >= B.marionette.mindestens); }
+    if (s.was === 'knoten') { assert.equal(s.wert, ++n); assert.ok(n <= B.marionette.faeden); knoten++; }
+    if (s.was === 'sturz') { assert.equal(n, 0); liegt = true; stuerze++; }
+    if (s.was === 'aufzug') { assert.ok(liegt); liegt = false; n = B.marionette.faeden; assert.equal(s.wert, n); assert.equal(s.von, stuerze + 1); }
+    if (liegt) assert.notEqual(s.by === 'gegner' && s.kind !== 'chef' ? b.id : '', b.id);
+  } }); assert.ok(ab > 10 && knoten > 0 && stuerze > 1, `${ab} ${knoten} ${stuerze}`);
+});
+test('Marionette: auch eine schwache Hand mit kurzen Ketten schneidet Fäden durch', () => { const c = zaeh(make('marionette', { cards: ['klinge', 'funke', 'haut'] })); let ab = 0; lauf(c, 700, S => { ab += S.filter(s => s.was === 'fadenab').length; }); assert.ok(ab > 0); });

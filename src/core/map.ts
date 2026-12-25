@@ -36,6 +36,14 @@ const LEBKUCHEN: EnemyId[][][] = [
   [['nussknacker', 'nussknacker'], ['nussknacker', 'gummi', 'lebmann'], ['gummi', 'gummi', 'gummi']],
   [['nussknacker', 'nussknacker', 'lebmann'], ['nussknacker', 'gummi', 'gummi'], ['nussknacker', 'lebmann', 'lebmann', 'lebmann']],
 ];
+/** Zweite Etappe, anderer Weg: das verlassene Theater. Requisiten, die sich noch bewegen. */
+const THEATER: EnemyId[][][] = [
+  [['kerze', 'kerze'], ['lebmann', 'lebmann', 'lebmann'], ['kerze', 'lebmann', 'lebmann']],
+  [['nussknacker', 'kerze'], ['ritter', 'lebmann'], ['kerze', 'kerze', 'lebmann']],
+  [['ritter', 'kerze'], ['nussknacker', 'kerze', 'lebmann'], ['kerze', 'kerze', 'lebmann', 'lebmann']],
+  [['ritter', 'nussknacker'], ['nussknacker', 'nussknacker'], ['kerze', 'kerze', 'kerze']],
+  [['ritter', 'nussknacker', 'kerze'], ['nussknacker', 'kerze', 'kerze'], ['ritter', 'ritter', 'lebmann']],
+];
 /** Dritte Etappe: die stille Stadt. */
 const STADT: EnemyId[][][] = [
   [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte']],
@@ -59,7 +67,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach';
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -77,6 +85,7 @@ export const BOSSE = {
   hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: LEBKUCHEN, boss: ['hexe'], bereit: true },
   sandmann:    { stufe: 1, name: 'Die Schlossdächer', ort: 'dach', fights: SCHLOSS, boss: ['sandmann'], bereit: true },
   blaubart:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['blaubart'], bereit: true },
+  marionette:  { stufe: 1, name: 'Das verlassene Theater', ort: 'theater', fights: THEATER, boss: ['marionette'] },
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'], bereit: true },
   zahnfee:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['zahnfee'], einkaeufe: ERWACHEN, tarnung: 'shop', bereit: true },

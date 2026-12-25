@@ -55,6 +55,14 @@ def ort_hoehle():
     a = tex('rocks_ground_02', 5.0, 8, (.62, .60, .66), .26, .5); b = tex('rock_ground', 4.6, -14, (.56, .54, .60), .22, .5); g = misch(a, b, fbm(17, 3))
     d = [('rock_moss_set_02', 3.4, 3, 'rand'), ('namaqualand_boulder_04', 2.4, 3, 'rand'), ('stone_01', .5, 9, 'frei'), ('wooden_candlestick', 1.2, 4, 'rand'), ('brass_candleholders', 1.2, 3, 'rand')]
     return g, d, dict(sonne=('#cfd6ff', .5, 40, 120), himmel=('#16161e', .30), kerzen=120)
+def ort_theater():
+    a = tex('dark_wood', 5.2, 0, (.86, .80, .74), .05, .6); r = np.random.default_rng(3); br = .62; k = np.floor((Y+20)/br); fu = np.abs(((Y+20)/br) % 1-.5)*2  # Dielen quer, jede mit eigener Helligkeit, Fugen und Stößen
+    to = r.random(200)[k.astype(int)]; ver = r.random(200)[k.astype(int)]*5; st = ((X+20+ver) % 4.6); stoss = np.minimum(st, 4.6-st); fug = np.maximum(sst(.90, 1, fu), sst(.03, .0, stoss)); to = to*.6+.4*r.random((200, 20))[k.astype(int), ((X+20+ver)//4.6).astype(int)]
+    a = (a[0]*(.55+.75*to)[..., None]*(1-.85*fug)[..., None], a[1], a[2]*.6+(to-.5)*.05-.16*fug)
+    v = tex('velour_velvet', 2.6, 28, (.12, .42, .37), .03, .5); u = X*np.sign(X); fa = np.sin((Y*1.1+X*.9*np.sign(X))*5.2+3*fbm(23, 3))*.5+.5; v = (v[0]*(.45+.8*fa)[..., None], v[1], v[2]+.10+.34*fa)  # Herabgefallener Vorhang in Falten, nur am Rand
+    m = sst(.0, .14, u-6.5-.9*np.sin(Y*1.3+np.sign(X))-.8*(fbm(29, 4)-.5)); g = tuple(p*(1-(m if p.ndim == 2 else m[..., None]))+q_*(m if p.ndim == 2 else m[..., None]) for p, q_ in zip(a, v))
+    d = [('Chandelier_03', 3.2, 1, 'rand'), ('brass_candleholders', 1.3, 3, 'rand'), ('WoodenChair_01', 1.9, 3, 'rand'), ('treasure_chest', 1.9, 1, 'rand'), ('ornate_mirror_01', 2.4, 1, 'rand'), ('marble_bust_01', 1.3, 2, 'rand'), ('kite_shield', 1.6, 1, 'rand'), ('wooden_ladder', 4.4, 1, 'rand'), ('ornate_medieval_mace', 1.4, 1, 'rand')]
+    return g, d, dict(sonne=('#8fe0d4', 2.4, 28, 128), himmel=('#14302e', .30), kerzen=40, fenster=[('#6fe6c8', 4.0, 1.6)])
 G, DINGE, LICHT = globals()['ort_'+ORT]()
 
 # --- Szene
