@@ -8,7 +8,7 @@ os.environ['FREI'] = 'hart'  # kein Leuchtsaum: Er frisst silbernes Haar und Sta
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; LUFT = 10
 st = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1))
 # hoch: Höhe der Ruhepose ohne Stab in Kampfpunkten. trenn: Linien, an denen sich zwei Figuren berühren (Kampfblatt, x0,y0,x1,y1).
-# breit: zwei Posen oben, zwei unten. tier: Graues Fell bleibt ganz, nur `weich` ([von, bis, breite], die Rute) biegt sich.
+# breit: zwei Posen oben, zwei unten. je: so viele Figuren stehen auf Kampf- und Reaktionsblatt (sonst vier). tier: Graues Fell bleibt ganz, nur `weich` ([von, bis, breite], die Rute) biegt sich.
 # je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen
 B = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/boss.json'))
 
@@ -87,7 +87,7 @@ def reihe(q, n):
 
 def blaetter(n, ordner):
     P = {}
-    for blatt, namen in (('kampf', ['k1', 'k2', 'k3', 'k4']), ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
+    for blatt, namen in (('kampf', ['k1', 'k2', 'k3', 'k4'][:B[n].get('je', 4)]), ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4'][:B[n].get('je', 4)]), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
         datei = f"{os.environ.get('SEITEN', ordner) if blatt in ('seite', 'angriff') else ordner}/{n}_{B[n].get('datei', {}).get(blatt, blatt)}." + ('png' if blatt == 'paar' else 'jpg')
         if not os.path.exists(datei): continue
         b = cv2.imread(datei); bg = np.median(b[:20].reshape(-1, 3), 0); q = leuchtet(b, bg, B[n]['licht'][blatt]) if 'licht' in B[n] else freistellen(b)

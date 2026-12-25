@@ -73,6 +73,20 @@ def theater():
     block(E,0,-15.4,wo(960,1108)[2]-1.7,44,.5,2.4,R)
     tuch((wo(-60,-60),wo(330,-60),wo(70,250),wo(-60,600)),t,R,40,30,.4,.35,3.2); tuch((wo(1990,-60),wo(1600,-60),wo(1850,230),wo(1990,520)),t,R,40,30,.4,.35,3.2)
     for px,py in ((452,150),(1480,96)): rohr([Vector(wo(px,-60)),Vector(wo(px+6,py))],.04,holz); x,y,z=wo(px+6,py+26); kugel(x,y,z,.30,stoff('burlap' if False else 'dark_wood',.8,sat=.2),1.25)
+def teich():
+    h=glatt('halm',(.10,.17,.12),.7); k=glatt('kolben',(.10,.05,.025),.9); bl=blattstoff('weide',(.05,.10,.07),(.10,.15,.09)); rost=glatt('rost',(.22,.10,.05),.7,.5)
+    for px,py,z,g in ((40,1130,14,2.8),(210,1170,9,2.0),(1780,1140,15,3.2),(1890,1110,18,4.4),(1600,1190,8,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
+    V=[];F=[] # Weidenruten hängen oben in die Ecken
+    for i in range(46):
+        links=i%5<3; px=(-60+430*R.random()**1.5) if links else (1985-330*R.random()**1.5); lang=(520*(1-px/520) if links else 420*(1-(1985-px)/460))*R.uniform(.45,1)+40; a,b=Vector(wo(px,-70)),Vector(wo(px+R.uniform(-30,30),lang)); n=max(4,int((b-a).length/.30))
+        for j in range(n):
+            p=a.lerp(b,j/n)+Vector((.10*math.sin(j*.5+i),0,0))
+            for sx in (-1,1): l=R.uniform(.34,.55); e=Vector((sx*R.uniform(.25,.5),0,-.85)).normalized()*l; q=Vector((-e.z,0,e.x)).normalized()*l*.10; m=len(V); V+=[tuple(p),tuple(p+e*.45+q),tuple(p+e),tuple(p+e*.45-q)]; F.append((m,m+1,m+2,m+3))
+    o=netz('ruten',V,F,bl); o.data.attributes.new('zufall','FLOAT','POINT').data.foreach_set('value',[(i//4*7%10)/10 for i in range(len(V))])
+    a,b=Vector(wo(1700,-60)),Vector(wo(1716,150)); n=int((b-a).length/.40)
+    for i in range(n):
+        p=a.lerp(b,(i+.5)/n); t=np.linspace(0,math.tau,15)[:-1]; rohr([tuple(p+Vector((.14*math.sin(v)*(1 if i%2 else .25),-.12*math.sin(v)*(0 if i%2 else 1),.29*math.cos(v)))) for v in t],.045,rost,2,True)
+    rohr([tuple(b+Vector((x*1.1,0,z*1.1))) for x,z in ((0,.05),(0,-.45),(.03,-.80),(.20,-1.04),(.46,-1.02),(.60,-.80),(.58,-.55))],[.09,.09,.10,.10,.08,.06,.008],rost,3)
 def hoelle():
     def ket(px,y0,y1,k=1):
         a,b=Vector(wo(px,y0)),Vector(wo(px+R.uniform(-30,30),y1)); n=int((b-a).length/(.42*k))

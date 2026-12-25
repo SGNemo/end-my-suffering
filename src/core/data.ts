@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'frost' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'frost' | 'nixe' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -177,6 +177,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   marionette: { id: 'marionette', name: 'Die Marionette', hp: 690, dmg: 15, every: 4.6, hinweis: 'Hängt an fünf Fäden. Lange Ketten schneiden sie durch, sonst knüpfen die Hände sie wieder an' },
   teufel:     { id: 'teufel', name: 'Der Teufel mit den drei goldenen Haaren', hp: 720, dmg: 13, every: 4.6, hinweis: 'In jedem goldenen Haar steckt eine Kraft. Eine starke Kette reißt das Haar aus, das gerade glüht' },
   frost:      { id: 'frost', name: 'Väterchen Frost', hp: 830, dmg: 18, every: 4.8, hinweis: 'Friert deine Karten ein und schlägt mit dem zu, was sie ausgelöst hätten. Ketten tauen das Eis, dann stürzt alles auf ihn' },
+  nixe:       { id: 'nixe', name: 'Die Nixe im Teich', hp: 785, dmg: 17.5, every: 4.8, hinweis: 'Zieht dich an ihrem Haken in den Teich. Ketten ziehen dagegen, bis sie selbst an Land liegt' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Gefährten an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -229,6 +230,8 @@ export const B = {
   teufel: { erstes: 2.5, dauer: 6, pause: .5, riss: .05, locker: .2, zupf: .02, spuerbar: .4, zu: .45, auf: 1.5, baff: 3.5, flammen: 2, glut: .4, zins: .6, hoechstens: .08, zorn: 1.1, schnell: .92, kahl: 1.1 },
   /** Väterchen Frost: Karten im Eis (höchstens, und nie mehr als ein Drittel), Sekunden bis zur ersten, Abstand, Pause nach dem Eissturz; Eis je Karte, so viel taut höchstens je Kette; so viele Zapfen hängen höchstens, Schaden je Zapfen beim Sturz, sein Angriff mit Zapfen; Schaden auf ihn mit Eis und baff, Sekunden baff. */
   frost: { karten: 2, erstes: 3, abstand: 4.5, pause: 2, eis: 9, jeKette: 6, zapfen: 7, sturz: 9, hieb: 1.3, zu: .8, auf: 1.45, baff: 4 },
+  /** Nixe: Sekunden bis zum ersten Haken, Pause bis zum nächsten; wo der Held am Anfang steht (0: sie liegt an Land, 100: er ist im Teich); Abstand ihrer Rucke und wie weit jeder zieht, Zorn je neuem Haken; so weit zieht jedes Glied einer eigenen Kette zurück, höchstens so weit je Kette; Schaden auf sie im Wasser und an Land, Sekunden an Land; ihr Hieb unter Wasser und wie viel sie dabei trinkt. */
+  nixe: { erstes: 3, pause: 2.5, anfang: 50, takt: 2, ruck: 10.5, zorn: 1.08, jeGlied: 3, jeKette: 13, zu: .75, auf: 1.5, liegt: 4, unter: 1.5, trinkt: .05 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */

@@ -177,3 +177,10 @@ test('Teufel: Hochmut dämpft, der Zins heilt höchstens einen Teil des Schadens
   lauf(c, 400, S => { for (const s of S) { if (HAARE.includes(s.was as 'zins')) { glut = s.was!; summe = 0; } for (const h of s.hits) if (s.by === 'main') { (hieb[glut] ??= []).push(h.dmg); summe += h.dmg; } if (s.was === 'zinsen') { zins++; assert.equal(glut, 'zins'); assert.ok(s.amount > 0 && s.amount <= summe * B.teufel.zins + 1); glut = ''; } } });
   const m = (k: string) => hieb[k]!.reduce((a, x) => a + x, 0) / hieb[k]!.length; assert.ok(zins > 3); assert.ok(m('hochmut') < m('hoellenfeuer') * (B.teufel.zu + .1));
 });
+test('Nixe: Ketten ziehen sie an Land, wer nicht zieht, geht unter, und beides löst den Haken', () => {
+  const c = zaeh(make('nixe')), b = c.enemies[0]!; let wo = -1, land = 0; lauf(c, 500, S => { for (const s of S) { if (s.kind !== 'chef') continue; assert.ok(s.wert! >= 0 && s.wert! <= 100);
+    if (s.was === 'hakenwurf') { assert.equal(wo, -1, 'nie zwei Haken'); wo = s.wert!; assert.equal(wo, B.nixe.anfang); }
+    if (s.was === 'zugruck') { assert.ok(s.wert! > wo); wo = s.wert!; } if (s.was === 'gegenzug') { assert.ok(s.wert! < wo && s.wert! >= wo - B.nixe.jeKette - 1); wo = s.wert!; }
+    if (s.was === 'anland') { assert.equal(s.wert, 0); assert.equal(s.von, ++land); wo = -1; assert.ok(b.next >= c.t + B.nixe.liegt - 1e-6); } if (s.was === 'untergang') { assert.equal(s.wert, 100); wo = -1; } } }); assert.ok(land > 0);
+  const d = make('nixe', { cards: ['schleif'], troops: [] }), e = d.enemies[0]!; e.maxHp = 1e6; e.hp = 5e5; const m = arten(d, 300); assert.ok(!m.has('anland') && m.get('untergang')!.some(s => s.amount! > 0));
+});

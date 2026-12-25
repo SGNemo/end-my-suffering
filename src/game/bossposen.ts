@@ -64,6 +64,14 @@ export const FROST_P = satz({
   steht: { b: 'k1' }, horcht: { b: 'k1', kopf: -7, dreh: -4 }, neigt: { b: 'k1', kopf: 3, lehn: -.012, sy: .992 }, hebt: { b: 'k1', dy: -10, sy: 1.012, lehn: .02 }, stoesst: { b: 'k1', sy: .975, lehn: -.03, dreh: -6 }, haucht: { b: 'k1', lehn: -.05, dreh: -10, kipp: 5 }, wirft: { b: 'k1', lehn: -.07, dreh: -14, sy: .985 },
   treff1: { b: 'k1', lehn: .06, rot: .02, dreh: 6 }, treff2: { b: 'k1', lehn: .03, sy: .985 }, matt: { b: 'k1', lehn: -.03, sy: .96, kipp: 6 },
 });
+/** Nixe: k1 steht, das Kleid zerfließt zur Pfütze, der Haken hängt; k2 wirft, der Arm weit nach vorn; a1 schwingt die Kette über dem Kopf; a2 zieht mit beiden Händen; r1 getroffen; r2 sitzt im Trockenen. An `hand` von k2 und a2 beginnt die echte Kette. */
+export const NIXE_P = satz({
+  ruhe: { b: 'k1' }, wiegt: { b: 'k1', dreh: -7, lehn: -.008 }, schaut: { b: 'k1', kopf: -9, dreh: -3 }, neigt: { b: 'k1', kopf: 5, kipp: 3 },
+  schwingt: { b: 'a1' }, holt: { b: 'a1', lehn: .05, dreh: 5 }, wirft: { b: 'k2', lehn: -.05, dreh: -8, sy: .985 }, streckt: { b: 'k2', lehn: -.02 }, hebt: { b: 'k2', lehn: .04, sy: 1.02 },
+  haelt: { b: 'a2' }, stemmt: { b: 'a2', lehn: .035, sy: .985 }, reisst: { b: 'a2', lehn: .10, rot: .03, sy: .965, dreh: 7 }, wankt: { b: 'a2', lehn: -.08, dreh: -10 }, gleitet: { b: 'a2', lehn: -.14, sy: .96, dreh: -14 },
+  treff1: { b: 'r1', lehn: .03 }, treff2: { b: 'r1', sy: .98 }, faellt: { b: 'r1', lehn: -.12, sy: .95 },
+  liegt: { b: 'r2' }, atmet: { b: 'r2', sy: 1.012 }, blickt: { b: 'r2', kopf: -8, dreh: -4 }, sinkt: { b: 'r2', sy: .93, lehn: -.04 },
+});
 /** Teufel: k0 sitzt gelangweilt im Sessel. Bis Kampf-, Reaktions- und Angriffsblatt des Auftraggebers da sind, stehen alle Haltungen auf dieser einen Zeichnung; er greift an, ohne aufzustehen. */
 export const TEUFEL_P = satz({
   ruhe: { b: 'k0' }, atmet: { b: 'k0', sy: .994 }, blickt: { b: 'k0', dreh: -6 }, holt: { b: 'k0', dreh: 4, lehn: .012 }, sticht: { b: 'k0', dreh: -9, lehn: -.014 }, zuck: { b: 'k0', lehn: .03, sy: .985 }, treff1: { b: 'k0', lehn: .035, rot: .015 }, treff2: { b: 'k0', sy: .985 }, matt: { b: 'k0', lehn: .02, sy: .97 }, zorn: { b: 'k0', dreh: -8, sy: 1.015 }, endet: { b: 'k0', sy: .95, lehn: .03 },

@@ -88,7 +88,7 @@ export const ENEMY_POS: [number, number][] = [[4.2, -.3], [6.2, 2.4], [6.6, -2.7
 export class Stage {
   r: Renderer; world: World; t = 0; actors = new Map<string, Actor>(); fx: Fx[] = []; hero: Actor; atlas: Record<string, Atlas>;
   calm = false; dimTo = 0; private dimNow = 0; private shakes: { t0: number; s: number }[] = []; private punch: { t0: number; a: number; x: number; y: number }[] = [];
-  private move: HeroMove | null = null; heroAlive = true; heroVisible = true; shield = 0; /** Gesammelte Ladung des Donnergrolls, 0 bis 1. */ charge = 0; /** Kritische Treffer in Folge. */ serie = 0; ready = false; stageTint: V3 = [1, 1, 1];
+  move: HeroMove | null = null; heroAlive = true; heroVisible = true; shield = 0; /** Gesammelte Ladung des Donnergrolls, 0 bis 1. */ charge = 0; /** Kritische Treffer in Folge. */ serie = 0; ready = false; stageTint: V3 = [1, 1, 1];
   private pics: { x: number; y: number; t: number }[] = []; private pic = 0; private lastDt = 0; private blink = 0; private nextBlink = 2; hieb = 0;
   held: Held3D; /** Wie stark der Build ist, 0..1: mehr Hiebe, größere Schweife, Aura. */ macht = 0;
   veil = 0; private veilNow = 0; fire = 1;
@@ -105,7 +105,8 @@ export class Stage {
   /** Das Bild schließt sich wie ein Lid (Sandmann). */ private lidB: Blinzeln | null = null;
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
-  reset(): void { const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  /** So weit zieht jemand den Helden gerade von seinem Platz (Nixe), in Metern. */ zug = 0;
+  reset(): void { this.zug = 0; this.fire = 1; const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -415,7 +416,7 @@ export class Stage {
     // Lagerfeuer
     if (this.world.ort !== 'schlaf') { const fl = 1 + .10 * Math.sin(t * 17) + .06 * Math.sin(t * 29 + 1); r.lights.push({ x: FIRE[0], y: FIRE[1] - 20, r: 640 + 120 * (this.fire - 1), s: .52 * fl * (1 - .35 * this.dimNow) * this.fire, c: [1, .54, .24], fest: true });
     const fh = 85 * (1 + .25 * (this.fire - 1)); this.fireQuad(FIRE[0], FIRE[1] + 20, 60 * (.8 + .2 * this.fire), fh);
-    for (let i = 0; i < 12; i++) { const k = (t * .45 + i * .618) % 1, xo = Math.sin(i * 5.3) * 16, f = (z: number) => [FIRE[0] + xo + 26 * Math.sin(i * 2 + z * 7) * z, FIRE[1] - 30 - 190 * z] as const, a = f(k), b = f(k + .02); r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.6 * (1 - k), 9, [1, .8, .4], [1, .5, .1], [.8, .2, .02], .55); } }
+    for (let i = 0; i < 12; i++) { const k = (t * .45 + i * .618) % 1, xo = Math.sin(i * 5.3) * 16, f = (z: number) => [FIRE[0] + xo + 26 * Math.sin(i * 2 + z * 7) * z, FIRE[1] - 30 - 190 * z] as const, a = f(k), b = f(k + .02); r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.6 * (1 - k), 9, [1, .8, .4], [1, .5, .1], [.8, .2, .02], .55 * Math.min(1, this.fire)); } }
     this.lande(t); this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.farbe ? [f.farbe[0] * .5, f.farbe[1] * .5, f.farbe[2] * .5] : f.art > 1 ? [.035, .03, .05] : f.art ? [.20, .05, .40] : [.30, .008, .02], f.farbe ? [(.35 + .65 * f.farbe[0]) * nass, (.35 + .65 * f.farbe[1]) * nass, (.35 + .65 * f.farbe[2]) * nass] : f.art > 1 ? [.16 * nass, .10 * nass, .08 * nass] : f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
     const live = this.fx.slice(); for (const f of live) { const q = t - f.t0; if (q >= 0 && (q < f.dur || f.dur <= .001)) f.f(q, clamp(q / f.dur)); }
     this.world.draw(r, t, this.dimNow, r.lights.reduce((m, l) => Math.max(m, l.r > 500 ? l.s : 0), 0));
@@ -566,7 +567,7 @@ export class Stage {
     const m = this.move, e = s.findLast(q => q[2]), q = m ? (this.t - m.t0) / m.hit : 1; if (e && q < .8) { A.glow(x + e[0], y + e[1], 26 + 60 * q, this.wer.schein.klinge[1], .75 * q); A.glow(x + e[0], y + e[1], 9, this.wer.schein.klinge[0], 1.1 * q); } // Aufladen der Klinge
   }
   private drawHero(): void {
-    const p = this.heroPose(), a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z - (p.tief ?? 0); const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); this.heldOrt = [x, y]; if (p.weg) { if (this.waffe === 'schaufel') this.r.lights.push({ x: sx, y: sy - 6, r: 430, s: 1.5, c: this.wer.schein.licht, h: 24 }); return; } // Unter der Erde sieht man nur sein Licht wandern
+    const p0 = this.heroPose(), p = this.zug ? { ...p0, x: p0.x + this.zug } : p0, a = this.hero; a.x = p.x; a.y = p.y; const o = this.pose(a); o.z += p.z - (p.tief ?? 0); const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); this.heldOrt = [x, y]; if (p.weg) { if (this.waffe === 'schaufel') this.r.lights.push({ x: sx, y: sy - 6, r: 430, s: 1.5, c: this.wer.schein.licht, h: 24 }); return; } // Unter der Erde sieht man nur sein Licht wandern
     this.malen(p, x, y);
     this.nachbilder = this.nachbilder.filter(n => this.t - n.t0 < .36); if (!this.blattDa) for (const n of this.nachbilder) { const q = Math.max(0, this.t - n.t0) / .36; this.r.sprites.push({ atlas: 'hero', f: String(n.platz), x: n.x - 14 * q * q, y: n.y, z: n.z, rot: 0, sq: 1, scale: 1, flip: 1, al: 1, hi: 0, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: this.wer.schein.klinge[1], left: true, ghost: 1.02 + .66 * (1 - q) ** 1.3 }); }
     if (!p.tief) this.aura(sx, y, p.aura); this.schweif();

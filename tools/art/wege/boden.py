@@ -55,6 +55,21 @@ def ort_winter():
     a = tex('snow_02', 5.6, 24, (.90, .94, 1.0), .16, .3); b = tex('cobblestone_floor_04', 4.4, 14, (.42, .52, .66), .16, .4); g = misch(a, b, fbm(21, 3)*1.0-.24)
     d = [('fir_sapling_medium', 3.2, 4, 'rand'), ('wooden_bucket_01', .9, 3, 'rand'), ('wine_barrel_01', 1.5, 2, 'rand'), ('dry_branches_medium_01', 2.0, 6, 'rand'), ('wooden_lantern_01', 1.0, 2, 'rand'), ('tree_stump_01', 2.2, 1, 'rand')]
     return g, d, dict(sonne=('#b8d6ff', 2.0, 26, 132), himmel=('#16305a', .32), aeste=6, fenster=[('#ff9c48', -5.0, 1.6)])
+def ort_teich():
+    a = tex('forrest_ground_01', 5.2, 12, (.62, .86, .74), .16, .7); b = tex('brown_mud_leaves_01', 4.6, -20, (.52, .68, .66), .10, .5); g = misch(a, b, fbm(31, 3)*1.1-.06)
+    # Schwarzes Wasser drückt von den Rändern herein, darauf Seerosen; in der Mitte bleibt es trocken
+    w = sst(.0, .10, np.maximum(np.abs(X)/8.4, np.abs(Y)/5.1)**2.2+.75*(fbm(33, 3)-.5)-.70); tief = np.full((1080, 1920, 3), (.012, .030, .034), np.float32); hoch = np.full((1080, 1920), -.30, np.float32); r = np.random.default_rng(8); n = 0
+    for _ in range(9000):
+        px, py = int(r.uniform(0, 1919)), int(r.uniform(0, 1079))
+        if w[py, px] < .9 or fbm_[py, px] < .47: continue
+        R_ = r.uniform(9, 27); wi = r.uniform(0, 360); f_ = np.array((.045, .16, .085))*r.uniform(.6, 1.25); cv2.ellipse(tief, (px, py), (int(R_), int(R_*.96)), wi, 18, 342, tuple(float(q) for q in f_), -1, cv2.LINE_AA); cv2.ellipse(hoch, (px, py), (int(R_), int(R_*.96)), wi, 18, 342, float(-.24+.02*r.random()), -1, cv2.LINE_AA); n += 1
+        if r.random() < .07:
+            for k in range(9): cv2.ellipse(tief, (int(px+R_*.42*math.cos(k*.698)), int(py+R_*.42*math.sin(k*.698))), (max(2, int(R_*.30)), max(1, int(R_*.13))), k*40, 0, 360, (.62, .72, .70), -1, cv2.LINE_AA)
+        if n > 420: break
+    k = w[..., None]; g = (g[0]*(1-k)+tief*k, g[1]*(1-w)+(.10+.35*(hoch > -.29))*w, g[2]*(1-w)+hoch*w)
+    d = [('rock_moss_set_01', 3.0, 3, 'rand'), ('fern_02', 1.8, 12, 'rand'), ('wooden_bucket_01', .9, 2, 'rand'), ('wooden_lantern_01', 1.0, 2, 'rand'), ('dry_branches_medium_01', 2.0, 5, 'rand'), ('stone_01', .5, 8, 'frei'), ('single_root', 3.6, 2, 'rand')]
+    return g, d, dict(sonne=('#a6e8e2', 2.6, 32, 124), himmel=('#12302f', .30), aeste=7, fenster=[('#ffa050', -4.6, 1.8)])
+fbm_ = fbm(37, 4)
 def ort_hoehle():
     a = tex('rocks_ground_02', 5.0, 8, (.62, .60, .66), .26, .5); b = tex('rock_ground', 4.6, -14, (.56, .54, .60), .22, .5); g = misch(a, b, fbm(17, 3))
     d = [('rock_moss_set_02', 3.4, 3, 'rand'), ('namaqualand_boulder_04', 2.4, 3, 'rand'), ('stone_01', .5, 9, 'frei'), ('wooden_candlestick', 1.2, 4, 'rand'), ('brass_candleholders', 1.2, 3, 'rand')]
