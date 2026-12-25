@@ -1,6 +1,6 @@
 /** Väterchen Frost im Kampf. Seine Laterne friert Karten ein: Sie hängen in Eisplatten über dem Platz. Was sie getan hätten, erstarrt mitten in der Luft als Zapfen, in dem die Farbe der Karte weiterglüht. Er bricht sich Zapfen ab und wirft damit, und taust du das Eis, stürzen alle auf ihn.
  *  Wie viel Eis noch zu tauen ist, zeigt der Boden: Von seinen Füßen wächst eine Eisfront auf dich zu und weicht mit jeder Kette.
- *  Das Eis ist echt (`tools/art/quellen/eis.py`), die Figur gezeichnet. BIS DIE KAMPFPOSEN KOMMEN steht er in einer einzigen, aus dem Ganzbild freigestellten Haltung (`FROST_P` in `bossposen.ts`): danach dort die Posen eintragen und in `map.ts` `bereit: true` setzen. */
+ *  Das Eis ist echt (`tools/art/quellen/eis.py`), die Figur gezeichnet (Posen des Auftraggebers, `FROST_P` in `bossposen.ts`). */
 import type { CardId } from '../../core/data.ts';
 import { B, CARDS } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -12,7 +12,7 @@ import type { V3 } from '../gl.ts';
 import { COL } from '../icons.ts';
 import { INTRO_FROST } from '../intro_frost.ts';
 import * as N from '../natur.ts';
-import { antreten, bewegt, eigenesEnde, jetzt, maleSatz, nachglut, takte, wach, zeige } from '../posen.ts';
+import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, nachglut, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { leuchte } from '../schein.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
@@ -33,8 +33,8 @@ const farbe = (k: CardId): V3 => { const h = COL[CARDS[k].farbe]; return [1, 3, 
 
 interface Zapfen { k: CardId; form: number; da: number; platz: number; x: number; y: number }
 interface Platte { k: CardId; platz: number; da: number }
-interface Stand { platten: Platte[]; zapfen: Zapfen[]; eis: number; ganz: number; zeigt: number; hand: { z: Zapfen; t: number } | null; erklaert: boolean; lampe: P2; augen: P2[]; lodert: number }
-const neu = (): Stand => ({ platten: [], zapfen: [], eis: 0, ganz: 1, zeigt: 0, hand: null, erklaert: false, lampe: [-20, -110], augen: [], lodert: -9 });
+interface Stand { platten: Platte[]; zapfen: Zapfen[]; eis: number; ganz: number; zeigt: number; hand: { z: Zapfen; t: number } | null; erklaert: boolean; lampe: P2; fuss: P2 | null; augen: P2[]; lodert: number }
+const neu = (): Stand => ({ platten: [], zapfen: [], eis: 0, ganz: 1, zeigt: 0, hand: null, erklaert: false, lampe: [-20, -110], fuss: null, augen: [], lodert: -9 });
 let S = neu(), laedt: Promise<void> | null = null, figur: Blattfigur | null = null, blatt = '';
 
 // ---------- Was in der Luft hängt ----------
@@ -71,8 +71,8 @@ function haengt(st: Stage, A: Actor): void {
     if (S.hand) { const h = S.hand, q = st.t - h.t, u = weich(q / .34), [lx, ly] = greif(A), x = h.z.x + (lx - h.z.x) * u, y = h.z.y + (ly - h.z.y) * u - 40 * Math.sin(Math.PI * u); zapfen(st, h.z, x, y, 196, 1.35 * u, 1, 1.2); }
   });
 }
-/** Hält er einen Zapfen, schwebt er neben ihm über der Laterne. */ const greif = (A: Actor): P2 => { const [x, y] = A.at(0); return [x - 150 * A.scale, y - 236 * A.scale]; };
-const laterne = (A: Actor): P2 => { const [x, y] = A.at(0); return [x + S.lampe[0] * A.scale, y + S.lampe[1] * A.scale]; };
+/** Hält er einen Zapfen, schwebt er über seiner ausgestreckten Hand. */ const greif = (A: Actor): P2 => { const [x, y] = A.at(0); return [x - 132 * A.scale, y - 214 * A.scale]; };
+/** Die Flamme der Laterne, auch wenn er sich gerade bewegt. */ const laterne = (A: Actor): P2 => { const [x, y] = S.fuss ?? A.at(0); return [x + S.lampe[0] * A.scale, y + S.lampe[1] * A.scale]; };
 
 // ---------- Effekte ----------
 /** Eis zerspringt: Splitter, Eisstaub, ein kaltes Licht. */
@@ -86,27 +86,28 @@ const lodern = (st: Stage, A: Actor, vor: number): void => { S.lodert = st.t + v
 
 /** Angriff 1: Er stößt den Stab auf, und eine Spur aus Eisspitzen bricht auf das Opfer zu aus dem Boden, bis sie es von unten trifft. */
 function spitzen(st: Stage, A: Actor, z: Actor, hit: number): void {
-  const s = hit / .5, los = .15 * s, [ax, ay] = laterne(A), a: P2 = [ax, A.at(0)[1] + 6], e = z.at(0), n = 11, L: { p: P2; t: number; h: number; w: number; f: number }[] = []; void ay;
-  zeige(st, A, takte([{ bis: .13, p: FROST_P.hebt, z: .16 }, { bis: .20, p: FROST_P.stoesst, z: 0, sq: .95 }, { bis: 1.05, p: FROST_P.steht }], hit));
+  const s = hit / .5, los = .20 * s, [ax, ay] = A.at(0), a: P2 = [ax - 14, ay + 6], e = z.at(0), n = 11, L: { p: P2; t: number; h: number; w: number; f: number }[] = [];
+  zeige(st, A, takte([{ bis: .05, p: FROST_P.holt }, { bis: .15, p: FROST_P.hebt, z: .10, gross: 1.02 }, { bis: .20, p: FROST_P.stoesst, z: 0, wisch: true, gross: 1.04 }, { bis: .34, p: FROST_P.stoesst, sq: .95, zittert: .7, gross: 1.04 }, { bis: 1.0, p: FROST_P.greift, gross: 1.04 }], hit));
   for (let i = 0; i < n; i++) { const u = (i + 1) / n, t = los + (hit - los) * u ** 1.35; for (const d of i === n - 1 ? [-1, 0, 1] : [i % 2 ? .5 : -.5]) L.push({ p: [a[0] + (e[0] - a[0]) * u + d * 46, a[1] + (e[1] - a[1]) * u + (i === n - 1 ? 8 * Math.abs(d) : 16 * d)], t, h: i === n - 1 ? (d ? 190 : 270) : 90 + 80 * u + 50 * hash(i * 3), w: i === n - 1 ? d * .32 : (hash(i * 9) - .5) * .5 - .18, f: i === n - 1 ? (d ? 1 : 2) : i < 4 ? 0 : 1 }); }
   st.run(hit + 1.0, q => { for (const c of L) { const k = q - c.t; if (k < 0) continue; const auf = feder(k, .12), ab = weich((k - .42 - .2 * hash(c.t * 91)) / .3), h = c.h * auf * (1 - .35 * ab); if (ab >= 1) continue; kristall(st, c.f, c.p[0], c.p[1] + 6, h, c.w, 1, 1 - ab, c.p[1] + 2); } const k = klemm((q - los) / (hit - los)), x = a[0] + (e[0] - a[0]) * k ** .74, y = a[1] + (e[1] - a[1]) * k ** .74; if (q > los && q < hit) st.r.lights.push({ x, y: y - 30, r: 420, s: .9, c: EIS[1], h: 20 }); });
   st.after(los, () => { reif(st, a[0], a[1], 130, -1); leuchte(st, 'schild', a[0], a[1] - 40, EIS, { r: 520, s: 1.0, lang: .5 }); N.splitter(st, a[0], a[1] - 6, a[1], 8, { kraft: .5 }); });
   L.forEach((c, i) => { if (i % 2 === 0) st.after(c.t, () => N.splitter(st, c.p[0], c.p[1] - 4, c.p[1], 4, { kraft: .55, r: [3, 9] })); });
   st.after(hit, () => { springt(st, e[0], e[1] - 70, e[1], 1.1); st.shake(8); });
 }
-/** Angriff 2: Er haucht über die Laterne. Der Atem rollt über das Opfer, es steht einen Herzschlag lang in einem Eisblock, dann springt der Block. */
+/** Angriff 2: Er geht auf das Opfer zu und hält ihm die Laterne vor. Der Atem rollt über das Opfer, es steht einen Herzschlag lang in einem Eisblock, dann springt der Block. */
 function hauch(st: Stage, A: Actor, z: Actor, hit: number): void {
-  const s = hit / .5, los = .12 * s, zu = .34 * s; zeige(st, A, takte([{ bis: .14, p: FROST_P.neigt }, { bis: .62, p: FROST_P.haucht }, { bis: 1.05, p: FROST_P.steht }], hit)); lodern(st, A, los);
+  const s = hit / .5, los = .12 * s, zu = .34 * s; zeige(st, A, takte([{ bis: .10, p: FROST_P.holt, weg: .35 }, { bis: .16, p: FROST_P.haucht, weg: 1, wisch: true, gross: 1.05 }, { bis: .92, p: FROST_P.haucht, weg: 1, gross: 1.08 }, { bis: 1.08, p: FROST_P.holt, weg: .4, gross: 1.03 }, { bis: 1.2, p: FROST_P.neigt, weg: 0 }], hit), bis(A, z, 4.4)); lodern(st, A, los);
   st.after(los, () => { const [x, y] = laterne(A), e = z.at(z.size * .5); for (let i = 0; i < 9; i++) { const u = i / 8, t = u * (zu - los); N.rauch(st, x + (e[0] - x) * u, y + (e[1] - y) * u, { r: 46 + 84 * u, weit: 30 + 40 * u, n: 2, al: .5, dur: .9, steig: 0, zieht: -150, farbe: ATEM, sanft: true, delay: t }); } st.stream([x, y], () => z.at(z.size * .5), EIS, 26, zu - los); });
   const h0 = Math.max(150, z.at(0)[1] - z.at(z.size * z.scale)[1]);
   st.run(hit - zu * .8, (_, p) => { const [x, y] = z.at(0), k = feder(p * .2, .13), m = h0 * 1.55; ding(st, 'eis', BROCKEN, x, y - h0 * .52, m * k, 0, { z: y + 3, al: .72 * k, hell: .75 }); for (const [dx, w, f, q] of [[-50, -.12, 1, 1.0], [46, .14, 1, 1.1], [4, 0, 0, 1.0]] as const) kristall(st, f, x + dx * h0 / 170, y + 8, h0 * 1.15 * q, w, k, .95 * klemm(k), y + 5); st.r.lights.push({ x, y: y - 90, r: 420, s: .9 * k, c: EIS[1] }); }, zu * .8);
   st.mod(z, hit - zu * .8 + .3, (_, q, o) => { const d = hit - zu * .8, k = q < d ? klemm(q / .06) : 1 - klemm((q - d) / .3); o.tint = [.42, .70, .92, Math.max(o.tint[3], .55 * k)]; }, zu * .8);
   st.after(hit, () => { const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; springt(st, x, y, b, 1.5); springt(st, x, y - 60, b, .8); reif(st, x, b, 150); st.shake(9); });
 }
-/** Angriff 3, mit deinem eigenen Treffer: Er schleudert den abgebrochenen Zapfen, und im Opfer platzt die Farbe der Karte heraus. */
+/** Angriff 3, mit deinem eigenen Treffer: Mit der Laterne schlägt er den abgebrochenen Zapfen los, und im Opfer platzt die Farbe der Karte heraus. */
 function wurf(st: Stage, A: Actor, z: Actor, hit: number): void {
-  const h = S.hand!; S.hand = null; const c = farbe(h.z.k), s = hit / .5, los = .20 * s, a = greif(A); zeige(st, A, takte([{ bis: .20, p: FROST_P.hebt }, { bis: .60, p: FROST_P.wirft }, { bis: 1.1, p: FROST_P.steht }], hit));
+  const h = S.hand!; S.hand = null; const c = farbe(h.z.k), s = hit / .5, los = .20 * s, a = greif(A); zeige(st, A, takte([{ bis: .10, p: FROST_P.greift }, { bis: .17, p: FROST_P.hebt }, { bis: .23, p: FROST_P.wirft, wisch: true, gross: 1.05 }, { bis: .80, p: FROST_P.wirft, gross: 1.08 }, { bis: 1.05, p: FROST_P.holt }], hit));
   st.run(hit, q => { const e = z.at(z.size * .5), u = klemm((q - los) / (hit - los)) ** 1.5, x = a[0] + 34 * weich(q / los) * (1 - u) + (e[0] - a[0]) * u, y = a[1] + (e[1] - a[1]) * u, w = Math.atan2(e[1] - a[1], e[0] - a[0]) - Math.PI / 2; zapfen(st, h.z, x, y, 190, q < los ? 1.35 + (w - 1.35) * weich(q / los) : w, 1, 1.5); if (u > 0) for (let i = 1; i < 6; i++) { const v = Math.max(0, u - .05 * i); st.r.add.glow(a[0] + (e[0] - a[0]) * v, a[1] + (e[1] - a[1]) * v, 30 - 4 * i, i % 2 ? c : EIS[1], .5 - .08 * i); } st.r.lights.push({ x, y, r: 460, s: 1.1, c }); });
+  st.after(los, () => { const [x, y] = laterne(A); N.splitter(st, x, y, A.at(0)[1], 9, { stoff: 'glas', farbe: SPLITTER, kraft: .7, r: [3, 9] }); leuchte(st, 'schild', x, y, EIS, { r: 480, s: 1, lang: .4 }); });
   st.after(hit, () => { const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; springt(st, x, y, b, 1.3, c); leuchte(st, 'schlag', x, y, [[1, 1, 1], c, [c[0] * .3, c[1] * .3, c[2] * .3]], { r: 820, s: 1.7, h: 80 }); st.shake(10); });
 }
 
@@ -116,22 +117,23 @@ bewegt('frost', {
   treff: () => [{ bis: .13, p: FROST_P.treff1, sq: 1.03, zittert: .6 }, { bis: .32, p: FROST_P.treff2 }],
   /** Die Flamme seiner Laterne flackert und geht aus. Ohne sie ist er nur Schnee, und der Wind nimmt ihn mit. */
   stirbt(st, a) {
-    zeige(st, a, [{ bis: .2, p: FROST_P.treff1, zittert: 1.2 }, { bis: 1.3, p: FROST_P.matt }, { bis: 9, p: FROST_P.neigt }]); S.platten = []; S.eis = 0; for (const z of S.zapfen) springt(st, z.x, z.y, a.at(0)[1], .5, farbe(z.k)); S.zapfen = []; S.hand = null;
+    zeige(st, a, [{ bis: .2, p: FROST_P.treff1, zittert: 1.2 }, { bis: .42, p: FROST_P.treff2, rot: .02 }, { bis: 1.2, p: FROST_P.matt }, { bis: 9, p: FROST_P.sinkt }]); S.platten = []; S.eis = 0; for (const z of S.zapfen) springt(st, z.x, z.y, a.at(0)[1], .5, farbe(z.k)); S.zapfen = []; S.hand = null;
     st.run(1.5, (_, p) => { const [x, y] = laterne(a), k = (1 - p) * (.6 + .4 * Math.sin(st.t * 31) * Math.sin(st.t * 17)); st.r.add.glow(x, y, 90, EIS[1], .8 * k); st.r.add.glow(x, y, 26, EIS[0], k); st.r.lights.push({ x, y, r: 620, s: .9 * k, c: EIS[1] }); });
     zerfaellt(st, a, { stoff: 'sand', pal: [[1, 1, 1], [.70, .88, 1], [.20, .34, .50]], ab: 1.5, dur: 2.2, zieht: [.4, -.92], wind: [-230, -30], schwer: 40, rauch: ATEM, hell: 1.3, eigen: .12, n: 1150 });
   },
 });
 /** Er rührt sich kaum. Ab und zu hebt er den Kopf, als hörte er etwas unter dem Schnee. */
-const ruhe = (t: number, calm: boolean) => { const u = t % 12.4; return calm || u < 7.2 ? FROST_P.steht : u < 9.6 ? FROST_P.horcht : FROST_P.neigt; };
+const ruhe = (t: number, calm: boolean) => { const u = t % 14; return calm || u < 5.6 ? FROST_P.steht : u < 7.6 ? FROST_P.horcht : u < 9 ? FROST_P.neigt : FROST_P.lauert; };
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, matt = t < a.benommen || !!a.dead, J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), b = J?.key ?? String(Math.floor(t * 12) * 2 + (matt ? 1 : 0));
-  if (b !== blatt) { blatt = b; const Q = Math.max(.6, 1.5 * st.r.quality); st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Q, HB) : F.male(matt ? FROST_P.matt : ruhe(t, st.calm), x, y, 1 / 12, t, Q, HB)); S.augen = F.augen(); S.lampe = F.ort('lampe', [-20, -110]); }
+  if (b !== blatt) { blatt = b; const Q = Math.max(.6, 1.5 * st.r.quality); st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Q, HB) : F.male(matt ? FROST_P.matt : S.hand ? FROST_P.haelt : ruhe(t, st.calm), x, y, 1 / 12, t, Q, HB)); S.augen = F.augen(); S.lampe = F.ort('lampe', [-20, -110]); }
+  S.fuss = [x, y];
   if (eigen) die = 0; const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * da, fl = st.calm ? 1 : .90 + .06 * Math.sin(t * 7.3) + .04 * Math.sin(t * 17.1), brennt = a.dead ? 0 : matt ? .25 : 1;
-  if (wach(st, a)) for (const [u, v] of S.augen) { st.r.add.glow(x + u * m, y + v * m, 11, EIS[1], (matt ? .25 : .65) * k, .5); st.r.add.glow(x + u * m, y + v * m, 2.8, [.86, .97, 1], (matt ? .5 : 1.2) * k, .7); }
+  if (wach(st, a)) for (const [u, v] of S.augen) { st.r.add.glow(x + u * m, y + v * m, 8, EIS[1], (matt ? .2 : .42) * k, .5); st.r.add.glow(x + u * m, y + v * m, 2.2, [.86, .97, 1], (matt ? .4 : .9) * k, .7); }
   // Seine Laterne: Die Flamme steht still, nur ihr Licht atmet. Darunter sinkt kalter Atem
   const [lx, ly] = [x + S.lampe[0] * m, y + S.lampe[1] * m]; st.r.add.glow(lx, ly, 74 * m, EIS[1], .42 * k * fl * brennt); st.r.add.glow(lx, ly, 17 * m, EIS[0], .75 * k * fl * brennt); st.r.lights.push({ x: lx, y: ly, r: 440, s: .55 * k * fl * brennt, c: EIS[1] });
   if (!st.calm && brennt) for (let i = 0; i < 7; i++) { const u = (t * .32 + i / 7) % 1; st.r.add.glow(lx + 16 * Math.sin(i * 2.4 + t * .6) * (1 + u), ly + (18 + 74 * u) * m, 2 + 2 * hash(i), [.76, .91, 1], .5 * Math.sin(Math.PI * u) * k); }
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead && !eigen ? 0 : J ? o.rot : o.rot * .3, sq: a.dead || J ? o.sq : 1, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh * .3, die, tint: o.tint, rim: [.34, .70, 1], left: false, ghost: 0, aura: a.dead ? .8 * nachglut(st, a) : matt ? .3 : .82 + (st.calm ? 0 : .04 * Math.sin(t * 1.7)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead && !eigen ? 0 : J ? o.rot : o.rot * .3, sq: a.dead || J ? o.sq : 1, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh * .3, die, tint: o.tint, rim: [.34, .70, 1], left: false, ghost: 0, aura: a.dead ? .8 * nachglut(st, a) : matt ? .46 : .82 + (st.calm ? 0 : .04 * Math.sin(t * 1.7)), auraM: AURA });
 }
 
 let art = 0;
@@ -148,7 +150,7 @@ export const FROST_BILD: Chefbild = {
   schritt(f, s, A, vor) {
     const st = f.st, t = st.t; S.ganz = Math.max(1, s.von ?? S.ganz);
     if (s.was === 'einfrieren') {
-      const k = s.eis?.at(-1); if (!k) return; A.benommen = 0; lodern(st, A, vor * .7); zeige(st, A, [{ bis: vor * .5, p: FROST_P.hebt, z: .12 }, { bis: vor + .5, p: FROST_P.stoesst }]);
+      const k = s.eis?.at(-1); if (!k) return; A.benommen = 0; lodern(st, A, vor * .7); zeige(st, A, [{ bis: vor * .22, p: FROST_P.neigt }, { bis: vor * .62, p: FROST_P.holt }, { bis: vor * .62 + .07, p: FROST_P.haucht, wisch: true, gross: 1.03 }, { bis: vor + .55, p: FROST_P.haucht, gross: 1.05 }]);
       st.after(vor * .7, () => { const [x, y] = laterne(A); st.stream([x, y], () => st.hero.at(1.6), EIS, 34, vor * .3); });
       st.after(vor, () => { const platz = [0, 1].find(i => !S.platten.some(p => p.platz === i)) ?? 0; S.eis = s.wert ?? 0; const c = karten.get(k); if (c) st.r.heroPic(KARTE + platz, c); S.platten = [...S.platten, { k, platz, da: st.t }]; const [x, y] = st.hero.at(1.6), b = st.hero.at(0)[1]; springt(st, x, y, b, .6); reif(st, x, b, 150); leuchte(st, 'schild', x, y, EIS, { r: 820, s: 1.3 });
         f.ui.banner(`Eingefroren: ${CARDS[k].name}`, S.erklaert ? 'Jede Kette taut das Eis.' : 'Was sie auslösen würde, erstarrt in der Luft. Lange Ketten tauen das Eis.'); S.erklaert = true; });
@@ -158,7 +160,7 @@ export const FROST_BILD: Chefbild = {
       S.zapfen.push({ k, form: frei % 4, da: t + vor, platz: frei, x: haken(frei)[0], y: haken(frei)[1] }); st.after(vor, () => { const p = haken(frei); st.r.lights.push({ x: p[0], y: p[1], r: 500, s: 1.2, c }); N.funken(st, p[0], p[1], 12, { pal: [[1, 1, 1], c, EIS[2]], tempo: [60, 340], boden: 700, leben: [.2, .6] }); N.rauch(st, p[0], p[1] + 10, { r: 50, weit: 24, n: 2, al: .4, dur: .9, steig: -20, farbe: ATEM, sanft: true }); });
     }
     if (s.was === 'tauen') st.after(vor, () => { S.eis = s.wert ?? 0; S.platten.forEach((_, i) => { const [x, y] = plattenort(i); N.splitter(st, x, y + 70, 700, 3, { stoff: 'glas', farbe: SPLITTER, kraft: .35, r: [2, 7] }); if (!i) f.ui.pop([x, y - 96], `noch ${s.wert}`, { name: '', icon: '', col: '#bfe8ff' }, false); }); });
-    if (s.was === 'zapfenhieb') { const i = Math.max(0, S.zapfen.findIndex(z => z.k === s.beute)), z = S.zapfen.splice(i, 1)[0]; zeige(st, A, [{ bis: vor + .4, p: FROST_P.hebt }]); if (z) { S.hand = { z, t }; springt(st, z.x, z.y - 50, 640, .35, farbe(z.k)); } }
+    if (s.was === 'zapfenhieb') { const i = Math.max(0, S.zapfen.findIndex(z => z.k === s.beute)), z = S.zapfen.splice(i, 1)[0]; zeige(st, A, [{ bis: vor * .4, p: FROST_P.haelt }, { bis: vor + 1.2, p: FROST_P.greift, gross: 1.02 }]); if (z) { S.hand = { z, t }; springt(st, z.x, z.y - 50, 640, .35, farbe(z.k)); } }
     if (s.was === 'eissturz') {
       const Z = S.zapfen, L = s.hits.map(h => st.actor(ek(h.uid))); S.zapfen = []; const E = L.length ? L : [A];
       // Erst reißt das Eis über den Karten, dann lösen sich die Zapfen, drehen sich um und stürzen

@@ -9,7 +9,7 @@ import { chefTakt } from './chef/index.ts';
 
 const LEAD: Record<StepKind, number> = {
   schlag: .72, biss: .46, blitz: .42, blutung: .28, platzen: .5, sprung: .42, takt: .3, heilung: .3, schild: .3,
-  ladung: .2, scherben: .45, angriff: .5, ruf: .9,
+  ladung: .2, scherben: .45, angriff: .64, ruf: .9,
   feuer: .3, feuertakt: .28, feuerstoss: .6,
   gift: .28, gifttakt: .28, seuche: .55, gnade: .5, strahl: .4, welle: .7,
   riss: .45, bruch: 1.5, spiegel: 1.2, zurueck: .7,
