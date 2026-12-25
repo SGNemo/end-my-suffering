@@ -120,6 +120,7 @@ export class Held3D {
   /** Was selbst leuchtet, in Bildpunkten vom Fußpunkt aus: beide Augen und die Schneide von unten nach oben, 0 als dritter Wert heißt hinter dem Kopf verborgen. */
   /** Wo an der Figur Rauch aufsteigt, in Bildpunkten vom Fußpunkt aus. */
   rauch(): [number, number] | null { return null; }
+  /** Wie stark die Waffe in der Ruhe leuchtet: Gezeichnete Klingen sind matt und brauchen mehr als das Modell, man soll ihn an Aura, Waffe und Augen erkennen. */ readonly glanz: number = 1;
   leuchten(): { kerzen: [number, number][]; augen: [number, number][]; schneide: [number, number, number][] } {
     const punkt = (q: T.Vector3) => this.punkt(q);
     const K = this.welt('head').getWorldPosition(new T.Vector3()); return { kerzen: this.kerzen.map(k => punkt(this.krone.localToWorld(k.clone()))), augen: ['leftEye', 'rightEye'].map(n => this.welt(n).getWorldPosition(new T.Vector3())).filter(q => q.z > K.z + .004 /* abgewandt leuchtet nichts durch den Hinterkopf */).map(punkt), schneide: Array.from({ length: 17 }, (_, i) => { const k = i / 16.5, q = this.axt.localToWorld(this.schneide(k)), frei = q.z > K.z || Math.hypot(q.x - K.x, q.y - K.y - .06) > .125 ? 1 : 0; return [...punkt(q), frei]; }) };
