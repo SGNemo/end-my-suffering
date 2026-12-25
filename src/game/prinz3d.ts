@@ -1,63 +1,19 @@
-/** Der Kerzenprinz nach dem Drehblatt des Auftraggebers (25.12., alte Kleidung): schwarzer offener Mantel mit Goldkanten und gestickten Dornenranken, breites Revers, große Sternbrosche mit Bernstein, Gürtel mit Rosenschnalle, Weste mit spitzem Saum, wehende Bänder mit Goldspitzen, langes violettes Haar, gerades Breitschwert. Haltungen und Hiebe bleiben in haltung.ts. */
+/** Der Kerzenprinz nach dem Drehblatt des Auftraggebers (25.12., alte Kleidung): schwarzer offener Mantel mit Goldkanten und gestickten Dornenranken, breites Revers, große Sternbrosche mit Bernstein, Gürtel mit Rosenschnalle, Weste mit spitzem Saum, wehende Bänder mit Goldspitzen, langes violettes Haar, gerades Breitschwert. Kleidung, Haar und Gesicht sind die Zeichnung selbst, abgewickelt auf den Körper (tools/art/figur3d/f_prinz.py, Bausteine in gewand3d.ts). Haltungen und Hiebe bleiben in haltung.ts. */
 import * as T from 'three';
 import { flach, flaeche } from './faenger3d.ts';
 import { Held3D, Mantel } from './held3d.ts';
-import type { Pose, V, WaffenId } from './haltung.ts';
-import { haende, krone, KURZ, type Kurz, type Tracht } from './prinz.ts';
-type RGB = [number, number, number]; const D = Math.PI / 180, clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), v = (a: V) => new T.Vector3(...a);
-const TUCH: RGB = [32, 30, 42], REVERS: RGB = [54, 50, 72], WESTE: RGB = [20, 18, 27], GOLD: RGB = [218, 164, 80], HOSE: RGB = [23, 21, 31];
-const mix = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-/** Abstand zu einem Linienzug. */
-const zug = (x: number, y: number, P: number[][]): number => { let m = 1; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1]!, P[i]!], dx = b[0]! - a[0]!, dy = b[1]! - a[1]!, t = clamp(((x - a[0]!) * dx + (y - a[1]!) * dy) / (dx * dx + dy * dy)); m = Math.min(m, Math.hypot(x - a[0]! - dx * t, y - a[1]! - dy * t)); } return m; };
-/** Revers: vom Kragen zur breiten Spitze, mit Kerbe, dann hinunter zur Taille, wo die Mantelkante weiterläuft. */
-const REV = [[.052, 1.482], [.104, 1.470], [.112, 1.452], [.146, 1.440], [.062, 1.200], [.056, 1.140]], INNEN = [[.040, 1.500], [.044, 1.380], [.050, 1.140]];
-const revX = (y: number) => y > 1.470 ? .104 - (y - 1.470) / .012 * .052 : y > 1.440 ? .146 - (y - 1.440) / .030 * .036 : y > 1.2 ? .062 + (y - 1.2) / .24 * .084 : .056 + (y - 1.14) / .06 * .006, innenX = (y: number) => .050 - .010 * clamp((y - 1.14) / .36);
-/** Stickerei auf dem Revers: Stiel mit Dornen. */
-const STIEL = [[.128, 1.428], [.108, 1.404], [.096, 1.360], [.080, 1.310], [.066, 1.262]], DORNEN = [[[.108, 1.404], [.088, 1.420], [.070, 1.418]], [[.108, 1.404], [.118, 1.390]], [[.096, 1.360], [.076, 1.374]], [[.096, 1.360], [.104, 1.344]], [[.080, 1.310], [.064, 1.322]]];
-const SAUM = [[0, 1.030], [.034, .972], [.080, 1.034]], saumY = (x: number) => x < .034 ? 1.030 - x / .034 * .058 : .972 + (x - .034) * 1.35;
-/** Schultermuster in Ruhehaltung von oben: Raute mit Spitzen und Ranken, x entlang des Arms, z quer. */
-const SCHULTER = [[[.196, 0], [.222, .017], [.262, 0]], [[.186, .010], [.214, .030], [.238, .022]], [[.214, .030], [.206, .042]], [[.238, .022], [.268, .026], [.292, .012]], [[.262, 0], [.318, 0]], [[.268, .026], [.280, .038]]];
-/** Oberteil: Weste mit goldener Mittellinie und spitzem Saum, Revers mit Goldkante und Ranke, Stickerei auf den Schultern. Kanten laufen weich aus, damit sie klein gezeichnet nicht flimmern. */
-const jacke = (p: T.Vector3): RGB => { const x = Math.abs(p.x), y = p.y, k = (d: number, b: number) => clamp((b + .0012 - d) / .0024); let f = TUCH;
-  if (p.z > -.01 && x < .2 && y < 1.5) { const i = innenX(y), o = revX(y);
-    if (x < i) { f = y > saumY(x) ? WESTE : HOSE; if (y > 1.03) f = mix(f, GOLD, .85 * k(x, .0013)); if (y < 1.1) f = mix(f, GOLD, k(zug(x, y, SAUM), .0024)); }
-    else if (x < o && y < 1.482) { f = REVERS; f = mix(f, GOLD, .75 * k(zug(x, y, STIEL), .0013)); for (const d of DORNEN) f = mix(f, GOLD, .7 * k(zug(x, y, d), .0010)); }
-    f = mix(f, GOLD, Math.max(k(zug(x, y, REV), .0026), .8 * k(zug(x, y, INNEN), .0014))); }
-  if (y > 1.34 && x > .150 && x < .33) { f = mix(f, GOLD, k(Math.abs(x - .158), .0024)); const z = Math.abs(p.z + .005); if (y > 1.40) for (const s of SCHULTER) f = mix(f, GOLD, .9 * k(zug(x, z, s), .0014)); }
-  return f; };
-/** Verlauf längs der Strähnen, dunkel am Ansatz, eine gebrochene Glanzbahn über der Stirn, fahle Spitzen. u: Strähne, v: Ansatz bis Spitze. */
-function verlauf(): T.CanvasTexture {
-  const W = 128, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!, B = g.createImageData(W, H), r = (n: number) => { const q = Math.sin(n * 91.7) * 43758.5; return q - Math.floor(q); };
-  const S: [number, RGB][] = [[0, [56, 40, 80]], [.45, [70, 50, 98]], [.75, [92, 68, 126]], [1, [136, 110, 168]]];
-  for (let x = 0; x < W; x++) { const a = r(x >> 1), b = r((x >> 2) + 40), s = .86 + .22 * a; for (let y = 0; y < H; y++) { const t = y / (H - 1); let i = 0; while (i < S.length - 2 && t > S[i + 1]![0]) i++; const [t0, f0] = S[i]!, [t1, f1] = S[i + 1]!; let f = mix(f0, f1, (t - t0) / (t1 - t0));
-    const mb = .335 + .03 * Math.sin(x * .39), glanz = .42 * clamp(1.6 - Math.abs(t - mb) / (.018 + .022 * a)) * (.55 + .45 * b); f = mix(f, [186, 142, 196], clamp(glanz)); const o = (y * W + x) * 4; for (let q = 0; q < 3; q++) B.data[o + q] = Math.min(255, f[q]! * s); B.data[o + 3] = 255; } }
-  g.putImageData(B, 0, 0); const t = new T.CanvasTexture(c); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = T.RepeatWrapping; return t;
-}
-/** Eine abstehende Spitze je Seite zum kurzen Haar, wie auf dem Drehblatt. */
-const SPITZEN: Kurz = [...KURZ, ...[-1, 1].flatMap(s => ([[.030, [0, 85, 1.0], [s * 74, 56, 1.20], [s * 86, 26, 1.40], [s * 94, 6, 1.72]]] as Kurz))];
-/** Lange Strähnen bis zur Hüfte, hinten breit und dicht, dazwischen einzelne feine Haare, die weiter abstehen. */
-const LANG: [number, number, number, number][] = [-1, 1].flatMap(s => ([[60, .020, .40, .25], [66, .015, .50, .35], [74, .022, .34, .7], [84, .026, .52, .9], [92, .036, .62, 1.5], [101, .042, .69, 1.9], [110, .048, .75, 2.1], [120, .050, .79, 1.9], [131, .052, .82, 1.5], [143, .054, .84, 1.0], [156, .056, .86, .3], [169, .054, .86, .05], [97, .007, .56, 2.6], [115, .008, .66, 3.0], [127, .006, .52, 3.6], [148, .007, .76, 2.4]] as number[][]).map(([w, b, l, a], i): [number, number, number, number] => [s * (w! + (s > 0 ? 1 : 0)), b!, l! * (1 + s * .02 * (i % 3 - 1)), a!]));
-/** Goldstickerei des Mantels als Bild (weiß auf schwarz): Dornenranken über dem Saum, an den vorderen Ecken und am Schlitz hinten wachsen sie hoch, darüber einzelne Blätter. x rundum, y von oben nach unten. */
-function stickerei(): T.CanvasTexture {
-  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!; let n = 7; const z = () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.strokeStyle = g.fillStyle = '#fff'; g.lineCap = 'round';
-  // Ein Bildpunkt ist waagerecht .70 mm, senkrecht .95 mm: Winkel und Längen in Millimetern
-  const X = (mm: number) => mm / .70, Y = (mm: number) => mm / .95, dorn = (x: number, y: number, a: number, l: number, b: number) => { g.beginPath(); g.moveTo(x + X(Math.cos(a + 1.57) * b), y + Y(Math.sin(a + 1.57) * b)); g.lineTo(x + X(Math.cos(a) * l), y + Y(Math.sin(a) * l)); g.lineTo(x - X(Math.cos(a + 1.57) * b), y - Y(Math.sin(a + 1.57) * b)); g.fill(); };
-  const ranke = (x: number, y: number, a: number, l: number, b: number, dreh: number, tief: number) => { const N = Math.round(l / 9); let s = z() < .5 ? 1 : -1; for (let i = 0; i < N; i++) { const q = i / N, d = b * (1 - .7 * q), nx = x + X(Math.cos(a) * 9), ny = y + Y(Math.sin(a) * 9); g.lineWidth = d * 1.9; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); x = nx; y = ny; if (i % 3 === 1) { s = -s; dorn(x, y, a + s * (.9 + .4 * z()), 15 + 10 * z(), d * .62); } if (tief && i > 1 && i % 5 === 3) ranke(x, y, a + s * (.6 + .4 * z()), l * (.35 + .3 * z()), d * .8, -dreh * 1.4, tief - 1); a += dreh + (z() - .5) * .22; } dorn(x, y, a, 18, b * .3); };
-  const boden = H - Y(48);
-  for (const s of [-1, 1]) { const U = (u: number) => s < 0 ? u * W : W - u * W, w = (a: number) => s < 0 ? a : Math.PI - a;
-    for (const [u, a, l, d] of [[.028, -1.45, 250, .012], [.050, -1.15, 210, -.03], [.085, -1.75, 170, .03], [.115, -1.0, 150, -.05], [.15, -1.5, 120, .04]] as number[][]) ranke(U(u!), boden, w(a!), l!, 7, d! * -s, 2);
-    // Liegende Ranke am Saum bis zum Schlitz, dort steigt sie auf
-    for (const [u, d] of [[.17, .10], [.27, -.09], [.36, .10]] as number[][]) ranke(U(u!), boden - Y(20), w(-.25), 150, 6, d! * -s, 1); ranke(U(.478), boden, w(-1.7), 270, 7, .02 * -s, 1); ranke(U(.455), boden, w(-2.2), 170, 6, .05 * -s, 1);
-    for (let i = 0; i < 16; i++) { const u = .03 + .20 * z(), y = H - Y(210 + 210 * z()), a = z() * 6.28; dorn(U(u), y, a, 13, 4); dorn(U(u), y, a + 3.14, 9, 4); } }
-  const t = new T.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; return t;
-}
+import type { V, WaffenId } from './haltung.ts';
+import { haende, krone, type Tracht } from './prinz.ts';
+import { feiner, gesicht, hautbild, Haartuch, lochform, rohr, schale, schossstoff, stoff, weich, type Haut, type Ring, type Sprosse } from './gewand3d.ts';
+import haut from './haut/prinz.json' with { type: 'json' };
+const D = Math.PI / 180, clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), v = (a: V) => new T.Vector3(...a);
 /** Mantel, der vorn offen steht, mit Stickerei und zwei losen Bändern vom Gürtel. */
 class Offen extends Mantel {
-  private band: { p: T.Vector3[]; o: T.Vector3[] }[] = []; private bg = new T.BufferGeometry(); private wehen = 0; private uebrig = 0; private static N = 11;
-  constructor(F: ConstructorParameters<typeof Mantel>[0]) { super(F, 33, 15); const N = Offen.N, m = this.mesh.material as T.ShaderMaterial, U: number[] = [], I: number[] = []; m.uniforms.stick = { value: stickerei() }; m.fragmentShader = 'uniform sampler2D stick;' + m.fragmentShader;
+  private band: { p: T.Vector3[]; o: T.Vector3[] }[] = []; private bg = new T.BufferGeometry(); private wehen = 0; private uebrig = 0; private static N = 11; baender!: T.Mesh;
+  constructor(F: ConstructorParameters<typeof Mantel>[0]) { super(F, 33, 15); const N = Offen.N, U: number[] = [], I: number[] = [];
     for (let b = 0; b < 2; b++) { this.band.push({ p: Array.from({ length: N }, () => new T.Vector3()), o: Array.from({ length: N }, () => new T.Vector3()) }); for (let i = 0; i < N; i++) { U.push(0, i / (N - 1), 1, i / (N - 1)); if (i < N - 1) { const a = (b * N + i) * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } } }
-    this.bg.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 12), 3)); this.bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); this.bg.setIndex(I); const o = new T.Mesh(this.bg, flach(0x2b2838, 0x15131d, 'c=mix(c,vec3(.80,.59,.28)*(.55+.45*d),step(.87,u.y));', .3)); o.frustumCulled = false; this.mesh.add(o); }
-  protected override anker(h: T.Matrix4, s: number, z: number) { const { SP, ZE } = this, k = z / (ZE - 1), w = 159 - 5 * Math.min(1, k * 2.5), a = (-w + 2 * w * s / (SP - 1)) * D, r = (1 + .75 * k) * ([.86, .98][z] ?? 1); return new T.Vector3(Math.sin(a) * .162 * r, .17 - k * this.len, .005 - Math.cos(a) * .128 * r).applyMatrix4(h); }
+    this.bg.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 12), 3)); this.bg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); this.bg.setIndex(I); const o = this.baender = new T.Mesh(this.bg, new T.MeshBasicMaterial()); o.frustumCulled = false; this.mesh.add(o); }
+  protected override anker(h: T.Matrix4, s: number, z: number) { const { SP, ZE } = this, k = z / (ZE - 1), w = 159 - 5 * Math.min(1, k * 2.5), a = (-w + 2 * w * s / (SP - 1)) * D, r = (1 + 1.05 * k) * ([.90, .98][z] ?? 1); return new T.Vector3(Math.sin(a) * .165 * r, .082 - k * this.len, .005 - Math.cos(a) * .128 * r).applyMatrix4(h); }
   override mit(x: number, y: number): void { super.mit(x, y); for (const b of this.band) for (const q of [b.p, b.o]) for (const p of q) { p.x += x; p.y += y; } }
   override schritt(H: Held3D, dt: number, wind: number, formen = true): void {
     const neu = !this.init, N = Offen.N, L = .78 / (N - 1), h = this.traeger(H), q = new T.Vector3(); super.schritt(H, dt, wind, formen);
@@ -77,7 +33,7 @@ function breitschwert(): T.Group {
   const F = (c: number, e: number) => { const m = M(c, e); m.side = T.DoubleSide; return m; }; for (const z of [1, -1]) { flach4(1, z, F(0xaeb0c4, 0x3c3850), .30); flach4(-1, z, F(0x70728a, 0x1c1a2a), .30); }
   // Schmale helle Schneiden: Sie leuchten im Dunkeln, daran ist er zu erkennen
   for (const s of [1, -1]) teil([[s * .036, .20], [s * .0455, .23], [s * .0435, 1.12], [0, 1.345], [0, 1.325], [s * .036, 1.115]], .004, M(0xffffff, 0xc9b4ff, s > 0 ? 1 : .55));
-  const st = an(new T.Mesh(new T.CylinderGeometry(.017, .019, .33, 10), M(0x3c1c42, 0x100614))); st.position.y = -.09; for (let i = 0; i < 9; i++) { const r = an(new T.Mesh(new T.TorusGeometry(.0185, .0032, 5, 14), M(0x66356e, 0x180a1c))); r.position.y = .045 - i * .033; r.rotation.set(Math.PI / 2, i % 2 ? .28 : -.28, 0); r.userData.ohneLinie = true; }
+  const st = an(new T.Mesh(new T.CylinderGeometry(.017, .019, .33, 10), M(0x35141c, 0x0c0406))); st.position.y = -.09; for (let i = 0; i < 9; i++) { const r = an(new T.Mesh(new T.TorusGeometry(.0185, .0032, 5, 14), M(0x5c2430, 0x14060a))); r.position.y = .045 - i * .033; r.rotation.set(Math.PI / 2, i % 2 ? .28 : -.28, 0); r.userData.ohneLinie = true; }
   // Parierstange: verdickte Enden, in der Mitte eine Spitze, die auf die Klinge läuft
   const seite: [number, number][] = [[.0, .245], [.014, .165], [.030, .118], [.085, .104], [.120, .114], [.140, .100], [.146, .084], [.132, .070], [.110, .074], [.040, .066], [.018, .052], [.0, .050]]; teil([...seite, ...seite.slice(1, -1).reverse().map(([x, y]): [number, number] => [-x, y])], .034, gold);
   for (const z of [.018, -.018]) { const r = an(new T.Mesh(new T.OctahedronGeometry(.017), M(0xe2b45c, 0x5a3c10))); r.scale.set(.8, 1.3, .4); r.position.set(0, .096, z); r.userData.ohneLinie = true; }
@@ -85,44 +41,76 @@ function breitschwert(): T.Group {
 }
 
 
+/** Maße der Vorlage: Bildpunkte in Meter, Höhe der Schulter. Das Drehblatt passt fast genau auf das Skelett. */
+const HT = haut as unknown as Haut & { arm: Sprosse[]; rumpf: Sprosse[]; bein: Sprosse[] }, PX = .00132, HOCH = (y: number) => 1.401 - (y - 432) * PX, KX = .00126, kopfY = (y: number) => 1.603 - (y - 273) * KX, kopfX = (x: number) => (x - 372) * KX;
+/** Unter der Kleidung bleibt vom Grundmodell nur der Hals. */
+const nurHals = (m: T.SkinnedMesh): void => { const P = m.geometry.getAttribute('position'), ix = m.geometry.index!, p = new T.Vector3(), I: number[] = []; for (let i = 0; i < ix.count; i += 3) { let oben = true; for (let k = 0; k < 3; k++) if (p.fromBufferAttribute(P, ix.getX(i + k)).applyMatrix4(m.matrixWorld).y < 1.47 || Math.abs(p.x) > .1) oben = false; if (oben) I.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); } m.geometry = m.geometry.clone(); m.geometry.setIndex(I); };
 export class Prinz3D extends Held3D {
-  protected override tracht: Tracht = { jacke, hose: () => HOSE, haende, schultern: 1.2, kopf: .93, haar: { licht: 0xffffff, schatten: 0x6f5f96, kurz: SPITZEN, lang: LANG, verlauf }, brauen: 0x1c1026, haut: 0x8d5a86,
-    stoff: { aussen: 'vec3(.128,.120,.170)', aussenTief: 'vec3(.056,.050,.090)', innen: 'vec3(.30,.19,.29)', innenTief: 'vec3(.150,.088,.155)', naht: 'c', nahtInnen: 'c', laenge: 1.0, weit: 5.5, weg: 'abs(u.x-.5)<.022*smoothstep(.52,1.,u.y)', futter: 'c=mix(c,vec3(.74,.54,.26)*(.6+.4*d),smoothstep(.014,.009,abs(min(min(u.x,1.-u.x)*3.2,1.-u.y)-.014)));',
-      // Goldkante vorn, unten und am Schlitz hinten, darüber die Stickerei; lange Nähte über den Rücken
-      muster: `float ex=min(u.x,1.-u.x)*3.2,ek=min(ex,1.-u.y),es=abs(abs(u.x-.5)-.022*smoothstep(.52,1.,u.y)-.006)*3.2;vec3 gold=mix(vec3(.52,.35,.16),vec3(.88,.66,.33),d);
-        c*=1.-.45*smoothstep(.0045,.002,abs(abs(u.x-.5)-.20))-.45*smoothstep(.0045,.002,abs(abs(u.x-.5)-.36));
-        float g=max(smoothstep(.022,.016,abs(ek-.021)),smoothstep(.013,.008,es)*step(.54,u.y));g=max(g,.92*smoothstep(.25,.6,texture2D(stick,u).r));c=mix(c,gold,g);` } };
-  protected override neuerMantel() { return new Offen(this.tracht.stoff); }
+  protected override tracht: Tracht = { jacke: () => [40, 37, 46], hose: () => [23, 21, 31], haende, schultern: 1.38, kopf: 1, haar: { licht: 0x4d3c63, schatten: 0x35294a, kurz: [], lang: [] }, brauen: 0x1c1026, haut: 0xb98f9c,
+    stoff: { aussen: 'vec3(0.)', aussenTief: 'vec3(0.)', innen: 'vec3(0.)', innenTief: 'vec3(0.)', naht: 'c', nahtInnen: 'c', laenge: .93, weit: 5.5 } };
+  private karte!: T.Texture; private tuecher: Haartuch[] = []; private lid?: T.IUniform<number>;
+  override async lade(buf: ArrayBuffer): Promise<void> { this.karte = await hautbild('prinz'); await super.lade(buf); }
+  protected override neuerMantel() { const m = new Offen(this.tracht.stoff); schossstoff(m, this.karte, HT.ort.rock!, [.44, .32, .44], [.27, .18, .29]); const o = HT.ort.band!; m.baender.material = stoff(this.karte, { ort: [0, 0, 1, 1], vor: `const vec4 bo=vec4(${o.join()});`, zusatz: 't=texture2D(karte,bo.xy+bo.zw*clamp(u,.01,.99));c=t.rgb;' }); return m; }
   override nimm(w: WaffenId): void { if (w !== 'schwert') return super.nimm(w); this.waffe = w; this.axt.clear(); this.axt.add(breitschwert()); }
   protected override schneide(k: number): T.Vector3 { return new T.Vector3(.040 * Math.min(1, (1 - k) * 5.5), .12 + 1.20 * k, 0); }
   protected override schmuck(kopf: T.Vector3): void {
-    const an = (o: T.Object3D, n: string) => { this.scene.add(o); o.traverse(q => { q.frustumCulled = false; }); o.updateMatrixWorld(true); this.welt(n).attach(o); }; this.stiefel(an);
-    this.setzeKrone(krone(true), v([kopf.x, kopf.y + .178, kopf.z - .006]));
-    const brust = this.welt('upperChest') ? 'upperChest' : 'chest', gold = flach(0xe6b058, 0x7a4c1e, '', .3), tief = flach(0x8a5a26, 0x4a2c10, '', .3), glut = new T.MeshBasicMaterial({ color: 0xffa62e }), kern = new T.MeshBasicMaterial({ color: 0xffe6a8 }), goldrand = 'c=mix(vec3(.84,.62,.31)*(.6+.4*d),c,smoothstep(.030,.052,min(1.-u.y,min(u.x,1.-u.x)*3.)));';
-    // Hoher Mantelkragen, offen und nach außen gebogen, darin der enge Stehkragen mit Goldkante
-    const kragen = new T.Mesh(flaeche(40, 6, (u, w) => { const a = (-141 + 282 * u) * D, vorn = Math.max(0, -Math.cos(a)), r = .078 + .038 * w ** 1.5 + .020 * vorn * w; return [Math.sin(a) * r * (1.14 + .22 * vorn * w), 1.462 + (.076 + .014 * vorn) * w - .014 * vorn, -.012 - Math.cos(a) * r]; }), flach(0x292637, 0x120f1a, goldrand, .3)); an(kragen, brust);
-    const steh = new T.Mesh(flaeche(32, 4, (u, w) => { const a = u * Math.PI * 2; return [Math.sin(a) * (.060 - .004 * w) * 1.05, 1.448 + (.052 - .012 * Math.max(0, Math.cos(a)) ** 8) * w, -.004 + Math.cos(a) * (.060 - .002 * w)]; }), flach(0x1b1824, 0x0d0b13, 'float m=min(u.x,1.-u.x);c=mix(vec3(.84,.62,.31)*(.6+.4*d),c,smoothstep(.06,.10,min(1.-u.y,m*9.)));', .3)); an(steh, brust);
+    const an = (o: T.Object3D, n: string) => { this.scene.add(o); o.traverse(q => { q.frustumCulled = false; }); o.updateMatrixWorld(true); this.welt(n).attach(o); }; this.kleid(an); this.haupt(an);
+    this.setzeKrone(this.dornen(), v([kopf.x, kopf.y + .178, kopf.z - .006]));
+    const brust = 'upperChest', gold = flach(0xe6b058, 0x7a4c1e, '', .3), tief = flach(0x8a5a26, 0x4a2c10, '', .3), glut = new T.MeshBasicMaterial({ color: 0xffa62e }), kern = new T.MeshBasicMaterial({ color: 0xffe6a8 }), goldrand = 'c=mix(vec3(.84,.62,.31)*(.6+.4*d),c,smoothstep(.030,.052,min(1.-u.y,min(u.x,1.-u.x)*3.)));';
+    // Hoher Mantelkragen, offen und nach außen gebogen
+    const kragen = new T.Mesh(flaeche(40, 6, (u, w) => { const a = (-141 + 282 * u) * D, vorn = Math.max(0, -Math.cos(a)), r = .078 + .038 * w ** 1.5 + .020 * vorn * w; return [Math.sin(a) * r * (1.14 + .22 * vorn * w), 1.462 + (.076 + .014 * vorn) * w - .014 * vorn, -.012 - Math.cos(a) * r]; }), flach(0x35313c, 0x1b1822, goldrand, .3)); an(kragen, brust);
     // Sternbrosche mit glühendem Bernstein, darunter eine lange Spitze
     const zacken = (R: [number, number][], n: number, m: T.Material, d: number, z: number) => { const s = new T.Shape(); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = R[i % R.length]!; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r[0], Math.cos(a) * r[1]); } s.closePath(); const o = new T.Mesh(new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }), m); o.position.z = z; o.userData.ohneLinie = true; return o; };
-    const raute = (r: number, z: number, m: T.Material) => { const o = new T.Mesh(new T.OctahedronGeometry(r), m); o.scale.set(.74, 1.12, .5); o.position.z = z; o.userData.ohneLinie = true; return o; }, B = new T.Group(), spitze = new T.Mesh(new T.ConeGeometry(.0085, .072, 4).rotateX(Math.PI), gold); spitze.position.set(0, -.052, .002); spitze.userData.ohneLinie = true;
-    B.add(spitze, zacken([[.062, .066], [.017, .018], [.040, .042], [.017, .018]], 16, gold, .006, 0), zacken([[.028, .034], [.021, .023]], 8, tief, .004, .005), raute(.0235, .010, glut), raute(.011, .020, kern)); B.position.set(0, 1.408, this.vorn(1.408) + .005); B.rotation.x = -.12; B.scale.setScalar(1.25); an(B, brust);
-    // Gürtel mit Goldkante, Rautenplatten und einer Rose als Schnalle
-    const y0 = 1.130, guertel = new T.Mesh(flaeche(48, 3, (u, w) => { const a = u * Math.PI * 2; return [Math.sin(a) * .152, y0 - .019 + .038 * w, .004 + Math.cos(a) * .121]; }), flach(0x2d2836, 0x131019, 'c=mix(vec3(.62,.43,.20)*(.6+.4*d),c,smoothstep(.04,.08,min(u.y,1.-u.y)));', .3)); an(guertel, 'spine');
-    const R = new T.Group(); for (const [r, n, m, z, w] of [[.036, 6, gold, 0, 0], [.029, 6, tief, .005, .5], [.026, 5, gold, .007, .2], [.019, 5, tief, .011, .8], [.016, 4, gold, .013, .3], [.008, 4, tief, .017, .9]] as [number, number, T.Material, number, number][]) { const s = new T.Shape(); for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, q = r * (.84 + .16 * Math.abs(Math.cos(a * n / 2 + w))); s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } const o = new T.Mesh(new T.ExtrudeGeometry(s, { depth: .005, bevelEnabled: false }), m); o.position.z = z; o.userData.ohneLinie = true; R.add(o); } R.position.set(0, y0, .122); an(R, 'spine');
-    for (const s of [-1, 1]) { const o = raute(.021, 0, gold), i = raute(.012, .006, tief); const g = new T.Group(); g.add(o, i); g.position.set(s * .088, y0, .103); g.rotation.y = s * .62; an(g, 'spine'); }
+    const raute = (r: number, z: number, m: T.Material) => { const o = new T.Mesh(new T.OctahedronGeometry(r), m); o.scale.set(.74, 1.12, .5); o.position.z = z; o.userData.ohneLinie = true; return o; }, B = new T.Group();
+    B.add(raute(.0235, .004, glut), raute(.011, .014, kern)); void zacken; void gold; void tief; B.position.set(0, HOCH(450), .098); B.rotation.x = -.12; an(B, brust);
     this.haar.welle = .55;
   }
-  /** Hohe Stiefel: der Schaft endet vorn in einer Spitze mit Goldkante und Raute, eine feine Linie läuft hinunter. Ärmelaufschläge weiten sich zum Ellbogen und tragen Ranken. */
-  private stiefel(an: (o: T.Object3D, n: string) => void): void {
-    const ort = (n: string) => this.welt(n).getWorldPosition(new T.Vector3()), leder = new T.MeshToonMaterial({ color: 0x16141d, side: T.DoubleSide }), gold = flach(0xd29c4c, 0x744a1e, '', .3), goldD = 'vec3 g=vec3(.82,.60,.30)*(.6+.4*d);';
-    const rohr = (a: T.Vector3, b: T.Vector3, R: [number, number][], m: T.Material, tief: number, n: string) => { const o = new T.Mesh(new T.LatheGeometry(R.map(([t, r]) => new T.Vector2(r, t * a.distanceTo(b))), 28), m); o.position.copy(a); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); o.scale.z = tief; an(o, n); };
-    for (const s of ['left', 'right']) { const f = ort(s + 'Foot'), k = ort(s + 'LowerLeg'), a = f.clone().lerp(k, -.06); a.z += .004; const l = a.distanceTo(k), dreh = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), k.clone().sub(a).normalize()), n = s + 'LowerLeg', setze = (o: T.Object3D) => { o.position.copy(a); o.quaternion.copy(dreh); an(o, n); };
-      rohr(a, k, [[0, .053], [.10, .050], [.16, .053], [.22, .050], [.4, .055], [.66, .061], [.78, .064]], leder, 1.12, n);
-      // Rand des Schafts: außen hoch, vorn eine Kerbe, darunter die goldene Kante
-      const rand = (w: number) => .86 - .10 * Math.max(0, Math.cos(w)) ** 6 + .015 * Math.abs(Math.sin(w)); setze(new T.Mesh(flaeche(40, 4, (u, w) => { const q = u * Math.PI * 2, r = .064 + .006 * w; return [Math.sin(q) * r, l * (.74 + (rand(q) - .74) * w), Math.cos(q) * r * 1.12]; }), flach(0x24212e, 0x100e16, goldD + 'c=mix(g,c,smoothstep(.10,.17,abs(u.y-.86)));', .3)));
-      const e = new T.Mesh(new T.OctahedronGeometry(.013), gold); e.scale.set(.7, 1.5, .35); e.position.set(0, l * .70, .072); e.userData.ohneLinie = true; const g = new T.Group(); g.add(e); setze(g);
-      const h = ort(s + 'Hand'), el = ort(s + 'LowerArm'), L = el.distanceTo(h), c = new T.Mesh(flaeche(32, 4, (u, w) => { const q = u * Math.PI * 2, r = .061 - .009 * w; return [Math.sin(q) * r, L * (.66 + .30 * w), Math.cos(q) * r]; }), flach(0x282534, 0x120f19, goldD + 'float z=abs(fract(u.x*6.)-.5),r=min(abs(u.y-.42-z*.5),abs(u.y-.80+z*.6));c=mix(g,c,min(smoothstep(.05,.09,abs(u.y-.10)),max(smoothstep(.025,.05,r),step(.33,z))));', .3)); c.position.copy(el); c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), h.clone().sub(el).normalize()); an(c, s + 'LowerArm'); rohr(el, h, [[.66, .038], [.661, .061]], leder, 1, s + 'LowerArm'); }
+  /** Mantel, Weste, Hose und Stiefel: Rohre mit den Maßen der Zeichnung, darauf die Zeichnung selbst. */
+  private kleid(an: (o: T.Object3D, n: string) => void): void {
+    this.vrm.scene.traverse(o => { const m = o as T.SkinnedMesh; if (m.isSkinnedMesh && /Tops|Bottoms|Shoes/.test([m.material].flat()[0]!.name)) m.visible = false; if (m.isSkinnedMesh && /^Bodybaked(_1)?$/.test(m.name)) nurHals(m); });
+    const ort = (n: string) => this.welt(n).getWorldPosition(new T.Vector3()), X = (x: number, y: number, z: number) => new T.Vector3(x, y, z), ganz = (n: string) => stoff(this.karte, { ort: HT.ort[n]! });
+    // Rumpf
+    const R: Ring[] = HT.rumpf.map(([q, y, b, t]) => ({ m: X(0, HOCH(y), .004), x: X(1, 0, 0), z: X(0, 0, 1), b: b * PX * .97, t: t * PX, v: q })), kn = ['hips', 'spine', 'chest', 'upperChest'], hoehe = [0, 1.15, 1.231, 1.301];
+    this.scene.add(rohr(feiner(R, 3), HT.ort.rumpf!, kn.map(n => this.welt(n)), p => { for (let i = 3; i > 0; i--) if (p.y > hoehe[i]! - .04) return [i - 1, i, weich(hoehe[i]! - .04, hoehe[i]! + .04, p.y)]; return [0, 1, 0]; }, ganz('rumpf'), 56, 2.25));
+    for (const s of ['left', 'right']) { const l = s === 'left' ? 1 : -1, A = ort(s + 'UpperArm'), E = ort(s + 'LowerArm'), F = ort(s + 'Hand'), arm = (y: number) => y < 622 ? A.clone().lerp(E, (y - 432) / 190) : E.clone().lerp(F, (y - 622) / 184);
+      const ra: Ring[] = HT.arm.map(([q, y, b, t]) => ({ m: arm(y), x: X(0, 1, 0), z: X(0, 0, 1), b: b * PX, t: t * PX, v: q })), letzt = ra[ra.length - 1]!; ra.push({ ...letzt, b: letzt.b * .75, t: letzt.t * .75, m: letzt.m.clone() }); const eins = ra[0]!; ra.unshift({ ...eins, b: .001, t: .001, m: eins.m.clone().add(X(-l * .004, 0, 0)) });
+      this.scene.add(rohr(feiner(ra, 3), HT.ort.arm!, [this.welt(s + 'UpperArm'), this.welt(s + 'LowerArm')], p => [0, 1, weich(-.04, .04, (p.x - E.x) * l)], ganz('arm'), 32, 2.1, l < 0));
+      const H = ort(s + 'UpperLeg'), K = ort(s + 'LowerLeg'), f = ort(s + 'Foot'), bx = (y: number) => y > K.y ? K.clone().lerp(H, (y - K.y) / (H.y - K.y)) : f.clone().lerp(K, (y - f.y) / (K.y - f.y)), rb: Ring[] = HT.bein.map(([q, y, b, t]) => { const Y = HOCH(y), m = bx(Y); m.y = Y; return { m, x: X(l, 0, 0), z: X(0, 0, 1), b: b * PX, t: t * PX, v: q }; });
+      this.scene.add(rohr(feiner(rb, 3), HT.ort.bein!, ['hips', s + 'UpperLeg', s + 'LowerLeg', s + 'Foot'].map(n => this.welt(n)), p => p.y > H.y - .12 ? [0, 1, weich(H.y + .02, H.y - .12, p.y) || 0] : p.y > .3 ? [1, 2, 1 - weich(K.y - .05, K.y + .05, p.y)] : [2, 3, 1 - weich(f.y - .01, f.y + .05, p.y)], ganz('bein'), 32, 2.1, l < 0));
+      this.schuh(f, l, an, s + 'Foot'); }
   }
-  /** Kühler Blick, auch in der Ruhe. */
-  override setze(p: Pose, t: number): void { super.setze(p, t); this.vrm.expressionManager?.setValue('angry', Math.max(.4, p.wut)); }
+  /** Dornenkrone aus der Nahaufnahme, vorn und hinten um den Kopf gelegt, darin fünf Kerzen vorn und zwei hinten. */
+  private dornen(): { g: T.Group; flammen: T.Vector3[] } {
+    const g = new T.Group(), flammen: T.Vector3[] = [], o = HT.ort.krone!, k = HT.ort.kerze!, m = .000346, N = 72, P: number[] = [], U: number[] = [], I: number[] = [], M = 8;
+    for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, s = Math.sin(a), w = j / M, r = 1 + .10 * (1 - w) ** 2; P.push(s * .116 * r, (590 - 430 - w * 300) * m + .018, Math.cos(a) * .126 * r); U.push(o[0] + o[2] * (.5 + s * .478), o[1] + o[3] * w); if (j < M && i < N) { const q = j * (N + 1) + i, z = q + N + 1; I.push(q, z, q + 1, q + 1, z, z + 1); } }
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals(); const kr = new T.Mesh(G, stoff(this.karte, { loch: true, ort: o, schatten: [.62, .46, .36], hell: 1.1, zusatz: 'c*=vec3(1.,.90,.74);' })); kr.userData.form = lochform(this.karte); g.add(kr);
+    const wachs = stoff(this.karte, { ort: k, schatten: [.80, .70, .74] }), fl = new T.MeshBasicMaterial({ color: 0xffb84a }), kern = new T.MeshBasicMaterial({ color: 0xfff2c8 });
+    for (const [a, h, b] of [[0, .088, .0145], [-34, .066, .0125], [34, .066, .0125], [-66, .052, .0105], [66, .052, .0105], [150, .058, .012], [-150, .054, .012]] as V[]) { const x = Math.sin(a * D) * .100, z = Math.cos(a * D) * .106, y0 = -.012, R: Ring[] = [[0, 1.06], [.5, 1], [.93, 1.02], [.985, .92], [1, .55]].map(([t, q]) => ({ m: new T.Vector3(x, y0 + h * t!, z), x: new T.Vector3(1, 0, 0), z: new T.Vector3(0, 0, 1), b: b * q!, t: b * q!, v: 1 - t! }));
+      const P2: number[] = [], U2: number[] = [], I2: number[] = [], n = 14; R.forEach((r, j) => { for (let i = 0; i <= n; i++) { const w = i / n * Math.PI * 2; P2.push(r.m.x + Math.sin(w) * r.b, r.m.y, r.m.z + Math.cos(w) * r.t); U2.push(k[0] + k[2] * (.5 + .44 * Math.sin(w)), k[1] + k[3] * (.03 + .94 * r.v)); if (j && i < n) { const q = (j - 1) * (n + 1) + i, e = q + n + 1; I2.push(q, q + 1, e, q + 1, e + 1, e); } } });
+      const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P2, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(U2, 2)); q.setIndex(I2); q.computeVertexNormals(); g.add(new T.Mesh(q, wachs));
+      const tropfen = (r: number, l: number, c: T.Material, zz: number) => { const e = new T.Mesh(new T.LatheGeometry([[0, 0], [.7, .12], [1, .30], [.72, .55], [.3, .82], [0, 1]].map(([x1, y1]) => new T.Vector2(x1! * r, y1! * l)), 10), c); e.position.set(x, y0 + h + .003, z + zz); e.userData.ohneLinie = true; g.add(e); }; tropfen(b * .52, b * 2.7, fl, 0); tropfen(b * .28, b * 1.5, kern, b * .4); flammen.push(new T.Vector3(x, y0 + h + b * 1.3, z)); }
+    const a = new T.Group(); g.rotation.x = .20; g.position.y = -.012; g.scale.setScalar(1.1); a.add(g); g.updateMatrix(); for (const f of flammen) f.applyMatrix4(g.matrix); return { g: a, flammen };
+  }
+  /** Schuh: von der Ferse zur Spitze, die Seitenansicht liegt auf beiden Seiten. */
+  private schuh(f: T.Vector3, l: number, an: (o: T.Object3D, n: string) => void, n: string): void {
+    const o = HT.ort.schuh!, /** Bild x, oben, unten, halbe Breite */ S = [[1771, 1440, 1468, 8], [1766, 1400, 1474, 24], [1750, 1384, 1474, 30], [1722, 1380, 1472, 31], [1700, 1386, 1476, 31], [1680, 1408, 1481, 33], [1660, 1426, 1483, 36], [1640, 1438, 1483, 37], [1622, 1446, 1482, 34], [1608, 1454, 1480, 25], [1600, 1464, 1475, 8]], N = 28, P: number[] = [], U: number[] = [], I: number[] = [];
+    S.forEach(([x, a, b, w], j) => { for (let i = 0; i <= N; i++) { const q = i / N * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), k = (Math.abs(c) ** 2.8 + Math.abs(s) ** 2.8) ** (-1 / 2.8), y = (a! + b!) / 2 - c * k * (b! - a!) / 2; P.push(f.x + l * (s * k * w! + (1735 - x!) * .10) * PX, HOCH(y) , f.z + (1735 - x!) * PX); const oben = c > .1 && Math.abs(s) * k < .62, ux = oben ? 1722 : x!, uy = oben ? 1418 : clamp(y, a! + 9, b! - 3); U.push(o[0] + o[2] * clamp((1772 - ux) / 174, .02, .98), o[1] + o[3] * (uy - 1372) / 112); if (j && i < N) { const e = (j - 1) * (N + 1) + i, z = e + N + 1; I.push(e, e + 1, z, e + 1, z + 1, z); } } });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(l > 0 ? I : I.map((_, i) => I[i - i % 3 + 2 - i % 3]!)); g.computeVertexNormals(); an(new T.Mesh(g, stoff(this.karte)), n);
+  }
+  /** Gesicht, Stirnhaar, lange Locken und das Haar am Rücken. */
+  private haupt(an: (o: T.Object3D, n: string) => void): void {
+    const G = gesicht(this, this.karte, HT.ort.gesicht!, { b: 440, h: 540, x: 220, y: 225, m: .000346, augen: [[106, 230], [335, 230]], lid: [.91, .77, .73] }); an(G.mesh, 'head'); this.lid = G.zu;
+    const z0 = -.004, vorn = (y: number) => .137 - .10 * clamp((y - 1.66) / .12) ** 2 - .02 * clamp((1.6 - y) / .1), front = (x: number, y: number) => { const a = .118 - .03 * clamp((y - 1.68) / .08), q = Math.abs(x) / a; return q < .97 ? z0 + (vorn(y) - z0) * Math.sqrt(1 - q * q) : z0 + (vorn(y) - z0) * .243 - (q - .97) * a * .8; };
+    an(schale(this.karte, HT.ort.stirn!, { x0: kopfX(270), x1: kopfX(474), y0: kopfY(150), y1: kopfY(326), tiefe: front }), 'head');
+    // Schläfen: die Seitenansicht liegt um den Schädel, damit er auch schräg gesehen volles Haar hat
+    for (const s of [1, -1]) { const o = HT.ort.seite!, NX = 20, NY = 14, p: number[] = [], U: number[] = [], I: number[] = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const x = 1590 + 200 * i / NX, y = 150 + 190 * j / NY, z = .118 - (x - 1605) * KX, h = kopfY(y), q = clamp((z - .002) / .150, -1, 1); p.push(s * ((.104 - .035 * clamp((h - 1.67) / .09) ** 2) * Math.sqrt(1 - q * q * .92) + .006), h, z); U.push(o[0] + o[2] * i / NX, o[1] + o[3] * j / NY); if (i < NX && j < NY) { const e = j * (NX + 1) + i, f = e + NX + 1; I.push(e, f, e + 1, e + 1, f, f + 1); } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new T.Mesh(g, stoff(this.karte, { loch: true, ort: o })); m.userData.form = lochform(this.karte); an(m, 'head'); }
+    const kopf = this.welt('head'), P = (n: string) => this.welt(n).getWorldPosition(new T.Vector3()), rumpf = (): [T.Vector3, T.Vector3, number][] => { const a = P('leftUpperArm'), b = P('rightUpperArm'), o = P('neck'), h = P('hips'); return [[o, h, .118], [a.clone().lerp(b, .12), b.clone().lerp(a, .12), .085], [h, h.clone().add(new T.Vector3(0, -.5, 0)), .17]]; };
+    // Rücken: oben um den Schädel gelegt, unten ein breiter Fächer
+    const W = [[120, 70], [170, 92], [230, 104], [330, 108], [400, 150], [500, 215], [600, 262], [800, 277]], weite = (y: number) => { for (let i = 1; i < W.length; i++) if (y <= W[i]![0]!) { const [a, b] = [W[i - 1]!, W[i]!]; return a[1]! + (b[1]! - a[1]!) * weich(a[0]!, b[0]!, y); } return 277; };
+    this.tuecher.push(new Haartuch(kopf, rumpf, this.karte, HT.ort.hinten!, 18, 16, (u, w) => { const y = 120 + 680 * w, x = (u * 555 - 267), q = clamp(x / weite(y), -1.3, 1.3), t = Math.min(1, Math.abs(q)), tief = .122 - .05 * clamp((190 - y) / 70) ** 2 + .055 * clamp((y - 290) / 110) + .03 * clamp((y - 480) / 200); return [-x * KX * (1 + .22 * clamp((y - 340) / 200)), kopfY(y), .012 - tief * Math.sqrt(1 - t * t) ** .8 + (Math.abs(q) > 1 ? .02 : 0)]; }, 5, 1)); this.tuecher[0]!.vorn = () => { const o = P('neck'); return [P('leftUpperArm').sub(P('rightUpperArm')).cross(o.clone().sub(P('hips'))).normalize(), o]; };
+    for (const s of [1, -1]) this.tuecher.push(new Haartuch(kopf, rumpf, this.karte, HT.ort.locke!, 3, 11, (u, w) => { const x = 270 + 66 * u, y = 320 + 192 * w; return [-s * kopfX(x) * -1 * 1, kopfY(y), .098 + .025 * Math.sin(w * 2.2) - Math.abs(kopfX(x)) * .25]; }, 2, .8));
+    for (const t of this.tuecher) this.scene.add(t.mesh);
+  }
+  override schritt(dt: number, wind = 0): void { const neu = !this.mantel.init; super.schritt(dt, wind); for (const t of this.tuecher) { if (neu) t.init = false; t.schritt(dt, wind, this.boden, !this.zwischen); } if (this.lid) this.lid.value = this.vrm.expressionManager?.getValue('blink') ?? 0; }
 }

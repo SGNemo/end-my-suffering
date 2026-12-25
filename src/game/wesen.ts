@@ -1,6 +1,6 @@
 /** Gegner und Truppen: wie schwer jeder ist, wie er angreift, zuckt und stirbt. Kennt keine Spielregeln.
  *  Je Figur ein Eintrag in `WESEN`. Wer keinen hat, bewegt sich wie bisher. */
-import { GEGNER, gegnerName } from './gegnerbild.ts';
+import { GEGNER, gegnerName, ruheZeit } from './gegnerbild.ts';
 import { farbe } from './schein.ts';
 import type { V3 } from './gl.ts';
 import { druck, funken, glut, kugel, rauch, splitter, spritzer, staub } from './natur.ts';
@@ -14,6 +14,7 @@ export interface Wesen {
   /** 0 federleicht, 1 kaum zu bewegen. */ schwer: number;
   /** Was an seinem Rückweg anders ist als bei der Gangart. */ heim?: Partial<Heimweg>;
   /** Wie hoch der Anlauf bei `wucht` springt. */ hoch?: number;
+  /** Doppelschritte auf dem Heimweg. */ schritte?: number;
   /** Farben seiner Kugel bei `fern`, Höhe, aus der sie kommt. */ schuss?: [() => Pal, number];
   /** Sekunden, die der Tote liegen bleibt, bevor er vergeht. */ liegt: number;
   /** Was wegfliegt, wenn er getroffen wird. (x, y) Mitte, `dir` weg vom Angreifer, k Stärke. */ ab(st: Stage, x: number, y: number, boden: number, dir: number, k: number): void;
@@ -40,7 +41,7 @@ const seite = (dir: number): [number, number] => dir > 0 ? [-1.7, .1] : [-3.25, 
 /** Biss oder Schnitt kleiner Tiere. */
 const klein = (st: Stage, x: number, y: number, b: number, dir: number, trocken: boolean, r = 115): void => { if (!trocken) spritzer(st, x, y, { r, dir, boden: b }); staub(st, x - dir * 40, b, { r: 130, al: .7, dur: .8, farbe: SAND }); schein(st, x, y, 400, ROT, 1.3, .6); st.shake(5); };
 /** Schwerer Schlag: Druckwelle, Steine, Staub, Beben. */
-const schwer = (st: Stage, x: number, y: number, b: number, k: number, c: V3 = WARM): void => { druck(st, x, b, 560 * k, .9 * k, SAND); splitter(st, x, b - 10, b, 16 * k, { stoff: 'stein', r: [4, 13] }); schein(st, x, y + 20, 700 * k, c, 2.1, 1); st.stoss(.03 * k, x, y); st.halt(.04 * k); st.shake(13 * k); };
+const schwer = (st: Stage, x: number, y: number, b: number, k: number, c: V3 = WARM): void => { druck(st, x, b, 560 * k, .42 * k, SAND); /* der Staub bleibt dünn, sonst steht der Gegner als Lehmklumpen da */ splitter(st, x, b - 10, b, 16 * k, { stoff: 'stein', r: [4, 13] }); schein(st, x, y + 20, 700 * k, c, 2.1, 1); st.stoss(.03 * k, x, y); st.halt(.04 * k); st.shake(13 * k); };
 const ratte = (blech: boolean): Wesen => ({ gang: 'satz', hit: .27, schwer: .1, liegt: .35, heim: { weg: .7, hoch: .5, staub: .3 },
   ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 6 * k, { stoff: 'fetzen', farbe: FELL, r: [3, 8], kraft: .7, winkel: seite(dir), liegt: .5 }); if (blech) funken(st, x, y - 14, 9 * k, { pal: BLECH, boden: b, k: .7 }); },
   trifft: (st, x, y, b, dir, t) => klein(st, x, y, b, dir, t),
@@ -156,12 +157,37 @@ function spuren(st: Stage, h: Heimweg, weg: number, t0: number, ort: (p: number)
   for (let i = 0; i < h.n; i++) { const L = weg / h.n, A = ort(i / h.n), B = ort((i + 1) / h.n); tritt(st, A[0], A[1], h.staub * .6, t0 + L * (i + DUCK)); tritt(st, B[0], B[1], h.staub, t0 + L * (i + LAND)); if (h.beben) st.shake(h.beben, t0 + L * (i + LAND)); }
 }
 
+/** Wer noch unterwegs ist: Nummer des Laufs und wo er gerade gegen seinen Platz steht. */
+const UNTERWEGS = new WeakMap<Actor, { nr: number; x: number; y: number }>();
+/** Zweibeiner mit eigenen Gangbildern (`g` im Atlas): Sie rennen mit echten Schritten hin, stehen nach dem Schlag mit ihrem Gewicht da und gehen Schritt für Schritt rückwärts heim, den Helden im Blick. Der Hund (`um`) springt am Ende und trabt mit dem Kopf voran zurück.
+ *  Ein Treffer hält sie auf, stirbt einer unterwegs, wirft ihn der Schlag bis an seinen Platz. */
+function laeuft(st: Stage, a: Actor, hit: number, sp: number, tx: number, ty: number, d: number, w: Wesen, h: Heimweg, ort: (p: number) => [number, number]): true {
+  const L = UNTERWEGS.get(a) ?? { nr: 0, x: 0, y: 0 }, nr = ++L.nr, x0 = L.x, y0 = L.y, halt = (.12 + .14 * w.schwer) / sp, stand = (.20 + .10 * w.schwer) / sp, weg = (1.05 + .55 * w.schwer) / sp, kreise = w.schritte ?? 3.4, ab = hit * (h.um ? .42 : .60); UNTERWEGS.set(a, L);
+  st.act(a, hit, .5 / sp, halt); const [vx, vy] = ort(1); tritt(st, vx, vy, .35 + .3 * w.schwer, hit * .08); { const [x, y] = ort(.45); tritt(st, x, y, .25 + .25 * w.schwer, hit * .45); }
+  let p = 0, zuletzt = 0, fuss = 0, tx1 = 0, ty1 = 0, seitTod = -1;
+  st.mod(a, hit + halt + stand + weg + 3, (_, q, o) => {
+    if (L.nr !== nr) return; const dt = Math.max(0, q - zuletzt); zuletzt = q;
+    if (a.dead) { if (seitTod < 0) { seitTod = q; tx1 = L.x; ty1 = L.y; } const k = (1 - klemm((q - seitTod) / .34)) ** 2; o.x += L.x = tx1 * k; o.y += L.y = ty1 * k; return; }
+    if (q < hit) { // zwei, drei schnelle Schritte, dann trägt der Schlag das Gewicht hinein
+      const u = q / hit, k = u ** 1.55; L.x = x0 + (tx - x0) * k; L.y = y0 + (ty - y0) * k; o.x += L.x; o.y += L.y; if (q < ab) o.gang = 1.35 * (q / ab) ** 1.2; else o.z += (h.um ? .75 : h.hoch * .16) * Math.sin(Math.PI * (q - ab) / (hit - ab));
+      o.rot += d * .10 * Math.sin(Math.PI * Math.min(1, u * .9)); o.hi = .5; o.mit = .75; return; }
+    const n = q - hit;
+    if (n < halt + stand) { const v = weich(klemm((n - halt) / stand)) * .06; o.x += L.x = tx * (1 - v); o.y += L.y = ty * (1 - v); o.sq -= .05 * w.schwer * Math.exp(-n * 12) * Math.cos(n * 26); o.mit = .7; p = v; return; }
+    if (p >= 1) { L.x = L.y = 0; return; }
+    if (a.clip?.n !== 't') p = Math.min(1, p + dt / weg * Math.min(1, .35 + 9 * (p - .05), .32 + 5 * (1 - p)));
+    L.x = tx * (1 - p); L.y = ty * (1 - p); o.x += L.x; o.y += L.y; o.mit = .7 * Math.min(1, (1 - p) * 5);
+    if (p < 1) { const g = 20 + (h.um ? kreise * p : kreise * (1 - p)); if (a.clip?.n !== 't') { o.gang = g; if (h.um) o.dreh = p < .985 ? -1 : 1; } const f = Math.floor(g * 2); if (f !== fuss) { if (fuss) { const [x, y] = ort(p); tritt(st, x, y, .16 + .26 * w.schwer, 0); if (h.beben) st.shake(h.beben * .28); } fuss = f; } }
+    else a.phase = -st.t / ruheZeit(a.sprite); // Die Ruhe beginnt dort, wo der letzte Schritt endet
+  });
+  return true;
+}
 /** Anlauf, Einschlag, Rückweg. `hit` ist der Einschlag, `zurueck` wird nach dem Nachschwingen gerechnet. */
 export function anlauf(st: Stage, a: Actor, ziel: Actor, hit: number, sp: number): boolean {
   const w = WESEN[a.sprite]; if (!w) return false;
   const tx = ziel.x + (ziel.left ? 1 : -1) * (.9 + ziel.size * .28) - a.x, ty = ziel.y - a.y - .05, d = a.left ? 1 : -1, von = w2s(a.x, a.y), an = w2s(a.x + tx, a.y + ty), weg_ = (p: number): [number, number] => [an[0] + (von[0] - an[0]) * p, an[1] + (von[1] - an[1]) * p];
   if (w.gang === 'fern') { if (!w.schuss) return false; const los = hit * .3; st.jab(a, hit, .4); st.after(los, () => { const u = a.at(w.schuss![1]), v = ziel.at(ziel.size * .5); kugel(st, u, v, hit - los, { pal: w.schuss![0](), licht: true, r: 30, bogen: 70 }); }); return true; }
   const h = { ...HEIM[w.gang], ...w.heim }, weg = h.weg / sp;
+  if (GEGNER[gegnerName(a.sprite)]?.zu.g) return laeuft(st, a, hit, sp, tx, ty, d, w, h, weg_);
   if (w.gang === 'wucht') {
     // In die Knie, ein schwerer Satz, Landung mit dem ganzen Gewicht, dann mit zwei Sprüngen rückwärts heim.
     const halt = .22 / sp; st.act(a, hit, .3 / sp, halt); tritt(st, von[0], von[1], .75, hit * .34); spuren(st, h, weg, hit + halt, weg_);
