@@ -61,7 +61,7 @@ export interface Step {
   /** Risse im Spiegel nach dem Schritt, und welche deiner Karten er zurückwirft. */
   risse?: number; spiegelt?: CardId;
   /** Truppe, die dem Lied folgt, zurückkommt oder dich gerade angreift. */ gelockt?: TroopId; /** Töne des Lieds, die noch klingen. */ toene?: number;
-  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[]; /** Karten, um die es geht. */ karten?: CardId[]; /** Wessen Augen im Sack liegen. */ augen?: ('main' | TroopId)[]; /** Welche Tür (1 bis 3), und wie viele Riegel sie insgesamt hat. */ tuer?: number; von?: number;
+  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[]; /** Karten, um die es geht. */ karten?: CardId[]; /** Väterchen Frost: welche Karten eingefroren sind, und von welcher der Zapfen stammt, mit dem er zuschlägt. */ eis?: CardId[]; beute?: CardId; /** Wessen Augen im Sack liegen. */ augen?: ('main' | TroopId)[]; /** Welche Tür (1 bis 3), und wie viele Riegel sie insgesamt hat. */ tuer?: number; von?: number;
   /** Stand der Ladung (0 bis 1) der Gefährten, die dieses Glied aufgeladen hat. Nach dem großen Moment 0. */ ladung?: Partial<Record<TroopId, number>>;
   /** Gefährten, deren passive Fähigkeit in diesem Glied gewirkt hat. */ passiv?: TroopId[];
   /** Ein eigener Schlag, der nicht trifft: `hits` ist leer, nichts reagiert darauf. */ daneben?: true;

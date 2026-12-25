@@ -48,6 +48,14 @@ def schlaf():
         for i in range(26): t=i/25; x=(1-t)**2*a[0]+2*t*(1-t)*b[0]+t*t*c[0]; y=(1-t)**2*a[1]+2*t*(1-t)*b[1]+t*t*c[1]; P.append(tuple(np.array(wo(x,y))+np.array((n2(t*4,x*.01,1.1),0,n2(t*5,3,1.3)))*.25))
         ranke(P,.15,d,d,R,.40,.42); blaetter([((p[0]+R.gauss(0,.25),p[1]-.2,p[2]+R.gauss(0,.25)),(R.gauss(0,.5),-1,R.gauss(0,.5))) for p in P for _ in range(5)],bl,R,(.2,.42),False)
         for p in P[4::9]: [kugel(p[0]+R.gauss(0,.12),p[1]-.4+.03*k,p[2]+.1+R.gauss(0,.08),.30-.05*k,ro,.8,12) for k in range(3)]
+def winter():
+    eis=glatt('eisz',(.42,.62,.78),.12,0,.5,(.25,.6,1)); schn=glatt('schn',(.10,.12,.15),.8)
+    da('fir_sapling_medium',1900,1290,6.5,1); da('fir_sapling_medium',1700,1330,5.0,2.2)
+    da('wine_barrel_01',70,1200,5.2,.4); um(lambda:kugel(0,0,0,.78,schn,.42,20),92,958,1.25); da('wooden_bucket_01',330,1185,3.0,1)
+    zweige(1990,-50,430,7,borke,None,-1); zweige(-70,-60,300,5,borke)
+    for i in range(22): # Traufe voller Eiszapfen, links oben und schmal rechts
+        px=-40+i*24+R.gauss(0,5) if i<15 else 1960-(i-15)*30; h=(2.1-.12*min(i,14)+.8*R.random()) if i<15 else 1.0+1.0*R.random(); x,y,z=wo(px,-20)
+        P=[(x+.02*n2(j*.7,i,1.),y,z-h*j/9) for j in range(10)]; rohr(P,[max(.004,.16*(1-j/9)**.8*(.8+.3*R.random())) for j in range(10)],eis,3)
 def hoehle():
     f=glatt('do',(.02,.02,.02),1)
     for px,h,r in ((20,2.9,.36),(130,1.9,.32),(240,1.2,.36),(350,.6,.32),(1890,5.2,.40),(1790,3.3,.34),(1690,2.2,.38),(1590,1.3,.34),(1500,.6,.3)): um(lambda:kerze(0,0,0,h,r,R,wachs,f),px,1110,2.2)

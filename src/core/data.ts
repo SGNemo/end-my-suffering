@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'frost' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -174,6 +174,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   sandmann:   { id: 'sandmann', name: 'Der Sandmann', hp: 620, dmg: 13, every: 4.6, hinweis: 'Stiehlt Augen: Wem eins fehlt, der trifft nur jedes zweite Mal. Starke Ketten reißen seinen Sack auf' },
   fee:        { id: 'fee', name: 'Die Dreizehnte Fee', hp: 680, dmg: 11, every: 3.2, hinweis: 'Jede deiner Ketten deckt einen Teller, ihre Angriffe auch. Wer den dreizehnten deckt, bestimmt, wen der Fluch trifft' },
   blaubart:   { id: 'blaubart', name: 'Blaubart', hp: 680, dmg: 14.4, every: 5.0, hinweis: 'Drei Türen schützen ihn. Jede deiner Karten und jeder Gefährte öffnet je Tür nur einen Riegel' },
+  frost:      { id: 'frost', name: 'Väterchen Frost', hp: 830, dmg: 18, every: 4.8, hinweis: 'Friert deine Karten ein und schlägt mit dem zu, was sie ausgelöst hätten. Ketten tauen das Eis, dann stürzt alles auf ihn' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Gefährten an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -220,6 +221,8 @@ export const B = {
   fee: { teller: 13, je: 3, mehr: .5, auf: 1.5, baff: 4, zorn: 1.08 },
   /** Blaubart: Riegel je Tür, höchstens so viele gehen je Kette auf (sonst fällt eine Tür in einem Schlag), nach so vielen Sekunden ohne neuen Riegel rostet einer durch; Schaden auf ihn mit Tür, kurz schutzlos und nach der dritten Tür; Sekunden schutzlos; Abstand seiner Angriffe je offener Tür, Zorn nach der dritten; Schaden eines Schattens. */
   blaubart: { riegel: 5, jeKette: 2, rost: 8, zu: .6, auf: 1.5, ohne: 1.2, schutzlos: 4, schnell: .85, zorn: 1.15, schatten: 14 },
+  /** Väterchen Frost: Karten im Eis (höchstens, und nie mehr als ein Drittel), Sekunden bis zur ersten, Abstand, Pause nach dem Eissturz; Eis je Karte, so viel taut höchstens je Kette; so viele Zapfen hängen höchstens, Schaden je Zapfen beim Sturz, sein Angriff mit Zapfen; Schaden auf ihn mit Eis und baff, Sekunden baff. */
+  frost: { karten: 2, erstes: 3, abstand: 4.5, pause: 2, eis: 9, jeKette: 6, zapfen: 7, sturz: 9, hieb: 1.3, zu: .8, auf: 1.45, baff: 4 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */

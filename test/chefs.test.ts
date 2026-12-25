@@ -5,7 +5,7 @@ import type { CardId, EnemyId, TroopId } from '../src/core/data.ts';
 import { Combat } from '../src/core/combat.ts';
 import type { Setup, Step } from '../src/core/combat.ts';
 import { CHEFS, chefText } from '../src/core/chef/index.ts';
-import { auslosen, buildMap } from '../src/core/map.ts';
+import { auslosen, BOSSE, buildMap } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
 import { playRun } from '../sim/player.ts';
 
@@ -42,8 +42,8 @@ test('Tod: immer sechs Lichter, die letzte Kerze bleibt, je Viertel geht eins wi
   }
 });
 test('Auslosen: je Etappe ein Boss, der Tod am Ende, der lange Weg nimmt alle', () => {
-  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 12);
-  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 12); assert.equal(l.at(-1), 'tod');
+  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, Object.keys(BOSSE).length);
+  const l = auslosen(5, true, true); assert.equal(new Set(l).size, Object.keys(BOSSE).length); assert.equal(l.at(-1), 'tod');
   for (let s = 0; s < 200; s++) { const m = buildMap(s, ['egel', 'knecht'], [], ['a', 'b'], 'tod', 3); assert.equal(Math.max(...m.map(n => n.col)), 4); assert.ok(m.some(n => n.kind === 'shop')); assert.equal(m.filter(n => n.kind === 'boss').length, 1); for (const n of m) if (n.kind === 'kampf') assert.ok(n.enemies.length); }
 });
 test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den langen frei', () => {
@@ -93,6 +93,21 @@ test('Sandmann: der Sack reißt nach dem Schaden der ganzen Kette, danach ist er
   }
 });
 
+test('Väterchen Frost: höchstens zwei Karten im Eis, was sie getan hätten, hängt als Zapfen, beim Eissturz kommen alle zurück', () => {
+  for (const cards of [STARK, ['klinge', 'himmel', 'wunde'] as CardId[]]) {
+    const c = zaeh(make('frost', { cards })), max = Math.min(B.frost.karten, Math.max(1, Math.floor(cards.length / 3))); let eis = 0, zapfen = 0, sturz = 0, hieb = 0;
+    lauf(c, 700, S => { for (const s of S) if (s.kind === 'chef') {
+      assert.ok(s.eis!.length <= max && s.karten!.length <= B.frost.zapfen);
+      if (s.was === 'einfrieren') { eis += B.frost.eis; assert.equal(s.wert, eis); zapfen = s.karten!.length; }
+      if (s.was === 'erstarrt') { assert.ok(s.eis!.includes(s.karten!.at(-1)!), 'nur eingefrorene Karten erstarren'); assert.equal(s.karten!.length, ++zapfen); }
+      if (s.was === 'tauen') { assert.ok(s.wert! < eis && s.wert! >= eis - B.frost.jeKette); eis = s.wert!; }
+      if (s.was === 'zapfenhieb') { hieb++; assert.ok(s.beute); zapfen--; }
+      if (s.was === 'eissturz') { sturz++; if (zapfen) assert.ok(s.hits.length); for (const k of s.eis!) assert.ok(c.cards.includes(k)); assert.deepEqual([...c.cards].sort(), [...cards].sort()); eis = zapfen = 0; }
+    } });
+    assert.ok(sturz > 1, `Eisstürze ${sturz}`); if (cards === STARK) assert.ok(hieb > 1);
+  }
+  const eine = zaeh(make('frost', { cards: ['klinge'] })); assert.ok(!arten(eine).size, 'die einzige Karte friert nie ein');
+});
 test('Fee: jede Kette deckt genau einen Teller, der dreizehnte bringt Fluch oder Rückfall, danach ist abgeräumt', () => {
   for (const cards of [STARK, STARK.slice(0, 5)]) {
     const c = zaeh(make('fee', { cards })), max = Math.max(1, Math.floor(cards.length / 3)); let voll = 0, je = B.fee.je, fluch = 0, rueck = 0;
