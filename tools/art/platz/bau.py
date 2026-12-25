@@ -246,3 +246,26 @@ def walze(x,y,z,r,h,m,seg=24,r2=None):
     def b():
         c=[(math.cos(math.tau*i/seg),math.sin(math.tau*i/seg)) for i in range(seg)]; V=[(a,d,-.5) for a,d in c]+[(a*t,d*t,.5) for a,d in c]; F=[(i,(i+1)%seg,seg+(i+1)%seg,seg+i) for i in range(seg)]+[tuple(range(seg))[::-1],tuple(range(seg,2*seg))]; return V,F,[True]*seg+[False]*2
     return _teilen(('w',seg,t),b,m,(x,y,z+h/2),(r,r,h))
+def eigen(m,a=.6,b=1.45,warm=.12):
+    """Jeder Stein bekommt seine eigene Helligkeit und einen Hauch eigener Farbe."""
+    N=m.node_tree.nodes; L=m.node_tree.links; o=N.new('ShaderNodeObjectInfo'); r=N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=(a*(1+warm),a,a*(1-warm),1); r.color_ramp.elements[1].color=(b*(1-warm),b,b*(1+warm),1); L.new(o.outputs['Random'],r.inputs[0])
+    for p in [n for n in N if n.type=='BSDF_PRINCIPLED']:
+        i=p.inputs['Base Color']; x=N.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; L.new(i.links[0].from_socket,x.inputs[6]); L.new(r.outputs[0],x.inputs[7]); L.new(x.outputs[2],i)
+    return m
+def pflaster(E,R,H,W=None,feld=(-17,17,-11,7.6),gr=.29,bogen=3.1,stich=.62,weg=lambda x,y:0,dreh=lambda x,y:0):
+    """Altes Pflaster in Bögen, Stein für Stein: verschieden groß, gekippt, eingesunken. W: Weg, dessen Rinne aus größeren flachen Steinen besteht. weg(x,y) 0..1 = Stein fehlt."""
+    n=0; y=feld[2]-1
+    while y<feld[3]+1:
+        x=feld[0]-R.random()*gr
+        while x<feld[1]:
+            b=gr*R.uniform(.78,1.35); u=((x+b/2)/bogen+.13*n2(x,y,.2,8))%1*2-1; px=x+b/2+.10*n2(x,y,.5,2); py=y+stich*(1-u*u)+.22*n2(x,y,.28,4)+R.gauss(0,.012); a=math.atan2(-stich*4*u/bogen*1.0,1)+dreh(px,py)+R.gauss(0,.05); x+=b+.012
+            if not feld[2]<py<feld[3] or R.random()<weg(px,py) or (W and W.d(px,py)<.34): continue
+            t=gr*R.uniform(.82,1.02); z=H(px,py)-.10+R.gauss(0,.012)-(.03 if R.random()<.06 else 0); block(E,px,py,z,b*.90,t*.90,.16,R,a,(R.gauss(0,.028),R.gauss(0,.028))); n+=1
+        y+=gr*.98
+    if W:
+        u=0
+        while u<W.lang:
+            l=R.uniform(.34,.62); 
+            for q in (-.2,.2): px,py,a=W.punkt(u+l/2+(.15 if q>0 else 0),q); (feld[2]<py<14) and block(E,px,py,H(px,py)-.11+.02*abs(q)*5,l*.95,.36,.15,R,a+R.gauss(0,.03),(q*.35+R.gauss(0,.03),R.gauss(0,.03)))
+            u+=l+.015
+    return n
