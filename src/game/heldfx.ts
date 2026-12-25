@@ -33,7 +33,7 @@ export function zeichen(st: Stage, was: Zeichen, von: { x: number; y: number }, 
 /** Der Hieb schlägt ein. k wächst mit dem Build. Das Licht setzt treffer() in fx.ts. */
 export function schaufelt(st: Stage, a: Actor, pal: Pal, k: number, krit: boolean): void {
   const [x, y] = a.at(0), my = a.at(a.size * .5)[1]; risse(st, x, y, 250 * k, pal[1], krit ? 1 : .75); N.druck(st, x, y, 620 * k, 1.1 * k); N.splitter(st, x, y - 10, y, 22 * k, { k: 1.15 * k, kraft: 1.25, winkel: [-2.5, -.45] }); N.staub(st, x, y, { r: 430 * k, al: .95, dur: 1.6, farbe: HELL });
-  for (const [d, h, r] of [[0, 30, 1], [.05, 100, .8], [.11, 170, .6]] as const) N.rauch(st, x + 20, y - h * k, { r: 105 * r * k, weit: 50, n: 2, al: .95, dur: 1.3, steig: 95, zieht: 30, farbe: HELL, delay: d });
+  /* hinter ihm hoch, nie davor: Sonst steht statt des Getroffenen ein brauner Klumpen da */ for (const [d, h, r] of [[0, 14, .9], [.05, 60, .7], [.11, 120, .5]] as const) N.rauch(st, x + 95 * k, y - h * k, { r: 95 * r * k, weit: 46, n: 2, al: .62, dur: 1.3, steig: 95, zieht: 30, farbe: HELL, delay: d });
   st.fleck(x, y, 95 * k, 2, 0); st.after(.34, () => N.splitter(st, x + 30, my - 170, y, 9 * k, { k: .7, kraft: .3, winkel: [-2.2, -.9] })); // was hochflog, prasselt nieder
   st.shake(24 * k);
 }
