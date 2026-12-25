@@ -4,6 +4,7 @@
  *  Die gemeinsame Obergrenze steckt hier: Wird es zu viel, verblasst zuerst der älteste Rauch (`raum`), Teilchen werden weniger (`anzahl`). */
 import { K } from './shaders.ts';
 import type { V3 } from './gl.ts';
+import type { Ort } from './world.ts';
 import type { Pal, Stage } from './stage.ts';
 
 const rnd = (a = 0, b = 1) => a + (b - a) * Math.random(), many = <T>(n: number, f: (i: number) => T): T[] => Array.from({ length: Math.max(0, Math.round(n)) }, (_, i) => f(i));
@@ -11,7 +12,7 @@ const klemm = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const GLUT: Pal = [[1, .93, .70], [1, .46, .09], [.62, .09, .01]], ASCHE: V3 = [.34, .31, .32], ERDE: V3 = [.42, .36, .31];
 
 /** Höchstens so viele Bildschirme voll Rauch und Feuer je Bild, höchstens so viele Teilchen zugleich. */
-export const GRENZE = { flaeche: 5.5, teile: 520 };
+export const GRENZE = { flaeche: 5.5, teile: 760 };
 const B = { t: -1, jetzt: 0, k: 1, teile: 0, vorher: 0 };
 const takt = (st: Stage): void => { if (st.t === B.t) return; if (st.t < B.t) { B.k = 1; B.jetzt = 0; } B.k += (Math.min(1, GRENZE.flaeche / Math.max(.01, B.jetzt)) - B.k) * .35; B.t = st.t; B.jetzt = 0; B.vorher = B.teile; B.teile = 0; };
 /** Meldet eine Fläche an. alter 0..1: wie weit der Effekt schon abgelaufen ist. Gibt die erlaubte Deckkraft zurück. */
@@ -47,24 +48,27 @@ export function explosion(st: Stage, x: number, y: number, o: Knall = {}): void 
   st.after((o.delay ?? 0) + dur * .3, () => { bleibt(st, f, x, y - r * .3, r * 1.5, .55); st.r.arena.qualm('hitze', x, y - r * .2, r * 1.2, .45); });
   if (!o.dunkel) st.licht(x, y, r * 4.2, pal[1], 1.7, dur * .8, o.delay ?? 0);
 }
+const KOHLE: V3 = [.05, .035, .03];
 export interface Flamme { breite?: number; pal?: Pal; amp?: number; /** 0..1, damit nicht alle gleich brennen */ saat?: number; tempo?: number; /** kleine ruhige Flamme wie an einer Kerze */ ruhig?: boolean; neigung?: number; }
 /** Flamme mit Fuß bei (x, y). Je Bild aufrufen, dann brennt sie, solange man will. */
 export function feuer(st: Stage, x: number, y: number, hoehe: number, o: Flamme = {}): void {
   const pal = o.pal ?? GLUT, s = o.saat ?? .7, amp = (o.amp ?? 1) * (st.calm ? .7 : 1), n = o.neigung ?? 0; if (o.ruhig) { st.r.add.box(K.KERZE, x, y - hoehe * .5, o.breite ?? hoehe * .5, hoehe * .5, 1, 1, [s, st.calm ? .3 : 1], pal[0], pal[1], pal[2], amp, n); return; }
-  const H = hoehe * .72, W = o.breite ?? hoehe * .52; if (raum(st, W, H) < .01) return; const c = Math.cos(n), d = Math.sin(n); blatt(st, 1, (st.t * 34 * (o.tempo ?? 1) + s * 640) % 64, x + H * .94 * d, y - H * .94 * c, W, H, LEUCHT, s, pal, amp, n);
+  const H = hoehe * .72, W = o.breite ?? hoehe * .52; if (raum(st, W, H) < .01) return; const c = Math.cos(n), d = Math.sin(n), B1 = (st.t * 34 * (o.tempo ?? 1) + s * 640) % 64;
+  if (hoehe > 110) blatt(st, 1, B1, x + H * .94 * d, y - H * .94 * c, W * 1.04, H * 1.03, RAUCH, s, [KOHLE, pal[2], KOHLE], .8 * Math.min(1, amp), n); // Ruß in der Flamme deckt die hell beleuchtete Welt dahinter ab, sonst wird das Feuer durchsichtig
+  blatt(st, 1, B1, x + H * .94 * d, y - H * .94 * c, W, H, LEUCHT, s, pal, amp, n);
 }
 export interface Funken { pal?: Pal; /** von, bis in Punkten je Sekunde */ tempo?: [number, number]; /** von, bis in Bogenmaß, 0 rechts, negativ nach oben */ winkel?: [number, number]; leben?: [number, number]; /** Höhe des Bodens, dort prallen sie ab */ boden?: number; w?: number; schwer?: number; delay?: number; k?: number; }
 /** Glühende Funken: fliegen schnell, prallen am Boden ab und kühlen von Weiß über die Farbe zu Dunkel ab. */
 export function funken(st: Stage, x: number, y: number, n: number, o: Funken = {}): void {
-  const k = o.k ?? 1, pal = o.pal ?? GLUT, t = o.tempo ?? [250, 1500], w = o.winkel ?? [0, 6.28], l = o.leben ?? [.25, 1], G = 1500 * (o.schwer ?? 1), dick = o.w ?? 2.6; let vor = 0; let P: { x: number; y: number; u: number; v: number; l: number; w: number; b: number }[] | null = null;
-  st.run(l[1], q => { P ??= many(anzahl(st, n * k), () => { const a = rnd(...w), v = rnd(...t) * Math.sqrt(k); return { x, y, u: Math.cos(a) * v, v: Math.sin(a) * v, l: rnd(...l), w: rnd(.4, 1.1) ** 1.5 * dick, b: (o.boden ?? 1e9) + rnd(-14, 26) }; }); const dt = Math.min(.05, q - vor); vor = q;
-    for (const p of P) { if (q > p.l) continue; B.teile++; const z = Math.exp(-2.1 * dt); p.u *= z; p.v = p.v * z + G * dt; p.x += p.u * dt; p.y += p.v * dt; if (p.y > p.b && p.v > 0) { p.y = p.b; p.v *= -.42 * rnd(.6, 1); p.u *= .6; }
-      const h = 1 - q / p.l, s = Math.min(.045, .012 + dt), m = h > .55 ? pal[0] : pal[1]; st.r.lines.seg(K.LINE, p.x - p.u * s, p.y - p.v * s, p.x, p.y, Math.max(.6, p.w * (.4 + .6 * h)), 10, m, pal[1], pal[2], Math.min(1, h * 2.4) * (.8 + .2 * Math.sin(q * 60 + p.l * 90))); } }, o.delay ?? 0);
+  const k = o.k ?? 1, pal = o.pal ?? GLUT, t = o.tempo ?? [250, 1500], w = o.winkel ?? [0, 6.28], l = o.leben ?? [.25, 1], G = 1500 * (o.schwer ?? 1), dick = (o.w ?? 2.6) * .8; let vor = 0; let P: { x: number; y: number; u: number; v: number; l: number; w: number; b: number }[] | null = null;
+  st.run(l[1], q => { P ??= many(anzahl(st, n * k * 1.7), () => { const a = rnd(...w), v = rnd(...t) * Math.sqrt(k); return { x, y, u: Math.cos(a) * v, v: Math.sin(a) * v, l: l[0] + (l[1] - l[0]) * Math.random() ** 1.7, w: (.30 + .95 * Math.random() ** 3.2) * dick, b: (o.boden ?? 1e9) + rnd(-14, 26) }; }); const dt = Math.min(.05, q - vor); vor = q;
+    for (const p of P) { if (q > p.l) continue; B.teile++; const z = Math.exp(-(1.1 + 3.6 / (.5 + p.w)) * dt); /* kleine bremst die Luft stärker */ p.u += rnd(-900, 900) * dt; p.v += rnd(-900, 900) * dt; p.u *= z; p.v = p.v * z + G * dt; p.x += p.u * dt; p.y += p.v * dt; if (p.y > p.b && p.v > 0) { p.y = p.b; p.v *= -.42 * rnd(.6, 1); p.u *= .6; }
+      const h = 1 - q / p.l, s = .021, m = h > .5 ? pal[0] : pal[1]; st.r.lines.seg(K.FUNKE, p.x - p.u * s, p.y - p.v * s, p.x, p.y, Math.max(.7, p.w * (.45 + .55 * h)), 7, m, h > .25 ? pal[1] : pal[2], pal[2], Math.min(1, h * 2.4) * (.8 + .2 * Math.sin(q * 60 + p.l * 90))); } }, o.delay ?? 0);
 }
 /** Glut, die in der Luft treibt und langsam verglüht. */
 export function glut(st: Stage, x: number, y: number, n: number, o: { pal?: Pal; weit?: number; steig?: number; dur?: number; zieht?: number; delay?: number; k?: number } = {}): void {
-  const k = o.k ?? 1, pal = o.pal ?? GLUT, dur = o.dur ?? 1.8, weit = (o.weit ?? 70) * k, S = many(anzahl(st, n), () => ({ x: rnd(-1, 1) * weit, y: rnd(-.5, .5) * weit, v: rnd(.35, 1.2) * (o.steig ?? 170), l: rnd(.45, 1) * dur, s: rnd(0, 6.28), a: rnd(8, 42), w: rnd(1.2, 3.2) * Math.sqrt(k), t: rnd(0, .15) }));
-  st.run(dur + .15, q0 => { for (const c of S) { const q = q0 - c.t; if (q < 0 || q > c.l) continue; B.teile++; const f = (t: number): [number, number] => [x + c.x + (o.zieht ?? 0) * t + c.a * (Math.sin(c.s + t * 4.2) + .5 * Math.sin(c.s * 2 + t * 9.5)) * Math.min(1, t * 2), y + c.y - c.v * t * (1 - .25 * t / dur)], a = f(Math.max(0, q - .03)), b = f(q), h = 1 - q / c.l; st.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], c.w * (.35 + .65 * h), 9, h > .5 ? pal[0] : pal[1], pal[1], pal[2], Math.min(1, h * 2) * (.72 + .28 * Math.sin(c.s * 9 + q * 23))); } }, o.delay ?? 0);
+  const k = o.k ?? 1, pal = o.pal ?? GLUT, dur = o.dur ?? 1.8, weit = (o.weit ?? 70) * k, S = many(anzahl(st, n), () => ({ x: rnd(-1, 1) * weit, y: rnd(-.5, .5) * weit, v: rnd(.35, 1.2) * (o.steig ?? 170), l: rnd(.45, 1) * dur, s: rnd(0, 6.28), a: rnd(8, 42), w: (.9 + 2.1 * Math.random() ** 2.5) * Math.sqrt(k), t: rnd(0, .15) }));
+  st.run(dur + .15, q0 => { for (const c of S) { const q = q0 - c.t; if (q < 0 || q > c.l) continue; B.teile++; const f = (t: number): [number, number] => [x + c.x + (o.zieht ?? 0) * t + c.a * (Math.sin(c.s + t * 4.2) + .5 * Math.sin(c.s * 2 + t * 9.5)) * Math.min(1, t * 2), y + c.y - c.v * t * (1 - .25 * t / dur)], a = f(Math.max(0, q - .03)), b = f(q), h = 1 - q / c.l; st.r.lines.seg(K.FUNKE, a[0], a[1], b[0], b[1], c.w * (.35 + .65 * h), 7, h > .5 ? pal[0] : pal[1], pal[1], pal[2], Math.min(1, h * 2) * (.72 + .28 * Math.sin(c.s * 9 + q * 23))); } }, o.delay ?? 0);
 }
 /** Woraus Bruchstücke sind: dunkle und helle Seite, Glanz, Form (0 kantig, 1 Span, 2 Krume, 3 Fetzen), Länge zu Breite, wie schwer. */
 export const STOFF = {
@@ -72,12 +76,14 @@ export const STOFF = {
   blech: { c: [[.10, .11, .14], [.60, .64, .72]], glanz: 1.2, form: 0, lang: 1.7, schwer: 1 }, glas: { c: [[.10, .14, .20], [.55, .68, .82]], glanz: 1.8, form: 0, lang: 1.9, schwer: .95 }, wachs: { c: [[.42, .33, .20], [.95, .87, .68]], glanz: .5, form: 2, lang: 1.2, schwer: .8 },
   krume: { c: [[.20, .09, .03], [.66, .37, .16]], glanz: .05, form: 2, lang: 1.1, schwer: .8 }, fetzen: { c: [[.07, .06, .08], [.36, .32, .38]], glanz: .04, form: 3, lang: 1.4, schwer: .28 }, knochen: { c: [[.34, .29, .22], [.92, .87, .76]], glanz: .35, form: 1, lang: 2.4, schwer: .9 }, gold: { c: [[.30, .16, .03], [1, .76, .28]], glanz: 1.6, form: 0, lang: 1.3, schwer: 1 },
 } as const satisfies Record<string, { c: readonly [V3, V3]; glanz: number; form: number; lang: number; schwer: number }>;
+/** Was ein Schlag aus dem Boden reißt, je Ort: dunkle und helle Seite, Form, Länge zu Breite. Gilt überall, wo kein Stoff genannt ist. */
+const BODEN: Partial<Record<Ort, readonly [V3, V3, number, number]>> = { wald: [[.09, .055, .035], [.44, .31, .21], 2, 1.25], moor: [[.06, .055, .04], [.34, .31, .22], 2, 1.3], schloss: [[.17, .15, .17], [.74, .69, .66], 0, 1.5], stadt: [[.11, .12, .13], [.50, .52, .53], 0, 1.25], lebkuchen: [[.10, .05, .03], [.46, .27, .15], 2, 1.15], hoehle: [[.09, .085, .10], [.46, .44, .46], 0, 1.4], dach: [[.07, .08, .10], [.40, .43, .50], 0, 2.3], schlaf: [[.14, .11, .09], [.56, .47, .38], 0, 1.35], gang: [[.09, .05, .03], [.42, .27, .16], 1, 3.1] };
 export interface Bruch { stoff?: keyof typeof STOFF; /** eigene Farben statt derer des Stoffs: dunkel, hell */ farbe?: readonly [V3, V3]; kraft?: number; r?: [number, number]; winkel?: [number, number]; /** glüht nach, in dieser Farbe */ glut?: V3; /** wie lange sie liegen bleiben */ liegt?: number; delay?: number; k?: number; }
 /** Bruchstücke drehen sich, nehmen Licht an, prallen auf, werfen Schatten und bleiben kurz liegen. */
 export function splitter(st: Stage, x: number, y: number, boden: number, n: number, o: Bruch = {}): void {
-  const k = o.k ?? 1, M = STOFF[o.stoff ?? 'stein'], [c0, c1] = o.farbe ?? M.c, kr = (o.kraft ?? 1) * Math.sqrt(k), w = o.winkel ?? [-2.7, -.45], r = o.r ?? [8, 24], G = 1650 * (.35 + .65 * M.schwer), z = M.schwer < .5 ? 2.6 : .5, liegt = o.liegt ?? .9, dur = 1.1 + liegt; let vor = 0;
+  const k = o.k ?? 1, ort = o.stoff || o.farbe ? undefined : BODEN[st.world.ort], M = ort ? { ...STOFF.stein, form: ort[2], lang: ort[3] } : STOFF[o.stoff ?? 'stein'], [c0, c1] = ort ?? o.farbe ?? STOFF[o.stoff ?? 'stein'].c, kr = (o.kraft ?? 1) * Math.sqrt(k), w = o.winkel ?? [-2.7, -.45], r = o.r ?? [8, 24], G = 1650 * (.35 + .65 * M.schwer), z = M.schwer < .5 ? 2.6 : .5, liegt = o.liegt ?? .9, dur = 1.1 + liegt; let vor = 0;
   let P: { x: number; y: number; u: number; v: number; r: number; w: number; d: number; s: number; b: number; ruht: boolean }[] | null = null;
-  st.run(dur, q => { P ??= many(anzahl(st, n * k), () => { const a = rnd(...w), v = rnd(260, 980) * kr; return { x, y, u: Math.cos(a) * v, v: Math.sin(a) * v, r: (r[0] + (r[1] - r[0]) * Math.random() ** 2) * Math.sqrt(k), w: rnd(0, 6.28), d: rnd(-17, 17), s: rnd(), b: boden + rnd(-18, 40), ruht: false }; }); const dt = Math.min(.05, q - vor); vor = q; const al = 1 - klemm((q - dur + .5) / .5);
+  st.run(dur, q => { P ??= many(anzahl(st, n * k * 1.9), () => { const a = rnd(...w), g = Math.random() ** 3.4, v = rnd(260, 980) * kr * (1.25 - .5 * g); /* viel Kleines, wenig Großes, Kleines fliegt weiter */ return { x, y, u: Math.cos(a) * v, v: Math.sin(a) * v, r: (r[0] * .38 + (r[1] * .92 - r[0] * .38) * g) * Math.sqrt(k), w: rnd(0, 6.28), d: rnd(-17, 17), s: rnd(), b: boden + rnd(-18, 40), ruht: false }; }); const dt = Math.min(.05, q - vor); vor = q; const al = 1 - klemm((q - dur + .5) / .5);
     for (const p of P) { B.teile++; if (!p.ruht) { const e = Math.exp(-z * dt); p.u *= e; p.v = p.v * e + G * dt; p.x += p.u * dt; p.y += p.v * dt; p.w += p.d * dt; if (p.y > p.b && p.v > 0) { p.y = p.b; if (p.v < 130) p.ruht = true; p.v *= -.34; p.u *= .55; p.d *= -.5; } }
       const h = klemm((p.b - p.y) / 260), L = Math.sqrt(M.lang), platt = p.ruht ? .62 : .45 + .55 * Math.abs(Math.sin(p.w * 1.7 + p.s * 9)); st.r.img.box(K.FLECK, p.x + 10 * h, p.b + 4, p.r * L * (1.1 + h), p.r * .4 * (1.1 + h), 1, 1, [p.s * 50], [0, 0, 0], [0, 0, 0], undefined, .55 * (1 - h) * al);
       st.r.front.box(K.STUECK, p.x, p.y - p.r * .3, p.r * L * 1.15, p.r / L * 1.15 * platt, 1, 1, [p.s, p.w, M.glanz, M.form], c0, c1, undefined, al, p.w); if (o.glut && q < 1.1) st.r.add.glow(p.x, p.y, p.r * 2.4, o.glut, .8 * (1 - q / 1.1)); } }, o.delay ?? 0);

@@ -7,24 +7,24 @@ for b_ in [k for k in pl.node_tree.nodes if k.type=='BSDF_PRINCIPLED']: # jede P
     N=pl.node_tree.nodes; L_=pl.node_tree.links; v_=b_.inputs['Base Color'].links[0].from_socket; at=N.new('ShaderNodeAttribute'); at.attribute_name='ton'; m_=N.new('ShaderNodeVectorMath'); m_.operation='SCALE'; L_.new(v_,m_.inputs[0]); L_.new(at.outputs['Fac'],m_.inputs['Scale']); L_.new(m_.outputs[0],b_.inputs['Base Color'])
 st=stoff('castle_wall_slates',5.0,(.72,.80,.98),.8,sat=.35); sch=stoff(SF,4.6,(.66,.78,1.08),.95,.7,.12,1,True,.5); eisen=glatt('eisen',(.03,.03,.035),.4,.8); holz=stoff('dark_wood',1.6,(.9,.85,.8),.45,sat=.6); platte=stoff(SF,9,(.66,.76,1.0),.8,.7,.1,.3,True,.5)
 # Der Kampfplatz ist selbst ein Dach: Schieferreihen, leicht durchgebogen, jede Reihe liegt ein Stück über der nächsten
-RE=.56; FI=5.75; ver=lambda x:-.065*x+.42*math.sin(x*.21+.9)-.10; FY=lambda x:FI+ver(x); woelb=lambda x,y:.07*n(x,y,.22)+.02*n(x,y,.9,4)
+TR=-5.75; RE=.56; FI=5.75; ver=lambda x:-.065*x+.42*math.sin(x*.21+.9)-.10; FY=lambda x:FI+ver(x); woelb=lambda x,y:.07*n(x,y,.22)+.02*n(x,y,.9,4)
 def platten():
     """Jede Schieferplatte einzeln: eigene Neigung, Breite und Helligkeit, versetzte Reihen, hier und da fehlt eine."""
     V=[];F=[];W=[];H=[]; r=0; y=FI+.1
-    while y>-14:
-        x=-16+R.random()*.6
+    while y>TR-.4:
+        x=-16+R.random()*.6; RE=R.uniform(.47,.66); ph=R.random()*9; art=R.choice((.8,1,1.25)); wog=lambda a:.10*n(a,ph,.16)+.035*n(a,ph,.6)
         while x<16:
-            b=R.uniform(.44,.70); lose=R.random()<.05
+            b=R.uniform(.34,.82)*art; lose=R.random()<.05
             if R.random()<.012 and not (abs(x)<9 and -2<y<3.6): x+=b; continue
             dx=R.uniform(-.012,.012); l=RE*1.22+R.uniform(-.02,.03); z0=.012; z1=.055+R.uniform(0,.018)+(.05 if lose else 0); k=R.uniform(-.012,.012)+(R.uniform(-.05,.05) if lose else 0); dy=R.uniform(-.035,0) if lose else R.uniform(-.012,.012); g=.012; e=len(V); o=woelb(x+b/2,y)
             ecke=R.random()<.10; ex=R.uniform(.05,.14)
             P=[(x+g+dx,y+dy-l,z1-k),(x+b-g+dx-(ex if ecke else 0),y+dy-l,z1+k),(x+b-g+dx,y+dy-l+(ex if ecke else .001),z1+k),(x+b-g,y+dy,z0+k*.3),(x+g,y+dy,z0-k*.3)]
-            V+=[(a,c+ver(a),d+o) for a,c,d in P]+[(a,c+ver(a),d+o-.04) for a,c,d in P]; F+=[(e,e+1,e+2,e+3,e+4)]+[(e+q_,e+5+q_,e+5+(q_+1)%5,e+(q_+1)%5) for q_ in range(5)]
+            V+=[(a,c+ver(a)+wog(a),d+o) for a,c,d in P]+[(a,c+ver(a)+wog(a),d+o-.04) for a,c,d in P]; F+=[(e,e+1,e+2,e+3,e+4)]+[(e+q_,e+5+q_,e+5+(q_+1)%5,e+(q_+1)%5) for q_ in range(5)]
             w=(n(x*1.3,y*.7,.24,2)+.4*n(x,y,.8,6)-.02)/.16+R.uniform(-.25,.25); h=R.choice((.55,.8,.9,1,1.05,1.15,1.45))*R.uniform(.9,1.1); W+=[max(0,min(1,w))]*10; H+=[h]*10; x+=b
         y-=RE; r+=1
     o=netz('platten',V,F,pl)
     for name,D in (('weg',W),('ton',H)): at=o.data.attributes.new(name,'FLOAT','POINT'); at.data.foreach_set('value',D)
-netz('drunter',[(-20,-16,-.12),(20,-16,-.12),(20,FI-1.6,-.12),(-20,FI+.7,-.12)],[(0,1,2,3)],glatt('pappe',(.01,.01,.012),1)); platten()
+netz('drunter',[(-20,TR+1.4,-.12),(20,TR-1.2,-.12),(20,FI-1.6,-.12),(-20,FI+.7,-.12)],[(0,1,2,3)],glatt('pappe',(.01,.01,.012),1)); platten()
 def schiefer(x,y,z=.09,k=1.): o=kiste(x,y,z,.46*k,.62*k,.035,platte,R.uniform(-.9,.9),.008,R.uniform(-.12,.16)); return o
 for i in range(34):
     x,y=R.uniform(-14,14),R.uniform(-5.5,5.2)
@@ -131,6 +131,18 @@ sand=rauh(glatt('sand',(.42,.33,.20),.9),60,.006,.5); V=[];F=[]; nx,ny=150,50
 for j in range(ny):
     for i in range(nx): x=3.6+4.4*i/(nx-1); y=3.4+2.2*j/(ny-1); d_=((x-5.4-.5*(y-4.4))/1.7)**2+((y-4.75)/.55)**2; V.append((x,y,-.05+.36*math.exp(-d_*1.4)+.10*n(x,y,1.1,3)*math.exp(-d_*.5)+.012*math.sin(x*16+y*9)))
 F=[(j*nx+i,j*nx+i+1,(j+1)*nx+i+1,(j+1)*nx+i) for j in range(ny-1) for i in range(nx-1)]; netz('sand',V,F,sand,True)
+# Traufe: Das Dach hört auf. Eine durchhängende Rinne, Moos und Laub darin, darunter weit unten die Gasse mit letzten Lichtern
+import haus; TY=lambda x:TR+ver(x)-.62; kupf=fleck(glatt('rinne',(.075,.11,.10),.42,.75),1.2,(.45,.6,.6),(1.2,1.0,.85)); dz=lambda x:-.14-.10*n(x,3,.21)-.16*math.exp(-((x-3.2)/2.2)**2)
+V=[(x*.25,TY(x*.25)-.17*math.cos(k*math.pi/8),dz(x*.25)-.17*math.sin(k*math.pi/8)) for x in range(-66,67) for k in range(9)]; netz('rinne',V,[(9*i+k,9*i+k+1,9*i+k+10,9*i+k+9) for i in range(132) for k in range(8)],kupf,True)
+for sy in (-1,1): rohr([(x*.5,TY(x*.5)+sy*.17,dz(x*.5)+.01) for x in range(-33,34)],.022,kupf)
+for i in range(-15,16): x=i*1.05+.2; rohr([(x,TY(x)-.19,dz(x)+.02),(x,TY(x)-.10,dz(x)-.19),(x,TY(x)+.3,dz(x)-.10)],.024,eisen)
+blaetter([((x,TY(x)+R.gauss(0,.07),dz(x)-.05+.05*R.random()),(R.gauss(0,.5),R.gauss(0,.5),1)) for x in (R.uniform(-15,15) if R.random()<.4 else R.gauss(R.choice((-9,-2.5,3.2,10)),.7) for _ in range(900))],lb,R,(.07,.16),False)
+wand=fleck(stoff('castle_brick_broken_06',4.2,(.74,.82,1.0),.8,.8,.05,1.2,False,.4),.5,(.45,.50,.55),(1.2,1.15,1.05)); kiste(0,TR+1.1,-9.5,42,1.0,9.3,wand,-.065); WY=lambda x:TR+.59-.065*x
+for i,x in enumerate((-14.2,-10.6,-6.4,-1.8,2.9,7.1,11.0,14.6)): # Fenster unter der Traufe, manche noch wach
+    y=WY(x); an=i in (1,3,4,6); kiste(x,y,-2.62,.92,.10,1.35,leucht('unten%d'%i,(1,.46,.15),.30+.14*(i%3)) if an else dunkel); [kiste(x+d,y-.05,-2.70,w_,.14,1.5,holz,0,.01) for d,w_ in ((-.5,.12),(.5,.12),(0,.05))]; [kiste(x,y-.05,z_,1.1,.14,h_,holz,0,.01) for z_,h_ in ((-1.98,.05),(-1.33,.14))]; kiste(x,y-.16,-2.84,1.4,.4,.14,wand,0,.03)
+    for d in (-1,1): o=kiste(x+d*.86,y-.10,-2.66,.56,.05,1.36,holz,0,.01); o.rotation_euler.z=d*R.uniform(.1,.5)
+for x in range(-16,17): kiste(x*1.02,WY(x)-.32,-.62,.13,.9,.16,holz,0,.02)
+for x in (-8.4,9.1): rohr([(x,TY(x),-.35),(x,WY(x)-.12,-.95),(x,WY(x)-.12,-9)],.085,kupf)
 sitz((13.0,4.4),(-12.75,5.3),(6.5,5.3),(9.3,4.6),(-8.3,4.7),(3.05,5.7),(W-.6,FI))
 X=vier(M=.20,F=.9,lampen=((-5.92,4.9,2.3),(-8.3,4.0,.9),(9.3,4.1,.9)),mond=(-4,17,12.5),wolke=(9,17,12)); X['M'][0][0].data.color=(.52,.70,1); X['M']=(X['M'][0],(.10,.16,.34),.10)
 rechnen('dach',X,q,int(sys.argv[3]),sys.argv[4].split(',') if len(sys.argv)>4 else None)

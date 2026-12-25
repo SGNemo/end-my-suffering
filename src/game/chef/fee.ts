@@ -1,4 +1,4 @@
-/** Die Dreizehnte Fee im Kampf: Sie sitzt auf ihrem Dornenstuhl und deckt Teller (`world.gedeck`: du von links, sie von rechts). Ihr Angriff ist die Rosenknospe, eingeschlafene Karten stehen in Dornen auf der Tafel. Figur in `fee3d.ts`.
+/** Die Dreizehnte Fee im Kampf: Sie sitzt auf ihrem Dornenstuhl und deckt Teller (`world.gedeck`: du von links, sie von rechts). Ihr Angriff ist die Rosenknospe, eingeschlafene Karten stehen in Dornen auf der Tafel. Figur: gezeichnete Posen mit ihrem Stuhl (`DREIZEHN_P` in `bossposen.ts`).
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Knospe, Blütenblätter und Dornen sind fotorealistische Bilder aus `tools/art/quellen/rosenknospe.py`, Staub, Holz und Glut kommen aus `natur.ts`. */
 import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, jetzt, maleSatz, takte, zeige as spiele } from '../posen.ts';
@@ -8,7 +8,8 @@ import type { CardId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
 import { BILD, datei } from '../assets.ts';
 import { sfx, toeneLaden } from '../audio.ts';
-import { DF_POSEN, Fee3D } from '../fee3d.ts';
+import { Blattfigur } from '../bossblatt.ts';
+import { DREIZEHN_P as DP } from '../bossposen.ts';
 import { HB } from '../gl.ts';
 import { INTRO_FEE } from '../intro_fee.ts';
 import * as N from '../natur.ts';
@@ -122,23 +123,23 @@ function kranz(st: Stage, a: Actor, x: number, y: number, sy: number, m: number,
 }
 
 // ---------- Figur ----------
-let laedt: Promise<void> | null = null, figur: Fee3D | null = null, blatt = '', augen: P2[] = [];
-/** Wie sie sich bewegt: Sie sitzt. Alles kommt aus Hand, Kopf und Schultern, knapp und ohne Eile. */ const DP = DF_POSEN, OHNE = new Set<object>([DP.offen, DP.zu, DP.zieht, DP.treffA, DP.treffB, DP.stuetzt, DP.gesenkt, DP.erhoben]); let art = 1, laune = 0;
+let laedt: Promise<void> | null = null, figur: Blattfigur | null = null, blatt = '', augen: P2[] = [];
+let art = 1, laune = 0;
 bewegt('fee', {
-  treff: () => [{ bis: .12, p: DP.treffA, miene: 'schmerz', lid: 1 }, { bis: .34, p: DP.treffB, miene: 'kalt' }],
+  treff: () => [{ bis: .12, p: DP.treffA }, { bis: .34, p: DP.treffA, sq: .985 }],
   stirbt: (st, a) => {
-    spiele(st, a, [{ bis: .16, p: DP.treffA, miene: 'schmerz', lid: 1 }, { bis: .42, p: DP.matt, miene: 'schmerz' }, { bis: .72, p: DP.stuetzt, miene: 'schmerz', lid: .6 }, { bis: 1.50, p: DP.gesenkt, miene: 'ruhig', lid: 1 }, { bis: 9, p: DP.erhoben, miene: 'ruhig' }]);
+    spiele(st, a, [{ bis: .16, p: DP.treffA }, { bis: .72, p: DP.matt }, { bis: 1.45, p: DP.steht }, { bis: 9, p: DP.bricht }]);
+    // Sie steht zum ersten Mal auf, dann zerfällt der Stuhl hinter ihr, und der Teller bricht
+    st.after(1.42, () => { const [x, y] = a.at(0), X = x + 95; sfx.blaetter(); st.shake(6); N.staub(st, X, y, { r: 260, al: .8, dur: 1.5, farbe: STAUB, k: 1.2 }); N.rauch(st, X, y - 170, { r: 170, weit: 110, n: 5, al: .7, dur: 1.2, farbe: STAUB, steig: -30 }); for (let i = 0; i < 3; i++) N.splitter(st, X, y - 90 - 120 * i, y, 16, { stoff: 'holz', r: [5, 17], kraft: .5, k: 1.1 }); blaetterfall(st, X, y, 420, 200, 22, .8); });
     zerfaellt(st, a, { stoff: 'sand', pal: [[1, .92, .74], [1, .56, .30], [.46, .08, .10]], ab: 1.9, dur: 2.3, zieht: [-.3, -.95], wind: [-96, -70], schwer: 50, hell: 1.7, eigen: .5, n: 760 });
   }, geht: 4.4, augenAus: 2.3,
 });
 /** Alle 1/12 Sekunde ein neues Blatt. Besiegt steht sie zum ersten Mal auf und vergeht zu Blütenblättern. */
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, tot = a.dead ? t - a.dead : 0, stellt = !!c && q >= 0 && q < c.hit + c.hold + c.back * .6, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen, flucht = t < s.fluchBis;
-  F.steh = a.dead ? weich(klemm((tot - .60) / .75)) : 0;
   const J = jetzt(st, a), da = J?.sicht ?? 1, b = J?.key ?? String(Math.floor(t * (stellt || a.dead ? 24 : 12)) * 8 + (a.dead ? 5 : matt ? 1 : flucht ? 2 : stellt ? 3 : zuckt ? 4 : 0)); if (b !== blatt) {
-    blatt = b; F.hat = J ? !OHNE.has(J.s.p) : !a.dead && !(stellt && q > c!.hit * .55); if (t > laune + 11) laune = t; const w = Math.sin(t * 1.3), R = DF_POSEN.ruhe; F.miene = zuckt || matt ? 'schmerz' : stellt || flucht ? 'kalt' : 'ruhig';
-    const P = a.dead ? { ...DF_POSEN.steht } : matt ? DF_POSEN.matt : flucht ? DF_POSEN.fluch : stellt ? DF_POSEN.stell : zuckt ? DF_POSEN.zuck : !st.calm && t - laune > 7.4 && t - laune < 9.2 ? DP.spiegelt : { ...R, cr: [R.cr[0], R.cr[1] + w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 2 * Math.sin(t * .5), R.kr[2] + 2 * Math.sin(t * .37)] as typeof R.kr };
-    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(P, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 2.1) % 6.3 < .09 ? 1 : 0)); augen = F.leuchten().augen;
+    blatt = b; if (t > laune + 11) laune = t; const P = a.dead ? DP.steht : matt ? DP.matt : flucht ? DP.fluch : stellt ? DP.stell : zuckt ? DP.zuck : !st.calm && t - laune > 7.4 && t - laune < 9.4 ? DP.spiegelt : DP.ruhe;
+    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(P, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB)); augen = F.augen();
   }
   if (a.dead && !s.fort) { s.fort = true; st.after(2.2, () => { const [u, v] = a.at(0); blaetterfall(st, u, v, 330 * a.scale, 190, 44, .78); N.staub(st, u, v, { r: 260, al: .45, farbe: STAUB }); }); }
   const weg = klemm((tot - 2.0) / 1.9), m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .86 + .14 * Math.sin(t * 1.9);
@@ -157,15 +158,15 @@ function decke(st: Stage, wert: number, ihr: boolean, d = 0): void {
 }
 export const DREIZEHN_BILD: Chefbild = {
   look: { sprite: 'fee', size: 5.2, scale: 1.46, shadow: 150 }, platz: id => id === 'fee' ? [8.6, .7] : undefined, intro: INTRO_FEE,
-  lade: st => { toeneLaden('fee'); return laedt ??= (async () => { const f = new Fee3D(); await f.lade(datei('held.glb')); f.nimm(); await dinge(st); figur = f; st.maler.set('fee', (a, x, y, sy, o, _die, born) => male(st, a, x, y, sy, o, born)); })(); },
+  lade: st => { toeneLaden('fee'); return laedt ??= (async () => { figur = await new Blattfigur('fee').lade(); await dinge(st); st.maler.set('fee', (a, x, y, sy, o, _die, born) => male(st, a, x, y, sy, o, born)); })(); },
   aufbau(f) { toeneLaden('fee'); blatt = ''; stufe = [-1, -1]; f.st.world.gedeck = { du: [], sie: [], leer: -9 }; laune = f.st.t; art = 1; antreten(f.st, 'fee'); for (const c of f.c.cards) void karte(c); },
   hit: .5, abschied: 4.9,
   /** Zwei Angriffe im Wechsel: Sie schließt die Hand, und die Knospe schließt sich um das Opfer. Oder sie kippt den Teller aus, und Ranken laufen über die Tafel. */
   schlag(f, A, ziel, hit) {
     const st = f.st, voll = st.tempo < 4 && !st.calm; art = voll ? 1 - art : 0; sfx.ranken(hit / st.tempo);
-    if (art) { spiele(st, A, takte([{ bis: .16, p: DP.heb, miene: 'kalt' }, { bis: .24, p: DP.kipp, wisch: true, miene: 'kalt', gross: 1.05 }, { bis: .78, p: DP.kipp, miene: 'kalt', gross: 1.05 }, { bis: 1.25, p: DP.schaut, miene: 'ruhig', lid: .3 }], hit)); const h = A.at(0), m = A.scale; ranken(st, [h[0] - 116 * m, h[1] - 196 * m], ziel, hit); }
+    if (art) { spiele(st, A, takte([{ bis: .16, p: DP.heb }, { bis: .24, p: DP.kipp, wisch: true, gross: 1.05 }, { bis: .78, p: DP.kipp, gross: 1.05 }, { bis: 1.25, p: DP.schaut }], hit)); const h = A.at(0), m = A.scale; ranken(st, [h[0] - 100 * m, h[1] - 210 * m], ziel, hit); }
     else {
-      spiele(st, A, takte([{ bis: .40, p: DP.offen, miene: 'kalt' }, { bis: .50, p: DP.zu, wisch: true, miene: 'kalt', gross: 1.05 }, { bis: .92, p: DP.zu, miene: 'kalt', gross: 1.05 }, { bis: 1.2, p: DP.zieht, miene: 'ruhig', lid: .3 }], hit)); rose(st, ziel, hit);
+      spiele(st, A, takte([{ bis: .40, p: DP.offen }, { bis: .50, p: DP.zu, wisch: true, gross: 1.05 }, { bis: .92, p: DP.zu, gross: 1.05 }, { bis: 1.2, p: DP.zieht }], hit)); rose(st, ziel, hit);
       st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, ABEND, 'rose', 2.9); });
     }
   },
@@ -179,7 +180,7 @@ export const DREIZEHN_BILD: Chefbild = {
     });
     if (s.was === 'fluch') {
       const K = s.karten ?? []; S.fluchBis = st.t + vor + .8;
-      spiele(st, A, [{ bis: vor * .6, p: DP.heb, miene: 'kalt' }, { bis: vor * .6 + .07, p: DP.fluch, wisch: true, miene: 'kalt' }, { bis: vor + .9, p: DP.fluch, miene: 'kalt' }]);
+      spiele(st, A, [{ bis: vor * .6, p: DP.heb }, { bis: vor * .6 + .07, p: DP.fluch, wisch: true }, { bis: vor + .9, p: DP.fluch }]);
       if (w) {
         const id = K.at(-1)!, platz = Array.from({ length: PLAETZE }, (_, p) => p).find(p => !S.karten.some(k => k.platz === p)) ?? 0, c = karten.get(id), zur = .62, da = st.t + vor + .55 + zur; if (c) st.r.heroPic(KARTE + platz, c); S.karten.push({ id, platz, da });
         // Die Karte steigt aus der Brust, Dornen schließen sich darum, dann steht sie auf der Tafel
