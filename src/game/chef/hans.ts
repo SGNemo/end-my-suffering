@@ -50,7 +50,7 @@ function steckenZeigen(st: Stage): void {
 }
 function stecke(st: Stage, w: Wer, n: number): void {
   const a = actor(st, w), L = S.steckt.get(w) ?? []; S.steckt.set(w, L); if (!a) return;
-  for (let i = 0; i < n; i++) { const k = S.saat++, s: Steck = { h: .38 + .42 * hash(k), dx: -4 + 30 * hash(k + .3), rot: .62 + .80 * hash(k + .7), form: k % 2, gross: 104 + 30 * hash(k + .5), bebt: st.t }; L.push(s); const [x, y] = stelle(st, a, s); N.funken(st, x, y, 5, { pal: GLUT, tempo: [60, 320], leben: [.12, .35] }); if (i < 2) N.spritzer(st, x, y, { r: 26, boden: a.at(0)[1], dir: i ? 1 : -1, k: .6 }); }
+  for (let i = 0; i < n; i++) { const k = S.saat++, s: Steck = { h: .38 + .42 * hash(k), dx: -14 + 26 * hash(k + .3), rot: .62 + .80 * hash(k + .7), form: k % 2, gross: 124 + 34 * hash(k + .5), bebt: st.t }; L.push(s); const [x, y] = stelle(st, a, s); N.funken(st, x, y, 5, { pal: GLUT, tempo: [60, 320], leben: [.12, .35] }); if (i < 2) N.spritzer(st, x, y, { r: 26, boden: a.at(0)[1], dir: i ? 1 : -1, k: .6 }); }
 }
 /** Gleicht an, was im Schritt steht (`stacheln` nach dem Schritt). */
 function stimmt(st: Stage, da: Stacheln | undefined): void {
@@ -75,7 +75,7 @@ function stutzt(F: Blattfigur, c: HTMLCanvasElement, M: number): HTMLCanvasEleme
   if (!F.hat('sp0') || !S.kahl.some(k => k > .01)) return c; const roh = c as Zeichnung; if (papier.width !== c.width || papier.height !== c.height) { papier.width = c.width; papier.height = c.height; }
   const g = papier.getContext('2d')!, [bx, by] = F.ort('brust', [0, -120]), A = F.augen()[0]; g.globalCompositeOperation = 'source-over'; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(c, 0, 0); g.setTransform(M, 0, 0, M, HB.x * M, HB.y * M); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
   S.kahl.forEach((k, i) => {
-    if (k < .01) return; const [x, y] = F.ort('sp' + i, [0, 0]), l = Math.hypot(x - bx, y - by) || 1, nx = (x - bx) / l, ny = (y - by) / l, kopf = A ? Math.hypot(x - A[0], y - A[1]) * .42 : 99, tief = Math.min(50, l * .42, kopf) * k, br = 31;
+    if (k < .01) return; const [x, y] = F.ort('sp' + i, [0, 0]); if (y > by + 55) return; /* so tief sitzen Beine, kein Kleid */ const l = Math.hypot(x - bx, y - by) || 1, nx = (x - bx) / l, ny = (y - by) / l, kopf = A ? Math.hypot(x - A[0], y - A[1]) * .42 : 99, tief = Math.min(50, l * .42, kopf) * k, br = 31;
     g.beginPath(); g.moveTo(x + nx * 16 - ny * br * 1.3, y + ny * 16 + nx * br * 1.3); for (let j = 0; j <= 10; j++) { const s = br - 2 * br * j / 10, d = -tief * (j % 2 ? 1 : .62) * (1 - .5 * (s / br) ** 2) * (.85 + .3 * hash(i * 11 + j)); g.lineTo(x - ny * s + nx * d, y + nx * s + ny * d); } g.lineTo(x + nx * 16 + ny * br * 1.3, y + ny * 16 - nx * br * 1.3); g.closePath(); g.fill();
   });
   const n = papier as Zeichnung; n.gemalt = true; n.form = roh.form; n.eng = roh.eng ?? false; return n;

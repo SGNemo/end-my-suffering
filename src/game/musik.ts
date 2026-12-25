@@ -29,6 +29,8 @@ export const STUECKE = {
   tod: { ab: 10.844989, lang: 150.857007, ein: [0], g: .78, weiter: false },
 } as const;
 export type Stueck = keyof typeof STUECKE;
+/** Bosse, für die der Auftraggeber noch kein eigenes Stück gemacht hat: Bei ihnen läuft das allgemeine. Kommt das Stück, hier streichen. */
+export const OHNE_STUECK: readonly string[] = ['hans'];
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
 export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
 /** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine (Wald, Höhle). */

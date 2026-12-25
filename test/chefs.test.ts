@@ -177,3 +177,18 @@ test('Teufel: Hochmut dämpft, der Zins heilt höchstens einen Teil des Schadens
   lauf(c, 400, S => { for (const s of S) { if (HAARE.includes(s.was as 'zins')) { glut = s.was!; summe = 0; } for (const h of s.hits) if (s.by === 'main') { (hieb[glut] ??= []).push(h.dmg); summe += h.dmg; } if (s.was === 'zinsen') { zins++; assert.equal(glut, 'zins'); assert.ok(s.amount > 0 && s.amount <= summe * B.teufel.zins + 1); glut = ''; } } });
   const m = (k: string) => hieb[k]!.reduce((a, x) => a + x, 0) / hieb[k]!.length; assert.ok(zins > 3); assert.ok(m('hochmut') < m('hoellenfeuer') * (B.teufel.zu + .1));
 });
+test('Hans: jeder Stachel steckt irgendwo, Ketten reißen sie heraus, ganz kahl ist er schutzlos, dann wächst alles nach', () => {
+  for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
+    const c = zaeh(make('hans', o)), b = c.enemies[0]!, H = B.hans; let nackt = 0, kleid = 0, reiss = 0, salven = 0, liegt = false, dmg = b.dmg; const summe = (s: { stacheln?: object }) => Object.values(s.stacheln ?? {}).reduce((a: number, n) => a + (n as number), 0);
+    lauf(c, 900, S => { let weg = 0; for (const [i, s] of S.entries()) {
+      if (s.kind === 'chef' && s.stacheln) { const n = summe(s); assert.ok(n <= H.kleid && Object.values(s.stacheln).every(x => x >= 0)); if (c.troops.every(t => t.hp > 0) && !liegt) assert.ok(n > 0); }
+      if (s.was === 'gespickt') { assert.ok(!liegt); assert.ok(s.wert! >= 1 && s.wert! <= H.salve); assert.ok((s.stacheln![s.wen ?? 'main'] ?? 0) >= s.wert!); }
+      if (s.was === 'salve') { salven++; assert.equal(S[i + 1]?.kind, 'angriff'); }
+      if (s.was === 'rausgerissen') { reiss++; weg += s.wert!; assert.ok(s.hits[0]!.dmg > 0); }
+      if (s.was === 'igelnackt') { nackt++; assert.equal(summe(s), 0); liegt = true; dmg = b.dmg; }
+      if (s.was === 'stachelkleid') { kleid++; assert.equal(s.stacheln!.er, H.kleid); assert.ok(b.dmg > dmg); liegt = false; }
+      if (liegt) assert.ok(!(s.kind === 'angriff' && s.by === 'gegner'));
+    } assert.ok(weg <= H.jeKette); });
+    assert.ok(reiss > 10 && salven > 2 && nackt > 1 && kleid >= nackt - 1, `${reiss} ${salven} ${nackt} ${kleid}`);
+  }
+});
