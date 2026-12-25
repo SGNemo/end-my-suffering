@@ -19,7 +19,7 @@ import { WESEN } from './wesen.ts';
 type P = [number, number]; type Feder = [ort: number, tempo: number];
 const stufe = (a: number, b: number, x: number): number => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 /** Was die Figur gerade tut: ausholen, zuschlagen, getroffen, bewusstlos, in der Luft, großer Moment (jeweils 0..1). */
-interface Lage { t: number; holt: number; los: number; au: number; aus: number; luft: number; moment: number; lad: number; /** Großer Moment: Zeit bis zum Einschlag, 0..1, danach mehr. */ vor?: number }
+interface Lage { t: number; holt: number; los: number; au: number; aus: number; luft: number; moment: number; lad: number; /** Großer Moment: Zeit bis zum Einschlag, 0..1, danach mehr. */ vor?: number; /** Wie oft er schon zugeschlagen hat: Wer einen zweiten Schlag hat (`los2`), wechselt ab. */ n?: number; /** Er kommt gerade voran, auch heim: dann sitzt und schaut er nicht. */ geht?: boolean }
 
 /** Wie sich eine Figur bewegt. farbe, hell: ihr Leuchten. weh: Ausschlag von Stoff, Haar, Ketten, bieg: langsames Biegen des Körpers, atem: wie stark sich die Brust weitet (Spielbildpunkte oder Anteil).
  *  wiegt: wie weit sie sich in Ruhe dreht, blick: wie weit der Kopf umherschaut (Bogenmaß), wucht: wie heftig der ganze Körper in einen Schlag geht. */
@@ -44,20 +44,22 @@ const POSEN = posen as unknown as Record<string, Satz>;
 function poseVon(id: string, l: Lage, S: Satz): string {
   const da = (...n: string[]) => n.find(q => S.posen[q]) ?? 'ruhe'; if (l.aus > .3) return da('liegt'); if (l.aus > .02) return da('matt', 'treff');
   if (l.vor !== undefined) { if (id === 'knecht' ? l.vor < .34 : l.moment > .2) return da('moment'); if (id === 'knecht' && l.vor >= 1) return da('los'); }
-  return l.los > .4 ? da('los') : l.holt > .15 ? da('holt') : l.au > .5 ? da('treff', 'holt') : l.au > .04 ? da('matt') : nebenbei(l, S);
+  /* Mit den Seitenblättern hat ein Schlag vier Zeichnungen: Auftakt, Ausholen, Schlag, Nachschwung */
+  const zwei = (l.n ?? 0) % 2 === 1; if (l.los > .4) return zwei ? da('los2', 'los') : da('los'); if (l.luft > .25 && l.holt > .1 && S.posen['sprung']) return 'sprung';
+  return l.los > .08 && l.holt < .15 && S.posen['nach'] ? 'nach' : l.holt > .55 ? da('holt') : l.holt > .1 ? da('auftakt', 'holt') : l.au > .5 ? da('treff', 'holt') : l.au > .04 ? da('matt') : l.geht ? da('nach', 'ruhe') : nebenbei(l, S);
 }
 /** Gezeichnete Kleinigkeiten in der Ruhe (`geste1`, …): alle paar Sekunden eine andere. Die erste ist kurz (Blinzeln, Zucken), die übrigen hält er. */
 function nebenbei(l: Lage, S: Satz): string {
-  let z = 0; while (S.posen[`geste${z + 1}`]) z++; if (!z) return 'ruhe';
+  let z = 0; while (S.posen[`geste${z + 1}`]) z++; if (!z) return S.posen['steht'] && l.t % 11 > 6.2 ? 'steht' : 'ruhe';
   const n = Math.floor(l.t / 3.7), q = l.t - n * 3.7, g = (n * 5 + 1) % (z + 1); return g === z ? 'ruhe' : q < (g ? 1.5 : .22) ? `geste${g + 1}` : 'ruhe';
 }
 /** Der Körper hängt an Federn: Er dreht sich gegen den Schlag auf und reißt dann hinein, schwingt nach jedem Wechsel der Pose nach und schaut in der Ruhe umher. So bewegt er sich auch innerhalb einer Zeichnung im Raum. */
-interface Schwung { pose: string; lehn: Feder; streck: Feder; gier: Feder; nick: Feder; kopf: Feder; wind: Feder }
-const neuerSchwung = (): Schwung => ({ pose: 'ruhe', lehn: [0, 0], streck: [0, 0], gier: [0, 0], nick: [0, 0], kopf: [0, 0], wind: [0, 0] });
+interface Schwung { pose: string; lehn: Feder; streck: Feder; gier: Feder; nick: Feder; kopf: Feder; wind: Feder; n: number }
+const neuerSchwung = (): Schwung => ({ pose: 'ruhe', lehn: [0, 0], streck: [0, 0], gier: [0, 0], nick: [0, 0], kopf: [0, 0], wind: [0, 0], n: 1 });
 /** Stoß beim Wechsel in diese Pose: Neigung, Streckung, Drehung, Nicken, Fahrtwind. */
-const STOSS: Record<string, [lehn: number, streck: number, gier: number, nick: number, wind: number]> = { ruhe: [-.5, -.7, -.6, -.3, -6], holt: [-1.5, -1.1, -3.2, -1, -14], los: [3.4, 1.9, 6.5, 3, 34], moment: [.4, 2.2, 2.4, -1.6, 20], treff: [-3.2, -1.2, -5, -2.6, -30], matt: [.8, -.8, 1.6, 1, 8], liegt: [0, -1.6, 0, 0, 10], rast: [0, -.4, 0, 0, 0] };
+const STOSS: Record<string, [lehn: number, streck: number, gier: number, nick: number, wind: number]> = { los2: [2.8, 1.4, 5, 2.2, 30], sprung: [1.6, 1.2, 2.4, .8, 22], steht: [.3, -.5, .5, .2, 5], auftakt: [-.9, -1, -1.8, -.6, -9], nach: [1.2, .6, 2, 1, 12], ruhe: [-.5, -.7, -.6, -.3, -6], holt: [-1.5, -1.1, -3.2, -1, -14], los: [3.4, 1.9, 6.5, 3, 34], moment: [.4, 2.2, 2.4, -1.6, 20], treff: [-3.2, -1.2, -5, -2.6, -30], matt: [.8, -.8, 1.6, 1, 8], liegt: [0, -1.6, 0, 0, 10], rast: [0, -.4, 0, 0, 0] };
 function schwung(q: Schwung, pose: string, l: Lage, A: Art, vx: number, dt: number): void {
-  if (q.pose !== pose) { const z = STOSS[pose] ?? [0, 0, 0, 0, 0], k = A.wucht; q.pose = pose; q.lehn[1] += z[0]; q.streck[1] += z[1]; q.gier[1] += z[2] * k; q.nick[1] += z[3] * k; q.wind[1] += z[4]; }
+  if (q.pose !== pose) { const z = STOSS[pose] ?? [0, 0, 0, 0, 0], k = A.wucht; if (q.pose === 'los' || q.pose === 'los2') q.n++; q.pose = pose; q.lehn[1] += z[0]; q.streck[1] += z[1]; q.gier[1] += z[2] * k; q.nick[1] += z[3] * k; q.wind[1] += z[4]; }
   const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, liegt = pose === 'liegt', feder = (z: Feder, ziel: number, f: number, d: number) => { const w = f * 6.28; for (let i = 0; i < n; i++) { z[1] += (w * w * (ziel - z[0]) - 2 * d * w * z[1]) * h; z[0] += z[1] * h; } };
   // Blick: alle paar Sekunden ein neues Ziel, dort bleibt er
   const ruhig = Math.max(0, 1 - 2 * (l.holt + l.los + l.au + l.moment)) * (1 - l.aus), m = Math.floor(l.t / 2.3 + .35 * Math.sin(l.t * .31)), hin = [-.9, .25, -.35, 0, -.7, .4, 0][(m * 5 % 7 + 7) % 7]!;
@@ -102,7 +104,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   if (c?.n === 't' && !a.dead) { const q = t - c.t0; au = stufe(-.02, .05, q) * (1 - stufe(.12, .42, q)); }
   if (s.moment) { const q = t - s.moment.t0; if (q > s.moment.dauer) s.moment = null; else mo = stufe(s.moment.hit * .6, s.moment.hit, q) * (1 - stufe(s.moment.dauer - .35, s.moment.dauer, q)); }
   const z0 = s.zerlegt === undefined ? 9 : t - s.zerlegt; if (z0 >= 1.5) delete s.zerlegt;
-  const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : z0 < 1.5 ? stufe(0, .16, z0) * (1 - stufe(1, 1.4, z0)) : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
+  const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : z0 < 1.5 ? stufe(0, .16, z0) * (1 - stufe(1, 1.4, z0)) : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, n: s.schwung.n, geht: Math.abs(vx) > .8 || o.z > .05, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
   schwung(s.schwung, poseVon(F.id, l, F.satz), l, A, vx, dt);
   // In Ruhe zwanzig Blätter je Sekunde, in schnellen Bewegungen dreißig. Bewusstlose werden nicht mehr neu gemalt.
   const neu = s.gezeigt !== s.schwung.pose, b = still0 ? -2 : Math.floor(t * (c || a.dead || mo || Math.abs(s.schwung.gier[1]) > .5 ? 30 : 20) + s.platz * .17 /* nicht alle im selben Bild */) * 2 + (c ? 1 : 0);

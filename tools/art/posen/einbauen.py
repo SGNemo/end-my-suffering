@@ -2,12 +2,18 @@
 python3 einbauen.py <id> <kampfblatt> [<reaktionsblatt>] [spiegeln] [gross=1.0] [reaktion=1.0] [breit] [reihe=1243]
   gross: Größe im Spiel gegen bisher, reaktion: Größe des zweiten Blatts gegen das erste (Bildmodelle halten sie selten genau). PROBE=<ordner> schreibt Übersichten.
   reihe: Stehen die vier Posen des zweiten Blatts anders als Getroffen, Taumelt, Ohnmächtig, Rast, hier ihre Plätze in dieser Folge nennen.
-  <pose>=<bild>:<nr>[:größe] nimmt eine einzelne Pose aus einem anderen Blatt, z. B. liegt=anderes.jpg:3:1.05
+  <pose>=<bild>:<nr>[:größe] nimmt eine einzelne Pose aus einem anderen Blatt, z. B. liegt=anderes.jpg:3:1.05; Nummern 11 bis 13 meinen die drei Figuren eines Seitenblatts
+  steht: zweite Haltung in der Ruhe, auftakt: vor dem Ausholen, nach: nach dem Schlag, los2: zweiter Schlag im Wechsel, sprung: in der Luft zum Ziel (aus <figur>_seite, <figur>_bewegung)
 Schreibt assets/p_pose_<id>.webp (alle Posen), p_pose_<id>_l.webp (R: was leuchtet, G: wann es beim Aufladen angeht, B: was flackert) und den Eintrag in src/game/gefaehrten/posen.json.
 Eintrag entfernen, dann gilt wieder das alte Bild."""
 import cv2, fcntl, json, os, sys, numpy as np
 from scipy import ndimage as nd
+import schneiden
 from schneiden import schneide, uebersicht
+_frei = os.environ.get('FREI')
+from boss import ausschnitt, reihe as reihe3
+os.environ.pop('FREI', 0)  # boss.py stellt beim Laden sein eigenes Freistellen ein
+if _frei is not None: os.environ['FREI'] = _frei
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; FEIN = 2.5; LUFT = 14; NX, NY = 12, 12
 NAMEN = [['ruhe', 'holt', 'los', 'moment'], ['treff', 'matt', 'liegt', 'rast']]
 # hoch: Höhe der Ruhepose in Spielbildpunkten wie bisher, unter: Anteil unter dem Fußpunkt, licht: Farbton (0 bis 180) oder None für Weiß
@@ -19,6 +25,8 @@ def leuchten(n, p):
     hsv = cv2.cvtColor(p[..., :3], cv2.COLOR_BGR2HSV).astype('f'); a = p[..., 3] / 255.; H, S, V = hsv[..., 0], hsv[..., 1] / 255, hsv[..., 2] / 255; ton = F[n]['licht']
     if ton is None: innen = nd.binary_erosion(a > .5, iterations=2); m = stufe(.72, .9, V) * (1 - stufe(.2, .4, S)) * (.35 + .65 * innen)
     else: d = np.abs((H - ton + 90) % 180 - 90); m = (1 - stufe(11, 22, d)) * stufe(.38, .6, S) * stufe(.45, .68, V); hof = cv2.GaussianBlur((m > .5).astype('f'), (0, 0), 5); m = np.maximum(m, stufe(.86, .97, V) * (1 - stufe(.25, .5, S)) * stufe(.15, .4, hof))  # weißer Kern zählt nur mitten im Farbigen
+    if (m * a > .5).sum() < 40 and n == 'knecht':  # Beil ohne gemalten Schein: das blanke Metall selbst
+        z = (V > .42) & (S < .16) & (a > .8); L, k = nd.label(nd.binary_opening(z, iterations=2)); g = np.bincount(L.ravel()); g[0] = 0; m = np.maximum(m, .55 * (g > .25 * max(1, g.max()))[L] * stufe(.4, .75, V))
     m = cv2.GaussianBlur((m * a).astype('f'), (0, 0), .8); h, w = m.shape; o = np.where(m > .02, .08 + .84 * (1 - np.mgrid[:h, :w][0] / h), 0).astype('f'); o = np.where(m > .03, o, cv2.dilate(o, np.ones((29, 29), 'u1')))
     return m, o, m * (n == 'irrlicht')
 
@@ -49,7 +57,11 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
         s = k * (reaktion * cv2.imread(blaetter[0]).shape[1] / cv2.imread(blaetter[1]).shape[1] if i else 1)
         for name, p in zip(NAMEN[i], t): a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
     for name, bild, nr, g in einzeln:
-        p = schneide(cv2.imread(bild), None, spiegeln)[nr - 1]; s = k * g * cv2.imread(blaetter[0]).shape[1] / cv2.imread(bild).shape[1]; a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
+        os.environ['LOCH'] = os.environ.get('LOCH_' + name, '')  # LOCH_steht="x,y": Lücken in einem Einzelblatt
+        if nr > 10:  # Seitenblatt mit drei Figuren (Nummern 11 bis 13): Die erste steht, nach ihr richtet sich die Größe
+            D = [ausschnitt(q) for q in reihe3(schneiden.freistellen(cv2.imread(bild)), 3)]; p = D[nr - 11]; s = C['hoch'] * gross * FEIN / D[0].shape[0] * g
+        else: p = schneide(cv2.imread(bild), None, spiegeln)[nr - 1]; s = k * g * cv2.imread(blaetter[0]).shape[1] / cv2.imread(bild).shape[1]
+        a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
     # Regalböden, die Hohen zuerst
     B = max(1100, max(p.shape[1] for p in P.values()) + 2 * LUFT); x = y = zeile = 0; ort = {}
     for name in sorted(P, key=lambda q: -P[q].shape[0]):
@@ -66,4 +78,4 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
 
 if __name__ == '__main__':
     n, *W = sys.argv[1:]; Z = {k: float(v) for k, v in (w.split('=') for w in W if w.startswith(('gross=', 'reaktion=')))}
-    baue(n, [w for w in W if '=' not in w and w not in ('spiegeln', 'breit')], 'spiegeln' in W, Z.get('gross', 1.), Z.get('reaktion', 1.), True if 'breit' in W else None, next((w[6:] for w in W if w.startswith('reihe=')), '1234'), [(w.split('=', 1)[0], q[0], int(q[1]), float(q[2]) if len(q) > 2 else 1.) for w in W if w.split('=')[0] in NAMEN[0] + NAMEN[1] or w.startswith('geste') for q in [w.split('=', 1)[1].split(':')]], next((w[4:] for w in W if w.startswith('als=')), None))
+    baue(n, [w for w in W if '=' not in w and w not in ('spiegeln', 'breit')], 'spiegeln' in W, Z.get('gross', 1.), Z.get('reaktion', 1.), True if 'breit' in W else None, next((w[6:] for w in W if w.startswith('reihe=')), '1234'), [(w.split('=', 1)[0], q[0], int(q[1]), float(q[2]) if len(q) > 2 else 1.) for w in W if w.split('=')[0] in NAMEN[0] + NAMEN[1] + ['steht', 'auftakt', 'nach', 'los2', 'sprung'] or w.startswith('geste') for q in [w.split('=', 1)[1].split(':')]], next((w[4:] for w in W if w.startswith('als=')), None))
