@@ -91,7 +91,7 @@ export class Haar {
   }
   /** Wird die Figur versetzt, geht das Haar großteils mit. */
   mit(x: number, y: number): void { for (const q of [this.p, this.o]) for (const l of q) for (const p of l) { p.x += x; p.y += y; } }
-  schritt(dt: number, wind: number, boden: number): void {
+  schritt(dt: number, wind: number, boden: number, formen = true): void {
     const anf = this.fest.map(f => f.map(p => this.kopf.localToWorld(p.clone()))), oben = this.rumpf.oben.getWorldPosition(w3(0, 0, 0)), unten = this.rumpf.unten.getWorldPosition(w3(0, 0, 0)), S = this.rumpf.schulter.map(s => s.getWorldPosition(w3(0, 0, 0))), mk = this.kopf.localToWorld(w3(0, .105, 0)), q = w3(0, 0, 0), ab = w3(0, 0, 0), c = w3(0, 0, 0); 
     const koerper: [T.Vector3, T.Vector3, number][] = [[oben, unten, .135], [S[0]!, S[1]!, .075]]; if (this.rock) koerper.push([S[0]!.clone().lerp(S[1]!, .5), oben, .135], [S[0]!.clone().lerp(S[1]!, .3), S[0]!.clone().lerp(S[1]!, .7), .115], [unten, unten.clone().add(w3(0, -.7, 0)), this.rock]);
     if (!this.init) { this.init = true; this.rest = 0; this.lang.forEach(([s, , L, a], i) => { const e = anf[i]![3]!, h = Math.sign(s); for (let k = 0; k < KN; k++) { this.p[i]![k]!.set(e.x + h * a * .11 * (k / KN), e.y - L * k / (KN - 1), e.z - .02 * k / KN); this.o[i]![k]!.copy(this.p[i]![k]!); } }); }
@@ -100,7 +100,7 @@ export class Haar {
         for (let k = 1; k < KN; k++) { const p = P[k]!, o = O[k]!, u = k / KN, w = Math.sin(this.t * 2.1 + i * 1.3 - k * .55) * .5 + Math.sin(this.t * 3.4 + i * 2.1 - k * .3) * .3 + 1; q.copy(p).sub(o).multiplyScalar(.965).clampLength(0, .02); o.copy(p); p.add(q); p.y -= 6 * h * h; p.x += (-wind * .38 * w + Math.sign(s) * a * 2.2 * u) * h * h; p.z -= .5 * u * h * h; }
         for (let r = 0; r < 4; r++) { for (let k = 1; k < KN; k++) { ab.copy(P[k]!).sub(P[k - 1]!); const d = ab.length() || 1e-5, f = (d - l) / d; if (k === 1) P[k]!.addScaledVector(ab, -f); else { P[k - 1]!.addScaledVector(ab, f * .5); P[k]!.addScaledVector(ab, -f * .5); } }
           for (let k = 1; k < KN; k++) { const p = P[k]!; for (const [A, B, R] of koerper) { ab.copy(B).sub(A); const u = clamp(q.copy(p).sub(A).dot(ab) / ab.lengthSq()); c.copy(A).addScaledVector(ab, u); const d = p.distanceTo(c); if (d < R) p.sub(c).multiplyScalar(R / Math.max(d, .001)).add(c); } const d = p.distanceTo(mk); if (d < .112) p.sub(mk).multiplyScalar(.112 / Math.max(d, .001)).add(mk); if (p.y < boden + .03) p.y = boden + .03; } } }); }
-    const seite = w3(1, 0, 0).transformDirection(this.kopf.matrixWorld), tiefe = w3(0, 0, 1).transformDirection(this.kopf.matrixWorld);
+    if (!formen) return; const seite = w3(1, 0, 0).transformDirection(this.kopf.matrixWorld), tiefe = w3(0, 0, 1).transformDirection(this.kopf.matrixWorld);
     this.lang.forEach(([, b], i) => { const s0 = this.lang[i]![0], h = Math.sign(s0), P = [...anf[i]!.slice(0, 3), ...this.p[i]!.map((p, k) => { /* Welle und ausgestellte Spitzen: nur im Bild, die Kette selbst bleibt glatt */ const u = k / (KN - 1), w = Math.sin(k * .95 + i * 2.3) * .024 * Math.min(1, u * 2.2) + .05 * u + .06 * u * u * u * (i % 6 > 1 ? 1 : -.8); return p.clone().addScaledVector(seite, h * w * this.welle).addScaledVector(tiefe, Math.cos(k * .8 + i * 1.7) * .016 * u * this.welle); })]; huelle(kurve(P, FEIN), b, mk, this.pos, i * (FEIN + 1) * Q * 3, .5, .62); }); this.geo.getAttribute('position').needsUpdate = true; this.geo.computeVertexNormals();
   }
 }
