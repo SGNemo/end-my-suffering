@@ -10,7 +10,7 @@ import { glut, ladeBild, lage, male } from './intro.ts';
 import type { Ctx, Lage } from './intro.ts';
 import { AUGEN as AUGEN_GRAB } from './intro_grab.ts';
 import { ART_RUSS, AUGEN as AUGEN_RUSS } from './intro_russ.ts';
-import { PRINZ_AUGEN } from './intro_prinz.ts';
+import { AUGEN as AUGEN_PRINZ, FLAMMEN_NAH, PRINZ_AUGEN } from './intro_prinz.ts';
 import { ZAHNFEE_AUGEN } from './zahnfee.ts';
 type RGB = readonly [number, number, number]; const TAU = Math.PI * 2;
 /** Fläche #gross in index.html. */ const B = 900, H = 1080;
@@ -19,8 +19,7 @@ const rund = (x: number, y: number, r: number): [number, number][] => Array.from
 /** Die Zahnfee hinter der Theke, freigestellt ohne ihre Flügel (`tools/art/posen/haendlerin.py`). Drei Gesichter in genau derselben Haltung: Im Shop lächelt sie nur, 2 und 3 gehören zu `erwachen()` in main.ts. */
 const FEE = { gegen: true, frei: true, faeden: 0, lage: lage(384, 424, 465, 300, 1.1), art: ZAHNFEE_AUGEN, licht: [255, 60, 190], kern: [255, 190, 240], glut: 0, flammen: [] } satisfies Partial<Grossbild>;
 export const GROSS: Record<string, Grossbild> = {
-  prinz: { bild: 'p_gross_prinz', lage: lage(0, 0, -70, -20, 1.08), art: PRINZ_AUGEN, glut: .8, flammen: [[102, 152, 26, 74], [186, 130, 18, 24], [602, 70, 24, 70], [641, 136, 20, 62]],
-    augen: [{ x: 262.7, y: 473.1, R: 16.5, s: -1, m: [[245.25, 471.875], [258.75, 466], [270, 464.75], [277.5, 467.25], [279.5, 474], [259.375, 486]] }, { x: 416.9, y: 410.7, R: 17.2, s: 1, m: [[398.75, 411], [412.5, 404.25], [433.125, 399.25], [434.375, 414.5], [407.5, 424.5]] }] },
+  prinz: { bild: 'p_intro_prinz_nah', lage: lage(579, 700, 400, 545, .96), art: PRINZ_AUGEN, glut: .8, flammen: [...FLAMMEN_NAH], augen: AUGEN_PRINZ },
   grab: { bild: 'p_intro_grab_nah', lage: lage(0, 0, -60, -40, 1.02), art: ART_GRAB, licht: [30, 130, 255], kern: [150, 225, 255], glut: 0, flammen: [], augen: AUGEN_GRAB.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
   russ: { bild: 'p_intro_russ_nah', lage: lage(0, 0, -50, -10, 1.02), art: ART_RUSS, licht: [160, 80, 255], kern: [235, 190, 255], glut: 0, flammen: [], augen: AUGEN_RUSS },
   zahnfee: { ...FEE, bild: 'p_gross_zahnfee', glanz: .3, augen: [{ x: 321.5, y: 423, R: 17.5, s: -1, m: [[304, 414], [312, 412.5], [322, 412], [332, 415], [338, 420], [337, 432], [330, 439], [318, 441], [308, 436], [303, 425]] }, { x: 446, y: 424, R: 17.5, s: 1, m: [[431, 421], [437, 416], [446, 413], [456, 412.5], [462, 415], [463, 425], [459, 435], [450, 441], [440, 440], [432, 433]] }] },
