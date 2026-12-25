@@ -158,9 +158,9 @@ vec4 hol(sampler2D t,vec2 k,vec4 f,vec2 an){ vec2 p=k+an; if(p.x<.5||p.y<.5||p.x
 vec2 weg(vec2 k){ vec2 p=clamp(k+uAa,vec2(2.),uA.zw-2.), g=texture(uV,(uA.xy+p)/uAtlas).rg, m=dot(g,g)>0.?g*255./127.5-1.:vec2(0.); m*=-abs(m)*uVm; /* Blender schreibt den Weg vom nächsten Bild zurück, darum das Minus: ohne lief jede Figur zwischen zwei Bildern rückwärts und sprang dann vor */ return m*step(.04,max(abs(m.x),abs(m.y))); }
 void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*uQ),i<3?1.:.5);   // welche Stelle kommt bis jetzt hierher?
   // Offene Blende: Was sich schnell bewegt (Waffe, Beine, der ganze Körper im Sprung), verwischt entlang seines Wegs
-  vec2 zug=m*uSchu+uBew; float weit=length(zug); int n_=weit<1.6?0:weit<14.?2:4; float qb=sst(.62,1.,uQ), a=0., w=0.; vec3 C=vec3(0.), l=vec3(0.); vec2 ka=vK-m*uQ;
+  vec2 zug=m*uSchu; zug*=min(1.,20./uFuss/(length(zug)+1e-3)); /* höchstens 20 Spielbildpunkte: Ein Topf, der 200 weit schwingt, zerriss sonst */ zug+=uBew; float weit=length(zug); int n_=weit<1.6?0:weit<14.?2:4; float qb=sst(.62,1.,uQ), a=0., w=0.; vec3 C=vec3(0.), l=vec3(0.); vec2 ka=vK-m*uQ;
   for(int i=-n_;i<=n_;i++){ vec2 k=vK+(n_>0?zug*float(i)/float(2*n_):vec2(0.)), a_=k-m*uQ, b_=k+m*(1.-uQ); vec4 A=hol(uC,a_,uA,uAa), B=hol(uC,b_,uB,uBa); float wa=A.a*(1.-qb), wb=B.a*qb; /* das nächste Bild übernimmt erst, wenn das verschobene fast dort ist, sonst steht die Figur doppelt */
-    a+=wa+wb; C+=A.rgb*A.rgb*wa+B.rgb*B.rgb*wb; l+=hol(uL_,a_,uA,uAa).rgb*wa+hol(uL_,b_,uB,uBa).rgb*wb; } w=max(a,.001); C/=w; l/=w; a/=float(2*n_+1); if(a<.01) discard; if(uFlip<0.) l.rg=l.gr; if(uMode==2){ if(a*uAl*(1.-uDie)<.5) discard; o=vec4(0.,0.,0.,1.); return; } float hint=clamp(1.-l.r-l.g-l.b,0.,1.);
+    a+=wa+wb; C+=A.rgb*A.rgb*wa+B.rgb*B.rgb*wb; l+=hol(uL_,a_,uA,uAa).rgb*wa+hol(uL_,b_,uB,uBa).rgb*wb; } w=max(a,.001); C/=w; l/=w; a/=float(2*n_+1); if(n_>0) a=min(1.,a*1.6); /* der Körper bleibt fest, nur sein Rand verwischt, sonst scheint der Boden durch */ if(a<.01) discard; if(uFlip<0.) l.rg=l.gr; if(uMode==2){ if(a*uAl*(1.-uDie)<.5) discard; o=vec4(0.,0.,0.,1.); return; } float hint=clamp(1.-l.r-l.g-l.b,0.,1.);
   float k_=1.-sst(0.,1.,uDie);
   if(uMode==1){ o=vec4(C*l.b*1.6*uAl*k_*(1.-uDie)*a,1.); return; }
   vec3 EL=vec3(.0),ER=vec3(0.),EH=vec3(0.);

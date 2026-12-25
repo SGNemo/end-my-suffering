@@ -52,3 +52,5 @@ Woran man eine Spielfigur erkennt, und was dagegen steht:
 - Stoff (`rock` in `mensch.py`): `tief` legt hängende Falten mit scharfen Tälern (`zahl` rundum), `folgt` unter 1 lässt ihn unter dem Bauch nach innen fallen. Ohne beides sieht er wie ein Topf aus.
 - Größe im Spiel: `GROSS` in `packen.py`, `size` in `fight.ts` stellt nur Balken und Treffpunkte. `SAUM` nimmt festen Figuren den hellen Plüschrand.
 - Netze klein halten: über etwa 150 000 Punkte braucht ein Prozess 5 GB, drei davon beendet der Kernel.
+
+Wege prüfen: `python3 wegtest.py <figur>` nach dem Packen, die letzte Zahl muss klar die kleinste sein (Blender schreibt den Weg mit umgekehrtem Vorzeichen, `FS_GEG` dreht es). `eilig` nur noch über 110 Spielbildpunkten Weg, dort springt das Bild. Immer nur eine Figur gleichzeitig packen (bis 6 GB) und dabei keinen Browser öffnen.

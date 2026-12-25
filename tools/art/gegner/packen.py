@@ -50,7 +50,7 @@ Image.fromarray(np.dstack([u8(np.sign(v)*np.sqrt(np.minimum(np.abs(v)/gr,1))*.5+
 eilig=[]   # Bilder, nach denen eine Waffe zu weit springt, um dazwischen zu schieben
 for f,k in J.items():
     x,y,ww,hh=[z//4 for z in k[:4]]; d=np.hypot(*np.moveaxis(v[y:y+hh,x:x+ww],-1,0)); d=d[d>3]
-    if f[0]!='r' and len(d) and np.percentile(d,98)>38.5*A: eilig.append(f)
+    if f[0]!='r' and len(d) and np.percentile(d,98)>110*A: eilig.append(f)
 GROSS=dict(apfel=1.42,lebmann=1.12,gummi=1.18,koch=1.14,nussknacker=1.12,ritter=1.06,riese=1.08)   # im Spiel größer zeigen, ohne neu zu rechnen: Neben Held (265 hoch) und Ratte muss ein Mensch wie ein Mensch dastehen
 g_=GROSS.get(n,1); J={f:k[:6]+[round(z*g_,1) for z in k[6:]] for f,k in J.items()}
 import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':round(A/g_,4),'v':round(gr,3),'zu':dict(I['zu']),**({'zeit':I['zeit']} if 'zeit' in I else {}),'eilig':eilig,'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')
