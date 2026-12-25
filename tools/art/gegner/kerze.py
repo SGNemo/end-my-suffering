@@ -27,11 +27,11 @@ def baue():
             if t[0] and t[0].z>c.z-.12: L=R.uniform(.05,.2); A.haenge(rohr('tropfen',[t[0]+V3((0,0,.012)),t[0]+V3((math.cos(a)*L*.4,math.sin(a)*L*.4,-.02-L*.1)),t[0]+V3((math.cos(a)*L*.55,math.sin(a)*L*.55,-L))],[.03,.022,.026],wa,3),'schulter'+x)
         a,b=V3(K['hand'+x][0]),V3(K['hand'+x][1])
         for i in range(4): p=a.lerp(b,R.random())+V3((R.uniform(-.03,.03),R.uniform(-.03,.03),0)); A.haenge(rohr('tropfen',[p,p+V3((0,-.01,-.07)),p+V3((0,-.01,-.15))],[.02,.012,.017],wa,3),'hand'+x)
-    um=foto('rough_linen',.4,ton=(.22,.08,.30),hell=.65,sat=.1,relief=.35); b=V3(K['hals'][0]).z; u=M.rock('umhang',um,b-.0,.34,.22,1.18,reihen=30,falten=.07,saat=6,fetzen=4,knochen=('brust','becken','bauch','bein.L','bein.R'),flare=.45)
+    um=foto('rough_linen',.4,ton=(.15,.09,.19),hell=.5,sat=.1,relief=.35); b=V3(K['hals'][0]).z; u=M.rock('umhang',um,b-.0,.34,.22,1.18,reihen=30,falten=.07,saat=6,fetzen=4,knochen=('brust','becken','bauch','bein.L','bein.R'),flare=.45)
     import bmesh; bm=bmesh.new(); bm.from_mesh(u.data); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().y<V3(K['becken'][0]).y+.02],context='FACES'); bm.to_mesh(u.data); bm.free()
     in_hand(M,'R',loescher(1.25,1.15),math.pi); A.o.rotation_euler=(0,0,math.radians(-54)); return A
 def stoff_wachs():
-    m=glatt('wachs',(.66,.55,.36),.36,sss=.05,radius=(1.,.62,.32),mantel=.25,beule=.22,korn=5); return m
+    m=glatt('wachs',(.46,.38,.25),.5,sss=.05,radius=(1.,.62,.32),mantel=.25,beule=.22,korn=5); return m
 def flackern(H,u,n,stark=1.):
     """Die Flamme steht immer nach oben, zieht der Bewegung nach und flackert."""
     r=summe(H,'becken','bauch','brust','hals','kopf'); g=sum((H.get(k,(0,0))+(0,0))[1] for k in ('becken','bauch','brust','hals','kopf')); H['flamme']=(-r+7*stark*welle(u,n),-g+6*stark*welle(u,n+1,.3),0,0,0,0,1+.10*welle(u,2*n+1,.2)); return H
