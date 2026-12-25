@@ -1,5 +1,6 @@
 /** Die Zahnfee im Kampf: Ihre Zange packt zu und zeigt das Opfer als Röntgenbild (`roentgen.ts`). Gezogene Karten hängen sichtbar an ihrem Halsband, jeder Zahn daran ist ein Hieb Halt. Figur: ihre gezeichneten Posen (`bossposen.ts`).
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Zange, Scherenarm, Zähne und Motten sind fotorealistische Bilder aus `tools/art/quellen/zange.py`, Staub, Funken und Rauch kommen aus `natur.ts`. Magenta ist nur Licht. */
+import type { Zeichnung } from '../heldlicht.ts';
 import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
@@ -38,7 +39,7 @@ const ding = (st: Stage, f: number, x: number, y: number, z: number, scale: numb
 let blaetter: HTMLCanvasElement[] = [];
 async function dinge(st: Stage): Promise<void> {
   const i = new Image(); i.src = BILD['p_fee_dinge']!; await i.decode(); blaetter = Array.from({ length: 14 }, (_, k) => { const c = document.createElement('canvas'); c.width = HB.w; c.height = HB.h; c.getContext('2d')!.drawImage(i, k % 5 * HB.w, Math.floor(k / 5) * HB.h, HB.w, HB.h, 0, 0, HB.w, HB.h); return c; });
-  for (let k = 0; k < STUFE; k++) st.r.heroPic(ZANGE + k, blaetter[k]!); st.r.heroPic(GLIED, blaetter[5]!); for (let k = 0; k < 4; k++) st.r.heroPic(ZAHN + k, blaetter[6 + k]!);
+  for (let k = 0; k < 10; k++) (blaetter[k] as Zeichnung).gemalt = true; for (let k = 0; k < STUFE; k++) st.r.heroPic(ZANGE + k, blaetter[k]!); st.r.heroPic(GLIED, blaetter[5]!); for (let k = 0; k < 4; k++) st.r.heroPic(ZAHN + k, blaetter[6 + k]!);
 }
 /** Ein echter Zahn, s Punkte hoch. */
 const zahn = (st: Stage, x: number, y: number, s: number, i: number, rot: number, al = 1, z = 1.15e4): void => ding(st, ZAHN + i % 4, x, y, z, s / 215, rot, al, .3);

@@ -29,7 +29,7 @@ const NACHT: V3 = [.80, .88, 1.04], welt = (R: Raum): V3 => [0, 1, 2].map(i => R
 /** Schneller Schlag, kurzes Verglimmen: q Sekunden seit dem Treffer, d Dauer des Verglimmens. */ const puls = (q: number, d: number): number => Math.min(1, q / .035) * (.55 * Math.exp(-q / .09) + .7 * Math.exp(-q / d));
 function erhellt(st: Stage, R: Raum, x: number, b: number, k: number, d: number): void {
   const c = welt(R), seite = x > 960 ? -640 : 640, K = k * (st.calm ? .5 : 1) * (st.r.ort === 'schlaf' ? .5 : 1); // Abendlicht und heller Stein: dort reicht wenig
-  st.run(d * 3.6, (q, p) => { const s = 1.35 * K * puls(q, d) * Math.min(1, (1 - p) * 4); if (s < .02) return; st.r.lights.push({ x: x + seite + 90 * p, y: b - 470, r: 1500, s, c, h: 430 });
+  st.run(d * 3.6, (q, p) => { const s = 1.05 * K * puls(q, d) * Math.min(1, (1 - p) * 4); if (s < .02) return; st.r.lights.push({ x: x + seite + 90 * p, y: b - 470, r: 1500, s, c, h: 430 });
     if (R.n && !st.calm) for (let i = 0; i < 3; i++) st.r.wetter[i] = Math.min(1, st.r.wetter[i]! + .34 * K * puls(q, d * .8) * c[i as 0 | 1 | 2]); });
 }
 const weich = (x: number): number => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };

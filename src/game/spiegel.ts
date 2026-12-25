@@ -6,9 +6,9 @@ import { ladeBild } from './intro.ts';
 import type { Actor } from './stage.ts';
 type P = [number, number];
 const PLATZ = HB.n + 200, W = 658, H = 1036, KLEIN = .40, ROT: V3 = [1, .12, .18];
-let rahmen: HTMLImageElement | null = null, laedt: Promise<void> | null = null, blatt = ''; const c = typeof document === 'undefined' ? null : document.createElement('canvas');
-export const ladeSpiegel = (): Promise<void> => laedt ??= ladeBild(BILD.p_spiegel_rahmen!).then(b => { rahmen = b; });
-export const raeumeSpiegel = (): void => { rahmen = null; laedt = null; blatt = ''; if (c) c.width = c.height = 1; };
+let rahmen: HTMLImageElement | null = null, saal: HTMLImageElement | null = null, laedt: Promise<void> | null = null, blatt = ''; const c = typeof document === 'undefined' ? null : document.createElement('canvas');
+export const ladeSpiegel = (): Promise<void> => laedt ??= Promise.all([ladeBild(BILD.p_spiegel_rahmen!), ladeBild(BILD.p_spiegel_glas!)]).then(([b, s]) => { rahmen = b; saal = s; });
+export const raeumeSpiegel = (): void => { rahmen = saal = null; laedt = null; blatt = ''; if (c) c.width = c.height = 1; };
 const rnd = (i: number): number => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 /** Sechs Risse, jeder mit Sprungpunkt und Ästen. Fest gewürfelt, damit derselbe Riss immer gleich aussieht. */
 const RISSE: P[][][] = ([[330, 420], [210, 690], [450, 620], [240, 280], [430, 860], [440, 300]] as P[]).map((m, i) => Array.from({ length: 6 }, (_, k) => { const w0 = k * 1.05 + rnd(i * 9 + k) * .7, L: P[] = [m]; let [x, y] = m, w = w0; for (let j = 0; j < 7; j++) { const l = 26 + 46 * rnd(i * 70 + k * 8 + j); w = w0 + (rnd(i * 50 + k * 13 + j) - .5) * .8; x += Math.cos(w) * l; y += Math.sin(w) * l; L.push([x, y]); } return L; }));
@@ -16,8 +16,9 @@ function glas(g: CanvasRenderingContext2D): void { g.beginPath(); g.moveTo(98, 9
 function male(st: number, t: number, ruhig: boolean): void {
   const g = c!.getContext('2d')!, m = KLEIN * c!.width / HB.w; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c!.width, c!.height); g.setTransform(m, 0, 0, m, HB.x * c!.width / HB.w - W / 2 * m, HB.y * c!.width / HB.w - H * m); if (!rahmen) return;
   const zu = st < 7; g.save(); glas(g); g.clip(); const v = g.createLinearGradient(0, 90, 0, 1000); if (zu) { v.addColorStop(0, '#1b1a26'); v.addColorStop(.45, '#3a3846'); v.addColorStop(.8, '#4a1e28'); v.addColorStop(1, '#8a101c'); } else { v.addColorStop(0, '#030205'); v.addColorStop(.7, '#12030a'); v.addColorStop(1, '#4a0610'); } g.fillStyle = v; g.fillRect(90, 80, 480, 920);
-  if (zu) { // Lichtstreifen ziehen langsam übers Glas
-    const s = ruhig ? 0 : 46 * Math.sin(t * .35); g.fillStyle = 'rgba(214,220,238,.10)'; for (const [x, b] of [[150, 90], [300, 34], [420, 120]] as const) { g.beginPath(); g.moveTo(x + s + 160, 80); g.lineTo(x + s + 160 + b, 80); g.lineTo(x + s - 120 + b, 1000); g.lineTo(x + s - 120, 1000); g.fill(); } }
+  if (zu && saal) { // Im blinden Glas steht der Saal, er wandert ein wenig, als bewegte sich der Blick. Darüber zieht ein weicher Glanz.
+    const u = ruhig ? 0 : Math.sin(t * .23); g.drawImage(saal, 105 + 85 * u, 0, 480, 900, 94, 88, 470, 910); const s = 330 + (ruhig ? 0 : 210 * Math.sin(t * .31 + 1)), q = g.createLinearGradient(s - 190, 300, s + 190, 440); q.addColorStop(0, 'rgba(205,215,240,0)'); q.addColorStop(.42, 'rgba(205,215,240,.10)'); q.addColorStop(.5, 'rgba(225,232,250,.17)'); q.addColorStop(.56, 'rgba(205,215,240,.07)'); q.addColorStop(1, 'rgba(205,215,240,0)'); g.fillStyle = q; g.fillRect(90, 80, 480, 920);
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 26; g.filter = 'blur(9px)'; glas(g); g.stroke(); g.filter = 'none'; }
   g.lineJoin = 'round'; for (let i = 0; i < Math.min(6, st); i++) if (zu) { for (const [f, b] of [['rgba(4,3,8,.8)', 9], ['#eef1fa', 3.4]] as const) { g.strokeStyle = f; g.lineWidth = b; for (const A of RISSE[i]!) { g.beginPath(); A.forEach((p, j) => j ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); } }
     const A = RISSE[i]!; for (const j of [1, 2]) { g.lineWidth = 2.2; g.beginPath(); A.forEach((L, k) => k ? g.lineTo(...L[j]!) : g.moveTo(...L[j]!)); g.closePath(); g.stroke(); } }
   // Zerbrochen: nur am Rand stecken noch Zacken
@@ -27,5 +28,5 @@ function male(st: number, t: number, ruhig: boolean): void {
 export const spiegelbild: NonNullable<Actor['zeichner']> = (st, a, x, y, sy, o, die, born) => {
   if (!c) return; const n = Number(a.fest.split('_')[1] ?? 0), S = Math.max(.6, 1.4 * st.r.quality), b = `${n}|${Math.floor(st.t * 8)}|${S}`; if (b !== blatt) { blatt = b; const w = Math.round(HB.w * S), h = Math.round(HB.h * S); if (c.width !== w) { c.width = w; c.height = h; } male(n, st.t, st.calm); st.r.heroPic(PLATZ, c); }
   const k = (1 - die) * born, off = n === 7, m = a.scale; st.r.add.glow(x, y - 210 * m, 210, ROT, (off ? .20 : .10 + .012 * n) * k, .5); st.r.lights.push({ x: x - 40, y: y - 160, r: 380, s: (off ? .5 : .22) * k, c: ROT });
-  st.r.sprites.push({ atlas: 'hero', f: String(PLATZ), x, y, z: sy, rot: o.rot * .5, sq: o.sq, scale: m, flip: 1, al: a.al * born, hi: Math.max(o.hi, .45), wh: o.wh * .6, die, tint: o.tint, rim: ROT, left: false, ghost: 0, aura: .22, auraM: [.62, .20, .78, .02, .10, .03, .05, .12, .09] });
+  st.r.sprites.push({ atlas: 'hero', f: String(PLATZ), x, y, z: sy, rot: o.rot * .5, sq: o.sq, scale: m, flip: 1, al: a.al * born, hi: Math.max(o.hi, .3), wh: o.wh * .6, die, tint: o.tint, rim: [.12, .015, .02], left: false, ghost: 0, aura: off ? .22 : .07, auraM: [.62, .20, .78, .02, .10, .03, .05, .12, .09] });
 };

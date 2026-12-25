@@ -1,5 +1,6 @@
 /** Der Glöckner im Kampf: Sein Zeichen ist die Glocke. Schlägt er zu, schwingt eine riesige, fotorealistische Bronzeglocke an der Kette aus dem Dunkel und trifft ihr Opfer.
  *  Bilder der Glocke: `tools/art/quellen/glocke.py` (25 Winkel, das Licht bleibt beim Schwingen stehen). Regeln stehen in `combat.ts` (`call`, `finish`). */
+import type { Zeichnung } from '../heldlicht.ts';
 import { zerfaellt } from '../zerfall.ts';
 import { BILD } from '../assets.ts';
 import { sfx } from '../audio.ts';
@@ -26,7 +27,7 @@ async function lade(): Promise<void> {
 /** Glocke an der Kette. (px, py) Aufhängung über dem Bild, w Winkel in Grad, positiv nach rechts. */
 function haengt(st: Stage, px: number, py: number, w: number, z: number, al: number, mitKette = true): [number, number] {
   const s = Math.sin(w * GRAD), c = Math.cos(w * GRAD), x = px + LANG * s, y = py + LANG * c, i = Math.round(clamp((w + 60) / 5, 0, 24)), rest = -(w - (i * 5 - 60)) * GRAD;
-  if (mitKette && i !== blatt && bild && flaeche) { blatt = i; flaeche.width = 640; flaeche.height = 580; flaeche.getContext('2d')!.drawImage(bild, i % 5 * 640, Math.floor(i / 5) * 580, 640, 580, 0, 0, 640, 580); st.r.heroPic(PLATZ, flaeche); }
+  if (mitKette && i !== blatt && bild && flaeche) { blatt = i; flaeche.width = 640; flaeche.height = 580; flaeche.getContext('2d')!.drawImage(bild, i % 5 * 640, Math.floor(i / 5) * 580, 640, 580, 0, 0, 640, 580); (flaeche as Zeichnung).gemalt = true; st.r.heroPic(PLATZ, flaeche); }
   // Bildmitte liegt 170 Punkte über dem Fußpunkt, um den der Zeichner dreht
   const setze = (f: number, mx: number, my: number, rot: number, tiefe: number) => { const u = 170 * GROSS; st.r.sprites.push({ atlas: 'hero', f: String(f), x: mx - Math.sin(rot) * u, y: my + Math.cos(rot) * u, z: z + tiefe, rot, sq: 1, scale: GROSS, flip: 1, al, hi: 0, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 }); };
   if (mitKette) for (let k = 0; k < 2; k++) { const d = (247 + 290 + 578 * k) * GROSS; if (y - d * c > -330 * GROSS) setze(PLATZ + 1, x - d * s, y - d * c, -w * GRAD, 0); }
@@ -34,7 +35,7 @@ function haengt(st: Stage, px: number, py: number, w: number, z: number, al: num
 }
 /** Die Glocke schwingt aus dem Dunkel herein, prallt ab, pendelt aus und wird hochgezogen. */
 function schwingt(st: Stage, ziel: Actor, hit: number): void {
-  if (!bild || !kette) return; blatt = -1; st.r.heroPic(PLATZ + 1, kette);
+  if (!bild || !kette) return; (kette as Zeichnung).gemalt = true; blatt = -1; st.r.heroPic(PLATZ + 1, kette);
   const [tx, ty] = ziel.at(ziel.size * .55), z = w2s(ziel.x, ziel.y)[1] + 2, px = tx + 168 - LANG * Math.sin(AUF * GRAD), py = ty - 66 - LANG * Math.cos(AUF * GRAD);
   const winkel = (q: number) => q < hit ? AUF + (LOS - AUF) * Math.cos(clamp(q / hit) ** 1.25 * Math.PI / 2) : AUF + 21 * Math.sin((q - hit) * 3.3) * Math.exp(-(q - hit) * .9);
   // Beim Loslassen rieselt Rost und Staub von der Kette
