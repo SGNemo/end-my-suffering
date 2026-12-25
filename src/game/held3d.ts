@@ -121,7 +121,7 @@ export class Held3D {
   rauch(): [number, number] | null { return null; }
   leuchten(): { kerzen: [number, number][]; augen: [number, number][]; schneide: [number, number, number][] } {
     const punkt = (q: T.Vector3) => this.punkt(q);
-    const K = this.welt('head').getWorldPosition(new T.Vector3()); return { kerzen: this.kerzen.map(k => punkt(this.krone.localToWorld(k.clone()))), augen: ['leftEye', 'rightEye'].map(n => punkt(this.welt(n).getWorldPosition(new T.Vector3()))), schneide: Array.from({ length: 17 }, (_, i) => { const k = i / 16.5, q = this.axt.localToWorld(this.schneide(k)), frei = q.z > K.z || Math.hypot(q.x - K.x, q.y - K.y - .06) > .125 ? 1 : 0; return [...punkt(q), frei]; }) };
+    const K = this.welt('head').getWorldPosition(new T.Vector3()); return { kerzen: this.kerzen.map(k => punkt(this.krone.localToWorld(k.clone()))), augen: ['leftEye', 'rightEye'].map(n => this.welt(n).getWorldPosition(new T.Vector3())).filter(q => q.z > K.z + .004 /* abgewandt leuchtet nichts durch den Hinterkopf */).map(punkt), schneide: Array.from({ length: 17 }, (_, i) => { const k = i / 16.5, q = this.axt.localToWorld(this.schneide(k)), frei = q.z > K.z || Math.hypot(q.x - K.x, q.y - K.y - .06) > .125 ? 1 : 0; return [...punkt(q), frei]; }) };
   }
   /** Waffe ist auf ganzer Länge blank und darf in der Nahaufnahme blitzen. */ readonly blank: boolean = true;
   /** Weg der Schneide an der Waffe, k von 0 bis 1. */

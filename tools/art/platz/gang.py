@@ -64,8 +64,24 @@ kiste(-8.8,Y+1.25,.34,2.2,.7,.16,holz,0,.04); kissen=[kiste(-9.4+i*.62,Y+1.2,.50
 stell('book_encyclopedia_set_01',-8.55,Y+1.1,.50,1.0,.6,'book20'); 
 for x,zug in ((-10.35,.35),(-7.25,.25)): tuch(((x-.55,Y+.10,4.55),(x+.55,Y+.10,4.55),(x+.42-(zug if x>-9 else 0),Y-.02,.10),(x-.42+(zug if x<-9 else 0),Y-.02,.06)),flor,R,40,50,.10,.02,7)
 rohr([(-11.1,Y+.08,4.62),(-6.5,Y+.08,4.62)],.05,gold)
-for x in LX: # Wandleuchter
+# Arkade vor der Wand: Säulen mit Spitzbögen, dahinter liegt der Gang im Schatten. Die Leuchter hängen an den Säulen, im Bild an derselben Stelle wie vorher an der Wand.
+AY=5.5; AX=[-16.6]+LX+[14.8]; sst=fleck(stoff('castle_wall_slates',3,(.60,.64,.80),.8,sat=.3),.9,(.5,.52,.6),(1.2,1.1,1.05)); SE=brocken(sst,11,4,.8)
+for x in AX:
+    for z,r_,h_ in ((0,.52,.22),(.22,.44,.16),(.38,.38,.10),(4.62,.38,.10),(4.72,.46,.16),(4.88,.54,.14)): walze(x,AY,z,r_,h_,sst,8)
+    for i in range(6): a_=i*math.pi/3+.3; walze(x+.19*math.cos(a_),AY+.19*math.sin(a_),.46,.105,4.2,sst,16)
+    walze(x,AY,.46,.22,4.2,sst,16); [rohr([(x+d_,AY-.10+e_,5.0),(x+d_,AY-.10+e_,9)],.10,sst,3) for d_,e_ in ((-.13,.06),(0,0),(.13,.06))]; rohr([(x,AY+.1,5.0),(x,AY+.6,5.5),(x,Y+.4,5.8)],.15,sst,3)
+for x0,x1 in zip(AX,AX[1:]):
+    w=(x1-x0)/2; xm=(x0+x1)/2
+    for sx in (-1,1):
+        P=[(w*(1-t_)**.62 if t_<1 else 0,5.0+1.75*(t_**1.02)) for t_ in [k/14 for k in range(15)]]
+        for dy,dr,r_ in ((0,0,.17),(-.16,.17,.085),(-.10,-.15,.07)): rohr([(xm+sx*max(0,u-dr*.6),AY+dy,z+dr*.8) for u,z in P],r_,sst,3)
+        for (u0,z0),(u1,z1) in zip(P,P[1:]): netz('zwickel',[(xm+sx*u0,AY,z0),(xm+sx*w,AY,z0),(xm+sx*w,AY,z1),(xm+sx*u1,AY,z1)],[(0,1,2,3)],sst)
+    kugel(xm,AY-.05,6.72,.24,sst,1.1); netz('oben',[(x0,AY,6.7),(x1,AY,6.7),(x1,AY,14),(x0,AY,14)],[(0,1,2,3)],sst)
+DY,DZ=-1.6,1.039
+def leuchter(x): # Leuchter an der Säule
+    Y=0
     kiste(x,Y+.14,2.65,.20,.1,.62,gold,0,.03); rohr([(x,Y+.1,2.8),(x,Y-.12,2.72),(x,Y-.30,2.80),(x,Y-.32,3.0)],.032,gold); walze(x,Y-.32,3.0,.11,.05,gold,18,.14); walze(x,Y-.32,3.05,.05,.22,glatt('wachs',(.65,.55,.40),.4,0,.4,(1,.5,.2)),12); kugel(x,Y-.32,3.40,.05,leucht('fl',(1,.55,.16),30),2.2,10)
+for x in LX: gruppe(lambda:leuchter(0),x,6.7+DY,DZ)
 for n_,x,y,k,d,kp in (('GothicCommode_01',-3.54,6.1,1.25,.05,(0,0)),('vintage_grandfather_clock_01',-13.9,5.9,1.3,.35,(0,.03)),('WoodenChair_01',-6.0,5.1,1.3,.75,(1.45,0)),('ornate_mirror_01',4.32,Y+.16,1.25,0,(0,.05))): stell(n_,x,y,2.0 if 'mirror' in n_ else 0,k,d,None,kp)
 stell('brass_candleholders',-3.1,6.0,1.22,1.0,0); stell('ceramic_vase_01',-4.0,6.0,1.22,1.4,0); stell('brass_candleholders',9.6,5.55,.10,1.0,1.2,None,(0,1.5))
 def truhe(): stell('treasure_chest',0,0,0,1.5,0)
@@ -85,6 +101,6 @@ setz('stone_fire_pit',-10.2,2.6,.02,1.05)
 nichts=glatt('nichts',(0,0,0),1); B=[]
 for i in range(-7,9): B.append(kiste(i*5.6-.7,-13,0,3.0,.1,24,nichts)); c=i*5.6+2.1; B+= [kiste(c+d,-13,0,.10,.1,24,nichts) for d in (-.42,.42)]+[kiste(c,-13,h_,2.6,.1,.12,nichts) for h_ in (8,10.2,12.4,14.6,16.8,19)]+[kiste(c,-13,0,2.7,.1,6.2,nichts),kiste(c,-13,21,2.7,.1,3,nichts)]
 for o in B: o.visible_camera=False; o.visible_glossy=False; o.visible_diffuse=False
-X=vier(M=.30,mond=(-6,-14,14),F=.55,lampen=tuple((x,Y-.55,3.4) for x in LX)+((-3.6,5.6,2.5),),wolke=(-6,-14,14)); X['M'][0][0].data.color=(.35,.50,1); X['M']=(X['M'][0],(.25,.38,.9),.02); X['S'][0][0].data.color=(.5,.66,1); X['S'][0][0].data.energy=5.5; X['S'][0][0].data.angle=.008; X['M'][0][0].data.angle=.008; X['S']=(X['S'][0],(.4,.5,1),.05)
+X=vier(M=.30,mond=(-6,-14,14),F=.55,lampen=tuple((x,Y-.55+DY,3.4+DZ) for x in LX)+((-3.6,5.6,2.5),),wolke=(-6,-14,14)); X['M'][0][0].data.color=(.35,.50,1); X['M']=(X['M'][0],(.25,.38,.9),.02); X['S'][0][0].data.color=(.5,.66,1); X['S'][0][0].data.energy=5.5; X['S'][0][0].data.angle=.008; X['M'][0][0].data.angle=.008; X['S']=(X['S'][0],(.4,.5,1),.05)
 for k_,w_ in (('M',1100),('S',15000)): X[k_][0].append(licht('AREA',(-9.6,13.5,8.4),(.38,.55,1),w_,.35,(-6.6,1.5,0),name=k_))
 rechnen('gang',X,q,int(sys.argv[3]),sys.argv[4].split(',') if len(sys.argv)>4 else None)

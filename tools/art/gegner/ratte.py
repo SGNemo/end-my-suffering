@@ -1,5 +1,6 @@
 """Topfdeckelratte: echte Ratte (Poly Haven street_rat, CC0) mit eigenem Skelett und Fell, verbeulter Deckel als Helm."""
 from basis import *
+ZU=ZU+[('h',16)]   # h: zweite Ruhe, lässt sich auf alle viere nieder und schnüffelt (`gegnerbild.ts` wechselt ab)
 RAHMEN=(290,270,60); F=.031   # Modell in Millimetern gemessen
 K={'becken':((0,20,19),(0,10,21),None),'bauch':((0,10,21),(0,0,21),'becken'),'brust':((0,0,21),(0,-10,19),'bauch'),'hals':((0,-10,19),(0,-19,18),'brust'),'kopf':((0,-19,18),(0,-39,12),'hals'),'kiefer':((0,-24,11),(0,-35,9),'kopf'),
  'ohr.L':((5.5,-18,23),(7.5,-17,30),'kopf'),'ohr.R':((-5.5,-18,23),(-7.5,-17,30),'kopf'),
@@ -29,8 +30,13 @@ def ruhe(u):
 DUCK={'becken':(-6,0,0,0,6,-6),'bauch':(4,0,0),'brust':(6,0,0),'hals':(-8,0,0),'kopf':(-4,0,0),'s1':(8,0,0),'s2':(-10,0,-8),'s3':(-8,0,-14),'s4':(-6,0,-16),'s5':(0,0,-14),'ik:elle.L':1,'ik:elle.R':1,'ohr.L':(-30,0,0),'ohr.R':(-30,0,0)}
 FLUG={'becken':(-20,0,0,0,-14,16),'bauch':(-6,0,0),'brust':(2,0,0),'hals':(-4,0,0),'kopf':(4,0,0),'kiefer':(20,0,0),'schenkel.L':(62,0,0),'schenkel.R':(48,0,0),'bein.L':(-50,0,0),'bein.R':(-38,0,0),'fuss.L':(70,0,0),'fuss.R':(60,0,0),'arm.L':(-52,0,10),'arm.R':(-40,0,-10),'elle.L':(-24,0,0),'elle.R':(-30,0,0),'hand.L':(-20,0,0),'hand.R':(-10,0,0),'s1':(16,0,0),'s2':(10,0,4),'s3':(8,0,6),'s4':(6,0,6),'ik:elle.L':0,'ik:elle.R':0,'ik:bein.L':0,'ik:bein.R':0}
 BISS=plus(FLUG,{'becken':(24,0,0,0,-3,-2),'hals':(14,0,0),'kopf':(20,0,-10),'kiefer':(-12,0,0),'arm.L':(20,0,0),'arm.R':(26,0,0),'s1':(-34,0,0),'s2':(-22,0,0),'s3':(-20,0,0),'s4':(-14,0,0)})
+VIER={'becken':(-4,0,0,0,2,-5),'bauch':(3,0,0),'brust':(5,0,0),'hals':(0,0,0),'kopf':(4,0,0),'s1':(4,0,0),'s2':(-4,0,8),'s3':(-3,0,14),'s4':(0,0,16),'s5':(0,0,12),'ik:elle.L':1,'ik:elle.R':1}
+def schnueffelt(u):
+    n=welle(u,6)*weich(u,.22,.3)*(1-weich(u,.72,.8)); H=lage(u,[(0,SITZ),(.12,plus(SITZ,{'becken':(18,0,0,0,2,0),'kopf':(-10,0,0)})),(.27,VIER),(.42,plus(VIER,{'hals':(0,0,16),'kopf':(3,0,18),'s1':(0,0,-8)})),(.55,plus(VIER,{'hals':(0,0,2),'kopf':(2,0,-4)})),(.68,plus(VIER,{'hals':(-14,0,-14),'kopf':(-22,0,-16),'s1':(0,0,8)})),(.78,VIER),(.9,plus(SITZ,{'becken':(14,0,0,0,2,0),'kopf':(-6,0,0)})),(1,SITZ)])
+    return plus(H,{'kopf':(3*n,0,0),'kiefer':(2+2*n,0,0),'ohr.L':(0,6*n,0),'ohr.R':(0,-5*n,0),'s4':(0,0,10*welle(u,2)),'s5':(0,0,14*welle(u,2,-.12))})
 def haltung(z,u,f):
     if z=='r': H=ruhe(u)
+    elif z=='h': H=schnueffelt(u)
     elif z=='a': H=lage(u,[(0,SITZ),(.2,DUCK),(.27,DUCK),(.47,FLUG),(.6,BISS),(.7,plus(BISS,{'kopf':(-4,14,26)})),(.8,plus(BISS,{'kopf':(0,-12,-18)})),(1,SITZ)])
     elif z=='t': H=lage(u,[(0,plus(SITZ,{'becken':(-22,0,10,0,4,2),'hals':(-18,0,0),'kopf':(-26,10,24),'kiefer':(20,0,0),'arm.L':(-40,0,20),'arm.R':(-50,0,-20),'s1':(20,0,0)})),(.45,plus(SITZ,{'becken':(8,0,4,0,0,-2),'hals':(8,0,0),'kopf':(12,0,8),'kiefer':(6,0,0),'arm.L':(20,0,0)})),(1,SITZ)])
     else:

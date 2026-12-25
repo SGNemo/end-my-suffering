@@ -87,6 +87,7 @@ export class Fight {
   /** Darstellung des Bosses aus `chef/`. */ bild: Chefbild | null;
   enter(e: EnemyState, delay: number): void {
     const [x, y] = place(e.slot, e.id, this.all), l = LOOK[e.id], a = new Actor({ key: ek(e.uid), x, y, left: false, ...l, sprite: e.id === 'ratte' ? `ratte${e.uid % 3}` : l.sprite });
+    if (this.st.r.hatGegner(a.sprite)) { const v = [0, .07, -.07, .035, -.035][e.uid % 5]!; a.scale *= 1 + v; a.size *= 1 + v; a.phase = e.uid * 1.37; } // Kein Tier gleicht dem anderen: Größe und Zeitpunkt der Ruhe
     a.born = this.st.t + delay; this.st.actors.set(a.key, a); this.st.mod(a, .5, (p, _, o) => { o.x += 2.4 * (1 - p) ** 3; }, delay); this.hp.set(a.key, { hp: e.hp, max: e.maxHp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, left: false });
   }
   click(): void { if (!this.ended) this.wantClick = true; }

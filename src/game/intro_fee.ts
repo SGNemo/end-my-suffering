@@ -61,7 +61,7 @@ async function baue(): Promise<Einstellung[]> {
       ranke(g, [[-60, 1120], [60, 940], [150, 800], [120, 640], [230, 520], [330, 470]], .50 + .24 * u, 15, [.9, -.4], 7, true, .72); ranke(g, [[1990, 60], [1840, 170], [1800, 320], [1870, 450], [1760, 600], [1690, 640]], .46 + .26 * u, 13, [-.9, -.4], 4, true, .72);
       rand(g, .5, NACHT); abendstaub(g, t, 200, 17, .75); } },
     { s: 1.6, ein: 'dunkel', male(g, t, u) { const z = 1.04 - .02 * u, L = lage(768, 24, W + 3, 0, z), k = puls(t); { const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#060406'); v.addColorStop(.7, '#070405'); v.addColorStop(.86, '#1a0905'); v.addColorStop(1, '#070405'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
-      verliert(g, saal, L, 134, 0, -EX); augen.male(g, L, AUGEN_GANZ, t, 0, [0, 0], .9 + .2 * k);
+      verliert(g, saal, L, 235, 0, -EX); augen.male(g, L, AUGEN_GANZ, t, 0, [0, 0], .9 + .2 * k);
       // Abendlicht fällt schräg durch das linke Fenster in den Saal
       const [fx, fy] = L.p(0, 250); g.save(); g.globalCompositeOperation = 'lighter'; for (const [a, b, h] of [[-52, 0, .10], [6, 54, .08]] as const) { const v = g.createLinearGradient(fx, fy, fx - 820, fy + 760); v.addColorStop(0, `rgba(255,120,40,${h * 1.6})`); v.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = v; g.filter = 'blur(10px)'; g.beginPath(); g.moveTo(fx + a * z, 0); g.lineTo(fx + b * z, 0); g.lineTo(fx + b * z, fy + 250 * z); g.lineTo(fx + b * z - 760, H + 40); g.lineTo(fx + a * z - 1150, H + 40); g.closePath(); g.fill(); } g.restore();
       seite(g, W * .42, .55, NACHT); rand(g, .28, NACHT); ranke(g, [[-60, 1150], [90, 1010], [280, 990], [430, 1040], [620, 960], [800, 985]], .48 + .22 * u, 15, [.6, -.8], 9, true, .7);
