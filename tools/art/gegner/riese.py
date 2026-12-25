@@ -14,9 +14,9 @@ def baue():
     global A,M
     M=Mensch({'head/head-scale-horiz-decr':.3,'head/head-scale-vert-decr':.5,'stomach/stomach-pregnant-incr':2.2,'stomach/stomach-tone-decr':1,'neck/neck-scale-horiz-incr':1.6,'neck/neck-scale-depth-incr':1.4,'neck/neck-double-incr':1.5,'head/head-age-incr':1,'torso/torso-muscle-dorsi-incr':1.4,'torso/torso-scale-depth-incr':1,'hip/hip-scale-horiz-incr':1.5,'nose/nose-scale-horiz-incr':1.6,'nose/nose-volume-incr':1,'chin/chin-prognathism-incr':1.3,'forehead/forehead-scale-vert-decr':1,'expression/units/caucasian/eyebrows-left-down':1,'expression/units/caucasian/eyebrows-right-down':1,'expression/units/caucasian/mouth-open':.35,'macrodetails/proportions/male-old-maxmuscle-maxweight-uncommonproportions':1},{'male-old-maxmuscle-maxweight':1.5},hoehe=4.25,haut='old_caucasian_male',ton=(.74,.80,.66),hell=.72,sat=.6,rau=.62,beule=.22,spreiz=16,schmutz=.72)
     M.koerper(2); A=M.sk; leder=foto('brown_leather',.9,ton=(.75,.6,.5),hell=.55,relief=1.5); eisen=foto('metal_plate_02',.9,ton=(.60,.38,.26),hell=.5,metall=.7); h=V3(M.K['becken'][0]).z
-    M.rock('lende',leder,h+.16,h-.72,.3,1.10,falten=.05,fetzen=3); 
+    M.rock('lende',leder,h+.10,h-.86,.34,1.06,n=200,reihen=30,falten=.05,fetzen=3,tief=.17,zahl=17,folgt=.78); M.rock('fetzen',foto('brown_leather',.6,ton=(.62,.5,.4),hell=.42,relief=1.6),h+.12,h-.42,.44,1.12,n=200,reihen=20,saat=9,falten=.05,fetzen=2.2,tief=.13,zahl=13,folgt=.86)
     for i,z in enumerate((.10,.16)):
-        o=M.rock('strick',foto('rough_linen',.25,ton=(.7,.55,.36),hell=.6,relief=2),h+z,h+z-.05,0,1.09,reihen=4,falten=.006,dick=.05)
+        o=M.rock('strick',foto('rough_linen',.25,ton=(.7,.55,.36),hell=.6,relief=2),h+z,h+z-.045,0,1.05,reihen=4,falten=.03,dick=.04)
     for t in keule(M.griff('R'),foto('pine_bark',.8,ton=(.8,.72,.65),hell=.7,relief=2),eisen): A.haenge(t,'hand.R')
     A.o.scale=(1.26,1.22,1.); A.o.rotation_euler=(0,0,math.radians(-56)); return A   # breiter als ein Mensch
 def G(**k): return {a.replace('_','.'):b for a,b in k.items()}

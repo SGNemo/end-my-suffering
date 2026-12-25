@@ -100,8 +100,9 @@ class Mensch:
     def griff(s,q):
         """Mitte der geschlossenen Hand in der Ruhelage; ein Stab dort zeigt nach vorn (-Y)."""
         a,b=(V3(x) for x in s.K['finger1.'+q][:2]); h=V3(s.K['hand.'+q][0]); x=1 if q=='R' else -1; return a.lerp(h,.18)+V3((x*(a-h).length*.30,0,0))
-    def rock(s,name,m,oben,unten,rand=.12,weit=1.10,n=96,reihen=26,saat=2,falten=.05,schlitz=None,fetzen=6,knochen=('becken','bauch','schenkel.L','schenkel.R','bein.L','bein.R'),dick=.02,flare=.0):
-        """Stoff um die Hüfte, der dem Körper folgt: von Höhe oben bis unten (Einheiten), unten ausgefranst. Er wird auf die Haut gelegt und bekommt Falten."""
+    def rock(s,name,m,oben,unten,rand=.12,weit=1.10,n=96,reihen=26,saat=2,falten=.05,schlitz=None,fetzen=6,knochen=('becken','bauch','schenkel.L','schenkel.R','bein.L','bein.R'),dick=.02,flare=.0,tief=0.,zahl=11,folgt=1.):
+        """Stoff um die Hüfte, der dem Körper folgt: von Höhe oben bis unten (Einheiten), unten ausgefranst. Er wird auf die Haut gelegt und bekommt Falten.
+        tief: hängende Falten mit scharfen Tälern, nach unten tiefer (zahl rundum), sonst sieht Stoff wie ein Topf aus. folgt < 1: Er fällt unter einem Bauch wieder nach innen."""
         from mathutils.bvhtree import BVHTree
         from leute import baum
         T=baum(s); R=random.Random(saat); w=[(R.randint(5,13),R.random()*6.28,R.uniform(.4,1)) for _ in range(5)]; V=[]; cy=V3(s.K['becken'][0]).y; r_=np.zeros((reihen,n))
@@ -109,13 +110,13 @@ class Mensch:
             z=oben+(unten-oben)*i/(reihen-1)
             for j in range(n):
                 a=2*math.pi*j/n; d=V3((math.sin(a),-math.cos(a),0)); t=T.ray_cast(V3((0,cy,z))+d*3,-d); r_[i,j]=(3-t[3]) if t[0] else 0
-        for i in range(1,reihen): r_[i]=np.maximum(r_[i],r_[i-1]*(1+flare/reihen)-.0)   # fällt von der weitesten Stelle gerade herab
+        for i in range(1,reihen): r_[i]=np.maximum(r_[i],r_[i-1]*(1+flare/reihen)*(1-(1-folgt)/reihen))   # fällt von der weitesten Stelle gerade herab
         g=np.array([math.exp(-(x/3.)**2) for x in range(-8,9)]); g/=g.sum(); r_=np.stack([np.convolve(np.r_[z[-8:],z,z[:8]],g,'valid') for z in r_])
         zack=[R.random() for _ in range(n)]
         for i in range(reihen):
             u=i/(reihen-1); z=oben+(unten-oben)*u
             for j in range(n):
-                a=2*math.pi*j/n; f=sum(q*math.sin(m_*a+p+u*.8) for m_,p,q in w)/3*falten*(.25+u); r=r_[i,j]*(1.01+(weit-1.01)*min(1,u/.15))+f*min(1,u/.10+.15); zz=z-(u>.93)*rand*(noise.noise(V3((math.cos(a)*fetzen,math.sin(a)*fetzen,saat)))+.35*zack[j]); V.append((math.sin(a)*r,cy-math.cos(a)*r,zz))
+                a=2*math.pi*j/n; f=sum(q*math.sin(m_*a+p+u*.8) for m_,p,q in w)/3*falten*(.25+u); r=r_[i,j]*(1.01+(weit-1.01)*min(1,u/.15))+f*min(1,u/.10+.15)+(tief*(abs(math.sin(zahl*.5*a+2.2*noise.noise(V3((math.cos(a)*1.3,math.sin(a)*1.3,u*.7+saat)))))**.75-.42)*(.10+u**.8)*(.75+.8*noise.noise(V3((math.cos(a)*2,math.sin(a)*2,saat+5)))) if tief else 0); zz=z-(u>.93)*rand*(noise.noise(V3((math.cos(a)*fetzen,math.sin(a)*fetzen,saat)))+.35*zack[j]); V.append((math.sin(a)*r,cy-math.cos(a)*r,zz))
         F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(reihen-1) for j in range(n) if not(schlitz and abs((j/n+.5)%1-.5)<schlitz*(i/reihen))]
         o=netz(name,V,F,m); f=mod(o,'SOLIDIFY',thickness=dick,offset=1); mod(o,'SUBSURF',levels=1,render_levels=1); s.sk.binde(o,{'becken':.5,'bauch':.6,'schenkel':.33,'bein':.25},lambda x:x in knochen,14,3); return o
 from mathutils import noise
