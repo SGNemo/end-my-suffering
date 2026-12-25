@@ -1,4 +1,5 @@
-"""Glöckner und Spiegelkönigin: zerlegt die Ganzkörperbilder des Auftraggebers in bewegliche Teile (nichts wird nachgezeichnet, nur Verdecktes schwarz aufgefüllt).
+"""ALT: Die Figuren im Kampf sind seit den gezeichneten Posen (tools/art/posen) nicht mehr zerlegt. Vom Ergebnis benutzt das Spiel nur noch assets/p_spiegel_rahmen.webp.
+Glöckner und Spiegelkönigin: zerlegt die Ganzkörperbilder des Auftraggebers in bewegliche Teile (nichts wird nachgezeichnet, nur Verdecktes schwarz aufgefüllt).
 python3 bauen.py <ordner mit gloeckner-ganz-2.png, koenigin-ganz-2.png, koenigin-nah.png, koenigin-ganz-1.png>
 schreibt assets/p_puppe_<name>.webp (alle Teile nebeneinander) und src/game/puppe_<name>.json (Netz, Gewichte, Knochen). Masken: isnet-anime (rembg). Braucht numpy, opencv, scipy."""
 import cv2, json, os, sys, numpy as np

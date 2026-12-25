@@ -1,6 +1,7 @@
 """Setzt die neuen Nah- und Ganzkörperbilder (9:16) ins Spiel ein. Nur zuschneiden und verkleinern.
 python3 nah.py gefaehrte <id> <bild> [x0,y0,x1,y1]     schreibt assets/p_<id>.webp für Auswahl, Karte und Shop (Ausschnitt als Anteile 0 bis 1, sonst oben mittig, fast quadratisch)
 python3 nah.py intro <name> <bild> [oben] [fein]       schreibt assets/p_intro_<name>.webp in 768 × 1280 mal fein (Orte zählen im Spiel weiter in 768, siehe `feiner` in intro.ts), oben: Anteil der überzähligen Höhe, der oben wegfällt (.3)
+python3 nah.py doppel <name> <bild> x0,x1 x0,x1 y0,y1     schneidet ein Doppelbild (links nah, rechts ganz) auseinander: gloeckner 35,1339 1380,2684 35,1494, koenigin 46,1333 1386,2673 46,1483
 python3 nah.py krit <name> <freigestellte pose.png>    schreibt assets/p_nah_<name>.webp für die Nahaufnahme vor kritischen Hieben (Eintrag `nah` in helden.ts)
 intro und krit legen zum Ablesen von Augen, Flammen und Klinge ein Raster nach PROBE=<ordner>."""
 import cv2, os, sys, numpy as np
@@ -28,8 +29,13 @@ def intro(n, pfad, oben='.3', fein='1'):
     else: w = round(H * 768 / 1280); o = (W - w) // 2; b = b[:, o:o + w]
     f = float(fein); b = cv2.resize(b, (round(768 * f), round(1280 * f)), interpolation=cv2.INTER_AREA); cv2.imwrite(R + f'assets/p_intro_{n}.webp', b, [cv2.IMWRITE_WEBP_QUALITY, 88]); raster(b, n); print(n, 'aus', (W, H))
 
+def doppel(n, pfad, links, rechts, hoch):
+    """Doppelbild: links Nahaufnahme, rechts ganze Figur, dunkler Rahmen drumherum. Kästen als x0,x1 und y0,y1 in Punkten der Vorlage, je Hälfte 1280 hoch."""
+    b = cv2.imread(pfad); y0, y1 = map(int, hoch.split(','))
+    for t, q in (('nah', links), ('ganz', rechts)): x0, x1 = map(int, q.split(',')); c = b[y0:y1, x0:x1]; c = cv2.resize(c, (round(c.shape[1] * 1280 / c.shape[0]), 1280), interpolation=cv2.INTER_AREA); cv2.imwrite(R + f'assets/p_intro_{n}_{t}.webp', c, [cv2.IMWRITE_WEBP_QUALITY, 88]); raster(c, f'{n}_{t}'); print(n, t, c.shape[1::-1])
+
 def krit(n, pfad):
     b = cv2.imread(pfad, -1); k = min(1, 1400 / b.shape[0]); a = b[..., 3:] / 255.; q = cv2.resize(np.dstack([b[..., :3] * a, a * 255]).astype('f'), None, fx=k, fy=k, interpolation=cv2.INTER_AREA); q[..., :3] /= np.maximum(q[..., 3:] / 255, .02)
     q = q.clip(0, 255).astype('u1'); cv2.imwrite(R + f'assets/p_nah_{n}.webp', q, [cv2.IMWRITE_WEBP_QUALITY, 88]); raster(q, n); print(n, q.shape[1::-1])
 
-if __name__ == '__main__': dict(gefaehrte=gefaehrte, intro=intro, krit=krit)[sys.argv[1]](*sys.argv[2:])
+if __name__ == '__main__': dict(gefaehrte=gefaehrte, intro=intro, doppel=doppel, krit=krit)[sys.argv[1]](*sys.argv[2:])
