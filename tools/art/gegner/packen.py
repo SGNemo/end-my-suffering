@@ -26,7 +26,7 @@ def packe(W):
         o[t[0]]=(x,y); x+=ww; z=max(z,hh)
     return o,y+z
 W=min((abs(packe(k)[1]-k),k) for k in range(max(t[3].shape[1] for t in T)+16,4096,64))[1]; O,Hh=packe(W); W+=-W%8; Hh+=-Hh%8
-DUNKLER=dict(ratte=1.9,moorkroete=1.7,musikanten=1.8,pfeifratte=1.6,wachhund=4.,scheuche=1.6,gummi=1.5,riese=2.1,koch=1.6,kuechenjunge=2.8,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
+DUNKLER=dict(ratte=1.9,moorkroete=1.7,musikanten=1.8,pfeifratte=1.6,wachhund=4.,scheuche=2.1,gummi=1.5,riese=2.1,koch=1.6,kuechenjunge=2.8,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
 C=np.zeros((Hh,W,3),np.float32); Al=np.zeros((Hh,W),np.float32); LL=np.zeros((Hh,W,4),np.float32); VV=np.zeros((Hh,W,2),np.float32); eigen=lambda t:t[2][3]/np.maximum(sum(t[2]),1e-4); P=np.concatenate([t[1][(t[3]>.9)&(eigen(t)<.3)].max(-1) for t in T]); hell=min(np.percentile(P,99.6),2.2*np.percentile(P,85))*DUNKLER.get(n,1)   # Flammen zählen nicht, sonst wird der Rest dunkel, Glanzlichter dürfen ausbrennen
 J={}; LICHT=1e9 if n not in('kerze','waechter') else .5
 for f,c,l,a,v,x0,y0 in T:
@@ -36,7 +36,10 @@ for f,c,l,a,v,x0,y0 in T:
 # Ränder nach außen ziehen, sonst entstehen helle Säume
 ix=nd.distance_transform_edt(Al<.25,return_distances=False,return_indices=True); nah=nd.binary_dilation(Al>0,iterations=6); C=np.where((nah&(Al<.25))[...,None],C[ix[0],ix[1]],C*(Al>=.25)[...,None])
 K=LL[...,:3].reshape(Hh//2,2,W//2,2,3).mean((1,3)); g=LL[...,3].reshape(Hh//2,2,W//2,2).mean((1,3)); s=K.sum(-1)+g; m=s>1e-4; Z=np.where(m[...,None],np.stack([K[...,0],K[...,1],g],-1)/np.maximum(s,1e-4)[...,None],0); jx=nd.distance_transform_edt(~m,return_distances=False,return_indices=True); Z=Z[jx[0],jx[1]]
-v=VV.reshape(Hh//4,4,W//4,4,2).mean((1,3)); mv=np.abs(v).max(-1)>.01; jx=nd.distance_transform_edt(~mv,return_distances=False,return_indices=True); d=nd.distance_transform_edt(~mv); v=np.where((d<3)[...,None],v[jx[0],jx[1]],0); gr=float(np.percentile(np.abs(v),99.95)*1.05+.01)
+gw=(Al>.2).astype(np.float32); zahl=gw.reshape(Hh//4,4,W//4,4).sum((1,3)); v=(VV*gw[...,None]).reshape(Hh//4,4,W//4,4,2).sum((1,3))/np.maximum(zahl,1)[...,None]
+for k in J.values():   # Weg der nächsten Stelle bis an den Rand des Kastens, sonst findet der Zeichner Dünnes nicht wieder und zeigt es doppelt
+    x,y,ww,hh=[z//4 for z in k[:4]]; s=np.s_[y:y+hh,x:x+ww]; jx=nd.distance_transform_edt(zahl[s]<1,return_distances=False,return_indices=True); v[s]=v[s][jx[0],jx[1]]
+gr=float(np.percentile(np.abs(v),99.95)*1.05+.01)
 u8=lambda x:(np.clip(x,0,1)*255+.5).astype('uint8')
 Image.fromarray(np.dstack([u8(np.sqrt(np.clip(C,0,1))),u8(Al)])).save(f'{ziel}/geg_{n}_c.webp',quality=86,alpha_quality=90,method=6,exact=True)
 Image.fromarray(u8(Z)).save(f'{ziel}/geg_{n}_l.webp',quality=84,method=6)
