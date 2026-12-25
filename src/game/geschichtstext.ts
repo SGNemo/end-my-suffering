@@ -35,6 +35,7 @@ export const GEFALLEN: Record<Schauplatz, string> = {
   theater: 'Der Vorhang fällt. In der ersten Reihe klatscht jemand, sehr langsam.',
   lebkuchen: 'Jemand räumt den Teller weg. Es riecht noch immer nach Zimt.',
   stadt: 'Hinter dem Fenster hat jemand aufgehört zu zählen.',
+  hoelle: 'Der Teufel lehnt sich zurück und schreibt deinen Namen ins Buch, ganz unten, mit Bleistift.',
   schlaf: 'Die Dornen schließen sich, und es ist wieder Abend, wie seit hundert Jahren.',
   hoehle: 'Eine Kerze ist ausgegangen. Jemand stellt sie beiseite, falls man sie noch einmal braucht.',
 };

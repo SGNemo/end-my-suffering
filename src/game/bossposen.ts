@@ -59,6 +59,10 @@ export const FAENGER_P = satz({
 /** Er spielt, dazwischen lockt er mit dem Finger, alle paar Sekunden eine halbe Drehung. */
 export function faengerRuhe(t: number): Blattpose { const u = t % 12.4, P = FAENGER_P; return u > 11.2 ? [P.dreh1, P.dreh2, P.dreh3, P.dreh2][Math.floor((u - 11.2) / .3)] ?? P.dreh1 : u > 6 && u < 8.6 ? P.lockt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
 
+/** Teufel: k0 sitzt gelangweilt im Sessel. Bis Kampf-, Reaktions- und Angriffsblatt des Auftraggebers da sind, stehen alle Haltungen auf dieser einen Zeichnung; er greift an, ohne aufzustehen. */
+export const TEUFEL_P = satz({
+  ruhe: { b: 'k0' }, atmet: { b: 'k0', sy: .994 }, blickt: { b: 'k0', dreh: -6 }, holt: { b: 'k0', dreh: 4, lehn: .012 }, sticht: { b: 'k0', dreh: -9, lehn: -.014 }, zuck: { b: 'k0', lehn: .03, sy: .985 }, treff1: { b: 'k0', lehn: .035, rot: .015 }, treff2: { b: 'k0', sy: .985 }, matt: { b: 'k0', lehn: .02, sy: .97 }, zorn: { b: 'k0', dreh: -8, sy: 1.015 }, endet: { b: 'k0', sy: .95, lehn: .03 },
+});
 /** Blaubart: k1 ruht auf dem Schlüssel, k2 holt aus, k3 stößt und dreht, k4 kniet vor dem zerbrochenen Schlüssel, r1 getroffen, r2 hält den Schlüssel quer, r3 befiehlt mit ausgestrecktem Arm, r4 hängt gebeugt über dem Schlüssel. */
 export const BLAUBART_P = satz({
   ruhe: { b: 's1' }, schaut: { b: 's1', lehn: -.018 }, prueft: { b: 's1', dreh: -8 }, grollt: { b: 's1', lehn: -.02, dreh: -8 }, heb: { b: 's1', lehn: .05 }, hol: { b: 'a1', lehn: .03 }, stoss: { b: 'a2', lehn: -.05, dx: -8 }, dreht: { b: 'a2', lehn: -.03, rot: -.03 },

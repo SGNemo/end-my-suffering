@@ -60,6 +60,14 @@ const DORNEN: EnemyId[][][] = [
   [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kuechenjunge', 'kuechenjunge'], ['koch', 'kuechenjunge', 'kuechenjunge']],
   [['koch', 'koch'], ['koch', 'wachhund', 'kuechenjunge'], ['wachhund', 'wachhund', 'wachhund']],
 ];
+/** Dritte Etappe, dritter Weg: die Hölle. Küche, Hunde und Kerzen gehören dem Teufel, gleiche Stärken wie in der Stadt. */
+const HOELLE: EnemyId[][][] = [
+  [['kerze', 'kerze', 'kerze'], ['wachhund', 'kerze'], ['wachhund', 'kuechenjunge', 'kuechenjunge']],
+  [['koch'], ['wachhund', 'wachhund'], ['wachhund', 'kerze', 'kerze']],
+  [['koch', 'kerze'], ['wachhund', 'wachhund', 'kerze'], ['kerze', 'kerze', 'kerze', 'kerze']],
+  [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kerze', 'kerze'], ['koch', 'kuechenjunge', 'kuechenjunge']],
+  [['koch', 'koch'], ['koch', 'wachhund', 'kerze'], ['wachhund', 'wachhund', 'wachhund']],
+];
 /** Vierte Etappe: die Kerzenhöhle, nur drei Kämpfe lang. */
 const HOEHLE: EnemyId[][][] = [
   [['kerze', 'kerze', 'kerze'], ['waechter', 'kerze', 'kerze']],
@@ -67,7 +75,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater';
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -90,6 +98,7 @@ export const BOSSE = {
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'], bereit: true },
   zahnfee:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['zahnfee'], einkaeufe: ERWACHEN, tarnung: 'shop', bereit: true },
   fee:         { stufe: 2, name: 'Das schlafende Schloss', ort: 'schlaf', fights: DORNEN, boss: ['fee'], bereit: true },
+  teufel:      { stufe: 2, name: 'Die Hölle', ort: 'hoelle', fights: HOELLE, boss: ['teufel'] },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },
 } as const satisfies Partial<Record<EnemyId, Etappe>>;
 export type ChefId = keyof typeof BOSSE;

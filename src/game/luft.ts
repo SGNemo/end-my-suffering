@@ -19,6 +19,7 @@ export const LUFT: Record<string, Luft> = {
   schlaf: L({ warm: 1.1, mond: 2.3, ton: [.90, .98, 1.35], dunst: [.024, .019, .030], dicht: .30, hoch: 6, zug: 0, fensterLicht: [.120, .050, .020], fenster: [[378, 150, 215, 640, 100, 11, 0], [809, 150, 646, 640, 105, 11, 0], [1123, 150, 960, 640, 100, 11, 0], [1468, 150, 1305, 640, 95, 11, 0], [1843, 150, 1680, 640, 90, 11, 0]] }),
   hoehle: L({ warm: 1.15, mond: 1.7, ton: [1, .98, .96], dunst: [.018, .012, .010], dicht: .15, hoch: 5, zug: 0, strahl: [.060, .082, .135], neig: .16, mitte: 1180, breit: 230 }),
   theater: L({ warm: 1.5, mond: 3.4, ton: [.84, 1.04, 1.10], dunst: [.010, .034, .038], dicht: .32, hoch: 4.4, zug: 4, strahl: [.130, .300, .320], neig: -.30, mitte: 1060, breit: 420 }),
+  hoelle: L({ warm: 1.25, mond: 2.6, ton: [.96, .94, 1.14], dunst: [.034, .012, .012], dicht: .30, hoch: 4, zug: 4, strahl: [.110, .150, .250], neig: .10, mitte: 235, breit: 120 }),
 };
 
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */
