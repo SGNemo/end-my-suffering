@@ -32,7 +32,7 @@ in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec3 uE[6],uWet,uMond; unif
 void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.), q=uCam.xy+(p-uCam.xy)/(1.+.75*(uCam.z-1.))-uCam2*.6; float frei=p.y>540.?(1080.-q.y)/540.:q.y/540.;
   q.x+=uWiegt*frei*(sin(uT*.8+q.x*.004)+.4*sin(uT*2.1+q.x*.013)); vec2 u=clamp(q/vec2(1920.,1080.),vec2(.001),vec2(.999)); float a=texture(uC,vec2(u.x,.5+u.y*.499)).r; if(a<.004) discard; vec3 k=texture(uC,vec2(u.x,u.y*.499)).rgb; k*=k;
   vec3 l=vec3(0.),r=vec3(0.); for(int i=0;i<6;i++){ float w=sst(-240.,240.,uLx[i]-p.x), n=exp(-abs(uLx[i]-p.x)/1100.); l+=uE[i]*(1.-w)*n; r+=uE[i]*w*n; } vec3 h=hell(p);
-vec3 c=k.r*(l*.26+r*.03+h*.80)+k.g*(uMond*1.8*(1.-.5*uDim)+l*.04+r*.24+uWet*.20+h*.22)+k.b*((l+r)*.035+uMond*.35+uWet*.05+h*.14); o=vec4(ton(c)*a,a); }`;
+vec3 c=k.r*(l*.26+r*.03+h*.80)+k.g*(uMond*1.8*(1.-.5*uDim)+l*.04+r*.24+uWet*.20+h*.22)+k.b*((l+r)*.035+uMond*.35+uWet*.05+h*.14); c/=1.+12.*max(c.r,max(c.g,c.b)); /* bleibt dunkel, auch im hellsten Blitz */ o=vec4(ton(c)*a,a); }`;
 /** Nebel um die Füße: Figuren stehen im Dunst statt vor ihm. */
 export const FS_FUSS = `${KOPF}
 in vec2 v; out vec4 o; uniform sampler2D uN; uniform vec4 uS[10]; uniform int uNS; uniform float uT,uK; uniform vec3 uDunst;
