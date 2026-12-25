@@ -1,0 +1,63 @@
+"""Unscharfer Vordergrund eines Orts: WERK=<arbeitsordner> python3 -I vordergrund.py <dieser ordner> <ort> <assets>
+Schreibt platz_<ort>_v.webp, 960x1080: oben drei weiße Lichter in R (von links), G (Mond von hinten rechts), B (von oben), unten die Deckung. Große Dinge dicht vor der Kamera, nur in den Ecken und am unteren Rand, die Mitte bleibt frei."""
+import sys; sys.path.insert(0,sys.argv[1]); from licht4 import *; from bau import *; import cv2,OpenEXR
+ort,ziel=sys.argv[2],sys.argv[3]; s=neu(960,540,20); s.render.film_transparent=True; R=random.Random(5)
+def wo(px,py,y=-16): return (px-960)/69,y,1.3+((540-py)/69-y*.5446)/.8387
+def da(n,px,py,k,dreh=0,teil=None,kipp=(0,0),y=-16): x,y,z=wo(px,py,y); return stell(n,x,y,z,k,dreh,teil,kipp)
+def um(fn,px,py,k=1,dreh=0,kipp=(0,0),y=-16): x,y,z=wo(px,py,y); return gruppe(fn,x,y,z,dreh,kipp,k)
+holz=stoff('dark_wood',1.6,sat=.4); stei=stoff('castle_wall_slates',2,hell=.45,sat=.3); eis=glatt('eis',(.10,.10,.11),.35,.7); wachs=glatt('wa',(.5,.42,.3),.5); E=brocken(stei,8,3)
+def zweige(px,py,l,zahl,m,blatt=None,rechts=1):
+    """Äste, die von oben ins Bild hängen."""
+    for i in range(zahl):
+        x,y=px+R.uniform(0,l)*rechts,py; P=[wo(x,y)]; w=R.uniform(.5,1.2)
+        for k in range(9): x+=rechts*R.uniform(8,44); y+=R.uniform(8,34)*w; P.append(wo(x,y)); 
+        n=len(P); rohr([Vector(p) for p in P],[.11*(1-.85*k/n)+.012 for k in range(n)],m)
+        for k in range(2,n): 
+            q=Vector(P[k]); d=Vector((R.gauss(0,.6),0,-R.uniform(.3,1.1))); rohr([q,q+d*.5+Vector((R.gauss(0,.1),0,0)),q+d],[.03,.02,.008],m)
+            if blatt: blaetter([(tuple(q+d*R.random()+Vector((R.gauss(0,.12),-.05,R.gauss(0,.12)))),(R.gauss(0,.5),-1,R.gauss(0,.5))) for _ in range(9)],blatt,R,(.16,.34),False)
+borke=stoff('pine_bark',1.4,(.7,.72,.78),.5,sat=.4)
+def wald():
+    um(lambda:grab(0,0,0,1.6,1.05,.26,1,stei,R),120,1120,3.0,.35,(0,.15)); da('fern_02',330,1130,6,0); da('fern_02',30,1040,5.5,2); da('fern_02',620,1190,5,1)
+    P=[wo(1905,1200),wo(1880,900),wo(1915,600),wo(1890,250),wo(1950,-60)]; rohr([Vector(p) for p in P],[2.0,1.35,1.1,1.0,1.1],borke,6); da('root_cluster_01',1770,1190,2.6,1); da('fern_02',1560,1150,6.5,3); da('fern_02',1180,1200,4.5,1); zweige(-60,-30,330,6,borke); zweige(1930,120,60,3,borke,None,-1)
+def moor():
+    h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
+    for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
+    da('tree_stump_01',560,1230,3,2); zweige(-60,-40,420,8,borke,blattstoff('weide',(.05,.07,.03),(.09,.10,.04)))
+def stadt():
+    da('wine_barrel_01',60,1200,4.4,.4); da('wooden_crate_01',330,1230,3,.5); um(lambda:rad(1.0,holz,eis),1770,960,3.0,.5,(.15,.2)); da('wine_barrel_01',1900,1190,5.4,1); da('wicker_basket_01',1470,1150,4.4,1); rohr([Vector(wo(-20,10)),Vector(wo(260,66)),Vector(wo(620,-30))],.03,eis)
+def dach():
+    def kam():
+        for l in range(12):
+            for i in range(5): block(E,-.8+i*.4,-.4,l*.3,.40,.4,.29,R); block(E,-.8+i*.4,.4,l*.3,.4,.4,.29,R)
+        for dx in (-.45,.35): walze(dx,0,3.6,.26,.9,glatt('topf%d'%int(dx>0),(.24,.10,.05),.7),20,.21)
+    um(kam,1880,1250,2.3,-.3); um(lambda:[(rohr([(i*.5,0,0),(i*.5+R.gauss(0,.04),0,1.3)],.035,eis),kugel(i*.5,0,1.36,.07,eis)) for i in range(-3,4)]+[rohr([(-1.6,0,.9),(1.6,0,.85)],.03,eis),rohr([(-1.6,0,.35),(1.6,0,.4)],.03,eis)],150,1090,2.6,.1,(0,.05)); rohr([Vector(wo(1500,-20)),Vector(wo(1700,40)),Vector(wo(1960,20))],.03,eis)
+def lebkuchen():
+    zu=[glatt('z%d'%i,c,.35) for i,c in enumerate(((.45,.06,.08),(.5,.45,.4)))]
+    def stange():
+        P=[(0,0,z*.1) for z in range(20)]+[(.45-.45*math.cos(a*.2),0,2+.45*math.sin(a*.2)) for a in range(16)]
+        for i in range(len(P)-1): rohr(P[i:i+2],.13,zu[i//2%2])
+    um(stange,1850,1180,4.6,3.0,(0,.12)); um(stange,60,1130,2.4,.2,(.05,.10)); um(stange,1660,1200,2.6,.3,(0,-.3)); da('fern_02',300,1150,5,2); da('fern_02',1480,1150,5.5,1); zweige(-60,-40,360,7,borke)
+def schloss():
+    da('brass_candleholders',40,1130,8,.4); da('ornate_mirror_01',1830,1130,5.2,-.5,None,(-.1,.14)); um(lambda:[block(E,R.gauss(0,1.2),0,R.random()*.2,.5,.5,.4,R,R.random()*3,(R.random(),R.random())) for _ in range(9)],1450,1120,1.8); t=glatt('samt',(.22,.05,.07),.95); tuch((wo(-60,-40),wo(330,-60),wo(120,330),wo(-60,520)),t,R,40,30,.35,.3,3.2)
+def gang():
+    da('WoodenChair_01',1800,1210,5.6,2.4); da('GothicCommode_01',90,1290,3.6,.5); da('wooden_candlestick',300,1080,5,0); t=glatt('samt',(.10,.08,.20),.95); tuch((wo(1990,-60),wo(1640,-60),wo(1860,300),wo(1990,560)),t,R,40,30,.35,.3,3.2)
+def schlaf():
+    d=glatt('dorn',(.12,.085,.06),.7); bl=blattstoff('rl',(.05,.07,.03),(.08,.09,.04)); ro=glatt('rose',(.45,.03,.05),.6)
+    for a,b,c in (((-60,1000),(330,800),(680,1150)),((-60,760),(120,940),(420,1130)),((1980,420),(1700,820),(1430,1150)),((1980,900),(1700,760),(1300,1150)),((1990,-40),(1760,330),(1960,760)),((-60,330),(60,60),(520,-60)),((840,1130),(1080,1010),(1290,1125))):
+        P=[]
+        for i in range(26): t=i/25; x=(1-t)**2*a[0]+2*t*(1-t)*b[0]+t*t*c[0]; y=(1-t)**2*a[1]+2*t*(1-t)*b[1]+t*t*c[1]; P.append(tuple(np.array(wo(x,y))+np.array((n2(t*4,x*.01,1.1),0,n2(t*5,3,1.3)))*.25))
+        ranke(P,.15,d,d,R,.40,.42); blaetter([((p[0]+R.gauss(0,.25),p[1]-.2,p[2]+R.gauss(0,.25)),(R.gauss(0,.5),-1,R.gauss(0,.5))) for p in P for _ in range(5)],bl,R,(.2,.42),False)
+        for p in P[4::9]: [kugel(p[0]+R.gauss(0,.12),p[1]-.4+.03*k,p[2]+.1+R.gauss(0,.08),.30-.05*k,ro,.8,12) for k in range(3)]
+def hoehle():
+    f=glatt('do',(.02,.02,.02),1)
+    for px,h,r in ((20,2.9,.36),(130,1.9,.32),(240,1.2,.36),(350,.6,.32),(1890,5.2,.40),(1790,3.3,.34),(1690,2.2,.38),(1590,1.3,.34),(1500,.6,.3)): um(lambda:kerze(0,0,0,h,r,R,wachs,f),px,1110,2.2)
+    for px,h in ((60,3.2),(170,2.0),(300,1.2),(1860,2.8),(1760,1.6)): x,y,z=wo(px,-40); walze(x,y,z-h,.03,h,stei,14,.42)
+globals()[ort]()
+L=[]
+for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))
+A=None; B=[]
+for l in L:
+    for k in L: k.hide_render=k is not l
+    p=S+f'aus/{ort}_vor.exr'; s.render.image_settings.color_mode='RGBA'; s.render.filepath=p; bpy.ops.render.render(write_still=True); q=OpenEXR.File(p).channels(); I=np.nan_to_num(np.float32(q['RGBA'].pixels)); A=I[...,3]; B.append(I[...,:3].mean(2))
+g=lambda b:cv2.GaussianBlur(b,(0,0),2.8); A=g(A); I=np.dstack([g(b) for b in B]); k=np.percentile(I[A>.5],99) if (A>.5).any() else 1; I=np.clip(I/k,0,1)**.5
+b=np.vstack([I[...,::-1],np.dstack([A]*3)]); cv2.imwrite(f'{ziel}/platz_{ort}_v.webp',np.uint8(np.clip(b,0,1)*255+.5),[cv2.IMWRITE_WEBP_QUALITY,88]); print('ok',ort)

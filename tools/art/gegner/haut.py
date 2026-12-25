@@ -95,6 +95,11 @@ def lege(s,name,beule=.5):
             for a,b in k.items(): setattr(x,a,b)
             return x
         def rech(op,a,b): x=neu('ShaderNodeMath',operation=op,use_clamp=op=='MULTIPLY'); L.new(a,x.inputs[0]); (L.new(b,x.inputs[1]) if hasattr(b,'links') else setattr(x.inputs[1],'default_value',b)); return x.outputs[0]
+        if m not in felle and not any(k in m.name.lower() for k in ('aug','iris','glut','blick','zahn','gummi','knopf')):   # Glanz wie Plastik verrät die Spielfigur
+            p.inputs['Coat Weight'].default_value*=.2; metall=p.inputs['Metallic'].default_value>.3; ro=p.inputs['Roughness']; mi=neu('ShaderNodeMapRange'); mi.inputs[3].default_value=.40 if metall else .62; mi.inputs[4].default_value=.85 if metall else 1.
+            if ro.links: L.new(ro.links[0].from_socket,mi.inputs[0])
+            else: mi.inputs[0].default_value=ro.default_value
+            L.new(mi.outputs[0],ro)
         at=neu('ShaderNodeAttribute',attribute_name='proj'); bl=neu('ShaderNodeAttribute',attribute_name='blick'); tx=[]
         for b in (R,Zb): t=neu('ShaderNodeTexImage',image=b,extension='EXTEND'); L.new(at.outputs['Vector'],t.inputs[0]); tx.append(t)
         sp=neu('ShaderNodeSeparateXYZ'); L.new(at.outputs['Vector'],sp.inputs[0]); sz=neu('ShaderNodeSeparateColor'); L.new(tx[1].outputs[0],sz.inputs[0]); d=rech('ABSOLUTE',rech('SUBTRACT',sp.outputs[2],sz.outputs[1]),0.); nah=neu('ShaderNodeMapRange'); L.new(d,nah.inputs[0]); nah.inputs[1].default_value=.05; nah.inputs[2].default_value=.13; nah.inputs[3].default_value=1; nah.inputs[4].default_value=0

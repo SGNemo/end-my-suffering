@@ -5,7 +5,7 @@ import bpy, math, os, random, numpy as np
 from mathutils import Vector as V3, Matrix, Quaternion, Euler
 FELL=float(os.environ.get('FELL','1'))   # Vorschau mit weniger Haaren
 S=os.environ.get('WERK','.').rstrip('/')+'/'
-EPP=69; HOCH=math.radians(33)
+EPP=69; HOCH=math.radians(17)   # Blick fast von vorn wie beim Helden: Von schräg oben sieht jede Figur aus wie ein Zinnsoldat
 ZU=[('r',14),('a',14),('t',5),('d',12)]   # Zustände und Bilder; Ruhe ist eine Schleife
 def szene(breit,hoch,unten,q,spp):
     """breit, hoch: Ausschnitt in Spielbildpunkten, unten: so viele davon liegen unter dem Fuß."""
@@ -101,6 +101,7 @@ class Skelett:
         bpy.context.view_layer.update(); w=o.matrix_world.copy(); o.parent=s.o; o.parent_type='BONE'; o.parent_bone=knochen; b=s.o.data.bones[knochen]; o.matrix_parent_inverse=(s.o.matrix_world@b.matrix_local@Matrix.Translation((0,b.length,0))).inverted(); o.matrix_world=w; return o
     def stelle(s,H,f):
         """H: {knochen: (rx,ry,rz[,dx,dy,dz])} in Grad und Einheiten der Figur; 'ik:<knochen>': Stärke 0..1."""
+        if ZUSATZ: H=plus(H,ZUSATZ)
         for b in s.o.pose.bones:
             r=H.get(b.name,(0,0,0)); B=s.B[b.name]; R=Euler([math.radians(x) for x in r[:3]],'XYZ').to_matrix(); q=(B.inverted()@R@B).to_quaternion()
             k_=(s.o.name,b.name)
@@ -110,7 +111,28 @@ class Skelett:
         for n,(l,fuss) in s.ik.items():
             for k in (n,fuss): c=s.o.pose.bones[k].constraints['ik']; c.influence=H.get('ik:'+n,1.); c.keyframe_insert('influence',frame=f)
 _Q={}
+ZUSATZ={}   # kommt zu jeder Haltung dazu, `rechne.py` legt so den Gang über die Ruhe
 # ---------- Bewegung ----------
+def trab(u,S=.42,hoch=.20,wippt=.05,steht=.48,kopf=6):
+    """Vierbeiner: ein Vorder- und das gegenüberliegende Hinterbein gehen zusammen, Rücken wippt zweimal je Runde, Kopf und Schwanz kommen nach."""
+    c=lambda n=1,ph=0.: math.cos(2*math.pi*(n*u-ph)); H={}
+    for k,p0 in (('z_hand.L',0.),('z_zeh.R',.03),('z_hand.R',.5),('z_zeh.L',.53)):
+        p=(u+p0)%1; v='hand' in k
+        if p<steht: t=p/steht; y=S*(2*t-1); z=0.; r=30*max(0,(t-.6)/.4)**1.5
+        else: t=(p-steht)/(1-steht); y=S*(1-2*weich(t)); z=hoch*(1.15 if v else .8)*math.sin(math.pi*t); r=30*(1-weich(t*1.6))+(34*math.sin(math.pi*t) if v else 0)
+        H[k]=(r,0,0,0,y,z)
+    H['becken']=(1.5*c(2,.1),2*c(1,.2),3*c(1,0),0,0,-.05-wippt*c(2,.05)); H['brust']=(-2*c(2,.12),-2*c(1,.24),-4*c(1,.04)); H['hals']=(kopf*.6*c(2,.2),0,2*c(1,.1)); H['kopf']=(-kopf*.7*c(2,.26),0,1.5*c(1,.14)); H['s1']=(6*c(2,.22),0,8*c(1,.2)); H['s2']=(8*c(2,.32),0,12*c(1,.32)); H['ohr.L']=(8*c(2,.3),0,0); H['ohr.R']=(8*c(2,.34),0,0)
+    return H
+def schritt(u,S=.5,hoch=.16,arm=22,waffe=.3,wiege=1.,vor=4,hinkt=0.,steht=.56):
+    """Zwei Schritte im Kreis, u 0 bis 1: Fuß setzt mit der Ferse auf, rollt ab, schwingt mit gebeugtem Knie vor. Becken sinkt beim Aufsetzen und legt sich auf das Standbein, Brust und Arme gehen gegenläufig und etwas später."""
+    c=lambda n=1,ph=0.: math.cos(2*math.pi*(n*u-ph)); H={}
+    for q,p,g in (('L',u%1,1.),('R',(u+.5)%1,1.-hinkt)):
+        if p<steht: t=p/steht; y=S*g*(2*t-1); z=0.; r=-14*max(0,1-t*5)+34*max(0,(t-.62)/.38)**1.6
+        else: t=(p-steht)/(1-steht); y=S*g*(1-2*weich(t)); z=hoch*g*math.sin(math.pi*min(1,t*1.12))**1.0*(1-.35*t); r=34*(1-weich(t*1.7))-14*weich((t-.55)/.45)
+        H['z_fuss.'+q]=(r,0,0,0,y,z+.004*max(r,0)*S)
+    H['becken']=(vor*.5,2.6*wiege*c(1,.22),-6*wiege*c(1,0),.045*wiege*c(1,.27),0,-.05-.035*c(2,.06)); H['bauch']=(vor*.4,-1.4*wiege*c(1,.24),4*wiege*c(1,.03)); H['brust']=(vor*.6-1.5*c(2,.15),-1.8*wiege*c(1,.28),7*wiege*c(1,.05)); H['hals']=(-vor*.5+1.5*c(2,.2),0,-2*wiege*c(1,.08)); H['kopf']=(-vor*.5+2*c(2,.26),1.5*wiege*c(1,.34),-3*wiege*c(1,.1))
+    H['arm.L']=(arm*c(1,.05),0,0); H['elle.L']=(-arm*.45*(1-c(1,.13)),0,0); H['hand.L']=(-arm*.25*c(1,.2),0,0); H['arm.R']=(-arm*waffe*c(1,.05),0,0); H['elle.R']=(arm*waffe*.35*c(2,.12),0,0); H['hand.R']=(2.5*c(2,.2),0,0); H['schulter.L']=(0,-2*c(2,.1),0); H['schulter.R']=(0,2*c(2,.1),0)
+    return H
 def weich(x,a=0.,b=1.): x=max(0,min(1,(x-a)/(b-a))) if b!=a else float(x>=a); return x*x*(3-2*x)
 def lage(u,P):
     """Weicher Verlauf durch Stützstellen [(u, haltung)], Catmull-Rom über alle Zahlen: Jede Bewegung hat Schwung und schwingt durch."""
