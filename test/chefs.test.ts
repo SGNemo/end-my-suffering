@@ -73,7 +73,8 @@ test('Zahnfee: Klicks zerren stärker am Halsband als eigene Hiebe', () => {
 });
 test('Zahnfee: Boss erst nach fünf Einkäufen, getarnt auf der Karte, danach liegt ein Geschenk am Feuer', () => {
   const oft = (n: number, alle = false) => Array.from({ length: 200 }, (_, s) => auslosen(s, false, alle, n)).filter(w => w.includes('zahnfee')).length;
-  assert.equal(oft(0), 0); assert.equal(oft(4), 0); assert.ok(oft(0, true) > 30); if ((R.etappe('zahnfee')).bereit) assert.ok(oft(5) > 30);
+  const etwa = 200 / Object.values(BOSSE).filter(e => e.stufe === 2).length * .6; // gerechter Anteil unter den Bossen der dritten Etappe, mit Luft
+  assert.equal(oft(0), 0); assert.equal(oft(4), 0); assert.ok(oft(0, true) > etwa); if ((R.etappe('zahnfee')).bereit) assert.ok(oft(5) > etwa);
   assert.equal(buildMap(3, ['egel'], [], ['a'], 'zahnfee', 2).find(n => n.kind === 'boss')!.tarnung, 'shop'); assert.ok(!buildMap(3, ['egel'], [], ['a'], 'rumpel', 2).some(n => n.tarnung));
   const m = R.freshMeta(), r = R.startRun(m, 4, { route: ['gloeckner', 'koenigin', 'zahnfee', 'tod'] }), p = { kind: 'boss' as const, enemies: ['zahnfee' as const] }; r.akt = 2; r.stage = 26; assert.deepEqual(R.geschenk(r), []);
   const k = R.fight(r, p); k.over = 'sieg'; R.settle(r, p, k, m); const q = R.entpacke(R.packe(r))!, g = R.geschenk(q);
@@ -191,4 +192,17 @@ test('Heinrich: Eisen fängt Schaden auf, sein Hieb gibt ihn zurück oder ein Ba
 });
 test('Heinrich: Auch wenn niemand mehr zuschlägt, bricht sein Herz ohne Bänder von selbst zu Ende', () => {
   const c = make('heinrich', { cards: ['klinge'], troops: [] }), b = c.enemies[0]!; b.hp = b.maxHp = 4000; let los = false, eigen = 0; lauf(c, 4000, S => { for (const s of S) { if (s.was === 'herzbruch') los = true; if (los && s.was === 'herzschlag') eigen += s.amount; } }); assert.ok(eigen > 0); assert.equal(c.over, 'sieg');
+});
+test('Geist im Glas: Er wächst, Schaden drückt ihn klein, die Flasche hält ihn genau so oft, wie sie soll', () => {
+  let ein = 0, hin = 0, woge = 0; for (const seed of [3, 4, 5]) for (const cards of [STARK, ['klinge', 'funke'] as CardId[]]) {
+    const c = make('geist', { seed, cards }), b = c.enemies[0]!; /* er heilt hier ständig, damit der Kampf lang genug läuft */ let gross = 0, drin = false, mal = 0, kaputt = false;
+    lauf(c, 1500, S => { b.hp = b.maxHp; for (const s of S) {
+      if (s.was === 'waechst') { assert.ok(!drin && !kaputt); assert.ok(s.wert! > gross && s.wert! <= 5); gross = s.wert!; }
+      if (s.was === 'schrumpft') { assert.ok(!drin); assert.ok(s.wert! >= 1); gross = s.wert!; }
+      if (s.was === 'eingesaugt') { assert.ok(!drin && !kaputt); drin = true; ein++; assert.equal(s.wert, ++mal); assert.ok(mal <= B.geist.haelt); }
+      if (s.was === 'entkorkt' || s.was === 'zersprungen') { assert.ok(drin); drin = false; gross = s.tuer!; assert.equal(s.was === 'zersprungen', mal === B.geist.haelt); if (s.was === 'zersprungen') { kaputt = true; hin++; } }
+      if (s.was === 'woge') { assert.ok(!drin); assert.equal(gross, 5); woge++; }
+      if (s.kind === 'angriff') assert.ok(!drin, 'in der Flasche greift er nicht an');
+    } });
+  } assert.ok(ein > 3 && hin > 0 && woge > 0, `${ein} ${hin} ${woge}`);
 });

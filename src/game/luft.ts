@@ -24,6 +24,8 @@ export const LUFT: Record<string, Luft> = {
   hoelle: L({ warm: 1.25, mond: 2.6, ton: [.96, .94, 1.14], dunst: [.034, .012, .012], dicht: .30, hoch: 4, zug: 4, strahl: [.110, .150, .250], neig: .10, mitte: 235, breit: 120 }),
   // Kaltes Mondlicht durch kahle Buchen, tief im Weg steht roter Dunst
   hohlweg: L({ warm: 1.5, mond: 4.4, ton: [.84, .95, 1.24], dunst: [.036, .014, .018], dicht: .42, hoch: 2.8, zug: 7, strahl: [.250, .300, .430], neig: .34, mitte: 1190, breit: 360 }),
+  // Ein einziger Mondstrahl fällt durch das Loch im Gewölbe auf die Wurzeln
+  gruft: L({ warm: 1.3, mond: 2.6, ton: [.98, .92, 1.20], dunst: [.022, .014, .042], dicht: .34, hoch: 3.6, zug: 4, strahl: [.200, .180, .380], neig: .16, mitte: 1330, breit: 170 }),
 };
 
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */

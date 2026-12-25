@@ -73,6 +73,11 @@ def ort_theater():
     m = sst(.0, .14, u-6.5-.9*np.sin(Y*1.3+np.sign(X))-.8*(fbm(29, 4)-.5)); g = tuple(p*(1-(m if p.ndim == 2 else m[..., None]))+q_*(m if p.ndim == 2 else m[..., None]) for p, q_ in zip(a, v))
     d = [('Chandelier_03', 3.2, 1, 'rand'), ('brass_candleholders', 1.3, 3, 'rand'), ('WoodenChair_01', 1.9, 3, 'rand'), ('treasure_chest', 1.9, 1, 'rand'), ('ornate_mirror_01', 2.4, 1, 'rand'), ('marble_bust_01', 1.3, 2, 'rand'), ('kite_shield', 1.6, 1, 'rand'), ('wooden_ladder', 4.4, 1, 'rand'), ('ornate_medieval_mace', 1.4, 1, 'rand')]
     return g, d, dict(sonne=('#8fe0d4', 2.4, 28, 128), himmel=('#14302e', .30), kerzen=40, fenster=[('#6fe6c8', 4.0, 1.6)])
+def ort_gruft():
+    # Feuchte Kellerplatten, in der Ecke bricht Erde durch, darüber die Wurzeln der Eiche
+    a = tex('monastery_stone_floor', 5.2, 4, (.60, .58, .72), .16, .4); b = tex('brown_mud_leaves_01', 4.4, -18, (.46, .42, .50), .22, .45); g = misch(a, b, fbm(41, 3)*.85-.12+.30*sst(5.0, 8.2, X+Y*.5)+.18*sst(6.2, 8, -X))
+    d = [('pine_roots', 5.4, 2, 'rand'), ('root_cluster_01', 3.0, 2, 'rand'), ('root_cluster_02', 2.8, 2, 'rand'), ('wine_barrel_01', 1.9, 2, 'rand'), ('wooden_crate_01', 1.5, 2, 'rand'), ('wicker_basket_01', 1.4, 2, 'rand'), ('brass_candleholders', 1.2, 2, 'rand'), ('stone_01', .45, 9, 'frei'), ('fern_02', 1.4, 5, 'rand')]
+    return g, d, dict(sonne=('#a99cff', 1.9, 30, 122), himmel=('#1c1838', .32), aeste=4, flaschen=64)
 def ort_hoelle():
     a = tex('volcanic_rock_tiles', 4.6, 6, (.62, .55, .58), .20, .6); b = tex('rock_ground', 4.4, -12, (.44, .36, .37), .24, .5); c, r, h = misch(a, b, fbm(19, 3)*1.0-.04)
     # Glutrisse: laufen am Rand entlang, die Mitte bleibt für die Felder frei. Der Boden sackt an ihnen ab
@@ -155,6 +160,11 @@ if LICHT.get('scherben'):
         if not p: continue
         k = random.randint(3, 5); w = sorted(random.uniform(0, 6.28) for _ in range(k)); v = [(math.cos(a)*gr*random.uniform(.6, 1.2), math.sin(a)*gr*random.uniform(.6, 1.2), 0) for a in w]; v += [(a, b, .025) for a, b, _ in v]
         netz('S', v, [tuple(range(k)), tuple(range(k, 2*k))]+[(j, (j+1) % k, (j+1) % k+k, j+k) for j in range(k)], sp, (*p, hoehe(*p)+.05), (random.uniform(-.25, .25), random.uniform(-.25, .25), 0))
+for i in range(LICHT.get('flaschen', 0)):  # leere Flaschen, sie liegen herum, am Rand dichter
+    p = lage('rand' if i % 5 else 'frei', .3)
+    if not p: continue
+    gl = (bpy.data.materials.get('FG') or stoff('FG', (.03, .12, .07), .08, 0, Alpha=.72, Coat_Weight=.6), bpy.data.materials.get('FB') or stoff('FB', (.10, .045, .02), .1, 0, Alpha=.8, Coat_Weight=.6))[i % 3 == 0]; s_ = random.uniform(.30, .62)
+    pr = ((0, .02), (0, .24), (.5, .25), (.66, .20), (.76, .09), (1, .075), (1, .10), (1.05, .10), (1.05, .03)); v = [(r_*s_*math.cos(a*.3142), r_*s_*math.sin(a*.3142), z*s_) for z, r_ in pr for a in range(20)]; o = netz('Fl', v, [(j*20+a, j*20+(a+1) % 20, (j+1)*20+(a+1) % 20, (j+1)*20+a) for j in range(len(pr)-1) for a in range(20)], gl, (*p, hoehe(*p)+.23*s_), (1.5708, 0, random.uniform(0, 6.28))); o.data.polygons.foreach_set('use_smooth', [True]*len(o.data.polygons))
 if LICHT.get('zucker'):
     fa = [stoff('Z%d' % i, hx(c), .25, 0, Coat_Weight=1.) for i, c in enumerate(('#e02a4a', '#f4f0ec', '#3ac08a', '#f0a830', '#b04ad0'))]
     for i in range(LICHT['zucker']):
