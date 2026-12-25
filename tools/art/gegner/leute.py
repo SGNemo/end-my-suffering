@@ -12,7 +12,7 @@ def blatt(name,U,dick,m,mitte=None):
     n=len(U); c=np.mean(U,0) if mitte is None else np.array(mitte); V=[(0,y,z) for y,z in U]; I=[(s*dick/2,c[0]+(y-c[0])*.72,c[1]+(z-c[1])*.72) for s in (1,-1) for y,z in U]; V+=I+[(dick/2,*c),(-dick/2,*c)]; F=[]
     for k in range(n): j=(k+1)%n; F+=[(k,j,n+j,n+k),(j,k,2*n+k,2*n+j),(n+k,n+j,3*n),(2*n+j,2*n+k,3*n+1)]
     o=netz(name,V,F,m,False); mod(o,'BEVEL',width=.006,segments=1); return o
-def stahl(rost=.35,hell=.9): return foto('metal_plate',1.3,ton=(1-.2*rost,1-.38*rost,1-.55*rost),hell=hell*1.5,rau=.75,metall=.92,relief=.35,sat=.25)
+def stahl(rost=.35,hell=.9): return foto('metal_plate_02',2.4,ton=(1-.2*rost,1-.38*rost,1-.55*rost),hell=hell*.85,rau=.75,metall=.92,relief=.12,sat=.25)
 def hellebarde(unten,oben,rost=.4):
     ho=foto('dark_wood',.6,ton=(.9,.75,.6),hell=.8,relief=1.4); st=stahl(rost); T=[dreh('schaft',[(.001,-unten),(.03,-unten),(.034,-unten*.5),(.036,0),(.034,oben*.7),(.03,oben),(.001,oben)],ho,16,.05)]
     T.append(blatt('axt',[(-.03,oben-.40),(-.20,oben-.52),(-.36,oben-.62),(-.40,oben-.40),(-.37,oben-.16),(-.30,oben-.02),(-.16,oben-.16),(-.03,oben-.20)],.05,st,(-.10,oben-.31)))

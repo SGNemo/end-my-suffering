@@ -12,15 +12,15 @@ def keule(g,m,eisen):
     return T
 def baue():
     global A,M
-    M=Mensch({'head/head-scale-horiz-decr':.3,'head/head-scale-vert-decr':.5,'stomach/stomach-pregnant-incr':2.2,'stomach/stomach-tone-decr':1,'neck/neck-scale-horiz-incr':1.6,'neck/neck-scale-depth-incr':1.4,'neck/neck-double-incr':1.5,'head/head-age-incr':1,'torso/torso-muscle-dorsi-incr':1.4,'torso/torso-scale-depth-incr':1,'hip/hip-scale-horiz-incr':1.5,'nose/nose-scale-horiz-incr':1.6,'nose/nose-volume-incr':1,'chin/chin-prognathism-incr':1.3,'forehead/forehead-scale-vert-decr':1,'expression/units/caucasian/eyebrows-left-down':1,'expression/units/caucasian/eyebrows-right-down':1,'expression/units/caucasian/mouth-open':.35,'macrodetails/proportions/male-old-maxmuscle-maxweight-uncommonproportions':1},{'male-old-maxmuscle-maxweight':1.5},hoehe=4.25,haut='old_caucasian_male',ton=(.74,.80,.66),hell=.72,sat=.6,rau=.40,beule=.10,spreiz=16,schmutz=.72)
-    M.koerper(2); A=M.sk; leder=foto('brown_leather',.9,ton=(.75,.6,.5),hell=.55,relief=1.5); eisen=foto('metal_plate',.4,ton=(.55,.36,.25),hell=.7,metall=.7); h=V3(M.K['becken'][0]).z
+    M=Mensch({'head/head-scale-horiz-decr':.3,'head/head-scale-vert-decr':.5,'stomach/stomach-pregnant-incr':2.2,'stomach/stomach-tone-decr':1,'neck/neck-scale-horiz-incr':1.6,'neck/neck-scale-depth-incr':1.4,'neck/neck-double-incr':1.5,'head/head-age-incr':1,'torso/torso-muscle-dorsi-incr':1.4,'torso/torso-scale-depth-incr':1,'hip/hip-scale-horiz-incr':1.5,'nose/nose-scale-horiz-incr':1.6,'nose/nose-volume-incr':1,'chin/chin-prognathism-incr':1.3,'forehead/forehead-scale-vert-decr':1,'expression/units/caucasian/eyebrows-left-down':1,'expression/units/caucasian/eyebrows-right-down':1,'expression/units/caucasian/mouth-open':.35,'macrodetails/proportions/male-old-maxmuscle-maxweight-uncommonproportions':1},{'male-old-maxmuscle-maxweight':1.5},hoehe=4.25,haut='old_caucasian_male',ton=(.74,.80,.66),hell=.72,sat=.6,rau=.62,beule=.22,spreiz=16,schmutz=.72)
+    M.koerper(2); A=M.sk; leder=foto('brown_leather',.9,ton=(.75,.6,.5),hell=.55,relief=1.5); eisen=foto('metal_plate_02',.9,ton=(.60,.38,.26),hell=.5,metall=.7); h=V3(M.K['becken'][0]).z
     M.rock('lende',leder,h+.16,h-.72,.3,1.10,falten=.05,fetzen=3); 
     for i,z in enumerate((.10,.16)):
         o=M.rock('strick',foto('rough_linen',.25,ton=(.7,.55,.36),hell=.6,relief=2),h+z,h+z-.05,0,1.09,reihen=4,falten=.006,dick=.05)
     for t in keule(M.griff('R'),foto('pine_bark',.8,ton=(.8,.72,.65),hell=.7,relief=2),eisen): A.haenge(t,'hand.R')
     A.o.scale=(1.26,1.22,1.); A.o.rotation_euler=(0,0,math.radians(-56)); return A   # breiter als ein Mensch
 def G(**k): return {a.replace('_','.'):b for a,b in k.items()}
-STEH=lambda: plus({'becken':(4,0,-8,0,.06,-.15),'bauch':(9,0,4),'brust':(12,0,6),'hals':(-4,0,4),'kopf':(-10,0,4),'kiefer':(6,0,0),'schulter.R':(0,0,0),'arm.R':(-26,14,0),'elle.R':(-96,0,0),'hand.R':(-4,0,-6),'arm.L':(-8,-16,0),'elle.L':(-30,0,6),'hand.L':(-8,0,0),
+STEH=lambda: plus({'becken':(4,0,-8,0,.06,-.15),'bauch':(9,0,4),'brust':(12,0,6),'hals':(-4,0,4),'kopf':(-10,0,4),'kiefer':(6,0,0),'schulter.R':(0,0,0),'arm.R':(-26,14,0),'elle.R':(-96,0,0),'hand.R':(-4,0,-6),'arm.L':(-20,-42,0),'elle.L':(-30,0,6),'hand.L':(-8,0,0),
  'z_fuss.L':(0,0,18,.10,-.22,0),'z_fuss.R':(0,0,-14,-.10,.16,0)},M.faust('R',1),M.faust('L',.45))
 def ruhe(u):
     a=welle(u,2); s=welle(u); k=welle(u,1,.2)

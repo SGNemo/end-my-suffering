@@ -6,7 +6,7 @@ def baue():
     M=Mensch({'torso/torso-vshape-incr':.8},{'male-young-maxmuscle-averageweight':1.},hoehe=2.75,ton=(.04,.04,.05),hell=.3,sat=0,spreiz=13,schmutz=0); M.koerper(1); A=M.sk; K=M.K; st=stahl(.12,.75); dk=stahl(.5,.35); T=baum(M,None); R=baum(M); b=V3(K['hals'][0]).z; h=V3(K['becken'][0]).z; hk=V3(K['kopf'][0])
     for o in list(M.teile):
         if o.name.startswith('koerper'):   # darunter Kettenhemd, wo kein Blech ist
-            ke=foto('metal_plate',.10,ton=(.5,.5,.55),hell=.5,metall=.9,relief=2); o.data.materials[0]=ke; g_=[g.index for g in o.vertex_groups if g.name in ('kopf','kiefer')]; mk=o.vertex_groups.new(name='weg'); mk.add([v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in g_)>.5],1,'REPLACE'); q=mod(o,'MASK',vertex_group='weg',invert_vertex_group=True)
+            ke=foto('metal_plate_02',.10,ton=(.5,.5,.55),hell=.3,metall=.9,relief=2); o.data.materials[0]=ke; g_=[g.index for g in o.vertex_groups if g.name in ('kopf','kiefer')]; mk=o.vertex_groups.new(name='weg'); mk.add([v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in g_)>.5],1,'REPLACE'); q=mod(o,'MASK',vertex_group='weg',invert_vertex_group=True)
         elif not o.name.startswith('koerper'): o.hide_render=True
     for x in '.L','.R':
         huelse(M,'oberarm','arm'+x,[(.28,1.18),(.32,1.26),(.5,1.25),(.74,1.22),(.78,1.32)],st,T=T); huelse(M,'kachel','elle'+x,[(-.14,1.36),(-.04,1.62),(.04,1.62),(.14,1.36)],dk,T=T); huelse(M,'unterarm','elle'+x,[(.16,1.30),(.2,1.36),(.55,1.30),(.85,1.45),(.98,1.95),(1.0,2.0)],st,T=T)

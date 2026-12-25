@@ -16,7 +16,7 @@ def tier(dunkel=1.):
     a=Skelett('ratte',K,IKE,.001); a.binde(o,{'becken':12,'bauch':12,'brust':11,'hals':9,'kopf':8,'kiefer':3,'ohr':3.5,'schenkel':7,'bein':3.2,'fuss':2.6,'arm':5,'elle':2.6,'hand':2.4,'s1':5,'s2':3,'s3':2.5,'s4':2,'s5':2}); a.o.scale=(1000*F,)*3; return a,o
 def helm(a):
     """Topfdeckel aus Blech: Kuppel, Rand, Holzknauf, sitzt schief zwischen den Ohren."""
-    b=foto('metal_plate',.5,ton=(1.0,.98,.95),hell=1.5,rau=.62,metall=1,relief=.6); d=dreh('deckel',[(.001,.150),(.10,.146),(.20,.125),(.28,.085),(.325,.035),(.335,.012),(.375,.004),(.385,-.008),(.372,-.014),(.33,-.004),(.30,.02),(.0,.10)],b,56,.022,4)
+    b=foto('metal_plate_02',1.6,ton=(1.0,.80,.50),hell=2.2,rau=.62,metall=1,relief=.2); d=dreh('deckel',[(.001,.150),(.10,.146),(.20,.125),(.28,.085),(.325,.035),(.335,.012),(.375,.004),(.385,-.008),(.372,-.014),(.33,-.004),(.30,.02),(.0,.10)],b,56,.022,4)
     kn=dreh('knauf',[(.001,.27),(.045,.265),(.062,.235),(.05,.20),(.026,.185),(.03,.15)],foto('dark_wood',.3,rau=.7),24); kn.parent=d; M=Matrix.Translation(V3((.03,-.028,.0235*1000*F/1000))*1); d.scale=(.80,.80,.92); d.location=V3((0,-.0235,.0262))*1000*F; d.rotation_euler=(math.radians(14),math.radians(-9),0); a.haenge(d,'kopf'); return d
 def baue():
     global A

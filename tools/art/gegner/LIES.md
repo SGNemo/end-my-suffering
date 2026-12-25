@@ -16,10 +16,23 @@ Vorlagen liegen nicht im Repo, alle sind CC0:
 export WERK=<ordner>
 python3 -I rechne.py $PWD ritter .8 10 r0,a5,a8      # Vorschau: Güte, Proben, Bilder
 python3 zeig.py $WERK ritter bild.png r0,a5,a8       # ansehen, je Zeile eine Lichtlage
-for i in 0 1 2; do python3 -I rechne.py $PWD ritter 1 16 alle $i/3 & done; wait   # alles, `FELL=.6` spart Haare
+for i in 0 1 2; do python3 -I rechne.py $PWD ritter 1.25 14 alle $i/3 & done; wait   # alles, `FELL=.6` spart Haare
 python3 packen.py $WERK ritter ../../../assets
 ```
 Je Figur etwa fünf Minuten auf vier Kernen. Zustände: `r` Ruhe (14, Schleife), `a` Angriff (14, Einschlag bei `EINSCHLAG` in `figures.ts`), `t` Treffer (5), `d` Tod (12).
+
+## Oberfläche vom Foto (`haut.py`, `foto_ki.py`)
+Die 3D-Figur gibt Form und Bewegung, Haut, Stoff, Fell und Metall kommen von einem fotoähnlichen Bild derselben Haltung:
+```
+python3 -I rechne.py $PWD ritter 1 24 vor           # Vorlage: WERK/haut/<name>_vor.png
+KI=<ordner> python foto_ki.py ritter:.5:1           # name:rauschen:saat, SDXL wie in ../bildki, etwa 2 Minuten, 9 GB
+cp $WERK/haut/ritter_foto_.5_1.png $WERK/haut/ritter_foto.png
+```
+Danach legt `rechne.py` es von selbst auf die Figur (`HAUT=0` schaltet ab): `haut.lege` merkt sich zu jedem Punkt, wo er im Ruhebild r0 lag, das Bild wandert also mit. Verwendet wird der Unterschied zwischen Foto und Vorlage (Farbe breit, Zeichnung fein, dazu Relief), damit Licht und Schatten echt gerechnet bleiben. Wo das Foto nicht hinsieht, gilt die mittlere Farbe des Stoffs.
+- Rauschen .45 bis .6: darunter bleibt es Plastik, darüber stimmt die Form nicht mehr. Die Vorlage ist abgedunkelt und hat Bildkorn, sonst malt das Modell glatte Haut.
+- `TIERE`: Das Foto trägt das Fell, der Körper wird bis unter die Haarspitzen aufgedickt, echte Haare stehen nur noch am Umriss.
+- `ALT`: wie getragen und fleckig Stoff ist, auch dort, wo das Foto nicht hinreicht. `TON`: Fell nachträglich färben.
+- Meldung `ANDERS`: Der Körper hat andere Punktzahl als sein Netz und bekommt kein Foto.
 
 ## Neue Figur
 `<name>.py` mit `RAHMEN`, `baue()` und `haltung(z, u, i)`. Bausteine: `mensch.py` (Körper aus Reglern, Kleidung, Röcke), `leute.py` (Waffen, Ranken, Wickel, `rechts()` für Rechtshänder), `vierbein.py` (Tiere mit Fell), `form.py` (Körper aus Formen: Lebkuchen, Gummi, Holz). Haltungen sind Drehungen in Achsen der Figur, Füße Zielpunkte (`z_fuss.*`). Anbauteile in der Ruhelage anbringen, erst danach skalieren und drehen. Helle Kleidung in `DUNKLER` (`packen.py`) dämpfen. Danach in `pakete.ts` dem Ort zuordnen.
