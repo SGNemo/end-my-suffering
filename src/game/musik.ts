@@ -26,6 +26,7 @@ export const STUECKE = {
   sandmann: { ab: 6.79102, lang: 145.115986, ein: [0], g: .78, weiter: false },
   fee: { ab: 24.1, lang: 90.352993, ein: [0], g: .78, weiter: false },
   blaubart: { ab: 16.65, lang: 72, ein: [0], g: .78, weiter: false },
+  teufel: { ab: 17.035011, lang: 128, ein: [0], g: .78, weiter: false },
   tod: { ab: 10.844989, lang: 150.857007, ein: [0], g: .78, weiter: false },
 } as const;
 export type Stueck = keyof typeof STUECKE;

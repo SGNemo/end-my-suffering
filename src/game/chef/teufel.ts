@@ -1,6 +1,6 @@
 /** Der Teufel mit den drei goldenen Haaren im Kampf. Sein Zustand steht in seinem Haar: Was glüht, wirkt gerade, was ausgerissen ist, bleibt schwarz, dazu wechselt seine Aura die Farbe (Höllenfeuer rot mit loderndem Kamin, Hochmut golden, Zins umkreist von brennenden Rechnungen).
- *  Sein Angriff ist der Dreizack von unten: Er steht dafür nicht auf. Ein glühender Riss läuft durch den Boden auf das Opfer zu, dort stößt ein riesiger Dreizack aus dem Stein. Papier und Bodenglut gehören nur ihm.
- *  Figur: gezeichnete Pose aus dem Bild des Auftraggebers (`TEUFEL_P`), bis die Kampfblätter da sind. Eigene Töne fehlen noch (Ton-KI des Auftraggebers). */
+ *  Zwei Angriffe im Wechsel. Dreizack von unten: Er rammt ihn vor sich in den Stein, ein glühender Riss läuft auf das Opfer zu, dort stößt ein riesiger Dreizack heraus. Dreizackstoß: Er steht mit einem Satz vor dem Opfer, hinter ihm schießen drei Feuerstrahlen aus den Zinken. Papier und Bodenglut gehören nur ihm.
+ *  Figur: gezeichnete Posen des Auftraggebers (`TEUFEL_P`), von fünf goldenen Strähnen sind genau drei übrig (`schwarz` in `boss.json`), `faerbe()` schaltet jede einzeln. Eigene Töne fehlen noch (Ton-KI des Auftraggebers). */
 import { B } from '../../core/data.ts';
 import { BILD } from '../assets.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -11,7 +11,7 @@ import type { V3 } from '../gl.ts';
 import type { Zeichnung } from '../heldlicht.ts';
 import { INTRO_TEUFEL } from '../intro_teufel.ts';
 import { feuer, funken, glut, rauch, splitter, staub } from '../natur.ts';
-import { antreten, bewegt, eigenesEnde, jetzt, maleSatz, nachglut, takte, wach, zeige } from '../posen.ts';
+import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, nachglut, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
@@ -58,19 +58,20 @@ function faerbe(c: Zeichnung, s: Stand, S: number): Zeichnung {
   const l = (leinwand ??= document.createElement('canvas')) as Zeichnung; if (l.width !== c.width || l.height !== c.height) { l.width = c.width; l.height = c.height; } const g = l.getContext('2d', { willReadFrequently: true })!; g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-over';
   const x0 = Math.min(...s.haar.map(p => p[0])) - 17, x1 = Math.max(...s.haar.map(p => p[0])) + 17, y0 = Math.min(...s.haar.map(p => p[1])) - 16, y1 = Math.max(...s.haar.map(p => p[1])) + 22, X = Math.max(0, Math.floor((x0 + HB.x) * S)), Y = Math.max(0, Math.floor((y0 + HB.y) * S)), w = Math.min(l.width - X, Math.ceil((x1 - x0) * S)), h = Math.min(l.height - Y, Math.ceil((y1 - y0) * S)); if (w > 2 && h > 2) {
     const D = g.getImageData(X, Y, w, h), a = D.data; for (let i = 0; i < a.length; i += 4) {
-      const r = a[i]!, u = a[i + 1]!, b = a[i + 2]!, k = klemm((Math.min(r, u * 1.25) - b - 34) / 50); if (!k || !a[i + 3]) continue; const px = (i / 4 % w + X) / S - HB.x, py = (Math.floor(i / 4 / w) + Y) / S - HB.y; let n = 0, d = 1e9; s.haar.forEach((p, j) => { const e = Math.hypot(px - p[0], py - p[1]); if (e < d) { d = e; n = j; } });
-      const f = !s.da[n] ? .07 : s.glueht === n ? 1.25 : .46, grau = s.da[n] ? 0 : 1; a[i] = r * (1 - k) + k * Math.min(255, grau ? 16 : r * f); a[i + 1] = u * (1 - k) + k * Math.min(255, grau ? 13 : u * f); a[i + 2] = b * (1 - k) + k * Math.min(255, grau ? 15 : b * f);
+      const r = a[i]!, u = a[i + 1]!, b = a[i + 2]!, k = klemm(((Math.min(r, u * 1.25) - b) / Math.max(r, 40) - .30) / .14); /* Haut daneben ist viel blasser als Gold */ if (!k || !a[i + 3]) continue; const px = (i / 4 % w + X) / S - HB.x, py = (Math.floor(i / 4 / w) + Y) / S - HB.y; let n = 0, d = 1e9; s.haar.forEach((p, j) => { const e = Math.hypot(px - p[0], py - p[1]); if (e < d) { d = e; n = j; } });
+      const f = !s.da[n] ? .07 : s.glueht === n ? 2.1 : 1.35, grau = s.da[n] ? 0 : 1; a[i] = r * (1 - k) + k * Math.min(255, grau ? 16 : r * f); a[i + 1] = u * (1 - k) + k * Math.min(255, grau ? 13 : u * f); a[i + 2] = b * (1 - k) + k * Math.min(255, grau ? 15 : b * f * .62);
     } g.putImageData(D, X, Y); }
   l.gemalt = c.gemalt; l.form = c.form; l.eng = c.eng; return l;
 }
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, ende = c ? c.hit + c.hold + c.back : 0, schlaegt = !!c && q >= 0 && q < ende, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, zorn = klemm((t - s.zorn) / .6);
   const J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), S = Math.max(.6, 1.5 * st.r.quality), b = (J?.key ?? String(Math.floor(t * (schlaegt ? 24 : 12)) * 8 + (matt ? 1 : schlaegt ? 2 : zuckt ? 3 : 0))) + s.glueht + s.da; if (b !== blatt) {
-    blatt = b; const U = (t + 3) % 11, R = zorn > .5 ? P.zorn : st.calm ? P.ruhe : U < 2.2 ? P.blickt : Math.floor(t * .7) % 2 ? P.atmet : P.ruhe, z = J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(matt ? P.matt : schlaegt ? q < c!.hit * .8 ? P.holt : P.sticht : zuckt ? P.zuck : R, x, y, 1 / 12, t, S, HB);
+    blatt = b; const U = (t + 3) % 11, R = zorn > .5 ? P.zorn : st.calm ? P.ruhe : U < 2.6 ? P.blickt : U > 6 && U < 8 ? P.mustert : P.ruhe, z = J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(matt ? P.matt : schlaegt ? q < c!.hit * .8 ? P.holt : P.haelt : zuckt ? P.zuck : R, x, y, 1 / 12, t, S, HB);
     s.haar = HAARNAMEN.map((n, i) => F.ort(n, s.haar[i]!)); s.augen = F.augen(); s.hand = F.ort('hand', s.hand); st.r.heroPic(FIGUR, faerbe(z as Zeichnung, s, S));
   }
   if (eigen) die = 0; const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * da, an = klemm((t - s.seit) / .35), stolz = s.glueht === 1 ? an : 0, brennt = s.glueht === 0 ? an : 0, L: V3 = [1, .22 + .36 * stolz, .05 + .08 * stolz], puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 2.4);
   if (wach(st, a)) {
+    s.haar.forEach(([u, v], i) => { if (s.da[i] && i !== s.glueht) st.r.add.glow(x + u * m, y + v * m, 13, GOLD[1], .34 * puls * born * (matt ? .6 : 1), .6); }); // jedes Haar, das noch da ist, schimmert
     for (const [u, v] of s.augen) { st.r.add.glow(x + u * m, y + v * m, 10 + 6 * zorn, [1, .16, .04], (matt ? .3 : .6 + .5 * zorn) * puls * born, .5); st.r.add.glow(x + u * m, y + v * m, 2.4, [1, .74, .50], (matt ? .5 : 1.1) * puls * born, .7); }
     if (s.glueht >= 0 && s.da[s.glueht]) { const [u, v] = s.haar[s.glueht]!, X = x + u * m, Y = y + v * m, z = klemm(1 - (t - s.rupf) / .5), f = an * born * (st.calm ? 1 : .9 + .1 * Math.sin(t * 5)); st.r.add.glow(X, Y, 78 + 30 * z, GOLD[1], (.62 + .4 * z) * f, .85); st.r.add.glow(X, Y, 20, GOLD[0], .85 * f); st.r.lights.push({ x: X, y: Y, r: 210, s: (.36 + .5 * z) * f, c: GOLD[1] }); }
   }
@@ -101,14 +102,25 @@ function eisen(st: Stage, x: number, b: number, h: number, k: number, heiss: num
   st.r.add.glow(x, b, h * .5, ROT[1], .6 * k, .3); st.r.lights.push({ x, y: b - h * .5 * k, r: 460, s: .6 + .8 * heiss, c: ROT[1] });
 }
 function dreizack(st: Stage, A: Actor, z: Actor, hit: number): void {
-  const [zx, zb] = z.at(0), [ax, ab] = A.at(0), eng = klemm(z.size / 3, .55, 1.1), HALT = .42, los = hit * .16, y = zb + 22, h = 330 * eng, x = zx + 26 * eng, R = risse([ax - 96, ab + 10], [x, y]), weite = 120 * eng;
+  const [zx, zb] = z.at(0), [ax, ab] = A.at(0), eng = klemm(z.size / 3, .55, 1.1), HALT = .42, los = hit * .52, y = zb + 22, h = 330 * eng, x = zx + 26 * eng, R = risse([ax - 86 * A.scale, ab + 4], [x, y]), weite = 120 * eng;
   const stern = Array.from({ length: 7 }, (_, i): Riss => { const w = i * .9 + rnd(-.25, .25), n = 3, p: P2[] = [[x, y]]; for (let j = 1; j <= n; j++) p.push([x + Math.cos(w) * weite * j / n + rnd(-10, 10), y + Math.sin(w) * weite * .30 * j / n + rnd(-5, 5)]); return { p, w: [5, 3.4, 1.8, .8], ab: 0 }; });
-  zeige(st, A, takte([{ bis: .18, p: P.holt }, { bis: .40, p: P.sticht }, { bis: .95, p: P.sticht, gross: 1.02 }], hit));
+  zeige(st, A, takte([{ bis: .12, p: P.holt }, { bis: .24, p: P.spannt, gross: 1.02 }, { bis: .34, p: P.rammt, sq: .94, gross: 1.03 }, { bis: 1.15, p: P.haelt, gross: 1.02 }], hit));
+  st.after(los, () => { const X = ax - 86 * A.scale; splitter(st, X, ab, ab + 12, 7, { kraft: .7 }); funken(st, X, ab - 6, 18, { pal: ROT, tempo: [140, 720], winkel: [-2.6, -.5], boden: ab }); staub(st, X, ab, { r: 80, al: .4 }); st.licht(X, ab - 20, 420, ROT[1], 1.1, .5); st.shake(5); });
   st.run(hit + HALT + .8, q => {
     const k = klemm((q - los) / (hit - los)), weg = 1 - klemm((q - hit - .3) / .9); reisst(st, R, k ** .8, weg); if (q > hit) for (const s of stern) reisst(st, [s], klemm((q - hit) / .07), weg);
     const u = klemm((q - hit + .05) / .08), zu = klemm((q - hit - HALT) / .2); eisen(st, x, y, h, aus(u) * (1 - zu * zu) * (u < 1 ? 1 : 1 - .05 * Math.sin(klemm((q - hit) / .16) * Math.PI)), 1 - klemm((q - hit) / .4));
   });
   st.after(hit, () => { for (const d of [-1, 0, 1]) { splitter(st, x + d * 60 * eng, y - 4, y + 12, d ? 5 : 9, { kraft: .85 }); funken(st, x + d * 60 * eng, y - 20, 13, { pal: ROT, tempo: [200, 980], winkel: [-2.3, -.8], boden: y }); } staub(st, x, y, { r: 170 * eng, al: .5 }); st.after(HALT + .1, () => rauch(st, x, y, { r: 70, al: .4, dur: 1.5, steig: 60, sanft: true })); st.shake(9); st.stoss(.03, x, y - 80); });
+}
+/** Dreizackstoß: ein Satz nach vorn, die Zinken treffen, und aus ihnen schießt Feuer durch das Opfer nach hinten hinaus. */
+function stoss(st: Stage, A: Actor, z: Actor, hit: number): void {
+  const [ax, ab] = A.at(0), [zx, zb] = z.at(0), m = Math.max(1, Math.abs(ax - zx) / Math.max(.1, Math.abs(A.x - z.x))), weg = bis(A, z, (198 * A.scale - 14) / m, -1.35), eng = klemm(z.size / 3, .6, 1), y = zb - 136 * A.scale * (z.size < 2.4 ? .6 : 1), dur = .62;
+  zeige(st, A, takte([{ bis: .28, p: P.wiegt }, { bis: .33, p: P.setztan, gross: 1.02 }, { bis: .44, p: P.sticht, weg: .8, fliegt: true, rot: -.08, gross: 1.05 }, { bis: .50, p: P.sticht, weg: 1, rot: -.18, gross: 1.07 }, { bis: .96, p: P.bohrt, weg: 1.02, rot: -.18, gross: 1.07 }, { bis: 1.10, p: P.bohrt, weg: 1.02, rot: -.18, sicht: [1, 0], gross: 1.07 }, { bis: 1.18, p: P.ruhe, sicht: 0 }, { bis: 1.42, p: P.ruhe, sicht: [0, 1] }], hit), weg, .01);
+  const da = (t: number, X: number, Y: number) => st.after(t * hit / .5, () => { glut(st, X, Y - 130, 34, { weit: 90, steig: 220 }); funken(st, X, Y - 110, 14, { pal: ROT, tempo: [60, 360], leben: [.3, .9] }); rauch(st, X, Y - 90, { r: 110, al: .4, dur: 1.1, steig: 80, sanft: true }); st.licht(X, Y - 120, 460, ROT[1], .9, .5); });
+  da(.96, zx + 200 * A.scale, zb + 34); da(1.14, ax, ab); // zurück geht er nicht: Er verlischt vor dem Opfer und steht wieder am Kamin
+  for (const [i, u] of [.30, .36, .42].entries()) st.after(u / .5 * hit, () => { const X = ax + (zx - ax) * (.08 + i * .2); glut(st, X, ab, 12, { weit: 46, steig: 120 }); staub(st, X, ab, { r: 60, al: .32 }); }); // wo er den Boden berührt, glimmt es nach
+  st.run(hit + dur, q => { if (q < hit) return; const u = (q - hit) / dur, a = Math.min(1, u * 9) * (1 - u) ** .7; for (const d of [-1, 0, 1]) { const w = Math.PI + d * .17, L = (d ? 210 : 270) * eng * aus(klemm(u * 5)); for (let n = 0; n < 4; n++) { const k = (n + .6) / 4, X = zx + 12 + Math.cos(w) * L * k, Y = y + d * 20 + Math.sin(w) * L * k; feuer(st, X, Y + 34 * a, (96 - 14 * n) * a * eng, { saat: .17 * n + .31 * (d + 1), amp: 1 - u }); } } st.r.lights.push({ x: zx - 90, y: y + 20, r: 620, s: 1.2 * a, c: ROT[1] }); });
+  st.after(hit, () => { for (const d of [-1, 0, 1]) funken(st, zx - 10, y + d * 22, 16, { pal: ROT, tempo: [320, 1300], winkel: [Math.PI - .32 + d * .17, Math.PI + .32 + d * .17], boden: zb }); rauch(st, zx - 150 * eng, y, { r: 80, al: .35, dur: 1.4, steig: 50, sanft: true }); st.shake(10); st.stoss(.04, zx, y); });
 }
 /** Höllenfeuer: Der Boden unter dem Opfer reißt auf, eine Reihe Flammen steht kurz hoch, der Kamin lodert mit. */
 function flammen(st: Stage, z: Actor, vor: number): void {
@@ -136,9 +148,9 @@ function treibtEin(st: Stage, A: Actor, vor: number): void {
 /** Er nimmt Treffer hin wie eine Störung. Besiegt sackt er zusammen, der Kamin geht aus, und er zerfällt zu Asche und Glut. */
 bewegt('teufel', {
   geht: 4.4, augenAus: 1.9,
-  treff: () => [{ bis: .14, p: P.treff1, sq: 1.02 }, { bis: .36, p: P.treff2 }],
+  treff: () => [{ bis: .14, p: P.treff1, sq: 1.02 }, { bis: .38, p: P.treff2 }],
   stirbt(st, a) {
-    zeige(st, a, [{ bis: .35, p: P.treff1 }, { bis: 1.0, p: P.matt }, { bis: 9, p: P.endet }]); const s = von(a), [x, y] = a.at(0); s.glueht = -1; const k0 = st.world.kamin;
+    zeige(st, a, [{ bis: .40, p: P.treff1 }, { bis: 1.15, p: P.matt, sq: .95 }, { bis: 9, p: P.endet }]); const s = von(a), [x, y] = a.at(0); s.glueht = -1; const k0 = st.world.kamin;
     st.after(.35, () => { st.shake(8); funken(st, x, y - 180, 30, { pal: ROT, tempo: [100, 700], boden: y }); });
     st.run(4.4, q => { st.world.kamin = k0 * (1 - .9 * weich(klemm((q - .8) / 2.6))); }); // hinter ihm verlischt sein Feuer
     zerfaellt(st, a, { stoff: 'glut', pal: ROT, ab: 1.5, dur: 2.3, zieht: [0, 1], wind: [-26, -110], rauch: [.12, .07, .07], hell: 1.5, n: 760 });
@@ -146,20 +158,20 @@ bewegt('teufel', {
 });
 
 const NAME: Record<string, [string, string]> = { hoellenfeuer: ['Höllenfeuer', 'Solange dieses Haar glüht, schlagen Flammen aus dem Boden.'], hochmut: ['Hochmut', 'Solange dieses Haar glüht, steckt er viel weniger ein.'], zins: ['Zins', 'Solange dieses Haar glüht, schreibt er mit. Danach holt er sich einen Teil des Schadens zurück.'] };
-let gesagt = new Set<string>();
+let gesagt = new Set<string>(), sticht = false;
 export const TEUFEL_BILD: Chefbild = {
   hit: .5, abschied: 4.9,
-  look: { sprite: 'teufel', size: 3.7, scale: 1.34, shadow: 120 }, platz: id => id === 'teufel' ? [7.6, .2] : undefined, intro: INTRO_TEUFEL,
+  look: { sprite: 'teufel', size: 4.0, scale: 1.24, shadow: 100 }, platz: id => id === 'teufel' ? [7.6, .2] : undefined, intro: INTRO_TEUFEL,
   lade: st => laedt ??= (async () => { figur = await new Blattfigur('teufel').lade(); const g = new Image(); g.src = BILD.p_teufel_dreizack!; await g.decode(); gabel = g; st.maler.set('teufel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   aufbau(f) {
-    blatt = ''; gesagt = new Set(); antreten(f.st, 'teufel'); papier(f.st); const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'teufel'); if (!A) return; stand.delete(A);
+    blatt = ''; gesagt = new Set(); sticht = false; antreten(f.st, 'teufel'); papier(f.st); const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'teufel'); if (!A) return; stand.delete(A);
     // Der Kamin folgt ihm: Er lodert im Höllenfeuer und im Zorn, mit jedem verlorenen Haar brennt er sonst kleiner
     st.run(1e9, () => { if (A.dead) return; const s = von(A), n = s.da.filter(Boolean).length, ziel = s.glueht === 0 ? 1.7 : st.t > s.zorn ? 1.9 : .7 + .1 * n; st.world.kamin += (ziel - st.world.kamin) * .06; });
   },
-  schlag(f, A, ziel, hit) { const st = f.st; dreizack(st, A, ziel, hit); st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, ROT[1], 'dreizack', -1.5708); }); },
+  schlag(f, A, ziel, hit) { const st = f.st, vorn = sticht && st.tempo < 4 && !st.calm; sticht = !sticht; (vorn ? stoss : dreizack)(st, A, ziel, hit); st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, ROT[1], 'dreizack', vorn ? Math.PI : -1.5708); }); },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), i = (s.tuer ?? 1) - 1;
-    if (NAME[s.was!]) { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor + .5, p: P.blickt }]); st.after(vor, () => { S.glueht = i; S.seit = st.t; const [x, y] = ort(A, S.haar[i]!); funken(st, x, y, 16, { pal: GOLD, tempo: [60, 380], leben: [.4, 1.1] }); st.licht(x, y, 460, GOLD[1], 1.1, .7); }); if (!gesagt.has(s.was!)) { gesagt.add(s.was!); f.ui.banner(...NAME[s.was!]!); } }
+    if (NAME[s.was!]) { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor + .5, p: P.befiehlt }]); st.after(vor, () => { S.glueht = i; S.seit = st.t; const [x, y] = ort(A, S.haar[i]!); funken(st, x, y, 16, { pal: GOLD, tempo: [60, 380], leben: [.4, 1.1] }); st.licht(x, y, 460, GOLD[1], 1.1, .7); }); if (!gesagt.has(s.was!)) { gesagt.add(s.was!); f.ui.banner(...NAME[s.was!]!); } }
     if (s.was === 'flamme') flammen(st, st.hero, vor);
     if (s.was === 'zinsen') { S.glueht = -1; treibtEin(st, A, vor); }
     if (s.was === 'haarlocker') st.after(vor, () => { S.rupf = st.t; const [x, y] = ort(A, S.haar[i]!); funken(st, x, y, 9, { pal: GOLD, tempo: [90, 460], leben: [.3, .8] }); f.ui.pop([x, y - 34], 'Haar lockert sich', { name: '', icon: '', col: '#ffd777' }, false); });
