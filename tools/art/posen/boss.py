@@ -1,0 +1,95 @@
+"""Baut aus Kampf- und Drehblatt eines Bosses die gezeichneten Posen für den Kampf (`src/game/bossblatt.ts`). Nur ausschneiden, nichts nachzeichnen.
+python3 boss.py <tod|hexe|zahnfee> <ordner der bilder>     PROBE=<ordner> schreibt dazu je Pose ein Raster zum Ablesen der Orte in B.
+Schreibt assets/p_blatt_<boss>.webp (Farbe), p_blatt_<boss>_f.webp (R, G: Richtung der Flächen für das Licht, B: wie stark ein Punkt weht) und src/game/blatt/<boss>.json."""
+import cv2, json, os, sys, numpy as np
+from scipy import ndimage as nd
+from schneiden import freistellen, teilen
+R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; FEIN = 2.2; LUFT = 10
+st = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1))
+# hoch: Höhe der Ruhepose ohne Stab in Kampfpunkten. trenn: Linien, an denen sich zwei Figuren berühren (Kampfblatt, x0,y0,x1,y1).
+# je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen
+B = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/boss.json'))
+
+def taschen(p, bg, wo):
+    """Graue Reste, die von der Figur umschlossen sind (Ring am Stab, Risse im Umhang). wo: Kästen oder 'alle'. Silbernes Haar ist fast so grau wie der Grund, deshalb nie blind überall."""
+    c = p[..., :3].astype('f'); d = np.abs(cv2.GaussianBlur(c, (0, 0), .8) - bg).max(2); m = (d < 15) & (c.max(2) - c.min(2) < 12) & (p[..., 3] > 0)
+    if wo != 'alle':
+        k = np.zeros_like(m)
+        for x0, y0, x1, y1 in wo: k[y0:y1, x0:x1] = True
+        m &= k
+    L, n = nd.label(m); g = np.bincount(L.ravel()); weg = g > 14 * (p.shape[0] / 640) ** 2; weg[0] = False; w = cv2.dilate(weg[L].astype('u1'), np.ones((3, 3), 'u1')); w = cv2.GaussianBlur(w.astype('f'), (0, 0), .7); p = p.copy(); p[..., 3] = (p[..., 3] * (1 - np.clip(w * 1.15, 0, 1))).astype('u1'); return p
+
+def glanz(p, bg, wo):
+    """Schein einer Flamme oder leuchtender Splitter: So deckend, wie er sich vom grauen Grund abhebt."""
+    p = p.copy()
+    for x0, y0, x1, y1 in wo: q = p[y0:y1, x0:x1]; c = q[..., :3].astype('f'); d = c - bg; h = c.max(2) > 100; a = st(6, 95, np.abs(d).max(2)); f = np.clip(bg + d / np.maximum(a, .2)[..., None], 0, 255); q[..., :3] = np.where(h[..., None], f, c); q[..., 3] = np.where(h, np.minimum(q[..., 3], a * 255), q[..., 3])
+    return p
+
+def nurgross(p):
+    """Lose Ränder und Splitter um die Figur weglassen: Effekte zeichnet das Spiel echt."""
+    L, n = nd.label(p[..., 3] > 40); g = np.bincount(L.ravel()); g[0] = 0; gut = np.isin(L, np.flatnonzero(g > .004 * p.shape[0] * p.shape[1])); p = p.copy(); p[..., 3] = np.where(cv2.dilate(gut.astype('u1'), np.ones((5, 5), 'u1')) > 0, p[..., 3], 0); return p
+
+def ohneflamme(p, *rand):
+    """Gemalte Flamme herausnehmen, im Spiel brennt dort eine echte. rand: Oberkante der Hand als Linienzug. Darüber wird es frei, darunter bekommt der helle Kern die dunkle Farbe der Hand."""
+    p = p.copy(); y, x = np.mgrid[:p.shape[0], :p.shape[1]]; X = [q[0] for q in rand]; k = (x >= X[0]) & (x <= X[-1]) & (np.abs(y - rand[0][1]) < 110); oben = k & (y < np.interp(x, X, [q[1] for q in rand])); c = p[..., :3].astype('f')
+    w = cv2.dilate((k & ~oben & (c[..., 2] > 165) & (c[..., 1] > 118)).astype('f'), np.ones((9, 9))); u = cv2.GaussianBlur(w, (0, 0), 2.5) * ~oben; p[..., :3] = (c * (1 - u[..., None]) + np.array([32, 38, 52]) * u[..., None]).astype('u1'); f = cv2.GaussianBlur(oben.astype('f'), (0, 0), .8) * k; p[..., 3] = (p[..., 3] * (1 - f)).astype('u1'); return p
+
+def ausschnitt(p):
+    y, x = np.where(p[..., 3] > 40); o, l = max(0, y.min() - 3), max(0, x.min() - 3); return p[o:y.max() + 4, l:x.max() + 4]
+
+def blaetter(n, ordner):
+    P = {}
+    for blatt, namen in (('kampf', ['k1', 'k2', 'k3', 'k4']), ('drehblatt', ['d1', 'd2', 'd3', 'd4'])):
+        b = cv2.imread(f'{ordner}/{n}_{blatt}.jpg'); bg = np.median(b[:20].reshape(-1, 3), 0); q = freistellen(b)
+        for x0, y0, x1, y1 in B[n].get('trenn', []) if blatt == 'kampf' else []: cv2.line(z := q[..., 3].copy(), (x0, y0), (x1, y1), 0, 3); q[..., 3] = z
+        for k, p in zip(namen, teilen(q, False)):
+            p = ausschnitt(p); H = B[n].get('loecher', {}); p = taschen(p, bg, H if H == 'alle' else H.get(k, [])); p = glanz(p, bg, B[n].get('glanz', {}).get(k, []))
+            for x0, y0, x1, y1 in B[n].get('weg', {}).get(k, []): p[y0:y1, x0:x1, 3] = 0
+            if B[n].get('lose'): p = nurgross(p)
+            if k in B[n].get('flamme', {}): p = ohneflamme(p, *B[n]['flamme'][k])
+            P[k] = p
+    return P
+
+def richtung(p, h):
+    """Wölbung aus dem Umriss, dazu die feine Zeichnung: Licht legt sich auf die runde Seite."""
+    a = p[..., 3] / 255.; d = nd.distance_transform_edt(a > .5); r = h * .075; H = np.sqrt(np.clip(1 - (1 - np.clip(d / r, 0, 1)) ** 2, 0, 1)) * r
+    g = cv2.cvtColor(p[..., :3], cv2.COLOR_BGR2GRAY).astype('f') * a.astype('f'); H = cv2.GaussianBlur(H.astype('f'), (0, 0), h * .006) + .10 * cv2.GaussianBlur(g, (0, 0), h * .004)
+    gx, gy = cv2.Sobel(H, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(H, cv2.CV_32F, 0, 1) / 8; l = np.sqrt(gx * gx + gy * gy + 1); return -gx / l, gy / l
+
+def bauen(n, ordner):
+    D = B[n]; P = blaetter(n, ordner); probe = os.environ.get('PROBE')
+    if probe:
+        for k, p in P.items():
+            f = 1000 / p.shape[0]; w = cv2.resize(p, None, fx=f, fy=f); a = w[..., 3:] / 255.; z = (w[..., :3] * a + np.array([90, 60, 40]) * (1 - a)).astype('u1').copy(); s = 100 if p.shape[0] > 900 else 50
+            for i in range(0, max(p.shape[:2]), s): cv2.line(z, (int(i * f), 0), (int(i * f), 999), (0, 200, 200), 1); cv2.line(z, (0, int(i * f)), (z.shape[1], int(i * f)), (0, 200, 200), 1); cv2.putText(z, str(i), (int(i * f) + 2, 12), 0, .4, (0, 255, 0), 1); cv2.putText(z, str(i), (2, int(i * f) - 2), 0, .4, (0, 255, 0), 1)
+            cv2.imwrite(f'{probe}/{n}_{k}.png', z)
+        if 'posen' not in D: return
+    for ziel, quelle, kasten, an in D.get('kopie', []):
+        # Ein Teil, das im Blatt fehlt, unverändert aus einer anderen Pose derselben Figur übernehmen
+        x0, y0, x1, y1 = kasten; t = P[quelle][y0:y1, x0:x1].astype('f'); z = P[ziel].astype('f'); X, Y = an; a = t[..., 3:] / 255; u = z[Y:Y + t.shape[0], X:X + t.shape[1]]; A = a + u[..., 3:] / 255 * (1 - a); u[..., :3] = (t[..., :3] * a + u[..., :3] * u[..., 3:] / 255 * (1 - a)) / np.maximum(A, .01); u[..., 3:] = A * 255; P[ziel] = z.clip(0, 255).astype('u1')
+    q0 = D['posen']['k1']; m0 = D['hoch'] / (q0['fuss'][1] - q0['kopf'][1]); teile = []; aus = {}
+    for k, q in D['posen'].items():
+        m = (D['hochdreh'] if k[0] == 'd' and 'hochdreh' in D else D['hoch']) / (q['fuss'][1] - q['kopf'][1]) if k[0] == 'd' else m0
+        f = m * FEIN; p = P[k].astype('f'); a = p[..., 3:] / 255; h0, w0 = p.shape[:2]; W, H = round(w0 * f), round(h0 * f); in_ = cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC
+        z = cv2.resize(np.dstack([p[..., :3] * a, a * 255]), (W, H), interpolation=in_).clip(0, 255); z[..., :3] /= np.maximum(z[..., 3:] / 255, .03); z = z.clip(0, 255).astype('u1')
+        nx, ny = richtung(z, D['hoch'] * FEIN); y, x = np.mgrid[:H, :W].astype('f'); fx, fy = q['fuss'][0] * f, q['fuss'][1] * f; hh = D['hoch'] * FEIN; kx = q['kopf'][0] * f
+        u = np.clip((fy - y) / hh, 0, 1.3); mitte = fx + (kx - fx) * np.clip(u, 0, 1); weit = np.abs(x - mitte) / hh; loc = st(.10, .42, weit) * (.35 + .65 * st(.0, .10, u)); saum = st(.42, .10, u) * .7 * st(.0, .10, u); weh = np.maximum(loc, saum)
+        for (x0, y0), (x1, y1), breite in q.get('steif', []):  # Stab und Hand daran bleiben gerade
+            ax, ay, bx, by = x0 * f, y0 * f, x1 * f, y1 * f; l = (bx - ax) ** 2 + (by - ay) ** 2; t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l, 0, 1); weh *= st(breite * f * .7, breite * f * 2.2, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)))
+        weh = cv2.GaussianBlur(weh.astype('f'), (0, 0), hh * .02); teile.append((k, z, np.dstack([weh * 255, (ny * .5 + .5) * 255, (nx * .5 + .5) * 255]).clip(0, 255).astype('u1')))
+        o = lambda v: [round((v[0] * f - fx) / FEIN, 1), round((v[1] * f - fy) / FEIN, 1)]
+        aus[k] = dict(fuss=[round(fx, 1), round(fy, 1)], auge=[o(v) for v in q.get('auge', [])], ort={s: o(v) for s, v in q.get('ort', {}).items()})
+    # Reihen packen
+    breit = 2048; x = y = LUFT; hoch = 0; orte = []
+    for k, z, f in sorted(teile, key=lambda t: -t[1].shape[0]):
+        h, w = z.shape[:2]
+        if x + w + LUFT > breit: x = LUFT; y += hoch + LUFT; hoch = 0
+        orte.append((k, z, f, x, y)); x += w + LUFT; hoch = max(hoch, h)
+    H = (y + hoch + LUFT + 7) // 8 * 8; C = np.zeros((H, breit, 4), 'u1'); F = np.full((H, breit, 3), (0, 128, 128), 'u1')
+    for k, z, f, x, y in orte:
+        h, w = z.shape[:2]; C[y:y + h, x:x + w] = z; F[y:y + h, x:x + w] = f; aus[k]['r'] = [x, y, w, h]
+    ort = nd.distance_transform_edt(C[..., 3] < 8, return_distances=False, return_indices=True); C[..., :3] = C[ort[0], ort[1]][..., :3]
+    cv2.imwrite(R + f'assets/p_blatt_{n}.webp', C, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(R + f'assets/p_blatt_{n}_f.webp', cv2.resize(F, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 88])
+    os.makedirs(R + 'src/game/blatt', exist_ok=True); json.dump(dict(w=breit, h=H, fein=FEIN, posen=aus), open(R + f'src/game/blatt/{n}.json', 'w'), separators=(',', ':')); print(n, breit, H, {k: v['r'][2:] for k, v in aus.items()})
+
+if __name__ == '__main__': bauen(sys.argv[1], sys.argv[2])

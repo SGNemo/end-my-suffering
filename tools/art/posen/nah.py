@@ -1,6 +1,6 @@
 """Setzt die neuen Nah- und Ganzkörperbilder (9:16) ins Spiel ein. Nur zuschneiden und verkleinern.
 python3 nah.py gefaehrte <id> <bild> [x0,y0,x1,y1]     schreibt assets/p_<id>.webp für Auswahl, Karte und Shop (Ausschnitt als Anteile 0 bis 1, sonst oben mittig, fast quadratisch)
-python3 nah.py intro <name> <bild> [oben]              schreibt assets/p_intro_<name>.webp in 768 × 1280, oben: Anteil der überzähligen Höhe, der oben wegfällt (.3)
+python3 nah.py intro <name> <bild> [oben] [fein]       schreibt assets/p_intro_<name>.webp in 768 × 1280 mal fein (Orte zählen im Spiel weiter in 768, siehe `feiner` in intro.ts), oben: Anteil der überzähligen Höhe, der oben wegfällt (.3)
 python3 nah.py krit <name> <freigestellte pose.png>    schreibt assets/p_nah_<name>.webp für die Nahaufnahme vor kritischen Hieben (Eintrag `nah` in helden.ts)
 intro und krit legen zum Ablesen von Augen, Flammen und Klinge ein Raster nach PROBE=<ordner>."""
 import cv2, os, sys, numpy as np
@@ -22,11 +22,11 @@ def gefaehrte(n, pfad, wo=None):
     for z in [n] + (['irrlichtG'] if n == 'irrlicht' else []): cv2.imwrite(R + f'assets/p_{z}.webp', np.dstack([b, a * 255]).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 88])
     print(n, w, h)
 
-def intro(n, pfad, oben='.3'):
+def intro(n, pfad, oben='.3', fein='1'):
     b = cv2.imread(pfad); H, W = b.shape[:2]; h = round(W * 1280 / 768)
     if h <= H: o = int((H - h) * float(oben)); b = b[o:o + h]
     else: w = round(H * 768 / 1280); o = (W - w) // 2; b = b[:, o:o + w]
-    b = cv2.resize(b, (768, 1280), interpolation=cv2.INTER_AREA); cv2.imwrite(R + f'assets/p_intro_{n}.webp', b, [cv2.IMWRITE_WEBP_QUALITY, 88]); raster(b, n); print(n, 'aus', (W, H))
+    f = float(fein); b = cv2.resize(b, (round(768 * f), round(1280 * f)), interpolation=cv2.INTER_AREA); cv2.imwrite(R + f'assets/p_intro_{n}.webp', b, [cv2.IMWRITE_WEBP_QUALITY, 88]); raster(b, n); print(n, 'aus', (W, H))
 
 def krit(n, pfad):
     b = cv2.imread(pfad, -1); k = min(1, 1400 / b.shape[0]); a = b[..., 3:] / 255.; q = cv2.resize(np.dstack([b[..., :3] * a, a * 255]).astype('f'), None, fx=k, fy=k, interpolation=cv2.INTER_AREA); q[..., :3] /= np.maximum(q[..., 3:] / 255, .02)
