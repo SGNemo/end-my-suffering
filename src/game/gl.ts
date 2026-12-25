@@ -1,5 +1,6 @@
 /** WebGL2-Zeichner: Welt, Figuren, Effekte, Leuchten. Rechnet immer in 1920 × 1080 Punkten. */
 import * as S from './shaders.ts';
+import { LUFT } from './luft.ts';
 import { FS_WURF, VS_WURF, type Zeichnung } from './heldlicht.ts';
 import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
 import { Arena, FS_DUNST, FS_FLUSS, FS_STEMPEL, FS_ZUG, VS_STEMPEL } from './arena.ts';
@@ -100,7 +101,7 @@ export class Renderer {
   /** Legt ein Bild in den Bildspeicher, beim Start oder später (nachschub.ts). */
   lege(k: string, im: TexImageSource): void {
     const gl = this.gl, t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    if (/_[stlxyg]$/.test(k) && !k.startsWith('geg_')) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); const w = k === 'rauschen' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    if (/_[stlxyg]$|^platz_.*_w$/.test(k) && !k.startsWith('geg_')) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, im); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); const w = k === 'rauschen' ? gl.REPEAT : gl.CLAMP_TO_EDGE;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.tex[k] = t;
   }
@@ -237,6 +238,8 @@ export class Renderer {
       for (let j = 0; j < 3; j++) { E[i]![j]! += k * (1 - q) * l.c[j]!; E[i + 1]![j]! += k * q * l.c[j]!; W[j]! += hint * l.c[j]!; } }
     const summe = Math.max(...[0, 1, 2].map(j => E.reduce((a, e) => a + e[j]!, 0))), weich = 1 / (1 + .16 * summe), wm = 1 / (1 + .5 * Math.max(...W));
     gl.uniform1fv(u.uLx!, LICHTX); gl.uniform3fv(u.uE!, E.flatMap(e => e.map(x => x * weich * hell))); gl.uniform3fv(u.uWet!, W.map(x => x * wm)); gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uWind!, 1); gl.uniform1f(u.uRegen!, REGEN[this.ort] ?? 0); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
+    const q = LUFT[this.ort]!, F = [0, 1, 2, 3, 4].map(i => q.fenster?.[i] ?? [0, 0, 0, 0, 0, 0, 0]); gl.uniform3fv(u.uMo!, q.ton.map(x => x * q.mond)); gl.uniform3fv(u.uDunst!, q.dunst); gl.uniform3fv(u.uStrahl!, q.strahl ?? q.fensterLicht ?? [0, 0, 0]);
+    gl.uniform4f(u.uLuft!, q.dicht, q.hoch, this.ruhig ? q.zug * .4 : q.zug, 0); gl.uniform4f(u.uStr!, q.neig ?? 0, q.mitte ?? 0, q.breit ?? 1, q.strahl ? 1 : 0); gl.uniform4fv(u.uFe!, F.flatMap(f => f.slice(0, 4))); gl.uniform3fv(u.uFd!, F.flatMap(f => f.slice(4)));
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat()); this.full(this.t.img!);
   }
   begin(time: number): void { this.front.weich ??= new Batch(); this.add.weich ??= new Batch(); this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.hieb = []; this.schnitt = []; this.waves = []; this.ab = 0; this.gegen[3] = 0; this.stille[3] = 0; this.grau = 0; this.nachK = 0; this.merke = false; this.wetter = [0, 0, 0];
