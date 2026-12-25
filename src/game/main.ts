@@ -2,7 +2,7 @@ import { Anzeige, LANG, type Lage } from './leistung.ts';
 import * as natur from './natur.ts';
 import * as fx from './fx.ts';
 import { Combat } from '../core/combat.ts';
-import { B, BASE_TROOPS, CARDS, ENEMIES, CARD_IDS, HEARTH, LADEN, MAX_TROOPS, STUFEN, TROOPS } from '../core/data.ts';
+import { B, CARDS, ENEMIES, CARD_IDS, HEARTH, LADEN, MAX_TROOPS, STUFEN, TROOPS, TROOP_IDS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
@@ -306,14 +306,14 @@ async function fireplace(r: Run): Promise<void> {
   else { await karteWeg(r, 'Welche Karte legst du ab?'); await cardPick(r, 'Wähle die neue Karte'); }
 }
 async function finish(r: Run): Promise<void> {
-  vergiss(); const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
+  vergiss(); const before = save.meta.glut, vorher = R.offeneGefaehrten(save.meta); const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); const neueG = R.offeneGefaehrten(save.meta).filter(t => !vorher.includes(t)); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
   const next = HEARTH[save.meta.hearth], B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1), g = save.meta.glut, k = next ? Math.min(1, g / next.cost) : 1;
   dbg.state = 'ende'; musik(r.won ? 'sieg' : 'niederlage');
   if (r.won) await erzaehle(SIEG, 'Zurück ans Feuer'); else if (!giveUp) { await gleich(geschichtsBilder(true)); await geschichte.blatt(NIEDERLAGE[0]!, 0, save.set.calm); }
   await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ende ${r.won ? 'gut' : ''}`, sub: r.won || giveUp ? B_.text : `<em>${GEFALLEN[R.etappe(R.chef(r)).ort]}</em>${B_.text}`,
     extra: `<div class="werte"><span><b>${r.stage + (r.won ? 1 : 0)}<small> von ${R.stationen(r)}</small></b>Stationen</span><span><b>${r.longest}</b>längste Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut</span></div>
       <div class="herdstand"><p>${next ? g >= next.cost ? '<b>Genug Glut für die nächste Stufe am Herdfeuer</b>' : `Noch <b>${next.cost - g} Glut</b> bis zur nächsten Stufe am Herdfeuer` : 'Dein Herdfeuer brennt so hell es kann'}</p><i style="--v:${save.set.calm ? 0 : Math.max(0, next ? (g - r.glut) / next.cost : 1)};--n:${k}"></i></div>
-      ${neu.length ? `<div class="neukarten"><h3>Neues Wissen: ${neu.length === 1 ? 'eine Karte' : `${neu.length} Karten`} mehr ab dem nächsten Run</h3><div>${neu.slice(0, 5).map(c => `<span class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c)}</span>`).join('')}</div>${neu.length > 5 ? `<small>und ${neu.length - 5} weitere</small>` : ''}</div>` : `<div class="zug"><p>Damit bist du gezogen</p><div class="hand"><div>${r.cards.map(kleinbild).join('')}</div></div></div>`}`,
+      ${neu.length + neueG.length ? `<div class="neukarten"><h3>${neueG.length ? `${neueG.length === 1 ? 'Neuer Gefährte' : 'Neue Gefährten'}: ${neueG.map(t => TROOPS[t].name).join(' und ')}${neu.length ? `, dazu ${neu.length === 1 ? 'eine neue Karte' : `${neu.length} neue Karten`}` : ''}` : `Neues Wissen: ${neu.length === 1 ? 'eine Karte' : `${neu.length} Karten`} mehr ab dem nächsten Run`}</h3><div>${neueG.map(t => `<span class="card klein ${TROOP_CLS.replace('card ', '')}" style="--c:${COL[TROOPS[t].farbe]}">${gefKarte(t, `<p>${TROOPS[t].ruf}</p>`)}</span>`).join('')}${neu.slice(0, 5 - neueG.length).map(c => `<span class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c)}</span>`).join('')}</div>${neu.length + neueG.length > 5 ? `<small>und ${neu.length + neueG.length - 5} weitere</small>` : ''}</div>` : `<div class="zug"><p>Damit bist du gezogen</p><div class="hand"><div>${r.cards.map(kleinbild).join('')}</div></div></div>`}`,
     opts: [{ html: r.won || giveUp ? 'Zum Herdfeuer' : 'Die Zeit zurückdrehen', cls: 'btn haupt' }] });
   if (!r.won && !giveUp) { if (save.set.intros.includes('niederlage-zeit')) { if (!dbg.auto) await geschichte.zurueck(save.set.calm); } else await erzaehle(NIEDERLAGE, 'Noch einmal', 'niederlage-zeit'); }
   void before; run = null; geschichte.weg();
@@ -330,8 +330,8 @@ async function home(): Promise<void> {
   for (;;) {
     const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const next = HEARTH[m.hearth];
     const stufen = HEARTH.map((h, i) => `<i class="${i < m.hearth ? 'an' : ''}">${icon('glut')}</i>`).join('');
-    const tr = ([...BASE_TROOPS, 'wolf', 'irrlicht'] as TroopId[]).map(t => { const free = !TROOPS[t].unlock || m.unlocked.includes(t); return `<span class="${free ? '' : 'zu'}" title="${free ? TROOPS[t].name : TROOPS[t].unlock}"><i>${bild(t)}</i><small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
-    const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen"><p>Deine Gefährten</p>${tr}</div>`, opts: [
+    const offen = R.offeneGefaehrten(m), tr = TROOP_IDS.map(t => { const free = offen.includes(t); return `<span class="${free ? '' : 'zu'}"><i>${bild(t)}</i><small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
+    const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen">${tr}<p>${offen.length === TROOP_IDS.length ? `Alle ${TROOP_IDS.length} Gefährten sind frei.` : `${offen.length} von ${TROOP_IDS.length} Gefährten frei. ${TROOPS[TROOP_IDS.find(t => !offen.includes(t))!].unlock}`}</p></div>`, opts: [
       ...(alt ? [{ html: `Weiterspielen <small>${R.etappe(R.chef(alt)).name}</small>`, cls: 'btn haupt flach' }] : []),
       { html: m.runs || alt ? 'Neuer Run' : 'Run starten', cls: `${alt ? 'btn leise' : 'btn haupt'} ${alt && R.langFrei(m) ? 'halb' : ''}` },
       ...(R.langFrei(m) ? [{ html: alt ? 'Der lange Weg' : 'Der lange Weg <small>alle Bosse, über 30 Minuten</small>', cls: `btn leise ${alt ? 'halb' : ''}` }] : []),

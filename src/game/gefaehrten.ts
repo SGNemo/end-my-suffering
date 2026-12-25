@@ -31,7 +31,10 @@ const misch = (l: Lage, S: Record<'holt' | 'los' | 'au' | 'aus' | 'moment', Stel
   const o: Record<string, [number, number, number, number]> = {}, dazu = (q: Stellung, k: number) => { if (k) for (const n in q) { const [r, x = 0, y = 0, s = 1] = q[n]!, z = o[n] ??= [0, 0, 0, 1]; z[0] += r * k; z[1] += x * k; z[2] += y * k; z[3] *= 1 + (s - 1) * k; } };
   dazu(ruhe, 1 - l.aus); for (const n of ['holt', 'los', 'au', 'aus', 'moment'] as const) dazu(S[n], l[n]); return o;
 };
+/** Wer von Anfang an gezeichnete Posen hat, braucht kein bewegliches Netz, nur seine Farben. */
+const nurPosen = (farbe: V3, hell: V3): Art => ({ netz: { w: 1, h: 1, null: [0, 0], teile: 1, fuss: [0, 0], knochen: {}, lagen: [] }, m: 1, farbe, hell, licht: [], pose: () => ({}), lose: {}, weich: [], atem: [], geste: [] });
 const ARTEN: Record<string, Art> = {
+  kraehe: nurPosen([.62, .22, 1], [.88, .70, 1]), knochen: nurPosen([1, .46, .10], [1, .84, .48]), ranke: nurPosen([.36, .95, .20], [.80, 1, .60]),
   // Steht aus dem Liegen auf wie eine Schlange, holt nach hinten aus und schnellt vor. Der Bauch füllt sich von unten mit Blut.
   egel: { netz: egel as unknown as Netz, m: .205, farbe: [.92, .02, .02], hell: [1, .10, .07], licht: [['k6', 930, 520, 60], ['k5', 860, 620, 46]],
     lose: { k7: [2.6, .5, 0], k8: [2.5, .45, 0], k9: [2.4, .42, 0], k10: [2.3, .4, 0], k11: [2.2, .38, 0], k12: [2.4, .4, 0] }, weich: [], atem: [[770, 545, 120, 80, 7, 2.4], [838, 400, 70, 90, 5, 2.4]], geste: [[2.4, { k9: [-7], k10: [-16], k11: [-14], k12: [-12] }], [1.8, { k8: [6], k10: [14], k11: [12], k12: [8], k13: [0, 0, 0, 1.1] }]],
@@ -87,7 +90,7 @@ interface Blatt { r: number[]; fuss: number[]; licht: number[][]; weh: number[] 
 interface Satz { w: number; h: number; fein: number; posen: Record<string, Blatt> }
 const POSEN = posen as unknown as Record<string, Satz>, NX = 12, NY = 12;
 /** Wie weit loser Stoff, Haar und Ketten wehen und wie sehr sich der Körper biegt (Spielbildpunkte). */
-const WEHT: Record<string, [weh: number, bieg: number]> = { egel: [2, 7], priesterin: [6, 3.5], knecht: [3, 2.5], kroete: [1, 1.5], wolf: [3.5, 2], irrlicht: [3.5, 3] };
+const WEHT: Record<string, [weh: number, bieg: number]> = { egel: [2, 7], priesterin: [6, 3.5], knecht: [3, 2.5], kroete: [1, 1.5], wolf: [3.5, 2], irrlicht: [3.5, 3], kraehe: [5, 3], knochen: [3, 2], ranke: [2.5, 6] };
 /** Welche Pose zur Lage passt. Der Henkersknecht sammelt sich im großen Moment erst auf dem Knie und springt dann. */
 function poseVon(id: string, l: Lage, S: Satz): string {
   const da = (...n: string[]) => n.find(q => S.posen[q]) ?? 'ruhe'; if (l.aus > .3) return da('liegt'); if (l.aus > .02) return da('matt', 'treff');
@@ -178,7 +181,7 @@ const figuren = new Map<string, Figur>();
 /** Kleiner Gegner mit demselben Aussehen. */ const GLEICH: Record<string, string> = { irrlichtG: 'irrlicht', wolfG: 'wolf' };
 
 // ---------- Im Kampf ----------
-interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number; /** Je losem Knochen Winkel und Geschwindigkeit. */ feder: Record<string, [number, number]>; tempo: P; schwung: Schwung; gezeigt?: string }
+interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number; /** Je losem Knochen Winkel und Geschwindigkeit. */ feder: Record<string, [number, number]>; tempo: P; schwung: Schwung; gezeigt?: string; /** Der Knochenritter ist gerade zerfallen und setzt sich wieder zusammen, seit wann. */ zerlegt?: number; /** Dornen, die bei den Gegnern aus dem Boden stehen: Ort, Größe, seit wann. */ hecke?: { x: number; y: number; k: number; t0: number }[] }
 const stand = new WeakMap<Actor, Stand>(); let naechster = 0;
 const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, feder: {}, tempo: [0, 0], schwung: { pose: 'ruhe', lehn: [0, 0], streck: [0, 0] } }); return s; };
 /** Wer ausgebaut ist, sieht anders aus: Bilder `p_pose_<id>2`, Eintrag `<id>2` in posen.json. Bis sie geladen sind oder wenn es keine gibt, bleibt das normale Aussehen. */
@@ -207,7 +210,8 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   let holt = 0, los = 0, au = 0, mo = 0; if (c?.n === 'a' && !a.dead) { const q = t - c.t0, u = q / c.hit; holt = stufe(0, .5, u) * (1 - stufe(.68, 1, u)); los = stufe(.7, 1, u) * (1 - stufe(c.hit + c.hold + c.back * .3, c.hit + c.hold + c.back, q)); }
   if (c?.n === 't' && !a.dead) { const q = t - c.t0; au = stufe(-.02, .05, q) * (1 - stufe(.12, .42, q)); }
   if (s.moment) { const q = t - s.moment.t0; if (q > s.moment.dauer) s.moment = null; else mo = stufe(s.moment.hit * .6, s.moment.hit, q) * (1 - stufe(s.moment.dauer - .35, s.moment.dauer, q)); }
-  const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
+  const z0 = s.zerlegt === undefined ? 9 : t - s.zerlegt; if (z0 >= 1.5) delete s.zerlegt;
+  const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : z0 < 1.5 ? stufe(0, .16, z0) * (1 - stufe(1, 1.4, z0)) : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
   if (F.satz) schwung(s.schwung, poseVon(F.id, l, F.satz), vx, dt);
   const neu = F.satz && s.gezeigt !== s.schwung.pose, haltung = F.satz ? {} : schwinge(A, s, geste(A, l, a.phase), dt, still0, 1 + 2.4 * Math.max(holt, los, mo));
   // In Ruhe zwölf Blätter je Sekunde wie beim Helden, in schnellen Bewegungen doppelt so viele. Bewusstlose werden nicht mehr neu gemalt.
@@ -217,6 +221,9 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   const farbig = [0, 1, 2].flatMap(i => [.36, .10, .50].map(q => q * A.farbe[i]!)), al = a.al * born * (tot ? 1 - aus : 1), gemein = { atlas: 'hero' as const, x, y, rot: o.rot * (a.dead ? .25 : F.satz ? .35 : .75), sq: o.sq, scale: m, flip, wh: o.wh, die: 0, tint: o.tint, rim: A.farbe.map(q => q * (.10 + .10 * voll + .5 * mo)) as unknown as V3, left: false };
   st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo) * puls * (1 - aus), auraM: farbig });
   if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0 });
+  // Dieselben Ranken brechen bei jedem Gegner aus dem Boden und ziehen sich danach zurück.
+  if (s.hecke) { for (const h of s.hecke) { const q = t - h.t0, g = stufe(0, .16, q) * (1 - stufe(.62, .95, q)); if (g < .02) continue; const p = { ...gemein, f: String(s.platz), x: h.x, y: h.y, rot: 0, sq: g * (1 + .08 * Math.sin(q * 30) * Math.exp(-q * 6)), scale: m * h.k * Math.sqrt(g), wh: 0, tint: gemein.tint };
+    st.r.sprites.push({ ...p, z: h.y + 2, al: 1, hi: .8, ghost: 0, aura: .2, auraM: farbig }, { ...p, f: String(s.platz + 1), z: h.y + 2.05, al: 1, hi: 1, rim: A.hell, ghost: .9, aura: 0 }); } if (t - s.hecke[0]!.t0 > 1) delete s.hecke; }
 }
 /** Lädt das Aussehen der Ausgebauten beim ersten Zeichnen, sobald ihr Paket da ist (`ausbauBilder` in nachschub.ts). */
 async function ladeAusgebaute(): Promise<void> {
@@ -243,12 +250,17 @@ export function laden(st: Stage, a: Actor, wert: number, von: P): void {
 }
 /** Eine passive Fähigkeit hat gewirkt: Die Figur glimmt kurz, mehr nicht. */
 export function passiv(st: Stage, a: Actor): void { const F = artVon(a), c: V3 = F?.art.farbe ?? [.80, .88, 1]; st.mod(a, .5, (p, _, o) => { o.hi = Math.max(o.hi, 1 - p); }); const [x, y] = herz(a); st.licht(x, y, 260, c, .8, .45); }
+/** Der Knochenritter fällt auseinander, seine Augen gehen aus. Dann fängt das Feuer wieder an zu brennen, und er steht auf. */
+export function zusammen(st: Stage, a: Actor): void {
+  vonAct(a).zerlegt = st.t; const [x, y] = a.at(0); N.splitter(st, x, y - 90, y, 12, { stoff: 'knochen', kraft: .7, r: [5, 14], liegt: .6 }); N.splitter(st, x, y - 80, y, 6, { stoff: 'blech', kraft: .7, r: [5, 12], liegt: .6 }); N.staub(st, x, y, { r: 130, al: .5, dur: .9, delay: .1 });
+  st.after(1, () => { const [u, v] = a.at(.8), pal: Pal = [[1, .84, .48], [1, .46, .10], [.5, .12, .02]]; N.glut(st, u, v, 22, { pal, weit: 70, steig: 130, dur: 1.1 }); N.funken(st, u, v, 14, { pal, k: .6, boden: y }); st.licht(u, v, 760, [1, .46, .10], 1.5, .8); });
+}
 /** Fällt in Ohnmacht: sinkt zusammen, sein Licht geht aus, er bleibt bis zum Ende des Kampfs liegen. */
 export function ohnmacht(st: Stage, a: Actor): void { const [x, y] = a.at(0); WESEN[a.sprite]?.stirbt(st, x, y, .45); N.staub(st, x, y, { r: 130, al: .5, dur: 1, delay: .4 }); }
 
 /** Der große Moment: Es wird dunkel, er tritt vor den Helden, ein starkes Licht, zurück. `vor`: Sekunden bis zum Einschlag. */
 export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe: (a: Actor, k: number) => void): void {
-  const id = a.sprite as TroopId, s = vonAct(a), F = artVon(a), farbe: V3 = F?.art.farbe ?? [.80, .88, 1], hell: V3 = F?.art.hell ?? [1, 1, 1], pal: Pal = [hell, farbe, farbe.map(v => v * .4) as unknown as V3], ganz = st.tempo < 3.5, dauer = vor + .85; s.moment = { t0: st.t, hit: vor, dauer }; s.ziel = 1; const leise = () => void st.darfBlitzen(); // ein starkes Licht reicht: kein Einschlagbild über den ganzen Schirm
+  const id = a.sprite as TroopId, s = vonAct(a), F = artVon(a), farbe: V3 = F?.art.farbe ?? [.80, .88, 1], hell: V3 = F?.art.hell ?? [1, 1, 1], pal: Pal = [hell, farbe, farbe.map(v => v * .4) as unknown as V3], ganz = st.tempo < 3.5, dauer = vor + (id === 'ranke' ? 1.25 : .85); s.moment = { t0: st.t, hit: vor, dauer }; s.ziel = 1; const leise = () => void st.darfBlitzen(); // ein starkes Licht reicht: kein Einschlagbild über den ganzen Schirm
   if (ganz) { st.dimTo = .9; st.after(vor + .02, () => { st.dimTo = .9; }); st.after(vor + .5, () => { st.dimTo = 0; }); }
   const licht = (x: number, y: number, r = 1000, k = 1.7, d = .8) => st.licht(x, y, r, farbe, k, d);
   if (id === 'knecht' && ziele[0]) {
@@ -279,8 +291,31 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     // Die Flamme sprengt das Glas und springt auf den Helden über
     st.after(vor, () => { const [x, y] = nun(); if (st.darfBlitzen()) st.flash(x, y, 260, farbe, 1.2, .4, 1.4); N.funken(st, x, y, 26, { pal, k: .9 }); st.stream([x, y], () => st.hero.at(1.6), pal, 26, .45); licht(x, y, 1100, 1.8, 1); st.shake(8); st.after(.42, () => { const [u, v] = st.hero.at(1.5); st.licht(u, v, 620, farbe, 1.5, .6); N.glut(st, u, v, 18, { pal, weit: 60, steig: 110, dur: 1.2 }); }); });
     st.run(dauer - .15, q => { const [x, y] = nun(), k = stufe(vor * .8, vor, q) * (1 - stufe(dauer - .5, dauer - .15, q)); if (k > .02) N.feuer(st, x, y + 40, 250 * k, { breite: 74 * k, pal, amp: .9 * k, saat: .37 }); });
+  } else if (id === 'kraehe') {
+    // Ein Schwarm Krähen stürzt aus dem Himmel über ihr auf jeden Gegner, wo er einschlägt, steht giftiger Dunst
+    st.run(vor, (_, p) => { const [x, y] = nun(); st.r.add.glow(x, y, 150 * p, farbe, 1.1 * p, .8); st.r.lights.push({ x, y, r: 760 * p, s: 1.2 * p, c: farbe }); });
+    const voegel = ganz ? ziele.flatMap((z, k) => Array.from({ length: Math.max(2, Math.ceil(9 / ziele.length)) }, (_, i) => ({ z, los: vor - .5 + .05 * k + .045 * i, hoch: 190 + 70 * ((i * 7 + k * 3) % 5), seit: -90 + 45 * ((i * 3 + k) % 5), s: .44 + .07 * (i % 3), n: i * 1.7 }))) : [];
+    st.run(dauer + .4, q => { for (const v of voegel) { const u = (q - v.los) / .55; if (u < 0 || u > 1.9) continue; const [hx, hy] = nun(), [zx, zy] = v.z.at(v.z.size * .55), w = Math.min(u, 1), r = Math.max(0, u - 1), x = hx + (zx - hx) * w + v.seit * Math.sin(3.14 * w) + 620 * r, y = hy + (zy - hy) * w * w - v.hoch * Math.sin(3.14 * w) - 520 * r * (1 + r); st.world.flug.push({ x, y, s: v.s * (1 + .25 * w), n: 2 + Math.floor(st.t * 15 + v.n) % 4 }); } });
+    st.after(vor, () => { const [x, y] = nun(); licht(x, y, 1000, 1.6, 1); st.shake(8); });
+    ziele.forEach((z, k) => st.after(vor + .05 + .07 * k, () => { leise(); treffe(z, k); fx.vergiften(st, z); const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; N.splitter(st, x, y, b, 8, { stoff: 'fetzen', farbe: [[.02, .02, .03], [.16, .13, .22]], r: [4, 11], kraft: .7 }); N.rauch(st, x, b - 30, { r: 80, n: 4, weit: 60, al: .55, farbe: [.42, .20, .62], steig: 40, dur: 1.7 }); st.r.arena.qualm('gas', x, b - 30, 120, .5); if (k < 3) st.licht(x, y, 620, farbe, 1.3, .8); }));
+  } else if (id === 'knochen') {
+    // Das Schwert fängt Feuer, dann rennt er mitten durch alle hindurch und ist wieder zurück
+    const weit = Math.max(...ziele.map(z => z.x), a.x + 3) - .1 - a.x, tief = ziele.reduce((s_, z) => s_ + z.y, 0) / Math.max(1, ziele.length) - a.y;
+    st.mod(a, dauer + .2, (_, q, o) => { const v = (q - vor + .10) / .30, k = v < 0 ? 0 : v < 1 ? v : 1 - stufe(vor + .42, dauer + .15, q); o.x += (weit + 2.9) * k * (ganz ? 1 : 0) + (ganz ? 0 : weit * k); o.y += (tief + 1.2) * k; o.hi = 1; if (v > 1 && k > 0) o.z += .9 * 4 * k * (1 - k); });
+    st.run(vor + .3, (q, p) => { const [x, y] = nun(); if (q > vor * .35) N.feuer(st, x, y + 30, 210 * Math.min(1, p * 1.6), { breite: 62, pal, amp: .8, saat: .61, neigung: q > vor ? -.9 : 0 }); });
+    ziele.forEach((z, k) => st.after(vor + .05 + .05 * k, () => { leise(); treffe(z, k); const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; if (!k) st.slash(z, true, pal, 0); N.funken(st, x, y, 16, { pal, boden: b, winkel: [-1.1, .3] }); N.glut(st, x, y, 9, { pal, weit: 60, steig: 90, dur: 1.2 }); if (!k) { licht(x, y, 1250, 2, .9); st.stoss(.05, x, y); st.halt(.08); } }));
+    st.after(vor, () => st.shake(14));
+  } else if (id === 'ranke') {
+    // Sie krallt sich in die Erde, die Wurzeln laufen unter dem Feld hindurch und brechen bei jedem Gegner heraus
+    st.after(vor * .45, () => { for (const z of ziele) wurzeln(st, a, z, vor * .55); });
+    st.after(vor, () => { vonAct(a).hecke = ziele.map((z, k) => { const [x, y] = z.at(0); return { x: x - 6, y: y + 5, k: Math.min(1.25, .42 + z.size * .16) * (k % 2 ? .94 : 1), t0: st.t + .03 * k }; }); const [x, y] = nun(); licht(x, y, 900, 1.3, 1); st.shake(13); });
+    ziele.forEach((z, k) => st.after(vor + .03 * k, () => { leise(); treffe(z, k); const [x, b] = z.at(0); N.splitter(st, x, b - 10, b, 12, { stoff: 'holz', kraft: .9, r: [4, 13] }); N.splitter(st, x, b - 8, b, 8, { stoff: 'stein', kraft: .8, r: [4, 11] }); N.staub(st, x, b, { r: 170, al: .7, dur: 1.1 }); if (k < 3) st.licht(x, b - 60, 620, farbe, 1.3, 1); }));
   } else {
     // Wolfswelpe: heult, und alle hören es
     st.after(vor, () => { const [x, y] = ganz ? w2s(-2.6, -1.2, a.size) : a.at(a.size); st.ring(x, y, 30, 620, farbe, .8, .8, .8); st.ring(x, y, 30, 460, farbe, .8, .8, .6, .16); st.welle(x, y, 760, 14, .7); licht(x, y, 1000, 1.6, 1); const [u, v] = F ? herz(a) : [x + 26, y + 6]; N.rauch(st, u + 26, v - 34, { r: 40, n: 4, weit: 26, al: .55, farbe: [.70, .78, .92], steig: 50, zieht: 70, dur: 1.5, sanft: true }); st.shake(7); });
   }
+}
+/** Wurzeln laufen unter der Erde von `a` zu `z`: Der Boden bricht der Reihe nach auf. */
+export function wurzeln(st: Stage, a: Actor, z: Actor, dauer: number): void {
+  const [x0, y0] = a.at(0), [x1, y1] = z.at(0); for (let i = 1; i <= 6; i++) st.after(dauer * i / 6.5, () => { const u = i / 6.5, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u + 9 * Math.sin(i * 2.6); N.staub(st, x, y, { r: 62, al: .55, dur: .7 }); N.splitter(st, x, y - 4, y, 3, { stoff: i % 2 ? 'stein' : 'holz', kraft: .45, r: [3, 8], liegt: .5 }); st.licht(x, y - 14, 260, [.36, .95, .20], .9, .3); });
 }

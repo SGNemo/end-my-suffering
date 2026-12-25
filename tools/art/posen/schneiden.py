@@ -2,6 +2,7 @@
 python3 schneiden.py <bild> <name> <ausgabe> [breit] [spiegeln]   schreibt <ausgabe>/<name>_1.png … _4.png und <name>_uebersicht.jpg
 breit: zwei Posen oben, zwei unten (Tiere). Ohne Angabe entscheidet die Lage der Figuren. spiegeln: Figur schaut im Blatt falsch herum.
 FREI="ganz" lässt Löcher im Körper zu (graue Figuren wie die Steinkröte), FREI="locker" öffnet auch getönte Löcher im oberen Viertel (Ring und Kette der Laterne), FREI="schleier" macht grauen durchsichtigen Stoff dunkel und halb durchsichtig, FREI="schatten" nimmt zusätzlich einen gemalten Schatten auf dem Grund weg.
+FREI="alles" öffnet jede graue Fläche (dunkle Figuren ohne eigenes Grau, Dornenranke).
 LOCH="x,y;x,y" öffnet zusätzlich genau die Flächen an diesen Punkten des Bilds (Spalt zwischen Arm und Mantel, Schatten), mit FREI="ganz" nur diese, einbauen.py nimmt fürs zweite Blatt LOCH2.
 Braucht numpy, scipy, opencv."""
 import cv2, os, sys, numpy as np
@@ -22,6 +23,7 @@ def freistellen(b):
         innen = (g > w * h * 6e-5) & (streng < rausch + 8); FL, fn = nd.label(nd.binary_dilation(~am[L] | (L == 0), iterations=2)); FS = nd.find_objects(FL); M2 = nd.center_of_mass(frei, L, np.arange(1, n + 1))
         for i in range(1, n + 1):
             if innen[i]: q = FS[FL[int(M2[i - 1][0]), int(M2[i - 1][1])] - 1][0]; innen[i] = M2[i - 1][0] < q.start + .24 * (q.stop - q.start)
+    if 'alles' in art: innen = (g > w * h * 2e-5) & (streng < rausch * 1.5 + 8)  # dunkle Figur ohne Grau: jede graue Fläche ist Hintergrund
     punkte = [p.split(',') for p in os.environ.get('LOCH', '').split(';') if p]
     if 'ganz' not in art: am |= innen
     am[0] = False; hinten = am[L]

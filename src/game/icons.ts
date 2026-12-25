@@ -22,6 +22,9 @@ const P: Record<string, string> = {
   tempo: '<path d="M6 10 22 24 6 38V28l5-4-5-4ZM24 10l18 14-18 14V28l5-4-5-4Z" fill="#f0b27a"/>',
   glocke: '<path d="M24 5c9 0 12 8 12 17 0 6 3 9 5 12H7c2-3 5-6 5-12 0-9 3-17 12-17Z" fill="#d79a3c"/><circle cx="24" cy="39" r="4.5" fill="#ffe0a0"/><path d="M17 14c1-3 3-4 5-4" stroke="#fff0c8" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
   kette: '<path d="M18 17h-5a7 7 0 0 0 0 14h5M30 17h5a7 7 0 0 1 0 14h-5M16 24h16" fill="none" stroke="#ffd98a" stroke-width="5" stroke-linecap="round"/>',
+  schwert: '<path d="M42 4 44 6 42 14 20 34 14 28 34 6Z" fill="#dfe7f2"/><path d="M44 6 42 14 20 34 17 31Z" fill="#ff8a2e"/><path d="M8 24 24 40 21 43 5 27Z" fill="#c79a3c"/><path d="M12 33 15 36 8 43 5 40Z" fill="#5a4630"/>',
+  kraehe: '<path d="M4 27 14 18c1-7 6-11 13-11 9 0 15 7 15 16 0 11-8 18-17 18-7 0-11-4-12-10Z" fill="#cfc6da"/><path d="M4 27 14 19l1 11Z" fill="#8d82a0"/><circle cx="26" cy="20" r="5" fill="#1a1226"/><circle cx="26" cy="20" r="2.200" fill="#b06bff"/>',
+  ranke: '<path d="M10 44c-3-13 3-17 11-19s12-6 8-12-11-3-9 2" fill="none" stroke="#7a5a3c" stroke-width="5.500" stroke-linecap="round"/><path d="M9 31 2 27l8-2ZM22 26l3 8-8-6ZM31 18l9-1-7 6ZM25 8l1-7 5 6Z" fill="#c9a878"/><path d="M36 30c6-2 9 1 9 6-6 2-9-1-9-6Z" fill="#6fe05f"/>',
   milchzahn: '<path d="M15 7c4-1 6 2 9 2s5-3 9-2c8 2 7 13 3 19-2 5-1 16-5 16s-2-12-7-12-3 12-7 12-3-11-5-16C8 20 7 9 15 7Z" fill="#fff4e2"/><path d="M15 13c-2 3-1 6 0 8" fill="none" stroke="#c9b79a" stroke-width="2.6" stroke-linecap="round"/>',
   herzdunkel: '<path d="M24 42C8 31 5 23 7 16c3-8 13-8 17 0 4-8 14-8 17 0 2 7-1 15-17 26Z" fill="#2a1230" stroke="#ff3d5a" stroke-width="3"/><path d="m24 14-4 8 7 4-4 9" fill="none" stroke="#ff3d5a" stroke-width="2.6"/>',
   glut: '<path d="M25 3c2 9 13 14 13 27a14 14 0 0 1-28 0c0-7 5-10 7-16 3 3 4 5 4 8 4-5 5-12 4-19Z" fill="#ff7a2a"/><path d="M24 24c4 5 6 8 6 12a6 6 0 0 1-12 0c0-4 4-6 6-12Z" fill="#ffe08a"/>',
@@ -40,5 +43,5 @@ export const CARD_ICONS: Record<CardId, [string, string, string?, string?]> = {
   crescendo: ['kette', 'axt', '', '+'], blutmond: ['tropfen', 'axt'], himmelszorn: ['blitz', 'blitz', '6', 'alle'], pestbombe: ['gift', 'gift', '10', 'alle'], wirbel: ['axt', 'krit', '4', 'alle'], zweites: ['schaedel', 'herz', '', '1×'],
   glocke: ['', 'glocke', '', 'alle'], nachhall: ['kette', 'kette', '', '×2'], schwarz: ['', 'herzdunkel'],
 };
-export const TROOP_ICON: Record<TroopId, string> = { egel: 'egel', priesterin: 'schirm', knecht: 'beil', kroete: 'kroete', wolf: 'zahn', irrlicht: 'irr' };
+export const TROOP_ICON: Record<TroopId, string> = { egel: 'egel', priesterin: 'schirm', knecht: 'beil', kroete: 'kroete', wolf: 'zahn', irrlicht: 'irr', kraehe: 'kraehe', knochen: 'schwert', ranke: 'ranke' };
 export const COL: Record<Sig, string> = { treffer: '#e8813a', blutung: '#e3202c', blitz: '#ffc533', schild: '#1fd0c0', heilung: '#6fe05f', tod: '#cfc7b4', gift: '#b06bff', krit: '#ff6fae', trupp: '#f0c48a', feuer: '#ff6a1f' };
