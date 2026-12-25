@@ -207,11 +207,14 @@ export const VS_FX = `#version 300 es
 layout(location=0) in vec2 aP; layout(location=1) in vec2 aL; layout(location=2) in float aK; layout(location=3) in vec4 aQ; layout(location=4) in vec3 a0; layout(location=5) in vec3 a1; layout(location=6) in vec3 a2; layout(location=7) in float aA;
 out vec2 vL,vP; flat out float vK; flat out vec4 vQ; flat out vec3 v0,v1,v2; flat out float vA;
 void main(){ vL=aL; vP=aP; vK=aK; vQ=aQ; v0=a0; v1=a1; v2=a2; vA=aA; gl_Position=vec4(aP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
-export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18, SPUR: 19, /* natur.ts */ BUCH: 20, NASS: 21, STUECK: 22, KEGEL: 23, KERZE: 24, /** glühender Funke: Kopf heiß, Schweif kühl und spitz */ FUNKE: 25, /** Energie, die durch die Luft fließt (Band, u 0 Ende bis 1 Kopf) */ SCHWEIF: 26 } as const;
+export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18, SPUR: 19, /* natur.ts */ BUCH: 20, NASS: 21, STUECK: 22, KEGEL: 23, KERZE: 24, /** glühender Funke: Kopf heiß, Schweif kühl und spitz */ FUNKE: 25, /** Energie, die durch die Luft fließt (Band, u 0 Ende bis 1 Kopf) */ SCHWEIF: 26, /** gemalter Hieb (pinsel.ts), Band: u 0 Anfang bis 1 Kopf, v -1 innen bis 1 Schneide */ HIEB: 27 } as const;
 export const FS_FX = `${HEAD}
 in vec2 vL,vP; flat in float vK; flat in vec4 vQ; flat in vec3 v0,v1,v2; flat in float vA; out vec4 o; uniform sampler2D uR,uLa,uE,uF,uS,uP; uniform float uT;
 vec3 ramp(float i){ return v2*pow(clamp(i*2.,0.,1.),1.5)*1.1+v1*pow(clamp(i*2.-.7,0.,1.),1.3)*1.5+v0*clamp(i*3.-1.9,0.,1.)*2.6; }
 vec3 N(vec2 p){ return texture(uR,p/1024.).rgb; }
+float wurf(float i){ return fract(sin(i*127.1)*43758.5453); }
+/** Ein Haar des Pinsels: 0 satt, 1 trocken. Je Haar anders, entlang des Strichs wechselnd. */
+float borste(float x,float u,float z){ float i=floor(x),f=x-i; f=f*f*(3.-2.*f); float a=wurf(i+z*17.),b=wurf(i+1.+z*17.); a=a*.7+.3*N(vec2(u*260.+a*900.,a*700.)).r*1.6-.1; b=b*.7+.3*N(vec2(u*260.+b*900.,b*700.)).r*1.6-.1; return mix(a,b,f); }
 // Bausteine aus natur.ts: gerechnete Bildfolgen (8 × 8 Felder), Licht kommt aus der Szene
 vec3 hier(vec2 p){ vec3 L=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; return L/(1.+.45*max(L.r,max(L.g,L.b))); }
 vec3 feld(int a,float f,vec2 u){ u=clamp(u,.004,.996); vec2 q=(u+vec2(mod(f,8.),floor(f/8.)))/8.; return a==0?textureLod(uE,q,0.).rgb:a==1?textureLod(uF,q,0.).rgb:a==2?textureLod(uS,q,0.).rgb:textureLod(uP,q,0.).rgb; }
@@ -272,6 +275,12 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
   else if(k==26){ // Band aus fließender Energie: q = Zufall, Länge, Zacken. Vorn dicht und weiß, hinten in Zungen zerrissen
     float u=vL.x,y=vL.y,t=uT*620.; vec3 n=N(vec2(u*vQ.y*.42-t,y*26.+vQ.x*700.)),n2=N(vec2(u*vQ.y*1.3-t*1.9,y*70.+vQ.x*311.)); float f=n.g*.62+n2.b*.38,r=abs(y+(n.r-.5)*vQ.z*(1.-u)*1.5); float form=pow(u,.6)*(1.-pow(u,26.)); float koerper=sst(form,form*.25,r+(1.-f)*.75*(1.-.7*u)),kern=sst(form*.42,0.,r+(.62-f)*.7*(1.-.55*u));
     c=v2*koerper*.9+v1*koerper*pow(f,1.4)*1.9+v0*kern*(.5+1.9*u*u); }
+  else if(k==27){ // Pinselstrich: q = Zufall, Zerfall, wie trocken, Anteil Tusche (-1: nur das Licht darüber)
+    float u=vL.x,v=vL.y*.5+.5,weg=vQ.y,rau=vQ.z,wo=N(vec2(u*330.+vQ.x*61.,v*90.)).b; float haar=borste(v*26.+wo*.9,u,vQ.x)*.55+borste(v*71.,u,vQ.x+9.)*.45; // Haare des Pinsels: innen und hinten trocken
+    float voll=1.20-(1.-v)*(.72+.50*rau)*mix(1.4,.85,u)-pow(1.-u,1.6)*(.45+.35*rau)-sst(.90,1.,u)*.35-weg*(1.2+.5*(1.-u)); float s=voll-haar; s=max(s,(sst(.88,.91,v)*(1.-sst(.985,1.,v+.03*wo))-.5)*max(0.,.6-weg*1.5-pow(1.-u,3.)*.5)); if(s<=0.) discard; // Die Schneide selbst hält am längsten
+    float deck=sst(0.,.05,s),kante=sst(.90,.94,v+.05*(haar-.5))*sst(1.05,.55,weg*1.4),farbe=sst(vQ.w*.62-.02,vQ.w*.62+.02,v-.16*(1.-u)+.42*(haar-.5));
+    if(vQ.w<0.){ c=(v0*kante*1.0+v1*sst(.45,.95,v)*(.25+.5*haar))*deck; }
+    else { vec3 q=mix(v2,v1*(.55+.45*sst(.3,1.,v)),farbe); q=mix(q,mix(v1,v0,.6),step(.80,v+.34*(haar-.5))*farbe); q=mix(q,v0,kante); al=deck*vA; o=vec4(min(q,vec3(1.))*al,al); return; } }
   o=vec4(c*vA,1.); }`;
 
 export const FS_BLUR = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v).rgb*.196; for(int i=1;i<=4;i++){ float f=float(i)*1.5; float w=i==1?.175:i==2?.121:i==3?.066:.028; c+=(texture(uC,v+uDir*f).rgb+texture(uC,v-uDir*f).rgb)*w; } o=vec4(c,1.); }`;
