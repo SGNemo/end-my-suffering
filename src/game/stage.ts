@@ -215,7 +215,7 @@ export class Stage {
   }
   private treffZeit(): Stand | null {
     const T = this.treff; if (!T) return null; const q = this.t - T.t0, F = folge(ABLAUF[this.waffe].treff[T.art], q); this.ruht = this.t; this.kunst = 4.5; if (!F) { this.treff = null; return null; }
-    const s = this.calm ? .5 : 1, { b, k, i } = F, r = (1 - clamp(q / .45)) ** 2, x = HERO.x + wert(b.w, 1 - (1 - k) ** 2) * s + T.von.x * r, y = HERO.y + T.von.y * r, S: Stand = { z0: typeof b.p === 'number' ? this.w.ruhe : b.p, x, y, z: wert(b.z, k) * s, blatt: 400 + T.n % 2 * 40 + i, hut: wert(b.hut, k), zu: i < 2 && T.art !== 2 };
+    const s = this.calm ? .5 : 1, { b, k, i } = F, r = (1 - clamp(q / .45)) ** 2, x = HERO.x + wert(b.w, 1 - (1 - k) ** 2) * s * (T.art === 1 ? .72 : 1) /* sonst rutscht er in seine Gefährten */ + T.von.x * r, y = HERO.y + T.von.y * r, S: Stand = { z0: typeof b.p === 'number' ? this.w.ruhe : b.p, x, y, z: wert(b.z, k) * s, blatt: 400 + T.n % 2 * 40 + i, hut: wert(b.hut, k), zu: i < 2 && T.art !== 2 };
     if (b.strich && s === 1) S.strich = [{ x: x + 1.1, y }, { x, y }]; this.tut(b, `t${T.n}|${i}`, S, S, F.dauer); return S;
   }
   /** Fußpunkt des Helden auf dem Schirm, solange er unterwegs ist. */ heldOrt: [number, number] = [0, 0]; get unterwegs(): boolean { return !!this.move || !!this.treff || !!this.spiel; }
