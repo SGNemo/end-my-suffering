@@ -70,12 +70,16 @@ const zahlen = (M: Muster): Zahlen => M.map(([z, b]) => [flach(gerade(z)), b]);
 /** alt: Was gerade steht, bleibt im Zweifel stehen, sonst flackert er zwischen zwei Zeichnungen. */
 function naechste(Z: Zahlen, z: Pose, alt: Blattpose | null): Blattpose { const a = flach(gerade(z)); let d = Infinity, b = Z[0]![1]; for (const [m, q] of Z) { let s = 0; for (let i = 0; i < m.length; i++) { const v = a[i]! - m[i]!; s += ((RUND[i] ? v - 360 * Math.round(v / 360) : v) * MASS[i]!) ** 2; } if (q === alt) s *= .7; if (s < d) { d = s; b = q; } } return b; }
 
+/** Zeichnungen, in denen er nach links schaut. Sie werden gespiegelt: Helden schauen immer nach rechts zum Gegner (Wunsch des Auftraggebers), nur wer nach Hause läuft oder reitet, schaut dorthin. */
+const LINKS: Partial<Record<Blattname, string[]>> = { prinz: ['k1', 'r2', 'r4'] };
+/** Ab dieser Drehung des Körpers (Grad) reitet er heim. Kleine Ausschläge der Federn drehen ihn nicht um. */ const HEIM = -40;
+
 type Bau = new () => Held3D;
 /** steigt: Zeichnung für alles, was halb im Boden steckt. */
-const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose): Bau => { const Z = zahlen(M); return class extends Grund {
+const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose): Bau => { const Z = zahlen(M), links = new Set(LINKS[name]); return class extends Grund {
   F = new Blattfigur(name); steht: Blattpose | null = null; override readonly glanz = 1.6; private vorX = 0; private laufBis = -1;
   override async lade(buf: ArrayBuffer): Promise<void> { await Promise.all([super.lade(buf), this.F.lade()]); }
-  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, b = this.steht = steigt && this.tief > .45 ? steigt : this.rennt(naechste(Z, p, this.steht), x, dt, t), c = this.F.male(p.y < 0 ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
+  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, b = this.steht = steigt && this.tief > .45 ? steigt : this.rennt(naechste(Z, p, this.steht), x, dt, t), c = this.F.male((p.y < HEIM) !== links.has(b.b) ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
   /** Wer schnell nach vorn kommt, rennt: Aufrechte Zeichnungen würden sonst über den Boden gleiten. */
   private rennt(b: Blattpose, x: number, dt: number, t: number): Blattpose { const v = dt > 0 && dt < .2 ? (x - this.vorX) / dt : 0; this.vorX = x; if (v > 420) this.laufBis = t + .06; return t < this.laufBis && LAUFT.has(b.b) ? { b: 'b1', lehn: .05 } : b; }
   override leuchten(): ReturnType<Held3D['leuchten']> { const F = this.F, [x0, y0] = F.ort('blatt', [0, -80]), [x1, y1] = F.ort('spitze', [30, -60]), k = Math.min(1, (Math.hypot(x1 - x0, y1 - y0) / 90) ** 2) /* kurze Köpfe wie der Besen glühen sonst weiß */, kerzen: [number, number][] = []; for (let i = 0; F.hat('kerze' + i); i++) kerzen.push(F.ort('kerze' + i, [0, 0])); return { kerzen, augen: F.augen(), schneide: Array.from({ length: 9 }, (_, i) => [x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, k]) }; }
