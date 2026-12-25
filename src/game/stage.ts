@@ -361,9 +361,12 @@ export class Stage {
     } }, delay);
   }
   heal(a: Actor, delay = 0): void {
-    const [x, y] = w2s(a.x, a.y), P = Array.from({ length: 22 }, () => ({ x: rnd(-60, 60), v: rnd(120, 300), d: rnd(0, .35), w: rnd(1.5, 3.5), h: rnd(-20, 40) }));
-    this.run(.9, q => { for (const p of P) { const k = q - p.d; if (k < 0 || k > .55) continue; const Y = y + p.h - p.v * k; this.r.lines.seg(K.LINE, x + p.x, Y + 14, x + p.x, Y, p.w * (1 - k / .55), 12, ...LEAF, 1); } this.r.add.glow(x, y - 60, 170, [.35, .9, .35], .8 * Math.sin(Math.PI * Math.min(1, q / .9))); this.r.lights.push({ x, y: y - 90, r: 420, s: 1.1 * Math.sin(Math.PI * Math.min(1, q / .9)), c: [.45, 1, .45] }); }, delay);
-    this.ring(x, y, 30, 130, [.35, .9, .35], .5, .42, .9, delay);
+    const [x, y] = w2s(a.x, a.y), M = 16, Z = [0, 1, 2].map(i => ({ w: i * 2.09 + rnd(-.3, .3), d: i * .09, b: rnd(13, 20), h: rnd(230, 310), s: rnd(0, 6) })); // drei Lichtbänder winden sich an ihm hoch
+    this.run(1, (_, p) => { for (const z of Z) { const k = (p - z.d) * 1.75, kopf = clamp(k), ende = clamp(k - .55); if (k <= 0 || ende >= 1 || kopf - ende < .02) continue;
+      const f = (v: number): [number, number] => { const w = z.w + v * 5.2, r = 84 * (1 - .45 * v); return [x + Math.cos(w) * r, y - 6 - z.h * v ** .85 + Math.sin(w) * r * .24]; }, P: [[number, number], [number, number]][] = [];
+      for (let i = 0; i <= M; i++) { const v = ende + (kopf - ende) * i / M, m = f(v), n = f(v + .015), dx = n[0] - m[0], dy = n[1] - m[1], l = Math.hypot(dx, dy) || 1, w = z.b * (.35 + .65 * i / M); P.push([[m[0] + dy / l * w, m[1] - dx / l * w], [m[0] - dy / l * w, m[1] + dx / l * w]]); }
+      this.r.add.band(K.SCHWEIF, P, [z.s, 420 * (kopf - ende), 1], ...LEAF, .8 * (1 - clamp((k - 1) / .5))); }
+      const s = Math.sin(Math.PI * p); this.r.add.glow(x, y - 90, 170, [.35, .9, .35], .5 * s); this.r.lights.push({ x, y: y - 90, r: 420, s: 1.1 * s, c: [.45, 1, .45] }); }, delay);
   }
   shieldUp(a: Actor): void { const [x, y] = w2s(a.x, a.y, 1.35); this.flash(x, y, 190, [.1, .8, .75], 1.1, .45, 1.3); this.ring(x, y, 60, 150, [.2, 1, .9], .4, 1, 1.0); }
   shards(from: Actor, to: Actor[]): void {
