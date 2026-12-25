@@ -74,14 +74,14 @@ export function taille(vrm: VRM): void {
     for (const i of ids) { p.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = Math.abs(p.x), innen = 1 - glatt(.13, .19, x), t = innen * g(p.y - 1.15, .11); p.x *= 1 - .24 * t - .08 * innen * g(p.y - 1.34, .12); p.z *= 1 - .20 * t; if (p.z > 0) p.z += .030 * g(x - .058, .044) * g(p.y - 1.325, .050) * innen; if (x > .15) { const y0 = 1.415; p.y = y0 + (p.y - y0) * (1 - .16 * glatt(.15, .24, x)); p.z *= 1 - .16 * glatt(.15, .24, x); } p.applyMatrix4(i4); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true; });
 }
 /** Schmales blasses Gesicht, dunkel um die Augen. Orte bezogen auf den Kopfknochen. */
-export function antlitz(vrm: VRM, k: T.Vector3, haende: Tracht['haende'], HAUT: RGB, HOHL: RGB, LIPPE: RGB, mund = 9): void {
+export function antlitz(vrm: VRM, k: T.Vector3, haende: Tracht['haende'], HAUT: RGB, HOHL: RGB, LIPPE: RGB, mund = 9, dick = .0012): void {
   // Haut an Bauch, Hals und Fingern ist auf mehrere Netze verteilt, alle bekommen Kleid und Handschuhe
   vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return; const M = [m.material].flat()[0] as unknown as { name: string; map?: T.Texture; shadeMultiplyTexture?: T.Texture }; if (!/Body_00_SKIN/.test(M.name) || !M.map) return; const n = bemale(m, M.map, haende, 1024, false); M.map = n; M.shadeMultiplyTexture = n; });
   const fertig = new Set<T.BufferAttribute>(), p = new T.Vector3(), i4 = new T.Matrix4(), g = (a: number, b: number) => Math.exp(-((a / b) ** 2));
   vrm.scene.traverse(o => { const m = o as T.Mesh; if (!m.isMesh) return;
     if (/Face/i.test(m.name + (m.parent?.name ?? ''))) { const P = m.geometry.getAttribute('position') as T.BufferAttribute; if (!fertig.has(P)) { fertig.add(P); i4.copy(m.matrixWorld).invert(); for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = p.x - k.x, y = p.y - k.y; p.x -= x * .03 * g(y + .0, .035) * glatt(.0, .05, p.z - k.z); p.y -= .003 * glatt(.030, -.045, y); p.applyMatrix4(i4); P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true; } }
     const M = [m.material].flat()[0] as unknown as { name: string; map?: T.Texture; shadeMultiplyTexture?: T.Texture }; if (!/Face_00_SKIN/.test(M.name) || !M.map) return;
-    const n = bemale(m, M.map, q => { const X = Math.abs(q.x - k.x), y = q.y - k.y; if (q.z < k.z) return HAUT; if (X < .026 && Math.abs(y - (-.012 + mund * X * X)) < .0012) return LIPPE; return Math.hypot((X - .034) / .024, (y - .052) / .015) < 1 ? HOHL : HAUT; }, 1024, false); M.map = n; M.shadeMultiplyTexture = n; });
+    const n = bemale(m, M.map, q => { const X = Math.abs(q.x - k.x), y = q.y - k.y; if (q.z < k.z) return HAUT; if (X < .026 && Math.abs(y - (-.012 + mund * X * X)) < dick * (1 - (X / .026) ** 2 * (dick > .002 ? 1 : 0))) return LIPPE; return Math.hypot((X - .034) / .024, (y - .052) / .015) < 1 ? HOHL : HAUT; }, 1024, false); M.map = n; M.shadeMultiplyTexture = n; });
 }
 
 export class Zahnfee3D extends Held3D {
@@ -118,7 +118,7 @@ export class Zahnfee3D extends Held3D {
     const R = this.saum = new T.Group(); R.add(B.rund(44, 30, 'rock', 'rockh', B.stoff([.55, .98], [.04, .035, .05]), (a, q) => { const y = 505 + 495 * q, r = X(y, [[505, 57], [560, 80], [650, 125], [730, 160], [800, 178], [900, 212], [1000, 218]]), f = 1 + (.026 * Math.sin(a * 9 + .8) + .018 * Math.sin(a * 5 + 2)) * q * stufe(.15, .6, Math.abs(Math.sin(a))); return [Math.sin(a) * r * f, O - (y - 515) * M, Math.cos(a) * r * f * (.94 - .22 * q)]; }));
     R.traverse(q => { q.frustumCulled = false; }); this.root.add(R);
     // Flügel aus der Rückansicht, Wurzel zwischen den Schulterblättern. Ausschnitt in Bildpunkten [links, oben, breit, hoch], Wurzel bei (290, 350)
-    const W = w(brust), flug = B.stoff([.80, 1.12]); for (const [unten, teil, [x0, y0, b, t]] of [[1, 'unten', [60, 346, 240, 184]], [0, 'oben', [8, 126, 292, 250]]] as [number, string, [number, number, number, number]][]) for (const s of [-1, 1]) {
+    const W = w(brust), flug = B.stoff([.62, .92]); for (const [unten, teil, [x0, y0, b, t]] of [[1, 'unten', [60, 346, 240, 184]], [0, 'oben', [8, 126, 292, 250]]] as [number, string, [number, number, number, number]][]) for (const s of [-1, 1]) {
       const m = new T.Mesh(B.schale(20, 18, (u, q) => { const x = 290 - x0 - b * u, y = 350 - y0 - t * q, d = Math.hypot(x, y) / 300; return { p: [s * x * M, y * M, -.10 * Math.sin(d * 1.9) + .03 * Math.sin(q * 9 + d * 3) * d], b: B.uv(teil, u, q) }; }), flug);
       m.position.set(s * .016, ho(362 + 6 * unten), W.z - .085 - .02 * unten); m.frustumCulled = false; m.userData.ohneLinie = true; this.schwingen.push({ m, s, unten }); this.scene.add(m); m.updateMatrixWorld(true); this.welt(brust).attach(m); m.userData.ruhe = m.quaternion.clone(); }
     this.haar.welle = .12; this.haar.rock = .15; this.haar.dick = .02; this.haar.teilt = .08;

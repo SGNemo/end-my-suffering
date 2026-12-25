@@ -22,6 +22,18 @@ export class Stoffbild {
     const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { bild: { value: this.t }, L: { value: new T.Vector3(-.52, .62, .58).normalize() }, ton: { value: new T.Vector2(...ton) }, innen: { value: new T.Vector3(...innen) } }, vertexShader: VS, fragmentShader: FS });
     (m as unknown as { map: T.Texture }).map = this.t; m.alphaTest = .5; this.fertig.push(m); return m; // map und alphaTest liest tusche.ts, damit ausgeschnittene Ränder keine Linien im Leeren bekommen
   }
+  /** Haut eines eigenen Körpers (`koerper.ts`): `grund` liegt von drei Seiten auf (gespiegelt wiederholt, `mass` Meter breit), `gesicht` von vorn im Feld [links, unten, breit, hoch] vor der Tiefe `ab`. Orte in der Grundstellung. */
+  hautstoff(grund: string, mass: number, gesicht?: { teil: string; feld: Lage; ab: number }, ton: [number, number, number] = [.42, .74, 1.05]): T.Material {
+    const L4 = (n: string) => { const [X, Y, w, h] = this.B.teile[n] as Lage; return new T.Vector4((X + 1) / this.B.w, 1 - (Y + h - 1) / this.B.h, (w - 2) / this.B.w, (h - 2) / this.B.h); }, [, , gw, gh] = this.B.teile[grund] as Lage;
+    const m = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { bild: { value: this.t }, L: { value: new T.Vector3(-.52, .62, .58).normalize() }, ton: { value: new T.Vector3(...ton) }, A: { value: L4(grund) }, G: { value: gesicht ? L4(gesicht.teil) : new T.Vector4() }, mass: { value: new T.Vector2(1 / mass, gw / gh / mass) }, feld: { value: new T.Vector4(...gesicht?.feld ?? [9, 9, 1, 1]) }, ab: { value: gesicht?.ab ?? 9 } },
+      vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 n,p0,n0;void main(){p0=position;n0=normal;vec3 objectNormal=normal,transformed=position;\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\nn=normalize(mat3(modelMatrix)*objectNormal);gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}',
+      fragmentShader: `varying vec3 n,p0,n0;uniform sampler2D bild;uniform vec3 L,ton;uniform vec4 A,G,feld;uniform vec2 mass;uniform float ab;
+vec3 g(vec2 q){q=abs(fract(q*mass*.5)*2.-1.);return textureLod(bild,A.xy+q*A.zw,.6).rgb;}
+void main(){vec3 w=pow(abs(normalize(n0)),vec3(5.));w/=w.x+w.y+w.z;vec3 c=g(p0.zy+vec2(.13,0.))*w.x+g(p0.xz+vec2(0.,.21))*w.y+g(p0.xy+vec2(.067,.03))*w.z;
+ vec2 f=(p0.xy-feld.xy)/feld.zw;float k=smoothstep(1.,.86,length(vec2((f.x-.5)*2.,min(0.,f.y-.45)*2.1)))*step(f.y,1.)*smoothstep(ab,ab+.03,p0.z)*smoothstep(.15,.45,normalize(n0).z);c=mix(c,textureLod(bild,G.xy+clamp(f,0.,1.)*G.zw,.4).rgb,k);
+ vec3 N=normalize(n);if(!gl_FrontFacing)N=-N;float d=dot(N,L);c*=mix(ton.x,ton.y,smoothstep(-.30,-.24,d));c*=mix(1.,ton.z/ton.y,smoothstep(.34,.40,d));gl_FragColor=vec4(c,1.);}` });
+    this.fertig.push(m); return m;
+  }
   /** Ort im Bild: x, y je 0 bis 1 im Stück `teil`. */
   uv(teil: string, x: number, y: number): [number, number] { const [X, Y, w, h] = this.B.teile[teil] as Lage, r = (q: number, n: number) => .5 + q * (n - 1); return [(X + r(Math.min(1, Math.max(0, x)), w)) / this.B.w, 1 - (Y + r(Math.min(1, Math.max(0, y)), h)) / this.B.h]; }
   /** Farbe an einer Stelle, für `bemale` auf Haut und Kleidung des Grundmodells. */
@@ -36,6 +48,10 @@ export class Stoffbild {
   /** Ausgeschnittenes Teil mit Dicke, etwa der Kopf eines Stabs: mehrere Lagen dicht hintereinander. b, h in Metern, Ursprung unten bei `fuss` (0 bis 1 der Breite). */
   platte(teil: string, b: number, h: number, dick: number, fuss = .5): T.Group {
     const G = new T.Group(), n = 7, vorn = this.stoff([.8, 1.1]), tief = this.stoff([.42, .6]); for (let i = 0; i < n; i++) { const z = (i / (n - 1) - .5) * dick, g = this.schale(1, 1, (u, w) => ({ p: [(u - fuss) * b, h * (1 - w), z], b: this.uv(teil, u, w) })), o = new T.Mesh(g, i === 0 || i === n - 1 ? vorn : tief); if (i && i < n - 1) o.userData.ohneLinie = true; G.add(o); } return G;
+  }
+  /** Ausgeschnittener Stein: vorn und hinten gewölbt, zum Rand hin scharf, von jeder Seite ein Körper. Ursprung unten in der Mitte. */
+  stein(teil: string, b: number, h: number, dick: number): T.Group {
+    const G = new T.Group(), m = this.stoff([.74, 1.12]); for (const s of [1, -1]) G.add(new T.Mesh(this.schale(6, 8, (u, w) => ({ p: [(u - .5) * b, h * (1 - w), s * dick * .5 * Math.max(0, 1 - Math.abs(2 * u - 1) * .9 - Math.abs(2 * w - 1) * .75)], b: this.uv(teil, u, w) })), m)); return G;
   }
   /** Ringsum geschlossen: vorn das eine, hinten das andere Bild, die Naht liegt an der Seite. `ort(a, q, vorn)`: Winkel (0 = vorn) und Höhe von oben nach unten. */
   rund(n: number, m: number, vorn: string, hinten: string, stoff: T.Material, ort: (a: number, q: number, vorn: boolean) => V): T.Group {

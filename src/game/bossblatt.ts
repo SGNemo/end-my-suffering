@@ -6,8 +6,6 @@ import { ladeBild } from './intro.ts';
 import type { Zeichnung } from './heldlicht.ts';
 import { schraffur } from './tusche.ts';
 import WOLF from './blatt/altwolf.json' with { type: 'json' };
-import GLOCKE from './blatt/gloeckner.json' with { type: 'json' };
-import KOENIGIN from './blatt/koenigin.json' with { type: 'json' };
 
 type P2 = [number, number];
 interface Box { w: number; h: number; x: number; y: number }
@@ -16,8 +14,8 @@ interface Blatt { w: number; h: number; fein: number; posen: Record<string, { fu
 export interface Blattpose { b: string; rot?: number; lehn?: number; sx?: number; sy?: number; dx?: number; dy?: number; um?: boolean; /** Ihr Werkzeug ist gerade unterwegs: So weit um den Ort `maul` wird es nicht gezeichnet. */ ohne?: number }
 /** Wie sich eine Figur in Ruhe bewegt: `weh` Wind im Stoff (Punkte), `eil` wie schnell, `atem` (Punkte an den Schultern). `hell`: So viel bleibt von ganz hellen Stellen, damit Haut und weißes Haar im Kampflicht nicht ausbrennen. */
 interface Art { weh: number; eil: number; atem: number; hell: number; /** Grundton der ganzen Figur, wenn sie im Licht zu blass wird. */ grund?: number }
-const ART: Record<string, Art> = { gloeckner: { weh: 1.6, eil: 1.1, atem: 2.2, hell: .66, grund: .64 }, koenigin: { weh: 3.4, eil: .9, atem: .8, hell: .74, grund: .66 }, altwolf: { weh: 4, eil: .9, atem: 1.8, hell: .7, grund: .54 } };
-const BLATT: Record<string, Blatt> = { gloeckner: GLOCKE, koenigin: KOENIGIN, altwolf: WOLF };
+const ART: Record<string, Art> = { altwolf: { weh: 4, eil: .9, atem: 1.8, hell: .7, grund: .54 } };
+const BLATT: Record<string, Blatt> = { altwolf: WOLF };
 
 const VS = `#version 300 es
 out vec2 v; void main(){ v=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(v*2.-1.,0.,1.); }`;
@@ -44,7 +42,7 @@ export const zwischen = (a: Blattpose, b: Blattpose, k: number): Blattpose => { 
 
 export class Blattfigur {
   readonly name: string; private B: Blatt; private A: Art; private bild: HTMLImageElement[] = []; private tex: WebGLTexture[] = []; private von: WebGL2RenderingContext | null = null; private jetzt: Blattpose = { b: 'k1' }; private wind = 0; private alt = ''; private seit = 0;
-  constructor(name: 'gloeckner' | 'koenigin' | 'altwolf') { this.name = name; this.B = BLATT[name]!; this.A = ART[name]!; }
+  constructor(name: 'altwolf') { this.name = name; this.B = BLATT[name]!; this.A = ART[name]!; }
   async lade(): Promise<this> { this.bild = await Promise.all([ladeBild(BILD[`p_blatt_${this.name}`]!), ladeBild(BILD[`p_blatt_${this.name}_f`]!)]); this.lege(); return this; }
   private lege(): void {
     const g = zeichner(); if (this.von === g && this.tex.length) return; this.von = g; this.tex = this.bild.map(b => { const t = g.createTexture()!; g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, b); g.generateMipmap(g.TEXTURE_2D); for (const [k, w] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]] as const) g.texParameteri(g.TEXTURE_2D, k, w); return t; });
