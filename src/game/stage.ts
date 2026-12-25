@@ -15,11 +15,9 @@ import type { Pose as Haltung3D } from './haltung.ts';
 import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
 import { HELDEN, type HeldEintrag } from './helden.ts';
-import { F_POSEN, faengerRuhe } from './faenger3d.ts';
-import type { Faenger3D } from './faenger3d.ts';
-import { T_POSEN, type Tod3D } from './tod3d.ts';
-import { H_POSEN, hexeRuhe, type Hexe3D } from './hexe3d.ts';
+import { FAENGER_P, HEXE_P, TOD_P, faengerRuhe, hexeRuhe } from './bossposen.ts';
 import { eigenesEnde, jetzt, maleSatz, wach } from './posen.ts';
+import type { Blattfigur } from './bossblatt.ts';
 import { anhaltend } from './fx.ts';
 import { ofenGlut } from './ofen.ts';
 import { WESEN, atmen, sterben, zucken, TROCKEN } from './wesen.ts';
@@ -93,7 +91,7 @@ export class Stage {
   veil = 0; private veilNow = 0; fire = 1;
 
   /** Figuren, die sich selbst zeichnen, nach Sprite-Name. */ maler = new Map<string, Selbstmaler>();
-  /** Rattenfänger, wird erst vor seinem Kampf geladen. */ faenger: Faenger3D | null = null; private fBlatt = ''; private fGlut: [number, number][] = []; private fRohr: [number, number][] = [];
+  /** Rattenfänger, wird erst vor seinem Kampf geladen. */ faenger: Blattfigur | null = null; private fBlatt = ''; private fGlut: [number, number][] = []; private fRohr: [number, number][] = [];
   constructor(r: Renderer, atlas: Record<string, Atlas>, held: Held3D) { setTimeout(() => this.nahbild.vorbereiten(), 1200);
     this.r = r; this.held = held; this.atlas = atlas; this.world = new World(atlas, w2s);
     this.hero = new Actor({ key: 'main', sprite: '0', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
@@ -441,19 +439,18 @@ export class Stage {
   private drawFaenger(a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
     const F = this.faenger; if (!F) return; const t = this.t, c = a.clip, schlag = c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, spielt = t < a.spielt, S = Math.max(.6, 1.5 * this.r.quality);
     const J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 12) * 8 + (matt ? 1 : spielt ? 2 : schlag ? 3 : zuckt ? 4 : 0)), da = J?.sicht ?? 1, lebt = wach(this, a), ende = eigenesEnde(a); if (ende) die = 0; if (b !== this.fBlatt) {
-      this.fBlatt = b; const P = matt ? F_POSEN.matt : spielt ? F_POSEN.spiel : schlag ? F_POSEN.zeig : zuckt ? F_POSEN.zuck : F_POSEN.ruhe, w = Math.sin(t * 1.7);
-      F.miene = matt || zuckt ? 'schmerz' : schlag ? 'wut' : spielt ? 'ernst' : 'grins'; const p = spielt ? { ...P, hr: [P.hr[0] + 6 * Math.sin(t * 2.6), P.hr[1], P.hr[2] + 3 * Math.sin(t * 2.6)] as typeof P.hr } : P === F_POSEN.ruhe ? this.calm ? { ...P, cr: [P.cr[0], P.cr[1] + 1.6 * w, P.cr[2]] as typeof P.cr } : faengerRuhe(t) : P;
-      this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(p, x, y, 1 / 12, t, S, HB, spielt || (t + 1.3) % 4.7 < .09 ? 1 : 0)); this.fGlut = F.leuchten().augen; this.fRohr = F.rohr(); }
+      this.fBlatt = b; const Q = FAENGER_P, p = matt ? Q.matt : spielt ? Math.floor(t * 1.6) % 2 ? Q.wiegt : Q.wiegt2 : schlag ? Q.zeig : zuckt ? Q.zuck : this.calm ? Q.ruhe : faengerRuhe(t);
+      this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(p, x, y, 1 / 12, t, S, HB)); this.fGlut = F.augen(); this.fRohr = [F.ort('rohr0', [-80, -170]), F.ort('rohr1', [0, -190])]; }
     if (!a.dead && this.fRohr.length) { const [p, q] = this.fRohr as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.2, 12, [.90, 1, .95], [.34, .80, .56], [.04, .30, .16], spielt || schlag ? .8 : .42); }
     if (lebt && !spielt && (J || !matt)) for (const [u, v] of this.fGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 10, [.16, .95, .52], .55, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 3.2, [.80, 1, .90], 1.5, .7); }
     const L: V3 = [.18, .82, .38], k = (1 - die) * born * da; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .75 + (spielt ? .35 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: LIMETTE });
   }
-  /** Knusperhexe, wird erst vor ihrem Kampf geladen. */ hexe: Hexe3D | null = null; private hSchatten = 2.6; private hSchattenT = 0; private hBlatt = ''; private hGlut: [number, number][] = [];
+  /** Knusperhexe, wird erst vor ihrem Kampf geladen. */ hexe: Blattfigur | null = null; private hSchatten = 2.6; private hSchattenT = 0; private hBlatt = ''; private hGlut: [number, number][] = [];
   /** Zeichnet die Knusperhexe live, alle 1/12 Sekunde ein neues Blatt. Sie bleibt dunkel, nur Umriss und Augen glühen rosa. */
   private drawHexe(a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
     const F = this.hexe; if (!F) return; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.5 * this.r.quality), J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 12) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0)), da = J?.sicht ?? 1, lebt = wach(this, a), ende = eigenesEnde(a); if (ende) die = 0;
-    if (b !== this.hBlatt) { this.hBlatt = b; const P = matt ? H_POSEN.matt : schlag ? H_POSEN.zeig : zuckt ? H_POSEN.zuck : hexeRuhe(this.calm ? t % 8 : t); F.miene = matt || zuckt ? 'schmerz' : schlag ? 'wut' : 'mild'; this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(P, x, y, 1 / 12, t, S, HB, (t + 1.3) % 5.3 < .09 ? 1 : 0)); this.hGlut = F.leuchten().augen; }
+    if (b !== this.hBlatt) { this.hBlatt = b; const P = matt ? HEXE_P.matt : schlag ? HEXE_P.zeig : zuckt ? HEXE_P.zuck : hexeRuhe(this.calm ? t % 8 : t); this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(P, x, y, 1 / 12, t, S, HB)); this.hGlut = F.augen(); }
     const k = (1 - die) * born * da, L: V3 = [1, .30, .62], puls = this.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
     if (lebt && (J || !matt)) for (const [u, v] of this.hGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 13, [1, .16, .56], .62 * puls, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 3.6, [1, .82, .94], 1.5 * puls, .7); }
     this.r.lights.push({ x, y: y - 110, r: 400, s: .34 * k, c: L }); this.r.add.glow(x, y + 4, 170, L, .16 * k, .16);
@@ -462,11 +459,11 @@ export class Stage {
       this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x: x + 26, y: y + 10, z: sy - 60, rot: w, sq: 1 + w, scale: a.scale * this.hSchatten, flip: 1, al: .74 * a.al * born * da, hi: 0, wh: 0, die: 0, tint: [.015, .004, .012, 1], rim: [.34, .05, .18], left: false, ghost: 0, aura: 0 }); }
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .75 + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: ROSA });
   }
-  /** Gevatter Tod, wird erst vor seinem Kampf geladen. */ tod: Tod3D | null = null; private tBlatt = ''; private tGlut: [number, number][] = [];
+  /** Gevatter Tod, wird erst vor seinem Kampf geladen. */ tod: Blattfigur | null = null; private tBlatt = ''; private tGlut: [number, number][] = [];
   /** Zeichnet Gevatter Tod live, nur sechs Blätter je Sekunde. Er steht fast still: weißer Schein und Augen bleiben gleich hell, nichts pulsiert, nichts schwebt. */
   private drawTod(a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
     const F = this.tod; if (!F) return; if (!jetzt(this, a)) x = w2s(a.x + (o.x - a.x) * .15, a.y)[0]; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.7 * this.r.quality), J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 6) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0)), lebt = wach(this, a), ende = eigenesEnde(a);
-    if (b !== this.tBlatt) { this.tBlatt = b; const P = matt ? T_POSEN.matt : schlag ? T_POSEN.loesch : zuckt ? T_POSEN.zuck : T_POSEN.ruhe; this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(P, x, y, 1 / 6, t, S, HB, (t + 1.3) % 9.1 < .17 ? 1 : 0)); this.tGlut = F.augen(); }
+    if (b !== this.tBlatt) { this.tBlatt = b; const P = matt ? TOD_P.matt : schlag ? TOD_P.loesch : zuckt ? TOD_P.zuck : TOD_P.ruhe; this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(P, x, y, 1 / 6, t, S, HB)); this.tGlut = F.augen(); }
     const weg = a.dead && !ende ? clamp((t - a.dead - .2) / 1.2) : 0, k = (1 - weg) * born * (J?.sicht ?? 1), m = a.scale * (J?.gross ?? 1), L: V3 = [.72, .80, 1]; // besiegt bleibt er stehen und verlischt
     if (lebt && (J || !matt)) for (const [u, v] of this.tGlut) { this.r.add.glow(x + u * m, y + v * m, 6, [.80, .88, 1], .28, .5); this.r.add.glow(x + u * m, y + v * m, 2.4, [1, 1, 1], 1.9, .8); }
     this.r.lights.push({ x, y: y - 190, r: 460, s: .55 * k, c: L }); // die Augen bleiben schwarz, nur der Punkt leuchtet

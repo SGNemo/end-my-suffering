@@ -1,4 +1,4 @@
-/** Rumpelstilzchen im Kampf: Figur mit Spinnrad, seine drei eigenen Schritte und sein Hieb mit dem Goldfaden. */
+/** Rumpelstilzchen im Kampf: Figur aus gezeichneten Posen (`RUMPEL_P` in `bossposen.ts`), dazu das drehende Spinnrad aus `rumpel3d.ts`, seine drei eigenen Schritte und sein Hieb mit dem Goldfaden. */
 import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
@@ -12,7 +12,9 @@ import { FALL } from '../figures.ts';
 import { HB } from '../gl.ts';
 import { COL } from '../icons.ts';
 import { INTRO_RUMPEL } from '../intro_rumpel.ts';
-import { GROESSE, R_POSEN, R_POSEN as P, Rumpel3D, rumpelRuhe, TEILUNG } from '../rumpel3d.ts';
+import { Blattfigur } from '../bossblatt.ts';
+import { RUMPEL_P as P, rumpelRuhe } from '../bossposen.ts';
+import { GROESSE, Rumpel3D, TEILUNG } from '../rumpel3d.ts';
 import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
@@ -53,16 +55,15 @@ function zaehne(st: Stage, a: P2, b: () => P2, n: number, dur: number, gold: boo
 /** Durchhängender Faden zwischen zwei Punkten. */
 function faden(st: Stage, a: P2, b: P2, hang: number, amp: number, w = 1.5): void { const f = (u: number): P2 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + hang * 4 * u * (1 - u)]; for (let i = 0; i < 14; i++) { const p = f(i / 14), q = f((i + 1) / 14); st.r.lines.seg(K.LINE, p[0], p[1], q[0], q[1], w, 11, ...FADEN, amp); } }
 
-let laedt: Promise<void> | null = null, figur: Rumpel3D | null = null, blatt = '', augen: P2[] = [];
+let laedt: Promise<void> | null = null, figur: Blattfigur | null = null, achse: P2 = [-80, -50], blatt = '', augen: P2[] = [];
 /** Bilder des Rads von einer Speiche zur nächsten, einmal beim Laden gezeichnet. */ const RAD = 12;
 /** Die Figur bekommt alle 1/12 Sekunde ein neues Blatt, beim Spinnen alle 1/24. Rad und Faden laufen in jedem Bild weiter, sonst ruckeln die Speichen. */
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .3, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, spinnt = s.spinnt && !a.dead;
   const dt = klemm(t - s.zuletzt, 0, .1); s.zuletzt = t; s.tempo += ((spinnt ? st.calm ? 1.6 : 3.4 : 0) - s.tempo) * Math.min(1, dt * (spinnt ? 3 : 1.6)); s.winkel -= s.tempo * dt; s.voll += ((spinnt ? s.fuelle * (1 - Math.exp(-(t - s.seit) * .9)) : 0) - s.voll) * Math.min(1, dt * 6);
   const fps = spinnt ? 24 : 12, J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), b = J?.key ?? String(Math.floor(t * fps) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : spinnt ? 2 : 0)); if (b !== blatt) {
-    blatt = b; const N = R_POSEN.spinn, z = Math.sin(t * 3.4); F.spinnt = spinnt && !schlag; F.gerissen = matt;
-    const p = matt ? R_POSEN.matt : schlag ? R_POSEN.zieh : zuckt ? R_POSEN.zuck : spinnt ? { ...N, g: [N.g[0] + .05 * z, N.g[1] + .03 * Math.cos(t * 3.4), N.g[2]] as typeof N.g, l: [N.l[0] - .06 * z, N.l[1] + .05 * z, N.l[2]] as typeof N.l, kr: [N.kr[0] + 3 * z, N.kr[1], N.kr[2]] as typeof N.kr } : rumpelRuhe(st.calm ? t % 7 : t);
-    st.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(p, x, y, 1 / fps, t, Math.max(.6, 1.5 * st.r.quality), HB, a.dead || (t + 1.3) % 4.1 < .09 ? 1 : 0)); augen = F.leuchten().augen; const q = F.orte(); s.nabe = q.nabe; s.hand = q.hand; }
+    blatt = b; const p = matt ? P.matt : schlag ? P.zieh : zuckt ? P.zuck : spinnt ? [P.spinn, P.spinn2, P.spinn, P.spinn3][Math.floor(t * 5) % 4]! : rumpelRuhe(st.calm ? t % 7 : t);
+    st.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(p, x, y, 1 / fps, t, Math.max(.6, 1.5 * st.r.quality), HB)); augen = F.augen(); s.nabe = achse; s.hand = F.ort('hand', [-40, -110]); }
   { const k = Math.min(1, dt * 14); s.glatt = [s.glatt[0] + (s.hand[0] - s.glatt[0]) * k, s.glatt[1] + (s.hand[1] - s.glatt[1]) * k]; }
   if (eigen) die = 0; const L: [number, number, number] = [.90, .62, .14], k = (1 - die) * born * da, m = a.scale, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
   if (wach(st, a) && (J || !matt)) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .74, .08], .55 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .96, .6], 1.4 * puls, .7); }
@@ -98,7 +99,7 @@ bewegt('rumpel', {
 
 export const RUMPEL_BILD: Chefbild = {
   look: { sprite: 'rumpel', size: 2.5, scale: 1.17 * GROESSE, shadow: 60 }, platz: id => id === 'rumpel' ? [9.4, .8] : undefined, hit: .5, abschied: 4.8, intro: INTRO_RUMPEL,
-  lade: st => laedt ??= (async () => { await Promise.all([ladeDinge('muenze'), ladeDinge('zahn')]); const f = new Rumpel3D(); await f.lade(datei('held.glb')); f.radbilder(RAD, 1.25, HB, (i, c) => st.r.heroPic(HB.n + 3 + i, c)); figur = f; st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { await Promise.all([ladeDinge('muenze'), ladeDinge('zahn')]); const rad = new Rumpel3D(); await rad.lade(datei('held.glb')); rad.radbilder(RAD, 1.25, HB, (i, c) => st.r.heroPic(HB.n + 3 + i, c)); achse = rad.orte().nabe; figur = await new Blattfigur('rumpel').lade(); st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   aufbau(f) {
     antreten(f.st, 'rumpel'); art = 1; const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'rumpel'); legeDinge(st, 'muenze'); legeDinge(st, 'zahn'); if (!A) return; let naechst = 0;
     st.run(1e9, () => { if (!A.dead && A.al > .5) netz(st, A, von(A)); });

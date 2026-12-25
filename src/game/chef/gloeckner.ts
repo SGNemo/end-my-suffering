@@ -71,7 +71,7 @@ function stirbt(st: Stage, A: Actor): void {
 }
 
 export const GLOECKNER_BILD: Chefbild = {
-  look: { sprite: 'gloeckner', size: 4.7, scale: 1.6, shadow: 140 }, intro: INTRO_GLOCKE,
+  look: { sprite: 'gloeckner', size: 4.4, shadow: 104 }, intro: INTRO_GLOCKE,
   raeume: () => raeumeFigur('gloeckner'),
   lade: async () => { await Promise.all([laedt ??= lade(), ladeFigur('gloeckner')]); },
   hit: .5, abschied: 4.7,

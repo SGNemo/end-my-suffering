@@ -1,4 +1,4 @@
-/** Bosse aus gezeichneten Posen: Jede Haltung ist eine Zeichnung aus dem Posenblatt des Auftraggebers (`p_blatt_<name>`, gebaut mit `tools/art/posen/boss.py`), nie nachgezeichnet.
+/** Bosse als plastische Körper aus den Zeichnungen des Auftraggebers: Jede Haltung ist ein Körper mit echter Tiefe, Farbe aus seinem Posenblatt (`p_blatt_<name>`, `tools/art/posen/boss.py`), Tiefe aus `_z` (`tools/art/posen/tiefe.py`). So dreht sich die Figur wirklich, verdeckt sich selbst und nimmt Licht von allen Seiten an, sieht aber genau aus wie gezeichnet.
  *  Gewechselt wird hart wie im Anime, dazwischen halten Atem, Haar und Stoff sie lebendig: `_f` nennt je Punkt die Richtung der Fläche (R, G, für `heldlicht.ts`) und wie frei er weht (B).
  *  Nach außen wie `Held3D` (`male`, `wische`, `leuchten`), deshalb laufen `posen.ts`, Aura und Licht unverändert. Alle Orte in Kampfpunkten ab dem Fuß. */
 import { BILD } from './assets.ts';
@@ -6,60 +6,90 @@ import { ladeBild } from './intro.ts';
 import type { Zeichnung } from './heldlicht.ts';
 import { schraffur } from './tusche.ts';
 import WOLF from './blatt/altwolf.json' with { type: 'json' };
+import GLOCKE from './blatt/gloeckner.json' with { type: 'json' };
+import HEXE from './blatt/hexe.json' with { type: 'json' };
+import KOENIGIN from './blatt/koenigin.json' with { type: 'json' };
+import TOD from './blatt/tod.json' with { type: 'json' };
+import FEE from './blatt/zahnfee.json' with { type: 'json' };
+import FAENGER from './blatt/faenger.json' with { type: 'json' };
+import BLAUBART from './blatt/blaubart.json' with { type: 'json' };
+import SAND from './blatt/sandmann.json' with { type: 'json' };
+import RUMPEL from './blatt/rumpel.json' with { type: 'json' };
+import IRRLICHT from './blatt/irrlicht.json' with { type: 'json' };
+import DREIZEHN from './blatt/fee.json' with { type: 'json' };
 
 type P2 = [number, number];
 interface Box { w: number; h: number; x: number; y: number }
-interface Blatt { w: number; h: number; fein: number; posen: Record<string, { fuss: number[]; auge: number[][]; ort: Record<string, number[]>; r: number[] }> }
+interface Blatt { w: number; h: number; fein: number; posen: Record<string, { fuss: number[]; auge: number[][]; ort: Record<string, number[]>; r: number[]; /** Drehachse: x ab dem Fuß, Tiefe 0 bis 1. */ achse: number[] }> }
 /** Eine Haltung: welche Zeichnung `b` und wie sie steht. `lehn` schert um die Füße (oben nach rechts), `sx`/`sy` strecken, `um` spiegelt. */
-export interface Blattpose { b: string; rot?: number; lehn?: number; sx?: number; sy?: number; dx?: number; dy?: number; um?: boolean; /** Ihr Werkzeug ist gerade unterwegs: So weit um den Ort `maul` wird es nicht gezeichnet. */ ohne?: number }
+export interface Blattpose { b: string; rot?: number; lehn?: number; sx?: number; sy?: number; dx?: number; dy?: number; um?: boolean; /** Drehung um die Hochachse in Grad (negativ: zum Helden hin) und Neigung (positiv: nach vorn gebeugt). */ dreh?: number; kipp?: number; /** Kopf zusätzlich zum Körper gedreht, Grad. */ kopf?: number; /** Ihr Werkzeug ist gerade unterwegs: So weit um den Ort `maul` wird es nicht gezeichnet. */ ohne?: number }
 /** Wie sich eine Figur in Ruhe bewegt: `weh` Wind im Stoff (Punkte), `eil` wie schnell, `atem` (Punkte an den Schultern). `hell`: So viel bleibt von ganz hellen Stellen, damit Haut und weißes Haar im Kampflicht nicht ausbrennen. */
-interface Art { weh: number; eil: number; atem: number; hell: number; /** Grundton der ganzen Figur, wenn sie im Licht zu blass wird. */ grund?: number }
-const ART: Record<string, Art> = { altwolf: { weh: 4, eil: .9, atem: 1.8, hell: .7, grund: .54 } };
-const BLATT: Record<string, Blatt> = { altwolf: WOLF };
+interface Art { weh: number; eil: number; atem: number; hell: number; /** Wie stark er sich in der Ruhe hin und her dreht. */ wiegt: number; /** Grundton der ganzen Figur, wenn sie im Licht zu blass wird. */ grund?: number }
+const ART: Record<string, Art> = { tod: { wiegt: 0.35, weh: 3.2, eil: .55, atem: .5, hell: .5, grund: .84 }, hexe: { wiegt: 1, weh: 2.6, eil: 1.5, atem: 1.3, hell: .62, grund: .8 }, zahnfee: { wiegt: 1.2, weh: 5.5, eil: 2.1, atem: 1, hell: .58, grund: .76 }, gloeckner: { wiegt: 0.9, weh: 1.6, eil: 1.1, atem: 2.2, hell: .66, grund: .64 }, koenigin: { wiegt: 0.8, weh: 3.4, eil: .9, atem: .8, hell: .74, grund: .66 }, altwolf: { wiegt: 0.6, weh: 4, eil: .9, atem: 1.8, hell: .7, grund: .54 },
+  faenger: { wiegt: 1.2, weh: 3, eil: 1.3, atem: 1, hell: .6, grund: .8 }, blaubart: { wiegt: 0.45, weh: 2.2, eil: .5, atem: .9, hell: .62, grund: .86 }, sandmann: { wiegt: 0.8, weh: 2, eil: .7, atem: 1.4, hell: .55, grund: .74 }, rumpel: { wiegt: 1.3, weh: 2.6, eil: 1.8, atem: 1.6, hell: .74, grund: .78 }, irrlicht: { wiegt: 1.5, weh: 9, eil: 2.6, atem: 0, hell: .8, grund: .92 }, fee: { wiegt: .5, weh: 3.2, eil: .7, atem: 0, hell: .6, grund: .82 } };
+const BLATT: Record<string, Blatt> = { tod: TOD, hexe: HEXE, zahnfee: FEE, gloeckner: GLOCKE, koenigin: KOENIGIN, altwolf: WOLF, faenger: FAENGER, blaubart: BLAUBART, sandmann: SAND, rumpel: RUMPEL, fee: DREIZEHN, irrlicht: IRRLICHT };
+export type Blattname = 'tod' | 'hexe' | 'zahnfee' | 'gloeckner' | 'koenigin' | 'altwolf' | 'faenger' | 'blaubart' | 'sandmann' | 'rumpel' | 'fee' | 'irrlicht';
 
+/** Wie tief ein Körper ist (Kampfpunkte von ganz hinten bis ganz vorn), wie nah die Kamera steht, Maschenweite des Netzes (Bildpunkte im Blatt) und ab welchem Sprung (Anteil der Tiefe) es aufreißt. */ const TIEF = 100, NAH = 1 / 1100, MASCHE = 4, RISS = .08;
+/** Das Netz liegt über der Zeichnung und wird in die Tiefe gezogen (`uZ` oben). Wo ein Arm oder Stab vor etwas anderem steht, reißt es genau an der Tuschelinie auf: `uLage` 0 zeichnet alles samt der vorderen Seite solcher Risse, 1 ihre hintere Seite, 2 was dahinter liegt (`uH`, `uZ` unten). */
 const VS = `#version 300 es
-out vec2 v; void main(){ v=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(v*2.-1.,0.,1.); }`;
+precision highp float; precision highp int; uniform highp sampler2D uF,uZ; uniform vec4 uBox,uR; uniform vec2 uFuss,uG,uAchse; uniform ivec2 uN; uniform int uLage; uniform mat3 uM; uniform float uFein,uT,uWind; uniform vec3 uA,uD; out vec2 vE,vQ,vD; flat out float vMitte;
+float tief(vec2 e){ vec2 u=(uR.xy+clamp(e,vec2(1.),uR.zw-1.))/uG; return textureLod(uZ,vec2(u.x,u.y*.5+(uLage==2?.5:0.)),0.).r; }
+void main(){ int c=gl_VertexID%6,k=gl_VertexID/6; vec2 m=vec2(k%uN.x,k/uN.x),ecke=vec2(c==1||c==2||c==4?1:0,c==2||c==4||c==5?1:0),ma=uR.zw/vec2(uN),e=(m+ecke)*ma; vE=e; float z=tief(e); vMitte=-1.;
+ if(uLage<2){ float lo=9.,hi=-9.; for(int i=0;i<9;i++){ float d=tief((m+vec2(i%3,i/3)*.5)*ma); lo=min(lo,d); hi=max(hi,d); } if(hi-lo>${RISS}){ vMitte=(hi+lo)*.5; z=uLage==0?max(z,hi-${(RISS * .5).toFixed(4)}):min(z,lo+${(RISS * .5).toFixed(4)}); } else if(uLage==1){ gl_Position=vec4(9.,9.,9.,1.); return; } }
+ vec2 u=(uR.xy+clamp(e,vec2(1.),uR.zw-1.))/uG,q=(e-uFuss)/uFein; vQ=q; float h=clamp(-q.y/240.,0.,1.2),w=textureLod(uF,u,0.).b,s=uT*uA.y*6.2831*.35,atem=sin(uT*1.55); z=(z-uAchse.y)*${TIEF.toFixed(1)}-(uLage==2?1.5:0.);
+ q.y-=uA.z*atem*smoothstep(.25,.85,h); z+=uA.z*1.6*atem*smoothstep(.35,.6,h)*smoothstep(1.,.7,h);
+ q-=vec2(sin(s-q.y*.030+q.x*.011)+.45*sin(s*1.7-q.y*.055+2.)-uWind*2.2,.35*sin(s*1.2-q.x*.04+1.)+abs(uWind)*-.5)*uA.x*w; z+=1.6*uA.x*w*sin(s*.9-q.y*.04+q.x*.02);
+ float g=uD.x*(.75+.35*h)+uD.z*smoothstep(.72,.92,h)*smoothstep(70.,30.,abs(q.x-uAchse.x)),C=cos(g),S=sin(g),x=q.x-uAchse.x; vec2 r=vec2(x*C+z*S,z*C-x*S); q.x=uAchse.x+r.x; z=r.y;
+ float K=cos(uD.y),L=sin(uD.y); r=vec2(q.y*K+z*L,z*K-q.y*L); q.y=r.x; z=r.y; float n=1./(1.-clamp(z,-300.,300.)*${NAH.toFixed(6)}); q=(q-vec2(0.,-130.))*n+vec2(0.,-130.);
+ vec2 p=(uM*vec3(q,1.)).xy; vD=vec2(g,uD.y); gl_Position=vec4((p.x+uBox.x)/uBox.z*2.-1.,1.-(p.y+uBox.y)/uBox.w*2.,-z/600.,1.); }`;
 const FS = `#version 300 es
-precision highp float; in vec2 v; out vec4 o; uniform sampler2D uC,uF; uniform vec4 uBox,uR; uniform vec2 uFuss,uG; uniform mat3 uM; uniform float uFein,uT,uWind,uForm,uUm,uHell,uGrund; uniform vec3 uA,uO;
-void main(){ vec2 p=vec2(v.x*uBox.z-uBox.x,(1.-v.y)*uBox.w-uBox.y),q=(uM*vec3(p,1.)).xy; float h=clamp(-q.y/240.,0.,1.2);
- q.y+=uA.z*sin(uT*1.55)*smoothstep(.25,.85,h); q.x+=uA.z*.5*sin(uT*1.55+1.)*smoothstep(.5,1.,h)*-sign(q.x)*.4;
- vec2 e=uFuss+q*uFein; float w=0.; if(e.x>0.&&e.y>0.&&e.x<uR.z&&e.y<uR.w) w=texture(uF,(uR.xy+e)/uG).b;
- float s=uT*uA.y*6.2831*.35; vec2 d=vec2(sin(s-q.y*.030+q.x*.011)+.45*sin(s*1.7-q.y*.055+2.)-uWind*2.2,.35*sin(s*1.2-q.x*.04+1.)+abs(uWind)*-.5)*uA.x*w;
- e+=d*uFein; if(e.x<0.||e.y<0.||e.x>uR.z||e.y>uR.w){ o=vec4(0.); return; } vec2 u=(uR.xy+e)/uG; vec4 c=texture(uC,u); if(uO.z>0.) c.a*=smoothstep(uO.z-4.,uO.z+2.,distance(q,uO.xy));
- if(uForm>.5){ vec2 n=texture(uF,u).rg*2.-1.; n.x*=uUm; o=vec4(vec3(n,sqrt(max(0.,1.-dot(n,n))))*.5+.5,1.)*c.a; } else { c.rgb*=uGrund*mix(1.,uHell,smoothstep(.25,.95,dot(c.rgb,vec3(.3,.6,.1)))); o=vec4(c.rgb*c.a,c.a); } }`;
+precision highp float; precision highp int; in vec2 vE,vQ,vD; flat in float vMitte; out vec4 o; uniform highp sampler2D uC,uF,uZ,uH; uniform vec4 uR; uniform vec2 uG; uniform int uLage; uniform float uForm,uUm,uHell,uGrund; uniform vec3 uO;
+float z(vec2 e){ vec2 u=(uR.xy+clamp(e,vec2(1.),uR.zw-1.))/uG; return texture(uZ,vec2(u.x,u.y*.5+(uLage==2?.5:0.))).r; }
+void main(){ vec2 u=(uR.xy+vE)/uG; vec4 c=uLage==2?texture(uH,u):texture(uC,u); if(uO.z>0.) c.a*=smoothstep(uO.z-4.,uO.z+2.,distance(vQ,uO.xy));
+ if(vMitte>0.){ float d=smoothstep(-.02,.02,z(vE)-vMitte); c.a*=uLage==0?d:1.-d; } c.a=smoothstep(.1,.9,c.a); if(c.a<.05) discard;
+ vec2 g=vec2(z(vE-vec2(5.,0.))-z(vE+vec2(5.,0.)),z(vE+vec2(0.,5.))-z(vE-vec2(0.,5.)))*22.; vec3 n=vec3(texture(uF,u).rg*2.-1.,0.); n=normalize(vec3(n.xy*.8+g/(1.+length(g)),.75));
+ float C=cos(vD.x),S=sin(vD.x),K=cos(vD.y),L=sin(vD.y); n=vec3(n.x*C+n.z*S,n.y,n.z*C-n.x*S); n=vec3(n.x,n.y*K-n.z*L,n.z*K+n.y*L); n.x*=uUm;
+ if(uForm>.5) o=vec4(normalize(n)*.5+.5,c.a); else { c.rgb*=uGrund*mix(1.,uHell,smoothstep(.25,.95,dot(c.rgb,vec3(.3,.6,.1)))); c.rgb*=mix(.72,1.10,smoothstep(.10,.24,dot(n,normalize(vec3(-.55,.6,.58))))); o=c; } }`;
 
 /** Ein Zeichner für alle, damit nur eine Leinwand auf der Grafikkarte liegt. */
 let gl: WebGL2RenderingContext | null = null, U: Record<string, WebGLUniformLocation | null> = {};
 function zeichner(): WebGL2RenderingContext {
-  if (gl && !gl.isContextLost()) return gl; const c = document.createElement('canvas'), g = gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false })!, P = g.createProgram()!;
+  if (gl && !gl.isContextLost()) return gl; const c = document.createElement('canvas'), g = gl = c.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true })!, P = g.createProgram()!;
   for (const [t, s] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]] as const) { const q = g.createShader(t)!; g.shaderSource(q, s); g.compileShader(q); if (!g.getShaderParameter(q, g.COMPILE_STATUS) && !g.isContextLost()) throw new Error('bossblatt: ' + g.getShaderInfoLog(q)); g.attachShader(P, q); }
-  g.linkProgram(P); g.useProgram(P); U = {}; for (const n of ['uC', 'uF', 'uBox', 'uR', 'uFuss', 'uG', 'uM', 'uFein', 'uT', 'uWind', 'uForm', 'uUm', 'uA', 'uO', 'uHell', 'uGrund']) U[n] = g.getUniformLocation(P, n); g.uniform1i(U.uC!, 0); g.uniform1i(U.uF!, 1); g.bindVertexArray(g.createVertexArray()); return g;
+  g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS) && !g.isContextLost()) throw new Error('bossblatt: ' + g.getProgramInfoLog(P)); g.useProgram(P); U = {}; for (const n of ['uC', 'uF', 'uBox', 'uR', 'uFuss', 'uG', 'uM', 'uFein', 'uT', 'uWind', 'uForm', 'uUm', 'uA', 'uO', 'uHell', 'uGrund', 'uZ', 'uAchse', 'uD', 'uH', 'uN', 'uLage']) U[n] = g.getUniformLocation(P, n); g.uniform1i(U.uC!, 0); g.uniform1i(U.uF!, 1); g.uniform1i(U.uZ!, 2); g.uniform1i(U.uH!, 3); g.enable(g.DEPTH_TEST); g.enable(g.SAMPLE_ALPHA_TO_COVERAGE); g.bindVertexArray(g.createVertexArray()); return g;
 }
 /** Vom Bild auf den Kampfplatz, ab dem Fuß: a c e / b d f. */
 function lage(p: Blattpose): number[] { const c = Math.cos(p.rot ?? 0), s = Math.sin(p.rot ?? 0), x = (p.sx ?? 1) * (p.um ? -1 : 1), y = p.sy ?? 1, l = -(p.lehn ?? 0) * y; return [c * x, s * x, c * l - s * y, s * l + c * y, p.dx ?? 0, p.dy ?? 0]; }
 /** Zwischen zwei Haltungen derselben Zeichnung. */
-export const zwischen = (a: Blattpose, b: Blattpose, k: number): Blattpose => { const m = (f: 'rot' | 'lehn' | 'dx' | 'dy' | 'sx' | 'sy', d: number) => (a[f] ?? d) + ((b[f] ?? d) - (a[f] ?? d)) * k; return { b: k < .5 ? a.b : b.b, um: !!(k < .5 ? a : b).um, rot: m('rot', 0), lehn: m('lehn', 0), dx: m('dx', 0), dy: m('dy', 0), sx: m('sx', 1), sy: m('sy', 1) }; };
+export const zwischen = (a: Blattpose, b: Blattpose, k: number): Blattpose => { const m = (f: 'rot' | 'lehn' | 'dx' | 'dy' | 'sx' | 'sy' | 'dreh' | 'kipp' | 'kopf', d: number) => (a[f] ?? d) + ((b[f] ?? d) - (a[f] ?? d)) * k; return { b: k < .5 ? a.b : b.b, um: !!(k < .5 ? a : b).um, rot: m('rot', 0), lehn: m('lehn', 0), dx: m('dx', 0), dy: m('dy', 0), sx: m('sx', 1), sy: m('sy', 1), dreh: m('dreh', 0), kipp: m('kipp', 0), kopf: m('kopf', 0) }; };
 
 export class Blattfigur {
-  readonly name: string; private B: Blatt; private A: Art; private bild: HTMLImageElement[] = []; private tex: WebGLTexture[] = []; private von: WebGL2RenderingContext | null = null; private jetzt: Blattpose = { b: 'k1' }; private wind = 0; private alt = ''; private seit = 0;
-  constructor(name: 'altwolf') { this.name = name; this.B = BLATT[name]!; this.A = ART[name]!; }
-  async lade(): Promise<this> { this.bild = await Promise.all([ladeBild(BILD[`p_blatt_${this.name}`]!), ladeBild(BILD[`p_blatt_${this.name}_f`]!)]); this.lege(); return this; }
+  readonly name: string; private B: Blatt; private A: Art; private bild: HTMLImageElement[] = []; private tex: WebGLTexture[] = []; private von: WebGL2RenderingContext | null = null; private jetzt: Blattpose = { b: 'k1' }; private wind = 0; private alt = ''; private seit = 0; private zeit = 0; private schwung = 0; private alt0 = false;
+  constructor(name: Blattname) { this.name = name; this.B = BLATT[name]!; this.A = ART[name]!; }
+  async lade(): Promise<this> { this.bild = await Promise.all([ladeBild(BILD[`p_blatt_${this.name}`]!), ladeBild(BILD[`p_blatt_${this.name}_f`]!), ladeBild(BILD[`p_blatt_${this.name}_z`]!), ladeBild(BILD[`p_blatt_${this.name}_h`]!)]); this.lege(); return this; }
   private lege(): void {
     const g = zeichner(); if (this.von === g && this.tex.length) return; this.von = g; this.tex = this.bild.map(b => { const t = g.createTexture()!; g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, b); g.generateMipmap(g.TEXTURE_2D); for (const [k, w] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]] as const) g.texParameteri(g.TEXTURE_2D, k, w); return t; });
   }
   /** Gibt den Platz in der Grafikkarte frei, das nächste Bild legt ihn wieder an. */
   frei(): void { if (this.von) for (const t of this.tex) this.von.deleteTexture(t); this.tex = []; }
+  /** Drehung, Neigung, Kopf in Bogenmaß: aus der Haltung, dazu der Schwung nach einem Wechsel und ein ruhiges Wiegen. */
+  private wendung(p: Blattpose): [number, number, number] { const D = Math.PI / 180, l = p.lehn ?? 0, z = p.um ? -1 : 1, w = 5.5 * Math.sin(this.zeit * .83) * this.A.wiegt; /* nach hinten (vom Helden weg) nur wenig: Dort war beim Zeichnen nichts zu sehen */ const o = (p.dreh ?? 0) + Math.max(-20, Math.min(20, l * 110)) + this.schwung + w; return [z * D * (o < 0 ? -30 * Math.tanh(-o / 30) : 13 * Math.tanh(o / 13)), D * ((p.kipp ?? 0) + Math.max(0, -l) * 50), z * D * ((p.kopf ?? 0) - this.schwung * .5 + 5 * Math.sin(this.zeit * .61 + 1.3) * this.A.wiegt)]; }
   private zeichne(p: Blattpose, t: number, S: number, a: Box, form: boolean): HTMLCanvasElement {
-    this.lege(); const g = zeichner(), c = g.canvas as HTMLCanvasElement, W = Math.round(a.w * S), H = Math.round(a.h * S), P = this.B.posen[p.b]!, [A, B, C, D, E, F] = lage(p) as [number, number, number, number, number, number], n = 1 / (A * D - B * C);
+    this.lege(); const g = zeichner(), c = g.canvas as HTMLCanvasElement, W = Math.round(a.w * S), H = Math.round(a.h * S), P = this.B.posen[p.b]!, [A, B, C, D, E, F] = lage(p) as [number, number, number, number, number, number];
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } g.viewport(0, 0, W, H); this.tex.forEach((q, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, q); });
     g.uniform4f(U.uBox!, a.x, a.y, a.w, a.h); g.uniform4f(U.uR!, ...P.r as [number, number, number, number]); g.uniform2f(U.uFuss!, P.fuss[0]!, P.fuss[1]!); g.uniform2f(U.uG!, this.B.w, this.B.h); g.uniform1f(U.uFein!, this.B.fein); g.uniform1f(U.uT!, t % 600); g.uniform1f(U.uWind!, this.wind); g.uniform1f(U.uForm!, +form); g.uniform1f(U.uUm!, p.um ? -1 : 1); g.uniform1f(U.uHell!, this.A.hell); g.uniform1f(U.uGrund!, this.A.grund ?? 1); g.uniform3f(U.uA!, this.A.weh, this.A.eil, this.A.atem);
     const O = P.ort['maul']; g.uniform3f(U.uO!, O?.[0] ?? 0, O?.[1] ?? 0, O ? p.ohne ?? 0 : 0);
-    g.uniformMatrix3fv(U.uM!, false, [D * n, -B * n, 0, -C * n, A * n, 0, (C * F - D * E) * n, (B * E - A * F) * n, 1]); g.disable(g.BLEND); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); return c;
+    g.uniformMatrix3fv(U.uM!, false, [A, B, 0, C, D, 0, E, F, 1]); g.uniform2f(U.uAchse!, P.achse[0]!, P.achse[1]!); g.uniform3fv(U.uD!, this.wendung(p));
+    const nx = Math.ceil(P.r[2]! / MASCHE), ny = Math.ceil(P.r[3]! / MASCHE); g.uniform2i(U.uN!, nx, ny); g.disable(g.BLEND); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    for (const l of [0, 1, 2]) { g.uniform1i(U.uLage!, l); g.drawArrays(g.TRIANGLES, 0, nx * ny * 6); } return c;
   }
   /** Eine Zeichnung, höchstens bis zum nächsten Aufruf gültig. Nach einem Wechsel schwingen Haar und Stoff kurz nach. */
   male(p: Blattpose, _x: number, _y: number, dt: number, t: number, S: number, a: Box): HTMLCanvasElement {
-    if (p.b !== this.alt) { this.alt = p.b; this.seit = 0; } this.seit += dt; this.wind = 1.5 * Math.exp(-this.seit * 4.5) * Math.cos(this.seit * 13); this.jetzt = p; const c = this.zeichne(p, t, S, a, false) as Zeichnung, w = this.wind; c.form = () => { this.wind = w; return this.zeichne(p, t, S, a, true); }; c.eng = false; return c;
+    if (p.b !== this.alt) { this.alt0 = !!this.alt; this.alt = p.b; this.seit = 0; } this.seit += dt; this.zeit = t; this.schwung = this.alt0 ? 24 * Math.exp(-this.seit * 6) * Math.cos(this.seit * 11) : 0; this.wind = 1.5 * Math.exp(-this.seit * 4.5) * Math.cos(this.seit * 13); this.jetzt = p; const c = this.zeichne(p, t, S, a, false) as Zeichnung, w = this.wind; c.form = () => { this.wind = w; return this.zeichne(p, t, S, a, true); }; c.eng = false; return c;
   }
+  /** Eine Zeichnung ohne Gedächtnis und ohne Flächenlicht: für Figuren, die selbst leuchten und mehrfach im Bild stehen. */
+  einzeln(p: Blattpose, t: number, S: number, a: Box, wind = 0): HTMLCanvasElement { this.wind = wind; this.jetzt = p; const c = this.zeichne(p, t, S, a, false) as Zeichnung; c.form = undefined; return c; }
   private blatt = document.createElement('canvas');
   /** Wischbild: Die vorigen Haltungen schleifen in Schraffur hinterher, die Figur selbst zieht sich in ihre Richtung. */
   wische(p: Blattpose, alt: Blattpose[], t: number, S: number, a: Box): HTMLCanvasElement {
@@ -68,10 +98,15 @@ export class Blattfigur {
     const l = this.male(p, 0, 0, 1 / 60, t, S, a) as Zeichnung; for (let i = 3; i > 0; i--) { g.globalAlpha = .2; g.drawImage(l, i * 9 * S * (p.um ? -1 : 1), 0); } g.globalAlpha = 1; g.drawImage(l, 0, 0); (c as Zeichnung).form = l.form; (c as Zeichnung).eng = true; return c;
   }
   /** Ein benannter Ort der gezeigten Haltung (`ort` in `boss.json`). */
-  ort(n: string, sonst: P2): P2 { const o = this.B.posen[this.jetzt.b]!.ort[n]; return this.hin((o as P2 | undefined) ?? sonst); }
-  private hin([x, y]: P2): P2 { const [a, b, c, d, e, f] = lage(this.jetzt) as [number, number, number, number, number, number]; return [a * x + c * y + e, b * x + d * y + f]; }
+  ort(n: string, sonst: P2): P2 { return this.hin(this.B.posen[this.jetzt.b]!.ort[n] ?? sonst); }
+  /** Von der Zeichnung auf den Kampfplatz, mit derselben Drehung wie im Netz (`VS`). */
+  private hin([x0, y0, z0]: number[]): P2 {
+    const [a, b, c, d, e, f] = lage(this.jetzt) as [number, number, number, number, number, number], [ax, az] = this.B.posen[this.jetzt.b]!.achse as [number, number], [gier, nick, kopf] = this.wendung(this.jetzt), st = (u: number, o: number, v: number) => { const k = Math.max(0, Math.min(1, (v - u) / (o - u))); return k * k * (3 - 2 * k); };
+    const h = Math.max(0, Math.min(1.2, -y0! / 240)), g = gier * (.75 + .35 * h) + kopf * st(.72, .92, h) * st(70, 30, Math.abs(x0! - ax)); let x = x0! - ax, z = ((z0 ?? az) - az) * TIEF, y = y0!; [x, z] = [x * Math.cos(g) + z * Math.sin(g) + ax, z * Math.cos(g) - x * Math.sin(g)]; [y, z] = [y * Math.cos(nick) + z * Math.sin(nick), z * Math.cos(nick) - y * Math.sin(nick)];
+    const n = 1 / (1 - z * NAH); x *= n; y = (y + 130) * n - 130; return [a * x + c * y + e, b * x + d * y + f];
+  }
   /** Ein Ort in irgendeiner Haltung, auch wenn sie gerade nicht zu sehen ist. */
   in(p: Blattpose, n: string, sonst: P2): P2 { const alt = this.jetzt; this.jetzt = p; const o = this.ort(n, sonst); this.jetzt = alt; return o; }
   /** Augen der gezeigten Haltung, leer bei geschlossenen. */
-  augen(): P2[] { return this.B.posen[this.jetzt.b]!.auge.map(v => this.hin(v as P2)); }
+  augen(): P2[] { return this.B.posen[this.jetzt.b]!.auge.map(v => this.hin(v)); }
 }

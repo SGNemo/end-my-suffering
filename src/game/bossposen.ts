@@ -2,6 +2,25 @@
 import type { Blattpose } from './bossblatt.ts';
 const satz = <K extends string>(o: Record<K, Blattpose>): Record<K, Blattpose> => o;
 
+/** Gevatter Tod: k1 steht, k2 kommt mit der Glocke, k3 hält ein Licht in der Hand, k4 neigt das Haupt, r1 getroffen, r2 taumelt, r3 kniet, r4 hebt den Stab mit der Glocke. */
+export const TOD_P = satz({
+  ruhe: { b: 'k1' }, neigt: { b: 'k1', lehn: -.03 }, zuck: { b: 'k1', lehn: .03 }, senkt: { b: 'k2', lehn: .02 }, loesch: { b: 'k2', lehn: -.05, dx: -6 }, ueber: { b: 'k3' }, drueckt: { b: 'k3', lehn: -.03, sy: .985 }, haelt: { b: 'k3' }, loescht: { b: 'k4' },
+  treff1: { b: 'r1', lehn: .03 }, treff2: { b: 'r2' }, taumelt: { b: 'r2', lehn: .03, sy: .985 }, matt: { b: 'r2' }, laeutet: { b: 'r4' }, gebietet: { b: 'r4', lehn: -.03, sy: 1.01 }, kniet: { b: 'r3' },
+});
+/** Knusperhexe: k1 stützt sich auf die Zuckerstange, k2 zerbricht den Lebkuchen, k3 schlägt mit der Stange, k4 wird selbst zu Lebkuchen, r1 getroffen, r2 taumelt, r3 bricht als Lebkuchen in die Knie, r4 breitet die Arme aus. */
+export const HEXE_P = satz({
+  ruhe: { b: 'k1' }, schaut: { b: 'd2' }, kichert: { b: 'k1', sy: .975 }, duckt: { b: 'k1', lehn: -.10, sy: .87, sx: 1.05 }, huscht: { b: 'd3', um: true, lehn: -.24, sy: .93 }, hakt: { b: 'k3', lehn: -.10, dx: -8 }, reisst: { b: 'k3', lehn: .14, rot: .05 }, zeig: { b: 'k3' },
+  beschwoert: { b: 'k2', lehn: .05 }, hebt: { b: 'k2', lehn: .06, sy: 1.05, sx: .98 }, bricht: { b: 'k2', lehn: -.09, sy: .94, sx: 1.03 }, schlingt: { b: 'k2', lehn: -.04, sy: .96 }, wirft: { b: 'k3', lehn: -.06 },
+  treff1: { b: 'r1', lehn: .07, rot: .03 }, treff2: { b: 'r1', sy: .96 }, zuck: { b: 'r1' }, matt: { b: 'r2' }, wankt: { b: 'r2', lehn: .05, rot: .02 }, starr: { b: 'k4' }, kniet: { b: 'r3' }, ruft: { b: 'r4', sy: 1.02 }, jubelt: { b: 'r4', lehn: .03, sy: .985 },
+});
+/** Sie steht auf die Stange gestützt. Alle paar Sekunden kichert sie in sich hinein oder sieht zur Seite. */
+export function hexeRuhe(t: number): Blattpose { const u = t % 11.3 - 8.2; return u > 0 && u < 1.2 ? Math.floor(u * 6) % 2 ? HEXE_P.kichert : HEXE_P.ruhe : u >= 1.2 && u < 2.9 ? HEXE_P.schaut : HEXE_P.ruhe; }
+/** Zahnfee: k1 schwebt, k2 geht mit der Zange los, k3 greift nach dir, k4 ist zu Boden gerissen, r1 getroffen, r2 taumelt mit geschlossenen Flügeln, r3 kauert am Boden, r4 stößt die Zange vor. `ohne`: Ihre Zange ist gerade als echter Gegenstand unterwegs. */
+export const FEE_P = satz({
+  ruhe: { b: 'k1' }, zaehlt: { b: 'k3', lehn: .02 }, spannt: { b: 'k3', rot: .05 }, stuerzt: { b: 'k2', rot: -.24 }, schnappt: { b: 'r4', rot: -.20, dx: 44, dy: 16 }, droht: { b: 'r4' }, pack: { b: 'k2', lehn: -.05, ohne: 24 }, reisst: { b: 'k2', lehn: .16, rot: .06, ohne: 24 }, zieh: { b: 'k2', lehn: .08, ohne: 24 }, weg: { b: 'k3', lehn: .12, rot: .08 },
+  treffA: { b: 'r1', lehn: .04 }, treffB: { b: 'r2' }, zuck: { b: 'r1' }, matt: { b: 'r2' }, faellt: { b: 'k4' }, kauert: { b: 'r3' },
+});
+
 /** Der Lahme Wolf: k1 lauert mit angehobenem Lauf, k2 springt, k3 beißt, k4 heult, r1 getroffen, r2 rasend mit offener Naht (ersetzt k1, solange sie offen ist), r3 leckt den Verband, r4 liegt. */
 export const WOLF_P = satz({
   ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .985, sx: 1.004 }, senkt: { b: 'k1', lehn: -.03, sy: .965, sx: 1.01 }, geduckt: { b: 'k1', lehn: -.03, sy: .86, sx: 1.03 }, schleicht: { b: 'k1', lehn: -.06, sy: .93 }, schleicht2: { b: 'k1', lehn: .02, sy: .90, sx: 1.02 }, scharrt: { b: 'k1', lehn: -.05, sy: .95 }, scharrt2: { b: 'k1', lehn: .04, sy: .97 },
@@ -11,3 +30,57 @@ export const WOLF_P = satz({
 });
 /** Er belauert dich: steht lange still, atmet, senkt den Kopf. Mit offener Naht hechelt er. */
 export function wolfRuhe(t: number, wild: boolean): Blattpose { if (wild) return Math.floor(t * 5) % 2 ? WOLF_P.atmet : WOLF_P.ruhe; const u = t % 5.8; return u < 2.4 ? WOLF_P.ruhe : u < 3.1 ? WOLF_P.atmet : u < 4.9 ? WOLF_P.senkt : WOLF_P.atmet; }
+
+/** Blatt von Glöckner und Spiegelkönigin (`puppenspiel.ts`). `wisch`: schleift dieses Blatt in Schraffur hinter sich her, `bogen`: dazu zieht seine Handglocke eine Bahn. */
+export type Blatt = Blattpose & { wisch?: string; bogen?: boolean };
+/** Glöckner: k1 lauert, k2 holt aus, k3 schlägt von oben, k4 Glocke im Boden, r1 reißt an der Kette, r2 läutet am eigenen Helm, r3 getroffen, r4 kniet. */
+export const GLOECKNER_P: Record<string, Blatt> = {
+  ruhe: { b: 'k1' }, schnauft: { b: 'k1', lehn: -.03, sy: .975, sx: 1.01 }, wacht: { b: 'k2' }, bebt: { b: 'k2', lehn: -.03, sy: .97, sx: 1.01 },
+  greift: { b: 'r1', lehn: .02, sy: 1.0 }, reisst: { b: 'r1', lehn: -.05, sy: .90, sx: 1.04, wisch: 'greift' }, zerrt: { b: 'r1', lehn: .06, sy: .92, sx: 1.03 },
+  laeutetA: { b: 'r2', lehn: .06, sy: 1.02 }, laeutetB: { b: 'r2', lehn: -.05, sy: .95, sx: 1.02, wisch: 'laeutetA' },
+  duckt: { b: 'k2', sy: .90, sx: 1.04 }, sprung: { b: 'k3' }, saust: { b: 'k3', lehn: -.14, rot: -.10, sx: 1.03 }, sitzt: { b: 'k4', wisch: 'saust', bogen: true }, stemmt: { b: 'k4', lehn: .03, sy: .97 }, zurueck: { b: 'k2', lehn: .06 },
+  treff1: { b: 'r3', lehn: .07, rot: .03 }, treff2: { b: 'r3', sy: .96 }, kniet: { b: 'r4', sy: 1.02 }, sackt: { b: 'r4', lehn: -.03, sy: .97 },
+};
+/** Spiegelkönigin: k1 steht, k2 sammelt Scherben, k3 wirft, k4 sticht zu, r1 hält dir den Spiegel vor, r2 getroffen, r3 schutzlos mit zerbrochener Krone, r4 kniet. */
+export const KOENIGIN_P: Record<string, Blatt> = {
+  steht: { b: 'k1' }, lauscht: { b: 'k1', lehn: -.015 }, sammelt: { b: 'k2' }, faecher: { b: 'k2', lehn: -.02, sy: 1.02 }, holt: { b: 'k3', lehn: .09, sx: .95 }, wirft: { b: 'k3', lehn: -.03, wisch: 'holt' }, peitscht: { b: 'k3', lehn: -.06, sx: 1.03, wisch: 'holt' }, nach: { b: 'k3', lehn: .01 },
+  zueckt: { b: 'k4', lehn: .10, sx: .93 }, stoesst: { b: 'k4', lehn: -.05, sx: 1.04, wisch: 'zueckt' }, greift: { b: 'k4' }, spiegelt: { b: 'r1' }, haelt: { b: 'r1', lehn: -.03, sy: 1.01 },
+  treff1: { b: 'r2', lehn: .06, rot: .03 }, treff2: { b: 'r2', sy: .985 }, matt: { b: 'r3' }, bangt: { b: 'r3', lehn: .012, sy: .99 }, endet: { b: 'r4' },
+};
+
+/** Rattenfänger: k1 spielt, k2 dreht sich im Tanz, k3 stößt mit der Flöte zu, k4 verbeugt sich ohne Hut, r1 getroffen, r2 hält sich die Ohren zu, r3 wütend, r4 lockt mit dem Finger. Die Pirouette besteht aus gespiegelten und schmaleren Fassungen von k2. */
+export const FAENGER_P = satz({
+  ruhe: { b: 'r4' }, atmet: { b: 'r4', sy: .988, sx: 1.004 }, spiel: { b: 'k1' }, wiegt: { b: 'k1', lehn: -.05, sy: .985 }, wiegt2: { b: 'k1', lehn: .05, sy: .985 }, zeig: { b: 'k3' }, lauert: { b: 'r3' }, zuck: { b: 'r1' }, matt: { b: 'r2' },
+  dreh1: { b: 'k2', lehn: -.03 }, dreh2: { b: 'k2', um: true, sx: .72, sy: 1.02 }, dreh3: { b: 'k2', um: true, lehn: .04 }, takt: { b: 'k3', lehn: -.03 }, kreuzt: { b: 'r3', lehn: .08, sy: .97 }, gleitet: { b: 'k2', lehn: -.20, sy: .93, sx: 1.03 }, stich: { b: 'k3', lehn: -.10, sy: .95, sx: 1.05, dx: -10 }, aus: { b: 'k2', lehn: .05 },
+  treff1: { b: 'r1', lehn: .06, rot: .03 }, treff2: { b: 'r1', sy: .96 }, wankt: { b: 'r2', lehn: .04 }, weit: { b: 'r4', sy: 1.02 }, verbeugt: { b: 'k4' },
+});
+/** Er lockt mit dem Finger, alle paar Sekunden eine halbe Drehung, dazwischen setzt er kurz die Flöte an. */
+export function faengerRuhe(t: number): Blattpose { const u = t % 12.4, P = FAENGER_P; return u > 11.2 ? [P.dreh1, P.dreh2, P.dreh3, P.dreh2][Math.floor((u - 11.2) / .3)] ?? P.dreh1 : u > 6 && u < 8.6 ? Math.floor(u * 1.4) % 2 ? P.wiegt : P.wiegt2 : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
+
+/** Blaubart: k1 ruht auf dem Schlüssel, k2 holt aus, k3 stößt und dreht, k4 kniet vor dem zerbrochenen Schlüssel, r1 getroffen, r2 hält den Schlüssel quer, r3 befiehlt mit ausgestrecktem Arm, r4 hängt gebeugt über dem Schlüssel. */
+export const BLAUBART_P = satz({
+  ruhe: { b: 'k1' }, schaut: { b: 'k1', lehn: -.018 }, prueft: { b: 'r2' }, grollt: { b: 'r2', lehn: -.02 }, heb: { b: 'r2', lehn: .03 }, hol: { b: 'k2', lehn: .03 }, stoss: { b: 'k3', lehn: -.05, dx: -8 }, dreht: { b: 'k3', lehn: -.03, rot: -.03 },
+  schreitet: { b: 'k2', lehn: -.12, sy: .97 }, packt: { b: 'r3', lehn: -.05 }, hebtan: { b: 'r3', sy: 1.02 }, oeffnet: { b: 'r3', lehn: .02, sy: 1.01 }, befiehlt: { b: 'r3' },
+  treff1: { b: 'r1', lehn: .03 }, treff2: { b: 'r1', sy: .975 }, zuck: { b: 'r1' }, matt: { b: 'r4' }, sinkt: { b: 'r4', lehn: -.04, sy: .95 }, liegt: { b: 'k4' },
+});
+
+/** Sandmann: k1 hockt mit dem Finger am Mund, k2 greift nach den Augen, k3 bläst Sand, k4 kniet unter dem zerrissenen Sack, r1 getroffen, r2 schaut gierig in den Sack, r3 taumelt, r4 steht hoch aufgerichtet. */
+export const SAND_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .985, sx: 1.006 }, lauer: { b: 'k1', lehn: -.04, sy: .97 }, steht: { b: 'r4' }, hats: { b: 'k1', sy: .93, sx: 1.03 }, kichert: { b: 'r2' }, kichert2: { b: 'r2', sy: .975, sx: 1.01 }, kramt: { b: 'r2', lehn: -.04 }, blaest: { b: 'k3' }, greif: { b: 'k2' }, pflueckt: { b: 'k2', lehn: -.10, dx: -10 },
+  weitaus: { b: 'r2', lehn: .16, rot: .06 }, ueber: { b: 'r2', rot: -.16, sy: 1.05 }, wuchtet: { b: 'r2', lehn: -.20, sy: .86, sx: 1.07 },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .96 }, zuck: { b: 'r1' }, matt: { b: 'r3' }, wankt: { b: 'r3', lehn: .05 }, sucht: { b: 'k4' }, hebt: { b: 'k4', lehn: -.03, sy: .985 },
+});
+
+/** Rumpelstilzchen: k1 spinnt, k2 peitscht mit dem Goldfaden, k3 stampft, k4 zerrt am Fuß, r1 getroffen, r2 lauert mit gespanntem Faden, r3 sitzt im eigenen Faden verheddert, r4 tanzt. */
+export const RUMPEL_P = satz({
+  ruhe: { b: 'r2' }, tritt: { b: 'r2', lehn: -.05, sy: .965 }, tritt2: { b: 'r2', lehn: .04, sy: .985 }, spinn: { b: 'k1' }, spinn2: { b: 'k1', lehn: -.035, sy: .985 }, spinn3: { b: 'k1', lehn: .03 }, zieh: { b: 'k2' }, holt: { b: 'r2', lehn: .16, sy: .94, dx: 8 }, peitscht: { b: 'k2', lehn: -.08, dx: -8 },
+  hockt: { b: 'r2', sy: .80, sx: 1.06, lehn: -.05 }, springt: { b: 'r4', rot: -.08 }, stampft: { b: 'k3', lehn: -.08, sy: .95 }, tobt1: { b: 'k3', lehn: -.04 }, tobt2: { b: 'k3', um: true, lehn: .04 }, greift: { b: 'k2', lehn: -.14, dx: -10 }, jubelt: { b: 'r4' }, tanzt: { b: 'r4', um: true },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .93, sx: 1.02 }, zuck: { b: 'r1' }, matt: { b: 'r3' }, zerrt: { b: 'k4', lehn: .03, sy: .97 }, zerrt2: { b: 'k4', lehn: -.05, rot: .04, sy: 1.02 },
+});
+/** Steht nie still: wippt von einem Fuß auf den anderen. Alle paar Sekunden ein kurzes Tänzchen, jedes zweite Mal ein Wutanfall. */
+export function rumpelRuhe(t: number): Blattpose { const P = RUMPEL_P, u = t % 8.9 - 7.5, i = Math.floor(u * 5) % 2; if (u > 0) return Math.floor(t / 8.9) % 2 ? i ? P.tobt1 : P.tobt2 : i ? P.jubelt : P.tanzt; return [P.ruhe, P.tritt, P.ruhe, P.tritt2][Math.floor(t * 2.6) % 4]!; }
+
+/** Die Dreizehnte Fee, immer mit ihrem Stuhl: k1 hält den Teller, k2 reicht die Rose, k3 steht auf, k4 steht ohne Stuhl mit dem zerbrochenen Teller, r1 getroffen, r2 ruft die Dornen, r3 zusammengesunken, r4 verflucht. Nie `lehn`: Der Stuhl würde sich mitbiegen. */
+export const DREIZEHN_P = satz({
+  ruhe: { b: 'k1' }, spiegelt: { b: 'k2' }, stell: { b: 'k1' }, heb: { b: 'k2' }, kipp: { b: 'r4' }, schaut: { b: 'k1' }, offen: { b: 'r2' }, zu: { b: 'k2' }, zieht: { b: 'k2' }, ruft: { b: 'r2' }, fluch: { b: 'r4' }, zuck: { b: 'r1' }, treffA: { b: 'r1' }, matt: { b: 'r3' }, steht: { b: 'k3' }, bricht: { b: 'k4' },
+});

@@ -1,4 +1,4 @@
-/** Glöckner und Spiegelkönigin im Kampf: 3D-Modelle (`gloeckner3d.ts`, `koenigin3d.ts`, dort auch ihre Haltungen). Hier stehen Ablauf, Aura, Augenglut und Glasbruch.
+/** Glöckner und Spiegelkönigin im Kampf: gezeichnete Posen des Auftraggebers (`bossblatt.ts`), Haltungen als Zahlen in `bossposen.ts`. Hier stehen Ablauf, Aura, Augenglut und Glasbruch.
  *  Nach links geht es zum Helden. */
 import { HB } from './gl.ts';
 import type { V3 } from './gl.ts';
@@ -6,56 +6,38 @@ import type { Bild } from './impact.ts';
 import { K } from './shaders.ts';
 import { Glasbruch } from './glasbruch.ts';
 import { bewege } from './posen.ts';
-import { datei } from './assets.ts';
-import { G_POSEN, Gloeckner3D } from './gloeckner3d.ts';
-import type { Held3D } from './held3d.ts';
-import { K_POSEN, Koenigin3D, type KPose } from './koenigin3d.ts';
+import { Blattfigur, zwischen } from './bossblatt.ts';
+import { GLOECKNER_P, KOENIGIN_P, type Blatt } from './bossposen.ts';
 import { bogen } from './tusche.ts';
 import type { Actor, Stage } from './stage.ts';
 
-type P = [number, number]; type Box = { x: number; y: number; w: number; h: number };
-/** Haltung eines 3D-Modells, dazu `wisch` (schleift diese andere Haltung hinter sich her) und `bogen` (Bahn der Handglocke). */ type Haltung = KPose;
-/** orte: wovon seine Effekte ausgehen, auge: eigene Augen statt derer des Grundmodells. */ type Boss3D = Held3D & { orte(): Record<string, P>; auge?(): P[] };
-/** Ein 3D-Modell mit dem, was der Ablauf unten braucht. */
-class Modellfigur {
-  private h: Boss3D | null = null; private neu: () => Boss3D; private t = 0;
-  constructor(neu: () => Boss3D) { this.neu = neu; }
-  async lade(): Promise<void> { const h = this.neu(); await h.lade(datei('held.glb')); this.h = h; }
-  frei(): void { this.h?.frei(); this.h = null; }
-  male(p: Haltung, x: number, y: number, dt: number, t: number, S: number, a: Box): HTMLCanvasElement { this.t = t; return this.h!.male(p, x, y, dt, t, S, a, (t + 1.3) % 6.7 < .13 ? 1 : 0); }
-  wische(p: Haltung, alt: Haltung, x: number, y: number, t: number, S: number, a: Box): HTMLCanvasElement { this.t = t; return this.h!.wische(p, [mische(alt, p, .35), mische(alt, p, .7)], [], x, y, t, S, a, ['#000', '#000', '#000']); }
-  ort(n: string, sonst: P): P { return this.h?.orte()[n] ?? sonst; }
-  /** Ort in einer Haltung, die gerade nicht zu sehen ist. Vor dem Malen aufrufen. */
-  in(p: Haltung, n: string, sonst: P): P { if (!this.h) return sonst; this.h.setze(p, this.t); this.h.scene.updateMatrixWorld(true); return this.ort(n, sonst); }
-  augen(): P[] { return this.h?.auge?.() ?? this.h?.leuchten().augen ?? []; }
-}
+type P = [number, number];
 const stufe = (a: number, b: number, x: number): number => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** Ein Blatt in der Zeit: steht bis `bis` (Sekunden). `weg`: wie weit am Weg zum Ziel (0 bis 1), `z` Höhe, `fliegt`: Weg und Höhe laufen über das ganze Blatt, sonst sitzt er sofort. */
 export interface Takt { bis: number; b: string; weg?: number; z?: number; rot?: number; sq?: number; fliegt?: boolean; zittert?: number; /** Königin: zerspringt (von 0 bis 1) oder setzt sich zusammen. */ glas?: 'weg' | 'da' | /** Ende: Risse laufen über sie */ 'riss' | /** und die Scherben fliegen. */ 'flieg' }
 export interface Akt { t0: number; T: Takt[]; nach: number }
 type Name = 'gloeckner' | 'koenigin';
 /** wild: zweite Phase (Glöckner) oder schutzlos (Königin). */
-export interface Figur { p: Modellfigur; blatt: string; wild: number; seit: number; akt: Akt | null; spur: [number, number, number][][]; bruch: Glasbruch | null; bruchVon: string; name: string }
-const macht = (n: Name): Figur => ({ p: new Modellfigur(() => n === 'koenigin' ? new Koenigin3D() : new Gloeckner3D()), blatt: '', wild: 0, seit: -9, akt: null, spur: [], bruch: null, bruchVon: '', name: '' });
+export interface Figur { p: Blattfigur; blatt: string; wild: number; seit: number; akt: Akt | null; spur: [number, number, number][][]; bruch: Glasbruch | null; bruchVon: string; name: string }
+const macht = (n: Name): Figur => ({ p: new Blattfigur(n), blatt: '', wild: 0, seit: -9, akt: null, spur: [], bruch: null, bruchVon: '', name: '' });
 export const FIGUR = { gloeckner: macht('gloeckner'), koenigin: macht('koenigin') };
 const laedt: Partial<Record<Name, Promise<unknown>>> = {};
 export const ladeFigur = async (n: Name): Promise<void> => { await (laedt[n] ??= FIGUR[n].p.lade()); };
 export const raeumeFigur = (n: Name): void => { if (!laedt[n]) return; delete laedt[n]; FIGUR[n].blatt = ''; FIGUR[n].bruch = null; FIGUR[n].p.frei(); };
 /** Vor jedem Kampf: alles auf Anfang. */
 export const neu = (n: Name): void => { const F = FIGUR[n]; F.akt = null; F.wild = 0; F.seit = -9; F.blatt = ''; F.spur = []; F.bruchVon = ''; };
-export const BLAETTER: Record<Name, Record<string, Haltung>> = { gloeckner: G_POSEN, koenigin: K_POSEN };
+export const BLAETTER: Record<Name, Record<string, Blatt>> = { gloeckner: GLOECKNER_P, koenigin: KOENIGIN_P };
 /** Womit sie steht, solange nichts geschieht: Er schnauft, in der zweiten Phase bebt er schon mit erhobener Glocke. Sie lauscht zum Spiegel, schutzlos zittert sie. */
 function ruhe(n: Name, t: number, wild: boolean, ruhig: boolean): string {
   if (n === 'gloeckner') { const u = t % 5.2; return wild ? !ruhig && t % .5 < .17 ? 'bebt' : 'wacht' : u > 4.1 && u < 4.7 ? 'schnauft' : 'ruhe'; }
   return wild ? !ruhig && t % .7 < .17 ? 'bangt' : 'matt' : t % 8.4 > 6.6 ? 'lauscht' : 'steht';
 }
-const mische = (a: Haltung, b: Haltung, k: number): Haltung => { const o = { ...b } as Record<string, unknown>; for (const n of Object.keys(b) as (keyof Haltung)[]) { const u = a[n], v = b[n]; if (Array.isArray(v) && Array.isArray(u)) o[n] = v.map((q, i) => (u[i] as number) + ((q as number) - (u[i] as number)) * k); else if (typeof v === 'number' && typeof u === 'number') o[n] = u + (v - u) * k; } return o as unknown as Haltung; };
 /** Ein Bild der Figur, wischt mit dem Blatt davor, wenn `neu` noch frisch ist. */
-function bildVon(n: Name, name: string, wischt: boolean, x: number, y: number, t: number, S: number): HTMLCanvasElement {
-  const T = BLAETTER[n], b = T[name]!, F = FIGUR[n].p, v = b.wisch && wischt ? T[b.wisch] : undefined; if (!v) return F.male(b, x, y, 1 / 12, t, S, HB);
-  const A = b.bogen ? F.in(v, 'glocke', [120, -380]) : null, E = A && F.in(b, 'glocke', [-150, -20]), c = F.wische(b, v, x, y, t, S, HB); if (!A || !E) return c;
+function bildVon(n: Name, name: string, wischt: boolean, t: number, S: number): HTMLCanvasElement {
+  const T = BLAETTER[n], b = T[name]!, F = FIGUR[n].p, v = b.wisch && wischt ? T[b.wisch] : undefined; if (!v) return F.male(b, 0, 0, 1 / 12, t, S, HB);
+  const c = F.wische(b, [v, zwischen(v, b, .5)], t, S, HB); if (!b.bogen) return c;
   // Bahn der Handglocke: vom Blatt davor in den Einschlag, um seine Schulter
-  const M: P = [20, -190], w = (p: P) => Math.atan2(p[1] - M[1], p[0] - M[0]), r = (p: P) => Math.hypot(p[0] - M[0], p[1] - M[1]), a0 = w(A), a1 = w(E) > a0 ? w(E) - Math.PI * 2 : w(E), W: [P, P][] = [];
+  const A = F.in(v, 'glocke', [120, -380]), E = F.in(b, 'glocke', [-150, -20]), M: P = [20, -190], w = (p: P) => Math.atan2(p[1] - M[1], p[0] - M[0]), r = (p: P) => Math.hypot(p[0] - M[0], p[1] - M[1]), a0 = w(A), a1 = w(E) > a0 ? w(E) - Math.PI * 2 : w(E), W: [P, P][] = [];
   for (let i = 0; i <= 18; i++) { const k = i / 18, a = a0 + (a1 - a0) * k, R = r(A) + (r(E) - r(A)) * k, o = (q: number): P => [(HB.x + M[0] + Math.cos(a) * R * q) * S, (HB.y + M[1] + Math.sin(a) * R * q) * S]; W.push([o(.88), o(1.14)]); }
   const g = c.getContext('2d')!; g.globalCompositeOperation = 'destination-over'; bogen(g, W, ['#1a1404', '#c99a1c', '#fffbd0'], true); g.globalCompositeOperation = 'source-over'; return c;
 }
@@ -88,7 +70,7 @@ export function figur(n: Name, stirbt: (st: Stage, a: Actor) => void): NonNullab
     const name = B && B.k === 0 ? B.T.b : ruhe(n, t, F.wild > 0, st.calm), uhr = Math.floor(t * (B?.T.glas ? 24 : 12)), b = `${uhr}|${name}|${B ? B.i : ''}|${frisch}|${st.r.quality}`; let glas = 1;
     if (b !== F.blatt) {
       if (F.name !== name) { F.name = name; F.spur = []; /* neues Blatt, die Augen ziehen keine Linie quer durchs Gesicht */ }
-      F.blatt = b; const S = Math.max(.7, 1.7 * st.r.quality); let bild = bildVon(n, name, frisch && st.tempo < 4, x, y, t, S);
+      F.blatt = b; const S = Math.max(.7, 1.7 * st.r.quality); let bild = bildVon(n, name, frisch && st.tempo < 4, t, S);
       if (B?.T.glas) { F.bruch ??= new Glasbruch(); const g = B.T.glas, w = `${F.akt?.t0}|${g === 'flieg' ? B.i - 1 : B.i}`, s = S; if (F.bruchVon !== w) { F.bruchVon = w; F.bruch.nimm(bild, g === 'riss' ? 30 : 46, HB.x * s, (HB.y - (g === 'riss' ? 130 : 190)) * s, B.i + 1); } const k = g === 'da' ? 1 - B.rein : g === 'riss' ? Math.min(1, B.rein * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)) / .84) : B.rein; bild = g === 'riss' ? F.bruch.reisst(k, s) : g === 'flieg' ? F.bruch.fliegt(k * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)), s, .36, 1 - stufe(.5, 1, k)) : F.bruch.fliegt(.42 * k * k, s, 0, 1 - stufe(.55, 1, k)); }
       st.r.heroPic(HB.n + 2, bild); augen[n] = F.p.augen();
     }
@@ -101,6 +83,6 @@ export function figur(n: Name, stirbt: (st: Stage, a: Actor) => void): NonNullab
     // In schnellen Bewegungen ziehen die Augen Linien hinter sich her
     if (lebt && !st.calm) { const S = augen[n].map(([u, v]): [number, number, number] => [x + u * m, y + v * m, t]); S.forEach((p, i) => { const L = F.spur[i] ??= [], z = L.at(-1); if (z && Math.hypot(z[0] - p[0], z[1] - p[1]) > 170) L.length = 0; if (!z || Math.hypot(z[0] - p[0], z[1] - p[1]) > 4) L.push(p); while (L.length && t - L[0]![2] > .1) L.shift(); for (let j = 1; j < L.length; j++) { const u = L[j - 1]!, v = L[j]!; if (Math.hypot(u[0] - v[0], u[1] - v[1]) < 7) continue; const al = (1 - (t - v[2]) / .1) ** 1.5 * k; st.r.lines.seg(K.LINE, u[0], u[1], v[0], v[1], 2.2 * al, 8, C, C, C, .5 * al); } }); }
     /* In der Mitte der Figur: So beleuchtet sie nur ihre Umgebung, nicht sich selbst flach */ st.r.lights.push({ x, y: y - 110, r: 440, s: (.26 + .22 * wild) * k * puls, c: C }); st.r.add.glow(x, y + 4, 220, C, (.10 + .06 * wild) * k, .16);
-    st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * (n === 'gloeckner' && a.dead ? (1 - die) ** 1.3 : 1), hi: Math.max(o.hi, n === 'gloeckner' ? .3 : .3), wh: o.wh, die, tint: o.tint, rim: C, left: false, ghost: 0, aura: a.dead ? .15 : ((n === 'gloeckner' ? .24 : .4) + .4 * wild) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA[n] });
+    st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * (n === 'gloeckner' && a.dead ? (1 - die) ** 1.3 : 1), hi: Math.max(o.hi, n === 'gloeckner' ? .55 : .4), wh: o.wh, die, tint: o.tint, rim: C, left: false, ghost: 0, aura: a.dead ? .15 : ((n === 'gloeckner' ? .3 : .45) + .4 * wild) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA[n] });
   };
 }

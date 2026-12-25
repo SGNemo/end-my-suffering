@@ -12,9 +12,9 @@ export const PAKETE: Record<string, string[]> = {
   // Anfang, Sieg und Niederlage (geschichte.ts)
   geschichte: ['p_story_'],
   // Bosse: Intro und eigene Gegenstände
-  gloeckner: ['p_glocke', 'p_modell_gloeckner', 'p_intro_gloeckner_'], altwolf: ['p_blatt_altwolf', 'p_intro_wolf_'], dasirrlicht: ['p_intro_irrlicht_'],
-  koenigin: ['p_modell_koenigin', 'p_spiegel_rahmen', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_modell_hexe', 'p_intro_hexe_', 'hfig_'], sandmann: ['p_intro_sandmann_'], blaubart: ['p_intro_blaubart_', 'gumg_', 'platz_gang_'],
-  faenger: ['p_modell_faenger', 'p_intro_faenger_', 'p_noten'], rumpel: ['p_modell_rumpel', 'p_intro_rumpel_'], zahnfee: ['p_modell_zahnfee', 'p_intro_zahnfee_', 'p_fee_dinge'], fee: ['p_intro_fee_', 'p_fee_rose'], tod: ['p_modell_tod', 'p_intro_tod_'],
+  gloeckner: ['p_glocke', 'p_blatt_gloeckner', 'p_intro_gloeckner_'], altwolf: ['p_blatt_altwolf', 'p_intro_wolf_'], dasirrlicht: ['p_blatt_irrlicht', 'p_intro_irrlicht_'],
+  koenigin: ['p_blatt_koenigin', 'p_spiegel_rahmen', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_blatt_hexe', 'p_intro_hexe_', 'hfig_'], sandmann: ['p_blatt_sandmann', 'p_intro_sandmann_'], blaubart: ['p_blatt_blaubart', 'p_intro_blaubart_', 'gumg_', 'platz_gang_'],
+  faenger: ['p_blatt_faenger', 'p_intro_faenger_', 'p_noten'], rumpel: ['p_blatt_rumpel', 'p_intro_rumpel_'], zahnfee: ['p_blatt_zahnfee', 'p_intro_zahnfee_', 'p_fee_dinge'], fee: ['p_blatt_fee', 'p_intro_fee_', 'p_fee_rose'], tod: ['p_blatt_tod', 'p_intro_tod_'],
 };
 /** Welche Pakete ein Schauplatz braucht. In der Kerzenhöhle kämpfen Gegner aus Schloss und Stadt. */
 export const ORTPAKETE: Record<string, string[]> = { wald: [], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen'], stadt: ['stadt', 'stadtvolk'], hoehle: ['hoehle', 'burg', 'stadtvolk'] };

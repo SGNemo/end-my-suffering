@@ -1,4 +1,4 @@
-/** Blaubart im Kampf: drei verriegelte Türen hinter ihm (gezeichnet in `world.ts`, `tueren`), hinter zweien ein blauer Schatten, der für dich zuschlägt. Sein Angriff ist das Schlüsselloch: Er stößt den Schlüssel in die Luft, dreht ihn, und im Umriss des Opfers geht ein Schlüsselloch auf. Figur in `blaubart3d.ts`. */
+/** Blaubart im Kampf: drei verriegelte Türen hinter ihm (gezeichnet in `world.ts`, `tueren`), hinter zweien ein blauer Schatten, der für dich zuschlägt. Sein Angriff ist das Schlüsselloch: Er stößt den Schlüssel in die Luft, dreht ihn, und im Umriss des Opfers geht ein Schlüsselloch auf. Figur: gezeichnete Posen (`BLAUBART_P` in `bossposen.ts`). */
 import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
@@ -6,7 +6,8 @@ import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
 import { datei } from '../assets.ts';
 import { sfx, toeneLaden } from '../audio.ts';
-import { Blaubart3D, B_POSEN, schlagPose } from '../blaubart3d.ts';
+import { Blattfigur } from '../bossblatt.ts';
+import { BLAUBART_P as B_POSEN } from '../bossposen.ts';
 import { HB } from '../gl.ts';
 import { INTRO_BLAUBART } from '../intro_blaubart.ts';
 import { funken, kegel, rauch, splitter, staub } from '../natur.ts';
@@ -55,13 +56,12 @@ function schatten(st: Stage): void {
 interface Stand { zorn: number; offen: number[]; schlag: number[]; spitze: P2; bart: P2[]; augen: P2[]; stein: P2 }
 const stand = new WeakMap<Actor, Stand>(), von = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { zorn: Infinity, offen: [], schlag: [-9, -9], spitze: [-120, -120], bart: [], augen: [], stein: [0, -120] }); return s; };
 const ort = (a: Actor, p: P2): P2 => { const [x, y] = a.at(0); return [x + p[0] * a.scale, y + p[1] * a.scale]; };
-let laedt: Promise<void> | null = null, figur: Blaubart3D | null = null, blatt = '';
+let laedt: Promise<void> | null = null, figur: Blattfigur | null = null, blatt = '';
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, ende = c ? c.hit + c.hold + c.back : 0, schlaegt = !!c && q >= 0 && q < ende, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, zorn = klemm((t - s.zorn) / .6);
   const J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), b = J?.key ?? String(Math.floor(t * (schlaegt ? 24 : 12)) * 8 + (matt ? 1 : schlaegt ? 2 : zuckt ? 3 : 0)); if (b !== blatt) {
-    blatt = b; const R = B_POSEN.ruhe, w = Math.sin(t * 1.1), U = (t + 5) % 13, selten = !st.calm && !matt && !schlaegt && !zuckt && !J && zorn < .5 ? U < 1.5 ? B_POSEN.schaut : U > 7 && U < 8.7 ? B_POSEN.prueft : null : null; F.steht = J ? [B_POSEN.treff1, B_POSEN.treff2].includes(J.s.p as typeof B_POSEN.treff1) : !schlaegt && selten !== B_POSEN.prueft; // Er atmet kaum, erst im Zorn hebt und senkt sich die Brust
-    const P = matt ? B_POSEN.matt : schlaegt ? schlagPose(q, c!.hit, c!.hold, c!.back) : zuckt ? B_POSEN.zuck : selten ?? { ...R, cr: [R.cr[0], R.cr[1] + (1 + 3 * zorn) * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 8 * zorn, R.kr[2]] as typeof R.kr };
-    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(P, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + .9) % 6.3 < .09 ? 1 : 0)); s.augen = F.leuchten().augen; s.bart = F.spitzen(); const k = F.schluessel(); s.spitze = k.spitze; s.stein = k.stein;
+    blatt = b; const U = (t + 5) % 13, P = B_POSEN, R = zorn > .5 ? Math.floor(t * 1.4) % 2 ? P.grollt : P.prueft : st.calm ? P.ruhe : U < 1.5 ? P.schaut : U > 7 && U < 8.9 ? P.prueft : P.ruhe; // Er steht reglos, erst im Zorn hält er den Schlüssel im Anschlag
+    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(matt ? P.matt : schlaegt ? q < c!.hit * .8 ? P.hol : P.stoss : zuckt ? P.zuck : R, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB)); s.augen = F.augen(); s.bart = [F.ort('bart', [0, -140])]; s.spitze = F.ort('spitze', [-120, -120]); s.stein = F.ort('stein', [0, -120]);
   }
   if (eigen) die = 0; const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * da, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 2.1), L: [number, number, number] = [.10, .20, .92];
   if (wach(st, a)) { for (const [u, v] of s.augen) { st.r.add.glow(x + u * m, y + v * m, 10 + 6 * zorn, [.10, .22, 1], (matt ? .3 : .6 + .5 * zorn) * puls * born, .5); st.r.add.glow(x + u * m, y + v * m, 2.6, [.70, .82, 1], (matt ? .5 : 1.2) * puls * born, .7); }
@@ -148,7 +148,7 @@ function wuergt(st: Stage, A: Actor, z: Actor, hit: number): void {
 export const BLAUBART_BILD: Chefbild = {
   hit: .5, abschied: 4.8,
   look: { sprite: 'blaubart', size: 4.1, scale: 1.24, shadow: 92 }, platz: id => id === 'blaubart' ? [7.5, .3] : undefined, intro: INTRO_BLAUBART,
-  lade: st => { toeneLaden('blaubart'); return laedt ??= (async () => { const f = new Blaubart3D(); await f.lade(datei('held.glb')); schatten(st); figur = f; st.maler.set('blaubart', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(); },
+  lade: st => { toeneLaden('blaubart'); return laedt ??= (async () => { figur = await new Blattfigur('blaubart').lade(); schatten(st); st.maler.set('blaubart', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(); },
   aufbau(f) { toeneLaden('blaubart'); blatt = ''; antreten(f.st, 'blaubart'); ging = Math.random() < .5; },
   schlag(f, A, ziel, hit) {
     const st = f.st, P = B_POSEN, nur = st.tempo >= 4 || st.calm; ging = !nur && !ging; sfx.schluessel(hit / st.tempo); if (ging) wuergt(st, A, ziel, hit); else { zeige(st, A, takte([{ bis: .10, p: P.heb }, { bis: .22, p: P.hol, gross: 1.03 }, { bis: .44, p: P.stoss, weg: .10, gross: 1.07 }, { bis: .98, p: P.dreht, weg: .10, gross: 1.07 }, { bis: 1.3, p: P.heb }], hit), bis(A, ziel, 0), .01); schluesselloch(st, A, ziel, hit); }
@@ -156,7 +156,7 @@ export const BLAUBART_BILD: Chefbild = {
   },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), i = (s.tuer ?? 1) - 1, T = st.world.tueren;
-    if (s.was === 'tuerzu') { A.benommen = 0; T.forEach((q, j) => { if (j >= i) q.riegel = s.von ?? 5; q.licht = j <= i ? 1 : .3; }); }
+    if (s.was === 'tuerzu') { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: 1.1, p: B_POSEN.befiehlt }]); T.forEach((q, j) => { if (j >= i) q.riegel = s.von ?? 5; q.licht = j <= i ? 1 : .3; }); }
     if (s.was === 'riegel') st.after(vor, () => { const p = riegelAuf(st, i, s.wert!); sfx.riegel(); f.ui.pop([p[0] - 20, p[1] - 26], s.wert ? `noch ${s.wert}` : 'frei', { name: '', icon: '', col: '#a9bcff' }, false); });
     if (s.was === 'tuer') st.after(vor, () => {
       tuerAuf(st, i); sfx.tuer(i + 1, 1.06 / st.tempo + (st.tempo < 2.5 ? .08 : 0)); st.flinch(A, i === 2 ? 1.2 : .8); st.shake(i === 2 ? 12 : 8); st.halt(.08);

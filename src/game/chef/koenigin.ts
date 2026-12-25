@@ -38,7 +38,7 @@ export function heilt(st: Stage, m: Actor, dur: number): void {
   st.after(dur, () => { st.licht(p[0], p[1], 900, ROT, 1.6, .6); N.funken(st, p[0], p[1], 24, { pal: EIS, boden: b, leben: [.2, .8] }); st.welle(p[0], p[1], 420, 10, .4); });
 }
 export const KOENIGIN_BILD: Chefbild = {
-  look: { sprite: 'koenigin', size: 4.1, scale: 1.12, shadow: 112 }, intro: INTRO_SPIEGEL,
+  look: { sprite: 'koenigin', size: 3.9, shadow: 112 }, intro: INTRO_SPIEGEL,
   raeume: () => { raeumeFigur('koenigin'); raeumeSpiegel(); },
   lade: async () => { await Promise.all([ladeDinge('scherben'), ladeFigur('koenigin'), ladeSpiegel()]); },
   aufbau(f) { const st = f.st; neu('koenigin'); legeDinge(st, 'scherben'); for (const a of st.actors.values()) if (a.sprite === 'koenigin') { a.geht = 3.2; a.zeichner = figur('koenigin', stirbt); } else if (a.sprite === 'spiegel') a.zeichner = spiegelbild; },
