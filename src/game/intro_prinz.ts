@@ -9,9 +9,10 @@ import { H, W, breit, glut, ladeBild, lage, male, name, nebel, rand, sanft, sche
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 const LICHT = [255, 150, 45] as const, KERN = [255, 208, 105] as const;
 /** Flammen in der Vorlage: x, Fuß, Breite, Höhe. */
-const FLAMMEN_NAH = [[213, 92, 34, 100], [392, 68, 34, 100], [525, 94, 24, 84], [593, 136, 34, 132]] as const, FLAMMEN_GANZ = [[320, 80, 13, 28], [350, 74, 13, 26], [384, 54, 16, 42], [421, 66, 14, 34], [448, 74, 12, 24]] as const;
+export const FLAMMEN_NAH = [[389, 314, 24, 68], [471, 306, 24, 70], [582, 240, 32, 98], [693, 280, 26, 78], [766, 304, 20, 56]] as const;
+const FLAMMEN_GANZ = [[320, 80, 13, 28], [350, 74, 13, 26], [384, 54, 16, 42], [421, 66, 14, 34], [448, 74, 12, 24]] as const;
 /** Iris in der Nahaufnahme (Mitte, Halbmesser, Seite) und die Öffnung zwischen den Lidern. */
-const AUGEN: AugeImBild[] = [{ x: 281.5, y: 668.5, R: 19.8, s: -1, m: [[259.5, 664.5], [303.5, 676.5], [303.5, 690], [259.5, 690]] }, { x: 495.4, y: 670, R: 20, s: 1, m: [[472.75, 677.25], [516.5, 666.5], [516.5, 691.25], [472.75, 691.25]] }];
+export const AUGEN: AugeImBild[] = [{ x: 495, y: 699, R: 19.5, s: -1, m: [[473, 695.5], [482, 697], [496, 699.5], [508, 702.5], [514, 705], [514, 719.5], [473, 719.5]] }, { x: 661.5, y: 699, R: 19.5, s: 1, m: [[642, 705], [650, 702], [661, 699.5], [672, 697.5], [682, 696], [682, 719.5], [642, 719.5]] }];
 const AUGEN_GANZ = [[361, 201, -1], [413, 196, 1]] as const;
 export const PRINZ_AUGEN = augenart({ haut: { licht: '#a58792', schatten: '#5d4557', tief: '#1c1226', glut: '#d8643c' }, haar: { dunkel: '#120a22', bahn: '#24153f', hell: '#4c3480', kante: '#e6b4c4' }, schimmer: '#9a4a5c' }), ART = PRINZ_AUGEN;
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; };
@@ -22,8 +23,8 @@ async function baue(): Promise<Einstellung[]> {
   return [
     { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 200 * z, unten = H / 2 + 200 * z; so.clearRect(0, 0, 1920, 400); film.zeichne(so, .34 + .40 * Math.min(1, u), 1.6, [1, .6, .25], false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 400 * z); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
       for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 90); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 90), W, 90); } rand(g, .85); nebel(g, t, H * .4, H * .4, .14 * an, 60); glut(g, t, 9, 5, 5, an * .7); } },
-    { s: .6, ein: 'schnitt', male(g, t, u) { const L = lage(384, 212, W / 2, H / 2, 2.58 - .05 * u); male(g, nah, L); feuerNah(g, L, t, 1); rand(g, .6); nebel(g, t, H * .62, H * .6, .30, 70); glut(g, t, 22, 8, 11); } },
-    { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(384, 640 - 89 * u, W / 2, H / 2, 1.7 - .72 * u); seiten(g, nah, L, 85); breit(g, nah, L, 85); feuerNah(g, L, t, .9); augen(g, L, t); rand(g, .7); nebel(g, t, H * .55, H * .62, .34, 60); glut(g, t, 26, 7, 17); } },
+    { s: .6, ein: 'schnitt', male(g, t, u) { const L = lage(579, 318, W / 2, H / 2, 2.12 - .05 * u); male(g, nah, L); feuerNah(g, L, t, 1); rand(g, .6); nebel(g, t, H * .62, H * .6, .30, 70); glut(g, t, 22, 8, 11); } },
+    { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(579, 700 - 64 * u, W / 2, H / 2, 1.95 - .97 * u); seiten(g, nah, L, 130); breit(g, nah, L, 130); feuerNah(g, L, t, .9); augen(g, L, t); rand(g, .7); nebel(g, t, H * .55, H * .62, .34, 60); glut(g, t, 26, 7, 17); } },
     { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = 1.34 + .045 * u, L = lage(384, 0, W * .665, 16, z), k = puls(t); seiten(g, ganz, L, 150); breit(g, ganz, L, 150); const v = g.createLinearGradient(0, 14, 0, 36); v.addColorStop(0, '#020306'); v.addColorStop(1, 'rgba(2,3,6,0)'); g.fillStyle = v; g.fillRect(0, 0, W, 36); feuerGanz(g, L, t, .9);
       for (const [x, y, s] of AUGEN_GANZ) { const [X, Y] = L.p(x, y), R = 9 * z; schein(g, X, Y, R * 3.4, LICHT, .5 * k); schein(g, X, Y, R * 1.1, KERN, .5 * k, .75); augenBild.faeden(g, X, Y, s, R * 1.2, t, .8 * k); }
       seite(g); rand(g, .35); nebel(g, t, H * .60, H * .62, .34, 50); glut(g, t, 24, 7, 23); name(g, 'Der', 'Kerzenprinz', sanft(.10, .42, u)); } },
