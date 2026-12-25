@@ -7,6 +7,8 @@ export const PAKETE: Record<string, string[]> = {
   schlaf: ['boden_schlaf_', 'platz_schlaf_', 'fumg_', 'dfig_', 'geg_kuechenjunge_', 'geg_wachhund_', 'geg_koch_', 'weg_schlaf_'],
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
+  // Anfang, Sieg und Niederlage (geschichte.ts)
+  geschichte: ['p_story_'],
   // Bosse: Intro und eigene Gegenstände
   gloeckner: ['p_glocke', 'p_puppe_gloeckner', 'p_intro_gloeckner_'], altwolf: ['p_altwolf_', 'p_intro_wolf_'], dasirrlicht: ['p_intro_irrlicht_'],
   koenigin: ['p_puppe_koenigin', 'p_spiegel_rahmen', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_intro_hexe_', 'hfig_'], sandmann: ['p_intro_sandmann_'], blaubart: ['p_intro_blaubart_', 'gumg_', 'platz_gang_'],
