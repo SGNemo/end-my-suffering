@@ -15,6 +15,10 @@ const STRICHE: Record<string, Strich[]> = {
   schaufel: [{ r: 400, flach: .95, von: -168, bis: 28, dick: 210, rau: .7, tusche: .85, zurueck: .70, spaet: 0, dreh: .06 }],
   // Besen: trockener Pinsel, fast ein ganzer Kreis um das Ziel
   besen: [{ r: 300, flach: .42, von: -205, bis: 110, dick: 150, rau: 1, tusche: .55, zurueck: .12, spaet: 0, dreh: -.10 }, { r: 210, flach: .40, von: 20, bis: -250, dick: 74, rau: .9, tusche: .2, zurueck: .12, spaet: .05, dreh: -.24 }],
+  // Gefährten: kürzer als jeder Hieb des Helden und trockener, damit er die Hauptfigur bleibt
+  beil: [{ r: 225, flach: .92, von: -150, bis: 34, dick: 84, rau: 1, tusche: .95, zurueck: .62, spaet: 0, dreh: 0 }],
+  zweihand: [{ r: 250, flach: .50, von: -165, bis: 48, dick: 70, rau: 1, tusche: .9, zurueck: .55, spaet: 0, dreh: 0 }],
+  kralle: [{ r: 230, flach: .62, von: -120, bis: 48, dick: 66, rau: .9, tusche: .7, zurueck: .55, spaet: 0, dreh: 0 }],
 };
 STRICHE.axt = STRICHE.schaufel!;
 /** Hieb der Gefährten und alles, was keine Heldenwaffe ist */

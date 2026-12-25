@@ -278,7 +278,9 @@ export const WAFFEN = {
 } satisfies Record<string, Waffe>;
 export type WaffenId = keyof typeof WAFFEN;
 
-const F = Object.keys(RUHE) as (keyof Pose)[], flach = (z: Pose): number[] => F.flatMap(k => z[k] as number | V), rund = (a: number[]): Pose => { let i = 0; const o: Record<string, unknown> = {}; for (const k of F) o[k] = Array.isArray(RUHE[k]) ? [a[i++], a[i++], a[i++]] : a[i++]; return o as unknown as Pose; };
+const F = Object.keys(RUHE) as (keyof Pose)[];
+/** Alle Werte einer Haltung als Liste und zurück, FELDER nennt Namen und Länge in dieser Reihenfolge. */
+export const FELDER = F.map((k): [keyof Pose, number] => [k, Array.isArray(RUHE[k]) ? 3 : 1]), flach = (z: Pose): number[] => F.flatMap(k => z[k] as number | V), rund = (a: number[]): Pose => { let i = 0; const o: Record<string, unknown> = {}; for (const k of F) o[k] = Array.isArray(RUHE[k]) ? [a[i++], a[i++], a[i++]] : a[i++]; return o as unknown as Pose; };
 export const mische = (a: Pose, b: Pose, k: number): Pose => { const A = flach(a), B = flach(b); return rund(A.map((x, i) => x + (B[i]! - x) * k)); };
 /** Weiche Bahn durch alle Haltungen, ohne Überschwingen. */
 function spur(K: Key[], t: number): Pose {
