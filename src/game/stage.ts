@@ -319,7 +319,7 @@ export class Stage {
     if (white && a === this.glimmt && this.t < this.glimmtBis) { white = false; this.mod(a, .5, (p, _, o) => { o.wh = Math.max(o.wh, .30 * (1 - p) ** 2); }); }
     if (a !== this.hero && !this.calm) { if (this.rest > .02) this.bebt.set(a.key, { t0: performance.now(), dur: Math.min(520, this.rest * 1000 / this.tempo), k: Math.min(1.5, k) }); if (white) this.mod(a, .1, (_, q, o) => { if (q > .042) { o.wh = 0; o.tint = [.01, .01, .03, .95]; } else o.wh = 1; }, .001); }
     if (a === this.hero && !this.getroffen(k > .9 ? .7 : .3)) { white = false; k *= .3; }
-    if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: this.r.hatGegner(a.sprite) ? .34 : .13, hold: 0 };
+    if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: this.r.hatGegner(a.sprite) ? .52 : .13, hold: 0 };
     if (white && zucken(this, a, k)) return;
     const d = a.left ? -1 : 1; this.mod(a, .45, (p, q, o) => { o.x += d * .45 * k * Math.exp(-q * 8); o.rot += d * .14 * k * Math.exp(-q * 9) * Math.cos(q * 26); if (white && q < .07 && !this.calm) o.wh = 1; });
   }
