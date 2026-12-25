@@ -81,6 +81,15 @@ def hoelle():
     ket(70,-60,470); ket(190,-60,250,.8); ket(1850,-60,380); ket(1735,-60,170,.8)
     def boecke(): [rohr([(x,0,0),(x*1.05,0,1.0),(x*.8,0,1.9),(x*1.1,0,2.4)],[.12,.10,.08,.02],eis) for x in (-.5,0,.5)]; rohr([(-.7,0,.75),(.7,0,.75)],.09,eis)
     um(boecke,1880,1130,2.6,.2,(0,-.12)); um(lambda:[block(E,R.gauss(0,1.3),0,R.random()*.25,.6,.5,.42,R,R.random()*3,(R.random(),R.random())) for _ in range(11)],70,1130,2.4); um(lambda:[block(E,R.gauss(0,.9),0,R.random()*.15,.5,.5,.36,R,R.random()*3,(R.random(),R.random())) for _ in range(7)],1560,1150,1.9)
+def hohlweg():
+    # Eine Buchenwurzel greift links ins Bild, rechts lehnt ein altes Kutschenrad am Stamm, oben hängen kahle Äste
+    def wur(px,py,w,l,d):
+        P=[]; a=w; x,y=px,py
+        for k in range(12): P.append(Vector(wo(x,y))); a+=R.gauss(0,.16); x+=l/12*math.cos(a); y+=l/12*math.sin(a)
+        rohr(P,[d*(1-.8*k/12) for k in range(12)],borke,4)
+    rohr([Vector(wo(*p)) for p in ((-70,1160),(-40,860),(-75,560),(-50,250),(-90,-60))],[2.1,1.35,1.1,1.0,1.1],borke,6)
+    for w,l,d in ((.55,430,.34),(.30,360,.26),(.85,330,.30),(.12,250,.20)): wur(-20,960,w,l,d)
+    um(lambda:rad(1.0,holz,eis,12),1800,985,3.0,.45,(.16,.12)); da('fern_02',330,1165,5.0,0); da('fern_02',1560,1150,5.5,3); da('fern_02',1900,1140,5.5,1); zweige(-60,-40,440,8,borke); zweige(1980,-50,400,7,borke,None,-1)
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))

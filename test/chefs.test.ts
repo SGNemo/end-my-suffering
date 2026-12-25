@@ -13,12 +13,12 @@ import { playRun } from '../sim/player.ts';
 const STARK: CardId[] = ['klinge', 'himmel', 'wunde', 'groll', 'funke', 'gewitter', 'schwung', 'haut', 'durst', 'adern', 'ansteckung', 'doppel', 'flink'];
 const DREI: { id: TroopId; hp: number }[] = [{ id: 'priesterin', hp: 30 }, { id: 'wolf', hp: 38 }, { id: 'knecht', hp: 40 }];
 const make = (id: EnemyId, o: Partial<Setup> = {}) => { const c = new Combat({ hp: 99999, maxHp: 99999, cards: STARK, troops: DREI, enemies: [id], tier: 26, seed: 3, boss: true, zaehne: 30, ...o }); return c; };
-const zaeh = (c: Combat) => { const b = c.enemies[0]!; b.hp = b.maxHp = 1e6; return c; };
+const zaeh = (c: Combat, hp = 1e6) => { const b = c.enemies[0]!; b.hp = b.maxHp = hp; return c; };
 const lauf = (c: Combat, n: number, f: (s: Step[]) => void) => { for (let k = 0; k < n && !c.over; k++) f(c.next()!.steps); };
 const arten = (c: Combat, n = 400) => { const m = new Map<string, Step[]>(); lauf(c, n, S => { for (const s of S) if (s.kind === 'chef') m.set(s.was!, [...m.get(s.was!) ?? [], s]); }); return m; };
 
 test('Jeder eigene Schritt hat Takt und Text, mit und ohne Truppen', () => {
-  for (const id of Object.keys(CHEFS) as EnemyId[]) for (const troops of [DREI, []]) { const m = arten(zaeh(make(id, { troops, cards: [...STARK, 'schnitt'] }))); assert.ok(m.size >= 2, `${id}: ${[...m.keys()]}`); for (const [w, S] of m) { assert.ok(CHEFS[id]!.takt![w], w); for (const s of S) assert.ok(chefText(s).length > 3 && !/undefined|NaN/.test(chefText(s)), chefText(s)); } }
+  for (const id of Object.keys(CHEFS) as EnemyId[]) for (const troops of [DREI, []]) { const m = arten(zaeh(make(id, { troops, cards: [...STARK, 'schnitt'] }), id === 'heinrich' ? 4e4 : 1e6)); /* Heinrichs Eisen misst den Schaden an seinem Leben */ assert.ok(m.size >= 2, `${id}: ${[...m.keys()]}`); for (const [w, S] of m) { assert.ok(CHEFS[id]!.takt![w], w); for (const s of S) assert.ok(chefText(s).length > 3 && !/undefined|NaN/.test(chefText(s)), chefText(s)); } }
 });
 test('Schritte heißen bei jedem Boss anders', () => { const n = Object.values(CHEFS).flatMap(c => Object.keys(c!.takt!)); assert.equal(new Set(n).size, n.length); });
 test('Wolf: Die Naht reißt Stich für Stich, geht auf und wird wieder geleckt', () => {
@@ -176,4 +176,19 @@ test('Teufel: Hochmut dämpft, der Zins heilt höchstens einen Teil des Schadens
   const c = make('teufel', { cards: ['schleif'], troops: [] }), b = c.enemies[0]!; b.maxHp = 1e6; b.hp = 5e5; let glut = '', summe = 0, zins = 0; const hieb: Record<string, number[]> = {};
   lauf(c, 400, S => { for (const s of S) { if (HAARE.includes(s.was as 'zins')) { glut = s.was!; summe = 0; } for (const h of s.hits) if (s.by === 'main') { (hieb[glut] ??= []).push(h.dmg); summe += h.dmg; } if (s.was === 'zinsen') { zins++; assert.equal(glut, 'zins'); assert.ok(s.amount > 0 && s.amount <= summe * B.teufel.zins + 1); glut = ''; } } });
   const m = (k: string) => hieb[k]!.reduce((a, x) => a + x, 0) / hieb[k]!.length; assert.ok(zins > 3); assert.ok(m('hochmut') < m('hoellenfeuer') * (B.teufel.zu + .1));
+});
+test('Heinrich: Eisen fängt Schaden auf, sein Hieb gibt ihn zurück oder ein Band springt und alles trifft ihn', () => {
+  for (const cards of [STARK, ['klinge', 'funke', 'haut'] as CardId[]]) {
+    const c = make('heinrich', { cards }), b = c.enemies[0]!; let n: number = B.heinrich.baender, last = 0, brueche = 0, glut = 0, frei = false; b.hp = b.maxHp = cards === STARK ? 40000 : 6000; const hieb = b.dmg;
+    lauf(c, 1500, S => { assert.ok(S.filter(s => s.was === 'bandbruch').length <= 1); S.forEach((s, i) => {
+      if (s.kind === 'chef') assert.ok(s.wert! >= 0 && s.wert! <= 100);
+      if (s.was === 'eisenglut') { glut++; assert.equal(s.von, n); assert.ok(s.wert! < 100); }
+      if (s.was === 'radlast') { last++; assert.ok(n > 0 && s.wert! >= B.heinrich.spuerbar); assert.equal(S[i + 1]?.kind, 'angriff'); }
+      if (s.was === 'bandbruch') { brueche++; assert.equal(s.von, --n); assert.ok(s.amount > 0); assert.ok(b.next >= c.t + B.heinrich.baff - 1e-6 || b.hp <= 0); }
+      if (s.was === 'herzbruch') { assert.equal(n, 0); assert.ok(!frei); frei = true; } if (s.was === 'herzschlag') { assert.ok(frei); assert.ok(s.amount > 0); }
+    }); }); assert.ok(glut > 0 && brueche > 0 && last > 0, `${glut} ${brueche} ${last}`); assert.ok(b.dmg === hieb || frei, 'sein Grundschaden bleibt, bis das Herz bricht');
+  }
+});
+test('Heinrich: Auch wenn niemand mehr zuschlägt, bricht sein Herz ohne Bänder von selbst zu Ende', () => {
+  const c = make('heinrich', { cards: ['klinge'], troops: [] }), b = c.enemies[0]!; b.hp = b.maxHp = 4000; let los = false, eigen = 0; lauf(c, 4000, S => { for (const s of S) { if (s.was === 'herzbruch') los = true; if (los && s.was === 'herzschlag') eigen += s.amount; } }); assert.ok(eigen > 0); assert.equal(c.over, 'sieg');
 });

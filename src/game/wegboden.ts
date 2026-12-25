@@ -2,7 +2,7 @@
  *  Die Münzen der Felder werden in den Boden gelegt, bekommen also dasselbe Licht und werfen echte Schatten. */
 import { BILD } from './assets.ts';
 
-export type Wegort = 'wald' | 'schloss' | 'dach' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'theater' | 'hoelle' | 'winter';
+export type Wegort = 'wald' | 'schloss' | 'dach' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'theater' | 'hoelle' | 'winter' | 'hohlweg';
 /** x, y in Bildpunkten, h Höhe über dem Boden, r Reichweite, s Stärke. Die ersten drei werfen Schatten. */
 export interface Weglicht { x: number; y: number; h: number; r: number; s: number; c: readonly [number, number, number]; }
 export interface Muenze { x: number; y: number; r: number; /** Platz im Streifen weg_muenze_*. */ art: number; }
@@ -15,6 +15,7 @@ const ART: Record<Wegort, { mond: number; nebel: [number, number, number]; nass:
   lebkuchen: { mond: 0.69, nebel: [.32, .20, .38], nass: .3, flacker: 0, staub: [1, .75, .85], kalt: 0.7 }, hoehle: { mond: 0.93, nebel: [0, 0, 0], nass: .3, flacker: 1, staub: [1, .6, .25], kalt: 0 }, schlaf: { mond: 0.97, nebel: [.16, .06, .05], nass: .2, flacker: 0, staub: [1, .72, .42], kalt: 0 },
   theater: { mond: 0.8, nebel: [.08, .20, .21], nass: .3, flacker: 0, staub: [1, .74, .40], kalt: 0.5 },
   hoelle: { mond: 0.95, nebel: [.16, .05, .04], nass: .15, flacker: 1, staub: [1, .45, .15], kalt: 0 },
+  hohlweg: { mond: 0.5, nebel: [.26, .10, .11], nass: .4, flacker: 0, staub: [1, .50, .24], kalt: 1, licht: .7 },
 };
 const VS = `#version 300 es
 out vec2 v; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
