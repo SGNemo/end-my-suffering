@@ -2,6 +2,7 @@
  *  Die Helden unterscheiden sich im Aussehen und in höchstens einer eigenen Spielweise (`glueck`). Die Regeln in src/core kennen nur die Spielweise, nicht den Helden. */
 import { Held3D } from './held3d.ts';
 import { ART_GRAB, Graeber3D } from './graeber3d.ts';
+import { GraeberBlatt } from './heldblatt.ts';
 import { Russ3D } from './russ3d.ts';
 import { ART_RUSS, INTRO_RUSS } from './intro_russ.ts';
 import { HELD, type Augenart } from './auge.ts';
@@ -30,7 +31,7 @@ export const HELDEN = {
     schein: { hieb: [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]], auge: [[1, .55, .12], [1, .88, .55]], klinge: [[.92, .86, 1], [.5, .3, 1], [.2, .06, .8]], licht: [.55, .38, 1], rauch: ['255,54,110', '255,140,30', '255,240,180', '255,150,60'], hof: ['255,196,70', '255,110,40', '255,40,90', '255,190,60'] },
   },
   grab: {
-    name: 'Der Totengräber', satz: 'Hebt die Gräber aus, bevor der Kampf beginnt. Das spart Zeit.', farbe: '#5aa0ff', bild: 'p_wahl_grab', karte: 'p_heldkarte_grab', figur: () => new Graeber3D(), waffe: 'schaufel', augen: ART_GRAB, intro: INTRO_GRAB,
+    name: 'Der Totengräber', satz: 'Hebt die Gräber aus, bevor der Kampf beginnt. Das spart Zeit.', farbe: '#5aa0ff', bild: 'p_wahl_grab', karte: 'p_heldkarte_grab', figur: () => location.hash.includes('blatt') ? new GraeberBlatt() : new Graeber3D(), waffe: 'schaufel', augen: ART_GRAB, intro: INTRO_GRAB,
     nah: [null, { bild: 'p_nah_grab_1', ort: [600, 470], hoehe: 1.12, augen: [[565, 388], [627, 388]] }, { bild: 'p_nah_grab_2', ort: [860, 480], hoehe: 1.12, augen: [[812, 183], [866, 193]], klinge: [[960, 690], [1290, 830]] }],
     schein: { hieb: [[1, 1, 1], [.34, .52, 1], [.06, .16, .95]], aura: [.22, .22, 0, 0, .3, .34, 0, 0, .78], auge: [[.10, .42, 1], [.62, .88, 1]], klinge: [[.86, .95, 1], [.24, .48, 1], [.05, .16, .75]], licht: [.30, .50, 1], rauch: ['60,60,255', '30,120,255', '190,235,255', '70,160,255'], hof: ['90,180,255', '40,110,255', '50,50,255', '80,170,255'] },
   },
