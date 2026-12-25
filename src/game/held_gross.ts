@@ -10,14 +10,13 @@ import { glut, ladeBild, lage, male } from './intro.ts';
 import type { Ctx, Lage } from './intro.ts';
 import { AUGEN as AUGEN_GRAB } from './intro_grab.ts';
 import { ART_RUSS, AUGEN as AUGEN_RUSS } from './intro_russ.ts';
-import { PRINZ_AUGEN } from './intro_prinz.ts';
+import { AUGEN, FLAMMEN_NAH, PRINZ_AUGEN } from './intro_prinz.ts';
 import { ZAHNFEE_AUGEN } from './zahnfee.ts';
 type RGB = readonly [number, number, number];
 /** Fläche #gross in index.html. */ const B = 900, H = 1080;
 export interface Grossbild { /** Bild in assets, ohne Endung. */ bild: string; lage: Lage; augen: AugeImBild[]; art: Augenart; licht?: RGB; kern?: RGB; flammen: Flamme[]; /** Stärke der fliegenden Glut. */ glut: number; /** Steht rechts auf der Bühne (Fläche #gegen): beide Seiten laufen weich aus. */ gegen?: boolean; /** Lichtfäden an den Augen, 0 bis 1. */ faeden?: number; /** Wie stark die Augen leuchten, ohne Angabe 1. */ glanz?: number; }
 export const GROSS: Record<string, Grossbild> = {
-  prinz: { bild: 'p_gross_prinz', lage: lage(0, 0, -70, -20, 1.08), art: PRINZ_AUGEN, glut: .8, flammen: [[102, 152, 26, 74], [186, 130, 18, 24], [602, 70, 24, 70], [641, 136, 20, 62]],
-    augen: [{ x: 262.7, y: 473.1, R: 16.5, s: -1, m: [[245.25, 471.875], [258.75, 466], [270, 464.75], [277.5, 467.25], [279.5, 474], [259.375, 486]] }, { x: 416.9, y: 410.7, R: 17.2, s: 1, m: [[398.75, 411], [412.5, 404.25], [433.125, 399.25], [434.375, 414.5], [407.5, 424.5]] }] },
+  prinz: { bild: 'p_intro_prinz_nah', lage: lage(0, 0, -70, -20, 1.08), art: PRINZ_AUGEN, glut: .8, flammen: FLAMMEN_NAH.map(f => [...f] as [number, number, number, number]), augen: AUGEN },
   grab: { bild: 'p_intro_grab_nah', lage: lage(0, 0, -60, -40, 1.02), art: ART_GRAB, licht: [30, 130, 255], kern: [150, 225, 255], glut: 0, flammen: [], augen: AUGEN_GRAB.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
   russ: { bild: 'p_intro_russ_nah', lage: lage(0, 0, -50, -10, 1.02), art: ART_RUSS, licht: [160, 80, 255], kern: [235, 190, 255], glut: 0, flammen: [], augen: AUGEN_RUSS },
   zahnfee: { bild: 'p_gross_zahnfee', gegen: true, faeden: 0, glanz: .3, lage: lage(400, 0, 470, -10, .92), art: ZAHNFEE_AUGEN, licht: [255, 60, 190], kern: [255, 190, 240], glut: 0, flammen: [],

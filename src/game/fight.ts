@@ -42,8 +42,8 @@ const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; fl
 /** Plätze der Gefährten: Hohe zuerst nach hinten neben den Helden, Flache davor, so verdeckt keiner den anderen. */
 const HOCH: TroopId[] = ['knecht', 'priesterin', 'irrlicht', 'kroete', 'egel', 'wolf'];
 const platzVon = (id: TroopId, troops: { id: TroopId }[]): [number, number] => TROOP_POS[HOCH.filter(h => troops.some(t => t.id === h)).indexOf(id)] ?? TROOP_POS[0]!;
-export function placeTroops(st: Stage, troops: { id: TroopId }[]): void {
-  troops.forEach(t => { const p = platzVon(t.id, troops); if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; if (GEF.istNeu(t.id)) a.geht = 1e9; /* bleibt ohnmächtig liegen */ st.actors.set(t.id, a); } });
+export function placeTroops(st: Stage, troops: { id: TroopId; passiv?: boolean; aktiv?: boolean }[]): void {
+  troops.forEach(t => { const p = platzVon(t.id, troops); if (!st.actors.has(t.id)) { const a = new Actor({ key: t.id, x: p[0], y: p[1], left: true, ...T_LOOK[t.id] }); a.born = st.t; if (GEF.istNeu(t.id)) a.geht = 1e9; /* bleibt ohnmächtig liegen */ st.actors.set(t.id, a); } st.actors.get(t.id)!.stark = !!(t.passiv || t.aktiv); });
 }
 /** Wo der Spiegel der Königin steht. */
 const SPIEGEL: [number, number] = [7.2, 2.2], GLAS: typeof GOLD = [[.95, .99, 1], [.50, .78, 1], [.24, .22, .85]];

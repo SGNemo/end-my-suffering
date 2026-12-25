@@ -1,0 +1,16 @@
+#!/bin/bash
+# Baut alle Gefährten neu, mit denselben Schaltern wie im Spiel: tools/art/posen/alle.sh <Ordner auswahl-25-12>
+# <id>2 ist das Aussehen nach dem Ausbau. Drei Reihen gleichzeitig, mehr sprengt den Speicher.
+D=${1:-/mnt/project-files/gemini-paket/auswahl-25-12}; A=$D/gefaehrten; X=$D/aussortiert; cd "$(dirname "$0")" || exit 1
+K="geste1=$X/kroete_reaktion_alt_gross.jpg:1 geste2=$X/kroete_reaktion_alt_gross.jpg:2 geste3=$X/kroete_reaktion_alt_gross.jpg:3"; M=$X/moorfunke_reaktion_alt_gross.jpg; KN='1002,1095;1070,821;1058,732;1735,1101;2477,919;2434,832'
+( FREI=ganz python3 einbauen.py kroete $A/kroete_kampf.jpg $A/kroete_reaktion.jpg $K
+  FREI=ganz python3 einbauen.py kroete als=kroete2 $X/kroete_kampf_alt_gross.jpg $A/kroete_reaktion.jpg $K
+  FREI=schatten,schleier python3 einbauen.py priesterin $A/priesterin_kampf.jpg $A/priesterin_reaktion.jpg ) &
+( python3 einbauen.py egel $A/egel_kampf.jpg $A/egel_reaktion.jpg
+  python3 einbauen.py egel als=egel2 $X/egel_kampf_alt_gross.jpg $A/egel_reaktion.jpg
+  python3 einbauen.py wolf $X/wolfswelpe_kampf_alt.jpg $A/wolfswelpe_reaktion_liegt.jpg
+  python3 einbauen.py wolf als=wolf2 $A/wolfswelpe_kampf.jpg $A/wolfswelpe_reaktion.jpg liegt=$A/wolfswelpe_reaktion_liegt.jpg:3 ) &
+( FREI=locker LOCH2='1233,1318;1430,1370' python3 einbauen.py irrlicht $A/moorfunke_kampf.jpg $A/moorfunke_reaktion.jpg moment=$A/moorfunke_moment.jpg:4:1.05 geste1=$M:1 geste2=$M:2 geste3=$M:3 geste4=$M:4
+  FREI=ganz LOCH='1791,728;2477,765;1660,1079' LOCH2=$KN python3 einbauen.py knecht $A/knecht_kampf.jpg $A/knecht_reaktion.jpg
+  FREI=ganz LOCH='1774,728;2463,879;2085,930;2350,973' LOCH2=$KN python3 einbauen.py knecht als=knecht2 $X/knecht_kampf_alt.jpg $A/knecht_reaktion.jpg ) &
+wait

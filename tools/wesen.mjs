@@ -1,6 +1,6 @@
 /** Zeigt, was ein Gegner oder eine Truppe im Kampf tut, Bild für Bild und unabhängig vom Rechner:
  *  node tools/wesen.mjs <ordner> <figur> <angriff|treffer|tod|ruhe|gross> [auflösung .25..1] [bilder/s] [sekunden] [etappe]
- *  Gefährten: `gross` zeigt den großen Moment, LADUNG=0..1 den Ladestand dabei und in Ruhe, LADUNG=steigt füllt ihn nach und nach, DAZU=<id,id> wer daneben steht.
+ *  Gefährten: `gross` zeigt den großen Moment, LADUNG=0..1 den Ladestand dabei und in Ruhe, LADUNG=steigt füllt ihn nach und nach, DAZU=<id,id> wer daneben steht, AUSBAU=1 wie sie ausgebaut aussehen.
  *  Umgebung NUR=4,12 speichert nur diese Bilder, SAAT=<zahl> hält den Zufall fest, SEITE=<html> nimmt einen anderen Bau (Vorher und Nachher). */
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -13,6 +13,7 @@ await p.addInitScript(n => { let x = n; Math.random = () => { x = x * 48271 % 21
 await p.goto('file://' + seite + '#alles');
 for (let i = 0; i < 200; i++) { await p.evaluate(() => window.__vor(16)); if (await p.evaluate(() => window.__spiel?.dbg.state === 'herd' || window.__spiel?.dbg.errors.length)) break; await p.waitForTimeout(100); }
 await p.evaluate(async ([figur, truppe, etappe, process_]) => { const s = window.__spiel; s.save.set.quality = 'hoch'; s.stage.r.quality = .1; s.stage.r.resize(); s.startFight({ cards: ['klinge'], troops: truppe ? [...new Set([figur, ...(process_ ?? ['priesterin', 'wolf'])])].slice(0, 3) : ['priesterin', 'wolf', 'egel'], enemies: truppe ? ['scheuche', 'ratte', 'ratte'] : [figur, 'ratte'], tier: etappe, ...(['lebmann', 'gummi', 'nussknacker'].includes(figur) ? { chef: 'hexe' } : {}) }); while (!s.fight) await new Promise(r => setTimeout(r, 50)); s.fight.play = async () => {}; s.fight.show = async () => {}; }, [figur, truppe, +etappe, process.env.DAZU?.split(',')]);
+if (process.env.AUSBAU) { await p.evaluate(() => { for (const a of window.__spiel.stage.actors.values()) if (a.left && a.key !== 'main') a.stark = true; }); for (let i = 0; i < 6; i++) { await p.evaluate(() => window.__vor(16)); await p.waitForTimeout(250); } }
 for (let i = 0; i < 90; i++) await p.evaluate(() => window.__vor(1000 / 60));
 await p.evaluate(([figur, truppe, was, q, lad]) => {
   const s = window.__spiel, f = s.fight, e = f.c.enemies, ich = e[0], main = { hp: 130, shield: 0, charge: 0 }, H = (i, x = {}) => ({ uid: e[i].uid, dmg: 14, hp: 20, bleed: 0, gift: 0, brand: 0, zunder: 0, dead: false, ...x }), basis = { i: 0, parent: -1, amount: 12, krit: false, hits: [], mods: [], main }; f.vor = .3; s.stage.r.quality = q; s.stage.r.resize();

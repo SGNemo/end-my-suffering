@@ -92,7 +92,12 @@ const WEHT: Record<string, [weh: number, bieg: number]> = { egel: [2, 7], priest
 function poseVon(id: string, l: Lage, S: Satz): string {
   const da = (...n: string[]) => n.find(q => S.posen[q]) ?? 'ruhe'; if (l.aus > .3) return da('liegt'); if (l.aus > .02) return da('matt', 'treff');
   if (l.vor !== undefined) { if (id === 'knecht' ? l.vor < .34 : l.moment > .2) return da('moment'); if (id === 'knecht' && l.vor >= 1) return da('los'); }
-  return l.los > .4 ? da('los') : l.holt > .15 ? da('holt') : l.au > .5 ? da('treff', 'holt') : l.au > .04 ? da('matt') : 'ruhe';
+  return l.los > .4 ? da('los') : l.holt > .15 ? da('holt') : l.au > .5 ? da('treff', 'holt') : l.au > .04 ? da('matt') : nebenbei(l, S);
+}
+/** Gezeichnete Kleinigkeiten in der Ruhe (`geste1`, …): alle paar Sekunden eine andere. Die erste ist kurz (Blinzeln, Zucken), die übrigen hält er. */
+function nebenbei(l: Lage, S: Satz): string {
+  let z = 0; while (S.posen[`geste${z + 1}`]) z++; if (!z) return 'ruhe';
+  const n = Math.floor(l.t / 3.7), q = l.t - n * 3.7, g = (n * 5 + 1) % (z + 1); return g === z ? 'ruhe' : q < (g ? 1.5 : .22) ? `geste${g + 1}` : 'ruhe';
 }
 /** Beim Wechsel der Pose schwingt der Körper: Neigung und Streckung als Federn, damit das neue Blatt nicht starr einrastet. */
 interface Schwung { pose: string; lehn: [number, number]; streck: [number, number] }
@@ -110,8 +115,8 @@ precision highp float; in vec2 v; out vec4 o; uniform sampler2D c,m; uniform vec
 void main(){ vec2 u=r.z>0.?r.xy+v*r.zw:v; float w=texture(m,u).b; u+=w*vec2(sin(v.y*46.+q.z*8.)*.012,sin(v.x*38.+q.z*6.3)*.006)*(r.z>0.?r.zw:vec2(1.)); vec2 z=r.z>0.?u:vec2(u.x,(u.y+l.x)/l.y); vec4 C=texture(c,z,-.7), D=texture(c,z,1.6); C.rgb=clamp(C.rgb+.75*(C.rgb-D.rgb/max(D.a,.05)*C.a),0.,C.a); // klein gezeichnet bleiben die Tuschelinien sonst nicht stehen
   vec3 k=texture(m,u).rgb;
   float an=q.y*smoothstep(k.g-.035,k.g+.012,q.x+.02), front=an*exp(-max(0.,q.x-k.g)*9.)*step(.03,k.g)*step(.01,q.x); // die Stelle, die gerade angeht, ist am hellsten
-  if(q.w<.5){ C.rgb=mix(C.rgb,C.rgb*C.rgb*2.6/max(C.a,.05),.55); o=vec4(C.rgb*(1.-.94*min(1.,k.r*1.5)*(1.-an)),C.a); return; } float hof=texture(m,u,2.6).r+texture(m,u,3.8).r, s=clamp((k.r*1.3+hof*.85)*(.9+.6*front)*an,0.,1.)*C.a; // Kern und weicher Hof
-  vec3 r=C.a>.01?C.rgb/C.a:vec3(0.); o=vec4(max(r*1.6,f*(.75+.6*k.r))*s,s); }`;
+  if(q.w<.5){ C.rgb=mix(C.rgb,C.rgb*C.rgb*2.6/max(C.a,.05),.55); o=vec4(C.rgb*(1.-(r.z>0.?.5:.94)*min(1.,k.r*1.5)*(1.-an)),C.a); return; } float hof=texture(m,u,2.6).r+texture(m,u,3.8).r, s=clamp((k.r*1.3+hof*.85)*(.9+.6*front)*an,0.,1.)*C.a; // Kern und weicher Hof
+  vec3 g=C.a>.01?C.rgb/C.a:vec3(0.); o=vec4((r.z>0.?max(g*1.25,f*mix(.7,.45,k.r)):max(g*1.6,f*(.75+.6*k.r)))*s,s); } // gezeichnete Posen behalten im Leuchten ihr Gesicht`;
 function vorbereiten(): void {
   leinwand = document.createElement('canvas'); gl = leinwand.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true })!; const sh = (a: number, s: string) => { const x = gl.createShader(a)!; gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error('Gefährten: ' + gl.getShaderInfoLog(x)); return x; };
   prog = gl.createProgram()!; gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(prog, 0, 'a'); gl.bindAttribLocation(prog, 1, 'b'); gl.linkProgram(prog); gl.useProgram(prog); for (const n of ['c', 'm', 'f', 'q', 'l', 'r']) U[n] = gl.getUniformLocation(prog, n); gl.uniform1i(U.c!, 0); gl.uniform1i(U.m!, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -121,8 +126,8 @@ function textur(i: HTMLImageElement, pm: boolean): WebGLTexture { const t = gl.c
 class Figur {
   private c: WebGLTexture; private l: WebGLTexture; private lagen: { vao: WebGLVertexArrayObject; ort: WebGLBuffer; pos: Float32Array; n: number }[]; private X: Record<string, M> = {};
   readonly art: Art; readonly farbe: HTMLImageElement; readonly satz: Satz | undefined; private pose = 'ruhe'; readonly id: string; private gitter?: { vao: WebGLVertexArrayObject; ort: WebGLBuffer; pos: Float32Array; n: number }; private weg: (x: number, y: number) => P = (x, y) => [x, y];
-  constructor(id: string, art: Art, farbe: HTMLImageElement, licht: HTMLImageElement) {
-    this.id = id; this.art = art; this.farbe = farbe; this.satz = POSEN[id];
+  constructor(id: string, art: Art, farbe: HTMLImageElement, licht: HTMLImageElement, stark = false) {
+    this.id = id; this.art = art; this.farbe = farbe; this.satz = POSEN[id + (stark ? '2' : '')];
     const Z = art.netz; this.c = textur(farbe, true); this.l = textur(licht, false); if (this.satz) { this.lagen = []; this.baueGitter(); return; }
     this.lagen = Z.lagen.map(L => { const vao = gl.createVertexArray()!, ort = gl.createBuffer()!, pos = new Float32Array(L.v.length); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, ort); gl.bufferData(gl.ARRAY_BUFFER, pos.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(L.v.map((q, i) => q / (i % 2 ? Z.h : Z.w))), gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(L.t), gl.STATIC_DRAW); return { vao, ort, pos, n: L.t.length }; });
@@ -176,7 +181,11 @@ const figuren = new Map<string, Figur>();
 interface Stand { platz: number; blatt: number; ladung: number; ziel: number; moment: { t0: number; hit: number; dauer: number } | null; tot: boolean; ort: P; flip: number; zuletzt: number; /** Je losem Knochen Winkel und Geschwindigkeit. */ feder: Record<string, [number, number]>; tempo: P; schwung: Schwung; gezeigt?: string }
 const stand = new WeakMap<Actor, Stand>(); let naechster = 0;
 const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, feder: {}, tempo: [0, 0], schwung: { pose: 'ruhe', lehn: [0, 0], streck: [0, 0] } }); return s; };
-const artVon = (a: Actor): Figur | undefined => figuren.get(GLEICH[a.sprite] ?? a.sprite);
+/** Wer ausgebaut ist, sieht anders aus: Bilder `p_pose_<id>2`, Eintrag `<id>2` in posen.json. Bis sie geladen sind oder wenn es keine gibt, bleibt das normale Aussehen. */
+let laedt = false; const artVon = (a: Actor): Figur | undefined => {
+  const n = a.sprite + '2', F = a.stark ? figuren.get(n) : undefined; if (a.stark && !F && !laedt && POSEN[n] && BILD['p_pose_' + n]) { laedt = true; void ladeAusgebaute().catch(() => {}).finally(() => { laedt = false; }); }
+  return F ?? figuren.get(GLEICH[a.sprite] ?? a.sprite);
+};
 /** Die leuchtende Stelle auf dem Schirm. */
 const herz = (a: Actor, i = 0): P => { const F = artVon(a), s = stand.get(a); if (!F || !s) return a.at(a.size * .6); const p = F.stelle(i) ?? F.stelle(0)!; return [s.ort[0] + p[0] * s.flip * a.scale, s.ort[1] + p[1] * a.scale]; };
 
@@ -208,6 +217,10 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   const farbig = [0, 1, 2].flatMap(i => [.36, .10, .50].map(q => q * A.farbe[i]!)), al = a.al * born * (tot ? 1 - aus : 1), gemein = { atlas: 'hero' as const, x, y, rot: o.rot * (a.dead ? .25 : F.satz ? .35 : .75), sq: o.sq, scale: m, flip, wh: o.wh, die: 0, tint: o.tint, rim: A.farbe.map(q => q * (.10 + .10 * voll + .5 * mo)) as unknown as V3, left: false };
   st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo) * puls * (1 - aus), auraM: farbig });
   if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0 });
+}
+/** Lädt das Aussehen der Ausgebauten beim ersten Zeichnen, sobald ihr Paket da ist (`ausbauBilder` in nachschub.ts). */
+async function ladeAusgebaute(): Promise<void> {
+  await Promise.all(Object.keys(ARTEN).map(async n => { if (!POSEN[n + '2'] || figuren.has(n + '2') || !BILD[`p_pose_${n}2`]) return; const [c, l] = await Promise.all([bild(`p_pose_${n}2`), bild(`p_pose_${n}2_l`)]); if (!gl) vorbereiten(); if (!figuren.has(n + '2')) figuren.set(n + '2', new Figur(n, ARTEN[n]!, c, l, true)); }));
 }
 /** Lädt alle sechs und meldet sie auf der Bühne an. Bis dahin stehen die alten Bilder da. */
 export async function ladeGefaehrten(st: Stage): Promise<void> {

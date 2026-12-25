@@ -1,9 +1,11 @@
 """Baut die Posenblätter eines Gefährten ins Spiel ein: Statt das eine alte Bild zu verbiegen, wechselt er dort zwischen gezeichneten Posen.
-python3 einbauen.py <id> <kampfblatt> [<reaktionsblatt>] [spiegeln] [gross=1.0] [reaktion=1.0] [breit]
+python3 einbauen.py <id> <kampfblatt> [<reaktionsblatt>] [spiegeln] [gross=1.0] [reaktion=1.0] [breit] [reihe=1243]
   gross: Größe im Spiel gegen bisher, reaktion: Größe des zweiten Blatts gegen das erste (Bildmodelle halten sie selten genau). PROBE=<ordner> schreibt Übersichten.
+  reihe: Stehen die vier Posen des zweiten Blatts anders als Getroffen, Taumelt, Ohnmächtig, Rast, hier ihre Plätze in dieser Folge nennen.
+  <pose>=<bild>:<nr>[:größe] nimmt eine einzelne Pose aus einem anderen Blatt, z. B. liegt=anderes.jpg:3:1.05
 Schreibt assets/p_pose_<id>.webp (alle Posen), p_pose_<id>_l.webp (R: was leuchtet, G: wann es beim Aufladen angeht, B: was flackert) und den Eintrag in src/game/gefaehrten/posen.json.
 Eintrag entfernen, dann gilt wieder das alte Bild."""
-import cv2, json, os, sys, numpy as np
+import cv2, fcntl, json, os, sys, numpy as np
 from scipy import ndimage as nd
 from schneiden import schneide, uebersicht
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; FEIN = 2.5; LUFT = 14; NX, NY = 12, 12
@@ -33,13 +35,20 @@ def wehen(a, k):
     h, w = a.shape; z = cv2.resize(a, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA) > .5; d = nd.distance_transform_edt(z); kern = d > .55 * d.max(); weg = nd.distance_transform_edt(~kern) / (k * .25); f = np.clip((weg - .12) / .4, 0, 1); f = cv2.GaussianBlur(f.astype('f'), (0, 0), 4)
     y = np.linspace(0, 1, f.shape[0])[:, None]; f = f * np.clip((1 - y) / .12, 0, 1); f = cv2.resize(f, (w, h)); return [int(round(99 * f[min(h - 1, int(j / NY * (h - 1))), min(w - 1, int(i / NX * (w - 1)))])) for j in range(NY + 1) for i in range(NX + 1)]
 
-def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None):
-    C = F[n]; T = [schneide(cv2.imread(b), breit, spiegeln) for b in blaetter]; k = C['hoch'] * gross * FEIN / T[0][0].shape[0]; P = {}
+def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='1234', einzeln=(), als=None):
+    C = F[n]; T = []; als = als or n
+    for i, b in enumerate(blaetter):
+        if i: os.environ['LOCH'] = os.environ.get('LOCH2', '')
+        T.append(schneide(cv2.imread(b), breit, spiegeln))
+    os.environ.pop('LOCH', 0); k = C['hoch'] * gross * FEIN / T[0][0].shape[0]; P = {}
+    if len(T) > 1: T[1] = [T[1][int(i) - 1] for i in reihe]
     if os.environ.get('PROBE'):
-        for i, t in enumerate(T): uebersicht(t, f"{os.environ['PROBE']}/{n}_{i + 1}.jpg")
+        for i, t in enumerate(T): uebersicht(t, f"{os.environ['PROBE']}/{als}_{i + 1}.jpg")
     for i, t in enumerate(T):
         s = k * (reaktion * cv2.imread(blaetter[0]).shape[1] / cv2.imread(blaetter[1]).shape[1] if i else 1)
         for name, p in zip(NAMEN[i], t): a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
+    for name, bild, nr, g in einzeln:
+        p = schneide(cv2.imread(bild), None, spiegeln)[nr - 1]; s = k * g * cv2.imread(blaetter[0]).shape[1] / cv2.imread(bild).shape[1]; a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
     # Regalböden, die Hohen zuerst
     B = max(1100, max(p.shape[1] for p in P.values()) + 2 * LUFT); x = y = zeile = 0; ort = {}
     for name in sorted(P, key=lambda q: -P[q].shape[0]):
@@ -50,9 +59,10 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None):
     for name, p in P.items():
         X, Y = ort[name]; h, w = p.shape[:2]; m, o, z = leuchten(n, p); a = p[..., 3] / 255.; A[Y:Y + h, X:X + w] = p; L[Y:Y + h, X:X + w] = np.dstack([z, o, m]); s = a.sum(0); mitte = (s * np.arange(w)).sum() / s.sum(); u = a[int(h * .85):].sum(0); fuss = (u * np.arange(w)).sum() / max(u.sum(), 1)
         E[name] = dict(r=[X, Y, w, h], fuss=[round(mitte if name in ('liegt', 'rast') or n == 'irrlicht' else .5 * mitte + .5 * fuss), round(h * (1 - C['unter']))], licht=stellen(m, h), weh=wehen(a, P['ruhe'].shape[0]))
-    cv2.imwrite(R + f'assets/p_pose_{n}.webp', A, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(R + f'assets/p_pose_{n}_l.webp', (L * 255).clip(0, 255).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 86])
-    j = R + 'src/game/gefaehrten/posen.json'; J = json.load(open(j)); J[n] = dict(w=B, h=A.shape[0], fein=FEIN, posen=E); json.dump(J, open(j, 'w'), separators=(',', ':')); print(n, A.shape[1::-1], {k: v['r'][2:] for k, v in E.items()})
+    cv2.imwrite(R + f'assets/p_pose_{als}.webp', A, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(R + f'assets/p_pose_{als}_l.webp', (L * 255).clip(0, 255).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 86])
+    sperre = open('/tmp/posen.sperre', 'w'); fcntl.flock(sperre, fcntl.LOCK_EX)  # mehrere Figuren dürfen gleichzeitig bauen
+    j = R + 'src/game/gefaehrten/posen.json'; J = json.load(open(j)); J[als] = dict(w=B, h=A.shape[0], fein=FEIN, posen=E); open(j, 'w').write(json.dumps(J, separators=(',', ':'))); print(als, A.shape[1::-1], {k: v['r'][2:] for k, v in E.items()})
 
 if __name__ == '__main__':
     n, *W = sys.argv[1:]; Z = {k: float(v) for k, v in (w.split('=') for w in W if w.startswith(('gross=', 'reaktion=')))}
-    baue(n, [w for w in W if '=' not in w and w not in ('spiegeln', 'breit')], 'spiegeln' in W, Z.get('gross', 1.), Z.get('reaktion', 1.), True if 'breit' in W else None)
+    baue(n, [w for w in W if '=' not in w and w not in ('spiegeln', 'breit')], 'spiegeln' in W, Z.get('gross', 1.), Z.get('reaktion', 1.), True if 'breit' in W else None, next((w[6:] for w in W if w.startswith('reihe=')), '1234'), [(w.split('=', 1)[0], q[0], int(q[1]), float(q[2]) if len(q) > 2 else 1.) for w in W if w.split('=')[0] in NAMEN[0] + NAMEN[1] or w.startswith('geste') for q in [w.split('=', 1)[1].split(':')]], next((w[4:] for w in W if w.startswith('als=')), None))
