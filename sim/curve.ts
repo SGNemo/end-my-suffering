@@ -57,5 +57,5 @@ console.log(`Schnitt ${pct(base)}`);
 for (const { c, b, w } of CARD_IDS.map(c => { const b = boss.filter(r => r.picked.includes(c)); return { c, b, w: avg(b.map(r => +r.glocke)) }; }).sort((a, b) => b.w - a.w))
   console.log(`${c.padEnd(13)} ${CARDS[c].stufe.padEnd(9)} ${pct(w)} | ${((w - base) * 100).toFixed(0).padStart(4)} | ${pct(b.length / boss.length)}`);
 // Der erste Gefährte ist fast zufällig, deshalb sind diese Zahlen vergleichbar. Die Ohnmachten zeigen, ob einer zu oft fehlt.
-console.log('\nErster Gefährte, alle Runs: Siege über den ersten Boss | alle Bosse | so oft dabei | große Momente je Kampf | Ohnmachten je Run');
-for (const t of TROOP_IDS) { const b = all.filter(r => r.erster === t), k = b.flatMap(r => r.fights); if (b.length) console.log(`${t.padEnd(10)} ${pct(avg(b.map(r => +r.glocke)))} | ${pct(avg(b.map(r => +r.won)))} | ${b.length} | ${avg(k.map(f => f.momente[t] ?? 0)).toFixed(2)} | ${avg(b.map(r => r.fights.reduce((a, f) => a + +f.fell.includes(t), 0))).toFixed(2)}`); }
+console.log('\nErster Gefährte (nach 20 und 50 Runs, vorher sind nicht alle frei): Siege über den ersten Boss | alle Bosse | so oft dabei | große Momente je Kampf | Ohnmachten je Run');
+for (const t of TROOP_IDS) { const b = late.filter(r => r.erster === t), k = b.flatMap(r => r.fights); if (b.length) console.log(`${t.padEnd(10)} ${pct(avg(b.map(r => +r.glocke)))} | ${pct(avg(b.map(r => +r.won)))} | ${b.length} | ${avg(k.map(f => f.momente[t] ?? 0)).toFixed(2)} | ${avg(b.map(r => r.fights.reduce((a, f) => a + +f.fell.includes(t), 0))).toFixed(2)}`); }
