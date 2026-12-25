@@ -59,7 +59,7 @@ function nebenbei(l: Lage, S: Satz): string {
 }
 /** Der Körper hängt an Federn: Er dreht sich gegen den Schlag auf und reißt dann hinein, schwingt nach jedem Wechsel der Pose nach und schaut in der Ruhe umher. So bewegt er sich auch innerhalb einer Zeichnung im Raum. */
 interface Schwung { pose: string; lehn: Feder; streck: Feder; gier: Feder; nick: Feder; kopf: Feder; wind: Feder; n: number; weh: number }
-const neuerSchwung = (): Schwung => ({ pose: 'ruhe', lehn: [0, 0], streck: [0, 0], gier: [0, 0], nick: [0, 0], kopf: [0, 0], wind: [0, 0], n: 1, weh: 0 });
+const neuerSchwung = (): Schwung => ({ pose: 'ruhe', lehn: [0, 0], streck: [0, 0], gier: [0, 0], nick: [0, 0], kopf: [0, 0], wind: [0, 0], n: 1, weh: 1 });
 /** Stoß beim Wechsel in diese Pose: Neigung, Streckung, Drehung, Nicken, Fahrtwind. */
 const STOSS: Record<string, [lehn: number, streck: number, gier: number, nick: number, wind: number]> = { los2: [2.8, 1.4, 5, 2.2, 30], sprung: [1.6, 1.2, 2.4, .8, 22], steht: [.3, -.5, .5, .2, 5], auftakt: [-.9, -1, -1.8, -.6, -9], nach: [1.2, .6, 2, 1, 12], ruhe: [-.5, -.7, -.6, -.3, -6], holt: [-1.5, -1.1, -3.2, -1, -14], los: [3.4, 1.9, 6.5, 3, 34], moment: [.4, 2.2, 2.4, -1.6, 20], treff: [-3.2, -1.2, -5, -2.6, -30], treff2: [-3.4, -1, -4.4, -2.2, -28], gross2: [.2, 2.4, 1.8, -1.2, 24], matt: [.8, -.8, 1.6, 1, 8], liegt: [0, -1.6, 0, 0, 10], rast: [0, -.4, 0, 0, 0] };
 function schwung(q: Schwung, pose: string, l: Lage, A: Art, vx: number, dt: number): void {
