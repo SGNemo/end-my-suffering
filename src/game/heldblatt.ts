@@ -60,6 +60,8 @@ const RUSS: Muster = [
   [BM.geste[1]!.p as Pose, q('r4')], [BM.sieg[2]!.p as Pose, q('r4', .02)], [BM.matt.ruhe, q('r2')], [BM.fall[3]!.p as Pose, q('r3', .04)],
 ];
 
+/** Zeichnungen, in denen er steht. */
+const LAUFT = new Set(['k1', 'k2', 'b3', 'r4']);
 type Zahlen = [number[], Blattpose][];
 const zahlen = (M: Muster): Zahlen => M.map(([z, b]) => [flach(gerade(z)), b]);
 /** alt: Was gerade steht, bleibt im Zweifel stehen, sonst flackert er zwischen zwei Zeichnungen. */
@@ -68,9 +70,11 @@ function naechste(Z: Zahlen, z: Pose, alt: Blattpose | null): Blattpose { const 
 type Bau = new () => Held3D;
 /** steigt: Zeichnung für alles, was halb im Boden steckt. */
 const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose): Bau => { const Z = zahlen(M); return class extends Grund {
-  F = new Blattfigur(name); steht: Blattpose | null = null;
+  F = new Blattfigur(name); steht: Blattpose | null = null; override readonly glanz = 1.6; private vorX = 0; private laufBis = -1;
   override async lade(buf: ArrayBuffer): Promise<void> { await Promise.all([super.lade(buf), this.F.lade()]); }
-  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, b = this.steht = steigt && this.tief > .45 ? steigt : naechste(Z, p, this.steht), c = this.F.male(p.y < 0 ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
+  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, b = this.steht = steigt && this.tief > .45 ? steigt : this.rennt(naechste(Z, p, this.steht), x, dt, t), c = this.F.male(p.y < 0 ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
+  /** Wer schnell nach vorn kommt, rennt: Aufrechte Zeichnungen würden sonst über den Boden gleiten. */
+  private rennt(b: Blattpose, x: number, dt: number, t: number): Blattpose { const v = dt > 0 && dt < .2 ? (x - this.vorX) / dt : 0; this.vorX = x; if (v > 420) this.laufBis = t + .06; return t < this.laufBis && LAUFT.has(b.b) ? { b: 'b1', lehn: .05 } : b; }
   override leuchten(): ReturnType<Held3D['leuchten']> { const F = this.F, [x0, y0] = F.ort('blatt', [0, -80]), [x1, y1] = F.ort('spitze', [30, -60]), k = Math.min(1, (Math.hypot(x1 - x0, y1 - y0) / 90) ** 2) /* kurze Köpfe wie der Besen glühen sonst weiß */, kerzen: [number, number][] = []; for (let i = 0; F.hat('kerze' + i); i++) kerzen.push(F.ort('kerze' + i, [0, 0])); return { kerzen, augen: F.augen(), schneide: Array.from({ length: 9 }, (_, i) => [x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, k]) }; }
   override rauch(): [number, number] | null { return this.nurHut || !this.F.hat('hut') ? super.rauch() : this.F.ort('hut', [0, -200]); }
   override knochen(n: string): [number, number] { return n === 'head' ? this.kopf() : /Hand|Arm/.test(n) ? this.F.ort('blatt', [0, -90]) : /Foot|Leg/.test(n) ? [0, -20] : [0, -110]; }
