@@ -19,7 +19,8 @@ python3 zeig.py $WERK ritter bild.png r0,a5,a8       # ansehen, je Zeile eine Li
 for i in 0 1 2; do python3 -I rechne.py $PWD ritter 1.25 14 alle $i/3 & done; wait   # alles, `FELL=.6` spart Haare
 python3 packen.py $WERK ritter ../../../assets
 ```
-Je Figur etwa fünf Minuten auf vier Kernen. Zustände: `r` Ruhe (14, Schleife), `a` Angriff (14, Einschlag bei `EINSCHLAG` in `figures.ts`), `t` Treffer (5), `d` Tod (12).
+Je Figur etwa fünf Minuten auf vier Kernen. Zustände: `r` Ruhe (14, Schleife), `a` Angriff (14, Einschlag bei `EINSCHLAG` in `figures.ts`), `t` Treffer (5), `d` Tod (12), dazu `g` Gang (10, Schleife) für alle in `GANG` (`rechne.py`): `schritt` für zwei Beine, `trab` für vier (`basis.py`), beide liegen über dem ersten Bild der Ruhe. Bei Röcken und Mänteln kleine Schritte, sonst stoßen die Knie durch.
+Nach jeder Änderung an `MASS` oder `HOCH` die Vorlage neu rechnen (`vor`), sonst passt die Tiefe nicht und das Foto verschwindet ohne Meldung von der Figur.
 
 ## Oberfläche vom Foto (`haut.py`, `foto_ki.py`)
 Die 3D-Figur gibt Form und Bewegung, Haut, Stoff, Fell und Metall kommen von einem fotoähnlichen Bild derselben Haltung:
