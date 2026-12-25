@@ -1,9 +1,10 @@
 """Legt die gerechneten Bilder eines Gegners in einen Atlas: python3 packen.py <werk> <name> <assets> [auflösung]
-geg_<name>_c: Farbe (Wurzel gespeichert) und Umriss. _l: Anteil des Lichts von links, von rechts und des eigenen Leuchtens, Rest kommt von hinten (halb so groß). _v: Weg jedes Punkts bis zum nächsten Bild (ein Viertel), damit die Bewegung fließt."""
+geg_<name>_c: Farbe (Wurzel gespeichert) und Umriss. _l: Anteil des Lichts von links, von rechts und des eigenen Leuchtens, Rest kommt von hinten (halb so groß). _v: Weg jedes Punkts zum nächsten Bild, mit umgekehrtem Vorzeichen (so schreibt ihn Blender, FS_GEG dreht es, prüfen mit wegtest.py; ein Viertel), damit die Bewegung fließt."""
 import sys,json,os,numpy as np,OpenEXR
 from PIL import Image
 from scipy import ndimage as nd
-w,n,ziel=sys.argv[1:4]; A=float(sys.argv[4]) if len(sys.argv)>4 else 2.; D=f'{w}/geg/{n}/'; I=json.load(open(D+'info.json')); B,H,U=I['rahmen']; q=I['q']*2; F=[f'{z}{i}' for z,k in I['zu'] for i in range(k)]
+w,n,ziel=sys.argv[1:4]; A=float(sys.argv[4]) if len(sys.argv)>4 else dict(riese=1.5).get(n,1.7); # 1.7 reicht bis 1440 Zeilen, mehr kostet nur Speicher der Grafikkarte
+D=f'{w}/geg/{n}/'; I=json.load(open(D+'info.json')); B,H,U=I['rahmen']; q=I['q']*2; F=[f'{z}{i}' for z,k in I['zu'] for i in range(k)]
 def lies(p):
     C={}
     for t in OpenEXR.File(p).parts:
@@ -26,7 +27,7 @@ def packe(W):
         o[t[0]]=(x,y); x+=ww; z=max(z,hh)
     return o,y+z
 W=min((abs(packe(k)[1]-k),k) for k in range(max(t[3].shape[1] for t in T)+16,4096,64))[1]; O,Hh=packe(W); W+=-W%8; Hh+=-Hh%8
-DUNKLER=dict(ratte=2.5,moorkroete=1.7,musikanten=2.9,pfeifratte=1.6,wachhund=4.4,scheuche=3.8,gummi=3.1,lebmann=1.5,nussknacker=1.9,apfel=1.7,riese=2.1,koch=1.6,kuechenjunge=3.6,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
+DUNKLER=dict(ratte=2.5,moorkroete=1.7,musikanten=2.9,pfeifratte=1.6,wachhund=4.4,scheuche=2.6,gummi=3.1,lebmann=1.5,nussknacker=1.9,apfel=1.7,riese=2.1,koch=1.6,kuechenjunge=3.6,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
 C=np.zeros((Hh,W,3),np.float32); Al=np.zeros((Hh,W),np.float32); LL=np.zeros((Hh,W,4),np.float32); VV=np.zeros((Hh,W,2),np.float32); eigen=lambda t:t[2][3]/np.maximum(sum(t[2]),1e-4); P=np.concatenate([t[1][(t[3]>.9)&(eigen(t)<.3)].max(-1) for t in T]); hell=min(np.percentile(P,99.6),2.2*np.percentile(P,85))*DUNKLER.get(n,1)   # Flammen zählen nicht, sonst wird der Rest dunkel, Glanzlichter dürfen ausbrennen
 J={}; LICHT=1e9 if n not in('kerze','waechter') else .5
 for f,c,l,a,v,x0,y0 in T:
@@ -49,7 +50,7 @@ Image.fromarray(np.dstack([u8(np.sign(v)*np.sqrt(np.minimum(np.abs(v)/gr,1))*.5+
 eilig=[]   # Bilder, nach denen eine Waffe zu weit springt, um dazwischen zu schieben
 for f,k in J.items():
     x,y,ww,hh=[z//4 for z in k[:4]]; d=np.hypot(*np.moveaxis(v[y:y+hh,x:x+ww],-1,0)); d=d[d>3]
-    if f[0]!='r' and len(d) and np.percentile(d,98)>38.5*A: eilig.append(f)
+    if f[0]!='r' and len(d) and np.percentile(d,98)>110*A: eilig.append(f)
 GROSS=dict(apfel=1.42,lebmann=1.12,gummi=1.18,koch=1.14,nussknacker=1.12,ritter=1.06,riese=1.08)   # im Spiel größer zeigen, ohne neu zu rechnen: Neben Held (265 hoch) und Ratte muss ein Mensch wie ein Mensch dastehen
 g_=GROSS.get(n,1); J={f:k[:6]+[round(z*g_,1) for z in k[6:]] for f,k in J.items()}
-import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':round(A/g_,4),'v':round(gr,3),'zu':dict(I['zu']),'eilig':eilig,'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')
+import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':round(A/g_,4),'v':round(gr,3),'zu':dict(I['zu']),**({'zeit':I['zeit']} if 'zeit' in I else {}),'eilig':eilig,'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')
