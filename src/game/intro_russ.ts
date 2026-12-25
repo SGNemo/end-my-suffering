@@ -8,7 +8,7 @@ import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type RGB = readonly [number, number, number]; const TAU = Math.PI * 2, LICHT: RGB = [150, 60, 255], KERN: RGB = [235, 150, 255], NEBEL: RGB = [132, 122, 168], GRAU: RGB = [166, 162, 176], GOLD: RGB = [255, 214, 130];
 /** Iris in der Nahaufnahme (Mitte, Halbmesser, Seite) und die Öffnung unter dem schweren Lid. */
 export const AUGEN: { x: number; y: number; R: number; s: 1 | -1; m: [number, number][] }[] = [{ x: 317, y: 493.5, R: 21.5, s: -1, m: [[290, 497.4], [336, 497.4], [340, 508], [326, 520], [300, 519], [288, 512]] }, { x: 463.5, y: 463.5, R: 21.8, s: 1, m: [[440, 473.8], [484, 462.6], [488, 478], [474, 488], [446, 490]] }];
-const AUGEN_GANZ = [[353, 326, -1], [392, 320, 1]] as const, FARBE = [.62, .30, 1] as [number, number, number];
+const AUGEN_GANZ = [[349.5, 328, -1], [388, 320.5, 1]] as const, FARBE = [.62, .30, 1] as [number, number, number];
 /** Unsere Augen in seinem Violett: oben tiefes Indigo, unten glühendes Magenta, Lid schwer und halb geschlossen, schwarze Strähnen. */
 export const ART_RUSS = augenart({ iris: { lauf: ['#0a0630', '#1c0a6e', '#4a14d8', '#9a2cff', '#d24cff', '#f48cff', '#ffe0ff'], splitter: ['#1a0860', '#5a18c8'], strahl: ['#b04cff', '#ffd0ff'], see: ['#f49cff', '#fff6ff'], ring: '#5a3cff', himmel: '#4c6cff', saum: ['#8a2cff', '#e89cff'], glanz: '#a8c8ff' },
   form: { hoch: .97, schraeg: 0, wimpern: .8, braue: .9 }, haut: { licht: '#a08290', schatten: '#54404f', tief: '#17101f', glut: '#8a4ad0' }, haar: { dunkel: '#050409', bahn: '#0e0b18', hell: '#2c2546', kante: '#8c78d0' }, schimmer: '#6a3cb0', licht: ['#f8dcff', '#c070ff', '#6a30ff'] });
