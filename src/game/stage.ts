@@ -18,7 +18,7 @@ import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
 import { HELDEN, type HeldEintrag } from './helden.ts';
 import { FAENGER_P, HEXE_P, TOD_P, faengerRuhe, hexeRuhe } from './bossposen.ts';
-import { eigenesEnde, jetzt, maleSatz, wach } from './posen.ts';
+import { eigenesEnde, jetzt, maleSatz, wach, nachglut } from './posen.ts';
 import type { Blattfigur } from './bossblatt.ts';
 import { anhaltend } from './fx.ts';
 import { ofenGlut } from './ofen.ts';
@@ -458,7 +458,7 @@ export class Stage {
     if (!a.dead && this.fRohr.length) { const [p, q] = this.fRohr as [[number, number], [number, number]], m = a.scale * (J?.gross ?? 1); this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.2, 12, [.90, 1, .95], [.34, .80, .56], [.04, .30, .16], spielt || schlag ? .8 : .42); }
     if (lebt && !spielt && (J || !matt)) for (const [u, v] of this.fGlut) { this.r.add.glow(x + u * a.scale * (J?.gross ?? 1), y + v * a.scale * (J?.gross ?? 1), 10, [.16, .95, .52], .55, .45); this.r.add.glow(x + u * a.scale * (J?.gross ?? 1), y + v * a.scale * (J?.gross ?? 1), 3.2, [.80, 1, .90], 1.5, .7); }
     const L: V3 = [.18, .82, .38], k = (1 - die) * born * da; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
-    this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .85 + (spielt ? .25 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: LIMETTE });
+    this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .85 * nachglut(this, a) : matt ? .25 : .85 + (spielt ? .25 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: LIMETTE });
   }
   /** Knusperhexe, wird erst vor ihrem Kampf geladen. */ hexe: Blattfigur | null = null; private hSchatten = 2.6; private hSchattenT = 0; private hBlatt = ''; private hGlut: [number, number][] = [];
   /** Zeichnet die Knusperhexe live, alle 1/12 Sekunde ein neues Blatt. Sie bleibt dunkel, nur Umriss und Augen glühen rosa. */
@@ -471,7 +471,7 @@ export class Stage {
     if (!a.dead) { // Ihr Schatten ist riesig: Das Fenster hinter ihr wirft ihn an die Bäume. Er wächst, wenn sie zuschlägt
       const ziel = J && !zuckt ? 3.3 : matt ? 1.7 : 2.6, dt = Math.min(.1, Math.max(0, t - this.hSchattenT)); this.hSchattenT = t; this.hSchatten += (ziel - this.hSchatten) * (1 - Math.exp(-dt * 7)); const w = this.calm ? 0 : .02 * Math.sin(Math.floor(t * 12) / 12 * 1.7);
       this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x: x + 26, y: y + 10, z: sy - 60, rot: w, sq: 1 + w, scale: a.scale * this.hSchatten, flip: 1, al: .74 * a.al * born * da, hi: 0, wh: 0, die: 0, tint: [.015, .004, .012, 1], rim: [.34, .05, .18], left: false, ghost: 0, aura: 0 }); }
-    this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .75 + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: ROSA });
+    this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .85 * nachglut(this, a) : matt ? .25 : .75 + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: ROSA });
   }
   /** Gevatter Tod, wird erst vor seinem Kampf geladen. */ tod: Blattfigur | null = null; private tBlatt = ''; private tGlut: [number, number][] = [];
   /** Zeichnet Gevatter Tod live, nur sechs Blätter je Sekunde. Er steht fast still: weißer Schein und Augen bleiben gleich hell, nichts pulsiert, nichts schwebt. */
@@ -481,7 +481,7 @@ export class Stage {
     const weg = a.dead && !ende ? clamp((t - a.dead - .2) / 1.2) : 0, k = (1 - weg) * born * (J?.sicht ?? 1), m = a.scale * (J?.gross ?? 1), L: V3 = [.72, .80, 1]; // besiegt bleibt er stehen und verlischt
     if (lebt && (J || !matt)) for (const [u, v] of this.tGlut) { this.r.add.glow(x + u * m, y + v * m, 6, [.80, .88, 1], .28, .5); this.r.add.glow(x + u * m, y + v * m, 2.4, [1, 1, 1], 1.9, .8); }
     this.world.steht = k > .5 ? [x, y, 62 * m, 250 * m] : null; this.r.lights.push({ x, y: y - 190, r: 460, s: .55 * k, c: L }); // die Augen bleiben schwarz, nur der Punkt leuchtet
-    this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot * .3, sq: 1, scale: m, flip: 1, al: a.al * k, hi: Math.max(o.hi, .8), wh: o.wh, die: 0, tint: o.tint, rim: [.30, .34, .46], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .72, weiss: true });
+    this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot * .3, sq: 1, scale: m, flip: 1, al: a.al * k, hi: Math.max(o.hi, .8), wh: o.wh, die: 0, tint: o.tint, rim: [.30, .34, .46], left: false, ghost: 0, aura: a.dead ? .72 * nachglut(this, a) : matt ? .2 : .72, weiss: true });
   }
   /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
   /** Ist der laufende Angriff des Bosses ein starker? Nur dann zeigt `bossbild()` ein Einschlagbild. */ stark = false;

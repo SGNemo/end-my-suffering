@@ -43,6 +43,8 @@ interface Lauf { t0: number; T: Satz[]; nach: number; tot: boolean }
 const LAUF = new WeakMap<Actor, Lauf>();
 /** Spielt eine Folge ab. `weg`: Weg bis zum Ziel auf dem Kampfplatz (dx, dy), `nach`: Sekunden für den Rückweg in die Ruhe. Zeiten sind Sekunden der Bühne, `takte()` rechnet sie auf den Einschlag um. */
 export function zeige(st: Stage, a: Actor, T: Satz[], weg: P2 = [0, 0], nach = .25): void { LAUF.set(a, { t0: st.t, T, nach, tot: !!a.dead }); a.mods = a.dead ? [] : a.mods; bewege(st, a, T, weg, nach); }
+/** Aura eines Gefallenen, 1 bis 0: Sie flackert noch und verlischt über gut zwei Sekunden, nie auf einen Schlag. */
+export function nachglut(st: Stage, a: Actor): number { const q = a.dead ? st.t - a.dead : 0, k = Math.max(0, 1 - q / 2.3); return k * k * (3 - 2 * k) * (st.calm ? 1 : .9 + .1 * Math.sin(q * 11)); }
 /** Streckt eine Folge, die auf Einschlag bei .5 s geschrieben ist, auf `hit`. */
 export const takte = <S extends Ort>(T: S[], hit: number): S[] => T.map(t => ({ ...t, bis: t.bis * hit / .5 }));
 /** Weg von a bis `vor` Einheiten vor das Ziel. */

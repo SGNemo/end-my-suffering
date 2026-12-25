@@ -35,7 +35,7 @@ const ROSA: V3 = [1, .34, .58], KRUME: V3 = [.55, .42, .32];
 /** Welcher Angriff zuletzt kam: 0 bricht die Figur, 1 huscht hinüber. */ let art = 1;
 /** Eben noch gebückt, dann ist sie da: hakt die Krücke ein und reißt das Opfer an sich, danach huscht sie rückwärts heim, ohne es aus den Augen zu lassen. */
 function huschen(st: Stage, A: Actor, ziel: Actor, hit: number): void {
-  const s = hit / .5, weg = bis(A, ziel, 1.75), fuss = (k: number) => { const [x, y] = A.at(0), [u, v] = ziel.at(0); return [x + (u + 120 - x) * k, y + (v - y) * k] as const; };
+  const s = hit / .5, weg = bis(A, ziel, 2.8), fuss = (k: number) => { const [x, y] = A.at(0), [u, v] = ziel.at(0); return [x + (u + 120 - x) * k, y + (v - y) * k] as const; };
   zeige(st, A, takte([{ bis: .17, p: P.duckt, miene: 'lauer', sq: .86, zittert: .9 }, { bis: .33, p: P.huscht, weg: 1, fliegt: true, miene: 'wut', gross: 1.04 }, { bis: .43, p: P.hakt, weg: 1.02, miene: 'wut', gross: 1.12, sq: .96 }, { bis: .50, p: P.reisst, wisch: true, weg: .94, miene: 'wut', gross: 1.12 }, { bis: .86, p: P.reisst, weg: .94, miene: 'wut', gross: 1.12, zittert: 1 }, { bis: 1.0, p: P.kichert, weg: .94, miene: 'lauer', gross: 1.08 }, { bis: 1.26, p: P.duckt, weg: 0, fliegt: true, miene: 'lauer' }], hit), weg);
   for (let i = 0; i < 5; i++) st.after((.18 + .03 * i) * s, () => { const [x, y] = fuss(i / 4); N.staub(st, x, y + 4, { r: 120, al: .5, dur: .9, farbe: KRUME }); N.splitter(st, x, y - 6, y, 5, { stoff: 'krume', kraft: .4, r: [4, 11] }); });
   // Die Krücke zieht das Opfer ein Stück zu ihr
