@@ -19,6 +19,8 @@ export interface Akt { t0: number; T: Takt[]; nach: number }
 type Name = 'gloeckner' | 'koenigin';
 /** wild: zweite Phase (Glöckner) oder schutzlos (Königin). */
 export interface Figur { p: Blattfigur; blatt: string; wild: number; seit: number; akt: Akt | null; spur: [number, number, number][][]; bruch: Glasbruch | null; bruchVon: string; name: string }
+/** Wie viel um die Figur in ihr Bild passt. Der Glöckner braucht mehr: Mit der Glocke auf dem Helm ragte er oben heraus. */
+const feld = (k: number) => ({ w: HB.w * k, h: HB.h * k, x: HB.x * k, y: HB.y * k }), FELD: Record<Name, ReturnType<typeof feld>> = { gloeckner: feld(1.18), koenigin: feld(1) };
 const macht = (n: Name): Figur => ({ p: new Blattfigur(n), blatt: '', wild: 0, seit: -9, akt: null, spur: [], bruch: null, bruchVon: '', name: '' });
 export const FIGUR = { gloeckner: macht('gloeckner'), koenigin: macht('koenigin') };
 const laedt: Partial<Record<Name, Promise<unknown>>> = {};
@@ -34,11 +36,11 @@ function ruhe(n: Name, t: number, wild: boolean, ruhig: boolean): string {
 }
 /** Ein Bild der Figur, wischt mit dem Blatt davor, wenn `neu` noch frisch ist. */
 function bildVon(n: Name, name: string, wischt: boolean, t: number, S: number, x: number, y: number): HTMLCanvasElement {
-  const T = BLAETTER[n], b = T[name]!, F = FIGUR[n].p, v = b.wisch && wischt ? T[b.wisch] : undefined; if (!v) return F.male(b, x, y, 1 / 12, t, S, HB);
-  const c = F.wische(b, [v, zwischen(v, b, .5)], t, S, HB); if (!b.bogen) return c;
+  const T = BLAETTER[n], b = T[name]!, F = FIGUR[n].p, v = b.wisch && wischt ? T[b.wisch] : undefined; if (!v) return F.male(b, x, y, 1 / 12, t, S, FELD[n]);
+  const c = F.wische(b, [v, zwischen(v, b, .5)], t, S, FELD[n]); if (!b.bogen) return c;
   // Bahn der Handglocke: vom Blatt davor in den Einschlag, um seine Schulter
   const A = F.in(v, 'glocke', [120, -380]), E = F.in(b, 'glocke', [-150, -20]), M: P = [20, -190], w = (p: P) => Math.atan2(p[1] - M[1], p[0] - M[0]), r = (p: P) => Math.hypot(p[0] - M[0], p[1] - M[1]), a0 = w(A), a1 = w(E) > a0 ? w(E) - Math.PI * 2 : w(E), W: [P, P][] = [];
-  for (let i = 0; i <= 18; i++) { const k = i / 18, a = a0 + (a1 - a0) * k, R = r(A) + (r(E) - r(A)) * k, o = (q: number): P => [(HB.x + M[0] + Math.cos(a) * R * q) * S, (HB.y + M[1] + Math.sin(a) * R * q) * S]; W.push([o(.88), o(1.14)]); }
+  for (let i = 0; i <= 18; i++) { const k = i / 18, a = a0 + (a1 - a0) * k, R = r(A) + (r(E) - r(A)) * k, o = (q: number): P => [(FELD[n].x + M[0] + Math.cos(a) * R * q) * S, (FELD[n].y + M[1] + Math.sin(a) * R * q) * S]; W.push([o(.88), o(1.14)]); }
   const g = c.getContext('2d')!; g.globalCompositeOperation = 'destination-over'; bogen(g, W, ['#1a1404', '#c99a1c', '#fffbd0'], true); g.globalCompositeOperation = 'source-over'; return c;
 }
 const LICHT: Record<Name, V3> = { gloeckner: [.80, 1, .16], koenigin: [1, .10, .16] };
@@ -71,7 +73,7 @@ export function figur(n: Name, stirbt: (st: Stage, a: Actor) => void): NonNullab
     if (b !== F.blatt) {
       if (F.name !== name) { F.name = name; F.spur = []; /* neues Blatt, die Augen ziehen keine Linie quer durchs Gesicht */ }
       F.blatt = b; const S = Math.max(.7, 1.7 * st.r.quality); let bild = bildVon(n, name, frisch && st.tempo < 4, t, S, x, y);
-      if (B?.T.glas) { F.bruch ??= new Glasbruch(); const g = B.T.glas, w = `${F.akt?.t0}|${g === 'flieg' ? B.i - 1 : B.i}`, s = S; if (F.bruchVon !== w) { F.bruchVon = w; F.bruch.nimm(bild, g === 'riss' ? 30 : 46, HB.x * s, (HB.y - (g === 'riss' ? 130 : 190)) * s, B.i + 1); } const k = g === 'da' ? 1 - B.rein : g === 'riss' ? Math.min(1, B.rein * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)) / .84) : B.rein; bild = g === 'riss' ? F.bruch.reisst(k, s) : g === 'flieg' ? F.bruch.fliegt(k * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)), s, .36, 1 - stufe(.5, 1, k)) : F.bruch.fliegt(.42 * k * k, s, 0, 1 - stufe(.55, 1, k)); }
+      if (B?.T.glas) { F.bruch ??= new Glasbruch(); const g = B.T.glas, w = `${F.akt?.t0}|${g === 'flieg' ? B.i - 1 : B.i}`, s = S; if (F.bruchVon !== w) { F.bruchVon = w; F.bruch.nimm(bild, g === 'riss' ? 30 : 46, FELD[n].x * s, (FELD[n].y - (g === 'riss' ? 130 : 190)) * s, B.i + 1); } const k = g === 'da' ? 1 - B.rein : g === 'riss' ? Math.min(1, B.rein * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)) / .84) : B.rein; bild = g === 'riss' ? F.bruch.reisst(k, s) : g === 'flieg' ? F.bruch.fliegt(k * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)), s, .36, 1 - stufe(.5, 1, k)) : F.bruch.fliegt(.42 * k * k, s, 0, 1 - stufe(.55, 1, k)); }
       st.r.heroPic(HB.n + 2, bild); augen[n] = F.p.augen();
     }
     if (B?.T.glas) glas = B.T.glas === 'riss' ? 1 : B.T.glas === 'da' ? B.rein : 1 - B.rein;
@@ -83,6 +85,6 @@ export function figur(n: Name, stirbt: (st: Stage, a: Actor) => void): NonNullab
     // In schnellen Bewegungen ziehen die Augen Linien hinter sich her
     if (lebt && !st.calm) { const S = augen[n].map(([u, v]): [number, number, number] => [x + u * m, y + v * m, t]); S.forEach((p, i) => { const L = F.spur[i] ??= [], z = L.at(-1); if (z && Math.hypot(z[0] - p[0], z[1] - p[1]) > 170) L.length = 0; if (!z || Math.hypot(z[0] - p[0], z[1] - p[1]) > 4) L.push(p); while (L.length && t - L[0]![2] > .1) L.shift(); for (let j = 1; j < L.length; j++) { const u = L[j - 1]!, v = L[j]!; if (Math.hypot(u[0] - v[0], u[1] - v[1]) < 7) continue; const al = (1 - (t - v[2]) / .1) ** 1.5 * k; st.r.lines.seg(K.LINE, u[0], u[1], v[0], v[1], 2.2 * al, 8, C, C, C, .5 * al); } }); }
     /* In der Mitte der Figur: So beleuchtet sie nur ihre Umgebung, nicht sich selbst flach */ st.r.lights.push({ x, y: y - 110, r: 440, s: (.26 + .22 * wild) * k * puls, c: C }); st.r.add.glow(x, y + 4, 220, C, (.10 + .06 * wild) * k, .16);
-    st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * (n === 'gloeckner' && a.dead ? (1 - die) ** 1.3 : 1), hi: Math.max(o.hi, n === 'gloeckner' ? .55 : .4), wh: o.wh, die, tint: o.tint, rim: C, left: false, ghost: 0, aura: a.dead ? .15 : ((n === 'gloeckner' ? .3 : .45) + .4 * wild) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA[n] });
+    st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot, sq: o.sq, scale: m * FELD[n].w / HB.w, flip: 1, al: a.al * born * (n === 'gloeckner' && a.dead ? (1 - die) ** 1.3 : 1), hi: Math.max(o.hi, n === 'gloeckner' ? .55 : .4), wh: o.wh, die, tint: o.tint, rim: C, left: false, ghost: 0, aura: a.dead ? .15 : ((n === 'gloeckner' ? .3 : .45) + .4 * wild) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA[n] });
   };
 }
