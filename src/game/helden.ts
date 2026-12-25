@@ -8,6 +8,7 @@ import { HELD, type Augenart } from './auge.ts';
 import { Prinz3D } from './prinz3d.ts';
 import { INTRO_PRINZ } from './intro_prinz.ts';
 import { INTRO_GRAB } from './intro_grab.ts';
+import type { Zeichnung } from './nahbild.ts';
 import type { Intro } from './intro.ts';
 import type { WaffenId } from './haltung.ts';
 type V3 = [number, number, number];
@@ -21,7 +22,7 @@ export interface Schein {
   /** Rauch aus den Augen in der Nahaufnahme, von außen nach innen und die Nebenflamme, als „r,g,b“. */ rauch: [string, string, string, string];
   /** Schein ums Auge in der Nahaufnahme: innen, Mitte, außen, Stern. */ hof: [string, string, string, string];
 }
-export interface HeldEintrag { name: string; /** Ein Satz für die Auswahl. */ satz: string; /** Hintergrundfarbe der Auswahl. */ farbe: string; /** Bild für die Auswahl, ohne Endung. */ bild: string; /** Kleine Figur auf der Map (held.mjs, Art karte, beschnitten auf 400 Höhe). */ karte: string; figur: () => Held3D; waffe: WaffenId; augen: Augenart; intro: Intro; schein: Schein; /** Münzwurf vor jedem Kampf und bessere Chancen in Ereignissen (`B.glueck` in data.ts). */ glueck?: boolean; }
+export interface HeldEintrag { name: string; /** Ein Satz für die Auswahl. */ satz: string; /** Hintergrundfarbe der Auswahl. */ farbe: string; /** Bild für die Auswahl, ohne Endung. */ bild: string; /** Kleine Figur auf der Map (held.mjs, Art karte, beschnitten auf 400 Höhe). */ karte: string; figur: () => Held3D; waffe: WaffenId; augen: Augenart; intro: Intro; schein: Schein; /** Gezeichnete Posen für die Nahaufnahme vor kritischen Hieben, je Art. */ nah?: (Zeichnung | null)[]; /** Münzwurf vor jedem Kampf und bessere Chancen in Ereignissen (`B.glueck` in data.ts). */ glueck?: boolean; }
 export const HELDEN = {
   prinz: {
     name: 'Der Kerzenprinz', satz: 'Trägt sein Licht als Krone und das Schwert ganz beiläufig.', farbe: '#a878ff', bild: 'p_wahl_prinz', karte: 'p_heldkarte', figur: () => new Prinz3D(), waffe: 'schwert', augen: HELD, intro: INTRO_PRINZ,

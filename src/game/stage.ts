@@ -100,7 +100,7 @@ export class Stage {
   }
   wer: HeldEintrag = HELDEN.prinz;
   /** Tauscht den spielenden Helden: Figur, Waffe, Augen und Farben. */
-  setzeHeld(figur: Held3D, wer: HeldEintrag): void { this.held = figur; this.wer = wer; this.waffe = wer.waffe; AURA = wer.schein.hieb; this.move = null; this.kunst = 5; this.ruht = this.t; this.kritNaechste = Math.floor(Math.random() * this.arten); this.nahbild = new Nahbild(wer.augen, wer.schein); const n = this.nahbild; setTimeout(() => n.vorbereiten(), 1200); this.blickFilm = undefined; }
+  setzeHeld(figur: Held3D, wer: HeldEintrag): void { this.held = figur; this.wer = wer; this.waffe = wer.waffe; AURA = wer.schein.hieb; this.move = null; this.kunst = 5; this.ruht = this.t; this.kritNaechste = Math.floor(Math.random() * this.arten); this.nahbild = new Nahbild(wer.augen, wer.schein, wer.nah); const n = this.nahbild; setTimeout(() => n.vorbereiten(), 1200); this.blickFilm = undefined; }
   /** Das Bild schließt sich wie ein Lid (Sandmann). */ private lidB: Blinzeln | null = null;
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
