@@ -34,10 +34,12 @@ export function glut(g: Ctx, t: number, n: number, gr: number, seed: number, k =
 export interface Lage { s: number; x: number; y: number; /** Punkt der Vorlage auf der Leinwand. */ p(a: number, b: number): P; }
 /** Vorlage so legen, dass ihr Punkt (px, py) auf (sx, sy) liegt, s: Vergrößerung. */
 export const lage = (px: number, py: number, sx: number, sy: number, s: number): Lage => ({ s, x: sx - px * s, y: sy - py * s, p: (a, b) => [sx + (a - px) * s, sy + (b - py) * s] });
-export function male(g: Ctx, b: Bild, L: Lage): void { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(b, L.x, L.y, b.width * L.s, b.height * L.s); }
+/** Vorlagen in mehrfacher Auflösung: Alle Orte und Maße zählen weiter in den einfachen Bildpunkten. */
+export const feiner = new WeakMap<Bild, number>(); const mass = (b: Bild): [number, number] => { const f = feiner.get(b) ?? 1; return [b.width / f, b.height / f]; };
+export function male(g: Ctx, b: Bild, L: Lage): void { const [bw, bh] = mass(b); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(b, L.x, L.y, bw * L.s, bh * L.s); }
 /** Vorlage im Hochformat, ihre Seitenkanten laufen über saum Bildpunkte weich aus. Was daneben zu sehen ist, liegt schon auf g: seiten() oder eine eigene Ebene. */
 export function breit(g: Ctx, b: Bild, L: Lage, saum: number): void {
-  const [c, o] = breitBlatt ??= blatt(), w = b.width * L.s, v = o.createLinearGradient(L.x, 0, L.x + w, 0), q = saum / w; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); male(o, b, L);
+  const [c, o] = breitBlatt ??= blatt(), w = mass(b)[0] * L.s, v = o.createLinearGradient(L.x, 0, L.x + w, 0), q = saum / w; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); male(o, b, L);
   for (const [x, a] of [[0, 0], [q * .5, .45], [q, 1], [1 - q, 1], [1 - q * .5, .45], [1, 0]] as const) v.addColorStop(x, `rgba(0,0,0,${a})`); o.globalCompositeOperation = 'destination-in'; o.fillStyle = v; o.fillRect(0, 0, W, H); g.drawImage(c, 0, 0);
 }
 let breitBlatt: [HTMLCanvasElement, Ctx] | undefined;
@@ -45,7 +47,7 @@ const kanten = new Map<Bild, [HTMLCanvasElement, HTMLCanvasElement]>();
 /** Füllt die Seiten neben dem Hochformat mit den verwischten Randfarben der Vorlage. Die Ränder werden einmal gerechnet und danach nur gestreckt. */
 export function seiten(g: Ctx, b: Bild, L: Lage, saum: number): void {
   let k = kanten.get(b); if (!k) { k = [0, b.width - 26].map(x => { const [c, o] = blatt(26, b.height); o.filter = 'blur(20px) brightness(.8)'; o.drawImage(b, x, 0, 26, b.height, -60, 0, 146, b.height); return c; }) as [HTMLCanvasElement, HTMLCanvasElement]; kanten.set(b, k); }
-  const h = b.height * L.s, l = L.x + saum, r = L.x + b.width * L.s - saum; g.imageSmoothingEnabled = true; g.drawImage(k[0], -2, L.y, l + 4, h); g.drawImage(k[1], r - 2, L.y, W + 4 - r, h);
+  const [bw, bh] = mass(b), h = bh * L.s, l = L.x + saum, r = L.x + bw * L.s - saum; g.imageSmoothingEnabled = true; g.drawImage(k[0], -2, L.y, l + 4, h); g.drawImage(k[1], r - 2, L.y, W + 4 - r, h);
   const v = g.createLinearGradient(0, 0, W, 0); v.addColorStop(0, 'rgba(4,5,10,.9)'); v.addColorStop(Math.max(.02, l / W), 'rgba(4,5,10,.1)'); v.addColorStop(Math.min(.98, r / W), 'rgba(4,5,10,.1)'); v.addColorStop(1, 'rgba(4,5,10,.9)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
 }
 /** Dunkler Bildrand. */

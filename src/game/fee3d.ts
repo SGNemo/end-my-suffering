@@ -5,7 +5,7 @@ import { Held3D } from './held3d.ts';
 import { flach, flaeche } from './faenger3d.ts';
 import { DREIZEHN_AUGEN } from './intro_fee.ts';
 import type { Tracht } from './prinz.ts';
-import { antlitz, taille } from './zahnfee3d.ts';
+import { antlitz, taille } from './koerperform.ts';
 import type { Pose, V } from './haltung.ts';
 import * as T from 'three';
 const TAU = Math.PI * 2, v = (a: V) => new T.Vector3(...a), glatt = (a: number, b: number, x: number) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };

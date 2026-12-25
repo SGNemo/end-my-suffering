@@ -1,27 +1,26 @@
-/** Die Knusperhexe im Kampf: Was am Ofen zu sehen ist, steht in `ofen.ts`, ihr Angriff (sie bricht das Opfer als Lebkuchenfigur durch) in `lebkuchen.ts`, ihre Figur in `hexe3d.ts`. */
+/** Die Knusperhexe im Kampf: Was am Ofen zu sehen ist, steht in `ofen.ts`, ihr Angriff (sie bricht das Opfer als Lebkuchenfigur durch) in `lebkuchen.ts`, ihre gezeichneten Posen in `bossposen.ts`. */
 import { zerfaellt } from '../zerfall.ts';
 import { ladeDinge, legeDinge } from '../dinge.ts';
 import { B, TROOPS } from '../../core/data.ts';
 import type { TroopId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
-import { datei } from '../assets.ts';
 import { sfx } from '../audio.ts';
 import type { Fight } from '../fight.ts';
-import { Hexe3D, H_POSEN as P } from '../hexe3d.ts';
+import { Blattfigur } from '../bossblatt.ts';
+import { HEXE_P as P } from '../bossposen.ts';
 import { INTRO_HEXE } from '../intro_hexe.ts';
 import { durchbrechen, vorbacken } from '../lebkuchen.ts';
 import * as N from '../natur.ts';
 import { antreten, bewegt, bis, takte, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
-import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
 import { ausgebacken, frisst, geborsten, maesten, ofenBild, schluckS, verschlucken, waechst } from '../ofen.ts';
 import { Actor } from '../stage.ts';
 import type { Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
 
-let laedt: Promise<void> | undefined;
-const lade = (st: Stage): Promise<void> => laedt ??= (async () => { const h = new Hexe3D(); await h.lade(datei('held.glb')); st.hexe = h; })();
+let laedt: Promise<Blattfigur> | undefined;
+const lade = async (st: Stage): Promise<void> => { st.hexe = await (laedt ??= new Blattfigur('hexe').lade()); };
 /** Größe einer Truppe nach ihrer Stärke in Prozent. */
 const dick = (wert: number) => 1 + .09 * Math.min(5, wert / 30);
 /** Der Ofen dieses Kampfs und wie dick die Truppen schon sind. */
@@ -59,7 +58,8 @@ bewegt('hexe', {
 export const HEXE_BILD: Chefbild = {
   look: { sprite: 'hexe', size: 3.2, scale: 1.02, shadow: 70 }, platz: id => id === 'hexe' ? [8.2, -.6] : id === 'ofen' ? [4.7, 1.2] : undefined,
   intro: INTRO_HEXE, lade: async st => { await Promise.all([lade(st), ladeDinge('herz')]); },
-  aufbau(f) { antreten(f.st, 'hexe'); art = 1; { const h = f.st.hexe; if (h) { for (let i = 0; i < 4; i++) h.male(P.starr, 0, 0, 1 / 12, 1, .2, HB, 0); } } legeDinge(f.st, 'herz'); stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
+  raeume() { void laedt?.then(h => h.frei()); },
+  aufbau(f) { antreten(f.st, 'hexe'); art = 1; legeDinge(f.st, 'herz'); stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
   hit: .5, abschied: 4.1,
   schlag(f, A, ziel, hit) {
     const st = f.st; sfx.figur(hit); art = st.tempo < 4 && !st.calm ? 1 - art : 0; if (art) return huschen(st, A, ziel, hit);

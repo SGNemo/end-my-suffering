@@ -286,11 +286,13 @@ async function erwachen(r: Run): Promise<void> {
   const theke = Object.assign(document.createElement('img'), { className: 'theke solo', src: BILD.laden_theke ?? '' }); $('#screens').before(theke); const hell = (k: number): void => { kioskLicht(k); theke.style.filter = `brightness(${.05 + .42 * k})`; }; hell(1);
   const sagt = (sub: string, los: string, cls = '') => ui.choose({ title: 'Nachtkiosk', sub: `<small>Die Zahnfee</small>${sub}`, cls: `laden leergekauft ${cls}`, opts: [{ html: los, cls: 'los' }] });
   await sagt('„Da bist du ja! Heute habe ich leider nichts mehr da. Du hast mir alles abgekauft.“', 'Dann gehe ich'); musik(null);
+  // Mit jedem Mal, das es wieder hell wird, ist ihr Lächeln ein anderes: dieselbe Haltung, nur das Gesicht kippt (Bilder 2 und 3 in held_gross.ts).
+  const gesicht = (n: 2 | 3) => gegen.zeige(`zahnfee${n}`, [255, 70, 190], save.set.calm); await Promise.all([2, 3].map(n => { const i = new Image(); i.src = BILD[`p_gross_zahnfee_${n}`]!; return i.decode(); }));
   // Das Neon stirbt in drei Zügen, höchstens drei Wechsel je Sekunde. Im ruhigen Modus dimmt es nur.
-  const zuege: [number, number][] = save.set.calm ? [[1.4, 0]] : [[.12, .35], [.34, .85], [.10, .15], [.42, .6], [.9, 0]]; let k = 1; for (const [s, z] of zuege) { const a = k, t0 = clock; for (let q = 0; q < 1; q = Math.min(1, (clock - t0) / s)) { hell(a + (z - a) * q); await sleep(1 / 60); } hell(k = z); }
+  const zuege: [number, number][] = save.set.calm ? [[1.4, 0]] : [[.12, .35], [.34, .85], [.10, .15], [.42, .6], [.9, 0]]; let k = 1; for (const [i, [s, z]] of zuege.entries()) { if (i === 1) void gesicht(2); if (i === 3) void gesicht(3); const a = k, t0 = clock; for (let q = 0; q < 1; q = Math.min(1, (clock - t0) / s)) { hell(a + (z - a) * q); await sleep(1 / 60); } hell(k = z); }
   // Im Dunkeln bleiben nur ihre Augen, sie kommen langsam. Orte in Punkten ihrer Fläche.
-  $('#gegen').style.filter = ''; $('#gegen').classList.add('nuraugen'); gegen.leuchte();
-  await sleep(1.1); await sagt('„Bezahlt hast du aber noch nicht richtig. Mach mal den Mund auf.“', 'Waffe ziehen', 'schlecht'); theke.remove(); $('#gegen').classList.remove('nuraugen'); gross.weg(); gegen.weg(); orte.hide(); kioskLicht(1); $('#spiel').classList.remove('im-laden');
+  await gesicht(3); $('#gegen').style.filter = ''; $('#gegen').classList.add('nuraugen'); gegen.leuchte();
+  await sleep(1.3); $('#gegen').classList.add('kippt'); $('#gegen').classList.remove('nuraugen'); await sagt('„Bezahlt hast du aber noch nicht richtig. Mach mal den Mund auf.“', 'Waffe ziehen', 'schlecht'); theke.remove(); $('#gegen').classList.remove('kippt'); gross.weg(); gegen.weg(); orte.hide(); kioskLicht(1); $('#spiel').classList.remove('im-laden');
 }
 async function fireplace(r: Run): Promise<void> {
   camp(r); const gabe = R.geschenk(r); if (gabe.length) { sfx.neu(); const k = await ui.pickCard('Unter deinem Kissen', 'Drei Karten in Seidenpapier. „Nichts für ungut. Deine Zahnfee.“ Nimm eine.', gabe, syn(r)); R.nimmGeschenk(r, gabe[k]!); sfx.karte(); }
