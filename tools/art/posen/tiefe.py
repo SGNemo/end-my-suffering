@@ -42,7 +42,7 @@ for n in (sorted(f[:-5] for f in os.listdir(R + 'src/game/blatt')) if sys.argv[1
     for k, q in B['posen'].items():
         x, y, w, h = q['r']; T = tiefe(C[y:y + h, x:x + w]); f = B['fein']; an = lambda v, r=2: round(float(np.median(T[max(0, int(q['fuss'][1] + v[1] * f) - r):int(q['fuss'][1] + v[1] * f) + r + 1, max(0, int(q['fuss'][0] + v[0] * f) - r):int(q['fuss'][0] + v[0] * f) + r + 1])), 3)
         # Zwei Lagen: die Zeichnung selbst und was hinter ihren vorderen Teilen liegt. _z: oben Tiefe der Zeichnung, unten Tiefe dahinter. _h: Farbe dahinter.
-        _, _, HC[y:y + h, x:x + w], t2 = schaele(C[y:y + h, x:x + w], T, B['posen']['k1']['r'][3]); F_[0][y:y + h, x:x + w] = T; F_[1][y:y + h, x:x + w] = t2
+        _, _, HC[y:y + h, x:x + w], t2 = schaele(C[y:y + h, x:x + w], T, B['posen'].get('k1', B['posen'].get('k0'))['r'][3]); F_[0][y:y + h, x:x + w] = T; F_[1][y:y + h, x:x + w] = t2
         # Drehachse: Tiefe und Mitte des Rumpfs. Orte und Augen bekommen ihre Tiefe als dritte Zahl.
         fy = int(q['fuss'][1]); a = C[y:y + h, x:x + w, 3] > 128; b = slice(max(0, int(fy * .25)), max(8, int(fy * .8))); X = np.arange(w)[None] - q['fuss'][0]; m = a[b] & (np.abs(X) < 60 * f); q['achse'] = [round(float(np.median(np.broadcast_to(X, m.shape)[m]) / f), 1), round(float(np.median(T[b][m])), 3)]
         q['auge'] = [[*v[:2], an(v)] for v in q['auge']]; q['ort'] = {o: [*v[:2], an(v)] for o, v in q['ort'].items()}
