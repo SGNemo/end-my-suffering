@@ -10,9 +10,9 @@ import { sfx, unlock, volume } from './audio.ts';
 import { auftakt, bossMusik, danach, kampfMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
 import { alles, ausbauBilder, brauche, ereignisBilder, geschichtsBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
-import { Faenger3D } from './faenger3d.ts';
 import { glut, nebel, spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
+import { Blattfigur } from './bossblatt.ts';
 import { HeldGross } from './held_gross.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
 import { sandHeld } from './intro_sandmann.ts';
@@ -91,7 +91,7 @@ function hint(k: string, t: string): void { if (save.set.hints.includes(k)) retu
 /** Der Rattenfänger braucht eine eigene Figur. Sie wird geladen, sobald die Stadt betreten wird. */
 let faengerLaedt: Promise<void> | null = null;
 /** Knusperhexe: Modell steht bereit, ihr Kampf ist noch nicht gebaut. */
-const ladeFaenger = (): Promise<void> => faengerLaedt ??= (async () => { const f = new Faenger3D(); await f.lade(datei('held.glb')); stage.faenger = f; })();
+const ladeFaenger = (): Promise<void> => faengerLaedt ??= (async () => { stage.faenger = await new Blattfigur('faenger').lade(); })();
 /** Intro einer Figur: beim ersten Mal ganz, danach und im ruhigen Modus nur die Kurzfassung. Bei hohem Tempo entfällt es, ein Klick überspringt es. */
 async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.includes(intro.id)): Promise<void> {
   if (save.set.speed >= 4 || dbg.auto) return; const [klang] = await gleich(Promise.all([auftakt(intro.id), intro.lade()])); let aus: (() => void) | undefined;

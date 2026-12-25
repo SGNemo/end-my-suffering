@@ -49,14 +49,27 @@ def ohneflamme(p, *rand):
     p = p.copy(); y, x = np.mgrid[:p.shape[0], :p.shape[1]]; X = [q[0] for q in rand]; k = (x >= X[0]) & (x <= X[-1]) & (np.abs(y - rand[0][1]) < 110); oben = k & (y < np.interp(x, X, [q[1] for q in rand])); c = p[..., :3].astype('f')
     w = cv2.dilate((k & ~oben & (c[..., 2] > 165) & (c[..., 1] > 118)).astype('f'), np.ones((9, 9))); u = cv2.GaussianBlur(w, (0, 0), 2.5) * ~oben; p[..., :3] = (c * (1 - u[..., None]) + np.array([32, 38, 52]) * u[..., None]).astype('u1'); f = cv2.GaussianBlur(oben.astype('f'), (0, 0), .8) * k; p[..., 3] = (p[..., 3] * (1 - f)).astype('u1'); return p
 
+def mitschein(q, b, bg, k, fest):
+    """Gemalten Schein (Goldfaden, Sand, Sterne) durchsichtig machen, ohne die Figur anzufressen: nur wo die Farbe wirklich zwischen Grund und Gold liegt (Grün wächst mindestens k-mal so stark wie Rot, Haut tut das nicht) und außerhalb der Kästen `fest`."""
+    os.environ['FREI'] = ''; s = freistellen(b); os.environ['FREI'] = 'hart'; d = cv2.GaussianBlur(b.astype('f'), (0, 0), 1) - bg; m = (s[..., 3] < q[..., 3]) & (d[..., 1] >= k * d[..., 2] - 4)
+    for x0, y0, x1, y1 in fest: m[y0:y1, x0:x1] = False
+    m = nd.binary_opening(m, iterations=1); return np.where(m[..., None], s, q)
+
+def leuchtet(b, bg, ab):
+    """Figur aus Licht mit gemaltem Schein auf Grau: Alles mit eigener Kontur wird deckend, der Schein fällt weg (das Spiel leuchtet selbst). Ab der Spalte `ab` verlischt sie: Dort ist jeder Punkt so deckend, wie er sich vom Grund abhebt, und das Grau darin wird herausgerechnet."""
+    f = b.astype('f'); d = np.abs(cv2.GaussianBlur(f, (0, 0), .7) - bg).max(2); a = st(38, 66, d); L, n = nd.label(a < .5); g = np.bincount(L.ravel()); a[(g < 260)[L] & (L > 0)] = 1
+    v = np.clip((d - 5) / 105, 0, 1); a = np.where(np.arange(b.shape[1])[None] >= ab, v, a); return np.dstack([np.clip(bg + (f - bg) / np.maximum(a, .16)[..., None], 0, 255), a * 255]).astype('u1')
+
 def ausschnitt(p):
     y, x = np.where(p[..., 3] > 40); o, l = max(0, y.min() - 3), max(0, x.min() - 3); return p[o:y.max() + 4, l:x.max() + 4]
 
 def blaetter(n, ordner):
     P = {}
     for blatt, namen in (('kampf', ['k1', 'k2', 'k3', 'k4']), ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4'])):
-        if not os.path.exists(f'{ordner}/{n}_{blatt}.jpg'): continue
-        b = cv2.imread(f'{ordner}/{n}_{blatt}.jpg'); bg = np.median(b[:20].reshape(-1, 3), 0); q = freistellen(b)
+        datei = f"{ordner}/{n}_{B[n].get('datei', {}).get(blatt, blatt)}.jpg"
+        if not os.path.exists(datei): continue
+        b = cv2.imread(datei); bg = np.median(b[:20].reshape(-1, 3), 0); q = leuchtet(b, bg, B[n]['licht'][blatt]) if 'licht' in B[n] else freistellen(b)
+        if 'schein' in B[n]: q = mitschein(q, b, bg, B[n]['schein'], B[n].get('fest', {}).get(blatt, []))
         for x0, y0, x1, y1 in B[n].get('trenn', []) if blatt == 'kampf' else []: cv2.line(z := q[..., 3].copy(), (x0, y0), (x1, y1), 0, 3); q[..., 3] = z
         for k, p in zip(namen, teilen(q, B[n].get('breit', False))):
             p = ausschnitt(p); H = B[n].get('loecher', {}); p = taschen(p, bg, H if H == 'alle' else H.get(k, [])); p = glanz(p, bg, B[n].get('glanz', {}).get(k, []))
@@ -75,7 +88,7 @@ def richtung(p, h):
     gx, gy = cv2.Sobel(H, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(H, cv2.CV_32F, 0, 1) / 8; l = np.sqrt(gx * gx + gy * gy + 1); return -gx / l, gy / l
 
 def bauen(n, ordner):
-    D = B[n]; os.environ['FREI'] = 'hart,ganz' if D.get('tier') else 'hart'; FEIN = D.get('fein', 2.2); P = blaetter(n, ordner); probe = os.environ.get('PROBE')
+    D = B[n]; os.environ['FREI'] = D.get('frei', 'hart,ganz' if D.get('tier') else 'hart'); FEIN = D.get('fein', 2.2); P = blaetter(n, ordner); probe = os.environ.get('PROBE')
     if probe:
         for k, p in P.items():
             f = 1000 / p.shape[0]; w = cv2.resize(p, None, fx=f, fy=f); a = w[..., 3:] / 255.; z = (w[..., :3] * a + np.array([90, 60, 40]) * (1 - a)).astype('u1').copy(); s = 100 if p.shape[0] > 900 else 50
@@ -98,6 +111,7 @@ def bauen(n, ordner):
         for (x0, y0), (x1, y1), breite in q.get('steif', []):  # Stab und Hand daran bleiben gerade
             ax, ay, bx, by = x0 * f, y0 * f, x1 * f, y1 * f; l = (bx - ax) ** 2 + (by - ay) ** 2; t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l, 0, 1); weh *= st(breite * f * .7, breite * f * 2.2, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)))
         if D.get('tier'): weh = np.zeros_like(weh)  # Tiere: Nur was in weich steht (Rute), biegt sich, von der Wurzel zur Spitze immer mehr
+        if 'kreis' in q: cx, cy, r = [v * f for v in q['kreis']]; weh = st(r, r * 2.6, np.hypot(x - cx, y - cy))  # Flamme: Das Gesicht steht still, je weiter weg, desto mehr weht sie
         for (x0, y0), (x1, y1), breite in q.get('weich', []):
             ax, ay, bx, by = x0 * f, y0 * f, x1 * f, y1 * f; t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1); weh = np.maximum(weh, st(0, 1, t) * st(breite * f * 1.3, breite * f * .7, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))))
         weh = cv2.GaussianBlur(weh.astype('f'), (0, 0), hh * .02); teile.append((k, z, np.dstack([weh * 255, (ny * .5 + .5) * 255, (nx * .5 + .5) * 255]).clip(0, 255).astype('u1')))
