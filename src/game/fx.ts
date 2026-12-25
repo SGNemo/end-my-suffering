@@ -29,7 +29,7 @@ const stern = (st: Stage, x: number, y: number, r: number, pal: Pal, dur: number
 const schnitt = (st: Stage, x: number, y: number, len: number, rot: number, pal: Pal, delay = 0, dick = 1) => {
   st.run(.26, (q, p) => { const l = len * (1 - Math.exp(-q * 55)), w = 46 * dick * (q < .06 ? 1 : 1 - .75 * clamp((q - .06) / .2)); st.r.add.box(K.CUT, x, y, l, w, 1, 1, [clamp((p - .3) / .7), rot * 7], pal[0], pal[1], pal[2], 1.25, rot); }, delay);
 };
-const RUSS: V3 = [.26, .24, .27], BLUTDUNST: V3 = [.34, .03, .04], GIFTDUNST: V3 = [.30, .20, .40];
+const RUSS: V3 = [.26, .24, .27], BLUTDUNST: V3 = [.22, .025, .03], GIFTDUNST: V3 = [.15, .11, .19];
 /** Der Hieb des Helden geht durch das Ziel hindurch: Er pflügt eine glühende Furche in den Boden, aus der nacheinander Erde, Steine und Funken brechen. k wächst mit dem Build. */
 export function furche(st: Stage, a: Actor, pal: Pal, k = 1): void {
   const [x, y] = a.at(0), L = 470 * k, n = 6, P: [number, number][] = [[x - 70 * k, y + 16]], sch = rnd(-.05, .07), G = many(27, () => Math.random()), HELL: V3 = [N.ERDE[0] * 1.9, N.ERDE[1] * 1.9, N.ERDE[2] * 1.9];
@@ -135,12 +135,17 @@ function blasen(st: Stage, a: Actor, n: number, hoch: number, dur: number): void
 export function vergiften(st: Stage, a: Actor): void {
   const [x, y] = a.at(a.size * .55); giftguss(st, a, 1); N.rauch(st, x, y - 10, { r: 82, weit: 60, n: 3, al: .6, dur: 1.6, steig: 70, farbe: GIFTDUNST }); leuchte(st, 'gift', x, y + 30, GIFT, { r: 1000, s: 1.95, h: 20 }); blasen(st, a, 9, 46, .9); st.mod(a, .5, (q, _, o) => { o.tint = [.36, .08, .7, .55 * (1 - q)]; });
 }
-const GIFT_SAFT: V3 = [.15, .035, .30];
+const GIFT_SAFT: V3 = [.15, .035, .30]; /** Gas ist dunkel und schwer und glimmt nur im Kern */ const GIFTGAS: V3 = [.11, .045, .17], GIFTGLUT: Pal = [[.80, .52, 1], [.42, .10, .80], [.13, .01, .32]];
+/** Einzelne Tropfen fliegen im Bogen und lassen da, wo sie landen, einen Fleck. */
+function tropfen(st: Stage, x: number, y: number, boden: number, n: number, f: V3, art: 'gift' | 'blut', dir = 0): void {
+  if (st.tempo >= 4) n *= .4; const T = many(Math.round(n), () => { const w = rnd(-2.9, -.25), v = rnd(140, 900); return { c: Math.cos(w) + dir * .4, s: Math.sin(w), v, r: .8 + 3 * Math.random() ** 4, f: boden + rnd(-22, 48), da: false }; });
+  st.run(1.1, q => { for (const d of T) { if (d.da) continue; const o = (t: number): [number, number] => { const k = d.v * (1 - Math.exp(-1.5 * t)) / 1.5; return [x + d.c * k, y + d.s * k + 750 * t * t]; }, p = o(q); if (p[1] > d.f) { d.da = true; st.r.arena.spur(art, p[0], d.f, 5 + d.r * 3, .5, 1.3, 0); continue; } const u = o(Math.max(0, q - .022)); st.r.front.seg(K.BLOOD, u[0], u[1], p[0], p[1], d.r * 2, d.r + 1, f, f, f, 1); } });
+}
 /** Zähe Flüssigkeit spritzt nach beiden Seiten und leuchtet durch. */
-const giftguss = (st: Stage, a: Actor, k: number): void => { const [x, y] = a.at(a.size * .55), boden = w2s(a.x, a.y)[1]; for (const dir of [1, -1]) N.spritzer(st, x, y, { r: 98 * rnd(.85, 1.15), k, farbe: GIFT_SAFT, durch: .75, dir, boden, rot: rnd(-.5, .1), dur: .65 }); };
+const giftguss = (st: Stage, a: Actor, k: number): void => { const [x, y] = a.at(a.size * .55), boden = w2s(a.x, a.y)[1]; for (const dir of [1, -1]) N.spritzer(st, x, y, { r: 98 * rnd(.85, 1.15), k, farbe: GIFT_SAFT, durch: .75, dir, boden, rot: rnd(-.5, .1), dur: .65 }); tropfen(st, x, y, boden, 16 * k, GIFT_SAFT, 'gift'); };
 export function giftTakt(st: Stage, a: Actor, n = 1): void { blasen(st, a, 5 + Math.min(9, n), 60, .85); const [x, y] = a.at(a.size * .5); leuchte(st, 'gift', x, y + 30, GIFT, { r: 680, s: 1.3, lang: .6, h: 20 }); N.rauch(st, x, y, { r: 62, weit: 34, n: 2, al: .5, dur: 1.2, steig: 90, farbe: GIFTDUNST }); st.mod(a, .45, (q, t, o) => { o.tint = [.40, .10, .78, .62 * (1 - q)]; o.x += .035 * Math.sin(t * 60) * (1 - q); }); }
 export function seuche(st: Stage, a: Actor): void {
-  const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); einschlag(st, x, y, GIFT[1], .08, 'gift'); st.shake(15); leuchte(st, 'gift', x, y, GIFT, { r: 1300, s: 2, lang: 1.5 }); giftguss(st, a, 1.7); N.spritzer(st, x, y, { r: 230, farbe: GIFT_SAFT, durch: .75, rot: -.95, dur: .75 }); N.explosion(st, x, y, { r: 210, pal: GIFT, rauch: GIFTDUNST, dur: 1.5, dunkel: true }); blasen(st, a, 26, 110, 1.1);
+  const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); einschlag(st, x, y, GIFT[1], .08, 'gift'); st.shake(15); leuchte(st, 'gift', x, y, GIFT, { r: 1300, s: 2, lang: 1.5 }); giftguss(st, a, 1.7); N.explosion(st, x, y - 10, { r: 190, pal: GIFTGLUT, rauch: GIFTGAS, dur: 1.7, dunkel: true, glut: .30 }); tropfen(st, x, y, gy, 46, GIFT_SAFT, 'gift'); N.funken(st, x, y, 26, { pal: GIFT, tempo: [160, 900], winkel: [-3.0, -.14], leben: [.3, .9], boden: gy, w: 2 }); blasen(st, a, 26, 110, 1.1);
   N.druck(st, gx, gy, 860, 1, GIFTDUNST); N.staub(st, gx, gy, { r: 560, al: .5, dur: 1.9, farbe: GIFTDUNST, delay: .06 }); N.rauch(st, gx, gy - 60, { r: 135, weit: 320, n: 3, al: .42, dur: 1.9, steig: 34, farbe: GIFTDUNST });
 }
 
