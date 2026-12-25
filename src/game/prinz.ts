@@ -62,8 +62,8 @@ function huelle(P: T.Vector3[], breite: number, mitte: T.Vector3, pos: Float32Ar
 const netz = (n: number, von: number, ix: number[]) => { for (let i = 0; i < n; i++) for (let q = 0; q < Q; q++) { const a = von + i * Q + q, b = von + i * Q + (q + 1) % Q; ix.push(a, a + Q, b, b, a + Q, b + Q); } };
 const kurve = (P: T.Vector3[], n: number) => new T.CatmullRomCurve3(P, false, 'centripetal').getPoints(n);
 /** Kurzes Haar, fest am Kopf: Pony mit langer Strähne zwischen den Augen, gezackte Seiten. [Breite, [Seite, Höhe, Abstand]…] in Grad um die Kopfmitte. */
-type Kurz = [number, ...V[]][]; type Lang = [number, number, number, number][];
-const KURZ: Kurz = [
+export type Kurz = [number, ...V[]][]; type Lang = [number, number, number, number][];
+export const KURZ: Kurz = [
   [.030, [6, 86, 1.0], [3, 62, 1.15], [-2, 34, 1.26], [-3, 6, 1.30], [3, -26, 1.30]], [.026, [4, 86, 1.0], [-14, 62, 1.15], [-22, 34, 1.25], [-24, 8, 1.27], [-20, -12, 1.25]], [.026, [4, 86, 1.0], [24, 62, 1.15], [27, 34, 1.25], [25, 8, 1.27], [19, -14, 1.25]],
   [.030, [2, 86, 1.0], [-34, 62, 1.15], [-46, 32, 1.24], [-49, 2, 1.23], [-42, -22, 1.18]], [.030, [2, 86, 1.0], [40, 62, 1.15], [50, 32, 1.24], [52, 0, 1.23], [45, -24, 1.18]], [.034, [0, 85, 1.0], [-62, 60, 1.15], [-72, 26, 1.24], [-74, -14, 1.22], [-64, -44, 1.24]], [.034, [0, 85, 1.0], [64, 60, 1.15], [74, 26, 1.24], [76, -14, 1.22], [66, -44, 1.24]],
   [.030, [180, 80, 1.0], [-96, 48, 1.2], [-96, 6, 1.32], [-98, -18, 1.52]], [.030, [180, 80, 1.0], [96, 48, 1.2], [96, 6, 1.32], [98, -18, 1.52]], [.026, [180, 80, 1.0], [-112, 30, 1.26], [-110, -14, 1.42], [-108, -30, 1.72]], [.026, [180, 80, 1.0], [112, 30, 1.26], [110, -14, 1.42], [108, -30, 1.72]],

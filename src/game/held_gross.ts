@@ -10,18 +10,21 @@ import { glut, ladeBild, lage, male } from './intro.ts';
 import type { Ctx, Lage } from './intro.ts';
 import { AUGEN as AUGEN_GRAB } from './intro_grab.ts';
 import { ART_RUSS, AUGEN as AUGEN_RUSS } from './intro_russ.ts';
-import { PRINZ_AUGEN } from './intro_prinz.ts';
+import { AUGEN, FLAMMEN_NAH, PRINZ_AUGEN } from './intro_prinz.ts';
 import { ZAHNFEE_AUGEN } from './zahnfee.ts';
-type RGB = readonly [number, number, number];
+type RGB = readonly [number, number, number]; const TAU = Math.PI * 2;
 /** Fläche #gross in index.html. */ const B = 900, H = 1080;
-export interface Grossbild { /** Bild in assets, ohne Endung. */ bild: string; lage: Lage; augen: AugeImBild[]; art: Augenart; licht?: RGB; kern?: RGB; flammen: Flamme[]; /** Stärke der fliegenden Glut. */ glut: number; /** Steht rechts auf der Bühne (Fläche #gegen): beide Seiten laufen weich aus. */ gegen?: boolean; /** Lichtfäden an den Augen, 0 bis 1. */ faeden?: number; /** Wie stark die Augen leuchten, ohne Angabe 1. */ glanz?: number; }
+export interface Grossbild { /** Bild in assets, ohne Endung. */ bild: string; lage: Lage; augen: AugeImBild[]; art: Augenart; licht?: RGB; kern?: RGB; flammen: Flamme[]; /** Stärke der fliegenden Glut. */ glut: number; /** Steht rechts auf der Bühne (Fläche #gegen): beide Seiten laufen weich aus. */ gegen?: boolean; /** Das Bild ist freigestellt: Licht fällt nur auf die Figur. */ frei?: boolean; /** Lichtfäden an den Augen, 0 bis 1. */ faeden?: number; /** Wie stark die Augen leuchten, ohne Angabe 1. */ glanz?: number; }
+const rund = (x: number, y: number, r: number): [number, number][] => Array.from({ length: 12 }, (_, i) => [x + r * Math.cos(i * TAU / 12), y + r * Math.sin(i * TAU / 12)]);
+/** Die Zahnfee hinter der Theke, freigestellt ohne ihre Flügel (`tools/art/posen/haendlerin.py`). Drei Gesichter in genau derselben Haltung: Im Shop lächelt sie nur, 2 und 3 gehören zu `erwachen()` in main.ts. */
+const FEE = { gegen: true, frei: true, faeden: 0, lage: lage(384, 424, 465, 300, 1.1), art: ZAHNFEE_AUGEN, licht: [255, 60, 190], kern: [255, 190, 240], glut: 0, flammen: [] } satisfies Partial<Grossbild>;
 export const GROSS: Record<string, Grossbild> = {
-  prinz: { bild: 'p_gross_prinz', lage: lage(0, 0, -70, -20, 1.08), art: PRINZ_AUGEN, glut: .8, flammen: [[102, 152, 26, 74], [186, 130, 18, 24], [602, 70, 24, 70], [641, 136, 20, 62]],
-    augen: [{ x: 262.7, y: 473.1, R: 16.5, s: -1, m: [[245.25, 471.875], [258.75, 466], [270, 464.75], [277.5, 467.25], [279.5, 474], [259.375, 486]] }, { x: 416.9, y: 410.7, R: 17.2, s: 1, m: [[398.75, 411], [412.5, 404.25], [433.125, 399.25], [434.375, 414.5], [407.5, 424.5]] }] },
+  prinz: { bild: 'p_intro_prinz_nah', lage: lage(0, 0, -70, -20, 1.08), art: PRINZ_AUGEN, glut: .8, flammen: FLAMMEN_NAH.map(f => [...f] as [number, number, number, number]), augen: AUGEN },
   grab: { bild: 'p_intro_grab_nah', lage: lage(0, 0, -60, -40, 1.02), art: ART_GRAB, licht: [30, 130, 255], kern: [150, 225, 255], glut: 0, flammen: [], augen: AUGEN_GRAB.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
   russ: { bild: 'p_intro_russ_nah', lage: lage(0, 0, -50, -10, 1.02), art: ART_RUSS, licht: [160, 80, 255], kern: [235, 190, 255], glut: 0, flammen: [], augen: AUGEN_RUSS },
-  zahnfee: { bild: 'p_gross_zahnfee', gegen: true, faeden: 0, glanz: .3, lage: lage(400, 0, 470, -10, .92), art: ZAHNFEE_AUGEN, licht: [255, 60, 190], kern: [255, 190, 240], glut: 0, flammen: [],
-    augen: [{ x: 315.3, y: 353, R: 20.5, s: -1, m: [[294.6, 354], [300.5, 350.5], [317.1, 347.5], [334.3, 349.3], [336, 354.6], [333.7, 364], [324.2, 371.2], [314.7, 373], [305.3, 370.6], [297, 362.9]] }, { x: 465.9, y: 314.5, R: 20.5, s: 1, m: [[444.5, 318.2], [448.7, 314.6], [465.3, 308.7], [485.4, 306.3], [487.2, 311], [486, 321.7], [479.5, 330.6], [466.4, 334.7], [454.6, 332.4], [446.3, 325.9]] }] },
+  zahnfee: { ...FEE, bild: 'p_gross_zahnfee', glanz: .3, augen: [{ x: 321.5, y: 423, R: 17.5, s: -1, m: [[304, 414], [312, 412.5], [322, 412], [332, 415], [338, 420], [337, 432], [330, 439], [318, 441], [308, 436], [303, 425]] }, { x: 446, y: 424, R: 17.5, s: 1, m: [[431, 421], [437, 416], [446, 413], [456, 412.5], [462, 415], [463, 425], [459, 435], [450, 441], [440, 440], [432, 433]] }] },
+  zahnfee2: { ...FEE, bild: 'p_gross_zahnfee_2', glanz: .55, augen: [{ x: 321.5, y: 423, R: 17, s: -1, m: [[306, 420], [322, 420], [331, 422], [337, 425.5], [333, 433], [322, 437], [312, 434], [307, 427]] }, { x: 446.5, y: 422, R: 17, s: 1, m: [[432, 425.5], [440, 421.5], [447, 420], [462, 419.5], [460, 428], [454, 434], [446, 437], [437, 433]] }] },
+  zahnfee3: { ...FEE, bild: 'p_gross_zahnfee_3', glanz: 1.1, augen: [{ x: 323, y: 427, R: 14, s: -1, m: rund(323, 427, 13) }, { x: 445.5, y: 427, R: 14, s: 1, m: rund(445.5, 427, 13) }] },
 };
 const verlauf = (g: Ctx, x0: number, y0: number, x1: number, y1: number, stufen: [number, number][], f = '0,0,0'): CanvasGradient => { const v = g.createLinearGradient(x0, y0, x1, y1); for (const [o, a] of stufen) v.addColorStop(o, `rgba(${f},${a})`); return v; };
 export class HeldGross {
@@ -36,7 +39,7 @@ export class HeldGross {
     this.zuletzt = 0; this.glanz = ruhig ? 1 : 0; this.auf = 0; this.blick = ruhig ? [0, 0] : [-.3, .3];
     this.maler = t => { const dt = Math.max(0, Math.min(.1, t - this.zuletzt)); this.zuletzt = t; if (!ruhig) { const w = 1 - Math.exp(-dt * 7); this.blick[0] += (this.ziel[0] - this.blick[0]) * w; this.blick[1] += (this.ziel[1] - this.blick[1]) * w; this.glanz = Math.min(1, this.glanz + dt * 1.6); this.auf = Math.max(0, this.auf - dt * 1.5); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, B, H); male(g, b, L); F(g, L, t, .9);
-      g.globalCompositeOperation = 'soft-light'; g.fillStyle = licht; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'source-over'; A.male(g, L, G.augen, t, this.glanz * (G.faeden ?? 1), this.blick, this.glanz * (G.glanz ?? 1) * (1 + .7 * this.auf)); if (G.glut) glut(g, t * .7, 34, 5, 41, G.glut);
+      g.globalCompositeOperation = 'soft-light'; g.fillStyle = licht; g.fillRect(0, 0, B, H); if (G.frei) { g.globalCompositeOperation = 'destination-in'; male(g, b, L); } g.globalCompositeOperation = 'source-over'; A.male(g, L, G.augen, t, this.glanz * (G.faeden ?? 1), this.blick, this.glanz * (G.glanz ?? 1) * (1 + .7 * this.auf)); if (G.glut) glut(g, t * .7, 34, 5, 41, G.glut);
       g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.fillStyle = rechts; g.fillRect(0, 0, B, H); g.fillStyle = unten; g.fillRect(0, 0, B, H); g.globalCompositeOperation = 'source-over'; };
     this.maler(0); this.c.hidden = false;
   }

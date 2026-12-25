@@ -1,5 +1,5 @@
 """Packt den Ofen der Knusperhexe: python knusperbau.py ../../../assets
-Ergebnis: hfig_* und atlas.json (hfig). ofen_0 bis ofen_3 zunehmend gesprungen, ofen_a1/a2 Tuer geht auf, ofen_4 geborsten. Die Hexe selbst zeichnet das Spiel live (hexe3d.ts)."""
+Ergebnis: hfig_* und atlas.json (hfig). ofen_0 bis ofen_3 zunehmend gesprungen, ofen_a1/a2 Tuer geht auf, ofen_4 geborsten. Die Hexe selbst zeichnet das Spiel live (bossblatt.ts)."""
 import knusper as K, schlossbau as S
 from kit import rotm
 S.FIG = {'ofen': (248, 1.15)}

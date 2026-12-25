@@ -21,7 +21,7 @@ export const pos = (n: MapNode): P => n.kind === 'boss' ? [1484, 490] : [298 + n
 /** Feldart, wie sie auf der Karte steht: Die Zahnfee tarnt ihr Bossfeld als Kiosk. */
 const art = (n: MapNode): NodeKind => n.tarnung ?? n.kind;
 /** Großes Bild des Bosses am Ziel: am liebsten die Nahaufnahme aus seinem Intro. */
-const NAH: Record<string, string> = { altwolf: 'wolf', dasirrlicht: 'irrlicht' };
+const NAH: Record<string, string> = { altwolf: 'wolf', dasirrlicht: 'irrlicht', /* noch verkleidet */ hexe: 'hexe_oma' };
 const zielbild = (c: string): [string, boolean] => { const n = `p_intro_${NAH[c] ?? c}_nah`; return BILD[n] ? [BILD[n]!, true] : [BILD['p_' + c] ?? '', false]; };
 
 const imgs = new Map<string, HTMLImageElement>();

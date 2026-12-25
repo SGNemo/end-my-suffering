@@ -23,7 +23,7 @@ export type CardId =
   | 'aderlass' | 'sturmauge' | 'pestbeule' | 'bollwerk' | 'klingentanz' | 'scharfrichter' | 'leitwolf' | 'zehren'
   | 'crescendo' | 'blutmond' | 'himmelszorn' | 'pestbombe' | 'wirbel' | 'zweites'
   | 'nachhall' | 'glocke' | 'schwarz';
-export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht';
+export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht' | 'kraehe' | 'knochen' | 'ranke';
 export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
@@ -117,7 +117,7 @@ export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut'
 
 export interface Troop {
   id: TroopId; name: string; /** Was er tut und wann er kommt. */ ruf: string;
-  on: Sig[]; makes: Sig[]; hp: number; /** Kommt bei jedem wievielten eigenen Schlag, 0: greift nicht an. */ every: number; unlock?: string; farbe: Sig;
+  on: Sig[]; makes: Sig[]; hp: number; /** Kommt bei jedem wievielten eigenen Schlag, 0: greift nicht an. */ every: number; unlock?: string; /** Ab so vielen Runs kann er einem begegnen. */ ab?: number; farbe: Sig;
 }
 export const TROOPS: Record<TroopId, Troop> = {
   egel:       { id: 'egel', name: 'Blutegel', ruf: 'Beißt bei jedem zweiten deiner Schläge und wenn du dich heilst. Das Ziel blutet.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'blutung'], hp: 40, every: 2, farbe: 'blutung' },
@@ -126,6 +126,9 @@ export const TROOPS: Record<TroopId, Troop> = {
   kroete:     { id: 'kroete', name: 'Steinkröte', ruf: 'Gibt dir sofort einen neuen Schild, wenn deiner bricht.', on: ['trupp', 'schild'], makes: ['trupp', 'schild'], hp: 70, every: 0, farbe: 'schild' },
   wolf:       { id: 'wolf', name: 'Wolfswelpe', ruf: 'Beißt bei jedem zweiten deiner Schläge. Stirbt ein Gegner oder verliert ein Boss ein Fünftel Leben, beißt er sofort noch einmal.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer'], hp: 38, every: 2, unlock: 'Besiege den Wolfswelpen im Wald.', farbe: 'treffer' },
   irrlicht:   { id: 'irrlicht', name: 'Moorfunke', ruf: 'Wiederholt deine letzte Karte, bei jedem dritten deiner Schläge und wenn ein Gegner stirbt oder ein Boss ein Fünftel Leben verliert.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], hp: 34, every: 3, unlock: 'Besiege den Moorfunken im Moor.', farbe: 'heilung' },
+  kraehe:     { id: 'kraehe', name: 'Krähenhexe', ruf: 'Vergiftet bei jedem dritten deiner Schläge den vordersten Gegner.', on: ['trupp', 'gift'], makes: ['trupp', 'gift'], hp: 36, every: 3, ab: 1, unlock: 'Beende deinen ersten Run.', farbe: 'gift' },
+  ranke:      { id: 'ranke', name: 'Dornenranke', ruf: 'Schlägt zurück, wenn du getroffen wirst, und jedes Mal, wenn du dich heilst.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'schild'], hp: 48, every: 0, ab: 3, unlock: 'Beende drei Runs.', farbe: 'heilung' },
+  knochen:    { id: 'knochen', name: 'Knochenritter', ruf: 'Schlägt bei jedem vierten deiner Schläge zu und setzt das Ziel in Brand.', on: ['trupp', 'feuer'], makes: ['trupp', 'treffer', 'feuer'], hp: 42, every: 4, ab: 6, unlock: 'Beende sechs Runs.', farbe: 'feuer' },
 };
 export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];
 export const BASE_TROOPS: TroopId[] = ['egel', 'priesterin', 'knecht', 'kroete'];
@@ -187,7 +190,7 @@ export const B = {
   durst: .28, ernte: 26, grollPer: 23, grollCap: 90,
   haut: 5, kroeteSchild: 4, shieldCap: 45,
   scherben: 26, ueberfluss: 2, schwer: .8,
-  egel: 6, knecht: 18, wolf: 15,
+  egel: 6, knecht: 18, wolf: 15, kraehe: 11, knochen: 7, knochenGlut: 1, ranke: 20,
   troopTarget: .28,
   flink: .35, schleif: 10, fell: 4, trommel: 1.33, trommelHart: .4, leitHart: .5, fahrt: .1, fahrtMax: .8, gnade: .14,
   /** Rußgänger: Chance auf Kopf beim Münzwurf vor jedem Kampf, Chance auf Krits bei Kopf, Aufschlag auf Chancen in Ereignissen und ihre Obergrenze. */

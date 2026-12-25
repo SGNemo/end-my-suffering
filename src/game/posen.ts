@@ -1,10 +1,12 @@
-/** Kampfbewegung der 3D-Bosse wie gezeichneter Anime: Eine Bewegung ist eine Folge gehaltener Posen (`Satz`), dazwischen höchstens ein Wischbild, nie fließend überblendet.
+/** Kampfbewegung der 3D-Bosse und der Bosse aus gezeichneten Posen wie gezeichneter Anime: Eine Bewegung ist eine Folge gehaltener Posen (`Satz`), dazwischen höchstens ein Wischbild, nie fließend überblendet.
  *  Je Boss meldet seine Datei in `chef/` mit `bewegt()` an, wie er getroffen wird, wie er stirbt und wie er ruht. Angriffe startet `zeige()`. Einschlagbilder kommen über `bossbild()` (`puppenspiel.ts`). */
 import type { Held3D } from './held3d.ts';
-import type { Pose as Haltung } from './haltung.ts';
+import type { Pose as Koerper } from './haltung.ts';
+import { Blattfigur, zwischen, type Blattpose } from './bossblatt.ts';
 import type { Actor, Pose, Stage } from './stage.ts';
 
 type P2 = [number, number];
+/** Haltung eines 3D-Modells oder eine gezeichnete Pose (`bossblatt.ts`). */ type Haltung = Koerper | Blattpose;
 const stufe = (a: number, b: number, x: number): number => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** Wo eine Figur in einem Bild steht: `weg` am Weg zum Ziel (0 bis 1, darüber hinaus erlaubt), `z` Höhe über dem Boden, `rot` Neigung. `fliegt`: läuft über das ganze Bild dorthin, sonst sitzt sie sofort. `sq` staucht oder streckt beim Beginn, `zittert` in halben Pixeln. */
 export interface Ort { /** Ende in Sekunden ab Beginn. */ bis: number; weg?: number; z?: number; rot?: number; sq?: number; fliegt?: boolean; zittert?: number }
@@ -61,10 +63,12 @@ export const wach = (st: Stage, a: Actor): boolean => !a.dead || (BEW[a.sprite]?
 /** Hat er ein eigenes Ende (dann nicht umfallen, nicht zerfallen)? */
 export const eigenesEnde = (a: Actor): boolean => !!BEW[a.sprite]?.stirbt;
 /** Malt die Pose eines Satzes, mit Wischbild, wo er eins hat. */
-export function maleSatz(F: Held3D, J: Jetzt, x: number, y: number, dt: number, t: number, S: number, box: { w: number; h: number; x: number; y: number }): HTMLCanvasElement {
-  const { s } = J; if (s.miene !== undefined && 'miene' in F) (F as unknown as { miene: string }).miene = s.miene;
-  if (s.wisch) { const alt = s.wisch === true ? J.vor ? [misch(J.vor, s.p, .35), misch(J.vor, s.p, .7)] : [] : s.wisch; return F.wische(s.p, alt, [], x, y, t, S, box, ['#000', '#000', '#000']); }
-  return F.male(s.p, x, y, dt, t, S, box, s.lid ?? 0);
+export function maleSatz(F: Held3D | Blattfigur, J: Jetzt, x: number, y: number, dt: number, t: number, S: number, box: { w: number; h: number; x: number; y: number }): HTMLCanvasElement {
+  const { s } = J;
+  if (F instanceof Blattfigur) { const p = s.p as Blattpose, v = J.vor as Blattpose | null; return s.wisch ? F.wische(p, s.wisch !== true ? s.wisch as Blattpose[] : v ? [v, zwischen(v, p, .5)] : [], t, S, box) : F.male(p, x, y, dt, t, S, box); }
+  if (s.miene !== undefined && 'miene' in F) (F as unknown as { miene: string }).miene = s.miene;
+  if (s.wisch) { const alt = s.wisch === true ? J.vor ? [misch(J.vor as Koerper, s.p as Koerper, .35), misch(J.vor as Koerper, s.p as Koerper, .7)] : [] : s.wisch as Koerper[]; return F.wische(s.p as Koerper, alt, [], x, y, t, S, box, ['#000', '#000', '#000']); }
+  return F.male(s.p as Koerper, x, y, dt, t, S, box, s.lid ?? 0);
 }
-const misch = (a: Haltung, b: Haltung, k: number): Haltung => { const o = {} as Record<string, unknown>; for (const n of Object.keys(b) as (keyof Haltung)[]) { const u = a[n], v = b[n]; o[n] = Array.isArray(u) && Array.isArray(v) ? u.map((q, i) => q + (v[i]! - q) * k) : (u as number) + ((v as number) - (u as number)) * k; } return o as unknown as Haltung; };
+const misch = (a: Koerper, b: Koerper, k: number): Koerper => { const o = {} as Record<string, unknown>; for (const n of Object.keys(b) as (keyof Koerper)[]) { const u = a[n], v = b[n]; o[n] = Array.isArray(u) && Array.isArray(v) ? u.map((q, i) => q + (v[i]! - q) * k) : (u as number) + ((v as number) - (u as number)) * k; } return o as unknown as Koerper; };
 export type { Pose };

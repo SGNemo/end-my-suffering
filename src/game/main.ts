@@ -2,14 +2,14 @@ import { Anzeige, LANG, type Lage } from './leistung.ts';
 import * as natur from './natur.ts';
 import * as fx from './fx.ts';
 import { Combat } from '../core/combat.ts';
-import { B, BASE_TROOPS, CARDS, ENEMIES, CARD_IDS, HEARTH, LADEN, MAX_TROOPS, STUFEN, TROOPS } from '../core/data.ts';
+import { B, CARDS, ENEMIES, CARD_IDS, HEARTH, LADEN, MAX_TROOPS, STUFEN, TROOPS, TROOP_IDS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
 import { auftakt, bossMusik, danach, kampfMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
-import { alles, brauche, ereignisBilder, geschichtsBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
+import { alles, ausbauBilder, brauche, ereignisBilder, geschichtsBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
 import { Faenger3D } from './faenger3d.ts';
 import { spiele } from './intro.ts';
 import type { Intro } from './intro.ts';
@@ -146,7 +146,7 @@ function nodeHtml(n: MapNode): string {
     `<span class="mini">${foes(n.enemies).map(([id]) => bild(id === 'wolfG' ? 'wolf' : id)).join('')}</span><span class="lohn"><small>Dafür gibt es</small><b>1 Karte</b><b>${run ? R.verdienst(run, n, run.akt) : R.lohn(n)}${icon('milchzahn')}</b>${n.kind === 'besonders' || pakt ? '<b>1 verbesserte Karte</b>' : ''}${n.reward ? chip(n.reward) : ''}${neu ? '<small>ab dann dauerhaft frei</small>' : ''}</span>`);
 }
 let letzte = -1;
-function camp(r: Run): void { musik('walzer'); stage.reset(); const c = R.chef(r); danach(kampfMusik(R.etappe(c).ort)); if (r.stage - r.akt * R.STAGES >= R.felder(c) - 2) vorladen(bossMusik(c)); const ort = ORT[R.etappe(c).ort]; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); const n = r.route[r.akt + 1]; raeume(n ? [c, n] : [c]); for (const [k, b] of Object.entries(CHEFBILD)) if (k !== c) { b?.intro?.frei(); b?.raeume?.(); } if (c !== 'faenger') INTRO_FAENGER.frei(); if (letzte !== r.akt) { letzte = r.akt; raeumeFiguren(stage.held); } void vorrat(c).then(() => ereignisBilder(false)).then(async () => { await (c === 'faenger' ? Promise.all([ladeFaenger(), INTRO_FAENGER.lade()]) : Promise.all([CHEFBILD[c]?.lade?.(stage), CHEFBILD[c]?.intro?.lade()])); if (n && R.chef(r) === c) await vorrat(n); }).catch(() => {}); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, R.wach(r)); ui.show('hud', false); dbg.state = 'wahl'; }
+function camp(r: Run): void { musik('walzer'); stage.reset(); const c = R.chef(r); danach(kampfMusik(R.etappe(c).ort)); if (r.stage - r.akt * R.STAGES >= R.felder(c) - 2) vorladen(bossMusik(c)); const ort = ORT[R.etappe(c).ort]; if (r.akt && stage.world.ort !== ort) stage.world.setze(ort); const n = r.route[r.akt + 1]; raeume(n ? [c, n] : [c]); for (const [k, b] of Object.entries(CHEFBILD)) if (k !== c) { b?.intro?.frei(); b?.raeume?.(); } if (c !== 'faenger') INTRO_FAENGER.frei(); if (letzte !== r.akt) { letzte = r.akt; raeumeFiguren(stage.held); } void vorrat(c).then(() => ereignisBilder(false)).then(ausbauBilder).then(async () => { await (c === 'faenger' ? Promise.all([ladeFaenger(), INTRO_FAENGER.lade()]) : Promise.all([CHEFBILD[c]?.lade?.(stage), CHEFBILD[c]?.intro?.lade()])); if (n && R.chef(r) === c) await vorrat(n); }).catch(() => {}); stage.veil = .5; stage.stageTint = [1, 1, 1]; placeTroops(stage, R.wach(r)); ui.show('hud', false); dbg.state = 'wahl'; }
 /** Ob eine Karte schon verbessert ist, für `cardHtml`. */
 const ist = (r: Run, c: CardId) => !!r.besser?.includes(c) && 'ist' as const;
 async function reliktPick(r: Run, title = 'Wähle ein Relikt', boss = false): Promise<void> {
@@ -157,8 +157,8 @@ async function reliktPick(r: Run, title = 'Wähle ein Relikt', boss = false): Pr
 /** Eine Fähigkeit eines Gefährten ausbauen. Gezeigt wird, was sich ändert. */
 async function ausbauen(r: Run, title = 'Wer wird stärker?'): Promise<void> {
   const l = R.ausbaubar(r); if (!l.length) return;
-  const i = await ui.choose({ title, sub: 'Jede Fähigkeit deiner Gefährten lässt sich einmal ausbauen.', cls: 'cards viele', opts: l.map(({ id, art }) => { const g = GEFAEHRTEN[id]; return { html: gefKarte(id, `<p class="ga"><b>${art === 'aktiv' ? `Großer Moment: ${g.aktiv.name}` : 'Immer'}</b>${g[art].plus}</p>`), col: COL[TROOPS[id].farbe], cls: `${TROOP_CLS} klein` }; }) });
-  const x = l[i]!; R.ausbauen(r, x.id, x.art); sfx.karte();
+  const i = await ui.choose({ title, sub: 'Jede Fähigkeit deiner Gefährten lässt sich einmal ausbauen.', cls: 'cards viele', opts: l.map(({ id, art }) => { const g = GEFAEHRTEN[id]; return { html: gefKarte(id, `<p class="ga"><b>${art === 'aktiv' ? `Großer Moment: ${g.aktiv.name}` : 'Immer'}</b>${g[art].plus}</p>`, true), col: COL[TROOPS[id].farbe], cls: `${TROOP_CLS} klein` }; }) });
+  const x = l[i]!; R.ausbauen(r, x.id, x.art); sfx.karte(); placeTroops(stage, R.wach(r));
 }
 async function verbessern(r: Run, title = 'Welche Karte wird besser?'): Promise<void> {
   const l = R.verbesserbar(r); if (!l.length) return; const k = await ui.choose({ title, sub: 'Wähle, welche Karte besser wird. Jede geht nur einmal.', cls: 'cards viele', opts: l.map(c => ({ html: cardHtml(c, null, false, 'wird'), cls: `card klein ${stufeCls(c)}`, col: COL[CARDS[c].farbe] })) }); R.verbessere(r, l[k]!); sfx.neu();
@@ -178,7 +178,7 @@ async function einloesen(r: Run, x: R.Effect): Promise<void> {
   else if (x.t === 'tausch') await tauschen(r); else if (x.t === 'besser') await verbessern(r); else if (x.t === 'relikt') await reliktPick(r); else if (x.t === 'weg') await karteWeg(r, 'Welche Karte gibst du her?');
   else if (x.t === 'wunsch') { const l = R.wuensche(r), i = await ui.choose({ title: 'Was wünschst du dir?', cls: 'cards viele', opts: l.map(f => ({ html: `<span class="flow"><span class="sig">${icon(WUNSCH[f][1])}</span></span><h3>${WUNSCH[f][0]}</h3>`, col: COL[f], cls: 'card klein' })) }); await cardPick(r, 'Eine zusätzliche Karte', WUNSCH[l[i]!][0], R.wunschOffer(r, l[i]!)); }
   else if (x.t === 'truppe') await troopPick(r, 'Wer kommt mit?', '');
-  else if (x.t === 'truppeWeg') { const i = await ui.choose({ title: 'Wer bleibt zurück?', cls: 'cards viele', opts: r.troops.map(t => ({ html: gefKarte(t.id, '<p>bleibt hier</p>'), cls: `${TROOP_CLS} klein` })) }); r.troops.splice(i, 1); placeTroops(stage, R.wach(r)); }
+  else if (x.t === 'truppeWeg') { const i = await ui.choose({ title: 'Wer bleibt zurück?', cls: 'cards viele', opts: r.troops.map(t => ({ html: gefKarte(t.id, '<p>bleibt hier</p>', t.passiv || t.aktiv), cls: `${TROOP_CLS} klein` })) }); r.troops.splice(i, 1); placeTroops(stage, R.wach(r)); }
 }
 async function troopPick(r: Run, title: string, sub: string): Promise<void> { const ids = R.troopOffer(r); if (!ids.length) return; const i = await ui.pickTroop(title, sub, ids, tsyn(r)); R.addTroop(r, ids[i]!); placeTroops(stage, R.wach(r)); sfx.karte(); }
 
@@ -227,7 +227,7 @@ async function kampf(r: Run, p: R.Path, beute: R.Effect[] = []): Promise<void> {
       const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [`+${r.zaehne - vorher} Zähne.`, res.fell.length ? `Ohnmächtig bis zum Lagerfeuer: ${res.fell.map(t => TROOPS[t].name).join(', ')}.` : '', long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
       if (res.joins && p.reward) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} will mitkommen`, sub: res.unlocked ? 'Kommt sofort mit und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: TROOP_CLS, col: '#5fe0c8' }] }); placeTroops(stage, R.wach(r)); }
       if (res.joins && !r.troops.some(t => t.id === res.joins)) {
-        const j = res.joins, i = await ui.choose({ title: 'Wer macht Platz?', sub: `Mehr als drei passen nicht ans Feuer. ${TROOPS[j].name} wartet auf deine Antwort.`, cls: 'cards viele', opts: [...r.troops.map(t => ({ html: gefKarte(t.id, '<p>geht</p>'), cls: `${TROOP_CLS} klein` })), { html: gefKarte(j, '<p>zieht allein weiter, alle anderen bleiben</p>'), cls: `${TROOP_CLS} klein`, col: '#9fb3d8' }] });
+        const j = res.joins, i = await ui.choose({ title: 'Wer macht Platz?', sub: `Mehr als drei passen nicht ans Feuer. ${TROOPS[j].name} wartet auf deine Antwort.`, cls: 'cards viele', opts: [...r.troops.map(t => ({ html: gefKarte(t.id, '<p>geht</p>', t.passiv || t.aktiv), cls: `${TROOP_CLS} klein` })), { html: gefKarte(j, '<p>zieht allein weiter, alle anderen bleiben</p>'), cls: `${TROOP_CLS} klein`, col: '#9fb3d8' }] });
         const out = r.troops[i]; if (out) { R.swapTroop(r, out.id, j); camp(r); }
       }
       if (res.relikt) await reliktPick(r, p.kind === 'boss' ? 'Sein Tod macht euch stärker' : p.kind === 'besonders' ? 'Davon hast du gelernt' : 'Herausforderung bestanden', p.kind === 'boss');
@@ -286,11 +286,13 @@ async function erwachen(r: Run): Promise<void> {
   const theke = Object.assign(document.createElement('img'), { className: 'theke solo', src: BILD.laden_theke ?? '' }); $('#screens').before(theke); const hell = (k: number): void => { kioskLicht(k); theke.style.filter = `brightness(${.05 + .42 * k})`; }; hell(1);
   const sagt = (sub: string, los: string, cls = '') => ui.choose({ title: 'Nachtkiosk', sub: `<small>Die Zahnfee</small>${sub}`, cls: `laden leergekauft ${cls}`, opts: [{ html: los, cls: 'los' }] });
   await sagt('„Da bist du ja! Heute habe ich leider nichts mehr da. Du hast mir alles abgekauft.“', 'Dann gehe ich'); musik(null);
+  // Mit jedem Mal, das es wieder hell wird, ist ihr Lächeln ein anderes: dieselbe Haltung, nur das Gesicht kippt (Bilder 2 und 3 in held_gross.ts).
+  const gesicht = (n: 2 | 3) => gegen.zeige(`zahnfee${n}`, [255, 70, 190], save.set.calm); await Promise.all([2, 3].map(n => { const i = new Image(); i.src = BILD[`p_gross_zahnfee_${n}`]!; return i.decode(); }));
   // Das Neon stirbt in drei Zügen, höchstens drei Wechsel je Sekunde. Im ruhigen Modus dimmt es nur.
-  const zuege: [number, number][] = save.set.calm ? [[1.4, 0]] : [[.12, .35], [.34, .85], [.10, .15], [.42, .6], [.9, 0]]; let k = 1; for (const [s, z] of zuege) { const a = k, t0 = clock; for (let q = 0; q < 1; q = Math.min(1, (clock - t0) / s)) { hell(a + (z - a) * q); await sleep(1 / 60); } hell(k = z); }
+  const zuege: [number, number][] = save.set.calm ? [[1.4, 0]] : [[.12, .35], [.34, .85], [.10, .15], [.42, .6], [.9, 0]]; let k = 1; for (const [i, [s, z]] of zuege.entries()) { if (i === 1) void gesicht(2); if (i === 3) void gesicht(3); const a = k, t0 = clock; for (let q = 0; q < 1; q = Math.min(1, (clock - t0) / s)) { hell(a + (z - a) * q); await sleep(1 / 60); } hell(k = z); }
   // Im Dunkeln bleiben nur ihre Augen, sie kommen langsam. Orte in Punkten ihrer Fläche.
-  $('#gegen').style.filter = ''; $('#gegen').classList.add('nuraugen'); gegen.leuchte();
-  await sleep(1.1); await sagt('„Bezahlt hast du aber noch nicht richtig. Mach mal den Mund auf.“', 'Waffe ziehen', 'schlecht'); theke.remove(); $('#gegen').classList.remove('nuraugen'); gross.weg(); gegen.weg(); orte.hide(); kioskLicht(1); $('#spiel').classList.remove('im-laden');
+  await gesicht(3); $('#gegen').style.filter = ''; $('#gegen').classList.add('nuraugen'); gegen.leuchte();
+  await sleep(1.3); $('#gegen').classList.add('kippt'); $('#gegen').classList.remove('nuraugen'); await sagt('„Bezahlt hast du aber noch nicht richtig. Mach mal den Mund auf.“', 'Waffe ziehen', 'schlecht'); theke.remove(); $('#gegen').classList.remove('kippt'); gross.weg(); gegen.weg(); orte.hide(); kioskLicht(1); $('#spiel').classList.remove('im-laden');
 }
 async function fireplace(r: Run): Promise<void> {
   camp(r); const gabe = R.geschenk(r); if (gabe.length) { sfx.neu(); const k = await ui.pickCard('Unter deinem Kissen', 'Drei Karten in Seidenpapier. „Nichts für ungut. Deine Zahnfee.“ Nimm eine.', gabe, syn(r)); R.nimmGeschenk(r, gabe[k]!); sfx.karte(); }
@@ -306,16 +308,16 @@ async function fireplace(r: Run): Promise<void> {
   else { await karteWeg(r, 'Welche Karte legst du ab?'); await cardPick(r, 'Wähle die neue Karte'); }
 }
 async function finish(r: Run): Promise<void> {
-  vergiss(); const before = save.meta.glut; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
+  vergiss(); const before = save.meta.glut, vorher = R.offeneGefaehrten(save.meta); const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); const neueG = R.offeneGefaehrten(save.meta).filter(t => !vorher.includes(t)); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
   const next = HEARTH[save.meta.hearth], B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1), g = save.meta.glut, k = next ? Math.min(1, g / next.cost) : 1;
   dbg.state = 'ende'; musik(r.won ? 'sieg' : 'niederlage');
   if (r.won) await erzaehle(SIEG, 'Zurück ans Feuer'); else if (!giveUp) { await gleich(geschichtsBilder(true)); await geschichte.blatt(NIEDERLAGE[0]!, 0, save.set.calm); }
   await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ende ${r.won ? 'gut' : ''}`, sub: r.won || giveUp ? B_.text : `<em>${GEFALLEN[R.etappe(R.chef(r)).ort]}</em>${B_.text}`,
     extra: `<div class="werte"><span><b>${r.stage + (r.won ? 1 : 0)}<small> von ${R.stationen(r)}</small></b>Stationen</span><span><b>${r.longest}</b>längste Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut</span></div>
       <div class="herdstand"><p>${next ? g >= next.cost ? '<b>Genug Glut für die nächste Stufe am Herdfeuer</b>' : `Noch <b>${next.cost - g} Glut</b> bis zur nächsten Stufe am Herdfeuer` : 'Dein Herdfeuer brennt so hell es kann'}</p><i style="--v:${save.set.calm ? 0 : Math.max(0, next ? (g - r.glut) / next.cost : 1)};--n:${k}"></i></div>
-      ${neu.length ? `<div class="neukarten"><h3>Neues Wissen: ${neu.length === 1 ? 'eine Karte' : `${neu.length} Karten`} mehr ab dem nächsten Run</h3><div>${neu.slice(0, 5).map(c => `<span class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c)}</span>`).join('')}</div>${neu.length > 5 ? `<small>und ${neu.length - 5} weitere</small>` : ''}</div>` : `<div class="zug"><p>Damit bist du gezogen</p><div class="hand"><div>${r.cards.map(kleinbild).join('')}</div></div></div>`}`,
+      ${neu.length + neueG.length ? `<div class="neukarten"><h3>${neueG.length ? `${neueG.length === 1 ? 'Neuer Gefährte' : 'Neue Gefährten'}: ${neueG.map(t => TROOPS[t].name).join(' und ')}${neu.length ? `, dazu ${neu.length === 1 ? 'eine neue Karte' : `${neu.length} neue Karten`}` : ''}` : `Neues Wissen: ${neu.length === 1 ? 'eine Karte' : `${neu.length} Karten`} mehr ab dem nächsten Run`}</h3><div>${neueG.map(t => `<span class="card klein ${TROOP_CLS.replace('card ', '')}" style="--c:${COL[TROOPS[t].farbe]}">${gefKarte(t, `<p>${TROOPS[t].ruf}</p>`)}</span>`).join('')}${neu.slice(0, 5 - neueG.length).map(c => `<span class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c)}</span>`).join('')}</div>${neu.length + neueG.length > 5 ? `<small>und ${neu.length + neueG.length - 5} weitere</small>` : ''}</div>` : `<div class="zug"><p>Damit bist du gezogen</p><div class="hand"><div>${r.cards.map(kleinbild).join('')}</div></div></div>`}`,
     opts: [{ html: r.won || giveUp ? 'Zum Herdfeuer' : 'Die Zeit zurückdrehen', cls: 'btn haupt' }] });
-  if (!r.won && !giveUp) { if (save.set.intros.includes('niederlage-zeit')) { if (!dbg.auto) await geschichte.zurueck(save.set.calm); } else await erzaehle(NIEDERLAGE, 'Noch einmal', 'niederlage-zeit'); }
+  if (!r.won && !giveUp) { if (save.set.intros.includes('niederlage-tod')) { if (!dbg.auto) await geschichte.zurueck(save.set.calm); } else await erzaehle(NIEDERLAGE, 'Noch einmal', 'niederlage-tod'); }
   void before; run = null; geschichte.weg();
 }
 
@@ -330,8 +332,8 @@ async function home(): Promise<void> {
   for (;;) {
     const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const next = HEARTH[m.hearth];
     const stufen = HEARTH.map((h, i) => `<i class="${i < m.hearth ? 'an' : ''}">${icon('glut')}</i>`).join('');
-    const tr = ([...BASE_TROOPS, 'wolf', 'irrlicht'] as TroopId[]).map(t => { const free = !TROOPS[t].unlock || m.unlocked.includes(t); return `<span class="${free ? '' : 'zu'}" title="${free ? TROOPS[t].name : TROOPS[t].unlock}"><i>${bild(t)}</i><small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
-    const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen"><p>Deine Gefährten</p>${tr}</div>`, opts: [
+    const offen = R.offeneGefaehrten(m), tr = TROOP_IDS.map(t => { const free = offen.includes(t); return `<span class="${free ? '' : 'zu'}"><i>${bild(t)}</i><small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
+    const i = await ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: 'herd', extra: `<div class="truppen">${tr}<p>${offen.length === TROOP_IDS.length ? `Alle ${TROOP_IDS.length} Gefährten sind frei.` : `${offen.length} von ${TROOP_IDS.length} Gefährten frei. ${TROOPS[TROOP_IDS.find(t => !offen.includes(t))!].unlock}`}</p></div>`, opts: [
       ...(alt ? [{ html: `Weiterspielen <small>${R.etappe(R.chef(alt)).name}</small>`, cls: 'btn haupt flach' }] : []),
       { html: m.runs || alt ? 'Neuer Run' : 'Run starten', cls: `${alt ? 'btn leise' : 'btn haupt'} ${alt && R.langFrei(m) ? 'halb' : ''}` },
       ...(R.langFrei(m) ? [{ html: alt ? 'Der lange Weg' : 'Der lange Weg <small>alle Bosse, über 30 Minuten</small>', cls: `btn leise ${alt ? 'halb' : ''}` }] : []),
