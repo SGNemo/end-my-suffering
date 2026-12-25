@@ -10,7 +10,7 @@ export interface Seite {
   /** Nebel (Stärke) und Glut (Zahl der Funken, Farbe). */ nebel?: number; glut?: [number, [number, number, number], string];
 }
 export const ANFANG: Seite[] = [
-  { bild: '1_welt_bricht', text: 'Eines Nachts riss auf dem Marktplatz die Wirklichkeit ein. Es klang wie Papier.<br>Heraus lief Tinte, und was sie berührte, war danach nur noch gezeichnet.', fahrt: [1.02, [960, 560], 1.14, [1000, 500]], licht: [{ x: 1010, y: 420, r: 460, f: [150, 110, 255], k: .30 }], nebel: .16, glut: [12, [160, 120, 255], '#e6dcff'] },
+  { bild: '1_welt_bricht', text: 'Eines Nachts riss auf dem Marktplatz die Wirklichkeit ein. Es klang wie Papier.<br>Heraus lief Tinte, und was sie berührte, war danach nur noch gezeichnet.', fahrt: [1.02, [960, 545], 1.14, [1110, 560]], licht: [{ x: 1130, y: 340, r: 430, f: [150, 95, 255], k: .22 }, { x: 1110, y: 860, r: 340, f: [130, 90, 230], k: .10 }], nebel: .12, glut: [12, [160, 120, 255], '#e6dcff'] },
   { bild: '2_bosse', text: 'Mit der Tinte kamen sie. Jeder nahm sich ein Stück der Welt: das Moor, das Schloss, die Stadt.<br>Gefragt haben sie niemanden.', fahrt: [1.16, [700, 480], 1.10, [1220, 480]], nebel: .5 },
   { bild: '3_ankunft', text: 'Was gezeichnet ist, lässt sich nur von Gezeichneten vertreiben.<br>Also schickte ein Alter am Feuer Helden durch Zeit und Dimensionen. Er sagte, es eilt.', fahrt: [1.03, [960, 540], 1.15, [980, 520]], licht: [{ x: 980, y: 330, r: 520, f: [190, 150, 255], k: .28 }], nebel: .3, glut: [16, [255, 170, 80], '#ffe2b0'] },
 ];
