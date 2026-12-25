@@ -1,8 +1,9 @@
-/** Der Lahme Wolf im Kampf: Figur aus `altwolf.ts`, dazu Augenglut, weißer Rauch, Wunde und seine drei eigenen Schritte. */
+/** Der Lahme Wolf im Kampf: gezeichnete Posen (`WOLF_P` in `bossposen.ts`), dazu Augenglut, weißer Rauch, Wunde und seine drei eigenen Schritte. */
 import { zerfaellt } from '../zerfall.ts';
 import { sfx } from '../audio.ts';
-import { Altwolf, WP } from '../altwolf.ts';
-import type { Wolfslage } from '../altwolf.ts';
+import { Blattfigur } from '../bossblatt.ts';
+import type { Blattpose } from '../bossblatt.ts';
+import { WOLF_P as WP, wolfRuhe } from '../bossposen.ts';
 import { bluten } from '../fx.ts';
 import { HB } from '../gl.ts';
 import { K } from '../shaders.ts';
@@ -17,8 +18,11 @@ import type { Chefbild } from './art.ts';
 type V3 = [number, number, number];
 /** Aura fahlweiß statt lila. */ const FAHL = [.34, .10, .42, .37, .10, .50, .42, .12, .58];
 const BLASS: V3 = [.72, .86, 1], ROT: V3 = [1, .10, .10], klemm = (x: number): number => Math.min(1, Math.max(0, x));
-let laedt: Promise<Altwolf> | null = null, figur: Altwolf | null = null;
-/** Stand der Naht, nur aus den gezeigten Schritten. */ let auf = 0, riss = -9, offen: number | undefined, leckt: Wolfslage['leckt'] = null, blatt = '', blattLage: Wolfslage | null = null;
+let laedt: Promise<Blattfigur> | null = null, figur: Blattfigur | null = null;
+type P2 = [number, number];
+/** Orte der gezeigten Pose: Augen, Maul, Wunde, die Stiche der Naht. */ let augen: P2[] = [], maul: P2 = [-233, -87], wunde: P2 = [48, -217], naht: P2[] = [];
+/** Mit offener Naht steht er in der rasenden Pose, wo er sonst lauert. */ const wut = (p: Blattpose): Blattpose => offen !== undefined && p.b === 'k1' ? { ...p, b: 'r2' } : p;
+/** Stand der Naht, nur aus den gezeigten Schritten. */ let auf = 0, riss = -9, offen: number | undefined, leckt: { t0: number; hit: number } | null = null, blatt = '';
 
 /** Seine Bewegungen sind gehaltene Bilder: `p` steht, bis `bis` vorbei ist. `wisch`: das vorige Bild bleibt als Schatten hinter ihm. */
 interface Bild extends Ort { p: keyof typeof WP; wisch?: boolean }
@@ -44,21 +48,24 @@ let art2 = false;
 function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: { rot: number; sq: number; hi: number; wh: number; tint: [number, number, number, number] }, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, J = jetzt(st, a), wild0 = offen !== undefined; die = 0;
   if (leckt && t > leckt.t0 + leckt.hit + 2) leckt = null;
-  const L: Wolfslage = { t, auf, riss, ruhig: st.calm, zu: !!a.dead && t - a.dead > AUGEN_AUS, leckt, ...(offen !== undefined ? { offen } : {}), halt: J ? { h: WP[J.b.p], k: J.k } : null };
   // In Ruhe zwölf Blätter je Sekunde, im Kampf stehen einzelne Bilder
-  const b = J ? `${J.key}${L.zu ? 'z' : ''}|${auf}|${leckt || wild0 && t - offen! < 1.8 ? Math.floor(t * 12) : ''}` : `${Math.floor(t * 12)}|${auf}`; if (b !== blatt || !blattLage) { blatt = b; if (J?.b.wisch) st.r.heroPic(VORBILD, F.male({ ...L, halt: { h: WP[lauf!.T[Math.max(0, J.i - 1)]!.p], k: 1 } }, .8 * st.r.quality, HB)); blattLage = L; st.r.heroPic(HB.n + 2, F.male(L, Math.max(.6, 1.5 * st.r.quality), HB)); }
-  if (!J || J.k < 1) x += Altwolf.haltung({ ...blattLage, halt: null }).x * .60 * a.scale * (J ? 1 - J.k : 1);
+  const b = J ? `${J.key}|${+wild0}|${Math.floor(t * 12)}` : `${Math.floor(t * 12)}`; if (b !== blatt) {
+    blatt = b; const S = Math.max(.6, 1.5 * st.r.quality), p = wut(J && J.k === 1 ? WP[J.b.p] : wolfRuhe(t, wild0));
+    if (J?.b.wisch) st.r.heroPic(VORBILD, F.male(wut(WP[lauf!.T[Math.max(0, J.i - 1)]!.p]), x, y, 0, t, .8 * st.r.quality, HB)); st.r.heroPic(HB.n + 2, F.male(p, x, y, 1 / 12, t, S, HB));
+    augen = F.augen(); maul = F.ort('maul', maul); wunde = F.ort('wunde', wunde); naht = [0, 1, 2, 3, 4, 5].map(i => F.ort(`naht${i}`, wunde)); }
   // Selten: Er hebt den kranken Lauf an und sieht hin, oder er scharrt mit der gesunden Pranke den Boden auf
-  if (!J && !a.dead && !st.calm && !a.clip && !leckt && t > laune) { laune = t + 8.5; if (art2 = !art2) zeige(st, a, [{ bis: .7, p: 'schont' }, { bis: .85, p: 'schont2' }, { bis: 1.0, p: 'schont' }, { bis: 1.15, p: 'schont2' }, { bis: 1.8, p: 'schont' }]); else { zeige(st, a, [{ bis: .3, p: 'scharrt' }, { bis: .5, p: 'scharrt2' }, { bis: .75, p: 'scharrt' }, { bis: .95, p: 'scharrt2' }, { bis: 1.5, p: 'geduckt' }]); for (const d of [.3, .75]) st.after(d, () => { if (a.dead) return; const [X, Y] = a.at(0); N.splitter(st, X - 90, Y, Y + 8, 8, { stoff: 'krume', winkel: [-1.4, -.3], kraft: .8, k: .9 }); N.staub(st, X - 70, Y, { r: 90, al: .5, dur: .9, farbe: WALD, k: .7 }); }); } }
+  if (!J && !a.dead && !st.calm && !a.clip && !leckt && t > laune) { laune = t + 8.5; if (art2 = !art2) zeige(st, a, [{ bis: .7, p: 'leckt' }, { bis: .85, p: 'leckt2' }, { bis: 1.0, p: 'leckt' }, { bis: 1.15, p: 'leckt2' }, { bis: 1.8, p: 'leckt' }]); else { zeige(st, a, [{ bis: .3, p: 'scharrt' }, { bis: .5, p: 'scharrt2' }, { bis: .75, p: 'scharrt' }, { bis: .95, p: 'scharrt2' }, { bis: 1.5, p: 'geduckt' }]); for (const d of [.3, .75]) st.after(d, () => { if (a.dead) return; const [X, Y] = a.at(0); N.splitter(st, X - 90, Y, Y + 8, 8, { stoff: 'krume', winkel: [-1.4, -.3], kraft: .8, k: .9 }); N.staub(st, X - 70, Y, { r: 90, al: .5, dur: .9, farbe: WALD, k: .7 }); }); } }
   const m = a.scale, tot = a.dead ? t - a.dead : 0, lebt = !a.dead || tot < AUGEN_AUS, matt = a.dead ? klemm((AUGEN_AUS - tot) / 1.6) : 1, geht = a.dead ? klemm((GEHT - tot) / 1.1) : 1, k = born * matt, wild = wild0 && !a.dead, puls = st.calm ? 1 : .86 + .14 * Math.sin(t * (wild ? 7 : 3.4));
-  if (lebt) F.augen.forEach(([u, v], i) => {
+  if (lebt) augen.forEach(([u, v], i) => {
     const X = x + u * m, Y = y + v * m, g = i ? .7 : 1; st.r.add.glow(X, Y, 30 * g, BLASS, .5 * puls * k, .7); st.r.add.glow(X, Y, 9 * g, [.9, .97, 1], .5 * puls * k, .7);
     // Weißer Rauch: zwei sich windende Fahnen je Auge, die aufsteigen, nach hinten ziehen und ausfransen
     const n = 22, hoch = wild ? 190 : 150; for (let f = 0; f < 2; f++) for (let j = 0; j < n; j++) {
       const q = ((t * (wild ? .62 : .42) + j / n) % 1 + 1) % 1, w = Math.sin(q * 6.5 - t * 1.7 + f * 2.4 + i) * (3 + 17 * q) * g, zf = Math.abs(Math.sin(j * 91.7 + f * 47.3 + i * 13) * 43758.5) % 1, r = (3.2 + 17 * q * (.6 + .8 * zf)) * g;
       st.r.add.glow(X + (i ? -1 : 1) * (4 + (30 + 44 * f) * q ** 1.2) * g + w, Y - hoch * q ** .85 * g * (f ? .72 : 1), r * 1.7, [.80, .90, 1], (wild ? .46 : .36) * Math.min(1, q * 9) * (1 - q) * (.5 + zf) * k, 1.15); }
   });
-  if (!a.dead && (wild || auf)) { const [u, v] = F.wunde, s = wild ? 1 : auf / 14 * .5; st.r.add.glow(x + u * m, y + v * m, 70, ROT, .5 * s * puls * k, .8); if (wild) st.r.lights.push({ x: x + u * m, y: y + v * m, r: 300, s: .55 * puls * k, c: ROT }); }
+  // Jeder gerissene Stich lässt Mondlicht durch, ist die Naht ganz auf, bricht es aus ihm heraus wie in der Zeichnung
+  if (!a.dead && (wild || auf)) { const n = wild ? 6 : auf / 14 * 6; naht.forEach(([u, v], i) => { const s = klemm(n - i); if (s) { st.r.add.glow(x + u * m, y + v * m, wild ? 26 : 20, BLASS, .5 * s * puls * k, .8); st.r.add.glow(x + u * m, y + v * m, 6, [.9, .97, 1], .8 * s * puls * k, .7); } });
+    if (wild) { const X = x + wunde[0] * m, Y = y + wunde[1] * m; st.r.add.glow(X, Y, 80, BLASS, .55 * puls * k, .8); st.r.add.glow(X, Y, 26, [.9, .97, 1], .8 * puls * k, .7); st.r.lights.push({ x: X, y: Y, r: 420, s: .8 * puls * k, c: BLASS }); } }
   st.r.lights.push({ x: x - 70, y: y - 150, r: 430, s: .26 * born * geht, c: BLASS }); st.r.add.glow(x, y + 4, 210, BLASS, .10 * born * geht, .14);
   const rot = J ? o.rot : o.rot * .5, al = a.al * born; if (J?.b.wisch && spur.length) spur.forEach(([u, v], i) => st.r.sprites.push({ atlas: 'hero', f: String(VORBILD), x: u, y: v, z: sy - 2 + i, rot, sq: 1, scale: m, flip: 1, al: .22 + .16 * i, hi: .4, wh: 0, die: 0, tint: [.02, .03, .05, .75], rim: BLASS, left: false, ghost: 0, aura: 0, auraM: FAHL }));
   spur = [...spur.slice(-1), [x, y]];
@@ -66,7 +73,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: { rot
 }
 
 const WALD: V3 = [.30, .25, .20], HAUCH: V3 = [.80, .88, 1];
-const schnauze = (A: Actor): [number, number] => { const [x, y] = A.at(0), m = figur?.maul ?? [-150, -150]; return [x + m[0] * A.scale, y + m[1] * A.scale]; };
+const schnauze = (A: Actor): [number, number] => { const [x, y] = A.at(0), m = maul; return [x + m[0] * A.scale, y + m[1] * A.scale]; };
 /** Drei Krallen reißen den Boden auf, von rechts nach links durch (x, y). Die Furchen bleiben eine Weile offen. */
 function furchen(st: Stage, x: number, y: number, k: number): void {
   const S = [-1, 0, 1].map(i => ({ dx: 26 * i, dy: 31 * i, l: 340 + 50 * (1 - Math.abs(i)), w: .06 * i - .05 })), zug = .14;
@@ -102,8 +109,9 @@ function beisst(st: Stage, a: Actor, ziel: Actor, hit: number): void {
 
 export const WOLF_BILD: Chefbild = {
   look: { sprite: 'altwolf', size: 3.6, shadow: 150 }, platz: id => id === 'altwolf' ? [8.6, .8] : undefined, intro: INTRO_WOLF,
-  async lade(st) { laedt ??= (async () => { const f = new Altwolf(); await f.lade(); return f; })(); figur = await laedt; void st; },
-  aufbau(f) { auf = 0; riss = -9; offen = undefined; leckt = null; blatt = ''; blattLage = null; lauf = null; spur = []; laune = f.st.t + 5; for (const a of f.st.actors.values()) if (a.sprite === 'altwolf') {
+  async lade(st) { laedt ??= new Blattfigur('altwolf').lade(); figur = await laedt; void st; },
+  raeume() { figur?.frei(); },
+  aufbau(f) { auf = 0; riss = -9; offen = undefined; leckt = null; blatt = ''; lauf = null; spur = []; laune = f.st.t + 5; for (const a of f.st.actors.values()) if (a.sprite === 'altwolf') {
     a.zeichner = zeichne; a.geht = GEHT; const st = f.st; let naechst = st.t + 1;
     // Sein Atem steht in der kalten Luft, mit offener Naht hechelt er
     st.run(1e9, () => { if (a.dead || st.t < naechst) return; const wild = offen !== undefined; naechst = st.t + (wild ? .85 : 2.3); const [x, y] = schnauze(a); N.rauch(st, x - 16, y + 4, { r: wild ? 50 : 40, weit: 38, n: 3, al: wild ? .46 : .36, steig: 16, zieht: wild ? -90 : -58, dur: wild ? 1.3 : 1.9, farbe: HAUCH, sanft: true }); st.licht(x - 60, y, 210, BLASS, .55, 1.2); });
@@ -115,9 +123,9 @@ export const WOLF_BILD: Chefbild = {
     laune = Math.max(laune, st.t + 1.6 * s + 2);
   },
   schritt(f, s, A, vor) {
-    const st = f.st, wunde = (): [number, number] => { const w = figur?.wunde ?? [40, -200]; return [A.at(0)[0] + w[0] * A.scale, A.at(0)[1] + w[1] * A.scale]; };
-    if (s.was === 'naht') { const w = s.wert ?? 0; st.after(vor, () => { auf = 14 - w; riss = st.t; const p = wunde(); st.sparks(p[0], p[1], 9, [[1, .95, .9], [.9, .2, .2], [.4, .02, .04]], { sp: [60, 420] }); st.flinch(A, .5); sfx.naht(); }); }
-    else if (s.was === 'offen') { offen = st.t; auf = 14; leckt = null; sfx.heult(); zeige(st, A, [{ bis: Math.max(.08, vor * .85), p: 'holtLuft', sq: .94 }, { bis: vor + 1.15, p: 'heult', sq: 1.05, zittert: .9 }, { bis: vor + 1.4, p: 'knickt' }]); st.after(vor, () => { const p = wunde(); sfx.naht(); bluten(st, A, .9, 1, 1.1); st.flash(p[0], p[1], 220, ROT, 1.1, .5, 1.1); const m = schnauze(A), b = A.at(0)[1]; N.druck(st, m[0], b, 900, 1.2, WALD); for (let i = 0; i < 4; i++) N.rauch(st, m[0] - 10, m[1] - 20, { r: 60 + 16 * i, weit: 30, n: 3, al: .42, steig: 110 + 50 * i, zieht: -50 - 30 * i, dur: 2, delay: .12 * i, farbe: HAUCH, sanft: true }); st.licht(m[0] - 40, m[1] - 60, 720, BLASS, 1.4, 1.6); N.splitter(st, m[0], b, b + 10, 20, { stoff: 'krume', k: 1.2 }); st.shake(12); }); }
-    else if (s.was === 'leckt') { offen = undefined; leckt = { t0: st.t, hit: Math.max(.2, vor) }; sfx.leckt(); { const T: Bild[] = [{ bis: leckt.hit * .4, p: 'schont' }]; for (let i = 0; i < 7; i++) T.push({ bis: leckt.hit * .4 + .24 * (i + 1), p: i % 2 ? 'leckt2' : 'leckt' }); zeige(st, A, T); } st.after(vor, () => { auf = 0; st.heal(A, .1); f.ui.pop(A.at(A.size), `+${s.amount}`, { name: '', icon: 'herz', col: '#7dff9a' }, false); }); }
+    const st = f.st, stelle = (): [number, number] => { const w = wunde; return [A.at(0)[0] + w[0] * A.scale, A.at(0)[1] + w[1] * A.scale]; };
+    if (s.was === 'naht') { const w = s.wert ?? 0; st.after(vor, () => { auf = 14 - w; riss = st.t; const p = stelle(); st.sparks(p[0], p[1], 9, [[1, .95, .9], [.9, .2, .2], [.4, .02, .04]], { sp: [60, 420] }); st.flinch(A, .5); sfx.naht(); }); }
+    else if (s.was === 'offen') { offen = st.t; auf = 14; leckt = null; sfx.heult(); zeige(st, A, [{ bis: Math.max(.08, vor * .85), p: 'holtLuft', sq: .94 }, { bis: vor + 1.15, p: 'heult', sq: 1.03, zittert: .9 }, { bis: vor + 1.4, p: 'heultB' }]); st.after(vor, () => { const p = stelle(); sfx.naht(); bluten(st, A, .9, 1, 1.1); st.flash(p[0], p[1], 220, ROT, 1.1, .5, 1.1); const m = schnauze(A), b = A.at(0)[1]; N.druck(st, m[0], b, 900, 1.2, WALD); for (let i = 0; i < 4; i++) N.rauch(st, m[0] - 10, m[1] - 20, { r: 60 + 16 * i, weit: 30, n: 3, al: .42, steig: 110 + 50 * i, zieht: -50 - 30 * i, dur: 2, delay: .12 * i, farbe: HAUCH, sanft: true }); st.licht(m[0] - 40, m[1] - 60, 720, BLASS, 1.4, 1.6); N.splitter(st, m[0], b, b + 10, 20, { stoff: 'krume', k: 1.2 }); st.shake(12); }); }
+    else if (s.was === 'leckt') { offen = undefined; leckt = { t0: st.t, hit: Math.max(.2, vor) }; sfx.leckt(); { const T: Bild[] = [{ bis: leckt.hit * .4, p: 'leckt' }]; for (let i = 0; i < 7; i++) T.push({ bis: leckt.hit * .4 + .24 * (i + 1), p: i % 2 ? 'leckt2' : 'leckt' }); zeige(st, A, T); } st.after(vor, () => { auf = 0; st.heal(A, .1); f.ui.pop(A.at(A.size), `+${s.amount}`, { name: '', icon: 'herz', col: '#7dff9a' }, false); }); }
   },
 };
