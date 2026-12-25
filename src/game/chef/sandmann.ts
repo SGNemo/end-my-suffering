@@ -23,7 +23,7 @@ const SAND: Pal = [[1, .90, .68], [.80, .62, .36], [.34, .25, .14]], KORN: V3[] 
 /** Aura als Matrix: aus dem Lila der anderen wird stumpfes Sandgrau, er hat keine eigene Lichtfarbe. */ const AURA = [0, 0, .30, 0, 0, .275, 0, 0, .23];
 /** Bildplätze: die Figur, und je gestohlenes Auge eine Kugel. */ const FIGUR = HB.n + 2, KUGEL = HB.n + 55;
 /** Augenfarbe der Truppen, damit man im Sack sieht, wem ein Auge gehört. */
-const FARBE: Record<TroopId, string> = { egel: '#ff3b3b', priesterin: '#5cb4ff', knecht: '#ff9a2e', kroete: '#38e0c4', wolf: '#ffd84a', irrlicht: '#7dffb0' };
+const FARBE: Record<TroopId, string> = { egel: '#ff3b3b', priesterin: '#5cb4ff', knecht: '#ff9a2e', kroete: '#38e0c4', wolf: '#ffd84a', irrlicht: '#7dffb0', kraehe: '#a24bff', knochen: '#ff7a1f', ranke: '#6ff03c' };
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => { x = klemm(x); return x * x * (3 - 2 * x); }, zahl = (h: string): V3 => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as V3, hash = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 
 /** Ein Auge im Sack: `da` ab wann es dort liegt. `platz`: Bildplatz der Kugel. */

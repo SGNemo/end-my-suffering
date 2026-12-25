@@ -147,6 +147,7 @@ const KERZE: V3 = [1, .60, .24], LAMPEN: Partial<Record<Ort, [number, number, nu
 type Put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d?: number) => void;
 
 export class World {
+  /** Fliegende Krähen für genau dieses Bild (Schwarm der Krähenhexe): Ort, Größe, Flügelschlag 2 bis 5. */ readonly flug: { x: number; y: number; s: number; n: number }[] = [];
   ort: Ort = 'wald'; private lay: Record<Ort, Ding[][]>; private kr: Kraehe[] = []; private augen: Auge[] = []; private atl: Record<string, Atlas>; private get at(): Atlas['f'] { return this.atl[KULISSEN[this.ort]]!.f; } private p: W2S; stoss: [number, number, number, number][] = []; private blatt: { x: number; y: number; v: number; s: number; c: V3 }[];
   constructor(at: Record<string, Atlas>, p: W2S) {
     this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt'), lebkuchen: bauen('lebkuchen'), hoehle: bauen('hoehle'), schlaf: bauen('schlaf'), gang: bauen('gang'), dach: bauen('dach') }; this.setze('wald'); const R = wuerfel(3);
@@ -289,7 +290,7 @@ export class World {
     const sw = .13 * Math.sin(t * 1.7) + .06 * Math.sin(t * 2.9 + 1) + this.stoss.reduce((a, s) => a + s[3] * .22 * Math.exp(-(t - s[2]) * 1.6) * Math.sin((t - s[2]) * 9), 0), [lx, ly] = this.p(-5.92, 5.3, 2.36), fl = 1 + .06 * Math.sin(t * 13) + .04 * Math.sin(t * 31); put(2, 'laterne', lx, ly, 1.15, 1, sw);
     const gx = lx - Math.sin(sw) * 30, gy = ly + Math.cos(sw) * 30; r.lights.push({ x: gx, y: gy, r: 300, s: .42 * fl * (1 - .4 * dim), c: [1, .62, .24] }); r.add.glow(gx, gy, 58, [1, .58, .2], .55 * fl); } }
     // Kraehen
-    r.vogel[0]!.length = r.vogel[1]!.length = 0;
+    r.vogel[0]!.length = r.vogel[1]!.length = 0; for (const v of this.flug) r.vogel[1]!.push(v.x, v.y, v.n % 3 * 325, Math.floor(v.n / 3) * 260, 325, 260, 162, 136, v.s, v.s, 0, 0, 1); this.flug.length = 0;
     for (const k of this.kr) {
       const q = t - k.weg; let x: number, y: number, f = Math.sin(t * .37 + k.ruhe) > .55 ? 'kraehe1' : 'kraehe0', fp = k.flip;
       if (q >= 0 && q < 13) { if (q > 2.6 && q < 10.4) continue; const u = q <= 2.6 ? q : 13 - q, dir = q <= 2.6 ? -k.flip : k.flip; [x, y] = this.p(k.x, k.y, k.z); x += -k.flip * -1 * (170 * u + 60 * u * u); y -= 190 * u + 30 * Math.sin(u * 5); f = `kraehe${2 + Math.floor(t * 13 + k.ruhe) % 4}`; fp = -dir; } else [x, y] = this.p(k.x, k.y, k.z);

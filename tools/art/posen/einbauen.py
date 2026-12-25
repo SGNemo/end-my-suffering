@@ -11,7 +11,8 @@ from schneiden import schneide, uebersicht
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; FEIN = 2.5; LUFT = 14; NX, NY = 12, 12
 NAMEN = [['ruhe', 'holt', 'los', 'moment'], ['treff', 'matt', 'liegt', 'rast']]
 # hoch: Höhe der Ruhepose in Spielbildpunkten wie bisher, unter: Anteil unter dem Fußpunkt, licht: Farbton (0 bis 180) oder None für Weiß
-F = dict(egel=dict(hoch=138, unter=.033, licht=0), priesterin=dict(hoch=241, unter=.02, licht=103), knecht=dict(hoch=248, unter=.033, licht=168), kroete=dict(hoch=143, unter=.05, licht=88), wolf=dict(hoch=134, unter=.026, licht=None), irrlicht=dict(hoch=192, unter=.086, licht=60))
+F = dict(egel=dict(hoch=138, unter=.033, licht=0), priesterin=dict(hoch=241, unter=.02, licht=103), knecht=dict(hoch=248, unter=.033, licht=168), kroete=dict(hoch=143, unter=.05, licht=88), wolf=dict(hoch=134, unter=.026, licht=None), irrlicht=dict(hoch=192, unter=.086, licht=60),
+         kraehe=dict(hoch=236, unter=.02, licht=137), knochen=dict(hoch=252, unter=.03, licht=14), ranke=dict(hoch=178, unter=.05, licht=54))
 stufe = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1))
 
 def leuchten(n, p):
