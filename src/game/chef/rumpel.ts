@@ -98,7 +98,7 @@ bewegt('rumpel', {
 });
 
 export const RUMPEL_BILD: Chefbild = {
-  look: { sprite: 'rumpel', size: 2.5, scale: 1.17 * GROESSE, shadow: 60 }, platz: id => id === 'rumpel' ? [9.4, .8] : undefined, hit: .5, abschied: 4.8, intro: INTRO_RUMPEL,
+  look: { sprite: 'rumpel', size: 2.5, scale: 1.8 * GROESSE, shadow: 60 }, platz: id => id === 'rumpel' ? [9.4, .8] : undefined, hit: .5, abschied: 4.8, intro: INTRO_RUMPEL,
   lade: st => laedt ??= (async () => { await Promise.all([ladeDinge('muenze'), ladeDinge('zahn')]); const rad = new Rumpel3D(); await rad.lade(datei('held.glb')); rad.radbilder(RAD, 1.25, HB, (i, c) => st.r.heroPic(HB.n + 3 + i, c)); achse = rad.orte().nabe; figur = await new Blattfigur('rumpel').lade(); st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   aufbau(f) {
     antreten(f.st, 'rumpel'); art = 1; const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'rumpel'); legeDinge(st, 'muenze'); legeDinge(st, 'zahn'); if (!A) return; let naechst = 0;

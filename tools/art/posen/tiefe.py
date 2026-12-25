@@ -32,10 +32,10 @@ def schaele(p, t, hoch):
     j = nd.distance_transform_edt(g < .5, return_distances=False, return_indices=True); c += p[..., :3][j[0], j[1]] * (1 - w)[..., None]
     j = nd.distance_transform_edt(~quelle, return_distances=False, return_indices=True); d += t[j[0], j[1]] * (1 - w)
     # die Füllung liegt im Schatten: nie greller als die Figur im Mittel, sonst blutet ein leuchtendes Auge in die Lücke
-    H = cv2.cvtColor(np.clip(c, 0, 255).astype('u1'), cv2.COLOR_BGR2HSV); H[..., 1] = np.minimum(H[..., 1], 90); H[..., 2] = np.minimum(H[..., 2], np.percentile(hsv[..., 2][a], 60)) * .85; c = cv2.cvtColor(H, cv2.COLOR_HSV2BGR).astype('f')
+    H = cv2.cvtColor(np.clip(c, 0, 255).astype('u1'), cv2.COLOR_BGR2HSV); H[..., 1] = np.minimum(H[..., 1], 90); H[..., 2] = np.minimum(H[..., 2], np.percentile(hsv[..., 2][a], 60)) * .6; c = cv2.cvtColor(H, cv2.COLOR_HSV2BGR).astype('f')
     m = cv2.GaussianBlur(f.astype('f'), (0, 0), 1.5); m[f] = 1; c = np.where(a[..., None] | f[..., None], c * m[..., None] + p[..., :3] * (1 - m[..., None]), p[..., :3]).clip(0, 255).astype('u1'); d = np.where(f, d, t)
     # Umriss dahinter: alles außer dünnen Teilen vor leerem Grund. Immer ein Stück hinter der Zeichnung, sonst deckt es sie zu
-    A = (rest | cv2.morphologyEx(a.astype('u1'), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(9, int(hoch * .05)) | 1,) * 2)).astype(bool)).astype('u1') * 255; d = np.where(f & a, np.minimum(d, t - .05), d - .01).clip(0, 1)
+    A = (rest | cv2.morphologyEx(a.astype('u1'), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(9, int(hoch * .05)) | 1,) * 2)).astype(bool) & (nd.distance_transform_edt(~rest) < hoch * .045)).astype('u1') * 255; d = np.where(f & a, np.minimum(d, t - .05), d - .01).clip(0, 1)
     return None, None, np.dstack([c, cv2.GaussianBlur(cv2.medianBlur(A, 5), (0, 0), 1)]), d.astype('f')
 for n in (sorted(f[:-5] for f in os.listdir(R + 'src/game/blatt')) if sys.argv[1] == 'alle' else sys.argv[1].split(',')):
     B = json.load(open(R + f'src/game/blatt/{n}.json')); C = cv2.imread(R + f'assets/p_blatt_{n}.webp', -1); F_ = [np.zeros(C.shape[:2], 'f') for _ in range(2)]; HC = np.zeros_like(C)

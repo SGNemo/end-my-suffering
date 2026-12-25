@@ -24,13 +24,13 @@ export function raeumeFiguren(ausser: Held3D): void { for (const f of alleFigure
 
 export class Held3D {
   scene = new T.Scene(); root = new T.Group(); vrm!: VRM; cam: T.OrthographicCamera | T.PerspectiveCamera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); r: T.WebGLRenderer; axt = new T.Group(); mantel!: Mantel; haar!: Haar; private kerzen: T.Vector3[] = []; private krone!: T.Group;
-  protected W = new Map<string, T.Quaternion>(); private X = new Map<string, T.Vector3>(); licht = new T.DirectionalLight(0xffffff, 3);
+  private W = new Map<string, T.Quaternion>(); private X = new Map<string, T.Vector3>(); licht = new T.DirectionalLight(0xffffff, 3);
   leinwand: HTMLCanvasElement; protected basis = new T.Vector3(); private benutzt = false; get boden() { return this.basis.y; }
   constructor() { this.r = gemeinsam(); this.leinwand = this.r.domElement; alleFiguren.add(this); this.licht.position.set(-1.9, 2.4, 1.7); this.scene.add(this.licht, new T.AmbientLight(0xb9b4ff, .55), this.root); }
   async lade(buf: ArrayBuffer) {
     const l = new GLTFLoader(); l.register(p => new VRMLoaderPlugin(p)); l.register(p => { p.textureLoader = new T.TextureLoader(); return { name: 'bilder' }; }); // Bilder als <img> laden: Im Demo-Link ist fetch gesperrt, sonst bleibt der Held weiß.
     const g = await l.parseAsync(buf, ''); this.vrm = g.userData.vrm; const s = this.vrm.scene; s.rotation.y = Math.PI; this.root.add(s); s.traverse(o => { o.frustumCulled = false; });
-    this.form(); this.root.add(this.axt); this.nimm(this.waffe); this.mantel = this.neuerMantel(); if (this.tracht.kante) this.tusche.kante.set(...this.tracht.kante); if (this.tracht.hell) this.tusche.hell.set(...this.tracht.hell); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand);
+    this.form(); this.root.add(this.axt); this.nimm(this.waffe); this.mantel = this.neuerMantel(); if (this.tracht.kante) this.tusche.kante.set(...this.tracht.kante); this.scene.add(this.mantel.mesh, this.mantel.innen, this.mantel.rand);
   }
   waffe: WaffenId = 'schwert'; nimm(w: WaffenId): void { this.waffe = w; this.axt.clear(); this.axt.add(w === 'axt' ? axt() : schwert()); }
   /** Macht aus dem Grundmodell unsere Figur: schmale Ärmel und Hose, schwarzer Stoff mit Goldlinien, glühende Augen. Haar, Krone und Stiefel kommen aus prinz.ts. */

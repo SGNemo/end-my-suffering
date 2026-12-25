@@ -52,7 +52,7 @@ bewegt('faenger', {
   },
 });
 export const FAENGER_BILD: Chefbild = {
-  look: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 }, hit: .5, abschied: 4.3,
+  look: { sprite: 'faenger', size: 3.6, scale: 1.3, shadow: 74 }, hit: .5, abschied: 4.3,
   lade: () => ladeDinge('noten'),
   aufbau(f) {
     const st = f.st; antreten(st, 'faenger'); art = 1; const A = [...st.actors.values()].find(a => a.sprite === 'faenger'); legeDinge(st, 'noten'); st.echteNote = (x, y, s, amp, rot, dreh) => { ding(st, 'noten', Math.floor(dreh) & 1, x, y - s, s * 7.6, st.t * 1.7 + dreh, { rot, al: amp, rand: GRUEN }); }; if (!A) return; let naechst = 0;
