@@ -1,5 +1,6 @@
 /** Die Zahnfee im Kampf: Ihre Zange packt zu und zeigt das Opfer als Röntgenbild (`roentgen.ts`). Gezogene Karten hängen sichtbar an ihrem Halsband, jeder Zahn daran ist ein Hieb Halt. Figur: ihre gezeichneten Posen (`bossposen.ts`).
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Zange, Scherenarm, Zähne und Motten sind fotorealistische Bilder aus `tools/art/quellen/zange.py`, Staub, Funken und Rauch kommen aus `natur.ts`. Magenta ist nur Licht. */
+import type { Zeichnung } from '../heldlicht.ts';
 import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
@@ -38,7 +39,7 @@ const ding = (st: Stage, f: number, x: number, y: number, z: number, scale: numb
 let blaetter: HTMLCanvasElement[] = [];
 async function dinge(st: Stage): Promise<void> {
   const i = new Image(); i.src = BILD['p_fee_dinge']!; await i.decode(); blaetter = Array.from({ length: 14 }, (_, k) => { const c = document.createElement('canvas'); c.width = HB.w; c.height = HB.h; c.getContext('2d')!.drawImage(i, k % 5 * HB.w, Math.floor(k / 5) * HB.h, HB.w, HB.h, 0, 0, HB.w, HB.h); return c; });
-  for (let k = 0; k < STUFE; k++) st.r.heroPic(ZANGE + k, blaetter[k]!); st.r.heroPic(GLIED, blaetter[5]!); for (let k = 0; k < 4; k++) st.r.heroPic(ZAHN + k, blaetter[6 + k]!);
+  for (let k = 0; k < 10; k++) (blaetter[k] as Zeichnung).gemalt = true; for (let k = 0; k < STUFE; k++) st.r.heroPic(ZANGE + k, blaetter[k]!); st.r.heroPic(GLIED, blaetter[5]!); for (let k = 0; k < 4; k++) st.r.heroPic(ZAHN + k, blaetter[6 + k]!);
 }
 /** Ein echter Zahn, s Punkte hoch. */
 const zahn = (st: Stage, x: number, y: number, s: number, i: number, rot: number, al = 1, z = 1.15e4): void => ding(st, ZAHN + i % 4, x, y, z, s / 215, rot, al, .3);
@@ -130,6 +131,14 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .55), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .1 * s.karten.length + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
   if (!a.dead) halsband(st, a, sy, born);
 }
+/** Echte Motten kreisen um sie wie um eine Laterne, die Bahn mal vor, mal hinter ihr. Am Ende gehen sie in ihrem Schwarm auf. */
+const FALTER = HB.n + 130;
+function umkreist(st: Stage, a: Actor): void {
+  const M = Array.from({ length: st.calm ? 4 : 9 }, (_, i) => ({ ph: i * 2.39, v: .55 + .13 * (i * 7 % 5), rx: 120 + 24 * (i * 5 % 6), h: 90 + 34 * (i * 3 % 7), s: .10 + .022 * (i * 4 % 5), f: 8 + i % 4 }));
+  for (let k = 0; k < 4 && blaetter.length; k++) { const c = blaetter[10 + k]! as Zeichnung; c.gemalt = true; st.r.heroPic(FALTER + k, c); }
+  st.run(1e9, () => { if (a.dead || a.al < .05) return; const [x, y] = a.at(0), t = st.t; for (const [i, m] of M.entries()) { const w = m.ph + t * m.v * (i % 2 ? 1 : -1), hin = Math.sin(w), px = x + m.rx * Math.cos(w) + 14 * Math.sin(t * 2.7 + i * 1.9), py = y - m.h + 16 * hin + 11 * Math.sin(t * 5.1 + i * 2.3), f = [0, 1, 2, 1, 0, 3][Math.floor(t * m.f * 1.6 + i) % 6]!;
+    ding(st, FALTER + f, px, py, y + (hin > 0 ? 8 : -8), m.s * (1 + .18 * hin), .5 * Math.cos(w * 1.3 + i) * (i % 2 ? 1 : -1), 1, .75 + .25 * hin); } });
+}
 /** Motten steigen auf, wo sie stand. */
 function motten(st: Stage, a: Actor): void {
   const [x, y] = a.at(0), r = (u: number, v: number) => u + (v - u) * Math.random(), M = Array.from({ length: st.calm ? 12 : 34 }, (_, i) => ({ x: x + r(-85, 85), y: y - r(15, 260), vx: r(120, 520) * (i % 2 ? 1 : -1), vy: -r(60, 330), d: r(.05, .8), f: r(9, 14), s: r(.085, .15) }));
@@ -150,11 +159,11 @@ function packen(st: Stage, z: Actor, k: number): void {
   const [x, y] = brust(z), b = z.at(0)[1]; N.funken(st, x + 40, y - 20, 22, { pal: STAHL, boden: b, tempo: [240, 1150], k }); N.splitter(st, x, y, b, 7, { stoff: 'knochen', r: [4, 11], kraft: .7, k }); N.staub(st, x, b, { r: 210 * k, al: .6, farbe: STAUB, k }); st.welle(x, y, 420 * k, 12 * k, .4); st.licht(x + 30, y - 40, 720, LICHT, 1.1 * k, .5);
 }
 export const FEE_BILD: Chefbild = {
-  look: { sprite: 'zahnfee', size: 3.5, scale: 1.12, shadow: 70 }, platz: id => id === 'zahnfee' ? [7.0, .4] : undefined, intro: INTRO_ZAHNFEE,
+  look: { sprite: 'zahnfee', size: 4.1, scale: 1.32, shadow: 82 }, platz: id => id === 'zahnfee' ? [7.0, .4] : undefined, intro: INTRO_ZAHNFEE,
   raeume: () => { karten.clear(); figur?.frei(); },
   lade: st => laedt ??= (async () => { const f = await new Blattfigur('zahnfee').lade(); await dinge(st); figur = f; st.maler.set('zahnfee', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   hit: .5, abschied: 4.1,
-  aufbau(f) { blatt = ''; art = 1; laune = f.st.t + 5; antreten(f.st, 'zahnfee'); void aufnehmen(f.st, f.c.troops.map(t => t.id)); for (const c of f.c.cards) void karte(c); },
+  aufbau(f) { blatt = ''; art = 1; laune = f.st.t + 5; antreten(f.st, 'zahnfee'); { const A = [...f.st.actors.values()].find(a => a.sprite === 'zahnfee'); if (A) umkreist(f.st, A); } void aufnehmen(f.st, f.c.troops.map(t => t.id)); for (const c of f.c.cards) void karte(c); },
   schlag(f, A, ziel, hit) { const st = f.st, voll = st.tempo < 4 && !st.calm; art = voll ? 1 - art : 0; sfx.zange(hit);
     if (art) sturz(st, A, ziel, hit); else { greiftAus(st, A, hit, .40, .30); zugriff(st, A, () => brust(ziel), hit, .40, .30, griff(ziel)); }
     st.after(hit, () => { durchleuchten(st, ziel, .44); packen(st, ziel, .8); const [x, y] = brust(ziel); bossbild(st, x, y, LICHT, 'zange', art ? 2.7 : 3.0); }); },

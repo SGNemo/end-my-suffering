@@ -3,6 +3,7 @@ import { lid, lidWeg, lidstand } from './lid.ts';
 import type { Blinzeln } from './lid.ts';
 import { AUF, Augenfilm } from './augenfilm.ts';
 import { K } from './shaders.ts';
+import { pinselhieb } from './pinsel.ts';
 import { weg } from './blitz.ts';
 import { HB, Renderer } from './gl.ts';
 import { ARTEN, Nahbild } from './nahbild.ts';
@@ -305,19 +306,13 @@ export class Stage {
   }
   /** art: 0 von oben, 1 von unten, 2 flacher Wirbel. */
   slash(a: Actor, big: boolean, pal: Pal = GOLD, art = 0): void {
-    const fy = art === 1 ? -1 : art === 2 ? .62 : 1, ro = art === 1 ? .12 : art === 2 ? .10 : -.12;
-    const [x, y] = w2s(a.x - .9, a.y, Math.min(2.2, a.size * .55 + .55)), R = big ? 262 : 150;
-    this.run(.42, q => {
-      const p = Math.min(1, q / .08), a1 = -128 + 196 * ease(p), a0 = -128 + 178 * ease(clamp((q - .08) / .34)) * .6, er = seg(q, .17, .42) * 1.05;
-      this.r.add.box(K.CRES, x, y, R * 1.35, R * 1.35 * .92 * fy, R * 1.35, R * 1.35, [R, a0, a1, er], pal[0], pal[1], pal[2], 1, ro);
-      if (big) this.r.add.box(K.CRES, x + 4, y + 4, 190 * 1.35, 190 * 1.13 * fy, 190 * 1.35, 190 * 1.35, [190, a0 + 6, a1 - 5, Math.min(1.05, er * 1.25)], [1, .9, .75], [.9, .87, .8], [.45, .44, .5], .5, ro);
-    });
+    const [x, y] = a.at(a.size * .5); pinselhieb(this, x, y, a.at(0)[1], (a.left ? -1 : 1) * [.55, -.5, .1][art]! + (a.left ? Math.PI : 0), pal, big ? 1.15 : .72);
   }
   flinch(a: Actor, k: number, white = true): void {
     if (white && a === this.glimmt && this.t < this.glimmtBis) { white = false; this.mod(a, .5, (p, _, o) => { o.wh = Math.max(o.wh, .30 * (1 - p) ** 2); }); }
     if (a !== this.hero && !this.calm) { if (this.rest > .02) this.bebt.set(a.key, { t0: performance.now(), dur: Math.min(520, this.rest * 1000 / this.tempo), k: Math.min(1.5, k) }); if (white) this.mod(a, .1, (_, q, o) => { if (q > .042) { o.wh = 0; o.tint = [.01, .01, .03, .95]; } else o.wh = 1; }, .001); }
     if (a === this.hero && !this.getroffen(k > .9 ? .7 : .3)) { white = false; k *= .3; }
-    if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: this.r.hatGegner(a.sprite) ? .34 : .13, hold: 0 };
+    if (a !== this.hero && !a.dead && (!a.clip || a.clip.n === 't' || clipOver(a.clip, this.t))) a.clip = { n: 't', t0: this.t, hit: WESEN[a.sprite] ? .13 + .07 * Math.min(2, k) : .13, back: this.r.hatGegner(a.sprite) ? .52 : .13, hold: 0 };
     if (white && zucken(this, a, k)) return;
     const d = a.left ? -1 : 1; this.mod(a, .45, (p, q, o) => { o.x += d * .45 * k * Math.exp(-q * 8); o.rot += d * .14 * k * Math.exp(-q * 9) * Math.cos(q * 26); if (white && q < .07 && !this.calm) o.wh = 1; });
   }
@@ -447,8 +442,8 @@ export class Stage {
     const J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 12) * 8 + (matt ? 1 : spielt ? 2 : schlag ? 3 : zuckt ? 4 : 0)), da = J?.sicht ?? 1, lebt = wach(this, a), ende = eigenesEnde(a); if (ende) die = 0; if (b !== this.fBlatt) {
       this.fBlatt = b; const Q = FAENGER_P, p = matt ? Q.matt : spielt ? Math.floor(t * 1.6) % 2 ? Q.wiegt : Q.wiegt2 : schlag ? Q.zeig : zuckt ? Q.zuck : this.calm ? Q.ruhe : faengerRuhe(t);
       this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(p, x, y, 1 / 12, t, S, HB)); this.fGlut = F.augen(); this.fRohr = [F.ort('rohr0', [-80, -170]), F.ort('rohr1', [0, -190])]; }
-    if (!a.dead && this.fRohr.length) { const [p, q] = this.fRohr as [[number, number], [number, number]], m = a.scale; this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.2, 12, [.90, 1, .95], [.34, .80, .56], [.04, .30, .16], spielt || schlag ? .8 : .42); }
-    if (lebt && !spielt && (J || !matt)) for (const [u, v] of this.fGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 10, [.16, .95, .52], .55, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 3.2, [.80, 1, .90], 1.5, .7); }
+    if (!a.dead && this.fRohr.length) { const [p, q] = this.fRohr as [[number, number], [number, number]], m = a.scale * (J?.gross ?? 1); this.r.lines.seg(K.LINE, x + p[0] * m, y + p[1] * m, x + q[0] * m, y + q[1] * m, 1.2, 12, [.90, 1, .95], [.34, .80, .56], [.04, .30, .16], spielt || schlag ? .8 : .42); }
+    if (lebt && !spielt && (J || !matt)) for (const [u, v] of this.fGlut) { this.r.add.glow(x + u * a.scale * (J?.gross ?? 1), y + v * a.scale * (J?.gross ?? 1), 10, [.16, .95, .52], .55, .45); this.r.add.glow(x + u * a.scale * (J?.gross ?? 1), y + v * a.scale * (J?.gross ?? 1), 3.2, [.80, 1, .90], 1.5, .7); }
     const L: V3 = [.18, .82, .38], k = (1 - die) * born * da; this.r.lights.push({ x, y: y - 130, r: 420, s: (.34 + (spielt ? .5 : 0)) * k, c: L }); this.r.add.glow(x, y + 4, 190, L, .16 * k, .16);
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !ende ? -.9 * clamp((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .2 * da * +ende : matt ? .25 : .75 + (spielt ? .35 : 0) + (this.calm ? 0 : .05 * Math.sin(t * 3)), auraM: LIMETTE });
   }
@@ -458,7 +453,7 @@ export class Stage {
     const F = this.hexe; if (!F) return; const t = this.t, c = a.clip, schlag = !!c && c.n === 'a' && t - c.t0 > c.hit * .45, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, S = Math.max(.6, 1.5 * this.r.quality), J = jetzt(this, a), b = J?.key ?? String(Math.floor(t * 12) * 8 + (matt ? 1 : schlag ? 3 : zuckt ? 4 : 0)), da = J?.sicht ?? 1, lebt = wach(this, a), ende = eigenesEnde(a); if (ende) die = 0;
     if (b !== this.hBlatt) { this.hBlatt = b; const P = matt ? HEXE_P.matt : schlag ? HEXE_P.zeig : zuckt ? HEXE_P.zuck : hexeRuhe(this.calm ? t % 8 : t); this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(P, x, y, 1 / 12, t, S, HB)); this.hGlut = F.augen(); }
     const k = (1 - die) * born * da, L: V3 = [1, .30, .62], puls = this.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
-    if (lebt && (J || !matt)) for (const [u, v] of this.hGlut) { this.r.add.glow(x + u * a.scale, y + v * a.scale, 13, [1, .16, .56], .62 * puls, .45); this.r.add.glow(x + u * a.scale, y + v * a.scale, 3.6, [1, .82, .94], 1.5 * puls, .7); }
+    if (lebt && (J || !matt)) for (const [u, v] of this.hGlut) { this.r.add.glow(x + u * a.scale * (J?.gross ?? 1), y + v * a.scale * (J?.gross ?? 1), 13, [1, .16, .56], .62 * puls, .45); this.r.add.glow(x + u * a.scale * (J?.gross ?? 1), y + v * a.scale * (J?.gross ?? 1), 3.6, [1, .82, .94], 1.5 * puls, .7); }
     this.r.lights.push({ x, y: y - 110, r: 400, s: .34 * k, c: L }); this.r.add.glow(x, y + 4, 170, L, .16 * k, .16);
     if (!a.dead) { // Ihr Schatten ist riesig: Das Fenster hinter ihr wirft ihn an die Bäume. Er wächst, wenn sie zuschlägt
       const ziel = J && !zuckt ? 3.3 : matt ? 1.7 : 2.6, dt = Math.min(.1, Math.max(0, t - this.hSchattenT)); this.hSchattenT = t; this.hSchatten += (ziel - this.hSchatten) * (1 - Math.exp(-dt * 7)); const w = this.calm ? 0 : .02 * Math.sin(Math.floor(t * 12) / 12 * 1.7);
@@ -472,7 +467,7 @@ export class Stage {
     if (b !== this.tBlatt) { this.tBlatt = b; const P = matt ? TOD_P.matt : schlag ? TOD_P.loesch : zuckt ? TOD_P.zuck : TOD_P.ruhe; this.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(P, x, y, 1 / 6, t, S, HB)); this.tGlut = F.augen(); }
     const weg = a.dead && !ende ? clamp((t - a.dead - .2) / 1.2) : 0, k = (1 - weg) * born * (J?.sicht ?? 1), m = a.scale * (J?.gross ?? 1), L: V3 = [.72, .80, 1]; // besiegt bleibt er stehen und verlischt
     if (lebt && (J || !matt)) for (const [u, v] of this.tGlut) { this.r.add.glow(x + u * m, y + v * m, 6, [.80, .88, 1], .28, .5); this.r.add.glow(x + u * m, y + v * m, 2.4, [1, 1, 1], 1.9, .8); }
-    this.r.lights.push({ x, y: y - 190, r: 460, s: .55 * k, c: L }); // die Augen bleiben schwarz, nur der Punkt leuchtet
+    this.world.steht = k > .5 ? [x, y, 62 * m, 250 * m] : null; this.r.lights.push({ x, y: y - 190, r: 460, s: .55 * k, c: L }); // die Augen bleiben schwarz, nur der Punkt leuchtet
     this.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot * .3, sq: 1, scale: m, flip: 1, al: a.al * k, hi: Math.max(o.hi, .8), wh: o.wh, die: 0, tint: o.tint, rim: [.30, .34, .46], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .36, weiss: true });
   }
   /** Eine Note aus Licht: Kopf, Hals, Fähnchen. */
@@ -552,7 +547,7 @@ export class Stage {
     kerzen.forEach(([u, v], i) => { if (i >= Math.ceil(kerzen.length * Math.min(this.krone, p.kerzen ?? 1) - .01)) return; const seit = this.t - this.treffT; if (seit < .5 + i * .09 && this.treffN && !this.calm) { if (seit > .42 + i * .09) A.glow(x + u, y + v - 2, 15, [1, .8, .4], 1.6); return; } /* Ein Treffer bläst die Krone aus, die Kerzen gehen nacheinander wieder an */ const f = this.calm ? 1 : .86 + .09 * Math.sin(this.t * 11 + i * 2.1) + .05 * Math.sin(this.t * 23 + i * 4.7); A.glow(x + u, y + v - 2, 24 * f, [1, .5, .14], .55 * f, .6); A.glow(x + u, y + v - 2, 5.5, [1, .84, .45], 1.7 * f, .9); });
     // Dünne graue Fahne, die beim Steigen breiter wird und verblasst
     if (this.dampf) for (let i = 0; i < 12; i++) { const z = (this.calm ? 0 : this.t * .26) + i / 12, q = z % 1, n = Math.floor(z) * 12 + i, r = 17 + 36 * q; this.r.front.box(K.SMOKE, x + this.dampf[0] + 30 * q + 9 * Math.sin(q * 6 + this.t * .9) * q, y + this.dampf[1] - 4 - 92 * q, r, r * 1.15, 1, 1, [n * 3.7 % 90], [.74, .71, .84], undefined, undefined, 1.25 * Math.min(1, q * 8) * (1 - q)); }
-    for (const [u, v] of augen) { A.glow(x + u, y + v, 6 + 5 * k, this.wer.schein.auge[0], (.3 + .3 * k) * zu, .45); A.glow(x + u, y + v, 1.8, this.wer.schein.auge[1], .9 * zu, .7); }
+    for (const [u, v] of augen) { const g = this.waffe === 'schaufel' ? 1.7 : 1; /* Unter der Kapuze sind die Augen das Erste, was man von ihm sieht */ A.glow(x + u, y + v, (6 + 5 * k) * g, this.wer.schein.auge[0], (.3 + .3 * k) * zu * g, .45); A.glow(x + u, y + v, 1.8 * g, this.wer.schein.auge[1], .9 * zu, .7); }
     if (this.waffe !== 'axt') for (let i = 0; i + 1 < s.length; i++) if (s[i]![2] && s[i + 1]![2]) this.r.lines.seg(K.LINE, x + s[i]![0], y + s[i]![1], x + s[i + 1]![0], y + s[i + 1]![1], .9, 11 + 10 * k, ...this.wer.schein.klinge, (.6 + .35 * k) * Math.min(1, .15 + da));
     const m = this.move, e = s.findLast(q => q[2]), q = m ? (this.t - m.t0) / m.hit : 1; if (e && q < .8) { A.glow(x + e[0], y + e[1], 26 + 60 * q, this.wer.schein.klinge[1], .75 * q); A.glow(x + e[0], y + e[1], 9, this.wer.schein.klinge[0], 1.1 * q); } // Aufladen der Klinge
   }

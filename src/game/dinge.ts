@@ -2,6 +2,7 @@
 import { BILD } from './assets.ts';
 import { HB } from './gl.ts';
 import type { V3 } from './gl.ts';
+import type { Zeichnung } from './heldlicht.ts';
 import { K } from './shaders.ts';
 import type { Stage } from './stage.ts';
 
@@ -13,16 +14,17 @@ export const ladeDinge = (name: DingName): Promise<void> => { let p = laedt.get(
 /** Legt die Bilder für diesen Kampf bereit. In `aufbau` rufen: Der Kampf davor kann dieselben Plätze benutzt haben. */
 export function legeDinge(st: Stage, name: DingName): void {
   const q = fertig.get(name), S = SATZ[name]; if (!q) return;
-  for (let i = 0; i < S.formen * S.winkel.length; i++) { const c = document.createElement('canvas'); c.width = BW; c.height = BH; c.getContext('2d')!.drawImage(q, i % S.winkel.length * BW, Math.floor(i / S.winkel.length) * BH, BW, BH, 0, 0, BW, BH); st.r.heroPic(HB.n + S.ab + i, c); }
+  for (let i = 0; i < S.formen * S.winkel.length; i++) { const c = document.createElement('canvas'); c.width = BW; c.height = BH; c.getContext('2d')!.drawImage(q, i % S.winkel.length * BW, Math.floor(i / S.winkel.length) * BH, BW, BH, 0, 0, BW, BH); (c as Zeichnung).gemalt = true; /* ohne Flächen: gilt als Foto */ st.r.heroPic(HB.n + S.ab + i, c); }
 }
 export interface Lage { rot?: number; z?: number; al?: number; /** Schein am Rand in dieser Farbe */ rand?: V3; hell?: number }
+/** Wie viel davon ohne Licht zu sehen ist. Höher brennt es weiß aus. */ const HELL: Record<DingName, number> = { noten: 1.3, scherben: 1.1, muenze: .8, zahn: .6, herz: .9 };
 /** Zeichnet ein Ding mittig auf (x, y). `hoch`: Kantenlänge des Bildes in Punkten, `dreh`: Drehung um die Hochachse in Bogenmaß, darf endlos weiterlaufen. */
 export function ding(st: Stage, name: DingName, form: number, x: number, y: number, hoch: number, dreh: number, o: Lage = {}): void {
   const S = SATZ[name], W: readonly number[] = S.winkel, scale = hoch / HB.h, rot = o.rot ?? 0; if (!fertig.has(name)) return;
   // Münze: ganz herum, die Rückseite ist die gespiegelte Vorderseite. Andere pendeln, weil von ihnen nur die Vorderseite gerendert ist.
   let g: number, flip = 1; if (name === 'muenze') { const a = ((dreh * 57.3 + 90) % 180 + 180) % 180 - 90; g = Math.abs(a); flip = a < 0 ? -1 : 1; } else g = W.at(-1)! * Math.sin(dreh);
   let b = 0; W.forEach((w, i) => { if (Math.abs(w - g) < Math.abs(W[b]! - g)) b = i; }); const u = 170 * scale;
-  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + S.ab + form % S.formen * W.length + b), x: x - Math.sin(rot) * u, y: y + Math.cos(rot) * u, z: o.z ?? 1e4, rot, sq: 1, scale, flip, al: o.al ?? 1, hi: o.hell ?? (name === 'noten' ? 1 : 1.7), wh: 0, die: 0, tint: [0, 0, 0, 0], rim: o.rand ?? [0, 0, 0], left: false, ghost: 0 });
+  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + S.ab + form % S.formen * W.length + b), x: x - Math.sin(rot) * u, y: y + Math.cos(rot) * u, z: o.z ?? 1e4, rot, sq: 1, scale, flip, al: o.al ?? 1, hi: o.hell ?? HELL[name], wh: 0, die: 0, tint: [0, 0, 0, 0], rim: o.rand ? name === 'noten' ? [o.rand[0] * .3, o.rand[1] * .3, o.rand[2] * .3] : o.rand : [0, 0, 0], left: false, ghost: 0 });
 }
 const rnd = (a: number, b: number): number => a + (b - a) * Math.random();
 export interface Wurf { kraft?: number; /** Größe von, bis */ hoch?: [number, number]; winkel?: [number, number]; liegt?: number; rand?: V3; delay?: number; schwer?: number }

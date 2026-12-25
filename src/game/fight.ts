@@ -87,6 +87,7 @@ export class Fight {
   /** Darstellung des Bosses aus `chef/`. */ bild: Chefbild | null;
   enter(e: EnemyState, delay: number): void {
     const [x, y] = place(e.slot, e.id, this.all), l = LOOK[e.id], a = new Actor({ key: ek(e.uid), x, y, left: false, ...l, sprite: e.id === 'ratte' ? `ratte${e.uid % 3}` : l.sprite });
+    if (this.st.r.hatGegner(a.sprite)) { const v = [0, .07, -.07, .035, -.035][e.uid % 5]!; a.scale *= 1 + v; a.size *= 1 + v; a.phase = e.uid * 1.37; } // Kein Tier gleicht dem anderen: Größe und Zeitpunkt der Ruhe
     a.born = this.st.t + delay; this.st.actors.set(a.key, a); this.st.mod(a, .5, (p, _, o) => { o.x += 2.4 * (1 - p) ** 3; }, delay); this.hp.set(a.key, { hp: e.hp, max: e.maxHp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, left: false });
   }
   click(): void { if (!this.ended) this.wantClick = true; }
@@ -186,7 +187,6 @@ export class Fight {
         if (s.actor === 'main') {
           const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = st.winkel, viele = T.length > 3;
-          if (!s.krit && st.macht > .45 && st.waffe === 'schwert') st.after(Math.max(0, hit - .03), () => { st.slash(T[0]!, true, pal === GOLD ? AURA : pal, st.hieb % 3); });
           each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); if (s.krit) this.kritton(nah, sp); else { sfx.hieb(true); sfx.bass(); } if (HOLZ.has(a.sprite)) sfx.bruchholz(); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
         } else { const hit = .3 / sp; if (A.sprite === 'ranke') { st.jab(A, hit, .15); GEF.wurzeln(st, A, T[0]!, hit); } else if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { if (!trifft(st, A, a)) { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); } sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
@@ -219,7 +219,7 @@ export class Fight {
         if (typeof s.actor === 'number') for (const a of T) st.stream(A.at(1), () => a.at(1), VENOM, 10, .3); each(typeof s.actor === 'number' ? .2 : .04, .04, a => { fx.vergiften(st, a); this.ui.bleedPulse(a.key, 'gift'); }); sfx.gift(n); break;
       case 'gifttakt': each(.05, .03, (a, k) => fx.giftTakt(st, a, s.hits[k]!.gift)); sfx.giftTakt(); break;
       case 'seuche': fx.seuche(st, A); sfx.seuche(); each(.14, .04, a => { st.flinch(a, 1); fx.vergiften(st, a); }); break;
-      case 'gnade': { const hit = st.strike(T[0]!, sp, this.vor, fx.KRIT); sfx.schwung(); st.after(Math.max(0, hit - .03), () => { if (st.waffe === 'schwert') st.slash(T[0]!, true, fx.KRIT, st.hieb % 3); }); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: st.winkel }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
+      case 'gnade': { const hit = st.strike(T[0]!, sp, this.vor, fx.KRIT); sfx.schwung(); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: st.winkel }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
       case 'gross': { const id = s.by as TroopId, T_ = TROOPS[id]; this.ui.pop(A.at(A.size + .9), GEFAEHRTEN[id].aktiv.name, { name: '', icon: '', col: COL[T_.farbe] }, true); sfx.neu(); GEF.moment(st, A, T, vor, (a, k) => { st.flinch(a, k ? 1.4 : 1.8); this.apply(s, k); }); break; }
       case 'strahl': if (s.actor === 'kroete') st.act(A, .1, .35); fx.strahl(st, s.actor === 'kroete' ? A : st.hero, T[0]!, .08); each(.10, 0, a => st.flinch(a, .8)); sfx.strahl(); break;
       case 'welle': { const p = st.hero.at(2.4); sfx.glocke(); fx.welle(st, p[0], p[1]); each(.3, .05, a => { fx.treffer(st, a); st.flinch(a, 1); }); break; }

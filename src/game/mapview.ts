@@ -17,7 +17,7 @@ const STREIFEN: NodeKind[] = ['kampf', 'besonders', 'ereignis', 'shop', 'feuer',
 const FARBE: Record<NodeKind, readonly [number, number, number]> = { kampf: [.72, .82, 1], besonders: [1, .26, .16], ereignis: [.62, .36, 1], shop: [1, .36, .72], feuer: [1, .52, .16], boss: [1, .24, .14] };
 const START: P = [132, 490], WEG: Record<string, Wegort> = { wald: 'wald', moor: 'wald', schloss: 'schloss', dach: 'dach', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schlaf' };
 /** Felder liegen auf festen Linien, damit jeder Weg auf einen Blick zu verfolgen ist. */
-export const pos = (n: MapNode): P => n.kind === 'boss' ? [1484, 490] : [298 + n.col * 1036 / (n.von - 2), 490 + (n.row - 1.5) * 166];
+export const pos = (n: MapNode): P => n.kind === 'boss' ? [1484, 490] : [298 + n.col * 1036 / (n.von - 2), 490 + (n.row - 1.5) * 178];
 /** Feldart, wie sie auf der Karte steht: Die Zahnfee tarnt ihr Bossfeld als Kiosk. */
 const art = (n: MapNode): NodeKind => n.tarnung ?? n.kind;
 /** Großes Bild des Bosses am Ziel: am liebsten die Nahaufnahme aus seinem Intro. */
@@ -55,16 +55,16 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   const el = document.createElement('div'); el.className = 'screen map'; const at = run.way.at(-1), now: P = at === undefined ? START : pos(run.map[at]!), open = paths(run), openIds = new Set(open.map(n => n.id)), done = new Set(run.way), c = chef(run), boss = run.map.find(n => n.kind === 'boss')!, kiosk = boss.tarnung === 'shop', [zb, nah] = kiosk ? [BILD.ort_shop!, true] : zielbild(c);
   /** Alle Felder, die von hier aus noch zu erreichen sind. */
   const after = (from: MapNode[]) => { const s = new Set<number>(), go = (n: MapNode) => { if (s.has(n.id)) return; s.add(n.id); n.next.forEach(i => go(run.map[i]!)); }; from.forEach(go); return s; }, reach = after(open);
-  const radius = (n: MapNode): number => (n.kind === 'boss' ? 66 : openIds.has(n.id) ? 57 : done.has(n.id) ? 44 : reach.has(n.id) ? 52 : 44) * (art(n) === 'ereignis' ? 1.08 : 1);
+  const radius = (n: MapNode): number => (n.kind === 'boss' ? 66 : openIds.has(n.id) ? 57 : done.has(n.id) ? 44 : reach.has(n.id) ? 52 : 36) * (art(n) === 'ereignis' ? 1.08 : 1);
   el.innerHTML = `<img class="ziel ${nah ? '' : 'frei'} ${kiosk ? 'kiosk' : ''}" src="${zb}" alt=""><canvas width="1920" height="1080"></canvas><canvas class="glut" width="960" height="540"></canvas><header><h2>${etappe(c).name}</h2><p>Station ${open[0]!.col + 1} von ${felder(c)}</p></header>${leisteHtml(run)}<div class="felder"></div><div class="ich" style="--h:${o.held.farbe}"><img src="${BILD[o.held.bild]}" alt=""></div><div class="zielname"><small>Am Ende des Wegs</small><h3>${kiosk ? 'Der Nachtkiosk' : CHEFTEXT[c].name}</h3></div><div class="tafel"></div>`;
   const g = el.querySelector('canvas')!.getContext('2d')!, box = el.querySelector('.felder')!, ich = el.querySelector<HTMLElement>('.ich')!, tafel = el.querySelector<HTMLElement>('.tafel')!, zielEl = el.querySelector('.ziel')!, knopf = new Map<number, HTMLElement>();
   const put = (p: P) => { ich.style.transform = `translate(${p[0]}px,${p[1]}px)`; }; put(now); el.querySelector<HTMLButtonElement>('.deck')!.onclick = o.karten;
   const edges = [...run.map.filter(n => n.col === 0).map(n => ({ from: -1, n })), ...run.map.flatMap(f => f.next.map(i => ({ from: f.id, n: run.map[i]! })))], here = at ?? -1;
   const hx = o.held.farbe, HELDC = [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16) / 255) as [number, number, number];
   const lights = (hot?: MapNode, me: P = now) => {
-    const L: Weglicht[] = [{ x: me[0], y: me[1], h: 110, r: 330, s: 1.6, c: HELDC }]; if (hot) { const [x, y] = pos(hot); L.unshift({ x, y: y + 30, h: 90, r: 300, s: 2, c: FARBE[art(hot)] }); }
+    const L: Weglicht[] = [{ x: me[0], y: me[1], h: 110, r: 250, s: 1.25, c: HELDC }]; if (hot) { const [x, y] = pos(hot); L.unshift({ x, y: y + 30, h: 90, r: 250, s: 1.7, c: FARBE[art(hot)] }); }
     for (const n of open) if (n !== hot) { const [x, y] = pos(n); L.push({ x, y: y + 26, h: 85, r: 220, s: 1.5, c: FARBE[art(n)] }); }
-    for (const n of run.map) if (!openIds.has(n.id) && n !== hot && (reach.has(n.id) && art(n) !== 'kampf' || n.kind === 'boss')) { const [x, y] = pos(n); L.push({ x, y: y + 16, h: 64, r: n.kind === 'boss' ? 210 : art(n) === 'feuer' ? 150 : 110, s: n.kind === 'boss' ? 1.7 : art(n) === 'feuer' ? 1.1 : .55, c: FARBE[art(n)] }); } o.boden.licht = L;
+    for (const n of run.map) if (!openIds.has(n.id) && n !== hot && (reach.has(n.id) && art(n) !== 'kampf' || n.kind === 'boss')) { const [x, y] = pos(n); L.push({ x, y: y + 16, h: 64, r: n.kind === 'boss' ? 210 : art(n) === 'feuer' ? 150 : 110, s: n.kind === 'boss' ? 1.7 : art(n) === 'feuer' ? 1.1 : .55, c: FARBE[art(n)] }); } run.way.slice(0, -1).slice(-6).forEach(i => { const [x, y] = pos(run.map[i]!); L.push({ x, y: y + 20, h: 40, r: 95, s: .7, c: [1, .42, .12] }); }); o.boden.licht = L;
   };
   const zeichen = await img('weg_muenze_g'); await Promise.all([...new Set(run.map.filter(n => n.reward).map(n => 'p_' + n.reward))].map(img));
   /** Ohne `hot`: was geht jetzt, was kommt später. Mit `hot`: welche Wege zu diesem Feld führen und welche von dort weiter. */
@@ -89,9 +89,12 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   await Promise.all([o.boden.show(WEG[etappe(c).ort] ?? 'wald', run.map.filter(n => n.id !== at).map((n): Muenze => { const [x, y] = pos(n); return { x, y, r: radius(n), art: STREIFEN.indexOf(art(n)) }; })), document.fonts.load("700 64px 'Grenze Gotisch'", '?')]); lights();
   // Glut wandert auf den goldenen Wegen in Laufrichtung.
   const gl = el.querySelector<HTMLCanvasElement>('.glut')!.getContext('2d')!, funke = document.createElement('canvas'); funke.width = funke.height = 32; { const f = funke.getContext('2d')!, v = f.createRadialGradient(16, 16, 0, 16, 16, 16); v.addColorStop(0, '#fff3cf'); v.addColorStop(.18, '#ffb648'); v.addColorStop(.5, '#ff5a1440'); v.addColorStop(1, '#ff5a1400'); f.fillStyle = v; f.fillRect(0, 0, 32, 32); }
+  const bunt = new Map<NodeKind, HTMLCanvasElement>(), funkeIn = (k: NodeKind): HTMLCanvasElement => { let b = bunt.get(k); if (!b) { b = document.createElement('canvas'); b.width = b.height = 32; const f = b.getContext('2d')!, v = f.createRadialGradient(16, 16, 0, 16, 16, 16), c = FARBE[k].map(z => z * 255 | 0).join(); v.addColorStop(0, '#fff'); v.addColorStop(.2, `rgb(${c})`); v.addColorStop(.5, `rgba(${c},.25)`); v.addColorStop(1, `rgba(${c},0)`); f.fillStyle = v; f.fillRect(0, 0, 32, 32); bunt.set(k, b); } return b; };
   let zeit = 0; o.tick(dt => {
     zeit += o.ruhig ? 0 : dt; gl.clearRect(0, 0, 960, 540); gl.globalCompositeOperation = 'lighter'; const rnd = (i: number) => { const q = Math.sin(i * 127.1) * 43758.5; return q - Math.floor(q); };
     gold.forEach((w, j) => { const n = Math.max(3, Math.round(w.L / 14)); for (let i = 0; i < n; i++) { const s = rnd(i + j * 31), u = (zeit * (.32 + .22 * s) + s * 7) % 1, [x, y] = punkt(w, u), auf = u * (1 - u) * 4, d = (rnd(i * 3 + j) - .5) * 18, q = (6 + 10 * rnd(i + 9)) * (.4 + .6 * auf); gl.globalAlpha = auf * (.6 + .4 * Math.sin(zeit * 11 + i * 3)); gl.drawImage(funke, (x + d * .4) / 2 - q / 2, (y - auf * (4 + 18 * s) + d * .5) / 2 - q / 2, q, q); } });
+    // Über jedem Feld, das jetzt geht, steigen Funken in seiner Farbe auf.
+    if (!el.classList.contains('geht')) open.forEach((n, j) => { const [x, y] = pos(n), f = funkeIn(art(n)), R = radius(n); for (let i = 0; i < 16; i++) { const s = rnd(i * 5 + j * 47), u = (zeit * (.16 + .2 * s) + s * 9) % 1, w = rnd(i * 11 + j) * 6.28, auf = Math.min(1, u * 5) * (1 - u), q = (5 + 9 * rnd(i + 3)) * (1 - u * .5); gl.globalAlpha = auf * .9; gl.drawImage(f, (x + Math.cos(w) * R * .95 + Math.sin(zeit * 1.3 + i) * 7 * u) / 2 - q / 2, (y + Math.sin(w) * R * .8 - u * (60 + 70 * s)) / 2 - q / 2, q, q); } });
     return !el.classList.contains('weg');
   });
   const ruhe = () => { tafel.innerHTML = `<div><h3>${at === undefined ? 'Wo gehst du los?' : 'Wohin gehst du?'}</h3><p>Was leuchtet, geht jetzt. Zeig auf ein Feld, dann siehst du den Weg dorthin.</p></div>${legende()}`; };

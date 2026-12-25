@@ -1,4 +1,5 @@
 /** Rumpelstilzchen im Kampf: Figur aus gezeichneten Posen (`RUMPEL_P` in `bossposen.ts`), dazu das drehende Spinnrad aus `rumpel3d.ts`, seine drei eigenen Schritte und sein Hieb mit dem Goldfaden. */
+import type { Zeichnung } from '../heldlicht.ts';
 import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
@@ -65,12 +66,12 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
     blatt = b; const p = matt ? P.matt : schlag ? P.zieh : zuckt ? P.zuck : spinnt ? [P.spinn, P.spinn2, P.spinn, P.spinn3][Math.floor(t * 5) % 4]! : rumpelRuhe(st.calm ? t % 7 : t);
     st.r.heroPic(HB.n + 2, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(p, x, y, 1 / fps, t, Math.max(.6, 1.5 * st.r.quality), HB)); augen = F.augen(); s.nabe = achse; s.hand = F.ort('hand', [-40, -110]); }
   { const k = Math.min(1, dt * 14); s.glatt = [s.glatt[0] + (s.hand[0] - s.glatt[0]) * k, s.glatt[1] + (s.hand[1] - s.glatt[1]) * k]; }
-  if (eigen) die = 0; const L: [number, number, number] = [.90, .62, .14], k = (1 - die) * born * da, m = a.scale, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
+  if (eigen) die = 0; const L: [number, number, number] = [.90, .62, .14], k = (1 - die) * born * da, m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 4.2);
   if (wach(st, a) && (J || !matt)) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .74, .08], .55 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .96, .6], 1.4 * puls, .7); }
   if (s.voll > .02 && !a.dead) { const g = s.voll * (.9 + .1 * Math.sin(t * 7)), X = x + s.nabe[0] * m, Y = y + s.nabe[1] * m; const G: Pal[1] = FADEN[1]; st.r.add.glow(X, Y, 60 + 90 * s.voll, G, 1.1 * g); st.r.add.glow(X, Y, 14 + 22 * s.voll, [1, .86, .42], 1.9 * g); if (spinnt && !schlag) faden(st, [X, Y - 6], hand(a), 5 + 4 * Math.sin(t * 13), .8 * Math.min(1, s.voll * 4), 1.2); st.r.lights.push({ x: X, y: Y, r: 300 + 160 * s.voll, s: 1.1 * g * k, c: L }); }
   st.r.lights.push({ x, y: y - 100, r: 400, s: (.34 + (spinnt ? .2 : 0)) * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .15 * k, .16);
   // Das Rad steht fest auf dem Boden, nur im Tod kippt es mit
-  { const [rx, ry] = a.at(0), w = ((s.winkel / TEILUNG) % 1 + 1) % 1; st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + Math.floor(w * RAD) % RAD), x: rx, y: ry, z: sy - 1, rot: a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0, sq: 1, scale: m, flip: 1, al: a.al * born, hi: .5, wh: 0, die, tint: [0, 0, 0, 0], rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .4 * s.voll, auraM: AURA }); }
+  { const [rx, ry] = a.at(0), w = ((s.winkel / TEILUNG) % 1 + 1) % 1; st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + Math.floor(w * RAD) % RAD), x: rx, y: ry, z: sy - 1, rot: a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0, sq: 1, scale: m, flip: 1, al: a.al * born, hi: .2, wh: 0, die, tint: [0, 0, 0, 0], rim: [L[0] * .15, L[1] * .15, L[2] * .15], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .08 : .16 + .4 * s.voll, auraM: AURA }); }
   st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .6 + (spinnt ? .25 : 0) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
 }
 
@@ -99,7 +100,7 @@ bewegt('rumpel', {
 
 export const RUMPEL_BILD: Chefbild = {
   look: { sprite: 'rumpel', size: 2.5, scale: 1.8 * GROESSE, shadow: 60 }, platz: id => id === 'rumpel' ? [9.4, .8] : undefined, hit: .5, abschied: 4.8, intro: INTRO_RUMPEL,
-  lade: st => laedt ??= (async () => { await Promise.all([ladeDinge('muenze'), ladeDinge('zahn')]); const rad = new Rumpel3D(); await rad.lade(datei('held.glb')); rad.radbilder(RAD, 1.25, HB, (i, c) => st.r.heroPic(HB.n + 3 + i, c)); achse = rad.orte().nabe; figur = await new Blattfigur('rumpel').lade(); st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { await Promise.all([ladeDinge('muenze'), ladeDinge('zahn')]); const rad = new Rumpel3D(); await rad.lade(datei('held.glb')); rad.radbilder(RAD, 1.25, HB, (i, c) => { const z = c as Zeichnung, form = z.form; z.form = undefined; z.gemalt = true; st.r.heroPic(HB.n + 3 + i, z); z.gemalt = false; z.form = form; }); achse = rad.orte().nabe; figur = await new Blattfigur('rumpel').lade(); st.maler.set('rumpel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   aufbau(f) {
     antreten(f.st, 'rumpel'); art = 1; const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'rumpel'); legeDinge(st, 'muenze'); legeDinge(st, 'zahn'); if (!A) return; let naechst = 0;
     st.run(1e9, () => { if (!A.dead && A.al > .5) netz(st, A, von(A)); });

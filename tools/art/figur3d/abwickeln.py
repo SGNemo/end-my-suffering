@@ -45,6 +45,14 @@ def rohr(U, V, ansichten):
         c = nimm(b[..., :3], x, y); a = nimm(b[..., 3], x, y)[..., None] if b.shape[2] == 4 else 1.; g = g[None, :, None] * np.clip(a, 0, 1); aus += c * g; ges += g
     return aus / np.maximum(ges, 1e-4)
 
+def spalten(b, S, W, U, V):
+    """Fläche aus Spalten: Winkel nach Ort, dazwischen gerade gemischt."""
+    a = [s[0] for s in S]; o = [np.interp(W, a, [s[1][k] for s in S]) for k in (0, 1)]; u = [np.interp(W, a, [s[2][k] for s in S]) for k in (0, 1)]; v = ((np.arange(V) + .5) / V)[:, None]
+    return nimm(b, o[0][None] * (1 - v) + u[0][None] * v, o[1][None] * (1 - v) + u[1][None] * v)
+
+def flach(b, L, U, V):
+    R, _ = leiter(L, (np.arange(V) + .5) / V); q = (np.arange(U) + .5) / U; return nimm(b, R[:, :1] + (R[:, 2:3] - R[:, :1]) * q, R[:, 1:2] + (R[:, 3:] - R[:, 1:2]) * q)
+
 def pack(teile, W):
     """Teile zeilenweise auf ein Bild, dazu ein Rand gegen Übersprechen."""
     P, x, y, h = {}, 0, 0, 0; R = 4

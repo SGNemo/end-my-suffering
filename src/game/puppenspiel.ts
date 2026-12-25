@@ -33,8 +33,8 @@ function ruhe(n: Name, t: number, wild: boolean, ruhig: boolean): string {
   return wild ? !ruhig && t % .7 < .17 ? 'bangt' : 'matt' : t % 8.4 > 6.6 ? 'lauscht' : 'steht';
 }
 /** Ein Bild der Figur, wischt mit dem Blatt davor, wenn `neu` noch frisch ist. */
-function bildVon(n: Name, name: string, wischt: boolean, t: number, S: number): HTMLCanvasElement {
-  const T = BLAETTER[n], b = T[name]!, F = FIGUR[n].p, v = b.wisch && wischt ? T[b.wisch] : undefined; if (!v) return F.male(b, 0, 0, 1 / 12, t, S, HB);
+function bildVon(n: Name, name: string, wischt: boolean, t: number, S: number, x: number, y: number): HTMLCanvasElement {
+  const T = BLAETTER[n], b = T[name]!, F = FIGUR[n].p, v = b.wisch && wischt ? T[b.wisch] : undefined; if (!v) return F.male(b, x, y, 1 / 12, t, S, HB);
   const c = F.wische(b, [v, zwischen(v, b, .5)], t, S, HB); if (!b.bogen) return c;
   // Bahn der Handglocke: vom Blatt davor in den Einschlag, um seine Schulter
   const A = F.in(v, 'glocke', [120, -380]), E = F.in(b, 'glocke', [-150, -20]), M: P = [20, -190], w = (p: P) => Math.atan2(p[1] - M[1], p[0] - M[0]), r = (p: P) => Math.hypot(p[0] - M[0], p[1] - M[1]), a0 = w(A), a1 = w(E) > a0 ? w(E) - Math.PI * 2 : w(E), W: [P, P][] = [];
@@ -70,7 +70,7 @@ export function figur(n: Name, stirbt: (st: Stage, a: Actor) => void): NonNullab
     const name = B && B.k === 0 ? B.T.b : ruhe(n, t, F.wild > 0, st.calm), uhr = Math.floor(t * (B?.T.glas ? 24 : 12)), b = `${uhr}|${name}|${B ? B.i : ''}|${frisch}|${st.r.quality}`; let glas = 1;
     if (b !== F.blatt) {
       if (F.name !== name) { F.name = name; F.spur = []; /* neues Blatt, die Augen ziehen keine Linie quer durchs Gesicht */ }
-      F.blatt = b; const S = Math.max(.7, 1.7 * st.r.quality); let bild = bildVon(n, name, frisch && st.tempo < 4, t, S);
+      F.blatt = b; const S = Math.max(.7, 1.7 * st.r.quality); let bild = bildVon(n, name, frisch && st.tempo < 4, t, S, x, y);
       if (B?.T.glas) { F.bruch ??= new Glasbruch(); const g = B.T.glas, w = `${F.akt?.t0}|${g === 'flieg' ? B.i - 1 : B.i}`, s = S; if (F.bruchVon !== w) { F.bruchVon = w; F.bruch.nimm(bild, g === 'riss' ? 30 : 46, HB.x * s, (HB.y - (g === 'riss' ? 130 : 190)) * s, B.i + 1); } const k = g === 'da' ? 1 - B.rein : g === 'riss' ? Math.min(1, B.rein * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)) / .84) : B.rein; bild = g === 'riss' ? F.bruch.reisst(k, s) : g === 'flieg' ? F.bruch.fliegt(k * (B.T.bis - (F.akt?.T[B.i - 1]?.bis ?? 0)), s, .36, 1 - stufe(.5, 1, k)) : F.bruch.fliegt(.42 * k * k, s, 0, 1 - stufe(.55, 1, k)); }
       st.r.heroPic(HB.n + 2, bild); augen[n] = F.p.augen();
     }

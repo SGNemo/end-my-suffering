@@ -1,22 +1,27 @@
 /** Bilder, die erst bei Bedarf geladen werden. Der Bau (`tools/build.mjs`) sortiert danach, `nachschub.ts` lädt danach.
  *  Was hier nicht steht, ist von Anfang an da: Ein vergessener Eintrag kostet nur Ladezeit beim Start, kaputt geht nichts. */
 export const PAKETE: Record<string, string[]> = {
-  // Orte: Boden, Kulissen, Gegner, Landschaft der Map
+  // Riese und Kröte kommen im Wald erst ab dem zweiten Feld, Ratte und Scheuche sind von Anfang an da
+  waldtief: ['geg_riese_', 'geg_moorkroete_'],
+  // Orte: Boden, Kulissen, Gegner, Landschaft der Map. Der Wald selbst ist beim Start dabei, das Moor kommt gleich danach
+  moor: ['boden_moor_', 'platz_moor_'],
   burg: ['sfig_', 'geg_apfel_', 'geg_kerze_', 'geg_ritter_'], schloss: ['boden_schloss_', 'platz_schloss_', 'sumg_', 'weg_schloss_'], dach: ['boden_dach_', 'platz_dach_', 'dumg_', 'weg_dach_'], lebkuchen: ['boden_lebkuchen_', 'platz_lebkuchen_', 'lumg_', 'lfig_', 'geg_lebmann_', 'geg_gummi_', 'geg_nussknacker_', 'weg_lebkuchen_'],
   stadt: ['boden_stadt_', 'platz_stadt_', 'tumg_', 'weg_stadt_'], stadtvolk: ['tfig_', 'geg_pfeifratte_', 'geg_waechter_', 'geg_musikanten_'], hoehle: ['boden_hoehle_', 'platz_hoehle_', 'humg_', 'weg_hoehle_'],
   schlaf: ['boden_schlaf_', 'platz_schlaf_', 'fumg_', 'dfig_', 'geg_kuechenjunge_', 'geg_wachhund_', 'geg_koch_', 'weg_schlaf_'],
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
+  // Gefährten, die erst nach einigen Runs frei werden (gefaehrten.ts)
+  freunde: ['p_pose_kraehe', 'p_pose_knochen', 'p_pose_ranke'],
   // Zweites Aussehen der Gefährten, sobald sie ausgebaut sind (gefaehrten.ts)
-  ausbau: ['p_pose_knecht2', 'p_pose_kroete2', 'p_pose_wolf2', 'p_pose_kraehe2', 'p_pose_knochen2', 'p_priesterin2', 'p_wolf2'],
+  ausbau: ['p_pose_egel2', 'p_pose_knecht2', 'p_pose_kroete2', 'p_pose_wolf2', 'p_priesterin2', 'p_wolf2'],
   // Anfang, Sieg und Niederlage (geschichte.ts)
   geschichte: ['p_story_'],
   // Bosse: Intro und eigene Gegenstände
   gloeckner: ['p_glocke', 'p_blatt_gloeckner', 'p_intro_gloeckner_'], altwolf: ['p_blatt_altwolf', 'p_intro_wolf_'], dasirrlicht: ['p_blatt_irrlicht', 'p_intro_irrlicht_'],
-  koenigin: ['p_blatt_koenigin', 'p_spiegel_rahmen', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_blatt_hexe', 'p_intro_hexe_', 'hfig_'], sandmann: ['p_blatt_sandmann', 'p_intro_sandmann_'], blaubart: ['p_blatt_blaubart', 'p_intro_blaubart_', 'gumg_', 'platz_gang_'],
+  koenigin: ['p_blatt_koenigin', 'p_spiegel_', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_blatt_hexe', 'p_intro_hexe_', 'hfig_'], sandmann: ['p_blatt_sandmann', 'p_intro_sandmann_'], blaubart: ['p_blatt_blaubart', 'p_intro_blaubart_', 'gumg_', 'platz_gang_'],
   faenger: ['p_blatt_faenger', 'p_intro_faenger_', 'p_noten'], rumpel: ['p_blatt_rumpel', 'p_intro_rumpel_'], zahnfee: ['p_blatt_zahnfee', 'p_intro_zahnfee_', 'p_fee_dinge'], fee: ['p_blatt_fee', 'p_intro_fee_', 'p_fee_rose'], tod: ['p_blatt_tod', 'p_intro_tod_'],
 };
 /** Welche Pakete ein Schauplatz braucht. In der Kerzenhöhle kämpfen Gegner aus Schloss und Stadt. */
-export const ORTPAKETE: Record<string, string[]> = { wald: [], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen'], stadt: ['stadt', 'stadtvolk'], hoehle: ['hoehle', 'burg', 'stadtvolk'] };
+export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief', 'moor'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen'], stadt: ['stadt', 'stadtvolk'], hoehle: ['hoehle', 'burg', 'stadtvolk'] };
 /** Paket einer Datei oder null, wenn sie beim Start dabei ist. */
 export const paketVon = (datei: string): string | null => Object.keys(PAKETE).find(p => PAKETE[p]!.some(a => datei.startsWith(a))) ?? null;
