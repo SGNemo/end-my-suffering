@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { paketVon } from '../src/game/pakete.ts';
-const root = fileURLToPath(new URL('..', import.meta.url)), b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 60_000, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
+const root = fileURLToPath(new URL('..', import.meta.url)), b64 = f => readFileSync(root + 'assets/' + f).toString('base64'), KLEIN = 110_000 /* Kleine Dateien liegen zusammen: Der Demo-Link fasst höchstens 512 Dateien */, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
 export async function make() {
   const namen = readdirSync(root + 'assets').filter(f => /\.(webp|glb|mp3|ogg|wav)$/.test(f)).sort(), teile = new Map(), pakete = {};
   for (const f of namen) { const p = paketVon(f), teil = statSync(root + 'assets/' + f).size < KLEIN && !SPAETER.test(f) ? (p ? `klein_${p}.js` : 'klein.js') : f.replaceAll('.', '_') + '.js'; if (p) (pakete[p] ??= new Set()).add(teil); teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]="${b64(f)}";
@@ -21,6 +21,7 @@ export async function make() {
   const lader = `<script>globalThis.__D={};globalThis.__P=${JSON.stringify(Object.fromEntries(Object.entries(pakete).map(([p, t]) => [p, [...t]])))};globalThis.__N=0;function __L(){document.querySelector('#lade i').style.width=++__N/${sofort.length}*80+'%'}function __F(){globalThis.__FEHLT=1}</script>\n` + sofort.map(t => `<script src="spieldaten/${t}" onload="__L()" onerror="__F()"></script>`).join('\n');
   const html = readFileSync(root + 'web/index.html', 'utf8').replace('/*CSS*/', () => css).replace('<!--DATEN-->', () => lader).replace('/*JS*/', () => js);
   const lizenz = `\n<!--\n${readFileSync(root + 'LIZENZEN.md', 'utf8').replaceAll('--', '')}\n-->\n`; writeFileSync(root + 'dist/index.html', html + lizenz);
+  if (teile.size > 480) console.warn('ACHTUNG: über 480 Dateien, der Demo-Link fasst 512. KLEIN in tools/build.mjs höher setzen.');
   console.log('dist/index.html', MB(html.length), '+ spieldaten', MB(summe), `in ${teile.size} Dateien, davon beim Start ${MB(summe - spaeter)}`);
 }
 await make();

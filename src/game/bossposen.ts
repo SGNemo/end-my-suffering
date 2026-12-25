@@ -59,11 +59,27 @@ export const FAENGER_P = satz({
 /** Er spielt, dazwischen lockt er mit dem Finger, alle paar Sekunden eine halbe Drehung. */
 export function faengerRuhe(t: number): Blattpose { const u = t % 12.4, P = FAENGER_P; return u > 11.2 ? [P.dreh1, P.dreh2, P.dreh3, P.dreh2][Math.floor((u - 11.2) / .3)] ?? P.dreh1 : u > 6 && u < 8.6 ? P.lockt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
 
+/** Väterchen Frost: vorläufig nur k1, aus dem Ganzbild freigestellt. Kommen Kampf- und Reaktionsblatt, hier die Posen verteilen. */
+export const FROST_P = satz({
+  steht: { b: 'k1' }, horcht: { b: 'k1', kopf: -7, dreh: -4 }, neigt: { b: 'k1', kopf: 3, lehn: -.012, sy: .992 }, hebt: { b: 'k1', dy: -10, sy: 1.012, lehn: .02 }, stoesst: { b: 'k1', sy: .975, lehn: -.03, dreh: -6 }, haucht: { b: 'k1', lehn: -.05, dreh: -10, kipp: 5 }, wirft: { b: 'k1', lehn: -.07, dreh: -14, sy: .985 },
+  treff1: { b: 'k1', lehn: .06, rot: .02, dreh: 6 }, treff2: { b: 'k1', lehn: .03, sy: .985 }, matt: { b: 'k1', lehn: -.03, sy: .96, kipp: 6 },
+});
+/** Teufel: k0 sitzt gelangweilt im Sessel. Bis Kampf-, Reaktions- und Angriffsblatt des Auftraggebers da sind, stehen alle Haltungen auf dieser einen Zeichnung; er greift an, ohne aufzustehen. */
+export const TEUFEL_P = satz({
+  ruhe: { b: 'k0' }, atmet: { b: 'k0', sy: .994 }, blickt: { b: 'k0', dreh: -6 }, holt: { b: 'k0', dreh: 4, lehn: .012 }, sticht: { b: 'k0', dreh: -9, lehn: -.014 }, zuck: { b: 'k0', lehn: .03, sy: .985 }, treff1: { b: 'k0', lehn: .035, rot: .015 }, treff2: { b: 'k0', sy: .985 }, matt: { b: 'k0', lehn: .02, sy: .97 }, zorn: { b: 'k0', dreh: -8, sy: 1.015 }, endet: { b: 'k0', sy: .95, lehn: .03 },
+});
 /** Blaubart: k1 ruht auf dem Schlüssel, k2 holt aus, k3 stößt und dreht, k4 kniet vor dem zerbrochenen Schlüssel, r1 getroffen, r2 hält den Schlüssel quer, r3 befiehlt mit ausgestrecktem Arm, r4 hängt gebeugt über dem Schlüssel. */
 export const BLAUBART_P = satz({
   ruhe: { b: 's1' }, schaut: { b: 's1', lehn: -.018 }, prueft: { b: 's1', dreh: -8 }, grollt: { b: 's1', lehn: -.02, dreh: -8 }, heb: { b: 's1', lehn: .05 }, hol: { b: 'a1', lehn: .03 }, stoss: { b: 'a2', lehn: -.05, dx: -8 }, dreht: { b: 'a2', lehn: -.03, rot: -.03 },
   schreitet: { b: 's2', lehn: -.05 }, packt: { b: 'r3', lehn: -.05 }, hebtan: { b: 'r3', sy: 1.02 }, oeffnet: { b: 'r3', lehn: .02, sy: 1.01 }, befiehlt: { b: 'r3' },
   treff1: { b: 'a3', lehn: .03 }, treff2: { b: 'a3', sy: .98 }, zuck: { b: 'a3' }, matt: { b: 'r4' }, sinkt: { b: 'r4', lehn: -.04, sy: .95 }, liegt: { b: 'k4' },
+});
+
+/** Marionette, vorläufig: Es gibt nur k1 (hängt an den Fäden, aus dem Ganzbild geschnitten). Kommen ihre Posenblätter, bekommen genau diese Haltungen die richtigen Zeichnungen: `haengt` und `schwankt` Kampfblatt links, `schwingt` und `faellt` Kampfblatt rechts oder Angriffsblatt, `treff1` und `treff2` Reaktion links, `liegt` und `haufen` Reaktion rechts. */
+export const MARIONETTE_P = satz({
+  haengt: { b: 'k1', dreh: -8 }, schwankt: { b: 'k1', dreh: -15, lehn: .02 }, schaut: { b: 'k1', dreh: -6, kopf: -14 }, lauscht: { b: 'k1', dreh: 4, kopf: 12 },
+  hoch: { b: 'k1', sy: 1.05, dreh: -10 }, faellt: { b: 'k1', sy: 1.07, sx: .97, kipp: 6, dreh: -18 }, landet: { b: 'k1', sy: .88, sx: 1.05, kipp: 14, dreh: -18 }, holt: { b: 'k1', dreh: 8, lehn: -.05 }, schwingt: { b: 'k1', dreh: -24, lehn: .08, sy: 1.04 },
+  treff1: { b: 'k1', dreh: 10, lehn: .12, kipp: -8 }, treff2: { b: 'k1', dreh: 6, lehn: .05, sy: .98 }, zuckt: { b: 'k1', dreh: 6, lehn: .06 }, schlaff: { b: 'k1', kipp: 16, sy: .96, lehn: .05 }, knickt: { b: 'k1', kipp: 22, sy: .84, rot: .5 }, liegt: { b: 'k1', rot: 1.36, dy: -16, kipp: 8, sy: .97 }, haufen: { b: 'k1', rot: 1.40, dy: -14, kipp: 8, sy: .96 },
 });
 
 /** Sandmann: k1 hockt mit dem Finger am Mund, k2 greift nach den Augen, k3 bläst Sand, k4 kniet unter dem zerrissenen Sack, r1 getroffen, r2 schaut gierig in den Sack, r3 taumelt, r4 steht hoch aufgerichtet. */

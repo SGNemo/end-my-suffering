@@ -32,8 +32,11 @@ export const GEFALLEN: Record<Schauplatz, string> = {
   wald: 'Der Wald rückt wieder zusammen und tut so, als wäre nichts gewesen.',
   schloss: 'In den Spiegeln steht noch jemand, der so aussieht wie du. Er wartet.',
   dach: 'Auf den Dächern wird ein weiteres Fenster dunkel.',
+  theater: 'Der Vorhang fällt. In der ersten Reihe klatscht jemand, sehr langsam.',
   lebkuchen: 'Jemand räumt den Teller weg. Es riecht noch immer nach Zimt.',
   stadt: 'Hinter dem Fenster hat jemand aufgehört zu zählen.',
+  hoelle: 'Der Teufel lehnt sich zurück und schreibt deinen Namen ins Buch, ganz unten, mit Bleistift.',
   schlaf: 'Die Dornen schließen sich, und es ist wieder Abend, wie seit hundert Jahren.',
+  winter: 'Über deinen Spuren liegt schon neuer Schnee. Neben seinen liegt nie welcher.',
   hoehle: 'Eine Kerze ist ausgegangen. Jemand stellt sie beiseite, falls man sie noch einmal braucht.',
 };
