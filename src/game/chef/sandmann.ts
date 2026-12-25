@@ -128,7 +128,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
     S.sand.forEach(([u, v], i) => riesel(st, x + u * m, y + v * m, sy + 8 + 10 * i, matt ? .25 : (i ? .55 : 1) * k, 3 + 8 * i));
   }
   st.r.lights.push({ x, y: y - 150, r: 420, s: .34 * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .10 * k, .16);
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh, die: a.geht ? 0 : die, tint: o.tint, rim: [.80, .72, .56], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .34 + .13 * n + (st.calm ? 0 : .03 * Math.sin(t * 2)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh, die: a.geht ? 0 : die, tint: o.tint, rim: [.80, .72, .56], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .78 + .08 * n + (st.calm ? 0 : .03 * Math.sin(t * 2)), auraM: AURA });
   if (S.f) for (const e of S.sack) { const w = st.actors.get(e.wer) ?? (e.wer === 'main' ? st.hero : null); if (w && !a.dead) lidzeichen(st, w, e); }
 }
 /** Besiegt fliegen die übrigen Augen aus dem Sack nach Hause, während er selbst verweht. */

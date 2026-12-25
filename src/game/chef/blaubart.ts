@@ -19,7 +19,7 @@ import type { Chefbild } from './art.ts';
 
 type P2 = [number, number];
 const BLAU: Pal = [[.80, .88, 1], [.12, .26, 1], [.02, .04, .42]], STAHL: Pal = [[1, .97, .90], [.70, .78, 1], [.16, .22, .60]];
-/** Farbe seiner Aura als Matrix, wie ROSA in stage.ts: Tiefblau, dunkler als beim Totengräber. */ const AURA = [0, 0, .02, 0, 0, .08, 0, 0, .56];
+/** Farbe seiner Aura als Matrix, wie ROSA in stage.ts: Tiefblau, dunkler als beim Totengräber. */ const AURA = [0, 0, .04, 0, 0, .15, 0, 0, .85];
 /** Bildplätze: Figur, zwei Türrahmen mit Schatten, die Schatten allein, das Schlüsselloch. */ const FIGUR = HB.n + 2, RAHMEN = HB.n + 50, SCHATTEN = HB.n + 52, LOCH = HB.n + 54;
 const HALT = .5, ZUR = .62;
 const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = (x: number) => x * x * (3 - 2 * x), aus = (x: number) => 1 - (1 - x) ** 3;
@@ -67,7 +67,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   if (wach(st, a)) { for (const [u, v] of s.augen) { st.r.add.glow(x + u * m, y + v * m, 10 + 6 * zorn, [.10, .22, 1], (matt ? .3 : .6 + .5 * zorn) * puls * born, .5); st.r.add.glow(x + u * m, y + v * m, 2.6, [.70, .82, 1], (matt ? .5 : 1.2) * puls * born, .7); }
     s.bart.forEach(([u, v], i) => st.r.add.glow(x + u * m, y + v * m, 17, [.05, .12, 1], (.26 + .30 * zorn) * born * (st.calm ? 1 : .8 + .2 * Math.sin(t * 1.6 - i * 1.2)))); st.r.add.glow(x + s.stein[0] * m, y + s.stein[1] * m, 13, [.10, .20, 1], .45 * born); }
   st.r.lights.push({ x, y: y - 130, r: 400, s: (.40 + .25 * zorn) * k, c: L });
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead && !eigen ? 0 : J ? o.rot : o.rot * .3, sq: a.dead || J ? o.sq : 1, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh * .3, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .42 + .5 * zorn + (st.calm ? 0 : .04 * Math.sin(t * 2.2)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead && !eigen ? 0 : J ? o.rot : o.rot * .3, sq: a.dead || J ? o.sq : 1, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh * .3, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .72 + .35 * zorn + (st.calm ? 0 : .04 * Math.sin(t * 2.2)), auraM: AURA });
   frauen(st, s);
 }
 /** Die Schatten stehen in ihren Rahmen, solange der Kampf läuft. */
