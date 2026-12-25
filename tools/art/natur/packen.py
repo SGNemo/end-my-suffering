@@ -2,7 +2,7 @@
 explosion, flamme, staub: R Glut (Wurzel), G Deckung, B Licht von links oben. spritzer: R, G Neigung, B Deckung."""
 import sys, os, numpy as np, cv2
 O, A = sys.argv[1:3]
-for n, (w, h) in {'explosion': (256, 256), 'flamme': (200, 280), 'staub': (320, 160), 'spritzer': (256, 256)}.items():
+for n, (w, h) in {'explosion': (256, 256), 'flamme': (200, 280), 'staub': (320, 160), 'spritzer': (384, 384)}.items():
     p = f'{O}/{n}.npz'
     if not os.path.exists(p): continue
     a = np.load(p)['a']; g = np.zeros((h*8, w*8, 3), np.uint8); top = np.percentile(a[..., 0], 99.95) if n != 'spritzer' else 1
@@ -15,4 +15,4 @@ for n, (w, h) in {'explosion': (256, 256), 'flamme': (200, 280), 'staub': (320, 
         if n == 'spritzer': c = np.concatenate([c[..., :2], c[..., 2:]*m], -1)
         else: c = np.concatenate([c[..., :2]*m, c[..., 2:]], -1)
         g[(i//8)*h:(i//8+1)*h, (i % 8)*w:(i % 8+1)*w] = np.clip(c, 0, 1)*255+.5
-    cv2.imwrite(f'{A}/natur_{n}.webp', g[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 86]); print(n, g.shape, os.path.getsize(f'{A}/natur_{n}.webp')//1024, 'KB')
+    cv2.imwrite(f'{A}/natur_{n}.webp', g[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 72 if n == 'spritzer' else 86]); print(n, g.shape, os.path.getsize(f'{A}/natur_{n}.webp')//1024, 'KB')
