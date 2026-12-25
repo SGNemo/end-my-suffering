@@ -98,10 +98,12 @@ let laedt = false; const artVon = (a: Actor): Figur | undefined => {
   return F ?? figuren.get(GLEICH[a.sprite] ?? a.sprite);
 };
 /** Die leuchtende Stelle auf dem Schirm. */
+/** Posen, in denen die Zeichnung nach links schaut. Sie werden gespiegelt: Gefährten schauen immer nach rechts zum Gegner (Wunsch des Auftraggebers), nur auf dem Heimweg nicht. */
+const LINKS: Record<string, string[]> = { priesterin: ['ruhe', 'steht', 'rast', 'moment'], kraehe: ['ruhe', 'steht'] };
 const herz = (a: Actor, i = 0): P => { const F = artVon(a), s = stand.get(a); if (!F || !s) return a.at(a.size * .6); const p = stelleVon(F, s, i) ?? stelleVon(F, s, 0)!; return [s.ort[0] + p[0] * s.flip * a.scale, s.ort[1] + p[1] * a.scale]; };
 
 function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
-  const F = artVon(a); if (!F) return; const s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, flip = a.flip * (o.dreh ?? 1) * (GLEICH[a.sprite] ? -1 : 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)), vx = dt ? clamp((x - s.ort[0]) / dt / 60, -14, 14) * flip : s.tempo[0], vy = dt ? clamp((y - s.ort[1]) / dt / 60, -14, 14) : s.tempo[1]; s.ort = [x, y]; s.tempo = [vx, vy]; s.flip = flip; s.zuletzt = t;
+  const F = artVon(a); if (!F) return; const s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, schaut = a.flip * (o.dreh ?? 1) * (GLEICH[a.sprite] ? -1 : 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)), vx = dt ? clamp((x - s.ort[0]) / dt / 60, -14, 14) * schaut : s.tempo[0], vy = dt ? clamp((y - s.ort[1]) / dt / 60, -14, 14) : s.tempo[1]; s.ort = [x, y]; s.tempo = [vx, vy]; s.zuletzt = t;
   if (a.dead && !s.tot) { s.tot = true; s.moment = null; s.ziel = 0; } if (!a.dead) s.tot = false;
   if (!a.left) s.ziel = s.ladung = .5; else { const d = s.ziel - s.ladung; s.ladung += d * Math.min(1, dt * (d > 0 ? 9 : 5)); if (Math.abs(d) < .003) s.ladung = s.ziel; }
   let holt = 0, los = 0, au = 0, mo = 0; if (c?.n === 'a' && !a.dead) { const q = t - c.t0, u = q / c.hit; holt = stufe(0, .5, u) * (1 - stufe(.68, 1, u)); los = stufe(.7, 1, u) * (1 - stufe(c.hit + c.hold + c.back * .3, c.hit + c.hold + c.back, q)); }
@@ -110,10 +112,11 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   const z0 = s.zerlegt === undefined ? 9 : t - s.zerlegt; if (z0 >= 1.5) delete s.zerlegt;
   const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : z0 < 1.5 ? stufe(0, .16, z0) * (1 - stufe(1, 1.4, z0)) : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, n: s.schwung.n, weh: s.schwung.weh, geht: Math.abs(vx) > .8 || o.z > .05, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
   schwung(s.schwung, poseVon(F.id, l, F.satz), l, A, vx, dt);
+  const links = !!LINKS[F.id]?.includes(s.schwung.pose), flip = s.flip = links ? -schaut : schaut;
   // In Ruhe zwanzig Blätter je Sekunde, in schnellen Bewegungen dreißig. Bewusstlose werden nicht mehr neu gemalt.
   const neu = s.gezeigt !== s.schwung.pose, b = still0 ? -2 : Math.floor(t * (c || a.dead || mo || Math.abs(s.schwung.gier[1]) > .5 ? 30 : 20) + s.platz * .17 /* nicht alle im selben Bild */) * 2 + (c ? 1 : 0);
   if (b !== s.blatt || neu) {
-    s.blatt = b; s.gezeigt = s.schwung.pose; const B = F.satz.posen[s.schwung.pose]!, q = F.steht(l, s.schwung), f = F.satz.fein, [, , w, h] = B.r as [number, number, number, number], X = HB.x - B.fuss[0]! / f, Y = HB.y - B.fuss[1]! / f; s.steht = [B, q];
+    s.blatt = b; s.gezeigt = s.schwung.pose; const B = F.satz.posen[s.schwung.pose]!, q0 = F.steht(l, s.schwung), q = links ? { ...q0, gier: -q0.gier, kopf: -q0.kopf, lehn: -q0.lehn, bieg: -q0.bieg, wind: -q0.wind } : q0, f = F.satz.fein, [, , w, h] = B.r as [number, number, number, number], X = HB.x - B.fuss[0]! / f, Y = HB.y - B.fuss[1]! / f; s.steht = [B, q];
     const rahmen: [number, number, number, number] = [Math.max(0, X - 45), Math.max(0, Y - 40), Math.min(HB.w, X + w / f + 45), Math.min(HB.h, Y + h / f + 25)]; F.relief.male(B, q, Math.max(.6, 1.6 * st.r.quality), HB, flip, A.farbe, (licht, bild) => st.r.heroPic(s.platz + (licht ? 1 : 0), bild, rahmen));
   }
   const k = born * a.al * (1 - aus) * (tot ? 0 : 1), voll = s.ladung > .985 ? 1 : 0, puls = st.calm ? 1 : 1 + (.05 + .13 * voll) * Math.sin(t * (voll ? 6.5 : 2.6) + a.phase), glut = (.16 + .62 * s.ladung + .35 * voll + 1.1 * mo) * puls;
@@ -124,7 +127,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
     const alt = s.bahn[0], weg = alt ? Math.hypot(x - alt[0], y - alt[1]) / Math.max(.03, t - alt[2]) : 0, k = stufe(420, 1100, weg) * Math.max(holt, los, .6 * mo);
     if (k > .05) { const n = 9, ziel = (u: number): P => { const T = t - .15 * u; let i = s.bahn.length - 1; while (i > 0 && s.bahn[i]![2] > T) i--; const p = s.bahn[i] ?? [x, y, t], q = s.bahn[i + 1] ?? [x, y, t], f = clamp((T - p[2]) / Math.max(.001, q[2] - p[2])); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
       for (let i = n; i > 0; i--) { const [u, v] = ziel(i / n); st.r.sprites.push({ ...gemein, x: u, y: v, f: String(s.platz), z: sy - .5 - i * .1, al: 1, hi: 0, wh: 0, tint: [0, 0, 0, 0], rim: A.farbe.map((h, j) => .5 * h + .35 * A.hell[j]!) as unknown as V3, ghost: 1.03 + .62 * (1 - i / (n + 1)) ** 1.3 * k }); } }
-    const an = Math.max(los, .55 * holt); if (an > .05) st.r.lights.push({ x: x + 190 * flip, y: y - 170, r: 520, s: 1.05 * an, c: A.farbe.map((h, i) => .55 * h + .45 * A.hell[i]!) as unknown as V3, h: 170 });
+    const an = Math.max(los, .55 * holt); if (an > .05) st.r.lights.push({ x: x + 190 * schaut, y: y - 170, r: 520, s: 1.05 * an, c: A.farbe.map((h, i) => .55 * h + .45 * A.hell[i]!) as unknown as V3, h: 170 });
   } s.bahn.push([x, y, t]);
   st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo + (a.left ? .45 : 0) * Math.max(los, .6 * holt)) * puls * (1 - aus), auraM: farbig });
   if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0, weiss: true /* leuchtet in den eigenen Farben */ });
