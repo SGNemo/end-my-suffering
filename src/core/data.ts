@@ -190,7 +190,7 @@ export const B = {
   durst: .28, ernte: 26, grollPer: 23, grollCap: 90,
   haut: 5, kroeteSchild: 4, shieldCap: 45,
   scherben: 26, ueberfluss: 2, schwer: .8,
-  egel: 6, knecht: 18, wolf: 15, kraehe: 11, knochen: 7, knochenGlut: 1, ranke: 20,
+  egel: 6, knecht: 18, wolf: 15, kraehe: 14, knochen: 7, knochenGlut: 1, ranke: 20,
   troopTarget: .28,
   flink: .35, schleif: 10, fell: 4, trommel: 1.33, trommelHart: .4, leitHart: .5, fahrt: .1, fahrtMax: .8, gnade: .14,
   /** Rußgänger: Chance auf Kopf beim Münzwurf vor jedem Kampf, Chance auf Krits bei Kopf, Aufschlag auf Chancen in Ereignissen und ihre Obergrenze. */
