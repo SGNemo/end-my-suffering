@@ -58,7 +58,9 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
         for name, p in zip(NAMEN[i], t): a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
     for name, bild, nr, g in einzeln:
         os.environ['LOCH'] = os.environ.get('LOCH_' + name, '')  # LOCH_steht="x,y": Lücken in einem Einzelblatt
-        if nr > 10:  # Seitenblatt mit drei Figuren (Nummern 11 bis 13): Die erste steht, nach ihr richtet sich die Größe
+        if nr > 20:  # Blatt „moment“ mit zwei Figuren (Nummern 21 und 22), g ist hier der Maßstab selbst
+            p = [ausschnitt(q) for q in reihe3(schneiden.freistellen(cv2.imread(bild)), 2)][nr - 21]; s = g
+        elif nr > 10:  # Seitenblatt mit drei Figuren (Nummern 11 bis 13): Die erste steht, nach ihr richtet sich die Größe
             D = [ausschnitt(q) for q in reihe3(schneiden.freistellen(cv2.imread(bild)), 3)]; p = D[nr - 11]; s = C['hoch'] * gross * FEIN / D[0].shape[0] * g
         else: p = schneide(cv2.imread(bild), None, spiegeln)[nr - 1]; s = k * g * cv2.imread(blaetter[0]).shape[1] / cv2.imread(bild).shape[1]
         a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
@@ -78,4 +80,4 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
 
 if __name__ == '__main__':
     n, *W = sys.argv[1:]; Z = {k: float(v) for k, v in (w.split('=') for w in W if w.startswith(('gross=', 'reaktion=')))}
-    baue(n, [w for w in W if '=' not in w and w not in ('spiegeln', 'breit')], 'spiegeln' in W, Z.get('gross', 1.), Z.get('reaktion', 1.), True if 'breit' in W else None, next((w[6:] for w in W if w.startswith('reihe=')), '1234'), [(w.split('=', 1)[0], q[0], int(q[1]), float(q[2]) if len(q) > 2 else 1.) for w in W if w.split('=')[0] in NAMEN[0] + NAMEN[1] + ['steht', 'auftakt', 'nach', 'los2', 'sprung'] or w.startswith('geste') for q in [w.split('=', 1)[1].split(':')]], next((w[4:] for w in W if w.startswith('als=')), None))
+    baue(n, [w for w in W if '=' not in w and w not in ('spiegeln', 'breit')], 'spiegeln' in W, Z.get('gross', 1.), Z.get('reaktion', 1.), True if 'breit' in W else None, next((w[6:] for w in W if w.startswith('reihe=')), '1234'), [(w.split('=', 1)[0], q[0], int(q[1]), float(q[2]) if len(q) > 2 else 1.) for w in W if w.split('=')[0] in NAMEN[0] + NAMEN[1] + ['steht', 'auftakt', 'nach', 'los2', 'sprung', 'gross2', 'treff2'] or w.startswith('geste') for q in [w.split('=', 1)[1].split(':')]], next((w[4:] for w in W if w.startswith('als=')), None))
