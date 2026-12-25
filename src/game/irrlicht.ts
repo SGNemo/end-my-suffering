@@ -7,7 +7,7 @@ export const AUGEN: { x: number; y: number; R: number; w: number; s: 1 | -1; zun
   { x: 327, y: 792, R: 23, w: .3, s: -1, zunge: [[284, 779, 82, 25], [301, 780, 54, 22], [320, 781, 30, 18]], m: [[268, 767.6], [283, 773], [296, 776], [312, 777.4], [327, 778.4], [338, 781.2], [350, 787.6], [362, 797], [372, 807], [379.6, 816.4], [379.6, 816.4], [372, 812], [364, 809.6], [354, 807.6], [338, 807.2], [322, 805.6], [312, 801], [303, 793], [293, 783], [284, 776]] },
   { x: 498, y: 781, R: 24, w: -.45, s: 1, zunge: [[535, 755, 90, 27], [515, 763, 60, 24], [494, 774, 33, 19]], m: [[436.4, 816.8], [443, 808.6], [452, 799], [464, 789], [480, 778], [500, 765.6], [520, 756], [538, 748], [550, 741], [550, 741], [544, 749], [535, 761], [530, 770], [525, 781], [518, 789], [508, 795], [496, 798.4], [480, 801], [462, 803.6], [450, 808]] },
 ];
-const ART = augenart({ iris: { ...irisAus('#10e0c8', '#2b5fa8'), lauf: ['#021a24', '#04414c', '#088a8c', '#14d2c0', '#5cf5e2', '#c4fff4', '#ffffff'], ring: '#0a5a66' }, licht: ['#ffffff', '#c8fff6', '#1fe0c8'] });
+export const IRRLICHT_AUGEN = augenart({ iris: { ...irisAus('#10e0c8', '#2b5fa8'), lauf: ['#021a24', '#04414c', '#088a8c', '#14d2c0', '#5cf5e2', '#c4fff4', '#ffffff'], ring: '#0a5a66' }, licht: ['#ffffff', '#c8fff6', '#1fe0c8'] });
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: false })!]; };
 /** Weiche Linie durch die Punkte. */
 export const linie = (g: Ctx, m: P[]) => { g.beginPath(); g.moveTo(...m[0]!); for (let i = 1; i < m.length - 1; i++) g.quadraticCurveTo(...m[i]!, (m[i]![0] + m[i + 1]![0]) / 2, (m[i]![1] + m[i + 1]![1]) / 2); g.lineTo(...m[m.length - 1]!); };
@@ -20,7 +20,7 @@ export function zunge(g: Ctx, x: number, y: number, lang: number, breit: number,
 /** Malt beide Augen in Bildpunkten der Nahaufnahme, das Gesicht sitzt dort um 410, 790. k: Leuchten, auf: 0 leer weiß .. 1 Iris da, lodern: Größe der Zungen aus den Lidern. */
 export function augenpaar(): (g: Ctx, t: number, k: number, auf: number, lodern: number) => void {
   const RI = 120, [iris, ig] = blatt(RI * 3, RI * 3);
-  ig.translate(RI * 1.5, RI * 1.5); for (const l of ['boden', 'strahlen', 'glas'] as const) malIris(ig, RI, l, ART);
+  ig.translate(RI * 1.5, RI * 1.5); for (const l of ['boden', 'strahlen', 'glas'] as const) malIris(ig, RI, l, IRRLICHT_AUGEN);
   return (g, t, k, auf, lodern) => {
     for (const a of AUGEN) { const form = () => { linie(g, a.m); g.closePath(); };
   // Flammenzungen, nur oberhalb des Lids: außen Türkis, darin ein heller Kern
