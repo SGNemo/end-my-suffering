@@ -1,12 +1,14 @@
 """Baut aus Kampf-, Dreh- und Reaktionsblatt eines Bosses die gezeichneten Posen für den Kampf (`src/game/bossblatt.ts`). Nur ausschneiden, nichts nachzeichnen.
-python3 boss.py <tod|hexe|zahnfee|gloeckner|koenigin> <ordner der bilder>     PROBE=<ordner> schreibt dazu je Pose ein Raster zum Ablesen der Orte in B.
+python3 boss.py <tod|hexe|zahnfee|gloeckner|koenigin|altwolf> <ordner der bilder>     PROBE=<ordner> schreibt dazu je Pose ein Raster zum Ablesen der Orte in B.
 Schreibt assets/p_blatt_<boss>.webp (Farbe), p_blatt_<boss>_f.webp (R, G: Richtung der Flächen für das Licht, B: wie stark ein Punkt weht) und src/game/blatt/<boss>.json."""
 import cv2, json, os, sys, numpy as np
 from scipy import ndimage as nd
 from schneiden import freistellen, teilen
+os.environ['FREI'] = 'hart'  # kein Leuchtsaum: Er frisst silbernes Haar und Stahl an, Schein nehmen 'rot' und 'weiss'
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; LUFT = 10
 st = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1))
 # hoch: Höhe der Ruhepose ohne Stab in Kampfpunkten. trenn: Linien, an denen sich zwei Figuren berühren (Kampfblatt, x0,y0,x1,y1).
+# breit: zwei Posen oben, zwei unten. tier: Graues Fell bleibt ganz, nur `weich` ([von, bis, breite], die Rute) biegt sich.
 # je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen
 B = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/boss.json'))
 
@@ -56,7 +58,7 @@ def blaetter(n, ordner):
         if not os.path.exists(f'{ordner}/{n}_{blatt}.jpg'): continue
         b = cv2.imread(f'{ordner}/{n}_{blatt}.jpg'); bg = np.median(b[:20].reshape(-1, 3), 0); q = freistellen(b)
         for x0, y0, x1, y1 in B[n].get('trenn', []) if blatt == 'kampf' else []: cv2.line(z := q[..., 3].copy(), (x0, y0), (x1, y1), 0, 3); q[..., 3] = z
-        for k, p in zip(namen, teilen(q, False)):
+        for k, p in zip(namen, teilen(q, B[n].get('breit', False))):
             p = ausschnitt(p); H = B[n].get('loecher', {}); p = taschen(p, bg, H if H == 'alle' else H.get(k, [])); p = glanz(p, bg, B[n].get('glanz', {}).get(k, []))
             for x0, y0, x1, y1 in B[n].get('weg', {}).get(k, []): p[y0:y1, x0:x1, 3] = 0
             for art in ('schatten', 'rot', 'weiss'): p = dunst(p, bg, W, art, B[n].get('innen', {}).get(k, []) if art == 'rot' else ()) if (W := B[n].get(art, {}).get(k)) else p
@@ -73,7 +75,7 @@ def richtung(p, h):
     gx, gy = cv2.Sobel(H, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(H, cv2.CV_32F, 0, 1) / 8; l = np.sqrt(gx * gx + gy * gy + 1); return -gx / l, gy / l
 
 def bauen(n, ordner):
-    D = B[n]; FEIN = D.get('fein', 2.2); P = blaetter(n, ordner); probe = os.environ.get('PROBE')
+    D = B[n]; os.environ['FREI'] = 'hart,ganz' if D.get('tier') else 'hart'; FEIN = D.get('fein', 2.2); P = blaetter(n, ordner); probe = os.environ.get('PROBE')
     if probe:
         for k, p in P.items():
             f = 1000 / p.shape[0]; w = cv2.resize(p, None, fx=f, fy=f); a = w[..., 3:] / 255.; z = (w[..., :3] * a + np.array([90, 60, 40]) * (1 - a)).astype('u1').copy(); s = 100 if p.shape[0] > 900 else 50
@@ -95,6 +97,9 @@ def bauen(n, ordner):
         u = np.clip((fy - y) / hh, 0, 1.3); mitte = fx + (kx - fx) * np.clip(u, 0, 1); weit = np.abs(x - mitte) / hh; loc = st(.10, .42, weit) * (.35 + .65 * st(.0, .10, u)); saum = st(.42, .10, u) * .7 * st(.0, .10, u); weh = np.maximum(loc, saum)
         for (x0, y0), (x1, y1), breite in q.get('steif', []):  # Stab und Hand daran bleiben gerade
             ax, ay, bx, by = x0 * f, y0 * f, x1 * f, y1 * f; l = (bx - ax) ** 2 + (by - ay) ** 2; t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l, 0, 1); weh *= st(breite * f * .7, breite * f * 2.2, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)))
+        if D.get('tier'): weh = np.zeros_like(weh)  # Tiere: Nur was in weich steht (Rute), biegt sich, von der Wurzel zur Spitze immer mehr
+        for (x0, y0), (x1, y1), breite in q.get('weich', []):
+            ax, ay, bx, by = x0 * f, y0 * f, x1 * f, y1 * f; t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1); weh = np.maximum(weh, st(0, 1, t) * st(breite * f * 1.3, breite * f * .7, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))))
         weh = cv2.GaussianBlur(weh.astype('f'), (0, 0), hh * .02); teile.append((k, z, np.dstack([weh * 255, (ny * .5 + .5) * 255, (nx * .5 + .5) * 255]).clip(0, 255).astype('u1')))
         o = lambda v: [round((v[0] * f - fx) / FEIN, 1), round((v[1] * f - fy) / FEIN, 1)]
         aus[k] = dict(fuss=[round(fx, 1), round(fy, 1)], auge=[o(v) for v in q.get('auge', [])], ort={s: o(v) for s, v in q.get('ort', {}).items()})
