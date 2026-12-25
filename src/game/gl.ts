@@ -166,7 +166,7 @@ export class Renderer {
   private heroMass = new Map<number, [number, number]>(); /** Wo im Bild die Figur steht (links, oben, rechts, unten in Punkten von HB), sofern bekannt. Der leere Rest wird dann gar nicht erst gezeichnet. */ private rahmen = new Map<number, readonly [number, number, number, number]>();
   /** Ausschnitt einer Figur samt Platz für Umriss (Modus 0 und 1) oder aufsteigenden Rauch (Modus 2), passend zu den Reichweiten in FS_HERO. */
   private ausschnitt(s: Sprite, mode: number): number[] {
-    const b = this.rahmen.get(+s.f); if (!b) return [0, 0, HB.w, HB.h, HB.x, HB.y]; const [x, o, u] = mode === 2 ? [110, 130 + 116 * (s.aura ?? 0), 30] : [9, 9, 9], x0 = Math.max(0, b[0] - x), y0 = Math.max(0, b[1] - o), x1 = Math.min(HB.w, b[2] + x), y1 = Math.min(HB.h, b[3] + u);
+    const b = this.rahmen.get(+s.f); if (!b) return [0, 0, HB.w, HB.h, HB.x, HB.y]; const [x, o, u] = mode === 2 ? [110, 150 + 190 * (s.aura ?? 0), 30] : [9, 9, 9], x0 = Math.max(0, b[0] - x), y0 = Math.max(0, b[1] - o), x1 = Math.min(HB.w, b[2] + x), y1 = Math.min(HB.h, b[3] + u);
     return [x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0), HB.x - x0, HB.y - y0];
   }
   /** Lädt ein frisch gezeichnetes Heldenbild in Platz i. */
