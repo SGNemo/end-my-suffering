@@ -31,6 +31,29 @@ export class Haut {
   }
   fertig(): void { (this.geo.getAttribute('position') as T.BufferAttribute).needsUpdate = true; this.geo.computeVertexNormals(); const N = this.geo.getAttribute('normal') as T.BufferAttribute; for (let j = 0; j <= this.m; j++) { const a = j * (this.n + 1), b = a + this.n, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z) || 1; N.setXYZ(a, x / l, y / l, z / l); N.setXYZ(b, x / l, y / l, z / l); } }
 }
+/** Schlauch entlang einer Linie: Stamm, Ranke, Arm, Schwanz, Seil. `lege` formt ihn, `ort` sagt danach, wo eine Stelle seiner Oberfläche liegt. uv: rundum 0 bis 1, längs `von` bis `bis`. */
+export class Schlauch extends Haut {
+  private F: Float32Array; private N: number; private R: number;
+  constructor(n: number, ringe: number, mat: T.Material, von = 0, bis = 1) { super(n, ringe, (i, j) => [i / n, von + (bis - von) * j / ringe], mat); this.N = n; this.R = ringe; this.F = new Float32Array((ringe + 1) * 13); }
+  /** linie: Punkt bei x von 0 bis 1. dick: Halbmesser bei x und Winkel w. vorn: Richtung, in die w = 0 am Anfang zeigt. */
+  lege(linie: (x: number, o: T.Vector3) => unknown, dick: (x: number, w: number) => number, vorn = VORN, boden = -9): void {
+    const { F, N, R, P } = this, a = t1, b = t2, t = t3, q = t4.copy(vorn), s = t5;
+    for (let j = 0; j <= R; j++) { const x = j / R; linie(x, a); linie(Math.min(1, x + .5 / R), b); linie(Math.max(0, x - .5 / R), t); t.subVectors(b, t); if (t.lengthSq() < 1e-12) t.set(0, 1, 0); t.normalize(); q.addScaledVector(t, -q.dot(t)); if (q.lengthSq() < 1e-6) q.set(t.y, -t.x, 0); q.normalize(); s.crossVectors(t, q); F.set([a.x, a.y, a.z, t.x, t.y, t.z, q.x, q.y, q.z, s.x, s.y, s.z, dick(x, 0)], j * 13);
+      for (let i = 0; i <= N; i++) { const w = (i % N) / N * 6.28318, r = dick(x, w), c = r * Math.cos(w), d = r * Math.sin(w), o = (j * (N + 1) + i) * 3; P[o] = a.x + q.x * c + s.x * d; P[o + 1] = Math.max(boden, a.y + q.y * c + s.y * d); P[o + 2] = a.z + q.z * c + s.z * d; } }
+    this.fertig();
+  }
+  /** Stelle h Halbmesser von der Mitte, r: Richtung nach außen, l: Richtung längs. */
+  ort(x: number, w: number, h: number, o: T.Vector3, r?: T.Vector3, l?: T.Vector3): T.Vector3 { const { F } = this, y = clamp(x) * this.R, j = Math.min(this.R - 1, Math.floor(y)), f = y - j, k = j * 13, v = (i: number): number => F[k + i]! + (F[k + 13 + i]! - F[k + i]!) * f, c = Math.cos(w), s = Math.sin(w), X = v(6) * c + v(9) * s, Y = v(7) * c + v(10) * s, Z = v(8) * c + v(11) * s, d = v(12) * h; r?.set(X, Y, Z); l?.set(v(3), v(4), v(5)); return o.set(v(0) + X * d, v(1) + Y * d, v(2) + Z * d); }
+}
+const VORN = new T.Vector3(0, 0, 1), t1 = new T.Vector3(), t2 = new T.Vector3(), t3 = new T.Vector3(), t4 = new T.Vector3(), t5 = new T.Vector3();
+/** Viele krumme Spitzen (Dornen, Zähne, Krallen) in einem Netz. uv.y: 0 am Ansatz, 1 an der Spitze. */
+export class Spitzen {
+  readonly mesh: T.Mesh; private geo = new T.BufferGeometry(); private P: Float32Array; private n: number;
+  constructor(n: number, mat: T.Material) { this.n = n; this.P = new Float32Array(n * 13 * 3); const U: number[] = [], I: number[] = []; for (let k = 0; k < n; k++) { const o = k * 13; for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; I.push(o + i, o + j, o + 6 + i, o + j, o + 6 + j, o + 6 + i, o + 6 + i, o + 6 + j, o + 12); } for (let i = 0; i < 13; i++) U.push(k / n, i < 6 ? 0 : i < 12 ? .5 : 1); } this.geo.setAttribute('position', new T.BufferAttribute(this.P, 3)); this.geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); this.geo.setIndex(I); this.mesh = new T.Mesh(this.geo, mat); this.mesh.frustumCulled = false; }
+  /** a: Ansatz, r: wohin sie zeigt, l: wohin sie sich krümmt, L: Länge, d: halbe Breite. */
+  setze(k: number, a: T.Vector3, r: T.Vector3, l: T.Vector3, L: number, d: number, krumm = .35): void { const { P } = this, s = t1.crossVectors(r, l).normalize(), q = t2.crossVectors(s, r), o = k * 39; for (let i = 0; i < 6; i++) { const w = i * 1.0472, c = Math.cos(w) * d, e = Math.sin(w) * d; for (let h = 0; h < 2; h++) { const f = h ? .52 : 1, H = h ? .5 * L : 0, B = h ? krumm * L * .22 : 0, z = o + (h * 6 + i) * 3; P[z] = a.x + r.x * H + q.x * (c * f + B) + s.x * e * f; P[z + 1] = a.y + r.y * H + q.y * (c * f + B) + s.y * e * f; P[z + 2] = a.z + r.z * H + q.z * (c * f + B) + s.z * e * f; } } P[o + 36] = a.x + r.x * L + q.x * krumm * L; P[o + 37] = a.y + r.y * L + q.y * krumm * L; P[o + 38] = a.z + r.z * L + q.z * krumm * L; }
+  fertig(): void { (this.geo.getAttribute('position') as T.BufferAttribute).needsUpdate = true; this.geo.computeVertexNormals(); }
+}
 /** Feder je Zahl: kommt später an und schwingt über. */
 export class Federn { readonly x: Float32Array; private v: Float32Array; private neu = true; constructor(n: number) { this.x = new Float32Array(n); this.v = new Float32Array(n); }
   zu(ziel: ArrayLike<number>, dt: number, f: (i: number) => number, d: number): void { if (this.neu) { this.neu = false; this.x.set(ziel); return; } const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < this.x.length; i++) { const w = f(i) * 6.283; let x = this.x[i]!, v = this.v[i]!; for (let k = 0; k < n; k++) { v += (w * w * (ziel[i]! - x) - 2 * d * w * v) * h; x += v * h; } this.x[i] = x; this.v[i] = v; } } }
