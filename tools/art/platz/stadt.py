@@ -4,8 +4,10 @@ q=float(sys.argv[2]); s=neu(int(1920*q),int(1080*q),int(sys.argv[3])); R=random.
 G_=Weg([(3.4,20),(2.6,15.5),(.4,12),(.2,9),(1.0,6),(-1.0,2.6),(-4.5,-1.0),(-8.5,-3.6),(-13,-8)]) # Gasse und Rinne in einem Zug
 def hoch(x,y):
     d=G_.d(x,y); return .06*n2(x,y,.45)+.03*n2(x,y,1.4,3)-.05*math.exp(-(d/.5)**2)-.05*max(0,n2(x,y,.33,21)-.18)*2*ss(5.5,3,y)+.035*ss(3,0,d)*-1+max(0,y-6)*.10+.16*ss(4.6,5.6,y)*ss(1.8,2.3,d)
-P8='cobblestone_floor_04'; mat=zwei(((P8,4.4),dict(ton=(.80,.90,1.0),hell=.60,rau=.70,nass=.14,objekt=False,sat=.45,relief=1.5)),(('mossy_cobblestone',4.4),dict(ton=(.62,.74,.80),hell=.50,rau=.62,nass=.16,objekt=False,sat=.55,relief=1.4))); fleck(mat,.35,(.42,.48,.50),(1.25,1.18,1.08))
-g=boden(hoch,mat,(620,700)); attribut(g,lambda x,y:ss(-.12,.35,n2(x,y,.4,5)+.4*n2(x,y,1.5,6)+.5*math.exp(-(G_.d(x,y)/.6)**2)-.12)); wasser(-.098,y1=6.0,rau=.03); H=lambda x,y:hoch(x,y)-.03
+mat=zwei((('brown_mud_03',3.4),dict(ton=(.72,.80,.86),hell=.42,rau=.55,nass=.18,objekt=False,sat=.45,relief=1.0)),(('mossy_cobblestone',4.4),dict(ton=(.62,.74,.80),hell=.50,rau=.62,nass=.16,objekt=False,sat=.55,relief=1.4))); fleck(mat,.35,(.42,.48,.50),(1.25,1.18,1.08))
+g=boden(hoch,mat,(620,700)); attribut(g,lambda x,y:ss(-.12,.35,n2(x,y,.4,5)+.4*n2(x,y,1.5,6)+.5*math.exp(-(G_.d(x,y)/.6)**2)-.12)); wasser(-.012,y1=5.4,rau=.03); H=lambda x,y:hoch(x,y)-.03
+kopf=eigen(fleck(stoff('dark_rock',1.7,(.82,.90,1.0),2.3,.52,.16,.5,False,.35),.5,(.50,.58,.56),(1.2,1.14,1.05)),.50,1.5); KO=brocken(kopf,14,8,.62); fehlt=lambda x,y:.02+.95*ss(.22,.40,n2(x,y,.42,51)+.25*n2(x,y,1.6,52))*(1 if y<4.8 else .4)+.5*max(0,ss(6.2,7.6,y))
+pflaster(KO,R,lambda x,y:hoch(x,y)+.035,G_,gr=.37,bogen=3.7,stich=.72,weg=fehlt)
 haus.stoffe(); haus.PUTZ=[fleck(stoff('plastered_stone_wall',4.2,(1,.95,.85),.95,sat=.4),.9,(.42,.50,.46),(1.1,1.08,1.0)),fleck(stoff('damaged_plaster',3.0,(.80,.92,.95),.78,sat=.4),.8,(.45,.52,.5),(1.1,1.05,1.0)),fleck(stoff('red_brick_plaster_patch_02',3.4,(1,.86,.72),.62,sat=.5),.9,(.45,.5,.48),(1.1,1.05,1.0))]
 haus.ZIEGEL=fleck(stoff('clay_roof_tiles_02',2.6,(.60,.68,.82),.42,.8,.10,1.6,sat=.45),1.0,(.45,.60,.50),(1.2,1.1,1.05)); haus.BALKEN=fleck(stoff('medieval_wood',1.6,(.75,.72,.70),.26,sat=.5),1.5,(.6,.62,.6),(1.2,1.1,1.0)); holz=fleck(stoff('medieval_wood',1.3,(.95,.88,.80),.55,sat=.6),1.2,(.5,.55,.5),(1.15,1.08,1)); eisen=glatt('eisen',(.02,.021,.024),.45,.8)
 G=[leucht('gruen%d'%i,(.16,1,.44),k) for i,k in enumerate((1.3,.6,2.0))]; dunkel=glatt('scheibe',(.01,.015,.02),.12); f=lambda n_: R.choice(G) if R.random()<.34 else dunkel
