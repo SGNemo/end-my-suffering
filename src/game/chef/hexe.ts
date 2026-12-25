@@ -56,7 +56,7 @@ bewegt('hexe', {
 });
 
 export const HEXE_BILD: Chefbild = {
-  look: { sprite: 'hexe', size: 3.75, scale: 1.5, shadow: 82 }, platz: id => id === 'hexe' ? [8.2, -.6] : id === 'ofen' ? [4.7, 1.2] : undefined,
+  look: { sprite: 'hexe', size: 3.75, scale: 1.5, shadow: 82 }, platz: id => id === 'hexe' ? [7.5, -.6] : id === 'ofen' ? [4.7, 1.2] : undefined,
   intro: INTRO_HEXE, lade: async st => { await Promise.all([lade(st), ladeDinge('herz')]); },
   raeume() { void laedt?.then(h => h.frei()); },
   aufbau(f) { antreten(f.st, 'hexe'); art = 1; legeDinge(f.st, 'herz'); stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
