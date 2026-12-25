@@ -2,21 +2,22 @@ import type { V3 } from './gl.ts';
 /** Luft je Kampfplatz: Dunst in fünf Schichten zwischen den Dingen, Mondstrahlen und wie hell der Mond in Ruhe scheint. Gerechnet in FS_PLATZ mit der Entfernung aus `platz_<ort>_w` (tools/art/platz/tiefe.py). */
 export interface Luft {
   /** Wie hell das stehende Mondlicht ist (1 = wie gerechnet) und seine Tönung. */ mond: number; ton: V3;
+  /** Wie hell die eigenen Lampen des Orts sind. */ warm: number;
   /** Farbe des Dunsts, wie dicht, wie hoch er steht (Meter), wie schnell er zieht (Bildpunkte je Sekunde). */ dunst: V3; dicht: number; hoch: number; zug: number;
   /** Mondstrahlen durch Kronen und Wolken: Farbe, Neigung auf dem Bild, Mitte und halbe Breite in Bildpunkten. */ strahl?: V3; neig?: number; mitte?: number; breit?: number;
   /** Strahlen aus Fenstern: oben x, y, unten x, y, halbe Breite, Entfernung oben und unten (y der Szene). */ fenster?: [number, number, number, number, number, number, number][]; fensterLicht?: V3;
 }
 const L = (l: Luft): Luft => l;
 export const LUFT: Record<string, Luft> = {
-  wald: L({ mond: 5.6, ton: [.86, .98, 1.16], dunst: [.046, .064, .097], dicht: .42, hoch: 2.6, zug: 9, strahl: [.410, .536, .737], neig: .41, mitte: 1230, breit: 620 }),
-  moor: L({ mond: 5.2, ton: [.84, 1.02, 1.08], dunst: [.038, .069, .076], dicht: .50, hoch: 2.1, zug: 12, strahl: [.240, .408, .456], neig: .28, mitte: 1330, breit: 560 }),
-  stadt: L({ mond: 7.5, ton: [.88, 1.02, 1.08], dunst: [.024, .060, .050], dicht: .42, hoch: 3, zug: 7, strahl: [.088, .182, .172], neig: -.38, mitte: 900, breit: 700 }),
-  lebkuchen: L({ mond: 5, ton: [.98, .94, 1.16], dunst: [.057, .038, .068], dicht: .40, hoch: 2.4, zug: 8, strahl: [.210, .186, .345], neig: .34, mitte: 900, breit: 560 }),
-  dach: L({ mond: 3, ton: [.88, 1, 1.12], dunst: [.032, .047, .072], dicht: .40, hoch: 3.4, zug: 16, strahl: [.112, .154, .230], neig: -.12, mitte: 760, breit: 520 }),
-  schloss: L({ mond: 2.6, ton: [.96, .97, 1.12], dunst: [.025, .023, .047], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.078, .075, .156], fenster: [[1000, 130, 900, 560, 150, 13, 2], [1330, 130, 1210, 560, 110, 13, 2], [690, 130, 590, 560, 110, 13, 2]] }),
-  gang: L({ mond: 2.6, ton: [.94, .98, 1.12], dunst: [.022, .022, .040], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.090, .120, .217], fenster: [[354, 150, 540, 620, 105, 12, 1]] }),
-  schlaf: L({ mond: 1.35, ton: [1.04, 1, .96], dunst: [.040, .019, .009], dicht: .30, hoch: 6, zug: 0, fensterLicht: [.135, .058, .020], fenster: [[378, 150, 215, 640, 100, 11, 0], [809, 150, 646, 640, 105, 11, 0], [1123, 150, 960, 640, 100, 11, 0], [1468, 150, 1305, 640, 95, 11, 0], [1843, 150, 1680, 640, 90, 11, 0]] }),
-  hoehle: L({ mond: 1.7, ton: [1, .98, .96], dunst: [.031, .018, .008], dicht: .26, hoch: 5, zug: 0 }),
+  wald: L({ warm: 1.5, mond: 5.6, ton: [.86, .98, 1.16], dunst: [.046, .064, .097], dicht: .42, hoch: 2.6, zug: 9, strahl: [.410, .536, .737], neig: .41, mitte: 1230, breit: 620 }),
+  moor: L({ warm: 1.4, mond: 5.2, ton: [.84, 1.02, 1.08], dunst: [.038, .069, .076], dicht: .50, hoch: 2.1, zug: 12, strahl: [.240, .408, .456], neig: .28, mitte: 1330, breit: 560 }),
+  stadt: L({ warm: 1.6, mond: 7.5, ton: [.88, 1.02, 1.08], dunst: [.024, .060, .050], dicht: .42, hoch: 3, zug: 7, strahl: [.088, .182, .172], neig: -.38, mitte: 900, breit: 700 }),
+  lebkuchen: L({ warm: 1.35, mond: 5, ton: [.98, .94, 1.16], dunst: [.057, .038, .068], dicht: .40, hoch: 2.4, zug: 8, strahl: [.210, .186, .345], neig: .34, mitte: 900, breit: 560 }),
+  dach: L({ warm: 1.35, mond: 3, ton: [.88, 1, 1.12], dunst: [.032, .047, .072], dicht: .40, hoch: 3.4, zug: 16, strahl: [.112, .154, .230], neig: -.12, mitte: 760, breit: 520 }),
+  schloss: L({ warm: 1.7, mond: 2.6, ton: [.96, .97, 1.12], dunst: [.025, .023, .047], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.078, .075, .156], fenster: [[1000, 130, 900, 560, 150, 13, 2], [1330, 130, 1210, 560, 110, 13, 2], [690, 130, 590, 560, 110, 13, 2]] }),
+  gang: L({ warm: 1.9, mond: 2.6, ton: [.94, .98, 1.12], dunst: [.022, .022, .040], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.090, .120, .217], fenster: [[354, 150, 540, 620, 105, 12, 1]] }),
+  schlaf: L({ warm: 1.1, mond: 1.35, ton: [1.04, 1, .96], dunst: [.040, .019, .009], dicht: .30, hoch: 6, zug: 0, fensterLicht: [.135, .058, .020], fenster: [[378, 150, 215, 640, 100, 11, 0], [809, 150, 646, 640, 105, 11, 0], [1123, 150, 960, 640, 100, 11, 0], [1468, 150, 1305, 640, 95, 11, 0], [1843, 150, 1680, 640, 90, 11, 0]] }),
+  hoehle: L({ warm: 1.15, mond: 1.7, ton: [1, .98, .96], dunst: [.031, .018, .008], dicht: .26, hoch: 5, zug: 0 }),
 };
 
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */
@@ -31,7 +32,7 @@ in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec3 uE[6],uWet,uMond; unif
 void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.), q=uCam.xy+(p-uCam.xy)/(1.+.75*(uCam.z-1.))-uCam2*.6; float frei=p.y>540.?(1080.-q.y)/540.:q.y/540.;
   q.x+=uWiegt*frei*(sin(uT*.8+q.x*.004)+.4*sin(uT*2.1+q.x*.013)); vec2 u=clamp(q/vec2(1920.,1080.),vec2(.001),vec2(.999)); float a=texture(uC,vec2(u.x,.5+u.y*.499)).r; if(a<.004) discard; vec3 k=texture(uC,vec2(u.x,u.y*.499)).rgb; k*=k;
   vec3 l=vec3(0.),r=vec3(0.); for(int i=0;i<6;i++){ float w=sst(-240.,240.,uLx[i]-p.x), n=exp(-abs(uLx[i]-p.x)/1100.); l+=uE[i]*(1.-w)*n; r+=uE[i]*w*n; } vec3 h=hell(p);
-vec3 c=k.r*(l*.42+r*.04+h*.95)+k.g*(uMond*1.8*(1.-.5*uDim)+l*.06+r*.40+uWet*.55+h*.25)+k.b*((l+r)*.06+uMond*.35+uWet*.10+h*.16); o=vec4(ton(c)*a,a); }`;
+vec3 c=k.r*(l*.26+r*.03+h*.80)+k.g*(uMond*1.8*(1.-.5*uDim)+l*.04+r*.24+uWet*.20+h*.22)+k.b*((l+r)*.035+uMond*.35+uWet*.05+h*.14); c/=1.+12.*max(c.r,max(c.g,c.b)); /* bleibt dunkel, auch im hellsten Blitz */ o=vec4(ton(c)*a,a); }`;
 /** Nebel um die Füße: Figuren stehen im Dunst statt vor ihm. */
 export const FS_FUSS = `${KOPF}
 in vec2 v; out vec4 o; uniform sampler2D uN; uniform vec4 uS[10]; uniform int uNS; uniform float uT,uK; uniform vec3 uDunst;
