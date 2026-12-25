@@ -12,7 +12,7 @@ const RAUM: Partial<Record<string, Raum>> = {
   gloeckner: { pal: [[1, .97, .78], [.96, .78, .30], [.36, .30, .06]], licht: 'feuer', schwebt: 'glut', wind: [-20, -70], n: 90, dunst: [.40, .38, .28], am: (st, x, y, b, k) => N.funken(st, x, y, 40 * k, { pal: [[1, .97, .80], [1, .72, .26], [.5, .26, .04]], tempo: [160, 900], boden: b, leben: [.5, 1.3] }) },
   // Glas: Lichtflecken drehen sich langsam durch den Saal
   koenigin: { pal: [[1, .95, .95], [1, .42, .46], [.46, .05, .10]], licht: 'schlag', schwebt: 'glas', wind: [-34, 26], schwer: 46, n: 130, farbe: [.86, .72, .76] },
-  faenger: { pal: [[.90, 1, .94], [.24, .92, .56], [.03, .36, .22]], licht: 'gift', schwebt: 'licht', wind: [-60, -40], n: 80, dunst: [.16, .34, .26] },
+  faenger: { pal: [[.90, 1, .94], [.44, .90, .68], [.07, .28, .20]], licht: 'gift', schwebt: 'licht', wind: [-60, -40], n: 80, dunst: [.24, .32, .29] },
   hexe: { pal: [[1, .92, .68], [1, .50, .20], [.52, .10, .05]], licht: 'feuer', schwebt: 'glut', wind: [-30, -120], n: 120, dunst: [.34, .22, .18], am: (st, x, y, b) => { void y; st.run(1.3, (q, p) => { void q; for (const [d, h] of [[-90, 90], [-20, 150], [60, 110]] as const) N.feuer(st, x + d, b + 6, h * Math.sin(Math.PI * Math.min(1, p * 1.15)) ** .6, { saat: d * .01, amp: .8 * (1 - p) }); }); } },
   rumpel: { pal: [[1, .97, .76], [1, .76, .26], [.48, .26, .04]], licht: 'feuer', schwebt: 'gold', wind: [-24, 20], schwer: 60, n: 130, farbe: [.95, .68, .22] },
   sandmann: { pal: [[1, .95, .80], [.95, .76, .46], [.38, .27, .14]], licht: 'schild', schwebt: 'sand', wind: [-120, -10], schwer: 60, n: 190, farbe: [.84, .68, .42], dunst: [.46, .38, .26] },
