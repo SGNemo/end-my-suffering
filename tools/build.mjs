@@ -13,7 +13,7 @@ export async function make() {
 `); }
   const ziel = root + 'dist/spieldaten/'; rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true }); let summe = 0;
   for (const [t, inhalt] of teile) { writeFileSync(ziel + t, inhalt); summe += inhalt.length; }
-  const r = await build({ entryPoints: [root + 'src/game/main.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: true, legalComments: 'none', define: { __DATEIEN__: 'globalThis.__D' } });
+  const r = await build({ entryPoints: [root + 'src/game/main.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', minify: !process.env.KLAR, legalComments: 'none', define: { __DATEIEN__: 'globalThis.__D' } });
   const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const css = `@font-face{font-family:Pixel;src:url(data:font/ttf;base64,${b64('pixel.ttf')})}@font-face{font-family:'Grenze Gotisch';src:url(data:font/ttf;base64,${b64('gg.ttf')});font-weight:100 900}@font-face{font-family:Grenze;src:url(data:font/ttf;base64,${b64('gr.ttf')});font-weight:100 900}\n` + readFileSync(root + 'web/style.css', 'utf8') + ['Caveat', 'Cinzel', 'Fell', 'Rye', 'Rund', 'Schreib'].map(n => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${b64(`schrift_${n.toLowerCase()}.woff2`)})}\n`).join('') + readFileSync(root + 'web/szenen.css', 'utf8');
   // Musik, Aufnahmen und die Bilder späterer Etappen (pakete.ts) lädt das Spiel erst, wenn sie gebraucht werden, alles andere beim Start

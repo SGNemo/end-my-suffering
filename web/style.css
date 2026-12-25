@@ -242,3 +242,11 @@ em{font-style:normal;color:#ffc98a}
 .erzaehlt .opts{position:absolute;inset:0}.erzaehlt .opt{position:absolute;background:none;border:0;box-shadow:none}.opt.blaettern{inset:0;cursor:pointer}.opt.blaettern:not(:disabled):not(.btn):hover{transform:none;box-shadow:none}.blaettern span{position:absolute;right:120px;bottom:92px;font-size:42px;font-weight:600;color:#ffd890;text-shadow:0 0 14px #000,0 0 30px #ff8a2a55;transition:color .16s}.blaettern span:after{content:"→";margin-left:16px;display:inline-block;transition:translate .18s}.blaettern:hover span{color:#fff}.blaettern:hover span:after{translate:10px}
 .opt.lassen{right:60px;top:40px;padding:20px 40px;font-size:30px;color:#cfc6da;text-shadow:0 0 10px #000,0 0 4px #000}.opt.lassen:not(:disabled):not(.btn):hover{transform:none;box-shadow:none;color:#fff}
 .ende header em{display:block;margin-bottom:6px;font-style:normal;color:#e9d9bd}
+/* Anzeige zum Testen (leistung.ts), oben links, stört keine Schaltfläche */
+#leistung { position: absolute; left: 24px; top: 24px; z-index: 60; width: 470px; padding: 14px 18px; border-radius: 8px; background: #07060bd9; border: 1px solid #ffffff2b; font-size: 21px; line-height: 1.35; color: #cfc8dc; }
+#leistung b { font-size: 27px; color: #8fe3a8; } #leistung[data-u="geht so"] b { color: #f2c76b; } #leistung[data-u="ruckelt"] b { color: #ff7d6b; }
+#leistung p { margin: 4px 0; } #leistung small { display: block; color: #8d86a0; font-size: 18px; } #leistung div { display: flex; gap: 10px; margin-top: 10px; }
+#leistung button { flex: 1; min-height: 48px; font: inherit; color: #efeaf6; background: #ffffff14; border: 1px solid #ffffff2b; border-radius: 6px; cursor: pointer; } #leistung button:hover { background: #ffffff26; }
+/* Außerhalb des Kampfs und über offenen Tafeln nur die eine Zeile */
+#spiel:has(.sheet) #leistung, #spiel:has(#hud[hidden]) #leistung { width: auto; top: 4px; padding: 4px 14px; } #spiel:has(.sheet) #leistung > :not(b), #spiel:has(#hud[hidden]) #leistung > :not(b) { display: none; } #spiel:has(.sheet) #leistung b, #spiel:has(#hud[hidden]) #leistung b { font-size: 21px; }
+#leistung button { text-align: center; }

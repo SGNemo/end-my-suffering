@@ -162,10 +162,15 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T, e); const gut = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; if (gut) gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.bindFramebuffer(gl.FRAMEBUFFER, alt); gl.deleteFramebuffer(fb);
     return gut ? { w, h, d, bw: HB.w, bh: HB.h, ax: HB.x, ay: HB.y } : null;
   }
-  private heroMass = new Map<number, [number, number]>();
+  private heroMass = new Map<number, [number, number]>(); /** Wo im Bild die Figur steht (links, oben, rechts, unten in Punkten von HB), sofern bekannt. Der leere Rest wird dann gar nicht erst gezeichnet. */ private rahmen = new Map<number, readonly [number, number, number, number]>();
+  /** Ausschnitt einer Figur samt Platz für Umriss (Modus 0 und 1) oder aufsteigenden Rauch (Modus 2), passend zu den Reichweiten in FS_HERO. */
+  private ausschnitt(s: Sprite, mode: number): number[] {
+    const b = this.rahmen.get(+s.f); if (!b) return [0, 0, HB.w, HB.h, HB.x, HB.y]; const [x, o, u] = mode === 2 ? [110, 130 + 116 * (s.aura ?? 0), 30] : [9, 9, 9], x0 = Math.max(0, b[0] - x), y0 = Math.max(0, b[1] - o), x1 = Math.min(HB.w, b[2] + x), y1 = Math.min(HB.h, b[3] + u);
+    return [x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0), HB.x - x0, HB.y - y0];
+  }
   /** Lädt ein frisch gezeichnetes Heldenbild in Platz i. */
-  heroPic(i: number, c: HTMLCanvasElement): void {
-    const gl = this.gl; this.heroMass.set(i, [c.width, c.height]); gl.activeTexture(gl.TEXTURE0);
+  heroPic(i: number, c: HTMLCanvasElement, rahmen?: readonly [number, number, number, number]): void {
+    const gl = this.gl; this.heroMass.set(i, [c.width, c.height]); if (rahmen) this.rahmen.set(i, rahmen); else this.rahmen.delete(i); gl.activeTexture(gl.TEXTURE0);
     // Plätze hinter der festen Zahl entstehen beim ersten Bild (Spiegel der Königin: HB.n + 200)
     if (!this.heroTex[i]) { gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i] = gl.createTexture()!); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, a, b); }
     gl.bindTexture(gl.TEXTURE_2D, this.heroTex[i]!); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); /* weiche Stufen für den Rauch der Aura */ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -195,8 +200,8 @@ export class Renderer {
   }
   private sprite(s: Sprite, mode: number, kennung = .5): void {
     if (s.geg) return this.gegner(s, mode);
-    const gl = this.gl, H = s.atlas === 'hero', pack = FIGUREN.find(k => this.atlas[k]!.f[s.f]) ?? 'fig', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: [0, 0, HB.w, HB.h, HB.x, HB.y] } } as Atlas : this.atlas[pack]!, f = A.f[s.f]; if (!f) return;
-    if (H && mode === 1 && s.hi <= .004 && (s.aura ?? 0) <= .01) return;
+    const gl = this.gl, H = s.atlas === 'hero', pack = FIGUREN.find(k => this.atlas[k]!.f[s.f]) ?? 'fig', A = H ? { w: HB.w, h: HB.h, f: { [s.f]: this.ausschnitt(s, mode) } } as Atlas : this.atlas[pack]!, f = A.f[s.f]; if (!f) return;
+    if (H && (s.al <= .003 || mode === 1 && s.hi <= .004 && (s.aura ?? 0) <= .01)) return;
     const u = H ? this.use('hero', [['uC', this.heroTex[+s.f]!], ['uR', 'rauschen'], ['uF', this.formTex.get(+s.f) ?? this.heroTex[+s.f]!]]) : this.use('fig', FIG[pack]);
     const f1 = (n: string, v: number) => { if (u[n]) gl.uniform1f(u[n]!, v); }, f2 = (n: string, a: number, b: number) => { if (u[n]) gl.uniform2f(u[n]!, a, b); };
     f2('uPos', s.x, s.y); f2('uAt', f[0], f[1]); f2('uSize', f[2], f[3]); f2('uAnk', f[4], f[5]); f2('uAtlas', A.w, A.h); f2('uScl', s.scale / Math.sqrt(s.sq), s.scale * s.sq);

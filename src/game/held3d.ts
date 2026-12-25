@@ -103,7 +103,7 @@ export class Held3D {
   male(p: Pose, x: number, y: number, dt: number, t: number, S: number, a: { w: number; h: number; x: number; y: number }, blink: number): HTMLCanvasElement {
     const W = Math.round(a.w * S), H = Math.round(a.h * S); this.groesse(W, H);
     const nx = x / PPM, ny = -y / PPM, dx = nx - this.basis.x, dy = ny - this.basis.y; if (Math.hypot(dx, dy) > 6) this.mantel.init = false;
-    const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 1; i <= n; i++) { this.basis.set(nx - dx * (1 - i / n), ny - dy * (1 - i / n), 0); const weit = Math.hypot(dx, dy) > .25; this.mantel.mit(dx / n * (weit ? .95 : .82), dy / n * (weit ? 1 : .9)); this.haar.mit(dx / n * (weit ? .95 : .85), dy / n * (weit ? 1 : .9)); this.setze(p, t); this.vrm.expressionManager?.setValue('blink', blink); this.schritt(dt / n, 2.4); }
+    const n = Math.max(1, Math.ceil(dt / .017)); for (let i = 1; i <= n; i++) { this.basis.set(nx - dx * (1 - i / n), ny - dy * (1 - i / n), 0); const weit = Math.hypot(dx, dy) > .25; this.mantel.mit(dx / n * (weit ? .95 : .82), dy / n * (weit ? 1 : .9)); this.haar.mit(dx / n * (weit ? .95 : .85), dy / n * (weit ? 1 : .9)); this.setze(p, t); this.vrm.expressionManager?.setValue('blink', blink); this.zwischen = i < n; this.schritt(dt / n, 2.4); }
     const c = this.cam as T.OrthographicCamera; c.left = -a.x / PPM; c.right = (a.w - a.x) / PPM; c.top = a.y / PPM; c.bottom = (a.y - a.h) / PPM; c.position.set(nx, ny + 20 * Math.sin(BLICK), 20 * Math.cos(BLICK)); c.rotation.set(-BLICK, 0, 0); c.updateProjectionMatrix(); this.bild(Math.max(1, S * .8)); const l = this.leinwand as Zeichnung, nr = ++zeichnung; l.form = () => { if (nr === zeichnung) this.tusche.formbild(this.r); return l; }; return l;
   }
   private weit = new T.PerspectiveCamera(60, 16 / 9, .06, 20);
@@ -131,7 +131,8 @@ export class Held3D {
   knochen(n: string): [number, number] { return this.punkt((this.welt(n) ?? this.welt('head')).getWorldPosition(new T.Vector3())); }
   protected punkt(q: T.Vector3): [number, number] { q.sub(this.basis); return [q.x * PPM, -(q.y * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
-  schritt(dt: number, wind = 0) { this.vrm.update(dt); this.root.updateMatrixWorld(true); if (!this.mantel.init) this.haar.init = false; this.mantel.schritt(this, dt, wind); this.haar.schritt(dt, wind, this.boden); }
+  schritt(dt: number, wind = 0) { this.vrm.update(dt); this.root.updateMatrixWorld(true); if (!this.mantel.init) this.haar.init = false; this.mantel.schritt(this, dt, wind, !this.zwischen); this.haar.schritt(dt, wind, this.boden, !this.zwischen); }
+  /** Zwischenschritt der Rechnung, den niemand sieht: Stoff und Haar bewegen sich, ihre Flächen entstehen erst beim letzten. */ private zwischen = false;
   private tusche = new Tusche();
   private groesse(W: number, H: number): void { const c = this.leinwand; if (c.width !== W || c.height !== H) { this.r.setPixelRatio(1); this.r.setSize(W, H, false); } }
   /** Gibt frei, was die Figur in der Grafikkarte belegt. Sie bleibt benutzbar. */
@@ -177,7 +178,7 @@ export class Mantel {
   protected koerper(H: Held3D): [T.Vector3, T.Vector3, number][] { return this.beine(H); }
   protected beine(H: Held3D): [T.Vector3, T.Vector3, number][] {
     const bein: [T.Vector3, T.Vector3, number][] = []; for (const s of ['left', 'right']) { const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); H.welt(s + 'UpperLeg').getWorldPosition(a); H.welt(s + 'LowerLeg').getWorldPosition(b); H.welt(s + 'Foot').getWorldPosition(c); bein.push([a, b, .108], [b, c, .112]); } return bein; }
-  schritt(H: Held3D, dt: number, wind: number) { const { SP, ZE } = this, m = this.traeger(H);
+  schritt(H: Held3D, dt: number, wind: number, formen = true) { const { SP, ZE } = this, m = this.traeger(H);
     if (!this.init) { this.init = true; for (let z = 0; z < ZE; z++) for (let s = 0; s < SP; s++) { const q = this.anker(m, s, z); this.p[z * SP + s].copy(q); this.o[z * SP + s].copy(q); } }
     const bein = this.koerper(H);
     this.rest += Math.min(dt, .1); const h = 1 / 120, dy = this.len / (ZE - 1), ab = new T.Vector3(), q = new T.Vector3();
@@ -187,7 +188,7 @@ export class Mantel {
       const zug = (a: number, b: number, L: number, hart: number, fa: boolean) => { const A = this.p[a], B = this.p[b]; ab.copy(B).sub(A); const l = ab.length() || 1e-5, f = (l - L) / l * hart; if (fa) B.addScaledVector(ab, -f); else { A.addScaledVector(ab, f * .5); B.addScaledVector(ab, -f * .5); } };
       for (let k = 0; k < 4; k++) { for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const i = z * SP + s; zug(i - SP, i, dy, 1, z === 2); if (s) zug(i - 1, i, this.breite(z), .5, false); if (s > 1) zug(i - 2, i, this.breite(z) * 628 / 338, .15, false); if (z > 3) zug(i - 2 * SP, i, 2 * dy, .12, false); }
         for (let z = 2; z < ZE; z++) for (let s = 0; s < SP; s++) { const p = this.p[z * SP + s]; for (const [a, b, r] of bein) { ab.copy(b).sub(a); const u = clamp(q.copy(p).sub(a).dot(ab) / ab.lengthSq()); q.copy(a).addScaledVector(ab, u); const d = p.distanceTo(q); if (d < r) p.sub(q).multiplyScalar(r / Math.max(d, .001)).add(q); } if (p.y < H.boden + .03) p.y = H.boden + .03; } } }
-    const a = this.geo.getAttribute('position') as T.BufferAttribute; this.p.forEach((p, i) => a.setXYZ(i, p.x, p.y, p.z)); a.needsUpdate = true; this.geo.computeVertexNormals();
+    if (!formen) return; const a = this.geo.getAttribute('position') as T.BufferAttribute; this.p.forEach((p, i) => a.setXYZ(i, p.x, p.y, p.z)); a.needsUpdate = true; this.geo.computeVertexNormals();
   }
   /** Wird die Figur versetzt, geht der Mantel großteils mit, sonst schlägt er bei schnellen Sprüngen über den Kopf. */
   mit(x: number, y: number): void { for (const q of [this.p, this.o]) for (const p of q) { p.x += x; p.y += y; } }
