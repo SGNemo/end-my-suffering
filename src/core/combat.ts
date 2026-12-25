@@ -75,9 +75,12 @@ export interface Setup {
   /** Getragene Relikte und verbesserte Karten. */ relikte?: RelikId[]; besser?: CardId[];
 }
 export interface Ev {
-  step: Step; hits: number[]; bleeds: number[]; bolts: number[]; deaths: { uid: number; slot: number; bleed: number; gift: number }[]; gifts: number[]; fires: number[]; blasts: number[];
+  step: Step; hits: number[]; bleeds: number[]; bolts: number[]; deaths: { uid: number; slot: number; bleed: number; gift: number }[]; /** Bosse, die in diesem Glied ein weiteres Fünftel ihres Lebens verloren haben. */ kerben: { uid: number; slot: number }[]; gifts: number[]; fires: number[]; blasts: number[];
   heal: number; over: number; shield: number; broke: boolean; mainHitBy: number | null; bleedDmg: number; giftDmg: number;
 }
+
+/** Bosse, deren Regeln direkt hier stehen. */
+const ALTE_BOSSE: ReadonlySet<EnemyId> = new Set<EnemyId>(['gloeckner', 'koenigin', 'faenger']);
 
 export class Combat {
   t = 0; hp: number; maxHp: number; shield = 0; charge = 0;
@@ -242,7 +245,7 @@ export class Combat {
   // ---------- Bausteine ----------
   ev(kind: StepKind, by: Source, actor: Step['actor'], parent: number): Ev {
     const step: Step = { i: this.steps.length, parent, kind, by, actor, hits: [], mods: [], amount: 0, main: { hp: this.hp, shield: this.shield, charge: this.charge } };
-    return { step, hits: [], bleeds: [], bolts: [], deaths: [], gifts: [], fires: [], blasts: [], heal: 0, over: 0, shield: 0, broke: false, mainHitBy: null, bleedDmg: 0, giftDmg: 0 };
+    return { step, hits: [], bleeds: [], bolts: [], deaths: [], kerben: [], gifts: [], fires: [], blasts: [], heal: 0, over: 0, shield: 0, broke: false, mainHitBy: null, bleedDmg: 0, giftDmg: 0 };
   }
   push(ev: Ev): void {
     ev.step.i = this.steps.length; ev.step.main = { hp: Math.max(0, this.hp), shield: this.shield, charge: this.charge, ...(ev.step.kind === 'chef' && { max: this.maxHp }) };
@@ -250,9 +253,10 @@ export class Combat {
     this.triggers[ev.step.by] = (this.triggers[ev.step.by] ?? 0) + 1;
     if (ev.step.by in CARDS && ev.step.by !== 'schwer') this.lastCard = ev.step.by as CardId;
   }
+  private kerben = new Map<number, number>();
   hurt(ev: Ev, e: EnemyState, dmg: number, physical: boolean): number {
     if (e.hp <= 0) return 0;
-    dmg *= this.power(ev) * (1 + (this.troops.find(x => x.id === ev.step.by)?.stark ?? 0)); if (e.id === 'koenigin') dmg *= this.offen ? B.spiegel.auf : B.spiegel.zu; if (e.id === 'faenger') dmg *= this.t < this.benommen ? B.lied.auf : this.gelockt() ? B.lied.zu : 1; if (this.chef?.schaden) dmg = this.chef.schaden(e, dmg, ev.step);
+    dmg *= this.power(ev) * (1 + (this.troops.find(x => x.id === ev.step.by)?.stark ?? 0) + (ev.step.by in TROOPS ? (this.has('trommel') ? B.trommelHart : 0) + (this.has('leitwolf') ? B.leitHart : 0) : 0)); if (e.id === 'koenigin') dmg *= this.offen ? B.spiegel.auf : B.spiegel.zu; if (e.id === 'faenger') dmg *= this.t < this.benommen ? B.lied.auf : this.gelockt() ? B.lied.zu : 1; if (this.chef?.schaden) dmg = this.chef.schaden(e, dmg, ev.step);
     if (physical) dmg = Math.max(1, dmg - e.armor);
     dmg = Math.max(1, Math.round(dmg));
     const real = Math.min(dmg, e.hp);
@@ -260,6 +264,10 @@ export class Combat {
     e.hp -= real;
     ev.step.hits.push({ uid: e.uid, dmg, hp: e.hp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, dead: e.hp <= 0 });
     ev.step.amount += dmg;
+    // Ein Boss, der ein Fünftel verliert, zählt für `ernte`, `funke`, `rausch`, Wolf und Moorfunke wie ein Toter. Jedes Fünftel nur einmal, auch wenn er sich heilt.
+    if (e.hp > 0 && (e.uid === this.chefUid || ALTE_BOSSE.has(e.id))) {
+      const n = Math.floor((1 - e.hp / e.maxHp) * B.kerben); if (n > (this.kerben.get(e.uid) ?? 0)) { this.kerben.set(e.uid, n); ev.kerben.push({ uid: e.uid, slot: e.slot }); }
+    }
     if (e.hp <= 0) {
       ev.deaths.push({ uid: e.uid, slot: e.slot, bleed: e.bleed, gift: e.gift });
       // Kerzenstummel: der Rest springt weiter, im selben Glied. Kraft und Relikte stecken schon drin.
@@ -675,15 +683,22 @@ export class Combat {
       if (this.troop('kroete') && this.once('kroete')) this.gainShield('kroete', 'kroete', p, B.kroeteSchild);
     }
     for (const d of ev.deaths) {
-      const near = this.targets().sort((a, b) => Math.abs(a.slot - d.slot) - Math.abs(b.slot - d.slot));
-      if (this.has('ernte') && this.once('ernte')) this.heal('ernte', p, this.w('ernte', B.ernte));
-      if (!near.length) continue;
-      if (this.has('ansteckung') && d.bleed > 0 && this.once('ansteckung', d.uid)) this.bleed('sprung', 'ansteckung', d.uid, p, near.slice(0, this.ab('ansteckung', 2)).map(e => ({ e, n: d.bleed })));
-      if (this.has('sporen') && d.gift > 0 && this.once('sporen', d.uid)) this.poison('sporen', d.uid, p, near.map(e => ({ e, n: Math.round(this.w('sporen', d.gift)) })));
-      if (this.has('funke')) { const e = this.fresh('funke', near.map(q => q.uid))[0]; if (e) { this.mark('funke', [e]); this.bolt('funke', d.uid, p, [e], this.w('funke', B.funke)); } }
-      if (this.troop('wolf') && this.once('wolf')) this.troopAct('wolf', p, near[0]!);
-      if (this.has('rausch') && this.once('rausch')) this.mainStrike('rausch', p, null, this.w('rausch', 1));
-      if (this.troop('irrlicht') && this.once('irrlicht')) this.repeat(p);
+      const near = this.naechste(d.slot);
+      if (this.has('ansteckung') && near.length && d.bleed > 0 && this.once('ansteckung', d.uid)) this.bleed('sprung', 'ansteckung', d.uid, p, near.slice(0, this.ab('ansteckung', 2)).map(e => ({ e, n: d.bleed })));
+      if (this.has('sporen') && near.length && d.gift > 0 && this.once('sporen', d.uid)) this.poison('sporen', d.uid, p, near.map(e => ({ e, n: Math.round(this.w('sporen', d.gift)) })));
+      this.beute(d, p);
     }
+    for (const d of ev.kerben) this.beute(d, p);
+  }
+  private naechste(slot: number): EnemyState[] { return this.targets().sort((a, b) => Math.abs(a.slot - slot) - Math.abs(b.slot - slot)); }
+  /** Was auf einen Tod wartet, oder auf ein verlorenes Fünftel eines Bosses. */
+  private beute(d: { uid: number; slot: number }, p: number): void {
+    const near = this.naechste(d.slot);
+    if (this.has('ernte') && this.once('ernte')) this.heal('ernte', p, this.w('ernte', B.ernte));
+    if (!near.length) return;
+    if (this.has('funke')) { const e = this.fresh('funke', near.map(q => q.uid))[0]; if (e) { this.mark('funke', [e]); this.bolt('funke', d.uid, p, [e], this.w('funke', B.funke)); } }
+    if (this.troop('wolf') && this.once('wolf')) this.troopAct('wolf', p, near[0]!);
+    if (this.has('rausch') && this.once('rausch')) this.mainStrike('rausch', p, null, this.w('rausch', 1));
+    if (this.troop('irrlicht') && this.once('irrlicht')) this.repeat(p);
   }
 }

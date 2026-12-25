@@ -26,8 +26,8 @@ export function playFight(c: Combat, seen: Set<string>, rng: Rng, clicks: number
 export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
   const r = R.startRun(m, seed, o.start), rng = new Rng(seed ^ 0x9e3779b9), fights: FightLog[] = [], picked: CardId[] = [];
   const val = (c: CardId): number => {
-    if (o.want) return (o.want.cards.includes(c) ? 100 - o.want.cards.indexOf(c) : 0) + rng.next();
-    const s = R.cardSynergy(c, r); return s.cards.length + s.troops.length + (R.works(c, r.cards, r.troops.map(t => t.id)) ? 1 : -2) + (CARDS[c].wenn ? 0 : 1) + STUFEN[CARDS[c].stufe].rang * .8 + rng.next() * 2.5;
+    const plan = o.want?.cards.includes(c) ? 100 - o.want.cards.indexOf(c) : 0;
+    const s = R.cardSynergy(c, r); return plan + s.cards.length + s.troops.length + (R.works(c, r.cards, r.troops.map(t => t.id)) ? 1 : -2) + (CARDS[c].wenn ? 0 : 1) + STUFEN[CARDS[c].stufe].rang * .8 + rng.next() * 2.5;
   };
   const pickCard = (ids: CardId[]) => { const c = ids.slice().sort((a, b) => val(b) - val(a))[0]; if (c) { r.cards.push(c); picked.push(c); } };
   const tval = (t: TroopId): number => o.want ? (o.want.troops.includes(t) ? 50 : 0) + rng.next()
