@@ -236,3 +236,11 @@ em{font-style:normal;color:#ffc98a}
 .ende.gut.rund:before{background:radial-gradient(640px 200px at 50% 38%,#030204a0,#03020400),linear-gradient(180deg,#030204b0,#03020440 34%,#03020490 48%,#03020480)}
 .theke.solo{animation:auf .3s}.laden.schlecht:before{opacity:.5}.laden.schlecht header small{color:#c0305a}.laden.schlecht .opts:before{opacity:0}
 #gegen.nuraugen{-webkit-mask:radial-gradient(40px 17px at 396px 317px,#000 55%,#0000),radial-gradient(40px 17px at 534px 282px,#000 55%,#0000);mask:radial-gradient(40px 17px at 396px 317px,#000 55%,#0000),radial-gradient(40px 17px at 534px 282px,#000 55%,#0000);filter:saturate(1.7) brightness(.95) drop-shadow(0 0 14px #ff2ad0);animation:auf 1.6s ease-in}
+/* Anzeige zum Testen (leistung.ts), oben links, stört keine Schaltfläche */
+#leistung { position: absolute; left: 24px; top: 24px; z-index: 60; width: 470px; padding: 14px 18px; border-radius: 8px; background: #07060bd9; border: 1px solid #ffffff2b; font-size: 21px; line-height: 1.35; color: #cfc8dc; }
+#leistung b { font-size: 27px; color: #8fe3a8; } #leistung[data-u="geht so"] b { color: #f2c76b; } #leistung[data-u="ruckelt"] b { color: #ff7d6b; }
+#leistung p { margin: 4px 0; } #leistung small { display: block; color: #8d86a0; font-size: 18px; } #leistung div { display: flex; gap: 10px; margin-top: 10px; }
+#leistung button { flex: 1; min-height: 48px; font: inherit; color: #efeaf6; background: #ffffff14; border: 1px solid #ffffff2b; border-radius: 6px; cursor: pointer; } #leistung button:hover { background: #ffffff26; }
+/* Außerhalb des Kampfs und über offenen Tafeln nur die eine Zeile */
+#spiel:has(.sheet) #leistung, #spiel:has(#hud[hidden]) #leistung { width: auto; top: 4px; padding: 4px 14px; } #spiel:has(.sheet) #leistung > :not(b), #spiel:has(#hud[hidden]) #leistung > :not(b) { display: none; } #spiel:has(.sheet) #leistung b, #spiel:has(#hud[hidden]) #leistung b { font-size: 21px; }
+#leistung button { text-align: center; }

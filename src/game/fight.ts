@@ -121,13 +121,13 @@ export class Fight {
     const treffer = (g: Glied) => g.by !== 'gegner' && g.hits.some(h => h.dmg > 0), letzter = G.findLastIndex(treffer), sieg = this.c.over === 'sieg' ? G.findLastIndex(g => g.hits.some(h => h.dead)) : -1, fin = sieg >= 0 ? sieg : G.length >= 5 ? letzter : -1, st = this.st; if (fin >= 0) { st.finaleBei = st.t + P.treffer[fin]!; if (fin > 0) st.still(P.treffer[fin]! - .12, .12, .85); }
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
-      const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (i === fin) this.finale(s, vor, i === sieg); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
+      st.glieder = G.length; const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (i === fin) this.finale(s, vor, i === sieg); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
       if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
     }
     if (!this.skip) await this.sleep(P.ende - t);
     notiere(G.length - 1); if (this.skip) { this.st.dimTo = 0; return; }
     if (long && sum > 0 && (isNew || imp.steps.length >= 6)) this.ui.chainSum(sum, imp.steps.length);
-    if (isNew) await this.sleep(.35); this.st.dimTo = 0; st.kette = 0;
+    if (isNew) await this.sleep(.35); this.st.dimTo = 0; st.kette = st.glieder = 0;
   }
 
   /** Volle Folge der Impact-Frames auf dem Einschlag dieses Glieds. Ein kritischer Hieb bringt sie schon selbst mit. */
