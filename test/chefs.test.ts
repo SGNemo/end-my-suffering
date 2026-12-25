@@ -206,3 +206,18 @@ test('Geist im Glas: Er wächst, Schaden drückt ihn klein, die Flasche hält ih
     } });
   } assert.ok(ein > 3 && hin > 0 && woge > 0, `${ein} ${hin} ${woge}`);
 });
+test('Hans: jeder Stachel steckt irgendwo, Ketten reißen sie heraus, ganz kahl ist er schutzlos, dann wächst alles nach', () => {
+  for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
+    const c = zaeh(make('hans', o)), b = c.enemies[0]!, H = B.hans; let nackt = 0, kleid = 0, reiss = 0, salven = 0, liegt = false, dmg = b.dmg; const summe = (s: { stacheln?: object }) => Object.values(s.stacheln ?? {}).reduce((a: number, n) => a + (n as number), 0);
+    lauf(c, 900, S => { let weg = 0; for (const [i, s] of S.entries()) {
+      if (s.kind === 'chef' && s.stacheln) { const n = summe(s); assert.ok(n <= H.kleid && Object.values(s.stacheln).every(x => x >= 0)); if (c.troops.every(t => t.hp > 0) && !liegt) assert.ok(n > 0); }
+      if (s.was === 'gespickt') { assert.ok(!liegt); assert.ok(s.wert! >= 1 && s.wert! <= H.salve); assert.ok((s.stacheln![s.wen ?? 'main'] ?? 0) >= s.wert!); }
+      if (s.was === 'salve') { salven++; assert.equal(S[i + 1]?.kind, 'angriff'); }
+      if (s.was === 'rausgerissen') { reiss++; weg += s.wert!; assert.ok(s.hits[0]!.dmg > 0); }
+      if (s.was === 'igelnackt') { nackt++; assert.equal(summe(s), 0); liegt = true; dmg = b.dmg; }
+      if (s.was === 'stachelkleid') { kleid++; assert.equal(s.stacheln!.er, H.kleid); assert.ok(b.dmg > dmg); liegt = false; }
+      if (liegt) assert.ok(!(s.kind === 'angriff' && s.by === 'gegner'));
+    } assert.ok(weg <= H.jeKette); });
+    assert.ok(reiss > 10 && salven > 2 && nackt > 1 && kleid >= nackt - 1, `${reiss} ${salven} ${nackt} ${kleid}`);
+  }
+});

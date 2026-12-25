@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -179,6 +179,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   geist:      { id: 'geist', name: 'Der Geist im Glas', hp: 700, dmg: 12, every: 4.4, hinweis: 'Er wächst die ganze Zeit und schlägt immer härter zu. Dein Schaden drückt ihn zurück, bis ihn seine Flasche einsaugt' },
   frost:      { id: 'frost', name: 'Väterchen Frost', hp: 830, dmg: 18, every: 4.8, hinweis: 'Friert deine Karten ein und schlägt mit dem zu, was sie ausgelöst hätten. Ketten tauen das Eis, dann stürzt alles auf ihn' },
   heinrich:   { id: 'heinrich', name: 'Der Eiserne Heinrich', hp: 670, dmg: 11.7, every: 4.8, hinweis: 'Seine Eisenbänder fangen deinen Schaden auf, sein nächster Hieb gibt ihn zurück. Triff ihn vorher hart genug, dann springt ein Band' },
+  hans:       { id: 'hans', name: 'Hans mein Igel', hp: 780, dmg: 13.8, every: 4.6, hinweis: 'Spickt euch mit seinen Stacheln, dann trifft er härter. Deine Ketten schleudern sie zurück. Hat er keinen mehr, ist er schutzlos' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Gefährten an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -235,6 +236,8 @@ export const B = {
   heinrich: { baender: 3, faengt: .4, band: .07, zurueck: 1.5, spuerbar: 12, rad: .8, rest: .35, sproede: .93, stufe: 25, auf: 1.4, ohne: 1.1, baff: 3, schnell: .9, wut: 1.2, puls: 2.5, bricht: .015 },
   /** Geist im Glas: so viel muss er unter eine Größe fallen, bis sie zählt (sonst flackert es); Größe am Anfang (0 bis 1), so viel wächst er je Sekunde, so stark drückt ihn der Anteil seines Lebens, den du ihm nimmst, höchstens je Kette; so oft hält die Flasche, Sekunden darin, Größe danach je Mal, kleiner wird er ohne Flasche nicht, Pause vor seinem nächsten Hieb; je Größe sein Hieb und der Schaden auf ihn; Anteil je Treffer der Woge (sie trifft zweimal); Schaden auf ihn in der Flasche und ohne sie, Zorn ohne sie. */
   geist: { spiel: .05, anfang: .35, waechst: .09, druck: 5.4, jeKette: .3, haelt: 2, drin: [3, 2.6], heraus: [.75, .95], rest: .25, pause: .7, wucht: [.8, .95, 1.1, 1.3, 1.5], zu: [.75, .8, .85, .95, 1.05], woge: .7, auf: 1.5, ohne: 1.1, zorn: 1.2 },
+  /** Hans mein Igel: Stacheln im Kleid; so viele stecken nach einem Hieb und nach der Salve im Opfer; Sekunden bis zur ersten Sackpfeife, Abstand, Pause nach dem Nachwachsen, so lange bläst er; Wucht der Salve; je steckendem Stachel um so viel härter; so viele fliegen je Kette höchstens zurück, Schaden je Stachel; Schaden auf ihn mit vollem Kleid und nackt, Sekunden nackt, Zorn je neuem Kleid. */
+  hans: { kleid: 12, je: 2, salve: 5, erstes: 3, abstand: 7, pause: 3, dauer: 1.6, wucht: 1.2, weh: .05, jeKette: 4, wurf: 7, zu: .7, auf: 1.5, nackt: 4.5, zorn: 1.1 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */

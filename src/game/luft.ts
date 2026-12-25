@@ -15,6 +15,8 @@ export const LUFT: Record<string, Luft> = {
   lebkuchen: L({ warm: 1.35, mond: 4.6, ton: [.98, .90, 1.22], dunst: [.036, .018, .044], dicht: .40, hoch: 2.4, zug: 8, strahl: [.210, .186, .345], neig: .34, mitte: 900, breit: 560 }),
   dach: L({ warm: 1.35, mond: 3, ton: [.88, 1, 1.12], dunst: [.016, .028, .050], dicht: .40, hoch: 3.4, zug: 16, strahl: [.112, .154, .230], neig: -.12, mitte: 760, breit: 520 }),
   // Blaue Stunde über Schnee: Der Boden wirft viel zurück, deshalb wenig Mond, dafür kräftige Fenster
+  // Kaltes Licht steht nur hinter dem Tunnel, davor glimmt der Meiler
+  dorn: L({ warm: 1.7, mond: 4.2, ton: [.82, .95, 1.22], dunst: [.024, .032, .056], dicht: .44, hoch: 2.4, zug: 8, strahl: [.250, .330, .470], neig: .30, mitte: 1330, breit: 330 }),
   winter: L({ warm: 1.5, mond: 2.6, ton: [.80, .95, 1.22], dunst: [.018, .030, .050], dicht: .40, hoch: 2.6, zug: 8, strahl: [.110, .150, .215], neig: .30, mitte: 1050, breit: 520 }),
   schloss: L({ warm: 1.7, mond: 2.6, ton: [.96, .97, 1.12], dunst: [.013, .011, .032], dicht: .26, hoch: 5, zug: 3, fensterLicht: [.050, .048, .125], fenster: [[1000, 130, 900, 560, 150, 13, 2], [1330, 130, 1210, 560, 110, 13, 2], [690, 130, 590, 560, 110, 13, 2]] }),
   gang: L({ warm: 1.9, mond: 2.6, ton: [.94, .98, 1.12], dunst: [.022, .022, .040], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.090, .120, .217], fenster: [[354, 150, 540, 620, 105, 12, 1]] }),
@@ -29,7 +31,7 @@ export const LUFT: Record<string, Luft> = {
 };
 
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */
-export const WIEGT: Record<string, number> = { wald: 5, moor: 9, lebkuchen: 3, winter: 2, hohlweg: 4 };
+export const WIEGT: Record<string, number> = { wald: 5, moor: 9, lebkuchen: 3, winter: 2, hohlweg: 4, dorn: 4 };
 const KOPF = `#version 300 es
 precision highp float; float sst(float a,float b,float x){ return smoothstep(a,b,x); }
 uniform sampler2D uLa; vec3 hell(vec2 p){ vec3 L=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; return L/(1.+.45*max(L.r,max(L.g,L.b))); }

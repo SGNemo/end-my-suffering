@@ -122,3 +122,16 @@ export function rumpelRuhe(t: number): Blattpose { const P = RUMPEL_P, u = t % 8
 export const DREIZEHN_P = satz({
   ruhe: { b: 'k1' }, spiegelt: { b: 'k2' }, stell: { b: 'k1' }, heb: { b: 'k2' }, kipp: { b: 'r4' }, schaut: { b: 'k1' }, offen: { b: 'r2' }, zu: { b: 'k2' }, zieht: { b: 'k2' }, ruft: { b: 'r2' }, fluch: { b: 'r4' }, zuck: { b: 'r1' }, treffA: { b: 'r1' }, matt: { b: 'r3' }, steht: { b: 'k3' }, bricht: { b: 'k4' },
 });
+
+/** Hans mein Igel: k1 kauert sprungbereit (Ruhe), k2 springt mit ausgestreckten Krallen, a1 dreht sich ein und schleudert, a2 steht aufrecht und spielt den Dudelsack, r1 zurückgeworfen, r2 zusammengerollt am Boden, auch als rollende Kugel. */
+export const HANS_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .982, sx: 1.008 }, wittert: { b: 'k1', kopf: -9, lehn: -.02 }, horcht: { b: 'k1', kopf: 10, dreh: 5, sy: 1.01 }, duckt: { b: 'k1', sy: .90, sx: 1.04, lehn: -.05, kipp: 5 }, landet: { b: 'k1', sy: .86, sx: 1.06, lehn: -.04 },
+  springt: { b: 'k2', lehn: -.06, dreh: -6 }, reisst: { b: 'k2', rot: -.20, lehn: -.10, dreh: -14 }, zurueck: { b: 'k2', rot: .10, lehn: .06 },
+  spannt: { b: 'a1', lehn: .05, dreh: 7 }, straeubt: { b: 'a1', sy: 1.02, sx: 1.03, lehn: .02 }, schleudert: { b: 'a1', lehn: -.12, dreh: -20, sy: .96 }, haelt: { b: 'a1', lehn: -.05, dreh: -10 },
+  setztan: { b: 'a2', lehn: .02, kopf: 6 }, spielt: { b: 'a2' }, spielt2: { b: 'a2', sx: 1.018, sy: 1.006, kopf: -4, lehn: -.012 },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .03 }, taumelt: { b: 'r1', rot: .07, lehn: .04 }, matt: { b: 'r2' }, matt2: { b: 'r2', sy: .975, sx: 1.01 }, liegt: { b: 'r2', sy: .96 },
+});
+/** Die Kugel: zusammengerollt, um ihre eigene Mitte gedreht (`w` im Bogenmaß, negativ rollt sie nach links). */
+export function hansKugel(w: number, k = 1): Blattpose { const x = -5, y = -68, sx = .86 * k, sy = 1.04 * k, c = Math.cos(w), s = Math.sin(w), X = x * sx, Y = y * sy; return { b: 'r2', rot: w, sx, sy, dx: -(X * c - Y * s), dy: -92 - (X * s + Y * c) }; }
+/** Er sitzt nie ganz still wie ein Mensch: lange lauern, dann ein kurzer Ruck des Kopfs, wie ein Tier, das etwas hört. */
+export function hansRuhe(t: number): Blattpose { const u = t % 9.1, P = HANS_P; return u > 3.2 && u < 4.1 ? P.wittert : u > 4.1 && u < 4.5 ? P.duckt : u > 6.9 && u < 8.2 ? P.horcht : Math.floor(t * 1.1) % 2 ? P.atmet : P.ruhe; }

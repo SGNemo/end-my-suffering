@@ -6,7 +6,7 @@ import { SCHATTENWERTE } from './schatten.ts';
 import type { Atlas, Renderer, V3 } from './gl.ts';
 import { K } from './shaders.ts';
 
-export type Ort = 'wald' | 'moor' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'gang' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft';
+export type Ort = 'wald' | 'moor' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'gang' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'dorn' | 'hohlweg' | 'gruft';
 /** Anordnung hinter und vor den Figuren. f Bild, x/y Ort auf dem Boden, s Groesse, w Wind, d Helligkeit. */
 interface Ding { f: string; x: number; y: number; s: number; flip: number; w: number; d: number; }
 type W2S = (x: number, y: number, z?: number) => [number, number];
@@ -132,7 +132,7 @@ function bauen(ort: Ort): Ding[][] {
 }
 
 /** Fernes Wetterleuchten hinter fotorealistischen Plätzen: wie hell, ohne Eintrag keins. */
-const WETTER: Partial<Record<Ort, number>> = { wald: .16, moor: .16, schloss: .24, dach: .14, winter: .10, hohlweg: .14 }, LEER: Ding[][] = [[], [], [], []];
+const WETTER: Partial<Record<Ort, number>> = { wald: .16, moor: .16, schloss: .24, dach: .14, winter: .10, dorn: .14, hohlweg: .14 }, LEER: Ding[][] = [[], [], [], []];
 
 /** Lampen der fotorealistischen Plätze: Ort x, y, Höhe, Reichweite, Stärke, Farbe. Ihr Schein auf der Kulisse ist schon gerechnet, hier stehen Flamme und Licht für die Figuren. Gleiche Zahlen wie in tools/art/platz/<ort>.py. */
 const KERZE: V3 = [1, .60, .24], LAMPEN: Partial<Record<Ort, [number, number, number, number, number, V3][]>> = {
@@ -146,6 +146,8 @@ const KERZE: V3 = [1, .60, .24], LAMPEN: Partial<Record<Ort, [number, number, nu
   // Die Kutschenlampen, eine diesseits, eine jenseits, und das letzte Licht im Wagen
   hohlweg: [[-1.19, 4.38, 2.52, 340, .42, [1, .50, .18]], [.32, 7.76, 3.15, 240, .28, [1, .50, .18]]],
   winter: [[-7.35, 3.95, 2.9, 260, .30, [.30, .64, 1]], [7.6, 5.55, 2.9, 260, .30, [.30, .64, 1]], [-4.0, 9.6, 1.5, 300, .34, KERZE]],
+  // Laternen der Verirrten: im Tunnel, im Dickicht und eine am Boden
+  dorn: [[4.15, 5.95, 2.75, 230, .22, KERZE], [5.75, 6.2, 2.2, 230, .22, KERZE], [4.9, 8.3, 3.2, 200, .16, KERZE], [6.6, 10.4, 3.6, 170, .12, KERZE], [.6, 8.0, 2.2, 220, .18, KERZE], [-3.6, 8.9, 2.5, 200, .16, KERZE], [2.55, 4.75, .55, 260, .26, KERZE]],
   schloss: [[-5.6, 5.5, 2.78, 260, .30, KERZE], [12.5, 4.9, 2.78, 260, .30, KERZE], [2.95, 7.1, .75, 240, .24, KERZE], [-1.9, 7.0, .75, 240, .24, KERZE]],
 };
 
@@ -158,7 +160,7 @@ export class World {
   /** Fliegende Krähen für genau dieses Bild (Schwarm der Krähenhexe): Ort, Größe, Flügelschlag 2 bis 5. */ readonly flug: { x: number; y: number; s: number; n: number }[] = [];
   ort: Ort = 'wald'; private lay: Record<Ort, Ding[][]>; private kr: Kraehe[] = []; private augen: Auge[] = []; private atl: Record<string, Atlas>; private get at(): Atlas['f'] { return this.atl[KULISSEN[this.ort]]!.f; } private p: W2S; stoss: [number, number, number, number][] = []; private blatt: { x: number; y: number; v: number; s: number; c: V3 }[];
   constructor(at: Record<string, Atlas>, p: W2S) {
-    this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt'), lebkuchen: bauen('lebkuchen'), hoehle: bauen('hoehle'), schlaf: bauen('schlaf'), gang: bauen('gang'), dach: bauen('dach'), theater: bauen('wald'), hoelle: bauen('hoelle'), winter: bauen('wald'), hohlweg: bauen('wald'), gruft: bauen('gruft') }; this.setze('wald'); const R = wuerfel(3);
+    this.atl = at; this.p = p; this.lay = { wald: bauen('wald'), moor: bauen('moor'), schloss: bauen('schloss'), stadt: bauen('stadt'), lebkuchen: bauen('lebkuchen'), hoehle: bauen('hoehle'), schlaf: bauen('schlaf'), gang: bauen('gang'), dach: bauen('dach'), theater: bauen('wald'), hoelle: bauen('hoelle'), winter: bauen('wald'), dorn: bauen('wald'), hohlweg: bauen('wald'), gruft: bauen('gruft') }; this.setze('wald'); const R = wuerfel(3);
     this.blatt = Array.from({ length: 13 }, () => ({ x: R() * 2100, y: R() * 1000, v: 26 + 34 * R(), s: R() * 6.28, c: ([[.30, .20, .14], [.24, .16, .18], [.27, .25, .15]] as V3[])[Math.floor(R() * 3)]! }));
   }
   /** Nur in der Hölle: wie hoch der Kamin gerade brennt (1 = Ruhe), `chef/teufel.ts` stellt es ein. */ kamin = 1;
@@ -168,7 +170,7 @@ export class World {
   tueren: Tuer[] = [];
   setze(o: Ort): void {
     this.kamin = 1; this.seelen = 1; this.tueren = o === 'gang' ? TUER_X.map(() => ({ riegel: 5, los: [], auf: 0, licht: .35 })) : [];
-    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' || o === 'hoelle' || o === 'gruft' ? [] as number[][] : o === 'theater' ? [[-13.6, 3.5, 1.91, 1], [9.6, 4.9, .55, -1]] : o === 'schlaf' ? [[-12.9, 4.8, .90, 1], [-1.7, 4.9, .91, -1]] : o === 'hohlweg' ? [[-2.6, 7.0, 4.46, 1], [8.3, 4.9, 1.8, -1], [-5.3, 5.5, 1.06, 1]] : o === 'winter' ? [[4.9, 5.7, 2.84, -1], [-5.2, 5.6, .59, 1]] : o === 'dach' ? [[13.0, 4.4, 2.70, -1], [9.3, 4.6, 2.27, -1], [-8.3, 4.7, 2.25, 1]] : o === 'lebkuchen' ? [[10.6, 6.1, 1.48, -1], [-3.5, 5.4, 1.34, 1]] : o === 'stadt' ? [[3.7, 6.3, 3.26, -1], [12.6, 5.6, 2.30, -1], [-3.0, 5.5, 1.20, 1]] : o === 'schloss' ? [[9.7, 5.7, .87, -1], [5.0, 4.75, .66, 1]] : o === 'wald' ? [[8.4, 8.0, 1.62, -1], [2.2, 5.0, 1.22, -1], [-6.45, 5.27, 2.87, 1]] : [[6.3, 5.6, .73, -1], [-6.45, 5.27, 2.58, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
+    this.ort = o; this.kr = (o === 'hoehle' || o === 'gang' || o === 'hoelle' || o === 'gruft' ? [] as number[][] : o === 'theater' ? [[-13.6, 3.5, 1.91, 1], [9.6, 4.9, .55, -1]] : o === 'schlaf' ? [[-12.9, 4.8, .90, 1], [-1.7, 4.9, .91, -1]] : o === 'dorn' ? [[-3.0, 6.7, 1.1, 1], [-1.9, 6.6, 1.1, -1]] : o === 'hohlweg' ? [[-2.6, 7.0, 4.46, 1], [8.3, 4.9, 1.8, -1], [-5.3, 5.5, 1.06, 1]] : o === 'winter' ? [[4.9, 5.7, 2.84, -1], [-5.2, 5.6, .59, 1]] : o === 'dach' ? [[13.0, 4.4, 2.70, -1], [9.3, 4.6, 2.27, -1], [-8.3, 4.7, 2.25, 1]] : o === 'lebkuchen' ? [[10.6, 6.1, 1.48, -1], [-3.5, 5.4, 1.34, 1]] : o === 'stadt' ? [[3.7, 6.3, 3.26, -1], [12.6, 5.6, 2.30, -1], [-3.0, 5.5, 1.20, 1]] : o === 'schloss' ? [[9.7, 5.7, .87, -1], [5.0, 4.75, .66, 1]] : o === 'wald' ? [[8.4, 8.0, 1.62, -1], [2.2, 5.0, 1.22, -1], [-6.45, 5.27, 2.87, 1]] : [[6.3, 5.6, .73, -1], [-6.45, 5.27, 2.58, 1]]).map(([x, y, z, f]) => ({ x: x!, y: y!, z: z!, flip: f!, weg: -99, ruhe: Math.abs(x! * 1.7) % 5 }));
     const R = wuerfel(o === 'wald' ? 5 : 11); this.augen = Array.from({ length: 6 }, (_, i) => ({ x: 420 + 250 * i + 90 * R(), y: 150 + 90 * R(), g: .8 + .5 * R(), o: R() * 20, c: i % 3 ? [1, .62, .16] : [.62, 1, .30], zu: -99 }));
   }
   /** Druckwelle: Gras und Zweige weichen aus, Kraehen fliegen auf, Augen schliessen sich. */
@@ -289,7 +291,15 @@ export class World {
     if (this.ort === 'dach') { for (const [x, y] of [[664, 108], [678, 72], [712, 48], [672, 142]] as const) r.add.glow(x, y, 34, [.80, .90, 1], .50 * k, 1); r.add.glow(730, 110, 250, [.40, .58, 1], .20 * k, .8); }
     if (this.ort === 'hoehle') { r.mond = [.012, .013, .018]; (PLATZFLAMMEN as unknown as number[][]).forEach(([x, y, z, g], i) => { const o = i * 1.7, f = .86 + .09 * Math.sin(t * 9 + o) + .05 * Math.sin(t * 23 + o * 2), [u, v] = this.p(x!, y!, z!), h = 9 + 60 * g!, S = this.steht; if (S && ((u - S[0]) / S[2]) ** 2 + ((v - S[1] + S[3] * .46) / (S[3] * .52)) ** 2 < 1) return; r.add.glow(u + 1.1 * Math.sin(t * 2.3 + o), v - h * .3, h * .55, [1, .86, .62], .75 * f * k, 1.45); r.add.glow(u, v - h * .3, h * 2, [1, .52, .18], .22 * f * k); if (i % 12 === 0) r.lights.push({ x: u, y: v + 24, r: 230, s: .24 * f * k, c: [1, .62, .32] }); }); }
     if (this.ort === 'hoelle') this.hoellenLicht(r, t, k); if (this.ort === 'gruft') this.seelenLicht(r, t, k);
+    if (this.ort === 'dorn') this.meilerLicht(r, t, k);
     (LAMPEN[this.ort] ?? []).forEach(([x, y, z, reich, s, c], i) => { const aus = this.ort === 'stadt' && Math.sin(t * .9 + i * 3) > .96 ? .5 : 1, fl = (1 + .06 * Math.sin(t * 13 + i * 2) + .04 * Math.sin(t * 31 + i)) * aus, [u, v] = this.p(x, y, z); r.lights.push({ x: u, y: v, r: reich, s: s * fl * (1 - .4 * dim), c }); r.add.glow(u, v, 52, c, .42 * fl); r.add.glow(u, v, 9, [1, .9, .7], .8 * fl); });
+  }
+  private meilerZug = 0;
+  /** Dornenwald: Im Kohlenmeiler glimmt es langsam auf und ab, oben zieht dünner Rauch heraus. Orte wie in `platz/dorn.py`. */
+  private meilerLicht(r: Renderer, t: number, k: number): void {
+    const g = .82 + .13 * Math.sin(t * .7) + .05 * Math.sin(t * 5.3 + 1), [x, y] = this.p(-8.6, 4.4, .6), [a, b] = this.p(-9, 6.6, 2.7); r.lights.push({ x, y: y + 30, r: 640, s: .46 * g * k, c: [1, .42, .12], fest: true });
+    r.add.glow(x, y - 30, 190, [1, .30, .06], .15 * g * k); r.add.glow(a, b, 60, [1, .36, .08], .30 * g * k); if (t < this.meilerZug - 1) this.meilerZug = 0; if (t > this.meilerZug) { this.meilerZug = t + .22; r.arena.qualm('rauch', a + 10 * Math.sin(t * 1.3), b - 50, 52, .13); }
+    for (let i = 0; i < 7; i++) { const u = (t * (.10 + .013 * i) + i * .37) % 1; r.add.glow(a + 46 * Math.sin(i * 2.1 + t * .5) * u + 60 * u, b - 210 * u, 2.6, [1, .46, .12], 1.2 * (1 - u) * Math.min(1, u * 8) * k, 1.2); }
   }
   /** Flaschengruft: In manchen Flaschen wohnt noch jemand. Sie glimmen, jede in ihrem eigenen Atem, und werden wach, wenn er wächst. Orte wie in `platz/gruft.py`. */
   private seelenLicht(r: Renderer, t: number, k: number): void {
@@ -310,7 +320,7 @@ export class World {
     r.stoss = this.stoss.filter(s => t - s[2] < 1.6).map(s => [s[0], s[1], t - s[2], s[3]]);
     const put = (n: number, name: string, x: number, y: number, s: number, flip: number, rot: number, d = 1) => { if (platz && !/^(klammer|riegel|tuer\d|spalt|teller)/.test(name)) return; const f = this.at[name]!; r.kul[n]!.push(x, y, f[0], f[1], f[2], f[3], f[4], f[5], s * flip, s, 0, rot, d); };
     // Mond: kaltes Gegenlicht über den Gegnern, Gegenstück zum warmen Lager
-    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' || this.ort === 'gang' ? [.60, .58, 1] : this.ort === 'theater' ? [.40, .74, .78] : this.ort === 'dach' || this.ort === 'winter' ? [.50, .66, .96] : this.ort === 'stadt' ? [.36, .74, .60] : this.ort === 'lebkuchen' ? [.62, .58, .92] : this.ort === 'hoehle' ? [.50, .54, .72] : this.ort === 'schlaf' ? [1, .50, .24] : this.ort === 'hoelle' ? [.62, .50, .74] : this.ort === 'hohlweg' ? [.56, .62, .92] : this.ort === 'gruft' ? [.60, .50, .96] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .09, M[1] * .09, M[2] * .09]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .40 * (1 - .5 * dim), c: M, fest: true });
+    const M: V3 = this.ort === 'moor' ? [.44, .72, .80] : this.ort === 'schloss' || this.ort === 'gang' ? [.60, .58, 1] : this.ort === 'theater' ? [.40, .74, .78] : this.ort === 'dach' || this.ort === 'winter' ? [.50, .66, .96] : this.ort === 'stadt' ? [.36, .74, .60] : this.ort === 'lebkuchen' ? [.62, .58, .92] : this.ort === 'hoehle' ? [.50, .54, .72] : this.ort === 'schlaf' ? [1, .50, .24] : this.ort === 'hoelle' ? [.62, .50, .74] : this.ort === 'dorn' ? [.50, .60, .92] : this.ort === 'hohlweg' ? [.56, .62, .92] : this.ort === 'gruft' ? [.60, .50, .96] : (SCHATTENWERTE.mondkante as unknown as V3); r.mond = [M[0] * .09, M[1] * .09, M[2] * .09]; r.lights.push({ x: 1450, y: 300, r: 1250, s: .40 * (1 - .5 * dim), c: M, fest: true });
     const schloss = this.ort === 'schloss' || this.ort === 'gang', stadt = this.ort === 'stadt'; const schlaf = this.ort === 'schlaf', hoehle = this.ort === 'hoehle' || this.ort === 'hoelle' || this.ort === 'gruft' || schlaf, dach = this.ort === 'dach' || this.ort === 'theater' || this.ort === 'winter' || this.ort === 'hohlweg'; if (platz) this.platzLicht(r, t, dim, put); else { if (this.ort === 'dach') { this.dachLicht(r, t, dim); put(0, 'mond', 730, 82, .80, 1, -.35, 1.25); } if (schlaf) this.schlafLicht(r, t, dim, put); else if (hoehle) { this.hoehlenLicht(r, t, dim); r.mond = [.012, .013, .018]; } if (this.ort === 'lebkuchen') this.naschLicht(r, t, dim); if (stadt) this.stadtLicht(r, t, dim); if (hoehle) { /* nur Flammen */ } else if (this.ort === 'gang') this.gangTueren(r, t, dim, put, false); else if (schloss) this.saalLicht(r, t, dim, put); else {
     // Laterne am Pfahl im Lager
     const sw = .13 * Math.sin(t * 1.7) + .06 * Math.sin(t * 2.9 + 1) + this.stoss.reduce((a, s) => a + s[3] * .22 * Math.exp(-(t - s[2]) * 1.6) * Math.sin((t - s[2]) * 9), 0), [lx, ly] = this.p(-5.92, 5.3, 2.36), fl = 1 + .06 * Math.sin(t * 13) + .04 * Math.sin(t * 31); put(2, 'laterne', lx, ly, 1.15, 1, sw);
