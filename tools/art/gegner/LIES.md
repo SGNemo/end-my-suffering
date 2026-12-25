@@ -19,7 +19,8 @@ python3 zeig.py $WERK ritter bild.png r0,a5,a8       # ansehen, je Zeile eine Li
 for i in 0 1 2; do python3 -I rechne.py $PWD ritter 1.25 14 alle $i/3 & done; wait   # alles, `FELL=.6` spart Haare
 python3 packen.py $WERK ritter ../../../assets
 ```
-Je Figur etwa fünf Minuten auf vier Kernen. Zustände: `r` Ruhe (14, Schleife), `a` Angriff (14, Einschlag bei `EINSCHLAG` in `figures.ts`), `t` Treffer (5), `d` Tod (12).
+Je Figur etwa fünf Minuten auf vier Kernen. Zustände: `r` Ruhe (14, Schleife), `a` Angriff (14, Einschlag bei `EINSCHLAG` in `figures.ts`), `t` Treffer (5), `d` Tod (12), dazu `g` Gang (10, Schleife) für alle in `GANG` (`rechne.py`): `schritt` für zwei Beine, `trab` für vier (`basis.py`), beide liegen über dem ersten Bild der Ruhe. Bei Röcken und Mänteln kleine Schritte, sonst stoßen die Knie durch.
+Nach jeder Änderung an `MASS` oder `HOCH` die Vorlage neu rechnen (`vor`), sonst passt die Tiefe nicht und das Foto verschwindet ohne Meldung von der Figur.
 
 ## Oberfläche vom Foto (`haut.py`, `foto_ki.py`)
 Die 3D-Figur gibt Form und Bewegung, Haut, Stoff, Fell und Metall kommen von einem fotoähnlichen Bild derselben Haltung:
@@ -33,6 +34,14 @@ Danach legt `rechne.py` es von selbst auf die Figur (`HAUT=0` schaltet ab): `hau
 - `TIERE`: Das Foto trägt das Fell, der Körper wird bis unter die Haarspitzen aufgedickt, echte Haare stehen nur noch am Umriss.
 - `ALT`: wie getragen und fleckig Stoff ist, auch dort, wo das Foto nicht hinreicht. `TON`: Fell nachträglich färben.
 - Meldung `ANDERS`: Der Körper hat andere Punktzahl als sein Netz und bekommt kein Foto.
+
+## Keine Spielfiguren (Urteil des Auftraggebers)
+Woran man eine Spielfigur erkennt, und was dagegen steht:
+- Blick von oben: `HOCH` in `basis.py` steht auf 17 Grad, fast von vorn wie beim Helden. Nie steiler.
+- Großer Kopf, kurze Beine, klein neben Held und Ratte: `MASS` in `rechne.py` (Breite, Höhe, einzelne Knochen). Ein Mensch ist im Spiel etwa so hoch wie der Held (265 Bildpunkte). Ein wenig größer ohne neues Rechnen: `GROSS` in `packen.py`, dazu `size` in `LOOK` (`fight.ts`).
+- Glanz: `haut.py` hält alles matt außer Augen, Zähnen, Gummi und Metall.
+- Bunt und sauber: Farben gedämpft, alles getragen, schmutzig, abgeblättert. Keine Knopfaugen, bei Märchenfiguren lieber Zähne, Krallen und tief liegende Augen.
+- Augen im Foto müssen genau auf den Augen der Vorlage liegen, sonst hat die Figur zwei. Notfalls aus `<name>_vor.png` ins Foto kopieren.
 
 ## Neue Figur
 `<name>.py` mit `RAHMEN`, `baue()` und `haltung(z, u, i)`. Bausteine: `mensch.py` (Körper aus Reglern, Kleidung, Röcke), `leute.py` (Waffen, Ranken, Wickel, `rechts()` für Rechtshänder), `vierbein.py` (Tiere mit Fell), `form.py` (Körper aus Formen: Lebkuchen, Gummi, Holz). Haltungen sind Drehungen in Achsen der Figur, Füße Zielpunkte (`z_fuss.*`). Anbauteile in der Ruhelage anbringen, erst danach skalieren und drehen. Helle Kleidung in `DUNKLER` (`packen.py`) dämpfen. Danach in `pakete.ts` dem Ort zuordnen.

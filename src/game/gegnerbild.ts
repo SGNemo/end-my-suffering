@@ -12,20 +12,22 @@ export interface GegBild { n: string; a: string; b: string; q: number }
 const TODZEIT = FALL * 2;
 /** Ruhe in Sekunden je Schleife, wenn sie von `RUNDE` abweicht: Echte Figuren atmen langsamer als gezeichnete. */
 const RUHIG: Record<string, number> = { ratte: 3.4 };
+export const ruheZeit = (sprite: string): number => RUHIG[gegnerName(sprite).replace(/\d$/, '')] ?? (RUNDE[sprite] ?? 1.7) * 1.6;
 /** Welches Bild des Angriffs im Flug steht: Tiere strecken sich, wer eine Waffe trägt, bleibt geduckt. */
 const SPRUNG: Record<string, number> = { ratte: .46, pfeifratte: .46, moorkroete: .47, gummi: .46, apfel: .46, wachhund: .47 };
 /** Figuren, die selbst Licht geben. */
 export const LAMPE: Record<string, { r: number; s: number; c: [number, number, number] }> = { kerze: { r: 300, s: .55, c: [1, .66, .30] }, waechter: { r: 220, s: .26, c: [.22, .95, .50] } };
 export function gegnerLampe(b: GegBild): [number, number] | null { const G = GEGNER[b.n]!, A = G.f[b.a]!, B = G.f[b.b]!; return A[6] === undefined || B[6] === undefined ? null : [A[6] + (B[6] - A[6]) * b.q, A[7]! + (B[7]! - A[7]!) * b.q]; }
-export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip | null, dead: number, sprung?: number): GegBild | null {
+export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip | null, dead: number, sprung?: number, /** Wo im Doppelschritt, eine ganze Zahl je Runde. */ gang?: number): GegBild | null {
   const n = gegnerName(sprite), G = GEGNER[n]; if (!G) return null;
   const reihe = (z: string, u: number): GegBild => { const N = G.zu[z]!, x = Math.max(0, Math.min(1, u)) * (N - 1), i = Math.min(N - 2, Math.floor(x)); return { n, a: z + i, b: z + (i + 1), q: G.eilig?.includes(z + i) ? Math.round(x - i) : x - i }; };
   if (dead) return reihe('d', (t - dead) / TODZEIT);
+  if (gang !== undefined && G.zu.g) { const N = G.zu.g, x = (gang % 1 + 1) % 1 * N, i = Math.floor(x) % N; return { n, a: 'g' + i, b: 'g' + (i + 1) % N, q: x - Math.floor(x) }; }
   if (sprung !== undefined) { const h = SPRUNG[n] ?? .28, f = (sprung - .2) / .62; return reihe('a', sprung < .2 ? sprung * 1.2 : f < 1 ? .24 + (h - .24) * Math.sin(Math.PI * f) : .24 * (1 - sprung) / .18); }   // Sätze zurück nach Hause: ducken, fliegen, abfedern
   if (clip) {
     const q = t - clip.t0;
-    if (clip.n === 't') { if (q < clip.hit + clip.back) return reihe('t', q / (clip.hit + clip.back)); }
+    if (clip.n === 't') { /* der Schlag steht kurz in ihm, dann richtet er sich auf */ if (q < clip.hit + clip.back) return reihe('t', Math.max(0, q - .07) / (clip.hit + clip.back - .07)); }
     else if (q < clip.hit + clip.hold + clip.back) return reihe('a', q < clip.hit ? EINSCHLAG * q / clip.hit : q < clip.hit + clip.hold ? EINSCHLAG + .06 * (q - clip.hit) / Math.max(.01, clip.hold) : EINSCHLAG + .06 + (.94 - EINSCHLAG) * (q - clip.hit - clip.hold) / clip.back);
   }
-  const N = G.zu.r!, T = RUHIG[n.replace(/\d$/, '')] ?? (RUNDE[sprite] ?? 1.7) * 1.6, x = ((t / T + phase) % 1 + 1) % 1 * N, i = Math.floor(x) % N; return { n, a: 'r' + i, b: 'r' + (i + 1) % N, q: x - Math.floor(x) };
+  const N = G.zu.r!, T = ruheZeit(sprite), x = ((t / T + phase) % 1 + 1) % 1 * N, i = Math.floor(x) % N; return { n, a: 'r' + i, b: 'r' + (i + 1) % N, q: x - Math.floor(x) };
 }

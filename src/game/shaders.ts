@@ -58,11 +58,23 @@ vec3 sp(vec2 p){ return texture(uSp,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; }
 // Ein Schattenlicht wird zur Seite hin schwächer, damit der Rest des Platzes dunkel bleibt
 uniform float uLx[6];
 float ort(float x,int i){ float d=(x-uLx[i])/540.; return .16+1.06*exp(-d*d); }
+uniform vec3 uMo,uDunst,uStrahl; uniform vec4 uLuft,uStr,uFe[5]; uniform vec3 uFd[5];
+// Luft zwischen den Dingen: fünf Schichten Dunst hintereinander, jede verdeckt nur, was weiter weg steht. Mondstrahlen, Lampen und jeder Effekt leuchten darin.
+vec3 luft(vec3 c,vec2 p,vec2 uv,vec3 L){ float Y=-14.-22.*log(max(1.-texture(uW,vec2(clamp(uv.x,.001,.999),clamp(uv.y,.001,.998)*.72727)).r,.02)); if(Y<-3.) return c;
+  vec3 e=vec3(0.); for(int i=0;i<6;i++) e+=uE[i]*ort(p.x,i); vec3 la=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; la/=1.+.5*max(la.r,max(la.g,la.b)); e=zahm(e*.034+uWet*.075+L*.09)+la*.028;
+  float still=1.-.55*uDim, st=0.; if(uStr.w>0.){ float s=p.x-(540.-p.y)*uStr.x, q=(s-uStr.y)/uStr.z; st=sst(.40,.66,texture(uN,vec2(s*.42+uT*1.6,37.)/1024.).g*.62+texture(uN,vec2(s*1.3-uT*2.6,91.)/1024.).r*.42)*exp(-q*q)*sst(1000.,330.,p.y); }
+  for(int i=4;i>=0;i--){ float k=float(i), y=2.6+k*2.6+k*k*.55, z=1.3+((540.-p.y)/69.-y*.5446)/.8387, vi=sst(0.,1.8,Y-y); if(vi<=0.) continue;
+    float r=texture(uN,vec2(p.x*.42+y*131.+uT*uLuft.z*(1.4-.2*k),z*46.+y*57.)/1024.).g, f=texture(uN,vec2(p.x*1.15-y*71.+uT*uLuft.z*2.1,z*120.+uT*uLuft.z*.3)/1024.).r;
+    float d=vi*exp(-max(z,0.)/uLuft.y)*sst(.16,.80,r*.72+f*.34)*uLuft.x; c=c*(1.-d*.55)+(uDunst*still+uStrahl*st*still*(.6+.8*f)+e)*d; }
+  c+=uStrahl*st*still*.16*sst(-1.,4.,Y);
+  for(int i=0;i<5;i++){ if(uFd[i].x<=0.) break; vec4 F=uFe[i]; float q=(p.y-F.y)/(F.w-F.y), x=(p.x-mix(F.x,F.z,q))/uFd[i].x; if(abs(x)>1.6||q<-.3||q>1.15) continue;
+    float s=texture(uN,vec2((p.x-mix(F.x,F.z,q))*1.7+float(i)*211.,q*22.+uT*uLuft.z*.5)/1024.).g; c+=uStrahl*still*sst(1.25,.55,abs(x))*sst(-.25,.12,q)*sst(1.12,.55,q)*(.45+.9*s)*(.55-.2*q)*sst(-1.,1.,Y-mix(uFd[i].y,uFd[i].z,clamp(q,0.,1.))+1.); }
+  return c; }
 // Regen: feine Fäden in einer Tiefe, sichtbar fast nur, wo Licht sie trifft
 float faden(vec2 p,float w,float len,float v,float s){ p.x+=p.y*.09; float c=floor(p.x/w), h=fract(sin(c*127.1+s)*43758.55), g=fract(h*91.7), y=fract((p.y-uT*v*(.85+.3*g))/(len*7.)+h*13.)*7.; return y>1.?0.:sin(y*3.14)*(1.-sst(.35,1.15,abs((fract(p.x/w)-.5-(g-.5)*.7)*w)))*step(.3,h); }
 void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(uN,p/1024.).rgb;
   // Laub, Gras und Zweige gehen im Wind, Druckwellen biegen sie weg
-  float wi=texture(uW,uv).r*uWind; if(wi>.02){ vec2 q=vec2(sin(uT*1.1+p.x*.011+p.y*.017)+.5*sin(uT*2.7+p.x*.035),.35*sin(uT*1.7+p.x*.02))*1.9; for(int i=0;i<3;i++){ if(uSt[i].w<=0.) continue; vec2 d=p-uSt[i].xy; float l=length(d)+1., f=l-uSt[i].z*1150.; q+=d/l*uSt[i].w*13.*exp(-f*f/26000.)*exp(-uSt[i].z*2.2); } uv-=q*wi/vec2(1920.,1080.); }
+  float wi=texture(uW,vec2(clamp(uv.x,.002,.998)*.375,(720.+clamp(uv.y,.004,.996)*270.)/990.)).r*uWind; if(wi>.02){ vec2 q=vec2(sin(uT*1.1+p.x*.011+p.y*.017)+.5*sin(uT*2.7+p.x*.035),.35*sin(uT*1.7+p.x*.02))*1.9; for(int i=0;i<3;i++){ if(uSt[i].w<=0.) continue; vec2 d=p-uSt[i].xy; float l=length(d)+1., f=l-uSt[i].z*1150.; q+=d/l*uSt[i].w*13.*exp(-f*f/26000.)*exp(-uSt[i].z*2.2); } uv-=q*wi/vec2(1920.,1080.); }
   vec3 al=texture(uC,uv).rgb, m=texture(uM,uv).rgb, fe=texture(uF,uv).rgb, h=texture(uH,uv).rgb, no=texture(uNo,uv).rgb, a=texture(uP,uv).rgb, b=texture(uQ,uv).rgb; al*=al; m*=m*.5; fe*=fe*2.; h*=h*2.; a*=a*4.; b*=b*4.;
   vec3 n=vec3(no.xy*2.-1.,0.); n.z=sqrt(max(.04,1.-dot(n.xy,n.xy))); float G=no.z; spur(p,n1,al,m,fe,n,G); // Blut, Gift, Ruß und Glut des Kampfs
   float sm=0.; for(int i=0;i<uNS;i++){ vec2 d=p-uS[i].xy, f=vec2(uS[i].x/1920.,1.-(uS[i].y-40.)/1080.); float R=uS[i].z, l1=length(d/vec2(R,R*.4)); if(abs(d.x)>R*3.6||abs(d.y)>R*2.6) continue;
@@ -72,9 +84,11 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
   vec3 dl=texture(uLb,vec2(p.x/1920.,1.-p.y/1080.)).rgb*2.-1.; dl.z*=.6; dl=normalize(dl+vec3(0.,0.,.001)); float s=mix(clamp(dot(n,dl),0.,1.),.55+.30*(n.y-n.x),nass);
   vec3 weit=uE[0]*a.r*ort(p.x,0)+uE[1]*a.g*ort(p.x,1)+uE[2]*a.b*ort(p.x,2)+uE[3]*b.r*ort(p.x,3)+uE[4]*b.g*ort(p.x,4)+uE[5]*b.b*ort(p.x,5);
   float fl=1.+.11*sin(uT*17.+p.x*.004)+.07*sin(uT*29.+1.+p.x*.009);
-  vec3 c=m*uTint*.46*(1.-.45*uDim)*(1.-.5*sm)+fe*.55*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*zahm(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*zahm(uWet)*1.1*(1.-.4*sm);
+  float wo=uLuft.z>0.?.42+1.15*sst(.30,.68,texture(uN,(p*vec2(.20,.36)+uT*vec2(3.2,1.1))/1024.).g):1.; // Wolken ziehen vor dem Mond vorbei
+  vec3 c=m*uTint*.46*uMo*wo*(1.-.45*uDim)*(1.-.5*sm)+fe*.55*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*zahm(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*zahm(uWet)*1.1*(1.-.4*sm);
   if(G>.03) c+=zahm(sp(p+n.xy*vec2(130.,-60.))*.6+sp(p+vec2(n1.g-.5,0.)*70.)*.4)*G*G*.42*(1.-.6*sm); // Nässe und Politur spiegeln jeden Effekt als Streifen
-  c+=glut; if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05);
+  c+=uDunst*sst(.62,1.,G)*(.10+.50*wo)*(1.-.55*uDim)*(1.-.6*sm); // in Pfützen steht der helle Dunst des Himmels
+  c+=glut; c=luft(c,p,uv,L); if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05);
   c/=1.+.45*max(c.r,max(c.g,c.b)); c=pow(max(c,0.),vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.35); o=vec4(c*sst(0.,.10,max(c.r,max(c.g,c.b)))+(n1.b-.5)*.006,0.); }`; // gerechnet wird in echtem Licht, erst hier in Bildwerten
 /** Kulissen: je Ding ein Streifen aus sechs Feldern, der sich im Wind biegt. */
 export const VS_KUL = `#version 300 es
@@ -144,7 +158,7 @@ void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*u
   EH+=vec3(.30,.38,.55)*uTint*.16+uMond*1.4+uWet*1.5; EL+=vec3(.30,.38,.55)*uTint*.008+uWet*.22; ER+=vec3(.30,.38,.55)*uTint*.022+uWet*.30;
   vec3 c=C*(EL*l.r+ER*l.g+EH*hint)*2.6*(1.-.45*uDim*(1.-uHi))+C*l.b*1.4; c*=c/(c+.018)*1.04; c/=1.+.55*max(c.r,max(c.g,c.b));
   float lum=dot(C,vec3(.3,.55,.15)); c=mix(c,uTintC.rgb*(dot(c,vec3(.33))*1.5+lum*.10),uTintC.a*.75); c=pow(max(c,0.),vec3(.4545));
-  c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.28),0.); c=mix(c,c*c*(3.-2.*c),.75);   // kräftiger wie ein Foto: tiefe Schatten, satte eigene Farben
+  c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.02),0.); c=mix(c,c*c*(3.-2.*c),.75);   // kräftiger wie ein Foto: tiefe Schatten, satte eigene Farben
   c*=mix(.34,1.,sst(-4.,86.,-vK.y*uFuss));   // am Boden nimmt die Umgebung das Licht weg, sonst schwebt die Figur
   c=mix(c,vec3(1.,.97,.9),uWh*.85);
   float A_=a*k_*uAl; o=vec4(c*A_,A_); }`;
@@ -162,7 +176,7 @@ void main(){ if(uKante.w>0.){ float n=texture(uR,vP*1.9/1024.).r*.52+texture(uR,
   vec4 T=textureLod(uC,v,0.); float a=T.a, ol=a; if(a<=0.&&(uGhost>0.||leer())||a>.997&&uMode>0) discard;
   if(a<.997&&uMode<2&&uGhost<=0.) for(int i=0;i<12;i++){ float w=float(i)*.5236; ol=max(ol,al(vec2(cos(w),sin(w))*1.2)); }
   if(uMode==1){ float g=ol; for(int i=0;i<8;i++){ float w=float(i)*.7854; g=max(g,al(vec2(cos(w),sin(w))*5.)*.6); } vec3 x=clamp(g-a,0.,1.)*uHi*uRim;
-    if(uAura>.01){ vec2 px=v*uAtlas; float ub=texture(uR,vec2(px.x*2.1+uT*9.,px.y*1.3+uT*34.)/1024.).r; x+=(uStill>.5?uAura*vec3(.80,.88,1.)*.55:uAuraM*(uAura*vec3(.93,.84,1.)*1.15*(.06+.94*sst(.46,.74,ub))))*max(ol-a,0.)*(1.-a); if(uGemalt>.5) x*=.10; } // nur der glühende Umriss ist scharf, er läuft ungleich stark um die Figur, sonst wirkt sie wie ein Aufkleber
+    if(uAura>.01){ vec2 px=v*uAtlas; float ub=texture(uR,vec2(px.x*2.1+uT*9.,px.y*1.3+uT*34.)/1024.).r; x+=(uStill>.5?uAura*vec3(.80,.88,1.)*.55:uAuraM*(uAura*vec3(.93,.84,1.)*1.15*(.06+.94*sst(.46,.74,ub))))*max(ol-a,0.)*(1.-a); } if(uGemalt>.5) x*=.10; // nur der glühende Umriss ist scharf, er läuft ungleich stark um die Figur, sonst wirkt sie wie ein Aufkleber
     o=vec4(x*uAl*rest*sst(0.,60.,nahK),1.); return; }
   if(uMode==2){ vec3 x=vec3(0.); { // läuft in halber Auflösung. Schimmer: weißglühender Umriss, enger Schein, darüber ziehen Rauchflammen aus dem Umriss nach oben. Liegt immer hinter der Figur.
       vec2 px=v*uAtlas; float s1=0.,s2=0.; for(int i=0;i<10;i++){ float w=float(i)*.6283+.3; vec2 d=vec2(cos(w),sin(w)); s1+=al(d*4.5); s2+=al(d*12.); } s1*=.1; s2*=.1;
@@ -183,7 +197,7 @@ void main(){ if(uKante.w>0.){ float n=texture(uR,vP*1.9/1024.).r*.52+texture(uR,
   vec3 kante=vec3(0.); if(!innen) for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.1),0.,1.)*min(uL[i].w,1.6); if(k<.06||r<130.) continue; vec2 u=d/r; kante=max(kante,uLC[i]*k*step(.5,a*(1.-al(u*5.)))); } kante*=1.-.6*clamp(uAura,0.,1.); c=mix(c,min(c*.45+kante*1.5,vec3(1.)),clamp(max(kante.r,max(kante.g,kante.b))*1.5,0.,.85)); } // gezeichnete Lichtkante
   c=mix(uGemalt>.5?vec3(.01,.01,.02):mix(uRim,vec3(1.),.15)*(uForm>.5?.10+.45*uHi:.55-.2*uDim*(1.-uHi)),c,a);
   // Der Körper bleibt dunkel, bis Licht darauf fällt. Klinge, Augen und Aura leuchten selbst, die kommen aus stage.ts dazu.
-  vec3 H=lit0(vP); float hq=max(H.r,max(H.g,H.b)); float grundL=.34; if(uGemalt>.5) c*=.80+.25*sst(.12,1.1,hq)+.12*uHi; /* fertige Zeichnungen: ihre Farben bleiben */ else { if(uForm>.5&&a>.02){ /* Führungslicht der gezeichneten Figuren: weich von vorn oben, damit Gesicht und Stoff auch ohne Effekt zu lesen sind */ vec4 t=texture(uF,v); vec3 n=t.rgb/max(t.a,.01)*2.-1.; n.x*=uFlip; grundL=.62+.34*sst(-.1,.75,dot(normalize(n+vec3(0.,0.,.001)),normalize(vec3(-.35,.55,.75)))); c+=A*vec3(.20,.22,.31)*grundL; c=min(c,A*1.25+.12)*(1.-.34*sst(.5,.95,dot(A,vec3(.3,.5,.2)))); /* helle Haut brennt sonst weiß aus */ } c*=grundL+(1.-grundL)*sst(.12,1.1,hq)+.25*uHi; }
+  vec3 H=lit0(vP); float hq=max(H.r,max(H.g,H.b)); float grundL=.34; if(uGemalt<.5&&uForm>.5&&a>.02){ /* Führungslicht der gezeichneten Figuren: weich von vorn oben, damit Gesicht und Stoff auch ohne Effekt zu lesen sind */ vec4 t=texture(uF,v); vec3 n=t.rgb/max(t.a,.01)*2.-1.; n.x*=uFlip; grundL=.62+.34*sst(-.1,.75,dot(normalize(n+vec3(0.,0.,.001)),normalize(vec3(-.35,.55,.75)))); c+=A*vec3(.20,.22,.31)*grundL; c=min(c,A*1.25+.12)*(1.-.34*sst(.5,.95,dot(A,vec3(.3,.5,.2)))); /* helle Haut brennt sonst weiß aus */ } c*=uGemalt>.5?.80+.25*sst(.12,1.1,hq)+.12*uHi:grundL+(1.-grundL)*sst(.12,1.1,hq)+.25*uHi;
   if(uForm>.5&&a>.02){ // Aufblitzen als Negativ (Stoff weiß, Linien und Gesicht schwarz), Einfärben als Licht vom Rand: Nie wird die Figur eine glatte Fläche, sonst sieht sie durchsichtig aus
     float l=dot(A,vec3(.3,.5,.2)); vec3 t=texture(uF,v).rgb/max(texture(uF,v).a,.01)*2.-1.; float rand=1.-clamp(t.z,0.,1.); c=mix(c,mix(vec3(1.),uRim*.12,max(sst(.16,.36,l),1.-sst(.012,.040,l))),uWh); c=mix(c,c*.8+uTintC.rgb*(rand*rand*1.1+A*.6),min(1.,uTintC.a*1.4)); }
   else { c=mix(c,vec3(1.),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); } if(uKante.w>0.){ float g=texture(uR,vP*9./1024.).r; c*=.12+.88*sst(4.,95.,nahK); c+=uGlueht*(exp(-nahK/30.)*(.25+.9*g)+.10*exp(-nahK/110.))+mix(uGlueht,vec3(1.),.6)*exp(-nahK/4.5)*1.1; } float q=ol*uAl*rest; o=vec4(min(c,vec3(1.))*q,q); }`;
@@ -193,7 +207,7 @@ export const VS_FX = `#version 300 es
 layout(location=0) in vec2 aP; layout(location=1) in vec2 aL; layout(location=2) in float aK; layout(location=3) in vec4 aQ; layout(location=4) in vec3 a0; layout(location=5) in vec3 a1; layout(location=6) in vec3 a2; layout(location=7) in float aA;
 out vec2 vL,vP; flat out float vK; flat out vec4 vQ; flat out vec3 v0,v1,v2; flat out float vA;
 void main(){ vL=aL; vP=aP; vK=aK; vQ=aQ; v0=a0; v1=a1; v2=a2; vA=aA; gl_Position=vec4(aP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
-export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18, SPUR: 19, /* natur.ts */ BUCH: 20, NASS: 21, STUECK: 22, KEGEL: 23, KERZE: 24 } as const;
+export const K = { LINE: 0, GLOW: 1, CRES: 2, FIRE: 3, SWIRL: 4, RING: 5, CRACK: 6, CLOUD: 7, SMOKE: 8, BLOOD: 9, DOME: 10, SHARD: 11, CUT: 12, BURST: 13, CHIP: 14, FLECK: 15, BLASE: 16, BALL: 17, LOHE: 18, SPUR: 19, /* natur.ts */ BUCH: 20, NASS: 21, STUECK: 22, KEGEL: 23, KERZE: 24, /** glühender Funke: Kopf heiß, Schweif kühl und spitz */ FUNKE: 25, /** Energie, die durch die Luft fließt (Band, u 0 Ende bis 1 Kopf) */ SCHWEIF: 26 } as const;
 export const FS_FX = `${HEAD}
 in vec2 vL,vP; flat in float vK; flat in vec4 vQ; flat in vec3 v0,v1,v2; flat in float vA; out vec4 o; uniform sampler2D uR,uLa,uE,uF,uS,uP; uniform float uT;
 vec3 ramp(float i){ return v2*pow(clamp(i*2.,0.,1.),1.5)*1.1+v1*pow(clamp(i*2.-.7,0.,1.),1.3)*1.5+v0*clamp(i*3.-1.9,0.,1.)*2.6; }
@@ -242,17 +256,22 @@ void main(){ int k=int(vK+.5); vec3 c=vec3(0.); float al=1.;
     if(vQ.z>.5){ float e=b.r*b.r*(a==1?1.55*sst(1.,.94,vL.y*.5+.5):1.75); e*=.82+.36*n2.b; c=v2*sst(.015,.42,e)*.85+v1*pow(sst(.14,.95,e),1.25)*1.35+v0*pow(sst(.62,1.45,e),1.6)*1.5; }
     else { float d=b.g*(a==2?sst(1.,.70,vL.y*.5+.5)*sst(1.,.80,abs(vL.x)):sst(1.,.50,length(vL)+(n.r-.5)*.35)); d*=sst(0.,.55,d+.55*(n.b-.42)); al=d*vA; if(al<.004) discard; vec3 L=hier(vP),q=v0*(.10+.13*b.b+L*(.14+1.75*b.b*b.b))+v1*b.b*.10; o=vec4(min(q,vec3(1.))*al,al); return; } }
   else if(k==21){ // Flüssigkeit: q = Blatt, Glanz, Spiegelung (±1), Durchlicht
-    vec3 b=buch(3,vQ.x,vL*.5+.5); float ps=vQ.x/63.,nr=N(vL*150.+v0.rb*300.+vQ.w*77.).g*.65+N(vL*420.).b*.35,rd=length(vL-vec2(-.52,.32)); // reißt von der Austrittsstelle her auf und zerfällt in Tropfen
-    al=sst(.28,.62,b.b-1.5*sst(.10,-.45,rd-1.75*ps+.35+(nr-.5)*1.5)); if(al<.01) discard; vec3 m=vec3((b.rg*2.-1.)*vec2(vQ.z,1.),0.); m.z=sqrt(max(.02,1.-dot(m.xy,m.xy))); vec3 L=hier(vP)+vec3(.16,.17,.21); float h=max(0.,dot(m,normalize(vec3(-.5,-.62,.62)))),g=max(0.,dot(m,normalize(vec3(-.32,-.42,.86))));
-    vec3 q=v0*L*(.22+1.25*h)+v0*vQ.w*(1.-m.z)*.8+(vec3(.5)+v1*.5)*L*vQ.y*(pow(g,26.)*1.5+pow(1.-m.z,3.)*.22); al*=vA; o=vec4(min(q,vec3(1.))*al,al); return; }
+    vec3 b=buch(3,vQ.x,vL*.5+.5); float ps=vQ.x/63.,nr=N(vL*150.+v0.rb*300.+vQ.w*77.).g*.65+N(vL*420.).b*.35,dick=b.b; // Blau ist die Dicke: Dünnes scheint hell durch, Dickes ist fast schwarz
+    al=sst(.10,.62,dick-.16*ps*nr)*(1.-.6*sst(.35,1.,ps)*(1.-dick)); if(al<.01) discard; vec3 m=vec3((b.rg*2.-1.)*vec2(vQ.z,1.),0.); m.z=sqrt(max(.02,1.-dot(m.xy,m.xy))); vec3 L=hier(vP)+vec3(.16,.17,.21); float h=max(0.,dot(m,normalize(vec3(-.5,-.62,.62)))),g=max(0.,dot(m,normalize(vec3(-.32,-.42,.86))));
+    vec3 q=v0*L*(.16+1.2*h)*mix(1.75,.62,dick)+v0*(L+vQ.w*.5)*vQ.w*(1.-dick*.8)*.7+(vec3(.72)+v1*.4)*L*vQ.y*pow(g,38.)*1.15; al*=vA; o=vec4(min(q,vec3(1.))*al,al); return; }
   else if(k==22){ // Bruchstück: q = Zufall, Drehung, Glanz, Form (0 kantig, 1 Span, 2 Krume, 3 Fetzen)
-    float an=atan(vL.y,vL.x),r=length(vL),f=vQ.w; float ek=f<.5?.8976:f<1.5?1.5708:.6283,w1=N(vec2(floor((an+3.1416)/ek)*83.+vQ.x*50.,vQ.x*31.)).r; float R=f>1.5?.70+.34*(N(vL*34.+vQ.x*60.).g-.5)*(f>2.5?2.2:1.):.60+.42*w1; float d=f>1.5?r/R:r*cos(mod(an+3.1416,ek)-ek*.5)/R; al=(1.-sst(.90,1.02,d))*vA; if(al<.01) discard;
-    float w2=N(vec2(floor((an+3.1416)/ek*.5)*57.+vQ.x*90.,7.)).g; vec2 m=vec2(cos(an+(w2-.5)*1.6),sin(an+(w2-.5)*1.6))*sst(.12,.95,d)*.9; float cs=cos(vQ.y),sn=sin(vQ.y); m=vec2(m.x*cs-m.y*sn,m.x*sn+m.y*cs); vec3 nn=normalize(vec3(m,.55+.5*w2)); float h=max(0.,dot(nn,normalize(vec3(-.5,-.62,.6)))); vec3 L=hier(vP)+vec3(.09,.10,.13); float t=N(vL*vec2(f>.5&&f<1.5?14.:70.,90.)+vQ.x*40.).b;
+    float an=atan(vL.y,vL.x),r=length(vL),f=vQ.w; float ek=f<.5?.8976:f<1.5?1.5708:.6283,w1=N(vec2(floor((an+3.1416)/ek)*83.+vQ.x*50.,vQ.x*31.)).r; float R=f>1.5?.70+.34*(N(vL*34.+vQ.x*60.).g-.5)*(f>2.5?2.2:1.):(.60+.42*w1)*(1.+.42*(N(vL*46.+vQ.x*77.).g-.5)); float d=f>1.5?r/R:r*cos(mod(an+3.1416,ek)-ek*.5)/R; al=(1.-sst(.90,1.02,d))*vA; if(al<.01) discard;
+    float w2=N(vec2(floor((an+3.1416)/ek*.5)*57.+vQ.x*90.,7.)).g; vec2 m=vec2(cos(an+(w2-.5)*1.6),sin(an+(w2-.5)*1.6))*(f<.5?mix(.16,.86,sst(-.05,.05,d-.26-.42*w2)):sst(.12,.95,d)*.9); float cs=cos(vQ.y),sn=sin(vQ.y); m=vec2(m.x*cs-m.y*sn,m.x*sn+m.y*cs); vec3 nn=normalize(vec3(m,.55+.5*w2)); float h=max(0.,dot(nn,normalize(vec3(-.5,-.62,.6)))); vec3 L=hier(vP)+vec3(.09,.10,.13); float t=N(vL*vec2(f>.5&&f<1.5?14.:70.,90.)+vQ.x*40.).b;
     vec3 q=mix(v0,v1,h*(.55+.6*t))*L*(.30+1.05*h)+L*vQ.z*pow(max(0.,dot(nn,normalize(vec3(-.3,-.4,.87)))),18.)*1.4; o=vec4(min(q,vec3(1.))*al,al); return; }
   else if(k==23){ // Lichtkegel im Dunst: q = Breite am Anfang, Zufall
     float u=vL.x*.5+.5,b=mix(vQ.x,1.,u),x=vL.y/b; float n=N(vP*vec2(.55,.8)+vec2(uT*16.+vQ.y*300.,-uT*9.)).g*.65+N(vP*1.7-vec2(uT*22.,0.)).r*.35; c=v0*exp(-x*x*3.2)*(1.-sst(.8,1.,abs(x)))*pow(1.-u,1.3)*sst(0.,.03,u)*(.30+1.15*sst(.30,.75,n))*mix(1.,.55,b); }
   else if(k==24){ // Kerzenflamme: Fuß bei y 1, Spitze bei -1, q = Zufall, Unruhe
     float t=uT*2.1+vQ.x*50.,y=.5-vL.y*.5,z=vQ.y; float x=vL.x+z*y*y*(.35*sin(t*1.7)+.20*sin(t*4.3+1.)),h=1.-.10*z*(sin(t*3.1)+.5*sin(t*7.7)); y/=h; float w=.46*pow(max(0.,y+.02),.42)*pow(max(0.,1.-y),.78)*1.55; float d=abs(x)/(w+.001); float m=(1.-sst(.55,1.05,d))*step(y,1.); float kern=(1.-sst(.10,.75,d))*sst(.10,.42,y)*sst(1.,.60,y); c=v1*m*(.45+.55*sst(.12,.5,y))*1.1+v0*kern*1.5+vec3(.05,.12,.5)*m*sst(.32,.04,y)*.8+v2*exp(-(x*x*7.+pow((y-.45)*1.5,2.)*3.))*.30; }
+  else if(k==25){ float len=max(vQ.x,.01),w=vQ.y,u=clamp(vL.x/len,0.,1.),hw=max(.42,w*.5*(.12+.88*pow(u,.7))),d=length(vec2(max(0.,max(-vL.x,vL.x-len)),vL.y)); float kern=1.-sst(hw-.45,hw+.75,d),kopf=length(vec2(vL.x-len,vL.y)),heiss=u*u;
+    c=kern*(v2*1.6*(1.-heiss)+v1*1.6*u+v0*3.4*heiss*heiss)+(v1*exp(-d*d/(w*w*1.1+2.))*.42*heiss+v2*exp(-kopf/(w*1.7+1.6))*.75)*(1.-sst(.55,1.,d/vQ.z)); }
+  else if(k==26){ // Band aus fließender Energie: q = Zufall, Länge, Zacken. Vorn dicht und weiß, hinten in Zungen zerrissen
+    float u=vL.x,y=vL.y,t=uT*620.; vec3 n=N(vec2(u*vQ.y*.42-t,y*26.+vQ.x*700.)),n2=N(vec2(u*vQ.y*1.3-t*1.9,y*70.+vQ.x*311.)); float f=n.g*.62+n2.b*.38,r=abs(y+(n.r-.5)*vQ.z*(1.-u)*1.5); float form=pow(u,.6)*(1.-pow(u,26.)); float koerper=sst(form,form*.25,r+(1.-f)*.75*(1.-.7*u)),kern=sst(form*.42,0.,r+(.62-f)*.7*(1.-.55*u));
+    c=v2*koerper*.9+v1*koerper*pow(f,1.4)*1.9+v0*kern*(.5+1.9*u*u); }
   o=vec4(c*vA,1.); }`;
 
 export const FS_BLUR = `${HEAD} in vec2 v; out vec4 o; uniform sampler2D uC; uniform vec2 uDir; void main(){ vec3 c=texture(uC,v).rgb*.196; for(int i=1;i<=4;i++){ float f=float(i)*1.5; float w=i==1?.175:i==2?.121:i==3?.066:.028; c+=(texture(uC,v+uDir*f).rgb+texture(uC,v-uDir*f).rgb)*w; } o=vec4(c,1.); }`;

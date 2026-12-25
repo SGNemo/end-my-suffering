@@ -9,8 +9,8 @@ def f(p):
     d=flach(p); y=np.abs(p[...,1])-D; r=.075; return np.minimum(np.maximum(d+r,y+r),0)+np.sqrt(np.maximum(d+r,0)**2+np.maximum(y+r,0)**2)-r
 def baue():
     global A
-    te=stoff_teig('teig',(.23,.085,.026),(.095,.032,.011),.72,11,.75,.015,.045); gu=glatt('guss',(.72,.68,.60),.32,sss=.03,mantel=.25,beule=.25,korn=12); o=koerper('koerper',f,(-.85,-.2,-.05),(.85,.2,1.62),.028,te); A=Skelett('leb',K,{'bein.L':(2,'fuss.L'),'bein.R':(2,'fuss.R')})
-    R={'becken':.24,'brust':.24,'kopf':.30,'arm':.14,'elle':.14,'schenkel':.16,'bein':.15,'fuss':.13}; A.binde(o,R,None,8,5); mod(o,'SUBSURF',levels=1,render_levels=1); t=bpy.data.textures.new('w','CLOUDS'); t.noise_scale=.22; mod(o,'DISPLACE',texture=t,strength=.035,mid_level=.5)
+    te=stoff_teig('teig',(.13,.055,.022),(.035,.014,.007),.9,11,1.1,.015,.045); gu=glatt('guss',(.34,.30,.22),.75,sss=.02,mantel=0,beule=.25,korn=12); o=koerper('koerper',f,(-.85,-.2,-.05),(.85,.2,1.62),.028,te); A=Skelett('leb',K,{'bein.L':(2,'fuss.L'),'bein.R':(2,'fuss.R')})
+    R={'becken':.24,'brust':.24,'kopf':.30,'arm':.14,'elle':.14,'schenkel':.16,'bein':.15,'fuss':.13}; A.binde(o,R,None,8,5); mod(o,'SUBSURF',levels=1,render_levels=1); t=bpy.data.textures.new('w','CLOUDS'); t.noise_scale=.22; mod(o,'DISPLACE',texture=t,strength=.05,mid_level=.5); mod(o,'SUBSURF',levels=1,render_levels=1); t=bpy.data.textures.new('w2','CLOUDS'); t.noise_scale=.045; mod(o,'DISPLACE',texture=t,strength=.022,mid_level=.5)
     y=-D-.004; G=[]; r_=random.Random(4)
     def spritz(P,d=.020,kn=None):
         w=rohr('guss',[(x+r_.uniform(-.006,.006),y,z) for x,z in P],[d*r_.uniform(.8,1.2) for _ in P],gu,3); w=zu_netz(w); A.binde(w,R,None,0,5)
@@ -20,13 +20,13 @@ def baue():
     spritz([(-.15,1.20),(-.10,1.135),(-.03,1.115),(.05,1.13),(.12,1.17),(.16,1.23)],.017)
     for i in range(5): x=-.11+.055*i; spritz([(x,1.17+.6*x*x),(x+.012,1.09+.8*x*x)],.010)
     spritz(zick((-.20,1.44),(.10,1.51),7,.02),.016)
-    sch=glatt('zucker',(.012,.010,.012),.12,mantel=1); rot=glatt('drops',(.42,.012,.02),.10,sss=.03,mantel=1); gl=leucht('blick',(1.,.32,.08),7)
+    sch=glatt('zucker',(.012,.010,.012),.12,mantel=1); rot=glatt('drops',(.16,.010,.012),.5,sss=.02,mantel=.1); gl=leucht('blick',(1.,.32,.08),7)
     for x in (-.095,.095):
         e=dreh('auge',[(.001,-.03),(.045,-.02),(.052,0),(.036,.022),(.001,.032)],sch,20); e.rotation_euler=(math.pi/2,0,0); e.location=(x,y+.004,1.30); A.haenge(e,'kopf'); e=dreh('glut',[(.001,-.012),(.016,0),(.001,.012)],gl,12); e.rotation_euler=(math.pi/2,0,0); e.location=(x+.01,y-.030,1.30); A.haenge(e,'kopf')
         spritz([(x-.05*(1 if x>0 else -1),1.355),(x+.05*(1 if x>0 else -1),1.405)],.015)
     for z,kn in ((.92,'brust'),(.76,'brust'),(.60,'becken')): e=dreh('knopf',[(.001,-.035),(.05,-.024),(.06,0),(.04,.022),(.001,.028)],rot,20); e.rotation_euler=(math.pi/2,0,0); e.location=(0,y,z); A.haenge(e,kn)
     for P in ([(.30,.10,1.05),(.25,.02,.98),(.12,.05,.94)],[(-.24,.06,.42),(-.12,.03,.48)]): pass
-    st=dreh('stange',[(.001,-.24),(.030,-.23),(.036,-.2),(.036,.55),(.026,.72),(.001,.92)],gestreift('stange',(.78,.74,.68),(.50,.012,.02),2.4),20); ausrichten([st],V3((-.63,-.11,.84)),(0,-1,.0)); A.haenge(st,'elle.R'); gr=rohr('klebt',[(-.70,-.10,.80),(-.66,-.16,.84),(-.58,-.16,.86),(-.55,-.10,.82)],.03,gu,3); A.haenge(gr,'elle.R')
+    st=dreh('stange',[(.001,-.24),(.030,-.23),(.036,-.2),(.036,.55),(.026,.72),(.001,.92)],gestreift('stange',(.36,.31,.23),(.20,.014,.014),2.4),20); ausrichten([st],V3((-.63,-.11,.84)),(0,-1,.0)); A.haenge(st,'elle.R'); gr=rohr('klebt',[(-.70,-.10,.80),(-.66,-.16,.84),(-.58,-.16,.86),(-.55,-.10,.82)],.03,gu,3); A.haenge(gr,'elle.R')
     A.o.rotation_euler=(0,0,math.radians(-42)); return A
 Z={'becken':(0,0,-4,0,0,-.03),'brust':(4,0,0),'kopf':(3,0,4),'arm.R':(0,18,34),'elle.R':(-70,0,10),'arm.L':(0,-34,-20),'elle.L':(0,-22,-20),'z_fuss.L':(0,0,0,.02,-.05,0),'z_fuss.R':(0,0,0,-.02,.05,0)}
 def haltung(z,u,f):
