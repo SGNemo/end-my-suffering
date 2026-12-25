@@ -5,7 +5,7 @@ In <werk> liegen Figuren ohne Grund, gebaut im Hauptordner mit
   node tools/held.mjs <werk>/tod.png tod:ruhe:3.6:130:320:1000:1240:frei      faenger:ruhe:4.6:118:275:1000:1400:frei
   blaubart:ruhe:4:140:300:1120:1300:frei      zahnfee:ruhe:4.8:112:282:1200:1390:frei
   node tools/held.mjs <werk>/prinz.png karte schwert      russ.png karte besen      grab.png karte schaufel
-  FREI=1 node tools/puppe.mjs <werk>/gloeckner.png gloeckner treff2      koenigin.png koenigin steht"""
+  (alt, Werkzeug und Puppen gibt es nicht mehr) FREI=1 node tools/puppe.mjs <werk>/gloeckner.png gloeckner treff2      koenigin.png koenigin steht"""
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
