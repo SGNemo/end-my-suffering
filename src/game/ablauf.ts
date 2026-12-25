@@ -9,11 +9,11 @@ export interface Blatt {
   /** Ende des Blatts: Anteil des Abschnitts, nach dem Einschlag und bei Treffern Sekunden. */ bis: number;
   /** Zeit auf der Achse des Hiebs oder eine feste Haltung. */ p: number | Pose; /** Anderer Hieb als der laufende. */ h?: number;
   /** Anteil des Wegs, 0 Anfang bis 1 Ende. Bei Treffern stattdessen Schritte neben dem Standplatz. */ w?: Weg; /** Statt w: Abstand zum Ziel, negativ davor. */ an?: number;
-  z?: Weg; /** So tief steckt er im Boden. */ tief?: number; /** Gar nicht zu sehen. */ weg?: boolean; /** Gespiegelt, schaut nach links. */ um?: boolean;
+  z?: Weg; /** So tief steckt er im Boden. */ tief?: number; /** Gar nicht zu sehen. */ weg?: boolean;
   strich?: boolean; wisch?: boolean; dehn?: number; /** Der Hut fliegt, 0 bis 1. */ hut?: Weg; tut?: Zeichen;
 }
-/** hinten: Er schlägt von der anderen Seite zu und steht gespiegelt. hieb: fester Hieb, sonst wird gelost. */
-export interface Kettenhieb { b: Blatt[]; hinten?: boolean; hieb?: number; }
+/** Er kommt immer von vorn und schaut nach rechts (Wunsch des Auftraggebers), nie gespiegelt von der anderen Seite. hieb: fester Hieb, sonst wird gelost. */
+export interface Kettenhieb { b: Blatt[]; hieb?: number; }
 export interface Ablauf {
   /** Je Hieb, u = 0 bis 1 vom Start bis zum Einschlag. */ anlauf: Blatt[][]; /** Weitere Hiebe in derselben Kette, der Reihe nach: Er steht schon am Gegner und kommt jedes Mal anders. */ kette: Kettenhieb[];
   /** Nach dem Einschlag, in Sekunden, für alle Hiebe oder einzeln. */ nach: Blatt[]; nachHieb?: Record<number, Blatt[]>; /** w = 0 am Gegner, 1 zu Hause. */ rueck: Blatt[];
@@ -30,9 +30,9 @@ const strich = (hoch: number): Blatt[] => [{ bis: .14, p: 1.2 }, { bis: .42, p: 
 const PRINZ: Ablauf = {
   anlauf: [strich(1.15), strich(.05), strich(0),
     [{ bis: .12, p: 1.2 }, { bis: .28, p: 1.13 }, { bis: .40, p: 1.36, w: [.05, .36], z: .12 }, { bis: .52, p: 1.43, w: [.36, .66], z: .2 }, { bis: .64, p: 1.5, w: [.66, .88], z: .2 }, { bis: .76, p: 1.56, w: [.88, 1], z: .12 }, { bis: .88, p: 1.62, w: 1 }, WISCH],
-    [{ bis: .12, p: 1.2 }, { bis: .32, p: 1.13 }, { bis: .44, p: 1.36, an: -2.1, strich: true }, { bis: .56, p: 1.76, h: 1, an: -2 }, { bis: .72, p: 1.76, h: 2, an: 2, um: true, strich: true }, { bis: .88, p: 1.67, w: 1, strich: true }, WISCH]],
+    [{ bis: .12, p: 1.2 }, { bis: .32, p: 1.13 }, { bis: .44, p: 1.36, an: -2.1, strich: true }, { bis: .56, p: 1.76, h: 1, an: -2 }, { bis: .72, p: 1.76, h: 2, an: -1.4, z: .9, strich: true }, { bis: .88, p: 1.67, w: 1, strich: true }, WISCH]],
   kette: [
-    { hinten: true, b: [{ bis: .22, p: 1.36 }, { bis: .56, p: 1.36, w: 1, strich: true }, { bis: .80, p: 1.5, w: 1 }, WISCH] },
+    { hieb: 2, b: [{ bis: .22, p: 1.36 }, { bis: .56, p: 1.36, w: 1, z: .7, strich: true }, { bis: .80, p: 1.5, w: 1, z: [.7, .2] }, WISCH] },
     { hieb: 0, b: [{ bis: .20, p: 1.36 }, { bis: .50, p: 1.5, an: -1.1, z: [1.7, 2.3], strich: true }, { bis: .80, p: 1.62, w: 1, z: [2.0, .9] }, WISCH] },
     { b: [{ bis: .3, p: 1.36 }, { bis: .74, p: 1.5, w: 1, z: .3, strich: true }, WISCH] }],
   nach: [{ bis: .05, p: 1.76 }, { bis: .13, p: 1.90 }, { bis: .26, p: 1.86 }, { bis: .34, p: 1.97 }, { bis: 9, p: 2.1 }],
@@ -40,7 +40,7 @@ const PRINZ: Ablauf = {
   krit: [
     { vor: [{ bis: .2, p: S.krit[1]!, w: 1, strich: true }, { bis: 1, p: S.krit[1]!, w: 1, dehn: 1.12 }], nach: [{ bis: .40, p: S.krit[1]!, w: 1 }, { bis: 1, p: S.krit[2]!, w: 1 }] },
     { vor: [{ bis: .2, p: 1.47, h: 0, w: 1, z: 2, strich: true }, { bis: .47, p: 1.5, h: 0, w: 1, z: 2.5 }, { bis: .74, p: 1.5, h: 0, w: 1, z: 2.5 }, { ...WISCH, h: 0 }], nach: [{ bis: .1, p: 1.76, h: 0, w: 1 }, { bis: .44, p: 1.9, h: 0, w: 1 }, { bis: 1, p: 2.1, h: 0, w: 1 }] },
-    { vor: [...[1, 0, 2, 1, 0].map((h, i): Blatt => ({ bis: .74 * (i + 1) / 5, p: 1.76, h, an: (i % 2 ? 1 : -1) * (1.5 + .3 * i), um: i % 2 === 1, z: [.1, 1.2, .1, .9, 0][i]!, strich: true })), { bis: 1, p: S.krit[1]!, w: 1, dehn: 1.12 }], nach: [{ bis: .40, p: S.krit[1]!, w: 1 }, { bis: 1, p: S.krit[2]!, w: 1 }] },
+    { vor: [...[1, 0, 2, 1, 0].map((h, i): Blatt => ({ bis: .74 * (i + 1) / 5, p: 1.76, h, an: [-2.1, -1.2, -2.7, -1.5, -2.3][i]!, z: [.1, 1.4, .1, 1.0, 0][i]!, strich: true })), { bis: 1, p: S.krit[1]!, w: 1, dehn: 1.12 }], nach: [{ bis: .40, p: S.krit[1]!, w: 1 }, { bis: 1, p: S.krit[2]!, w: 1 }] },
     // Der stille Schnitt: Er steht schon hinter ihnen, erst dann trifft es sie
     { vor: [{ bis: .09, p: S.krit[1]!, w: .55, strich: true, dehn: 1.12 }, { bis: .17, p: S.krit[1]!, w: 1, strich: true, dehn: 1.12 }, { bis: .34, p: S.krit[2]!, w: 1 }, { bis: .86, p: SZ[5]!, w: 1 }, { bis: 1, p: mische(SZ[5]!, SR, .6), w: 1 }], nach: [{ bis: 1, p: mische(SZ[5]!, SR, .6), w: 1 }] }],
   treff: [
@@ -61,7 +61,7 @@ const GRAEBER: Ablauf = {
     [{ bis: .12, p: 1.13 }, ...rennt(0, .12, .44), { bis: .54, p: 1.36, w: 1 }, { bis: .62, p: 1.42, w: 1, tut: 'aufprall' }, { bis: .70, p: 1.49, w: 1 }, { bis: .78, p: 1.56, w: 1, tut: 'aufprall' }, { bis: .90, p: 1.64, w: 1 }, WISCH]],
   kette: [
     { hieb: 1, b: [{ bis: .34, p: 1.36, w: [0, 1] }, { bis: .78, p: 1.5, w: 1 }, WISCH] },
-    { hinten: true, hieb: 0, b: [{ bis: .24, p: 1.36, tief: .9, tut: 'erde' }, { bis: .58, p: 1.36, w: [0, 1], weg: true }, { bis: .82, p: 1.5, w: 1, tief: .7, tut: 'erde' }, WISCH] },
+    { hieb: 0, b: [{ bis: .24, p: 1.36, tief: .9, tut: 'erde' }, { bis: .58, p: 1.36, w: [0, 1], weg: true }, { bis: .82, p: 1.5, w: 1, tief: .7, tut: 'erde' }, WISCH] },
     { b: [{ bis: .34, p: 1.36, w: [0, 1] }, { bis: .78, p: 1.5, w: 1, tut: 'staub' }, WISCH] }],
   nach: [{ bis: .05, p: 1.76 }, { bis: .24, p: 1.90 }, { bis: 9, p: 2.2 }], nachHieb: { 2: [{ bis: .05, p: 1.76, z: .6 }, { bis: .22, p: 1.9, z: [.8, .7] }, { bis: .30, p: 2.0, z: .3 }, { bis: 9, p: 2.28, tut: 'aufprall' }] },
   rueck: [{ bis: .10, p: GZ[0]!, w: 0 }, { bis: .17, p: GZ[1]!, w: 0, tief: .7, tut: 'erde' }, { bis: .24, p: GZ[1]!, w: 0, tief: 1.7 }, { bis: .56, p: GZ[1]!, w: [0, 1], weg: true, tut: 'wuehlt' }, { bis: .62, p: GZ[2]!, w: 1, tief: 1.9, tut: 'erde' }, { bis: .69, p: GZ[2]!, w: 1, tief: .9 }, { bis: .77, p: GZ[3]!, w: 1 }, { bis: .87, p: GZ[4]!, w: 1 }, { bis: 1, p: GZ[5]!, w: 1, tut: 'aufprall' }],
@@ -84,17 +84,17 @@ const RUSS: Ablauf = {
     [{ bis: .16, p: 1.13 }, { bis: .50, p: 1.36, w: [0, .62], tut: 'rutscht' }, { bis: .88, p: 1.5, w: [.62, 1], tut: 'rutscht' }, WISCH],
     [{ bis: .12, p: 1.13 }, { bis: .24, p: haltung(B, 2, 1.36), w: [.0, .28] }, { bis: .36, p: andersrum(haltung(B, 2, 1.36)), w: [.28, .56], z: .1 }, { bis: .50, p: 1.36, w: [.56, .66], tut: 'staub' }, { bis: .72, p: 1.5, w: [.66, .92], z: [.3, .8] }, { bis: .88, p: 1.62, w: [.92, 1], z: .6 }, { ...WISCH, z: .3 }],
     [{ bis: .12, p: 1.13 }, ...kreisel.slice(0, 4).map((p, i): Blatt => ({ bis: .22 + .10 * i, p, w: [.2 * i, .2 * (i + 1)], z: [.3 + .25 * i, .55 + .25 * i], ...(i ? {} : { tut: 'russspur' as const }) })), { bis: .62, p: dreh(kreisel[0]!, 360), w: [.8, .9], z: 1.3 }, { bis: .72, p: dreh(kreisel[2]!, 360), w: [.9, 1], z: 1.1 }, { bis: .88, p: 1.62, w: 1, z: [.9, .4] }, WISCH],
-    [{ bis: .12, p: 1.13, tut: 'russ' }, { bis: .26, p: 1.13, w: [0, 1], weg: true, tut: 'russbahn' }, { bis: .42, p: 1.76, h: 0, an: -1.9, tut: 'russ' }, { bis: .48, p: 1.13, an: 0, weg: true }, { bis: .64, p: 1.76, h: 3, an: 1.9, um: true, z: .4, tut: 'russ' }, { bis: .70, p: 1.13, an: 0, weg: true }, { bis: .88, p: 1.5, w: 1, tut: 'russ' }, WISCH]],
+    [{ bis: .12, p: 1.13, tut: 'russ' }, { bis: .26, p: 1.13, w: [0, 1], weg: true, tut: 'russbahn' }, { bis: .42, p: 1.76, h: 0, an: -1.9, tut: 'russ' }, { bis: .48, p: 1.13, an: 0, weg: true }, { bis: .64, p: 1.76, h: 3, an: -1.5, z: 1.1, tut: 'russ' }, { bis: .70, p: 1.13, an: 0, weg: true }, { bis: .88, p: 1.5, w: 1, tut: 'russ' }, WISCH]],
   kette: [
     { hieb: 0, b: [{ bis: .26, p: rolle(-110), an: -1.9, z: [.5, 1.6] }, { bis: .52, p: rolle(-235), an: -1.4, z: [1.7, 2.1] }, { bis: .80, p: 1.62, w: 1, z: [1.6, .5] }, WISCH] },
-    { hinten: true, b: [{ bis: .16, p: 1.13, tut: 'russ' }, { bis: .46, p: 1.13, w: [0, 1], weg: true }, { bis: .80, p: 1.5, w: 1, z: .4 }, WISCH] },
+    { b: [{ bis: .16, p: 1.13, tut: 'russ' }, { bis: .46, p: 1.13, w: [0, 1], weg: true }, { bis: .80, p: 1.5, w: 1, z: .4 }, WISCH] },
     { hieb: 1, b: [{ bis: .30, p: 1.13 }, { bis: .80, p: 1.5, w: [0, 1], tut: 'rutscht' }, WISCH] }],
   nach: PRINZ.nach, nachHieb: { 2: [{ bis: .07, p: 1.76, z: .3 }, { bis: .24, p: 1.9, z: [.35, .3] }, { bis: .32, p: rolle(-160), z: .8 }, { bis: 9, p: 2.28, tut: 'staub' }] },
   rueck: [{ bis: .09, p: BZ[0]!, w: 0 }, { bis: .20, p: BZ[1]!, w: [0, .12], z: [.2, 1.0], tut: 'russspur' }, { bis: .42, p: BZ[1]!, w: [.12, .56], z: [1.0, 1.6] }, { bis: .62, p: BZ[2]!, w: [.56, .96], z: [1.6, .8] }, { bis: .71, p: BZ[3]!, w: 1, z: [.8, .2] }, { bis: .81, p: BZ[4]!, w: 1, tut: 'staub' }, { bis: .91, p: BZ[5]!, w: 1 }, { bis: 1, p: mische(BZ[5]!, { ...BR, el: BR.el + 360 }, .6), w: 1 }],
   krit: [
     { vor: [{ bis: .2, p: B.krit[1]!, w: 1, z: .3, strich: true, tut: 'russbahn' }, { bis: 1, p: B.krit[1]!, w: 1, z: .3 }], nach: [{ bis: .36, p: B.krit[1]!, w: 1, z: .3 }, { bis: .46, p: BZ[3]!, w: 1, z: .3 }, { bis: 1, p: B.krit[2]!, w: 1, tut: 'staub' }] },
     { vor: [{ bis: .1, p: 1.13, h: 0, tut: 'russ' }, { bis: .24, p: 1.13, h: 0, w: [0, 1], weg: true, tut: 'russbahn' }, { bis: .5, p: 1.5, h: 0, w: 1, z: [2.9, 3.1] }, { bis: .74, p: 1.5, h: 0, w: 1, z: [3.1, 2.8] }, { ...WISCH, h: 0 }], nach: [{ bis: .1, p: 1.76, h: 0, w: 1 }, { bis: .44, p: 1.9, h: 0, w: 1 }, { bis: 1, p: 2.1, h: 0, w: 1 }] },
-    { vor: [...[0, 1, 3, 2, 4].map((h, i): Blatt => ({ bis: .74 * (i + 1) / 5, p: 1.76, h, an: (i % 2 ? 1 : -1) * (1.7 + .15 * i), um: i % 2 === 1, z: [.2, 0, 1.2, .5, .9][i]!, ...(i < 2 ? { tut: 'russ' as const } : {}) })), { bis: 1, p: B.krit[1]!, w: 1, z: .3, strich: true }], nach: [{ bis: .36, p: B.krit[1]!, w: 1, z: .3 }, { bis: .46, p: BZ[3]!, w: 1, z: .3 }, { bis: 1, p: B.krit[2]!, w: 1, tut: 'staub' }] }],
+    { vor: [...[0, 1, 3, 2, 4].map((h, i): Blatt => ({ bis: .74 * (i + 1) / 5, p: 1.76, h, an: [-1.6, -2.5, -1.3, -2.1, -1.7][i]!, z: [.2, 0, 1.5, .5, 1.0][i]!, ...(i < 2 ? { tut: 'russ' as const } : {}) })), { bis: 1, p: B.krit[1]!, w: 1, z: .3, strich: true }], nach: [{ bis: .36, p: B.krit[1]!, w: 1, z: .3 }, { bis: .46, p: BZ[3]!, w: 1, z: .3 }, { bis: 1, p: B.krit[2]!, w: 1, tut: 'staub' }] }],
   treff: [
     [...[0, 1, 2, 3].map((i): Blatt => ({ bis: .08 * (i + 1), p: dreh(BT[0]!, 120 * i), w: [-.35 * i, -.35 * (i + 1)], z: .08, hut: [.22 * i, .22 * (i + 1)], ...(i ? {} : { tut: 'russ' as const }) })), { bis: .56, p: BT[1]!, w: -1.4, hut: [.88, 1] }, { bis: .66, p: mische(BT[1]!, BR, .5), w: [-1.1, -.5] }, { bis: .74, p: mische(BT[1]!, BR, .85), w: [-.4, 0] }],
     [{ bis: .09, p: BT[0]!, w: [0, -.5], z: .2, hut: [0, .12], tut: 'russ' }, { bis: .18, p: rolle(-90), w: [-.5, -1.1], z: .3, hut: [.12, .3] }, { bis: .27, p: rolle(-180), w: [-1.1, -1.7], z: .25, hut: [.3, .46] }, { bis: .36, p: rolle(-270), w: [-1.7, -2.1], z: .05, hut: [.46, .62] }, { bis: .60, p: BT[3]!, w: -2.2, hut: [.62, 1], tut: 'staub' }, { bis: .84, p: BT[3]!, w: -2.2 }, { bis: 1.00, p: BT[4]!, w: [-2.0, -.8], z: [.3, .7] }, { bis: 1.08, p: BT[4]!, w: [-.8, 0], z: [.7, .1] }, { bis: 1.18, p: BZ[5]!, w: 0, tut: 'staub' }],
