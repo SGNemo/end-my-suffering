@@ -34,5 +34,13 @@ Danach legt `rechne.py` es von selbst auf die Figur (`HAUT=0` schaltet ab): `hau
 - `ALT`: wie getragen und fleckig Stoff ist, auch dort, wo das Foto nicht hinreicht. `TON`: Fell nachträglich färben.
 - Meldung `ANDERS`: Der Körper hat andere Punktzahl als sein Netz und bekommt kein Foto.
 
+## Keine Spielfiguren (Urteil des Auftraggebers)
+Woran man eine Spielfigur erkennt, und was dagegen steht:
+- Blick von oben: `HOCH` in `basis.py` steht auf 17 Grad, fast von vorn wie beim Helden. Nie steiler.
+- Großer Kopf, kurze Beine, klein neben Held und Ratte: `MASS` in `rechne.py` (Breite, Höhe, einzelne Knochen). Ein Mensch ist im Spiel etwa so hoch wie der Held (265 Bildpunkte). Ein wenig größer ohne neues Rechnen: `GROSS` in `packen.py`, dazu `size` in `LOOK` (`fight.ts`).
+- Glanz: `haut.py` hält alles matt außer Augen, Zähnen, Gummi und Metall.
+- Bunt und sauber: Farben gedämpft, alles getragen, schmutzig, abgeblättert. Keine Knopfaugen, bei Märchenfiguren lieber Zähne, Krallen und tief liegende Augen.
+- Augen im Foto müssen genau auf den Augen der Vorlage liegen, sonst hat die Figur zwei. Notfalls aus `<name>_vor.png` ins Foto kopieren.
+
 ## Neue Figur
 `<name>.py` mit `RAHMEN`, `baue()` und `haltung(z, u, i)`. Bausteine: `mensch.py` (Körper aus Reglern, Kleidung, Röcke), `leute.py` (Waffen, Ranken, Wickel, `rechts()` für Rechtshänder), `vierbein.py` (Tiere mit Fell), `form.py` (Körper aus Formen: Lebkuchen, Gummi, Holz). Haltungen sind Drehungen in Achsen der Figur, Füße Zielpunkte (`z_fuss.*`). Anbauteile in der Ruhelage anbringen, erst danach skalieren und drehen. Helle Kleidung in `DUNKLER` (`packen.py`) dämpfen. Danach in `pakete.ts` dem Ort zuordnen.
