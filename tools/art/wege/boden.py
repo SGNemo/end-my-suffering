@@ -55,6 +55,19 @@ def ort_hoehle():
     a = tex('rocks_ground_02', 5.0, 8, (.62, .60, .66), .26, .5); b = tex('rock_ground', 4.6, -14, (.56, .54, .60), .22, .5); g = misch(a, b, fbm(17, 3))
     d = [('rock_moss_set_02', 3.4, 3, 'rand'), ('namaqualand_boulder_04', 2.4, 3, 'rand'), ('stone_01', .5, 9, 'frei'), ('wooden_candlestick', 1.2, 4, 'rand'), ('brass_candleholders', 1.2, 3, 'rand')]
     return g, d, dict(sonne=('#cfd6ff', .5, 40, 120), himmel=('#16161e', .30), kerzen=120)
+def ort_hoelle():
+    a = tex('volcanic_rock_tiles', 4.6, 6, (.62, .55, .58), .20, .6); b = tex('rock_ground', 4.4, -12, (.44, .36, .37), .24, .5); c, r, h = misch(a, b, fbm(19, 3)*1.0-.04)
+    # Glutrisse: laufen am Rand entlang, die Mitte bleibt für die Felder frei. Der Boden sackt an ihnen ab
+    wege = []
+    for x, y, w, n in ((-8.3, 2.7, .10, 70), (-3.4, 4.7, -.9, 24), (2.2, 4.7, -.35, 62), (8.3, -1.2, 3.9, 40), (-8.3, -3.0, -.25, 50), (1.6, -4.7, .55, 46)):
+        p = [(x, y)]
+        for i in range(n): w += random.gauss(0, .16)-(.05*(p[-1][1]-math.copysign(3.4, p[-1][1])) if abs(p[-1][1]) < 3.2 and abs(p[-1][0]) < 6.6 else 0)*math.cos(w); p.append((p[-1][0]+.13*math.cos(w), p[-1][1]+.13*math.sin(w)))
+        wege.append(p)
+    m = np.zeros((1080, 1920), np.float32)
+    for p in wege: cv2.polylines(m, [np.int32([((x+8)*120, (4.5-y)*120) for x, y in p])], False, 1, 9)
+    d = cv2.distanceTransform((m < .5).astype(np.uint8), cv2.DIST_L2, 5)/120+(fbm(23, 26, 3)-.5)*.16; h = h-.34*(1-sst(0, .20, d)); c = c*(.35+.65*sst(.02, .55, d))[..., None]
+    q = [('stone_01', .5, 12, 'frei'), ('namaqualand_boulder_04', 2.2, 3, 'rand'), ('rock_moss_set_02', 3.0, 2, 'rand'), ('brass_candleholders', 1.2, 2, 'rand'), ('brass_goblets', 1.1, 2, 'rand')]
+    return (c, r, h), q, dict(sonne=('#b8a8d8', .9, 34, 118), himmel=('#1c1218', .30), kerzen=36, risse=wege)
 G, DINGE, LICHT = globals()['ort_'+ORT]()
 
 # --- Szene
@@ -147,6 +160,14 @@ if LICHT.get('kerzen'):
         for j in range(len(prof)-1): f += [(j*n+k, j*n+(k+1) % n, (j+1)*n+(k+1) % n, (j+1)*n+k) for k in range(n)]
         o = netz('K', v, f, wa, (x, y, z)); [setattr(p, 'use_smooth', True) for p in o.data.polygons]; bpy.ops.mesh.primitive_cylinder_add(radius=.012, depth=.1, location=(x, y, z+ho)); bpy.context.object.data.materials.append(docht)
         if i % 6 < 3: FLAMMEN.append((round((x+8)*120), round((4.5-y)*120), round(r*120))); licht('POINT', (1, .52, .18), 9, (x, y, z+ho+.22), shadow_soft_size=.05)
+for w in LICHT.get('risse', ()):
+    glut = bpy.data.materials.new('Glut'); glut.use_nodes = True; nt = glut.node_tree; bs = nt.nodes['Principled BSDF']; no = nt.nodes.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 5; ra = nt.nodes.new('ShaderNodeValToRGB'); ra.color_ramp.elements[0].position = .42; ra.color_ramp.elements[0].color = (.05, .004, .001, 1); ra.color_ramp.elements[1].position = .66; ra.color_ramp.elements[1].color = (1, .16, .02, 1)
+    ge = nt.nodes.new('ShaderNodeNewGeometry'); nt.links.new(ge.outputs['Position'], no.inputs['Vector']); nt.links.new(no.outputs[0], ra.inputs[0]); nt.links.new(ra.outputs[0], bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value = 2.6; bs.inputs['Base Color'].default_value = (.02, .01, .01, 1); v = []; f = []
+    for i, (x, y) in enumerate(w):
+        u, z = w[min(i+1, len(w)-1)], w[max(i-1, 0)]; n = math.hypot(u[0]-z[0], u[1]-z[1]) or 1; nx, ny = -(u[1]-z[1])/n, (u[0]-z[0])/n; b_ = .16*min(1, .15+min(i, len(w)-1-i)/9); g = hoehe(x, y)+.035; v += [(x+nx*b_, y+ny*b_, g), (x-nx*b_, y-ny*b_, g)]
+        if i: f.append((2*i-2, 2*i, 2*i+1, 2*i-1))
+        if i % 5 == 2: licht('POINT', (1, .16, .03), 7, (x, y, g+.30), shadow_soft_size=.12)
+    netz('Glut', v, f, glut)
 s = LICHT['sonne']; o = licht('SUN', s[0], s[1], (0, 0, 9), angle=math.radians(1.2)); a, b = math.radians(s[2]), math.radians(s[3]); o.rotation_euler = Vector((math.cos(b)*math.cos(a), math.sin(b)*math.cos(a), math.sin(a))).to_track_quat('Z', 'Y').to_euler()
 RICHT = Vector((math.cos(b)*math.cos(a), math.sin(b)*math.cos(a), math.sin(a)))
 schwarz = stoff('Schwarz', (0, 0, 0), 1)

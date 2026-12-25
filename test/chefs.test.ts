@@ -5,6 +5,7 @@ import type { CardId, EnemyId, TroopId } from '../src/core/data.ts';
 import { Combat } from '../src/core/combat.ts';
 import type { Setup, Step } from '../src/core/combat.ts';
 import { CHEFS, chefText } from '../src/core/chef/index.ts';
+import { HAARE } from '../src/core/chef/teufel.ts';
 import { auslosen, buildMap } from '../src/core/map.ts';
 import * as R from '../src/core/run.ts';
 import { playRun } from '../sim/player.ts';
@@ -42,8 +43,8 @@ test('Tod: immer sechs Lichter, die letzte Kerze bleibt, je Viertel geht eins wi
   }
 });
 test('Auslosen: je Etappe ein Boss, der Tod am Ende, der lange Weg nimmt alle', () => {
-  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 12);
-  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 12); assert.equal(l.at(-1), 'tod');
+  const da = new Set<string>(); for (let s = 0; s < 200; s++) { const w = auslosen(s, false, true); assert.equal(w.length, 4); assert.equal(w[3], 'tod'); w.forEach((c, i) => { da.add(c); assert.equal(R.etappe(c).stufe, i); }); } assert.equal(da.size, 13);
+  const l = auslosen(5, true, true); assert.equal(new Set(l).size, 13); assert.equal(l.at(-1), 'tod');
   for (let s = 0; s < 200; s++) { const m = buildMap(s, ['egel', 'knecht'], [], ['a', 'b'], 'tod', 3); assert.equal(Math.max(...m.map(n => n.col)), 4); assert.ok(m.some(n => n.kind === 'shop')); assert.equal(m.filter(n => n.kind === 'boss').length, 1); for (const n of m) if (n.kind === 'kampf') assert.ok(n.enemies.length); }
 });
 test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den langen frei', () => {
@@ -131,4 +132,21 @@ test('Ein verlorenes Fünftel eines Bosses zählt wie ein Tod, jedes nur einmal'
     lauf(c, 900, S => { for (const s of S) { if (s.by === 'ernte') ernten++; for (const h of s.hits) { if (h.dead) tote++; else if (h.uid === uid) tief = Math.min(tief, h.hp / max); } } });
     const teile = Math.min(B.kerben - 1, Math.floor((1 - tief) * B.kerben + 1e-9)); assert.ok(teile >= 2, `${id}: ${teile}`); assert.ok(ernten > 0 && ernten <= teile + tote, `${id}: ${ernten} Ernten, ${teile} Fünftel, ${tote} Tote`);
   }
+});
+test('Teufel: reihum glüht ein Haar, eine starke Kette reißt genau dieses aus, die Kraft kommt nie wieder', () => {
+  for (const o of [{}, { cards: ['klinge', 'wunde'] as CardId[], troops: [], axt: 400 }]) {
+    const c = make('teufel', o), b = c.enemies[0]!; let glut = 0, haare = 3, flammen = 0, kahl = 0; const weg = new Set<number>();
+    for (let k = 0; k < 1500 && !c.over && !kahl; k++) { const S = c.next()!.steps; b.hp = b.maxHp; assert.ok(S.filter(s => s.was === 'haarriss').length <= 1); for (const s of S) {
+      const h = HAARE.indexOf(s.was as typeof HAARE[number]) + 1; if (h) { assert.equal(s.tuer, h); assert.ok(!weg.has(h)); glut = h; }
+      if (s.was === 'flamme') { flammen++; assert.equal(glut, 1); assert.equal(S[S.indexOf(s) + 1]?.kind, 'angriff'); }
+      if (s.was === 'haarriss') { assert.equal(s.tuer, glut); weg.add(glut); glut = 0; assert.equal(s.von, --haare); assert.ok(b.next >= c.t + B.teufel.baff - 1e-6); }
+      if (s.was === 'kahl') { kahl++; assert.equal(haare, 0); }
+    } }
+    assert.equal(kahl, 1); assert.ok(flammen > 0);
+  }
+});
+test('Teufel: Hochmut dämpft, der Zins heilt höchstens einen Teil des Schadens', () => {
+  const c = make('teufel', { cards: ['schleif'], troops: [] }), b = c.enemies[0]!; b.maxHp = 1e6; b.hp = 5e5; let glut = '', summe = 0, zins = 0; const hieb: Record<string, number[]> = {};
+  lauf(c, 400, S => { for (const s of S) { if (HAARE.includes(s.was as 'zins')) { glut = s.was!; summe = 0; } for (const h of s.hits) if (s.by === 'main') { (hieb[glut] ??= []).push(h.dmg); summe += h.dmg; } if (s.was === 'zinsen') { zins++; assert.equal(glut, 'zins'); assert.ok(s.amount > 0 && s.amount <= summe * B.teufel.zins + 1); glut = ''; } } });
+  const m = (k: string) => hieb[k]!.reduce((a, x) => a + x, 0) / hieb[k]!.length; assert.ok(zins > 3); assert.ok(m('hochmut') < m('hoellenfeuer') * (B.teufel.zu + .1));
 });

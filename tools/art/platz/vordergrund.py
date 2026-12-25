@@ -52,6 +52,14 @@ def hoehle():
     f=glatt('do',(.02,.02,.02),1)
     for px,h,r in ((20,2.9,.36),(130,1.9,.32),(240,1.2,.36),(350,.6,.32),(1890,5.2,.40),(1790,3.3,.34),(1690,2.2,.38),(1590,1.3,.34),(1500,.6,.3)): um(lambda:kerze(0,0,0,h,r,R,wachs,f),px,1110,2.2)
     for px,h in ((60,3.2),(170,2.0),(300,1.2),(1860,2.8),(1760,1.6)): x,y,z=wo(px,-40); walze(x,y,z-h,.03,h,stei,14,.42)
+def hoelle():
+    def ket(px,y0,y1,k=1):
+        a,b=Vector(wo(px,y0)),Vector(wo(px+R.uniform(-30,30),y1)); n=int((b-a).length/(.42*k))
+        for i in range(n):
+            p=a.lerp(b,(i+.5)/n); t=np.linspace(0,math.tau,15)[:-1]; rohr([tuple(p+Vector((.15*k*math.sin(v)*(1 if i%2 else .25),-.13*k*math.sin(v)*(0 if i%2 else 1),.31*k*math.cos(v)))) for v in t],.05*k,eis,2,True)
+    ket(70,-60,470); ket(190,-60,250,.8); ket(1850,-60,380); ket(1735,-60,170,.8)
+    def boecke(): [rohr([(x,0,0),(x*1.05,0,1.0),(x*.8,0,1.9),(x*1.1,0,2.4)],[.12,.10,.08,.02],eis) for x in (-.5,0,.5)]; rohr([(-.7,0,.75),(.7,0,.75)],.09,eis)
+    um(boecke,1880,1130,2.6,.2,(0,-.12)); um(lambda:[block(E,R.gauss(0,1.3),0,R.random()*.25,.6,.5,.42,R,R.random()*3,(R.random(),R.random())) for _ in range(11)],70,1130,2.4); um(lambda:[block(E,R.gauss(0,.9),0,R.random()*.15,.5,.5,.36,R,R.random()*3,(R.random(),R.random())) for _ in range(7)],1560,1150,1.9)
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))

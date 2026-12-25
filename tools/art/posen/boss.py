@@ -103,6 +103,7 @@ def blaetter(n, ordner):
             if B[n].get('lose'): p = nurgross(p)
             if k in B[n].get('flamme', {}): p = ohneflamme(p, *B[n]['flamme'][k])
             P[k] = p
+    if os.path.exists(f'{ordner}/{n}_sitzt.png'): P['k0'] = ausschnitt(cv2.imread(f'{ordner}/{n}_sitzt.png', -1))  # schon freigestellt (teufel/sitzt.py)
     return P
 
 def richtung(p, h):
@@ -125,10 +126,11 @@ def bauen(n, ordner):
     if 'portraet' in D:  # Brustbild für Karte und Anzeige, unten weich auslaufend, mit einem Saum in seiner Farbe
         (x0, y0, x1, y1), f = D['portraet']; q = P['k1'][y0:y1, x0:x1].astype('f'); a = q[..., 3] / 255; saum = np.clip(cv2.GaussianBlur(a, (0, 0), 5) * 1.5, 0, 1) * .8; u = np.clip((len(q) - np.arange(len(q))) / 90, 0, 1)[:, None]
         r = np.dstack([q[..., :3] * a[..., None] + np.array(f[::-1], 'f') * (1 - a[..., None]), np.maximum(a, saum) * u * 255]).clip(0, 255).astype('u1'); k = 360 / len(r); cv2.imwrite(R + f'assets/p_{n}.webp', cv2.resize(r, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 90])
-    q0 = D['posen']['k1']; m0 = D['hoch'] / (q0['fuss'][1] - q0['kopf'][1]); teile = []; aus = {}
+    q0 = D['posen'].get('k1') or D['posen']['k0']; m0 = D['hoch'] / (q0['fuss'][1] - q0['kopf'][1]); teile = []; aus = {}
     for k, q in D['posen'].items():
         ms = D['hoch'] * D.get('smass', 1) / (D['posen']['s1']['fuss'][1] - D['posen']['s1']['kopf'][1]) if k[0] == 's' else 0
         m = ms if ms else (D['hochdreh'] if k[0] == 'd' and 'hochdreh' in D else D['hoch']) / (q['fuss'][1] - q['kopf'][1]) if k[0] == 'd' else m0 * (D.get('rmass', 1) if k[0] == 'r' else D.get('mass', {}).get(k[0], 1))
+        if 'hoch' in q: m = q['hoch'] / (q['fuss'][1] - q['kopf'][1])
         f = m * FEIN; p = P[k].astype('f'); a = p[..., 3:] / 255; h0, w0 = p.shape[:2]; W, H = round(w0 * f), round(h0 * f); in_ = cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC
         z = cv2.resize(np.dstack([p[..., :3] * a, a * 255]), (W, H), interpolation=in_).clip(0, 255); z[..., :3] /= np.maximum(z[..., 3:] / 255, .03); z = z.clip(0, 255).astype('u1')
         nx, ny = richtung(z, D['hoch'] * FEIN); y, x = np.mgrid[:H, :W].astype('f'); fx, fy = q['fuss'][0] * f, q['fuss'][1] * f; hh = D['hoch'] * FEIN; kx = q['kopf'][0] * f

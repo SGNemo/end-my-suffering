@@ -21,6 +21,7 @@ const RAUM: Partial<Record<string, Raum>> = {
   zahnfee: { pal: [[1, .92, .98], [1, .44, .82], [.38, .05, .30]], licht: 'gift', schwebt: 'licht', wind: [10, -50], n: 80, dunst: [.34, .26, .34] },
   altwolf: { pal: [[1, 1, 1], [.70, .84, 1], [.14, .22, .40]], licht: 'schlag', schwebt: 'licht', wind: [-70, -20], n: 60, dunst: [.44, .50, .60] },
   licht: { pal: [[.90, 1, 1], [.20, .84, .92], [.03, .26, .50]], licht: 'blitz', schwebt: 'licht', wind: [0, -90], n: 110, hell: 1.1 },
+  teufel: { pal: [[1, .90, .70], [1, .28, .07], [.42, .03, .01]], licht: 'feuer', schwebt: 'glut', wind: [-10, -120], n: 100, dunst: [.22, .08, .06] },
   // Der Tod: nur Licht, das kommt und geht. Nichts treibt, nichts wallt
   tod: { pal: [[1, 1, 1], [.76, .84, 1], [.22, .26, .36]], licht: 'heil', schwebt: 'licht', wind: [0, 0], n: 0, hell: .75 },
 };
@@ -63,6 +64,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   zahnfee: { zange: [.95, 'opfer'], locker: [.36, 'er'], perlen: [1.15, 'er'] },
   altwolf: { offen: [1.1, 'er'], naht: [.6, 'er'], leckt: [.55, 'er'] },
   licht: { lichter: [.7, 'er'], echt: [.4, 'er'] },
+  teufel: { hoellenfeuer: [.75, 'er'], hochmut: [.75, 'er'], zins: [.6, 'er'], flamme: [.8, 'opfer'], zinsen: [.7, 'er'], haarriss: [1.2, 'er'], kahl: [1.1, 'er'] },
   tod: { sechs: [.5, 'mitte'], licht: [.8, 'mitte'] },
 };
 /** Eine Fähigkeit des Bosses lässt den Raum in seiner Farbe aufgehen, langsamer und weicher als ein Hieb. Einmal je Schritt `kind: 'chef'`, `vor`: Sekunden bis sie wirkt. */
