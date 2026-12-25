@@ -94,7 +94,7 @@ export const BOSSE = {
   hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: LEBKUCHEN, boss: ['hexe'], bereit: true },
   sandmann:    { stufe: 1, name: 'Die Schlossdächer', ort: 'dach', fights: SCHLOSS, boss: ['sandmann'], bereit: true },
   blaubart:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['blaubart'], bereit: true },
-  marionette:  { stufe: 1, name: 'Das verlassene Theater', ort: 'theater', fights: THEATER, boss: ['marionette'] },
+  marionette:  { stufe: 1, name: 'Das verlassene Theater', ort: 'theater', fights: THEATER, boss: ['marionette'], bereit: true },
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'], bereit: true },
   zahnfee:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['zahnfee'], einkaeufe: ERWACHEN, tarnung: 'shop', bereit: true },

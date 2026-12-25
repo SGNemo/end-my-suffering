@@ -9,7 +9,7 @@ R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; LUFT = 10
 st = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1))
 # hoch: Höhe der Ruhepose ohne Stab in Kampfpunkten. trenn: Linien, an denen sich zwei Figuren berühren (Kampfblatt, x0,y0,x1,y1).
 # breit: zwei Posen oben, zwei unten. tier: Graues Fell bleibt ganz, nur `weich` ([von, bis, breite], die Rute) biegt sich.
-# je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen
+# je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen, glied: lose Glieder, die das Spiel einzeln dreht (Gelenk x, y, Ende x, y, halbe Breite), nur wo ringsum frei ist
 B = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/boss.json'))
 
 def taschen(p, bg, wo):
@@ -87,7 +87,8 @@ def reihe(q, n):
 
 def blaetter(n, ordner):
     P = {}
-    for blatt, namen in (('kampf', ['k1', 'k2', 'k3', 'k4']), ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
+    for blatt, namen in B[n]['paare'].items() if 'paare' in B[n] else (('kampf', ['k1', 'k2', 'k3', 'k4']),  # paare: Blätter mit nur zwei Posen, Name und Reihenfolge stehen in boss.json
+         ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
         datei = f"{os.environ.get('SEITEN', ordner) if blatt in ('seite', 'angriff') else ordner}/{n}_{B[n].get('datei', {}).get(blatt, blatt)}." + ('png' if blatt == 'paar' else 'jpg')
         if not os.path.exists(datei): continue
         b = cv2.imread(datei); bg = np.median(b[:20].reshape(-1, 3), 0); q = leuchtet(b, bg, B[n]['licht'][blatt]) if 'licht' in B[n] else freistellen(b)
@@ -145,7 +146,7 @@ def bauen(n, ordner):
             ax, ay, bx, by = x0 * f, y0 * f, x1 * f, y1 * f; t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1); weh = np.maximum(weh, st(0, 1, t) * st(breite * f * 1.3, breite * f * .7, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))))
         weh = cv2.GaussianBlur(weh.astype('f'), (0, 0), hh * .02); teile.append((k, z, np.dstack([weh * 255, (ny * .5 + .5) * 255, (nx * .5 + .5) * 255]).clip(0, 255).astype('u1')))
         o = lambda v: [round((v[0] * f - fx) / FEIN, 1), round((v[1] * f - fy) / FEIN, 1)]
-        aus[k] = dict(fuss=[round(fx, 1), round(fy, 1)], auge=[o(v) for v in q.get('auge', [])], ort={s: o(v) for s, v in q.get('ort', {}).items()})
+        aus[k] = dict(fuss=[round(fx, 1), round(fy, 1)], auge=[o(v) for v in q.get('auge', [])], ort={s: o(v) for s, v in q.get('ort', {}).items()}, **({'glied': {s: [*o(v[:2]), *o(v[2:4]), round(v[4] * m, 1)] for s, v in q['glied'].items()}} if 'glied' in q else {}))
     # Reihen packen
     breit = 2048; x = y = LUFT; hoch = 0; orte = []
     for k, z, f in sorted(teile, key=lambda t: -t[1].shape[0]):

@@ -4,6 +4,14 @@ Modell: Depth Anything V2 Small (Apache 2.0), https://github.com/fabio-sim/Depth
 import sys, os, json, cv2, numpy as np, onnxruntime as ort
 from scipy import ndimage as nd
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; s = ort.InferenceSession(sys.argv[2]); M, S = np.array([.485, .456, .406]), np.array([.229, .224, .225])
+ANG = json.load(open(R + 'tools/art/posen/boss.json'))
+def duenn(p, t, r):
+    """Schnüre und Finger sind für die Schätzung zu dünn: Ihre Tiefe springt und das Netz zerreißt sie in Stücke. Sie bekommen die weich gemittelte Tiefe ihrer Umgebung (`duenn` in boss.json: Breite in Punkten des Blatts)."""
+    a = (p[..., 3] > 60).astype('u1'); k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1,) * 2); m = a & ~cv2.morphologyEx(a, cv2.MORPH_OPEN, k); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), 'u1')); g = a.astype('f'); q = cv2.GaussianBlur(t * g, (0, 0), r * 1.6) / np.maximum(cv2.GaussianBlur(g, (0, 0), r * 1.6), 1e-4)
+    w = np.clip(cv2.GaussianBlur(cv2.dilate(m, np.ones((7, 7), 'u1')).astype('f'), (0, 0), 3) * 1.5, 0, 1); return t * (1 - w) + q * w
+def kopfglatt(p, t, q, f):
+    """Strähnen vor dem Gesicht reißen beim Drehen Löcher: Rund um die Augen wird die Tiefe weich, der Kopf dreht sich dann als Ganzes."""
+    cx, cy = np.mean([v[:2] for v in q['auge']], 0) * f + q['fuss']; Y, X = np.mgrid[:t.shape[0], :t.shape[1]]; w = np.clip((58 * f - np.hypot(X - cx, Y - cy)) / (16 * f), 0, 1).astype('f'); g = (p[..., 3] > 60).astype('f'); b = lambda u, r: cv2.GaussianBlur(u * g, (0, 0), r) / np.maximum(cv2.GaussianBlur(g, (0, 0), r), 1e-3); return t * (1 - w) + b(t, 9 * f) * w
 def schaetze(p):
     q = cv2.resize(p, (518, 518), interpolation=cv2.INTER_AREA)[..., ::-1] / 255.; return cv2.resize(s.run(None, {s.get_inputs()[0].name: ((q - M) / S).transpose(2, 0, 1)[None].astype('f')})[0][0], p.shape[1::-1], interpolation=cv2.INTER_CUBIC)
 def tiefe(p):
@@ -40,7 +48,7 @@ def schaele(p, t, hoch):
 for n in (sorted(f[:-5] for f in os.listdir(R + 'src/game/blatt')) if sys.argv[1] == 'alle' else sys.argv[1].split(',')):
     B = json.load(open(R + f'src/game/blatt/{n}.json')); C = cv2.imread(R + f'assets/p_blatt_{n}.webp', -1); F_ = [np.zeros(C.shape[:2], 'f') for _ in range(2)]; HC = np.zeros_like(C)
     for k, q in B['posen'].items():
-        x, y, w, h = q['r']; T = tiefe(C[y:y + h, x:x + w]); f = B['fein']; an = lambda v, r=2: round(float(np.median(T[max(0, int(q['fuss'][1] + v[1] * f) - r):int(q['fuss'][1] + v[1] * f) + r + 1, max(0, int(q['fuss'][0] + v[0] * f) - r):int(q['fuss'][0] + v[0] * f) + r + 1])), 3)
+        x, y, w, h = q['r']; T = tiefe(C[y:y + h, x:x + w]); D_ = ANG.get(n, {}).get('duenn'); T = kopfglatt(C[y:y + h, x:x + w], duenn(C[y:y + h, x:x + w], T, D_), q, B['fein']).astype('f') if D_ else T; f = B['fein']; an = lambda v, r=2: round(float(np.median(T[max(0, int(q['fuss'][1] + v[1] * f) - r):int(q['fuss'][1] + v[1] * f) + r + 1, max(0, int(q['fuss'][0] + v[0] * f) - r):int(q['fuss'][0] + v[0] * f) + r + 1])), 3)
         # Zwei Lagen: die Zeichnung selbst und was hinter ihren vorderen Teilen liegt. _z: oben Tiefe der Zeichnung, unten Tiefe dahinter. _h: Farbe dahinter.
         _, _, HC[y:y + h, x:x + w], t2 = schaele(C[y:y + h, x:x + w], T, B['posen'].get('k1', B['posen'].get('k0'))['r'][3]); F_[0][y:y + h, x:x + w] = T; F_[1][y:y + h, x:x + w] = t2
         # Drehachse: Tiefe und Mitte des Rumpfs. Orte und Augen bekommen ihre Tiefe als dritte Zahl.
