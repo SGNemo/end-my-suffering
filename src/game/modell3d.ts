@@ -14,11 +14,11 @@ export const stufe = (a: number, b: number, x: number): number => { x = clamp((x
 
 /** Licht von links oben wie bei allen, dreht mit, wenn die Figur gespiegelt wird. */ const LICHT = { value: new T.Vector3() }; const NUR = { value: 0 }, ZEIT = { value: 0 };
 /** Flache Farbflächen in zwei Tönen. farbe: GLSL, setzt `vec3 a` (im Licht), `b` (im Schatten), darf `c` nach dem Licht ändern (`nach`) und `vec4 glut` setzen (was selbst leuchtet, a: Stärke).
- *  Bekannt sind u (uv), n (Richtung), d (Licht 0/1), g (Glanz), p (Ort). */
+ *  Bekannt sind u (uv), n (Richtung), d (Licht 0/1), g (Glanz), p (Ort), vo (Ort im eigenen Maß des Teils), dazu flecken(vec3) von 0 bis 1. */
 export const flaeche3d = (farbe: string, nach = '', uniforms: Record<string, { value: unknown }> = {}): T.ShaderMaterial => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { L: LICHT, nur: NUR, zeit: ZEIT, ...uniforms },
-  vertexShader: 'varying vec3 vn,vp;varying vec2 u;void main(){u=uv;vp=(modelMatrix*vec4(position,1.)).xyz;vn=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec3 vn,vp;varying vec2 u;uniform vec3 L;uniform float nur,zeit;${Object.entries(uniforms).map(([k, v]) => `uniform ${typeof v.value === 'number' ? 'float' : (v.value as T.Vector3).isVector3 ? 'vec3' : 'vec4'} ${k};`).join('')}
-float rau(float x){return fract(sin(x*91.7)*437.5);} float weichrau(float x){float i=floor(x),f=fract(x);return mix(rau(i),rau(i+1.),f*f*(3.-2.*f));}
+  vertexShader: 'varying vec3 vn,vp,vo;varying vec2 u;void main(){u=uv;vo=position;vp=(modelMatrix*vec4(position,1.)).xyz;vn=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 vn,vp,vo;varying vec2 u;uniform vec3 L;uniform float nur,zeit;${Object.entries(uniforms).map(([k, v]) => `uniform ${typeof v.value === 'number' ? 'float' : (v.value as T.Vector3).isVector3 ? 'vec3' : 'vec4'} ${k};`).join('')}
+float rau(float x){return fract(sin(x*91.7)*437.5);} float weichrau(float x){float i=floor(x),f=fract(x);return mix(rau(i),rau(i+1.),f*f*(3.-2.*f));}float r3(vec3 q){return fract(sin(dot(q,vec3(12.98,78.23,37.72)))*4375.85);}float flecken(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);vec2 e=vec2(0.,1.);return mix(mix(mix(r3(i),r3(i+e.yxx),f.x),mix(r3(i+e.xyx),r3(i+e.yyx),f.x),f.y),mix(mix(r3(i+e.xxy),r3(i+e.yxy),f.x),mix(r3(i+e.xyy),r3(i+e.yyy),f.x),f.y),f.z);}
 void main(){vec3 n=normalize(vn),p=vp;if(!gl_FrontFacing)n=-n;float l=dot(n,L),d=smoothstep(-.02,.03,l-.08),g=dot(n,normalize(L+vec3(0.,.12,1.)));vec3 a=vec3(.2),b=vec3(.1);vec4 glut=vec4(0.);${farbe}
 vec3 c=mix(b,a,d);${nach} if(nur>.5){gl_FragColor=vec4(glut.rgb*glut.a,glut.a);return;} gl_FragColor=vec4(mix(c,glut.rgb,min(1.,glut.a)*.92),1.);}` });
 
@@ -46,6 +46,11 @@ export class Schlauch extends Haut {
   ort(x: number, w: number, h: number, o: T.Vector3, r?: T.Vector3, l?: T.Vector3): T.Vector3 { const { F } = this, y = clamp(x) * this.R, j = Math.min(this.R - 1, Math.floor(y)), f = y - j, k = j * 13, v = (i: number): number => F[k + i]! + (F[k + 13 + i]! - F[k + i]!) * f, c = Math.cos(w), s = Math.sin(w), X = v(6) * c + v(9) * s, Y = v(7) * c + v(10) * s, Z = v(8) * c + v(11) * s, d = v(12) * h; r?.set(X, Y, Z); l?.set(v(3), v(4), v(5)); return o.set(v(0) + X * d, v(1) + Y * d, v(2) + Z * d); }
 }
 const VORN = new T.Vector3(0, 0, 1), t1 = new T.Vector3(), t2 = new T.Vector3(), t3 = new T.Vector3(), t4 = new T.Vector3(), t5 = new T.Vector3();
+/** Mehrere feste Teile in einem Netz, mit harten Kanten. */
+export function zusammen(T_: [T.BufferGeometry, T.Matrix4?][], hart = true): T.BufferGeometry { const P: number[] = [], N: number[] = [], U: number[] = []; for (const [g0, m] of T_) { const g = g0.index ? g0.toNonIndexed() : g0; if (m) g.applyMatrix4(m); if (hart) g.computeVertexNormals(); const p = g.getAttribute('position').array, n = g.getAttribute('normal').array, u = g.getAttribute('uv')?.array ?? new Float32Array(p.length / 3 * 2); for (let i = 0; i < p.length; i++) { P.push(p[i]!); N.push(n[i]!); } for (let i = 0; i < u.length; i++) U.push(u[i]!); }
+  const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); return o; }
+/** Gedrehter Körper aus Ringen [Höhe, Halbmesser] mit n Ecken, eine Ecke zeigt nach dreh. */
+export const gedreht = (R: readonly (readonly [number, number])[], n: number, dreh = 0): T.BufferGeometry => { const P: number[] = [], q = (y: number, r: number, i: number) => { const w = dreh + i / n * 6.28318; return [r * Math.cos(w), y, r * Math.sin(w)]; }; for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < n; i++) { const [a, b, c, d] = [q(...R[j]!, i), q(...R[j]!, i + 1), q(...R[j + 1]!, i), q(...R[j + 1]!, i + 1)]; P.push(...a!, ...c!, ...b!, ...b!, ...c!, ...d!); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; };
 /** Viele krumme Spitzen (Dornen, Zähne, Krallen) in einem Netz. uv.y: 0 am Ansatz, 1 an der Spitze. */
 export class Spitzen {
   readonly mesh: T.Mesh; private geo = new T.BufferGeometry(); private P: Float32Array; private n: number;
