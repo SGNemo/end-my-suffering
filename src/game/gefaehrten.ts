@@ -44,18 +44,19 @@ const POSEN = posen as unknown as Record<string, Satz>;
 function poseVon(id: string, l: Lage, S: Satz): string {
   const da = (...n: string[]) => n.find(q => S.posen[q]) ?? 'ruhe'; if (l.aus > .3) return da('liegt'); if (l.aus > .02) return da('matt', 'treff');
   if (l.vor !== undefined) { if (id === 'knecht' ? l.vor < .34 : l.moment > .2) return da('moment'); if (id === 'knecht' && l.vor >= 1) return da('los'); }
-  return l.los > .4 ? da('los') : l.holt > .15 ? da('holt') : l.au > .5 ? da('treff', 'holt') : l.au > .04 ? da('matt') : nebenbei(l, S);
+  /* Mit den Seitenblättern hat ein Schlag vier Zeichnungen: Auftakt, Ausholen, Schlag, Nachschwung */
+  return l.los > .4 ? da('los') : l.los > .08 && l.holt < .15 && S.posen['nach'] ? 'nach' : l.holt > .55 ? da('holt') : l.holt > .1 ? da('auftakt', 'holt') : l.au > .5 ? da('treff', 'holt') : l.au > .04 ? da('matt') : nebenbei(l, S);
 }
 /** Gezeichnete Kleinigkeiten in der Ruhe (`geste1`, …): alle paar Sekunden eine andere. Die erste ist kurz (Blinzeln, Zucken), die übrigen hält er. */
 function nebenbei(l: Lage, S: Satz): string {
-  let z = 0; while (S.posen[`geste${z + 1}`]) z++; if (!z) return 'ruhe';
+  let z = 0; while (S.posen[`geste${z + 1}`]) z++; if (!z) return S.posen['steht'] && l.t % 11 > 6.2 ? 'steht' : 'ruhe';
   const n = Math.floor(l.t / 3.7), q = l.t - n * 3.7, g = (n * 5 + 1) % (z + 1); return g === z ? 'ruhe' : q < (g ? 1.5 : .22) ? `geste${g + 1}` : 'ruhe';
 }
 /** Der Körper hängt an Federn: Er dreht sich gegen den Schlag auf und reißt dann hinein, schwingt nach jedem Wechsel der Pose nach und schaut in der Ruhe umher. So bewegt er sich auch innerhalb einer Zeichnung im Raum. */
 interface Schwung { pose: string; lehn: Feder; streck: Feder; gier: Feder; nick: Feder; kopf: Feder; wind: Feder }
 const neuerSchwung = (): Schwung => ({ pose: 'ruhe', lehn: [0, 0], streck: [0, 0], gier: [0, 0], nick: [0, 0], kopf: [0, 0], wind: [0, 0] });
 /** Stoß beim Wechsel in diese Pose: Neigung, Streckung, Drehung, Nicken, Fahrtwind. */
-const STOSS: Record<string, [lehn: number, streck: number, gier: number, nick: number, wind: number]> = { ruhe: [-.5, -.7, -.6, -.3, -6], holt: [-1.5, -1.1, -3.2, -1, -14], los: [3.4, 1.9, 6.5, 3, 34], moment: [.4, 2.2, 2.4, -1.6, 20], treff: [-3.2, -1.2, -5, -2.6, -30], matt: [.8, -.8, 1.6, 1, 8], liegt: [0, -1.6, 0, 0, 10], rast: [0, -.4, 0, 0, 0] };
+const STOSS: Record<string, [lehn: number, streck: number, gier: number, nick: number, wind: number]> = { steht: [.3, -.5, .5, .2, 5], auftakt: [-.9, -1, -1.8, -.6, -9], nach: [1.2, .6, 2, 1, 12], ruhe: [-.5, -.7, -.6, -.3, -6], holt: [-1.5, -1.1, -3.2, -1, -14], los: [3.4, 1.9, 6.5, 3, 34], moment: [.4, 2.2, 2.4, -1.6, 20], treff: [-3.2, -1.2, -5, -2.6, -30], matt: [.8, -.8, 1.6, 1, 8], liegt: [0, -1.6, 0, 0, 10], rast: [0, -.4, 0, 0, 0] };
 function schwung(q: Schwung, pose: string, l: Lage, A: Art, vx: number, dt: number): void {
   if (q.pose !== pose) { const z = STOSS[pose] ?? [0, 0, 0, 0, 0], k = A.wucht; q.pose = pose; q.lehn[1] += z[0]; q.streck[1] += z[1]; q.gier[1] += z[2] * k; q.nick[1] += z[3] * k; q.wind[1] += z[4]; }
   const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, liegt = pose === 'liegt', feder = (z: Feder, ziel: number, f: number, d: number) => { const w = f * 6.28; for (let i = 0; i < n; i++) { z[1] += (w * w * (ziel - z[0]) - 2 * d * w * z[1]) * h; z[0] += z[1] * h; } };

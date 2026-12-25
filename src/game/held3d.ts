@@ -23,6 +23,7 @@ export const figurenLeinwand = (): HTMLCanvasElement => gemeinsam().domElement;
 export function raeumeFiguren(ausser: Held3D): void { for (const f of alleFiguren) if (f !== ausser) f.frei(); }
 
 export class Held3D {
+  /** Wie tief er gerade im Boden steckt (Meter), setzt `stage.ts` vor jedem Zeichnen. */ tief = 0;
   scene = new T.Scene(); root = new T.Group(); vrm!: VRM; cam: T.OrthographicCamera | T.PerspectiveCamera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60); r: T.WebGLRenderer; axt = new T.Group(); mantel!: Mantel; haar!: Haar; private kerzen: T.Vector3[] = []; private krone!: T.Group;
   private W = new Map<string, T.Quaternion>(); private X = new Map<string, T.Vector3>(); licht = new T.DirectionalLight(0xffffff, 3);
   leinwand: HTMLCanvasElement; protected basis = new T.Vector3(); private benutzt = false; get boden() { return this.basis.y; }
