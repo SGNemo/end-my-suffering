@@ -61,7 +61,7 @@ export class Nahbild {
     if (q < .16) { // Umriss vor der Farbe des Treffers
       g.fillStyle = this.umkehr ? this.rgb(1) : '#0a0614'; g.fillRect(0, 0, W, H); this.strahlen(g, [x, y], wurf, this.umkehr ? '#05030b' : this.rgb(.6), 90, .5); figur(this.umriss, zoom); this.leuchten(g, q, zoom, dreh, x, y); return;
     }
-    g.fillStyle = '#030208'; g.fillRect(0, 0, W, H); const v = g.createRadialGradient(x, y, 0, x, y, W * .62); v.addColorStop(0, this.rgb(.42)); v.addColorStop(.6, this.rgb(.12)); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#030208'; g.fillRect(0, 0, W, H); const v = g.createRadialGradient(x, y, 0, x, y, W * .62); const e = this.schein.hieb[1], eigen = (a: number) => `rgba(${e.map((w, i) => Math.round(255 * (w * .8 + this.f[i] * .2) * .85)).join(',')},${a})`; v.addColorStop(0, eigen(.62)); v.addColorStop(.6, eigen(.16)); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
     this.strahlen(g, [x, y], wurf + 3, this.rgb(.8), 80, .62);
     if (q < .30) for (let i = 1; i < 4; i++) figur(this.figur, zoom * (1 + .05 * i), .22); // Heranschlagen verwischt
     figur(this.figur, zoom); this.strahlen(g, [x, y], wurf + 40, this.rgb(.95, .55), 26, .86); this.leuchten(g, q, zoom, dreh, x, y);
