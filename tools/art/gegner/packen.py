@@ -14,7 +14,7 @@ b,h=round(B*A),round(H*A); T=[]; lum=lambda x:x[...,:3]@np.array([.3,.55,.15],np
 for f in F:
     X,L,R,Hi,G,V=lies(D+f+'.exr'); a=np.clip(klein(X[...,3:4],b,h),0,1)[...,0]; ys,xs=np.nonzero(a>.02); x0,x1,y0,y1=max(0,xs.min()-3),min(b,xs.max()+4),max(0,ys.min()-3),min(h,ys.max()+4)
     x0-=x0%4; y0-=y0%4; x1=min(b,x1+(-(x1-x0))%4); y1=min(h,y1+(-(y1-y0))%4)   # auf Viertel genau, damit alle drei Bilder deckungsgleich liegen
-    c=np.maximum(klein(X[...,:3],b,h),0); l=[np.maximum(klein(nd.median_filter(np.minimum(lum(k),3*lum(X)+.02),3)[...,None],b,h),0)[...,0] for k in (L,R,Hi,G)]; l=[nd.gaussian_filter(k,1.1) for k in l[:3]]+l[3:]   # Farbe entrauscht, die Anteile der Lichter dürfen weicher sein
+    c=np.maximum(klein(X[...,:3],b,h),0); w_=nd.gaussian_filter(a,1.)+.02; un=np.stack([nd.gaussian_filter(c[...,i],1.)/w_ for i in range(3)],-1)*a[...,None]; c=np.where(a[...,None]>.5,np.clip(c+.75*(c-un),.55*c,1.6*c),c); l=[np.maximum(klein(nd.median_filter(np.minimum(lum(k),3*lum(X)+.02),3)[...,None],b,h),0)[...,0] for k in (L,R,Hi,G)]; l=[nd.gaussian_filter(k,1.1) for k in l[:3]]+l[3:]   # Farbe entrauscht, die Anteile der Lichter dürfen weicher sein
     vf=np.where(X[...,3:4]>.5,V,0); va=klein((X[...,3:4]>.5).astype(np.float32),b,h); v=klein(vf,b,h)/np.maximum(va,.05)*np.array([1,-1])*A/q; v=np.where(va>.2,v,0)
     T.append((f,c[y0:y1,x0:x1],[k[y0:y1,x0:x1] for k in l],a[y0:y1,x0:x1],v[y0:y1,x0:x1],x0,y0))
 # Regal-Packen, alles auf Vielfache von 4
@@ -26,7 +26,7 @@ def packe(W):
         o[t[0]]=(x,y); x+=ww; z=max(z,hh)
     return o,y+z
 W=min((abs(packe(k)[1]-k),k) for k in range(max(t[3].shape[1] for t in T)+16,4096,64))[1]; O,Hh=packe(W); W+=-W%8; Hh+=-Hh%8
-DUNKLER=dict(ratte=1.9,moorkroete=1.7,musikanten=1.35,pfeifratte=1.6,wachhund=4.,scheuche=1.6,gummi=1.5,riese=1.5,koch=1.3,kuechenjunge=2.8,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
+DUNKLER=dict(ratte=1.9,moorkroete=1.7,musikanten=1.35,pfeifratte=1.6,wachhund=4.,scheuche=1.6,gummi=1.5,riese=2.1,koch=1.3,kuechenjunge=2.8,waechter=2.)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
 C=np.zeros((Hh,W,3),np.float32); Al=np.zeros((Hh,W),np.float32); LL=np.zeros((Hh,W,4),np.float32); VV=np.zeros((Hh,W,2),np.float32); eigen=lambda t:t[2][3]/np.maximum(sum(t[2]),1e-4); P=np.concatenate([t[1][(t[3]>.9)&(eigen(t)<.3)].max(-1) for t in T]); hell=min(np.percentile(P,99.6),2.2*np.percentile(P,85))*DUNKLER.get(n,1)   # Flammen zählen nicht, sonst wird der Rest dunkel, Glanzlichter dürfen ausbrennen
 J={}; LICHT=1e9 if n not in('kerze','waechter') else .5
 for f,c,l,a,v,x0,y0 in T:
