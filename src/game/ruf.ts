@@ -5,6 +5,8 @@ import type { V3 } from './gl.ts';
  *  Bilder `p_ruf_<id>` (nur zugeschnitten, tools/art/gefaehrten/ruf.py). Höchstens alle `PAUSE` Sekunden, nicht im ruhigen Modus und nicht ab Tempo 4×. */
 const W = 960, H = 400, PAUSE = 5, bilder = new Map<string, HTMLImageElement>(); let zuletzt = -1e9, lauf = 0;
 const klemm = (v: number): number => Math.max(0, Math.min(1, v)), zufall = (i: number, k: number): number => Math.abs(Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1;
+/** Gesichter, die im Bild nach links schauen, werden gespiegelt: Alle schauen nach rechts zum Gegner. */
+const LINKS = new Set(['knecht', 'knochen', 'kraehe', 'kroete', 'priesterin']);
 /** Lädt das Bild vor, sobald der Gefährte im Kampf steht, damit im Moment selbst nichts stockt. */
 export function rufLaden(id: string): void { const a = BILD['p_ruf_' + id]; if (bilder.has(id) || !a) return; const i = new Image(); i.src = a; bilder.set(id, i); void i.decode().catch(() => bilder.delete(id)); }
 export function ruf(st: Stage, id: string, farbe: V3, dauer: number): void {
@@ -16,7 +18,7 @@ export function ruf(st: Stage, id: string, farbe: V3, dauer: number): void {
   st.run(dauer - .01, el => {
     if (ich !== lauf) return; box.hidden = false; const blatt = Math.floor(el * 24), t = blatt / 24, auf = 1 - (1 - klemm(t / .12)) ** 3, zu = klemm((el - dauer + .14) / .14), z = 1.16 - .10 * klemm(el / dauer), x = -70 * Math.exp(-el * 9) + 14 * el;
     box.style.setProperty('--h', String(auf * (1 - zu * zu))); box.style.setProperty('--x', `${Math.round(-260 * (1 - auf) + 420 * zu * zu)}px`);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(im, x - W * (z - 1) / 2, -H * (z - 1) / 2, W * z, H * z);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.save(); if (LINKS.has(id)) { g.translate(W + 2 * x, 0); g.scale(-1, 1); } g.drawImage(im, x - W * (z - 1) / 2, -H * (z - 1) / 2, W * z, H * z); g.restore();
     let v = g.createLinearGradient(0, 0, W, 0); v.addColorStop(0, 'rgba(4,3,10,.75)'); v.addColorStop(.25, 'rgba(4,3,10,0)'); v.addColorStop(.75, 'rgba(4,3,10,0)'); v.addColorStop(1, 'rgba(4,3,10,.8)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
     // Licht in seiner Farbe zieht einmal über das Gesicht
     g.globalCompositeOperation = 'screen'; const l = -200 + 1500 * klemm((el - .06) / .5); v = g.createLinearGradient(l - 170, 0, l + 170, 90); v.addColorStop(0, rgb(0)); v.addColorStop(.5, rgb(.42, .3)); v.addColorStop(1, rgb(0)); g.fillStyle = v; g.fillRect(0, 0, W, H);
