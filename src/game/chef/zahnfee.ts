@@ -1,4 +1,4 @@
-/** Die Zahnfee im Kampf: Ihre Zange packt zu und zeigt das Opfer als Röntgenbild (`roentgen.ts`). Gezogene Karten hängen sichtbar an ihrem Halsband, jeder Zahn daran ist ein Hieb Halt. Figur: ihre gezeichneten Posen (`bossposen.ts`).
+/** Die Zahnfee im Kampf: Ihre Zange packt zu und zeigt das Opfer als Röntgenbild (`roentgen.ts`). Gezogene Karten hängen sichtbar an ihrem Halsband, jeder Zahn daran ist ein Hieb Halt. Figur in `zahnfee3d.ts`.
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Zange, Scherenarm, Zähne und Motten sind fotorealistische Bilder aus `tools/art/quellen/zange.py`, Staub, Funken und Rauch kommen aus `natur.ts`. Magenta ist nur Licht. */
 import { zerfaellt } from '../zerfall.ts';
 import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
@@ -6,7 +6,7 @@ import { bossbild } from '../puppenspiel.ts';
 import { B, CARDS, STUFEN } from '../../core/data.ts';
 import type { CardId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
-import { BILD } from '../assets.ts';
+import { BILD, datei } from '../assets.ts';
 import { sfx } from '../audio.ts';
 import { HB } from '../gl.ts';
 import { CARD_ICONS, icon } from '../icons.ts';
@@ -16,8 +16,7 @@ import { aufnahme, aufnehmen } from '../roentgen.ts';
 import { K } from '../shaders.ts';
 import { w2s } from '../stage.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
-import { Blattfigur } from '../bossblatt.ts';
-import { FEE_P as ZP } from '../bossposen.ts';
+import { Z_POSEN, Zahnfee3D } from '../zahnfee3d.ts';
 import type { Chefbild } from './art.ts';
 
 type P2 = [number, number];
@@ -94,13 +93,13 @@ function durchleuchten(st: Stage, z: Actor, dauer: number): void {
 }
 
 // ---------- Figur ----------
-let laedt: Promise<void> | null = null, figur: Blattfigur | null = null, blatt = '', augen: P2[] = [];
-/** Sie bewegt sich wie eine Libelle: steht in der Luft, schießt in harten Winkeln, steht wieder. */
-let art = 1, laune = 0;
+let laedt: Promise<void> | null = null, figur: Zahnfee3D | null = null, blatt = '', augen: P2[] = [];
+/** Sie bewegt sich wie eine Libelle: steht in der Luft, schießt in harten Winkeln, steht wieder. Je Haltung, wie weit die Flügel aufgehen und ob die Zange zu ist. */
+const ZP = Z_POSEN, WEIT = new Map<object, number>([[ZP.spannt, 1.5], [ZP.stuerzt, .55], [ZP.schnappt, 1.7], [ZP.reisst, 1.4], [ZP.treffA, -.2], [ZP.treffB, -.5], [ZP.faellt, 1.9], [ZP.pack, 1.1], [ZP.zaehlt, .2]]), ZU = new Set<object>([ZP.schnappt, ZP.reisst]); let art = 1, laune = 0;
 bewegt('zahnfee', {
-  treff: () => [{ bis: .12, p: ZP.treffA, miene: 'schmerz', z: .35, rot: .10, zittert: 1.2 }, { bis: .32, p: ZP.treffB }],
+  treff: () => [{ bis: .12, p: ZP.treffA, miene: 'schmerz', z: .35, rot: .10, zittert: 1.2 }, { bis: .32, p: ZP.treffB, miene: 'schmerz', z: .12 }],
   stirbt: (st, a) => {
-    zeige(st, a, [{ bis: .18, p: ZP.treffA, miene: 'schmerz', z: .4, rot: .12, zittert: 2 }, { bis: .70, p: ZP.faellt, sq: .94 }, { bis: 9, p: ZP.kauert }]);
+    zeige(st, a, [{ bis: .18, p: ZP.treffA, miene: 'schmerz', z: .4, rot: .12, zittert: 2 }, { bis: .46, p: ZP.treffB, miene: 'schmerz', z: .2 }, { bis: 1.0, p: ZP.faellt, miene: 'mild', z: .7, fliegt: true }, { bis: 1.6, p: ZP.faellt, miene: 'mild', lid: 1, z: .9, fliegt: true }, { bis: 9, p: ZP.faellt, miene: 'mild', lid: 1, z: .9 }]);
     st.after(1.3, () => motten(st, a));
     zerfaellt(st, a, { stoff: 'licht', pal: [[1, .90, .98], [1, .38, .80], [.34, .04, .26]], ab: 1.1, dur: 2.2, zieht: [0, -1], wind: [24, -120], rauch: [.34, .26, .34], hell: 1.15, n: 700 });
   }, geht: 4.6, augenAus: 1.05,
@@ -111,7 +110,7 @@ const flaum = (st: Stage, a: Actor, dx: number, dy: number, z: number): void => 
 function sturz(st: Stage, a: Actor, ziel: Actor, hit: number): void {
   const w = bis(a, ziel, 2.0), s = hit / .5; zeige(st, a, takte([
     { bis: .11, p: ZP.spannt, miene: 'kalt', weg: -.05, z: .5, sq: 1.08 }, { bis: .20, p: ZP.spannt, wisch: true, miene: 'kalt', weg: .14, z: 2.1, rot: .12 }, { bis: .30, p: ZP.stuerzt, wisch: true, miene: 'kalt', weg: .36, z: .9, rot: -.12 }, { bis: .36, p: ZP.spannt, miene: 'kalt', weg: .44, z: 2.0 },
-    { bis: .48, p: ZP.stuerzt, wisch: true, miene: 'kalt', weg: .98, z: .35, fliegt: true, gross: 1.05 }, { bis: .80, p: ZP.schnappt, miene: 'kalt', weg: 1, z: .30, zittert: 1.4, sq: .9, gross: 1.1 }, { bis: .92, p: ZP.weg, wisch: true, miene: 'kalt', weg: .86, z: .9, gross: 1.05 },
+    { bis: .48, p: ZP.stuerzt, wisch: true, miene: 'kalt', weg: .98, z: .35, fliegt: true, gross: 1.05 }, { bis: .80, p: ZP.schnappt, miene: 'kalt', weg: 1, z: .30, zittert: 1.4, sq: .9, gross: 1.1 }, { bis: .92, p: ZP.reisst, wisch: true, miene: 'kalt', weg: .86, z: .9, gross: 1.05 },
     { bis: 1.02, p: ZP.spannt, wisch: true, miene: 'mild', weg: .52, z: 2.2 }, { bis: 1.12, p: ZP.spannt, wisch: true, miene: 'mild', weg: .26, z: .8 }, { bis: 1.24, p: ZP.spannt, miene: 'mild', weg: 0, z: .9 }], hit), w, .25 * s);
   for (const [t, k, z] of [[.11, .14, 2.1], [.20, .36, .9], [.30, .44, 2], [.92, .52, 2.2], [1.02, .26, .8]] as const) st.after(t * s, () => flaum(st, a, w[0] * k, w[1] * k, z));
 }
@@ -119,11 +118,11 @@ function sturz(st: Stage, a: Actor, ziel: Actor, hit: number): void {
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, packt = !!c && q >= 0 && q < c.hit + c.hold + c.back * .35, zieht = !!c && q >= 0 && !packt && q < c.hit + c.hold + c.back, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead;
   const J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), b = J?.key ?? String(Math.floor(t * (packt || zieht ? 24 : 12)) * 8 + (matt ? 1 : packt ? 3 : zieht ? 2 : zuckt ? 4 : 0)); if (b !== blatt) {
-    blatt = b; const S = Math.max(.6, 1.5 * st.r.quality);
-    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(matt ? ZP.matt : packt ? ZP.pack : zieht ? ZP.zieh : zuckt ? ZP.zuck : ZP.ruhe, x, y, 1 / 12, t, S, HB)); augen = F.augen(); s.maul = F.ort('maul', [-73, -83]); s.hals = F.ort('hals', [-2, -190]); }
+    blatt = b; if (J) { F.zange = ZU.has(J.s.p) ? 1 : 0; F.spannung += ((WEIT.get(J.s.p) ?? .4) - F.spannung) * .75; } const w = Math.sin(t * 1.7), R = Z_POSEN.ruhe, zu = packt && q > c!.hit * .8; F.miene = matt || zuckt ? 'schmerz' : packt || zieht ? 'kalt' : 'mild'; if (!J) F.zange += ((zu || zieht ? 1 : 0) - F.zange) * .6; if (!J) F.spannung += ((packt || zieht ? 1 : matt ? -.25 : s.karten.length * .12) - F.spannung) * (packt ? .5 : .25);
+    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(matt ? Z_POSEN.matt : packt ? Z_POSEN.pack : zieht ? Z_POSEN.zieh : zuckt ? Z_POSEN.zuck : { ...R, cr: [R.cr[0], R.cr[1] + 2 * w, R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1], R.kr[2] + 4 * Math.sin(t * .7)] as typeof R.kr }, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 1.3) % 5.1 < .09 ? 1 : 0)); augen = F.leuchten().augen; const O = F.orte(); s.maul = O.maul; s.hals = O.hals; }
   if (eigen) die = 0;
   // Sie steht nie ganz still in der Luft, alle paar Sekunden zählt sie Zähne oder schießt ein Stück zur Seite
-  if (!a.dead && !matt && !st.calm) { y -= 13 + 6 * Math.sin(t * 2.3); if (!J && !matt && !c && t > laune) { laune = t + 6.5; if (Math.floor(t) % 2) zeige(st, a, [{ bis: 1.5, p: ZP.zaehlt, miene: 'mild' }], [0, 0], .12); else zeige(st, a, [{ bis: .10, p: ZP.spannt, z: .7 }, { bis: .20, p: ZP.spannt, weg: 1, z: .3 }, { bis: .34, p: ZP.spannt, weg: 1.3, z: .9 }, { bis: .46, p: ZP.spannt, weg: 0, z: .4 }], [1.1, .5], .2); } }
+  if (!a.dead && !st.calm) { y -= 13 + 6 * Math.sin(t * 2.3); if (!J && !matt && !c && t > laune) { laune = t + 6.5; if (Math.floor(t) % 2) zeige(st, a, [{ bis: 1.5, p: ZP.zaehlt, miene: 'mild' }], [0, 0], .12); else zeige(st, a, [{ bis: .10, p: ZP.spannt, z: .7 }, { bis: .20, p: ZP.spannt, weg: 1, z: .3 }, { bis: .34, p: ZP.spannt, weg: 1.3, z: .9 }, { bis: .46, p: ZP.spannt, weg: 0, z: .4 }], [1.1, .5], .2); } }
   const L: [number, number, number] = [.85, .16, .66], k = (1 - die) * born * da, m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .9 + .1 * Math.sin(t * 3.1);
   if (wach(st, a) && (J || !matt)) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .10, .82], .6 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .80, .98], 1.4 * puls, .7); }
   st.r.lights.push({ x, y: y - 130, r: 430, s: .42 * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .13 * k, .16);
@@ -151,8 +150,8 @@ function packen(st: Stage, z: Actor, k: number): void {
 }
 export const FEE_BILD: Chefbild = {
   look: { sprite: 'zahnfee', size: 3.5, scale: 1.12, shadow: 70 }, platz: id => id === 'zahnfee' ? [7.0, .4] : undefined, intro: INTRO_ZAHNFEE,
-  raeume: () => { karten.clear(); figur?.frei(); },
-  lade: st => laedt ??= (async () => { const f = await new Blattfigur('zahnfee').lade(); await dinge(st); figur = f; st.maler.set('zahnfee', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  raeume: () => karten.clear(),
+  lade: st => laedt ??= (async () => { const f = new Zahnfee3D(); await f.lade(datei('held.glb')); await dinge(st); figur = f; st.maler.set('zahnfee', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   hit: .5, abschied: 4.1,
   aufbau(f) { blatt = ''; art = 1; laune = f.st.t + 5; antreten(f.st, 'zahnfee'); void aufnehmen(f.st, f.c.troops.map(t => t.id)); for (const c of f.c.cards) void karte(c); },
   schlag(f, A, ziel, hit) { const st = f.st, voll = st.tempo < 4 && !st.calm; art = voll ? 1 - art : 0; sfx.zange(hit);
@@ -175,7 +174,7 @@ export const FEE_BILD: Chefbild = {
       S.halt = s.wert!; S.ruck = st.t; S.wucht = w; sfx.locker(!!s.krit); if (s.krit) { const p = band(st, A, 0); N.funken(st, p[0], p[1], 16, { pal: STAHL, boden: b, tempo: [160, 700], k: .8 }); st.licht(p[0], p[1], 420, LICHT, .9, .4); }
     });
     if (s.was === 'perlen') st.after(vor, () => {
-      const alt = S.karten.map((k, i) => ({ ...k, von: band(st, A, STELLE[i]!) })), p = band(st, A, 0); S.karten = []; S.halt = 0; A.benommen = st.t + B.zahnfee.baff * WAIT; A.clip = null; zeige(st, A, [{ bis: .16, p: ZP.treffA, z: .3, zittert: 1.5 }, { bis: 1.0, p: ZP.faellt }]);
+      const alt = S.karten.map((k, i) => ({ ...k, von: band(st, A, STELLE[i]!) })), p = band(st, A, 0); S.karten = []; S.halt = 0; A.benommen = st.t + B.zahnfee.baff * WAIT; A.clip = null;
       if (st.darfBlitzen()) st.flash(p[0], p[1], 240, ROSA[1], 1.3, .34, 1.6); st.halt(.10); st.stoss(.035, p[0], p[1]); st.welle(p[0], p[1], 460, 9, .45); st.flinch(A, 1.6); st.shake(10); sfx.perlen();
       const b = w2s(A.x, A.y)[1]; prasseln(st, p[0], p[1], b, st.calm ? 12 : 30, 1, [22, 40]); N.splitter(st, p[0], p[1], b, 14, { stoff: 'knochen', r: [4, 12], kraft: 1 }); N.funken(st, p[0], p[1], 30, { pal: STAHL, boden: b, tempo: [260, 1300] }); N.rauch(st, p[0], p[1] + 30, { r: 95, weit: 110, n: 3, steig: 40, al: .5, dur: 1.4, farbe: STAUB }); N.staub(st, p[0], b, { r: 330, al: .7, farbe: STAUB }); st.licht(p[0], p[1], 1000, LICHT, 1.5, 1.1);
       alt.forEach((k, i) => st.run(.62 + .08 * i, (_, u) => { const w = weich(u), z = brust(st.hero), v = mix([k.von[0], k.von[1] + 9], [z[0], z[1] - 30], w); zeigeKarte(st, k.platz, [v[0], v[1] - (110 + 40 * i) * Math.sin(u * Math.PI)], (1 + .5 * Math.sin(u * Math.PI)) * (u > .85 ? (1 - u) / .15 : 1), -6.28 * w * (i % 2 ? 1 : -1), 1, 1.2e4); st.r.add.glow(v[0], v[1], 70, ROSA[1], .4 * (1 - u)); }));

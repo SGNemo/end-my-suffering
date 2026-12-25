@@ -2,25 +2,6 @@
 import type { Blattpose } from './bossblatt.ts';
 const satz = <K extends string>(o: Record<K, Blattpose>): Record<K, Blattpose> => o;
 
-/** Gevatter Tod: k1 steht, k2 kommt mit der Glocke, k3 hält ein Licht in der Hand, k4 neigt das Haupt, r1 getroffen, r2 taumelt, r3 kniet, r4 hebt den Stab mit der Glocke. */
-export const TOD_P = satz({
-  ruhe: { b: 'k1' }, neigt: { b: 'k1', lehn: -.03 }, zuck: { b: 'k1', lehn: .03 }, senkt: { b: 'k2', lehn: .02 }, loesch: { b: 'k2', lehn: -.05, dx: -6 }, ueber: { b: 'k3' }, drueckt: { b: 'k3', lehn: -.03, sy: .985 }, haelt: { b: 'k3' }, loescht: { b: 'k4' },
-  treff1: { b: 'r1', lehn: .03 }, treff2: { b: 'r2' }, taumelt: { b: 'r2', lehn: .03, sy: .985 }, matt: { b: 'r2' }, laeutet: { b: 'r4' }, gebietet: { b: 'r4', lehn: -.03, sy: 1.01 }, kniet: { b: 'r3' },
-});
-/** Knusperhexe: k1 stützt sich auf die Zuckerstange, k2 zerbricht den Lebkuchen, k3 schlägt mit der Stange, k4 wird selbst zu Lebkuchen, r1 getroffen, r2 taumelt, r3 bricht als Lebkuchen in die Knie, r4 breitet die Arme aus. */
-export const HEXE_P = satz({
-  ruhe: { b: 'k1' }, schaut: { b: 'd2' }, kichert: { b: 'k1', sy: .975 }, duckt: { b: 'k1', lehn: -.10, sy: .87, sx: 1.05 }, huscht: { b: 'd3', um: true, lehn: -.24, sy: .93 }, hakt: { b: 'k3', lehn: -.10, dx: -8 }, reisst: { b: 'k3', lehn: .14, rot: .05 }, zeig: { b: 'k3' },
-  beschwoert: { b: 'k2', lehn: .05 }, hebt: { b: 'k2', lehn: .06, sy: 1.05, sx: .98 }, bricht: { b: 'k2', lehn: -.09, sy: .94, sx: 1.03 }, schlingt: { b: 'k2', lehn: -.04, sy: .96 }, wirft: { b: 'k3', lehn: -.06 },
-  treff1: { b: 'r1', lehn: .07, rot: .03 }, treff2: { b: 'r1', sy: .96 }, zuck: { b: 'r1' }, matt: { b: 'r2' }, wankt: { b: 'r2', lehn: .05, rot: .02 }, starr: { b: 'k4' }, kniet: { b: 'r3' }, ruft: { b: 'r4', sy: 1.02 }, jubelt: { b: 'r4', lehn: .03, sy: .985 },
-});
-/** Sie steht auf die Stange gestützt. Alle paar Sekunden kichert sie in sich hinein oder sieht zur Seite. */
-export function hexeRuhe(t: number): Blattpose { const u = t % 11.3 - 8.2; return u > 0 && u < 1.2 ? Math.floor(u * 6) % 2 ? HEXE_P.kichert : HEXE_P.ruhe : u >= 1.2 && u < 2.9 ? HEXE_P.schaut : HEXE_P.ruhe; }
-/** Zahnfee: k1 schwebt, k2 geht mit der Zange los, k3 greift nach dir, k4 ist zu Boden gerissen, r1 getroffen, r2 taumelt mit geschlossenen Flügeln, r3 kauert am Boden, r4 stößt die Zange vor. `ohne`: Ihre Zange ist gerade als echter Gegenstand unterwegs. */
-export const FEE_P = satz({
-  ruhe: { b: 'k1' }, zaehlt: { b: 'k3', lehn: .02 }, spannt: { b: 'k3', rot: .05 }, stuerzt: { b: 'k2', rot: -.24 }, schnappt: { b: 'r4', rot: -.20, dx: 44, dy: 16 }, droht: { b: 'r4' }, pack: { b: 'k2', lehn: -.05, ohne: 24 }, reisst: { b: 'k2', lehn: .16, rot: .06, ohne: 24 }, zieh: { b: 'k2', lehn: .08, ohne: 24 }, weg: { b: 'k3', lehn: .12, rot: .08 },
-  treffA: { b: 'r1', lehn: .04 }, treffB: { b: 'r2' }, zuck: { b: 'r1' }, matt: { b: 'r2' }, faellt: { b: 'k4' }, kauert: { b: 'r3' },
-});
-
 /** Der Lahme Wolf: k1 lauert mit angehobenem Lauf, k2 springt, k3 beißt, k4 heult, r1 getroffen, r2 rasend mit offener Naht (ersetzt k1, solange sie offen ist), r3 leckt den Verband, r4 liegt. */
 export const WOLF_P = satz({
   ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .985, sx: 1.004 }, senkt: { b: 'k1', lehn: -.03, sy: .965, sx: 1.01 }, geduckt: { b: 'k1', lehn: -.03, sy: .86, sx: 1.03 }, schleicht: { b: 'k1', lehn: -.06, sy: .93 }, schleicht2: { b: 'k1', lehn: .02, sy: .90, sx: 1.02 }, scharrt: { b: 'k1', lehn: -.05, sy: .95 }, scharrt2: { b: 'k1', lehn: .04, sy: .97 },
