@@ -132,7 +132,7 @@ export class Held3D {
   protected punkt(q: T.Vector3): [number, number] { q.sub(this.basis); return [q.x * PPM, -(q.y * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   kopf(): [number, number] { const q = this.welt('head').getWorldPosition(new T.Vector3()).sub(this.basis); return [q.x * PPM, -((q.y + .08) * Math.cos(BLICK) - q.z * Math.sin(BLICK)) * PPM]; }
   schritt(dt: number, wind = 0) { this.vrm.update(dt); this.root.updateMatrixWorld(true); if (!this.mantel.init) this.haar.init = false; this.mantel.schritt(this, dt, wind, !this.zwischen); this.haar.schritt(dt, wind, this.boden, !this.zwischen); }
-  /** Zwischenschritt der Rechnung, den niemand sieht: Stoff und Haar bewegen sich, ihre Flächen entstehen erst beim letzten. */ private zwischen = false;
+  /** Zwischenschritt der Rechnung, den niemand sieht: Stoff und Haar bewegen sich, ihre Flächen entstehen erst beim letzten. */ protected zwischen = false;
   private tusche = new Tusche();
   private groesse(W: number, H: number): void { const c = this.leinwand; if (c.width !== W || c.height !== H) { this.r.setPixelRatio(1); this.r.setSize(W, H, false); } }
   /** Gibt frei, was die Figur in der Grafikkarte belegt. Sie bleibt benutzbar. */
