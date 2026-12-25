@@ -4,7 +4,7 @@ import { flach, flaeche } from './faenger3d.ts';
 import { Held3D, Mantel } from './held3d.ts';
 import type { V, WaffenId } from './haltung.ts';
 import { haende, krone, type Tracht } from './prinz.ts';
-import { feiner, gesicht, hautbild, Haartuch, lochform, rohr, schale, schossstoff, stoff, weich, type Haut, type Ring, type Sprosse } from './gewand3d.ts';
+import { feiner, gesicht, hautbild, Haartuch, lochform, ohneKleid, rohr, schale, schossstoff, schuh, stoff, weich, type Haut, type Ring, type Schuhform, type Sprosse } from './gewand3d.ts';
 import haut from './haut/prinz.json' with { type: 'json' };
 const D = Math.PI / 180, clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), v = (a: V) => new T.Vector3(...a);
 /** Mantel, der vorn offen steht, mit Stickerei und zwei losen Bändern vom Gürtel. */
@@ -43,8 +43,7 @@ function breitschwert(): T.Group {
 
 /** Maße der Vorlage: Bildpunkte in Meter, Höhe der Schulter. Das Drehblatt passt fast genau auf das Skelett. */
 const HT = haut as unknown as Haut & { arm: Sprosse[]; rumpf: Sprosse[]; bein: Sprosse[] }, PX = .00132, HOCH = (y: number) => 1.401 - (y - 432) * PX, KX = .00126, kopfY = (y: number) => 1.603 - (y - 273) * KX, kopfX = (x: number) => (x - 372) * KX;
-/** Unter der Kleidung bleibt vom Grundmodell nur der Hals. */
-const nurHals = (m: T.SkinnedMesh): void => { const P = m.geometry.getAttribute('position'), ix = m.geometry.index!, p = new T.Vector3(), I: number[] = []; for (let i = 0; i < ix.count; i += 3) { let oben = true; for (let k = 0; k < 3; k++) if (p.fromBufferAttribute(P, ix.getX(i + k)).applyMatrix4(m.matrixWorld).y < 1.47 || Math.abs(p.x) > .1) oben = false; if (oben) I.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); } m.geometry = m.geometry.clone(); m.geometry.setIndex(I); };
+const SCHUH: Schuhform = { S: [[1771, 1440, 1468, 8], [1766, 1400, 1474, 24], [1750, 1384, 1474, 30], [1722, 1380, 1472, 31], [1700, 1386, 1476, 31], [1680, 1408, 1481, 33], [1660, 1426, 1483, 36], [1640, 1438, 1483, 37], [1622, 1446, 1482, 34], [1608, 1454, 1480, 25], [1600, 1464, 1475, 8]], px: PX, x: 1735, y: [1372, 1484], von: 1772, bis: 1598, spann: [1722, 1418], sohle: HOCH(0) };
 export class Prinz3D extends Held3D {
   protected override tracht: Tracht = { jacke: () => [40, 37, 46], hose: () => [23, 21, 31], haende, schultern: 1.38, kopf: 1, haar: { licht: 0x4d3c63, schatten: 0x35294a, kurz: [], lang: [] }, brauen: 0x1c1026, haut: 0xb98f9c,
     stoff: { aussen: 'vec3(0.)', aussenTief: 'vec3(0.)', innen: 'vec3(0.)', innenTief: 'vec3(0.)', naht: 'c', nahtInnen: 'c', laenge: .93, weit: 5.5 } };
@@ -67,7 +66,7 @@ export class Prinz3D extends Held3D {
   }
   /** Mantel, Weste, Hose und Stiefel: Rohre mit den Maßen der Zeichnung, darauf die Zeichnung selbst. */
   private kleid(an: (o: T.Object3D, n: string) => void): void {
-    this.vrm.scene.traverse(o => { const m = o as T.SkinnedMesh; if (m.isSkinnedMesh && /Tops|Bottoms|Shoes/.test([m.material].flat()[0]!.name)) m.visible = false; if (m.isSkinnedMesh && /^Bodybaked(_1)?$/.test(m.name)) nurHals(m); });
+    ohneKleid(this);
     const ort = (n: string) => this.welt(n).getWorldPosition(new T.Vector3()), X = (x: number, y: number, z: number) => new T.Vector3(x, y, z), ganz = (n: string) => stoff(this.karte, { ort: HT.ort[n]! });
     // Rumpf
     const R: Ring[] = HT.rumpf.map(([q, y, b, t]) => ({ m: X(0, HOCH(y), .004), x: X(1, 0, 0), z: X(0, 0, 1), b: b * PX * .97, t: t * PX, v: q })), kn = ['hips', 'spine', 'chest', 'upperChest'], hoehe = [0, 1.15, 1.231, 1.301];
@@ -77,7 +76,7 @@ export class Prinz3D extends Held3D {
       this.scene.add(rohr(feiner(ra, 3), HT.ort.arm!, [this.welt(s + 'UpperArm'), this.welt(s + 'LowerArm')], p => [0, 1, weich(-.04, .04, (p.x - E.x) * l)], ganz('arm'), 32, 2.1, l < 0));
       const H = ort(s + 'UpperLeg'), K = ort(s + 'LowerLeg'), f = ort(s + 'Foot'), bx = (y: number) => y > K.y ? K.clone().lerp(H, (y - K.y) / (H.y - K.y)) : f.clone().lerp(K, (y - f.y) / (K.y - f.y)), rb: Ring[] = HT.bein.map(([q, y, b, t]) => { const Y = HOCH(y), m = bx(Y); m.y = Y; return { m, x: X(l, 0, 0), z: X(0, 0, 1), b: b * PX, t: t * PX, v: q }; });
       this.scene.add(rohr(feiner(rb, 3), HT.ort.bein!, ['hips', s + 'UpperLeg', s + 'LowerLeg', s + 'Foot'].map(n => this.welt(n)), p => p.y > H.y - .12 ? [0, 1, weich(H.y + .02, H.y - .12, p.y) || 0] : p.y > .3 ? [1, 2, 1 - weich(K.y - .05, K.y + .05, p.y)] : [2, 3, 1 - weich(f.y - .01, f.y + .05, p.y)], ganz('bein'), 32, 2.1, l < 0));
-      this.schuh(f, l, an, s + 'Foot'); }
+      an(schuh(this.karte, HT.ort.schuh!, f, l, SCHUH), s + 'Foot'); }
   }
   /** Dornenkrone aus der Nahaufnahme, vorn und hinten um den Kopf gelegt, darin fünf Kerzen vorn und zwei hinten. */
   private dornen(): { g: T.Group; flammen: T.Vector3[] } {
@@ -90,12 +89,6 @@ export class Prinz3D extends Held3D {
       const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P2, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(U2, 2)); q.setIndex(I2); q.computeVertexNormals(); g.add(new T.Mesh(q, wachs));
       const tropfen = (r: number, l: number, c: T.Material, zz: number) => { const e = new T.Mesh(new T.LatheGeometry([[0, 0], [.7, .12], [1, .30], [.72, .55], [.3, .82], [0, 1]].map(([x1, y1]) => new T.Vector2(x1! * r, y1! * l)), 10), c); e.position.set(x, y0 + h + .003, z + zz); e.userData.ohneLinie = true; g.add(e); }; tropfen(b * .52, b * 2.7, fl, 0); tropfen(b * .28, b * 1.5, kern, b * .4); flammen.push(new T.Vector3(x, y0 + h + b * 1.3, z)); }
     const a = new T.Group(); g.rotation.x = .20; g.position.y = -.012; g.scale.setScalar(1.1); a.add(g); g.updateMatrix(); for (const f of flammen) f.applyMatrix4(g.matrix); return { g: a, flammen };
-  }
-  /** Schuh: von der Ferse zur Spitze, die Seitenansicht liegt auf beiden Seiten. */
-  private schuh(f: T.Vector3, l: number, an: (o: T.Object3D, n: string) => void, n: string): void {
-    const o = HT.ort.schuh!, /** Bild x, oben, unten, halbe Breite */ S = [[1771, 1440, 1468, 8], [1766, 1400, 1474, 24], [1750, 1384, 1474, 30], [1722, 1380, 1472, 31], [1700, 1386, 1476, 31], [1680, 1408, 1481, 33], [1660, 1426, 1483, 36], [1640, 1438, 1483, 37], [1622, 1446, 1482, 34], [1608, 1454, 1480, 25], [1600, 1464, 1475, 8]], N = 28, P: number[] = [], U: number[] = [], I: number[] = [];
-    S.forEach(([x, a, b, w], j) => { for (let i = 0; i <= N; i++) { const q = i / N * Math.PI * 2, c = Math.cos(q), s = Math.sin(q), k = (Math.abs(c) ** 2.8 + Math.abs(s) ** 2.8) ** (-1 / 2.8), y = (a! + b!) / 2 - c * k * (b! - a!) / 2; P.push(f.x + l * (s * k * w! + (1735 - x!) * .10) * PX, HOCH(y) , f.z + (1735 - x!) * PX); const oben = c > .1 && Math.abs(s) * k < .62, ux = oben ? 1722 : x!, uy = oben ? 1418 : clamp(y, a! + 9, b! - 3); U.push(o[0] + o[2] * clamp((1772 - ux) / 174, .02, .98), o[1] + o[3] * (uy - 1372) / 112); if (j && i < N) { const e = (j - 1) * (N + 1) + i, z = e + N + 1; I.push(e, e + 1, z, e + 1, z + 1, z); } } });
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(l > 0 ? I : I.map((_, i) => I[i - i % 3 + 2 - i % 3]!)); g.computeVertexNormals(); an(new T.Mesh(g, stoff(this.karte)), n);
   }
   /** Gesicht, Stirnhaar, lange Locken und das Haar am Rücken. */
   private haupt(an: (o: T.Object3D, n: string) => void): void {
