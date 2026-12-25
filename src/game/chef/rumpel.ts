@@ -88,7 +88,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   st.r.lights.push({ x, y: y - 100, r: 400, s: (.34 + (spinnt ? .2 : 0)) * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .15 * k, .16);
   // Das Rad steht fest auf dem Boden, nur im Tod kippt es mit
   { const [rx, ry] = a.at(0), w = ((s.winkel / TEILUNG) % 1 + 1) % 1; st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 3 + Math.floor(w * RAD) % RAD), x: rx, y: ry, z: sy - 1, rot: a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0, sq: 1, scale: m, flip: 1, al: a.al * born, hi: .2, wh: 0, die, tint: [0, 0, 0, 0], rim: [L[0] * .15, L[1] * .15, L[2] * .15], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .08 : .16 + .4 * s.voll, auraM: AURA }); }
-  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .6 + (spinnt ? .25 : 0) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot: o.rot - (a.dead && !eigen ? -.9 * klemm((t - a.dead) / FALL) : 0), sq: o.sq, scale: a.scale * (J?.gross ?? 1), flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .78 + (spinnt ? .25 : 0) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
 }
 
 /** Welcher Angriff zuletzt kam: 0 Goldfaden, 1 Stampfen. */ let art = 1;

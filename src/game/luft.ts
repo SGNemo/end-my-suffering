@@ -9,12 +9,12 @@ export interface Luft {
 }
 const L = (l: Luft): Luft => l;
 export const LUFT: Record<string, Luft> = {
-  wald: L({ warm: 1.5, mond: 5.6, ton: [.86, .98, 1.16], dunst: [.046, .064, .097], dicht: .42, hoch: 2.6, zug: 9, strahl: [.410, .536, .737], neig: .41, mitte: 1230, breit: 620 }),
-  moor: L({ warm: 1.4, mond: 5.2, ton: [.84, 1.02, 1.08], dunst: [.038, .069, .076], dicht: .50, hoch: 2.1, zug: 12, strahl: [.240, .408, .456], neig: .28, mitte: 1330, breit: 560 }),
-  stadt: L({ warm: 1.6, mond: 7.5, ton: [.88, 1.02, 1.08], dunst: [.024, .060, .050], dicht: .42, hoch: 3, zug: 7, strahl: [.088, .182, .172], neig: -.38, mitte: 900, breit: 700 }),
-  lebkuchen: L({ warm: 1.35, mond: 5, ton: [.98, .94, 1.16], dunst: [.057, .038, .068], dicht: .40, hoch: 2.4, zug: 8, strahl: [.210, .186, .345], neig: .34, mitte: 900, breit: 560 }),
-  dach: L({ warm: 1.35, mond: 3, ton: [.88, 1, 1.12], dunst: [.032, .047, .072], dicht: .40, hoch: 3.4, zug: 16, strahl: [.112, .154, .230], neig: -.12, mitte: 760, breit: 520 }),
-  schloss: L({ warm: 1.7, mond: 2.6, ton: [.96, .97, 1.12], dunst: [.025, .023, .047], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.078, .075, .156], fenster: [[1000, 130, 900, 560, 150, 13, 2], [1330, 130, 1210, 560, 110, 13, 2], [690, 130, 590, 560, 110, 13, 2]] }),
+  wald: L({ warm: 1.5, mond: 4.6, ton: [.80, .97, 1.24], dunst: [.022, .036, .064], dicht: .42, hoch: 2.6, zug: 9, strahl: [.410, .536, .737], neig: .41, mitte: 1010, breit: 430 }),
+  moor: L({ warm: 1.4, mond: 4.3, ton: [.76, 1.04, 1.12], dunst: [.016, .042, .050], dicht: .50, hoch: 2.1, zug: 12, strahl: [.240, .408, .456], neig: .28, mitte: 1010, breit: 420 }),
+  stadt: L({ warm: 1.6, mond: 6, ton: [.84, 1.02, 1.08], dunst: [.012, .042, .032], dicht: .42, hoch: 3, zug: 7, strahl: [.088, .182, .172], neig: -.38, mitte: 900, breit: 700 }),
+  lebkuchen: L({ warm: 1.35, mond: 4.6, ton: [.98, .90, 1.22], dunst: [.036, .018, .044], dicht: .40, hoch: 2.4, zug: 8, strahl: [.210, .186, .345], neig: .34, mitte: 900, breit: 560 }),
+  dach: L({ warm: 1.35, mond: 3, ton: [.88, 1, 1.12], dunst: [.016, .028, .050], dicht: .40, hoch: 3.4, zug: 16, strahl: [.112, .154, .230], neig: -.12, mitte: 760, breit: 520 }),
+  schloss: L({ warm: 1.7, mond: 2.6, ton: [.96, .97, 1.12], dunst: [.013, .011, .032], dicht: .26, hoch: 5, zug: 3, fensterLicht: [.050, .048, .125], fenster: [[1000, 130, 900, 560, 150, 13, 2], [1330, 130, 1210, 560, 110, 13, 2], [690, 130, 590, 560, 110, 13, 2]] }),
   gang: L({ warm: 1.9, mond: 2.6, ton: [.94, .98, 1.12], dunst: [.022, .022, .040], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.090, .120, .217], fenster: [[354, 150, 540, 620, 105, 12, 1]] }),
   schlaf: L({ warm: 1.1, mond: 2.3, ton: [.90, .98, 1.35], dunst: [.024, .019, .030], dicht: .30, hoch: 6, zug: 0, fensterLicht: [.120, .050, .020], fenster: [[378, 150, 215, 640, 100, 11, 0], [809, 150, 646, 640, 105, 11, 0], [1123, 150, 960, 640, 100, 11, 0], [1468, 150, 1305, 640, 95, 11, 0], [1843, 150, 1680, 640, 90, 11, 0]] }),
   hoehle: L({ warm: 1.15, mond: 1.7, ton: [1, .98, .96], dunst: [.031, .018, .008], dicht: .26, hoch: 5, zug: 0 }),
