@@ -13,10 +13,10 @@ for k_,v_ in KN.items(): sk.o.pose.bones[k_].scale=(v_,)*3
 basis._Q.clear(); f=1; jobs=[]
 ZU_=list(getattr(F,'ZU',ZU))+([('g',10)] if name in GANG else [])
 for z,n in ZU_:
-    for i in range(n+(z in 'rg')):
+    for i in range(n+(z in 'rgh')):
         if z=='g': basis.ZUSATZ=(trab if GANG[name].get('tier') else schritt)(i/n,**{k:v for k,v in GANG[name].items() if k!='tier'}); F.haltung('r',0,f); basis.ZUSATZ={}
-        else: F.haltung(z,i/n if z=='r' else i/(n-1),f)
-        if i<n: jobs.append((f'{z}{i}',f,1 if (z in 'rg' or i<n-1) else 0))
+        else: F.haltung(z,i/n if z in 'rh' else i/(n-1),f)
+        if i<n: jobs.append((f'{z}{i}',f,1 if (z in 'rgh' or i<n-1) else 0))
         f+=1
 s.frame_start=1; s.frame_end=f
 for c in (c for a in bpy.data.actions for l in getattr(a,'layers',[]) for t in l.strips for b in t.channelbags for c in b.fcurves):

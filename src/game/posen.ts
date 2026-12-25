@@ -56,7 +56,7 @@ export function jetzt(st: Stage, a: Actor): Jetzt | null {
   if (!a.dead && B.treff && a.clip?.n === 't' && t - a.clip.t0 < .1 && !(L && t - L.t0 < L.T.at(-1)!.bis)) { zeige(st, a, B.treff(st, a), [0, 0], .2); L = LAUF.get(a); }
   if (!L) return null; const q = t - L.t0; let i = L.T.findIndex(s => q < s.bis); if (i < 0) { if (!a.dead) return null; i = L.T.length - 1; }
   const s = L.T[i]!, ab = i ? L.T[i - 1]!.bis : 0, k = Math.min(1, (q - ab) / (s.bis - ab)), v = s.sicht ?? 1, blass = a.dead && B.blass !== undefined ? 1 - stufe(B.blass, B.geht ?? 9, t - a.dead) : 1;
-  return { s, k, key: `s${L.t0}|${i}|${Math.floor(q * (s.wisch ? 24 : 12))}`, vor: i ? L.T[i - 1]!.p : null, sicht: (typeof v === 'number' ? v : v[0] + (v[1] - v[0]) * k) * blass, gross: s.gross ?? 1 };
+  return { s, k, key: `s${L.t0}|${i}|${Math.floor(q * (s.wisch || q - ab < .36 ? 24 : 12))}`, vor: i ? L.T[i - 1]!.p : null, sicht: (typeof v === 'number' ? v : v[0] + (v[1] - v[0]) * k) * blass, gross: (s.gross ?? 1) * (a.dead ? 1 : 1 + .03 * k) /* eine gehaltene Pose rückt langsam näher */ };
 }
 /** Leben seine Augen noch? */
 export const wach = (st: Stage, a: Actor): boolean => !a.dead || (BEW[a.sprite]?.augenAus ?? 0) > st.t - a.dead;

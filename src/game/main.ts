@@ -293,7 +293,7 @@ async function shop(r: Run): Promise<void> {
 async function erwachen(r: Run): Promise<void> {
   if (dbg.auto) return; camp(r); lager.hide(); musik('nachtbeat'); $('#spiel').classList.add('im-laden'); await orte.show('shop'); kioskLicht(1); await Promise.all([heldGross([255, 70, 190]), zeigeGross(gegen, 'zahnfee', [255, 70, 190])]);
   // Dieselbe Theke wie im Shop, nur leer. Sie steht hinter den Texten und geht mit dem Neon aus.
-  const theke = Object.assign(document.createElement('img'), { className: 'theke solo', src: BILD.laden_theke ?? '' }); $('#screens').before(theke); const hell = (k: number): void => { kioskLicht(k); theke.style.filter = `brightness(${.05 + .42 * k})`; }; hell(1);
+  const theke = Object.assign(document.createElement('img'), { className: 'theke solo', src: BILD.laden_theke ?? '' }); $('#screens').before(theke); const hell = (k: number): void => { kioskLicht(k); theke.style.filter = `brightness(${.05 + .73 * k})`; }; hell(1);
   const sagt = (sub: string, los: string, cls = '') => ui.choose({ title: 'Nachtkiosk', sub: `<small>Die Zahnfee</small>${sub}`, cls: `laden leergekauft ${cls}`, opts: [{ html: los, cls: 'los' }] });
   await sagt('„Da bist du ja! Heute habe ich leider nichts mehr da. Du hast mir alles abgekauft.“', 'Dann gehe ich'); musik(null);
   // Mit jedem Mal, das es wieder hell wird, ist ihr Lächeln ein anderes: dieselbe Haltung, nur das Gesicht kippt (Bilder 2 und 3 in held_gross.ts).
