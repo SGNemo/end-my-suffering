@@ -4,26 +4,29 @@ RAHMEN=(360,300,70)
 K={'becken':((0,.02,.50),(0,0,.85),None),'brust':((0,0,.85),(0,-.02,1.30),'becken'),'kopf':((0,-.04,1.36),(0,-.06,1.95),'brust'),'schnauze':((0,-.28,1.60),(0,-.50,1.56),'kopf'),'bauch':((0,-.25,.78),(0,-.52,.72),'becken')}
 for q,x in (('.L',1),('.R',-1)): K.update({'ohr'+q:((.26*x,.0,1.88),(.38*x,.02,2.08),'kopf'),'arm'+q:((.40*x,-.08,1.18),(.56*x,-.36,.98),'brust'),'tatze'+q:((.56*x,-.36,.98),(.50*x,-.58,.95),'arm'+q),'schenkel'+q:((.26*x,-.02,.48),(.38*x,-.10,.26),'becken'),'bein'+q:((.38*x,-.10,.26),(.40*x,-.08,.12),'schenkel'+q),'fuss'+q:((.40*x,-.08,.12),(.44*x,-.42,.14),'bein'+q)})
 def f(p):
-    T=[kugel(p,(0,.02,.78),(.50,.44,.52)),kugel(p,(0,0,1.15),(.40,.34,.34)),kugel(p,(0,-.04,1.66),(.38,.34,.34)),kugel(p,(0,-.34,1.57),(.19,.18,.15))]
-    for x in (1,-1): T+=[kugel(p,(.29*x,.0,1.95),(.14,.10,.14)),kapsel(p,(.40*x,-.06,1.18),(.54*x,-.42,.97),.155,.175),kapsel(p,(.27*x,0,.46),(.40*x,-.10,.24),.22,.21),kapsel(p,(.40*x,-.06,.18),(.43*x,-.36,.19),.18,.19)]
-    d=eins(.10,*T); T2=[kugel(p,(.15*x,-.385,1.73),(.085,.075,.062)) for x in (1,-1)]+[kugel(p,(0,-.50,1.47),(.17,.13,.055))]; d=np.maximum(d,-eins(.02,*T2)); return np.maximum(d,-(p[...,2]-.0)+0)-0+.012*np.sin(p[...,0]*9+1)*np.sin(p[...,2]*8)*np.sin(p[...,1]*9)
+    """Einmal ein Bär, dann in der Sonne zerlaufen und wieder hart geworden: schief, hängender Wanst, ein Ohr halb geschmolzen, Tropfen an Kinn, Armen und Bauch."""
+    x_,y_,z_=p[...,0],p[...,1],p[...,2]; T=[kugel(p,(.03,-.02,.66),(.60,.50,.50)),kugel(p,(-.03,.06,1.12),(.50,.38,.36)),kugel(p,(0,.16,1.34),(.34,.26,.24)),kugel(p,(0,-.10,1.60),(.29,.28,.26)),kugel(p,(0,-.36,1.55),(.17,.20,.13)),kugel(p,(0,-.28,1.40),(.17,.18,.07)),kugel(p,(.215,.02,1.785),(.12,.10,.10)),kugel(p,(-.27,.04,1.76),(.11,.08,.055)),kapsel(p,(-.33,.04,1.74),(-.37,.03,1.56),.035,.022)]
+    for x in (1,-1): T+=[kapsel(p,(.44*x,-.04,1.18),(.60*x,-.40,.90),.17,.16),kugel(p,(.56*x,-.50,.90),(.17,.17,.13)),kapsel(p,(.30*x,0,.44),(.43*x,-.12,.22),.24,.23),kapsel(p,(.42*x,-.08,.17),(.46*x,-.38,.17),.20,.20)]
+    for a,l,r in (((.06,-.40,1.36),.16,.026),((-.07,-.36,1.36),.10,.020),((.60,-.30,.80),.17,.042),((.50,-.44,.80),.11,.022),((-.62,-.26,.82),.18,.042),((-.52,-.42,.80),.10,.020),((.18,-.50,.42),.13,.030),((-.16,-.52,.46),.17,.026)): T+=[kapsel(p,a,(a[0],a[1],a[2]-l),r*1.3,r*.6),kugel(p,(a[0],a[1],a[2]-l),(r,r,r*1.35))]
+    d=eins(.085,*T); T2=[kugel(p,(.13*x,-.345,1.655),(.075,.085,.050)) for x in (1,-1)]+[kugel(p,(0,-.50,1.452),(.15,.17,.040))]; d=np.maximum(d,-eins(.02,*T2)); d=np.maximum(d,-z_)
+    return d+.016*np.sin(x_*9+1)*np.sin(z_*8)*np.sin(y_*9)+.010*np.sin(x_*21+2*np.sin(z_*7))*np.sin(z_*13+y_*5)+.007*np.sin(x_*34+y_*20)*np.maximum(0,np.sin(z_*4+1))
 def baue():
     global A
-    g=glatt('gummi',(.105,.008,.012),.46,sss=.22,mantel=.12,radius=(1.,.16,.22),beule=.18,korn=2.6); N=g.node_tree.nodes['Principled BSDF']; N.inputs['Coat Roughness'].default_value=.12; N.inputs['Transmission Weight'].default_value=.0; N.inputs['Subsurface Anisotropy'].default_value=.4
+    g=glatt('gummi',(.085,.007,.010),.40,sss=.20,mantel=.12,radius=(1.,.16,.22),beule=.18,korn=2.6); N=g.node_tree.nodes['Principled BSDF']; N.inputs['Coat Roughness'].default_value=.12; N.inputs['Transmission Weight'].default_value=.0; N.inputs['Subsurface Anisotropy'].default_value=.4
     o=koerper('koerper',f,(-.9,-.85,-.03),(.9,.7,2.2),.030,g); A=Skelett('gummi',K,{'bein.L':(2,'fuss.L'),'bein.R':(2,'fuss.R')}); A.binde(o,{'becken':.55,'brust':.45,'kopf':.42,'schnauze':.16,'bauch':.30,'ohr':.14,'arm':.22,'tatze':.20,'schenkel':.26,'bein':.24,'fuss':.22},None,9,4); mod(o,'SUBSURF',levels=1,render_levels=1)
-    au=glatt('auge',(.012,.004,.006),.06,mantel=1); gl=leucht('blick',(1.,.55,.30),6)
+    au=glatt('auge',(.012,.004,.006),.06,mantel=1); gl=leucht('blick',(1.,.30,.08),1.1)
     for x in (-1,1):
-        for r,z,m,d in ((.040,1.725,au,-.03),(.015,1.73,gl,.012)): e=dreh('auge',[(.001,-r),(r*.7,-r*.7),(r,0),(r*.7,r*.7),(.001,r)],m,16); e.location=(x*.15,-.345-d,z); A.haenge(e,'kopf')
-    e=dreh('nase',[(.001,-.05),(.055,-.02),(.06,.02),(.001,.05)],au,16); e.location=(0,-.505,1.60); A.haenge(e,'schnauze')
+        for r,z,m,d in ((.040,1.65,au,-.035),(.017,1.652,gl,-.012)): e=dreh('auge',[(.001,-r),(r*.7,-r*.7),(r,0),(r*.7,r*.7),(.001,r)],m,16); e.location=(x*.13,-.345-d,z); A.haenge(e,'kopf')
+    e=dreh('nase',[(.001,-.05),(.055,-.02),(.06,.02),(.001,.05)],au,16); e.location=(0,-.545,1.60); A.haenge(e,'schnauze')
     zn=glatt('zahn',(.42,.34,.20),.45,sss=.01); r_=random.Random(3)   # Maul und Krallen aus den Knochen derer, die er verschluckt hat
     def dorn(o_,z_,d,k): w=(V3(z_)-V3(o_)); e=rohr('zahn',[V3(o_)-w*.3,V3(o_)+w*.35+V3((0,0,.006)),V3(z_)],[d,d*.8,d*.08],zn,3); A.haenge(e,k)
-    for i in range(7): x=-.12+.04*i; y=-.475+2.2*x*x; dorn((x,y,1.512),(x+r_.uniform(-.01,.01),y-.012,1.512-r_.uniform(.045,.075)),.015,'schnauze'); dorn((x+.02,y+.012,1.425),(x+.02+r_.uniform(-.01,.01),y,1.425+r_.uniform(.03,.055)),.013,'schnauze')
+    for i in range(7): x=-.12+.04*i; y=-.515+2.6*x*x; dorn((x,y,1.505),(x+r_.uniform(-.01,.01),y-.012,1.505-r_.uniform(.045,.075)),.015,'schnauze'); dorn((x+.02,y+.03,1.405),(x+.02+r_.uniform(-.01,.01),y+.02,1.405+r_.uniform(.03,.055)),.013,'schnauze')
     for x in (1,-1):
-        for i in range(4): u=(i-1.5)*.075; dorn((.53*x+u,-.575,1.0),(.53*x+u*1.25,-.70,.93),.022,'tatze.L' if x>0 else 'tatze.R'); dorn((.43*x+u,-.53,.16),(.43*x+u*1.2,-.66,.06),.024,'fuss.L' if x>0 else 'fuss.R')
+        for i in range(4): u=(i-1.5)*.08; dorn((.56*x+u,-.62,.91),(.56*x+u*1.1,-.72,.80),.032,'tatze.L' if x>0 else 'tatze.R'); dorn((.46*x+u,-.55,.12),(.46*x+u*1.1,-.66,.03),.034,'fuss.L' if x>0 else 'fuss.R')
     # was im Gummi klebt: Knöchelchen und Münzen
     kn=glatt('knochen',(.62,.52,.36),.5,sss=.01); mu=glatt('muenze',(.60,.40,.13),.32,1)
-    for a,b,k in (((.20,-.46,.98),(.36,-.38,.80),'bauch'),((-.34,-.36,.66),(-.18,-.50,.60),'bauch'),((-.28,.40,1.05),(-.05,.45,1.10),'brust')): a,b=V3(a),V3(b); e=rohr('knochen',[a+(a-b)*.12+V3((0,0,.02)),a,a.lerp(b,.5),b,b+(b-a)*.12-V3((0,0,.02))],[.040,.028,.018,.028,.040],kn,3); A.haenge(e,k)
-    for p,rx,k in (((.02,-.53,.86),80,'bauch'),((-.42,-.20,1.02),60,'brust')): e=dreh('muenze',[(.001,-.012),(.075,-.012),(.08,0),(.075,.012),(.001,.012)],mu,28); e.location=p; e.rotation_euler=(math.radians(rx),.3,.2); A.haenge(e,k)
+    for a,b,k in (((.18,-.44,.92),(.38,-.36,.76),'bauch'),((-.36,-.36,.70),(-.18,-.465,.58),'bauch'),((-.28,.40,1.05),(-.05,.45,1.10),'brust')): a,b=V3(a),V3(b); e=rohr('knochen',[a+(a-b)*.12+V3((0,0,.02)),a,a.lerp(b,.5),b,b+(b-a)*.12-V3((0,0,.02))],[.040,.028,.018,.028,.040],kn,3); A.haenge(e,k)
+    for p,rx,k in (((-.02,-.475,.86),80,'bauch'),): e=dreh('muenze',[(.001,-.012),(.075,-.012),(.08,0),(.075,.012),(.001,.012)],mu,28); e.location=p; e.rotation_euler=(math.radians(rx),.3,.2); A.haenge(e,k)
     A.o.rotation_euler=(0,0,math.radians(-50)); return A
 Z={'becken':(0,0,-4,0,0,-.02),'brust':(4,0,0),'kopf':(4,0,4),'arm.L':(0,-6,0),'arm.R':(0,6,0),'z_fuss.L':(0,0,8,.02,-.05,0),'z_fuss.R':(0,0,-8,-.02,.05,0)}
 def haltung(z,u,f):
