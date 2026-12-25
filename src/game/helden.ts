@@ -32,7 +32,7 @@ export const HELDEN = {
   grab: {
     name: 'Der Totengräber', satz: 'Hebt die Gräber aus, bevor der Kampf beginnt. Das spart Zeit.', farbe: '#5aa0ff', bild: 'p_wahl_grab', karte: 'p_heldkarte_grab', figur: () => new Graeber3D(), waffe: 'schaufel', augen: ART_GRAB, intro: INTRO_GRAB,
     nah: [null, { bild: 'p_nah_grab_1', ort: [600, 470], hoehe: 1.12, augen: [[565, 388], [627, 388]] }, { bild: 'p_nah_grab_2', ort: [860, 480], hoehe: 1.12, augen: [[812, 183], [866, 193]], klinge: [[960, 690], [1290, 830]] }],
-    schein: { hieb: [[1, 1, 1], [.34, .52, 1], [.06, .16, .95]], aura: [.3, .3, 0, 0, .4, .45, 0, 0, 1], auge: [[.10, .42, 1], [.62, .88, 1]], klinge: [[.86, .95, 1], [.24, .48, 1], [.05, .16, .75]], licht: [.30, .50, 1], rauch: ['60,60,255', '30,120,255', '190,235,255', '70,160,255'], hof: ['90,180,255', '40,110,255', '50,50,255', '80,170,255'] },
+    schein: { hieb: [[1, 1, 1], [.34, .52, 1], [.06, .16, .95]], aura: [.22, .22, 0, 0, .3, .34, 0, 0, .78], auge: [[.10, .42, 1], [.62, .88, 1]], klinge: [[.86, .95, 1], [.24, .48, 1], [.05, .16, .75]], licht: [.30, .50, 1], rauch: ['60,60,255', '30,120,255', '190,235,255', '70,160,255'], hof: ['90,180,255', '40,110,255', '50,50,255', '80,170,255'] },
   },
   russ: {
     name: 'Der Rußgänger', satz: 'Wirft vor jedem Kampf eine Münze und hat bei Ereignissen mehr Glück.', farbe: '#c46cff', bild: 'p_wahl_russ', karte: 'p_heldkarte_russ', figur: () => new Russ3D(), waffe: 'besen', augen: ART_RUSS, intro: INTRO_RUSS, glueck: true,
