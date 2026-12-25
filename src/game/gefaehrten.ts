@@ -19,7 +19,7 @@ import { WESEN } from './wesen.ts';
 type P = [number, number]; type Feder = [ort: number, tempo: number];
 const stufe = (a: number, b: number, x: number): number => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 /** Was die Figur gerade tut: ausholen, zuschlagen, getroffen, bewusstlos, in der Luft, großer Moment (jeweils 0..1). */
-interface Lage { t: number; holt: number; los: number; au: number; aus: number; luft: number; moment: number; lad: number; /** Großer Moment: Zeit bis zum Einschlag, 0..1, danach mehr. */ vor?: number; /** Wie oft er schon zugeschlagen hat: Wer einen zweiten Schlag hat (`los2`), wechselt ab. */ n?: number; /** Er kommt gerade voran, auch heim: dann sitzt und schaut er nicht. */ geht?: boolean }
+interface Lage { t: number; holt: number; los: number; au: number; aus: number; luft: number; moment: number; lad: number; /** Großer Moment: Zeit bis zum Einschlag, 0..1, danach mehr. */ vor?: number; /** Wie oft er schon zugeschlagen hat: Wer einen zweiten Schlag hat (`los2`), wechselt ab. */ n?: number; /** Er kommt gerade voran, auch heim: dann sitzt und schaut er nicht. */ geht?: boolean; /** Wie oft er schon getroffen wurde: `treff` und `treff2` wechseln sich ab. */ weh?: number }
 
 /** Wie sich eine Figur bewegt. farbe, hell: ihr Leuchten. weh: Ausschlag von Stoff, Haar, Ketten, bieg: langsames Biegen des Körpers, atem: wie stark sich die Brust weitet (Spielbildpunkte oder Anteil).
  *  wiegt: wie weit sie sich in Ruhe dreht, blick: wie weit der Kopf umherschaut (Bogenmaß), wucht: wie heftig der ganze Körper in einen Schlag geht. */
@@ -42,11 +42,15 @@ interface Satz { w: number; h: number; fein: number; posen: Record<string, Blatt
 const POSEN = posen as unknown as Record<string, Satz>;
 /** Welche Pose zur Lage passt. Der Henkersknecht sammelt sich im großen Moment erst auf dem Knie und springt dann. */
 function poseVon(id: string, l: Lage, S: Satz): string {
-  const da = (...n: string[]) => n.find(q => S.posen[q]) ?? 'ruhe'; if (l.aus > .3) return da('liegt'); if (l.aus > .02) return da('matt', 'treff');
-  if (l.vor !== undefined) { if (id === 'knecht' ? l.vor < .34 : l.moment > .2) return da('moment'); if (id === 'knecht' && l.vor >= 1) return da('los'); }
+  const da = (...n: string[]) => n.find(q => S.posen[q]) ?? 'ruhe'; if (id === 'knochen' && l.aus > .02 && l.aus < .6) return da('treff2', 'matt'); if (l.aus > .3) return da('liegt'); if (l.aus > .02) return da('matt', 'treff');
+  /* `gross2`: zweite Zeichnung des großen Moments. Der Henkersknecht springt damit, die Krähenhexe breitet beim Einschlag die Flügel aus, Priesterin und Knochenritter sammeln sich darin. */
+  if (l.vor !== undefined) {
+    if (id === 'knecht') return l.vor < .34 ? da('moment') : l.vor < 1 ? da('gross2', 'holt') : da('los');
+    if (S.posen['gross2'] && l.vor > .15 && l.vor < .84) return id === 'kraehe' ? 'moment' : 'gross2'; if (l.moment > .2) return id === 'kraehe' ? da('gross2', 'moment') : da('moment');
+  }
   /* Mit den Seitenblättern hat ein Schlag vier Zeichnungen: Auftakt, Ausholen, Schlag, Nachschwung */
   const zwei = (l.n ?? 0) % 2 === 1; if (l.los > .4) return zwei ? da('los2', 'los') : da('los'); if (l.luft > .25 && l.holt > .1 && S.posen['sprung']) return 'sprung';
-  return l.los > .08 && l.holt < .15 && S.posen['nach'] ? 'nach' : l.holt > .55 ? da('holt') : l.holt > .1 ? da('auftakt', 'holt') : l.au > .5 ? da('treff', 'holt') : l.au > .04 ? da('matt') : l.geht ? da('nach', 'ruhe') : nebenbei(l, S);
+  return l.los > .08 && l.holt < .15 && S.posen['nach'] ? 'nach' : l.holt > .55 ? da('holt') : l.holt > .1 ? da('auftakt', 'holt') : l.au > .5 ? (l.weh ?? 0) % 2 ? da('treff2', 'treff', 'holt') : da('treff', 'holt') : l.au > .04 ? da('matt') : l.geht ? da('nach', 'ruhe') : nebenbei(l, S);
 }
 /** Gezeichnete Kleinigkeiten in der Ruhe (`geste1`, …): alle paar Sekunden eine andere. Die erste ist kurz (Blinzeln, Zucken), die übrigen hält er. */
 function nebenbei(l: Lage, S: Satz): string {
@@ -54,12 +58,12 @@ function nebenbei(l: Lage, S: Satz): string {
   const n = Math.floor(l.t / 3.7), q = l.t - n * 3.7, g = (n * 5 + 1) % (z + 1); return g === z ? 'ruhe' : q < (g ? 1.5 : .22) ? `geste${g + 1}` : 'ruhe';
 }
 /** Der Körper hängt an Federn: Er dreht sich gegen den Schlag auf und reißt dann hinein, schwingt nach jedem Wechsel der Pose nach und schaut in der Ruhe umher. So bewegt er sich auch innerhalb einer Zeichnung im Raum. */
-interface Schwung { pose: string; lehn: Feder; streck: Feder; gier: Feder; nick: Feder; kopf: Feder; wind: Feder; n: number }
-const neuerSchwung = (): Schwung => ({ pose: 'ruhe', lehn: [0, 0], streck: [0, 0], gier: [0, 0], nick: [0, 0], kopf: [0, 0], wind: [0, 0], n: 1 });
+interface Schwung { pose: string; lehn: Feder; streck: Feder; gier: Feder; nick: Feder; kopf: Feder; wind: Feder; n: number; weh: number }
+const neuerSchwung = (): Schwung => ({ pose: 'ruhe', lehn: [0, 0], streck: [0, 0], gier: [0, 0], nick: [0, 0], kopf: [0, 0], wind: [0, 0], n: 1, weh: 1 });
 /** Stoß beim Wechsel in diese Pose: Neigung, Streckung, Drehung, Nicken, Fahrtwind. */
-const STOSS: Record<string, [lehn: number, streck: number, gier: number, nick: number, wind: number]> = { los2: [2.8, 1.4, 5, 2.2, 30], sprung: [1.6, 1.2, 2.4, .8, 22], steht: [.3, -.5, .5, .2, 5], auftakt: [-.9, -1, -1.8, -.6, -9], nach: [1.2, .6, 2, 1, 12], ruhe: [-.5, -.7, -.6, -.3, -6], holt: [-1.5, -1.1, -3.2, -1, -14], los: [3.4, 1.9, 6.5, 3, 34], moment: [.4, 2.2, 2.4, -1.6, 20], treff: [-3.2, -1.2, -5, -2.6, -30], matt: [.8, -.8, 1.6, 1, 8], liegt: [0, -1.6, 0, 0, 10], rast: [0, -.4, 0, 0, 0] };
+const STOSS: Record<string, [lehn: number, streck: number, gier: number, nick: number, wind: number]> = { los2: [2.8, 1.4, 5, 2.2, 30], sprung: [1.6, 1.2, 2.4, .8, 22], steht: [.3, -.5, .5, .2, 5], auftakt: [-.9, -1, -1.8, -.6, -9], nach: [1.2, .6, 2, 1, 12], ruhe: [-.5, -.7, -.6, -.3, -6], holt: [-1.5, -1.1, -3.2, -1, -14], los: [3.4, 1.9, 6.5, 3, 34], moment: [.4, 2.2, 2.4, -1.6, 20], treff: [-3.2, -1.2, -5, -2.6, -30], treff2: [-3.4, -1, -4.4, -2.2, -28], gross2: [.2, 2.4, 1.8, -1.2, 24], matt: [.8, -.8, 1.6, 1, 8], liegt: [0, -1.6, 0, 0, 10], rast: [0, -.4, 0, 0, 0] };
 function schwung(q: Schwung, pose: string, l: Lage, A: Art, vx: number, dt: number): void {
-  if (q.pose !== pose) { const z = STOSS[pose] ?? [0, 0, 0, 0, 0], k = A.wucht; if (q.pose === 'los' || q.pose === 'los2') q.n++; q.pose = pose; q.lehn[1] += z[0]; q.streck[1] += z[1]; q.gier[1] += z[2] * k; q.nick[1] += z[3] * k; q.wind[1] += z[4]; }
+  if (q.pose !== pose) { const z = STOSS[pose] ?? [0, 0, 0, 0, 0], k = A.wucht; if (q.pose === 'los' || q.pose === 'los2') q.n++; if (q.pose === 'treff' || q.pose === 'treff2') q.weh++; q.pose = pose; q.lehn[1] += z[0]; q.streck[1] += z[1]; q.gier[1] += z[2] * k; q.nick[1] += z[3] * k; q.wind[1] += z[4]; }
   const n = Math.max(1, Math.ceil(dt / .012)), h = dt / n, liegt = pose === 'liegt', feder = (z: Feder, ziel: number, f: number, d: number) => { const w = f * 6.28; for (let i = 0; i < n; i++) { z[1] += (w * w * (ziel - z[0]) - 2 * d * w * z[1]) * h; z[0] += z[1] * h; } };
   // Blick: alle paar Sekunden ein neues Ziel, dort bleibt er
   const ruhig = Math.max(0, 1 - 2 * (l.holt + l.los + l.au + l.moment)) * (1 - l.aus), m = Math.floor(l.t / 2.3 + .35 * Math.sin(l.t * .31)), hin = [-.9, .25, -.35, 0, -.7, .4, 0][(m * 5 % 7 + 7) % 7]!;
@@ -94,22 +98,25 @@ let laedt = false; const artVon = (a: Actor): Figur | undefined => {
   return F ?? figuren.get(GLEICH[a.sprite] ?? a.sprite);
 };
 /** Die leuchtende Stelle auf dem Schirm. */
+/** Posen, in denen die Zeichnung nach links schaut. Sie werden gespiegelt: Gefährten schauen immer nach rechts zum Gegner (Wunsch des Auftraggebers), nur auf dem Heimweg nicht. */
+const LINKS: Record<string, string[]> = { priesterin: ['ruhe', 'steht', 'rast', 'moment'], kraehe: ['ruhe', 'steht'] };
 const herz = (a: Actor, i = 0): P => { const F = artVon(a), s = stand.get(a); if (!F || !s) return a.at(a.size * .6); const p = stelleVon(F, s, i) ?? stelleVon(F, s, 0)!; return [s.ort[0] + p[0] * s.flip * a.scale, s.ort[1] + p[1] * a.scale]; };
 
 function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
-  const F = artVon(a); if (!F) return; const s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, flip = a.flip * (o.dreh ?? 1) * (GLEICH[a.sprite] ? -1 : 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)), vx = dt ? clamp((x - s.ort[0]) / dt / 60, -14, 14) * flip : s.tempo[0], vy = dt ? clamp((y - s.ort[1]) / dt / 60, -14, 14) : s.tempo[1]; s.ort = [x, y]; s.tempo = [vx, vy]; s.flip = flip; s.zuletzt = t;
+  const F = artVon(a); if (!F) return; const s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, schaut = a.flip * (o.dreh ?? 1) * (GLEICH[a.sprite] ? -1 : 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)), vx = dt ? clamp((x - s.ort[0]) / dt / 60, -14, 14) * schaut : s.tempo[0], vy = dt ? clamp((y - s.ort[1]) / dt / 60, -14, 14) : s.tempo[1]; s.ort = [x, y]; s.tempo = [vx, vy]; s.zuletzt = t;
   if (a.dead && !s.tot) { s.tot = true; s.moment = null; s.ziel = 0; } if (!a.dead) s.tot = false;
   if (!a.left) s.ziel = s.ladung = .5; else { const d = s.ziel - s.ladung; s.ladung += d * Math.min(1, dt * (d > 0 ? 9 : 5)); if (Math.abs(d) < .003) s.ladung = s.ziel; }
   let holt = 0, los = 0, au = 0, mo = 0; if (c?.n === 'a' && !a.dead) { const q = t - c.t0, u = q / c.hit; holt = stufe(0, .5, u) * (1 - stufe(.68, 1, u)); los = stufe(.7, 1, u) * (1 - stufe(c.hit + c.hold + c.back * .3, c.hit + c.hold + c.back, q)); }
   if (c?.n === 't' && !a.dead) { const q = t - c.t0; au = stufe(-.02, .05, q) * (1 - stufe(.12, .42, q)); }
   if (s.moment) { const q = t - s.moment.t0; if (q > s.moment.dauer) s.moment = null; else mo = stufe(s.moment.hit * .6, s.moment.hit, q) * (1 - stufe(s.moment.dauer - .35, s.moment.dauer, q)); }
   const z0 = s.zerlegt === undefined ? 9 : t - s.zerlegt; if (z0 >= 1.5) delete s.zerlegt;
-  const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : z0 < 1.5 ? stufe(0, .16, z0) * (1 - stufe(1, 1.4, z0)) : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, n: s.schwung.n, geht: Math.abs(vx) > .8 || o.z > .05, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
+  const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : z0 < 1.5 ? stufe(0, .16, z0) * (1 - stufe(1, 1.4, z0)) : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, n: s.schwung.n, weh: s.schwung.weh, geht: Math.abs(vx) > .8 || o.z > .05, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
   schwung(s.schwung, poseVon(F.id, l, F.satz), l, A, vx, dt);
+  const links = !!LINKS[F.id]?.includes(s.schwung.pose), flip = s.flip = links ? -schaut : schaut;
   // In Ruhe zwanzig Blätter je Sekunde, in schnellen Bewegungen dreißig. Bewusstlose werden nicht mehr neu gemalt.
   const neu = s.gezeigt !== s.schwung.pose, b = still0 ? -2 : Math.floor(t * (c || a.dead || mo || Math.abs(s.schwung.gier[1]) > .5 ? 30 : 20) + s.platz * .17 /* nicht alle im selben Bild */) * 2 + (c ? 1 : 0);
   if (b !== s.blatt || neu) {
-    s.blatt = b; s.gezeigt = s.schwung.pose; const B = F.satz.posen[s.schwung.pose]!, q = F.steht(l, s.schwung), f = F.satz.fein, [, , w, h] = B.r as [number, number, number, number], X = HB.x - B.fuss[0]! / f, Y = HB.y - B.fuss[1]! / f; s.steht = [B, q];
+    s.blatt = b; s.gezeigt = s.schwung.pose; const B = F.satz.posen[s.schwung.pose]!, q0 = F.steht(l, s.schwung), q = links ? { ...q0, gier: -q0.gier, kopf: -q0.kopf, lehn: -q0.lehn, bieg: -q0.bieg, wind: -q0.wind } : q0, f = F.satz.fein, [, , w, h] = B.r as [number, number, number, number], X = HB.x - B.fuss[0]! / f, Y = HB.y - B.fuss[1]! / f; s.steht = [B, q];
     const rahmen: [number, number, number, number] = [Math.max(0, X - 45), Math.max(0, Y - 40), Math.min(HB.w, X + w / f + 45), Math.min(HB.h, Y + h / f + 25)]; F.relief.male(B, q, Math.max(.6, 1.6 * st.r.quality), HB, flip, A.farbe, (licht, bild) => st.r.heroPic(s.platz + (licht ? 1 : 0), bild, rahmen));
   }
   const k = born * a.al * (1 - aus) * (tot ? 0 : 1), voll = s.ladung > .985 ? 1 : 0, puls = st.calm ? 1 : 1 + (.05 + .13 * voll) * Math.sin(t * (voll ? 6.5 : 2.6) + a.phase), glut = (.16 + .62 * s.ladung + .35 * voll + 1.1 * mo) * puls;
@@ -120,7 +127,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
     const alt = s.bahn[0], weg = alt ? Math.hypot(x - alt[0], y - alt[1]) / Math.max(.03, t - alt[2]) : 0, k = stufe(420, 1100, weg) * Math.max(holt, los, .6 * mo);
     if (k > .05) { const n = 9, ziel = (u: number): P => { const T = t - .15 * u; let i = s.bahn.length - 1; while (i > 0 && s.bahn[i]![2] > T) i--; const p = s.bahn[i] ?? [x, y, t], q = s.bahn[i + 1] ?? [x, y, t], f = clamp((T - p[2]) / Math.max(.001, q[2] - p[2])); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; };
       for (let i = n; i > 0; i--) { const [u, v] = ziel(i / n); st.r.sprites.push({ ...gemein, x: u, y: v, f: String(s.platz), z: sy - .5 - i * .1, al: 1, hi: 0, wh: 0, tint: [0, 0, 0, 0], rim: A.farbe.map((h, j) => .5 * h + .35 * A.hell[j]!) as unknown as V3, ghost: 1.03 + .62 * (1 - i / (n + 1)) ** 1.3 * k }); } }
-    const an = Math.max(los, .55 * holt); if (an > .05) st.r.lights.push({ x: x + 190 * flip, y: y - 170, r: 520, s: 1.05 * an, c: A.farbe.map((h, i) => .55 * h + .45 * A.hell[i]!) as unknown as V3, h: 170 });
+    const an = Math.max(los, .55 * holt); if (an > .05) st.r.lights.push({ x: x + 190 * schaut, y: y - 170, r: 520, s: 1.05 * an, c: A.farbe.map((h, i) => .55 * h + .45 * A.hell[i]!) as unknown as V3, h: 170 });
   } s.bahn.push([x, y, t]);
   st.r.sprites.push({ ...gemein, f: String(s.platz), z: sy, al: al * (a.dead ? 1 - .15 * aus : 1), hi: Math.max(o.hi, .30 + .2 * s.ladung) * (1 - aus), ghost: 0, aura: (.05 + .08 * s.ladung + .16 * voll + (a.sprite === 'wolf' ? .08 : .4) * mo + (a.left ? .45 : 0) * Math.max(los, .6 * holt)) * puls * (1 - aus), auraM: farbig });
   if (k > .02) st.r.sprites.push({ ...gemein, f: String(s.platz + 1), z: sy + .05, al, hi: 1, wh: 0, rim: A.hell.map((h, i) => A.farbe[i]! * .65 + h * .35) as unknown as V3, ghost: Math.min(1, .95 * k * puls), aura: 0, weiss: true /* leuchtet in den eigenen Farben */ });
@@ -174,7 +181,7 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     return;
   }
   st.act(a, vor, .35, .35);
-  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = id === 'wolf' ? .55 : 1; }); }
+  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : id === 'kraehe' ? -2.25 /* Platz für die Flügel */ : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = id === 'wolf' ? .55 : 1; }); }
   const nun = (): P => herz(a);
   if (id === 'egel') {
     // Alle Wunden brechen auf, das Blut fliegt in seinen Bauch
