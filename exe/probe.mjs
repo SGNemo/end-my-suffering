@@ -33,7 +33,7 @@ try {
   await ruf('Page.addScriptToEvaluateOnNewDocument', { source: MESSEN }); await ruf('Page.reload'); await warte(500);
   const menue = async () => { await bis('Hauptmenü', `window.__spiel?.dbg.state === 'herd' && !!document.querySelector('.screen:not(.weg) .opt')`, 240); await js(`window.__spiel.save.set.quality = 'hoch', window.__spiel.stage.r.quality = .2, window.__spiel.stage.r.resize(), 1`); await warte(1500); };
   await menue(); await bild('1-menue');
-  await druecke('.opt', 'Run starten'); await bis('Heldenauswahl', titel('Wer zieht los')); await warte(1500); await bild('2-held');
+  await druecke('.opt', 'Run starten'); await bis('Heldenauswahl', `(document.querySelector('.erzaehlt:not(.weg) .lassen')?.click(), ${titel('Wer zieht los')})`); await warte(1500); await bild('2-held');
   await druecke('.opt.held, .held'); await bis('Erste Karte', `(document.querySelector('#auftritt:not([hidden])')?.click(), ${titel('Womit beginnt')})`); await warte(1500); await bild('3-karte');
   await druecke('.opt.card, .card'); await bis('Erster Gefährte', titel('Wer zieht mit')); await warte(1500);
   await druecke('.opt.card, .card'); await bis('Map', `!!window.__spiel.save.run && !document.querySelector('.screen:not(.weg) .card')`); await warte(4000); await bild('4-map');

@@ -33,7 +33,6 @@ export const ORTTEXT: Record<Schauplatz, { text: string; los: string }> = {
   dach: { text: 'Über dem Scherbenschloss liegt eine Treppe, die nur nachts da ist. Von den Dächern sieht man, wie ein Fenster nach dem anderen dunkel wird.', los: 'Auf die Dächer' },
 };
 const SCHLUSS: Partial<Record<ChefId, string>> = {
-  tod: 'Er hält dir die Tür auf und nickt. Man sieht sich, sagt er. Es klingt fast höflich.',
   faenger: 'In der Stadt gehen die Fenster auf, eins nach dem anderen, und jemand beschwert sich über den Lärm.',
 };
 const reihe = (n: string[]): string => n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`, gross = (s: string): string => s[0]!.toUpperCase() + s.slice(1);
