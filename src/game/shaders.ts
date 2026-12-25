@@ -151,7 +151,7 @@ void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*u
 /** Der Anime-Held: immer in voller Farbe, heller Außenrand, harte Lichtkante zur nächsten Lichtquelle. */
 export const FS_HERO = `${HEAD}
 in vec2 v,vP,vL; out vec4 o; uniform sampler2D uC; ${LIGHTS}${FORMLICHT}
-uniform sampler2D uR; uniform float uFlip,uDim,uHi,uWh,uAl,uGhost,uAura,uStill,uT; uniform mat3 uAuraM; uniform vec4 uTintC; uniform vec3 uRim; uniform int uMode; uniform vec2 uAtlas,uPos;
+uniform sampler2D uR; uniform float uFlip,uDim,uHi,uWh,uAl,uGhost,uAura,uStill,uT,uGemalt; uniform mat3 uAuraM; uniform vec4 uTintC; uniform vec3 uRim; uniform int uMode; uniform vec2 uAtlas,uPos;
 uniform vec4 uKante; uniform vec3 uGlueht; // Zerfall (zerfall.ts): Lage der Kante, ihre Richtung, wie unruhig sie ist (0: aus)
 float al(vec2 d){ return textureLod(uC,v+d/uAtlas,0.).a; }
 // Weit weg von der Figur gibt es nichts zu rechnen: grobe Stufen des Bilds sagen das mit wenigen Blicken, Reichweite in Punkten der Figur
@@ -162,28 +162,28 @@ void main(){ if(uKante.w>0.){ float n=texture(uR,vP*1.9/1024.).r*.52+texture(uR,
   vec4 T=textureLod(uC,v,0.); float a=T.a, ol=a; if(a<=0.&&(uGhost>0.||leer())||a>.997&&uMode>0) discard;
   if(a<.997&&uMode<2&&uGhost<=0.) for(int i=0;i<12;i++){ float w=float(i)*.5236; ol=max(ol,al(vec2(cos(w),sin(w))*1.2)); }
   if(uMode==1){ float g=ol; for(int i=0;i<8;i++){ float w=float(i)*.7854; g=max(g,al(vec2(cos(w),sin(w))*5.)*.6); } vec3 x=clamp(g-a,0.,1.)*uHi*uRim;
-    if(uAura>.01){ vec2 px=v*uAtlas; float ub=texture(uR,vec2(px.x*2.1+uT*9.,px.y*1.3+uT*34.)/1024.).r; x+=(uStill>.5?uAura*vec3(.80,.88,1.)*.55:uAuraM*(uAura*vec3(.93,.84,1.)*1.15*(.06+.94*sst(.46,.74,ub))))*max(ol-a,0.)*(1.-a); } // nur der glühende Umriss ist scharf, er läuft ungleich stark um die Figur, sonst wirkt sie wie ein Aufkleber
+    if(uAura>.01){ vec2 px=v*uAtlas; float ub=texture(uR,vec2(px.x*2.1+uT*9.,px.y*1.3+uT*34.)/1024.).r; x+=(uStill>.5?uAura*vec3(.80,.88,1.)*.55:uAuraM*(uAura*vec3(.93,.84,1.)*1.15*(.06+.94*sst(.46,.74,ub))))*max(ol-a,0.)*(1.-a); if(uGemalt>.5) x*=.10; } // nur der glühende Umriss ist scharf, er läuft ungleich stark um die Figur, sonst wirkt sie wie ein Aufkleber
     o=vec4(x*uAl*rest*sst(0.,60.,nahK),1.); return; }
   if(uMode==2){ vec3 x=vec3(0.); { // läuft in halber Auflösung. Schimmer: weißglühender Umriss, enger Schein, darüber ziehen Rauchflammen aus dem Umriss nach oben. Liegt immer hinter der Figur.
       vec2 px=v*uAtlas; float s1=0.,s2=0.; for(int i=0;i<10;i++){ float w=float(i)*.6283+.3; vec2 d=vec2(cos(w),sin(w)); s1+=al(d*4.5); s2+=al(d*12.); } s1*=.1; s2*=.1;
       float lang=90.+110.*uAura, d=0., jit=texture(uR,px/171.).b; // tiefer im Bild: steht dort der Körper, steigt von ihm Rauch bis hierher. Nach oben immer weicher abgetastet.
       int sch=uAura<.3?6:12; for(int i=0;i<sch;i++){ /* schwache Auren (Gefährten) mit halb so vielen Schritten */ float k=(float(i)+jit)/float(sch), h=k*k*lang*1.05; float y=px.y+h; float n=texture(uR,vec2(px.x*1.3+uPos.x*.5,y*.8+uT*120.)/1024.).r-.5, m=texture(uR,vec2(px.x*3.4+300.,y*1.9+uT*230.)/1024.).g-.5; d+=textureLod(uC,v+vec2((n*110.+m*44.)*k,h)/uAtlas,1.5+3.*k).a*(1.-k); }
       d=clamp(d*12./float(sch)/5.2,0.,1.); float n1=texture(uR,vec2(px.x*2.3+uT*8.,px.y*.95+uT*165.)/1024.).r, n2=texture(uR,vec2(px.x*4.9-uT*12.,px.y*2.1+uT*290.)/1024.).g, nz=n1*.62+n2*.38;
-      float flamme=sst(.0,.42,d*1.80-nz*1.08+.05), saum=flamme*(1.-flamme)*4., faden=pow(1.-abs(nz-.5)*2.,9.)*flamme;
-      vec3 au=uAura*(vec3(.52,.20,1.)*(s1*.62+s2*.26)+vec3(.30,.07,.80)*flamme*(.35+.75*d)+vec3(.55,.24,1.)*saum*.34+vec3(.82,.60,1.)*faden*d*.75)*(1.-a); x+=uStill>.5?uAura*vec3(.80,.88,1.)*(s1*.34+s2*.22)*(1.-a):uAuraM*au; }
+      if(uGemalt>.5){ s1*=.12; s2*=.42; } float flamme=sst(.0,.42,d*1.80-nz*1.08+.05), saum=flamme*(1.-flamme)*4., faden=pow(1.-abs(nz-.5)*2.,9.)*flamme;
+      if(uGemalt>.5) flamme*=.55; vec3 au=uAura*(vec3(.52,.20,1.)*(s1*.62+s2*.26)+vec3(.30,.07,.80)*flamme*(.35+.75*d)+vec3(.55,.24,1.)*saum*.34+vec3(.82,.60,1.)*faden*d*.75)*(1.-a); x+=uStill>.5?uAura*vec3(.80,.88,1.)*(s1*.34+s2*.22)*(1.-a):uAuraM*au; }
     o=vec4(x*uAl*rest*sst(0.,60.,nahK),1.); return; }
   vec3 A=a>.001?T.rgb/a:vec3(0.);
   if(uGhost>1.){ /* Trockener Pinsel: Der Umriss reißt in Fahnen ab, mit dem Alter bleiben nur Fäden */ vec2 h=v*uAtlas; float d=clamp(uGhost-1.,0.,1.), g=texture(uR,vec2(h.x*.30+uGhost*31.,h.y*5.+h.x*.12)/1024.).r*.6+texture(uR,vec2(h.x*.7,h.y*15.)/1024.+.37).g*.4; float w=sst(.66-.42*d,.80-.42*d,g); float q=a*w*(.35+.65*d); vec3 f=mix(A*.9,uRim*.75,.6); q*=.8; o=vec4(f*q,q); return; }
   if(uGhost>0.){ float q=a*uGhost,l=dot(A,vec3(.3,.5,.2)); if(uStill>.5){ o=vec4(A*A*1.15*q,q); return; } o=vec4(mix(uRim*.35,mix(uRim,vec3(1.),.45),l)*q,q); return; }
   A=min(A*1.16,vec3(1.)); vec3 c=A*(1.-.12*uDim*(1.-uHi)); vec2 c0=vec2(uPos.x,uPos.y-100.); vec3 add=vec3(0.);
-  if(uForm>.5) c=formlicht(c,A,v,vP,c0,uFlip); else {
+  if(uGemalt>.5&&uForm>.5) c=maleLicht(A/1.16,v,vP,c0,uFlip); else if(uForm>.5) c=formlicht(c,A,v,vP,c0,uFlip); else {
   bool innen=grob(vec2(0.),20.)>.997; // ringsum nur Körper: Dort liegt kein Rand, die Blicke dorthin fallen weg
   for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.25),0.,1.)*min(uL[i].w,2.2); if(k<.03) continue; vec2 u=r>30.?d/r:vec2(0.,-1.); float e=innen?0.:a*(1.-al(u*4.5))+a*(1.-al(u*9.))*.35; add+=(e*.16+.22*A)*k*uLC[i]; }
   c+=min(add*.30,vec3(.16))*sst(.02,.20,dot(A,vec3(.33))+.12); // flache Farben behalten, Licht nur als Hauch
   vec3 kante=vec3(0.); if(!innen) for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-c0; float r=length(d)+.001,k=clamp(1.-r/(uL[i].z*1.1),0.,1.)*min(uL[i].w,1.6); if(k<.06||r<130.) continue; vec2 u=d/r; kante=max(kante,uLC[i]*k*step(.5,a*(1.-al(u*5.)))); } kante*=1.-.6*clamp(uAura,0.,1.); c=mix(c,min(c*.45+kante*1.5,vec3(1.)),clamp(max(kante.r,max(kante.g,kante.b))*1.5,0.,.85)); } // gezeichnete Lichtkante
-  c=mix(mix(uRim,vec3(1.),.15)*(uForm>.5?.10+.45*uHi:.55-.2*uDim*(1.-uHi)),c,a);
+  c=mix(uGemalt>.5?vec3(.01,.01,.02):mix(uRim,vec3(1.),.15)*(uForm>.5?.10+.45*uHi:.55-.2*uDim*(1.-uHi)),c,a);
   // Der Körper bleibt dunkel, bis Licht darauf fällt. Klinge, Augen und Aura leuchten selbst, die kommen aus stage.ts dazu.
-  vec3 H=lit0(vP); float hq=max(H.r,max(H.g,H.b)); float grundL=.34; if(uForm>.5&&a>.02){ /* Führungslicht der gezeichneten Figuren: weich von vorn oben, damit Gesicht und Stoff auch ohne Effekt zu lesen sind */ vec4 t=texture(uF,v); vec3 n=t.rgb/max(t.a,.01)*2.-1.; n.x*=uFlip; grundL=.62+.34*sst(-.1,.75,dot(normalize(n+vec3(0.,0.,.001)),normalize(vec3(-.35,.55,.75)))); c+=A*vec3(.20,.22,.31)*grundL; c=min(c,A*1.25+.12)*(1.-.34*sst(.5,.95,dot(A,vec3(.3,.5,.2)))); /* helle Haut brennt sonst weiß aus */ } c*=grundL+(1.-grundL)*sst(.12,1.1,hq)+.25*uHi;
+  vec3 H=lit0(vP); float hq=max(H.r,max(H.g,H.b)); float grundL=.34; if(uGemalt>.5) c*=.80+.25*sst(.12,1.1,hq)+.12*uHi; /* fertige Zeichnungen: ihre Farben bleiben */ else { if(uForm>.5&&a>.02){ /* Führungslicht der gezeichneten Figuren: weich von vorn oben, damit Gesicht und Stoff auch ohne Effekt zu lesen sind */ vec4 t=texture(uF,v); vec3 n=t.rgb/max(t.a,.01)*2.-1.; n.x*=uFlip; grundL=.62+.34*sst(-.1,.75,dot(normalize(n+vec3(0.,0.,.001)),normalize(vec3(-.35,.55,.75)))); c+=A*vec3(.20,.22,.31)*grundL; c=min(c,A*1.25+.12)*(1.-.34*sst(.5,.95,dot(A,vec3(.3,.5,.2)))); /* helle Haut brennt sonst weiß aus */ } c*=grundL+(1.-grundL)*sst(.12,1.1,hq)+.25*uHi; }
   if(uForm>.5&&a>.02){ // Aufblitzen als Negativ (Stoff weiß, Linien und Gesicht schwarz), Einfärben als Licht vom Rand: Nie wird die Figur eine glatte Fläche, sonst sieht sie durchsichtig aus
     float l=dot(A,vec3(.3,.5,.2)); vec3 t=texture(uF,v).rgb/max(texture(uF,v).a,.01)*2.-1.; float rand=1.-clamp(t.z,0.,1.); c=mix(c,mix(vec3(1.),uRim*.12,max(sst(.16,.36,l),1.-sst(.012,.040,l))),uWh); c=mix(c,c*.8+uTintC.rgb*(rand*rand*1.1+A*.6),min(1.,uTintC.a*1.4)); }
   else { c=mix(c,vec3(1.),uWh); c=mix(c,c*.25+uTintC.rgb*.8,uTintC.a); } if(uKante.w>0.){ float g=texture(uR,vP*9./1024.).r; c*=.12+.88*sst(4.,95.,nahK); c+=uGlueht*(exp(-nahK/30.)*(.25+.9*g)+.10*exp(-nahK/110.))+mix(uGlueht,vec3(1.),.6)*exp(-nahK/4.5)*1.1; } float q=ol*uAl*rest; o=vec4(min(c,vec3(1.))*q,q); }`;

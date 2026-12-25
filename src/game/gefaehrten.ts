@@ -86,14 +86,14 @@ const stelleVon = (F: Figur, s: Stand, i: number): [number, number, number] | nu
 const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, tempo: [0, 0], schwung: neuerSchwung() }); return s; };
 /** Wer ausgebaut ist, sieht anders aus: Bilder `p_pose_<id>2`, Eintrag `<id>2` in posen.json. Bis sie geladen sind oder wenn es keine gibt, bleibt das normale Aussehen. */
 let laedt = false; const artVon = (a: Actor): Figur | undefined => {
-  const n = a.sprite + '2', F = a.stark ? figuren.get(n) : undefined; if (a.stark && !F && !laedt && POSEN[n] && BILD['p_pose_' + n]) { laedt = true; void ladeAusgebaute().catch(() => {}).finally(() => { laedt = false; }); }
+  const n = a.sprite + '2', F = a.stark ? figuren.get(n) : undefined; if (a.stark && !F && !laedt && POSEN[n] && BILD['p_pose_' + n]) { laedt = true; void ladeWeitere().catch(() => {}).finally(() => { laedt = false; }); }
   return F ?? figuren.get(GLEICH[a.sprite] ?? a.sprite);
 };
 /** Die leuchtende Stelle auf dem Schirm. */
 const herz = (a: Actor, i = 0): P => { const F = artVon(a), s = stand.get(a); if (!F || !s) return a.at(a.size * .6); const p = stelleVon(F, s, i) ?? stelleVon(F, s, 0)!; return [s.ort[0] + p[0] * s.flip * a.scale, s.ort[1] + p[1] * a.scale]; };
 
 function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
-  const F = artVon(a)!, s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, flip = a.flip * (o.dreh ?? 1) * (GLEICH[a.sprite] ? -1 : 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)), vx = dt ? clamp((x - s.ort[0]) / dt / 60, -14, 14) * flip : s.tempo[0], vy = dt ? clamp((y - s.ort[1]) / dt / 60, -14, 14) : s.tempo[1]; s.ort = [x, y]; s.tempo = [vx, vy]; s.flip = flip; s.zuletzt = t;
+  const F = artVon(a); if (!F) return; const s = vonAct(a), t = st.t, c = a.clip, A = F.art, m = a.scale, flip = a.flip * (o.dreh ?? 1) * (GLEICH[a.sprite] ? -1 : 1), tot = !!a.dead && !a.left, dt = Math.min(.1, Math.max(0, t - s.zuletzt)), vx = dt ? clamp((x - s.ort[0]) / dt / 60, -14, 14) * flip : s.tempo[0], vy = dt ? clamp((y - s.ort[1]) / dt / 60, -14, 14) : s.tempo[1]; s.ort = [x, y]; s.tempo = [vx, vy]; s.flip = flip; s.zuletzt = t;
   if (a.dead && !s.tot) { s.tot = true; s.moment = null; s.ziel = 0; } if (!a.dead) s.tot = false;
   if (!a.left) s.ziel = s.ladung = .5; else { const d = s.ziel - s.ladung; s.ladung += d * Math.min(1, dt * (d > 0 ? 9 : 5)); if (Math.abs(d) < .003) s.ladung = s.ziel; }
   let holt = 0, los = 0, au = 0, mo = 0; if (c?.n === 'a' && !a.dead) { const q = t - c.t0, u = q / c.hit; holt = stufe(0, .5, u) * (1 - stufe(.68, 1, u)); los = stufe(.7, 1, u) * (1 - stufe(c.hit + c.hold + c.back * .3, c.hit + c.hold + c.back, q)); }
@@ -117,13 +117,13 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   if (s.hecke) { for (const h of s.hecke) { const q = t - h.t0, g = stufe(0, .16, q) * (1 - stufe(.62, .95, q)); if (g < .02) continue; const p = { ...gemein, f: String(s.platz), x: h.x, y: h.y, rot: 0, sq: g * (1 + .08 * Math.sin(q * 30) * Math.exp(-q * 6)), scale: m * h.k * Math.sqrt(g), wh: 0, tint: gemein.tint };
     st.r.sprites.push({ ...p, z: h.y + 2, al: 1, hi: .8, ghost: 0, aura: .2, auraM: farbig }, { ...p, f: String(s.platz + 1), z: h.y + 2.05, al: 1, hi: 1, rim: A.hell, ghost: .9, aura: 0 }); } if (t - s.hecke[0]!.t0 > 1) delete s.hecke; }
 }
-/** Lädt das Aussehen der Ausgebauten beim ersten Zeichnen, sobald ihr Paket da ist (`ausbauBilder` in nachschub.ts). */
-async function ladeAusgebaute(): Promise<void> {
-  await Promise.all(Object.keys(ARTEN).map(async n => { if (POSEN[n + '2'] && !figuren.has(n + '2') && BILD[`p_pose_${n}2`]) figuren.set(n + '2', await Figur.lade(n, n + '2')); }));
+/** Baut jeden, dessen Bilder da sind und der noch fehlt: Ausgebaute und später Freigeschaltete kommen erst nach dem Start (`freundeBilder`, `ausbauBilder` in nachschub.ts). */
+export async function ladeWeitere(): Promise<void> {
+  await Promise.all(Object.keys(ARTEN).flatMap(n => [n, n + '2'].map(async k => { if (POSEN[k] && !figuren.has(k) && BILD['p_pose_' + k]) { const F = await Figur.lade(n, k); if (!figuren.has(k)) figuren.set(k, F); } })));
 }
 /** Lädt alle sechs und meldet sie auf der Bühne an. Bis dahin stehen die alten Bilder da. */
 export async function ladeGefaehrten(st: Stage): Promise<void> {
-  await Promise.all(Object.keys(ARTEN).map(async n => { const F = await Figur.lade(n, n); if (!figuren.has(n)) figuren.set(n, F); }));
+  await ladeWeitere();
   for (const n of [...Object.keys(ARTEN), ...Object.keys(GLEICH)]) st.maler.set(n, (a, x, y, sy, o, die, born) => zeichne(st, a, x, y, sy, o, born * (a.left ? 1 : 1 - die)));
   const alt = st.priestTip.bind(st); st.priestTip = a => a.sprite === 'priesterin' && stand.has(a) ? herz(a) : alt(a);
 }

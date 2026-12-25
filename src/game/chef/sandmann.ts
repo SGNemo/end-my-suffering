@@ -13,7 +13,8 @@ import type { Fight } from '../fight.ts';
 import { HB } from '../gl.ts';
 import { INTRO_SANDMANN, irisbild, sandGegner } from '../intro_sandmann.ts';
 import { rauch, staub } from '../natur.ts';
-import { S_POSEN, Sandmann3D } from '../sandmann3d.ts';
+import { Blattfigur } from '../bossblatt.ts';
+import { SAND_P as S_POSEN } from '../bossposen.ts';
 import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
@@ -29,7 +30,7 @@ const klemm = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), weich = 
 /** Ein Auge im Sack: `da` ab wann es dort liegt. `platz`: Bildplatz der Kugel. */
 interface Beute { wer: Wer; da: number; platz: number; iris: HTMLCanvasElement; f: V3 }
 interface Stand { sack: Beute[]; sand: P2[]; augen: P2[]; orte: P2[]; riss: number; zuletzt: number; f: Fight | null; fort: boolean }
-const S: Stand = { sack: [], sand: [], augen: [], orte: [], riss: -9, zuletzt: -9, f: null, fort: false }; let figur: Sandmann3D | null = null, laedt: Promise<void> | null = null, blatt = '', held: Augenart | null = null, helf: V3 = [255, 200, 90];
+const S: Stand = { sack: [], sand: [], augen: [], orte: [], riss: -9, zuletzt: -9, f: null, fort: false }; let figur: Blattfigur | null = null, laedt: Promise<void> | null = null, blatt = '', held: Augenart | null = null, helf: V3 = [255, 200, 90];
 const kopf = (a: Actor): P2 => a.at(a.size * (a.key === 'main' ? .93 : .74)), brust = (a: Actor): P2 => a.at(a.size * .52);
 
 // ---------- Augen ----------
@@ -113,17 +114,16 @@ function lidzeichen(st: Stage, a: Actor, b: Beute): void {
 
 // ---------- Figur ----------
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
-  const F = figur; if (!F) return; if (held !== sandGegner()) { held = sandGegner(); helf = leuchtet(held); F.auge(held); } const t = st.t, c = a.clip, q = c?.n === 'a' ? t - c.t0 : -1, greift = !!c && q >= 0 && q < c.hit + c.hold + c.back * .5, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, n = S.sack.filter(b => t > b.da).length;
+  const F = figur; if (!F) return; if (held !== sandGegner()) { held = sandGegner(); helf = leuchtet(held); } const t = st.t, c = a.clip, q = c?.n === 'a' ? t - c.t0 : -1, greift = !!c && q >= 0 && q < c.hit + c.hold + c.back * .5, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, n = S.sack.filter(b => t > b.da).length;
   const J = jetzt(st, a), da = J?.sicht ?? 1, b = J?.key ?? String(Math.floor(t * (greift ? 24 : 12)) * 8 + (matt ? 1 : greift ? 3 : zuckt ? 4 : 0)); if (b !== blatt) {
-    blatt = b; const w = Math.sin(t * 1.2), U = (t + 4) % 11.5, R = !st.calm && U < 1.5 ? U < .12 ? S_POSEN.hats : { ...S_POSEN.kichert, h: [0, -.55 + .035 * (Math.floor(U * 9) % 2), -.08] as typeof P_RUHE.h } : !st.calm && U > 5.6 && U < 6.7 ? S_POSEN.kramt : Math.floor(t / 7) % 2 ? S_POSEN.lauer : S_POSEN.ruhe; F.miene = matt && !J ? 'blind' : zuckt ? 'schmerz' : greift || n > 1 ? 'gier' : 'ruhig';
-    F.voll += ((a.dead ? -1.4 : .12 + .26 * Math.min(3, n)) - F.voll) * .16; const leer = t < S.riss ? 0 : t < a.benommen || a.dead && t > a.dead + .12 ? 1 : 0; F.leer += (leer - F.leer) * (leer ? .4 : .08); F.drin = S.sack.map(e => ({ iris: e.iris, f: e.f, auf: klemm((t - e.da) * 5) }));
-    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(matt ? S_POSEN.matt : greift ? S_POSEN.greif : zuckt ? S_POSEN.zuck : { ...R, cr: [R.cr[0] + 1.6 * w, R.cr[1], R.cr[2]] as typeof R.cr, kr: [R.kr[0], R.kr[1] + 5 * Math.sin(t * .5), R.kr[2] + 3 * Math.sin(t * .8)] as typeof R.kr }, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB, (t + 1.3) % 6.3 < .11 ? 1 : 0));
-    S.sand = F.sand(); S.augen = F.augen(); S.orte = F.sackorte().map(p => [p[0], p[1]] as P2);
+    blatt = b; const U = (t + 4) % 14, P = S_POSEN, R = st.calm ? P.ruhe : U < 1.6 ? Math.floor(U * 9) % 2 ? P.kichert : P.kichert2 : U > 6 && U < 8.4 ? P.steht : Math.floor(t / 3) % 2 ? P.lauer : Math.floor(t) % 2 ? P.atmet : P.ruhe; // hockt, kichert über seinem Sack, richtet sich lautlos auf
+    st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(matt ? P.matt : greift ? P.greif : zuckt ? P.zuck : R, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB));
+    const s = F.ort('sack', [60, -190]); S.sand = [F.ort('leck', [60, -90]), [s[0] - 26, s[1] + 12]]; S.augen = F.augen(); S.orte = [0, 1, 2, 3, 4].map(i => [s[0] + [0, 24, -22, 40, -40][i]!, s[1] + [0, 7, 9, -4, -2][i]!] as P2);
   }
   const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * a.al * da, L: V3 = [.66, .60, .48], hf = helf.map(v => v / 255) as V3;
   if (a.geht) die = 0;
   if (!a.dead && k > .3) {
-    if (!matt) { const [[u, v], [u2, v2]] = S.augen as [P2, P2]; st.r.add.glow(x + u * m, y + v * m, 13, hf, .75 * k, .5); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .97, .90], 1.3 * k, .7); st.r.add.glow(x + u2 * m, y + v2 * m, 6, [.70, .76, .78], .28 * k, .5); }
+    if (!matt) { const [E, E2] = S.augen; if (E) { const [u, v] = E; st.r.add.glow(x + u * m, y + v * m, 13, hf, .75 * k, .5); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .97, .90], 1.3 * k, .7); } if (E2) st.r.add.glow(x + E2[0] * m, y + E2[1] * m, 6, [.70, .76, .78], .28 * k, .5); }
     S.sack.forEach((e, i) => { const p = S.orte[i], h = klemm((t - e.da) * 3) * k; if (p && h > 0) { const f = e.f.map(v => v / 255) as V3, puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 2.1 + i * 2); st.r.add.glow(x + p[0] * m, y + p[1] * m, 46, f, .34 * h * puls); st.r.lights.push({ x: x + p[0] * m, y: y + p[1] * m - 20, r: 330, s: .30 * h * puls, c: f }); } });
     S.sand.forEach(([u, v], i) => riesel(st, x + u * m, y + v * m, sy + 8 + 10 * i, matt ? .25 : (i ? .55 : 1) * k, 3 + 8 * i));
   }
@@ -141,15 +141,14 @@ function heim(st: Stage, A: Actor, L: Beute[], delay: number, dur: number): void
 /** Er zerfällt an einer Stelle zu Sand und setzt sich an einer anderen wieder zusammen. */
 const rutsch = (st: Stage, x: number, y: number): void => { staub(st, x, y, { r: 150, farbe: TUCHSAND, al: .6, dur: 1.1 }); for (let i = 0; i < 6; i++) { guss(st, x + 70 * (hash(i + 3) - .4), y - 30 - 44 * i, y, 34, 70, [-3.1, 0], .015 * (6 - i), 1, 130); if (i % 2) rauch(st, x + 20, y - 40 - 40 * i, { r: 95, weit: 30, farbe: DUNST, al: .42, dur: .8, steig: -30, n: 2 }); } };
 
-const P_RUHE = S_POSEN.ruhe;
 /** Getroffen: Der Kopf fliegt weg, dann krümmt er sich um seinen Sack. Besiegt: Der Sack reißt, er sucht seinen Sand zusammen, hebt eine Handvoll, und mit ihr zerrinnt er selbst. */
 bewegt('sandmann', {
   geht: 3.2, augenAus: 1.9,
-  treff: () => [{ bis: .12, p: S_POSEN.treff1, miene: 'schmerz', sq: 1.06, zittert: .8 }, { bis: .32, p: S_POSEN.treff2, miene: 'schmerz', sq: .94 }],
+  treff: () => [{ bis: .12, p: S_POSEN.treff1, sq: 1.06, zittert: .8 }, { bis: .32, p: S_POSEN.treff2, sq: .94 }],
   stirbt(st, a) {
-    zeige(st, a, [{ bis: .22, p: S_POSEN.treff1, miene: 'schmerz', zittert: 1.6 }, { bis: 1.05, p: S_POSEN.sucht, miene: 'blind', sq: .92 }, { bis: 9, p: S_POSEN.hebt, miene: 'ruhig' }]);
+    zeige(st, a, [{ bis: .22, p: S_POSEN.treff1, zittert: 1.6 }, { bis: 1.05, p: S_POSEN.sucht, sq: .95 }, { bis: 9, p: S_POSEN.hebt }]);
     const p = sackmund(a), b = a.at(0)[1]; guss(st, p[0], p[1], b, 120, 760, [-3.0, -.15], .06, 1.2); st.after(.06, () => { rauch(st, p[0], p[1], { r: 130, weit: 80, farbe: DUNST, al: .6, dur: 1.4, steig: -26, n: 4 }); st.licht(p[0], p[1], 620, [.86, .70, .42], 1.3, .8); st.shake(9); }); staub(st, p[0], b, { r: 230, farbe: TUCHSAND, al: .5, dur: 1.6, delay: .25 });
-    const hand = (): P2 => { const [x, y] = a.at(0), q = figur?.hand() ?? [-30, -120]; return [x + q[0] * a.scale + 8, y + q[1] * a.scale + 4]; }; st.run(1.5, (_, u) => { const [x, y] = hand(); riesel(st, x, y, b + 8, 1 - .6 * u, 40); riesel(st, x + 22, y + 3, b + 12, .8 - .6 * u, 47); }, 1.08);
+    const hand = (): P2 => { const [x, y] = a.at(0), q = [-24, -84]; return [x + q[0] * a.scale + 8, y + q[1] * a.scale + 4]; }; st.run(1.5, (_, u) => { const [x, y] = hand(); riesel(st, x, y, b + 8, 1 - .6 * u, 40); riesel(st, x + 22, y + 3, b + 12, .8 - .6 * u, 47); }, 1.08);
     st.after(1.75, () => { S.fort = true; augenHeim(st, a); });
     zerfaellt(st, a, { stoff: 'sand', pal: [[1, .93, .72], [.93, .74, .42], [.40, .26, .10]], ab: 1.6, dur: 2.3, zieht: [.25, .97], wind: [210, -20], schwer: 150, rauch: DUNST, hell: 1.7, eigen: .3, n: 1150 });
   },
@@ -159,7 +158,7 @@ bewegt('sandmann', {
 /** Er reißt den Sack über den Kopf und schlägt ihn in einem Halbkreis vor dem Opfer in den Boden. Beim Aufschlag bricht der Sand heraus. */
 function sackhieb(st: Stage, A: Actor, ziel: Actor, hit: number): void {
   const s = hit / .5, P = S_POSEN, W = bis(A, ziel, 3.5, .1), b = ziel.at(0)[1];
-  zeige(st, A, takte([{ bis: .20, p: P.weitaus, miene: 'gier', sq: .92 }, { bis: .36, p: P.ueber, miene: 'gier', weg: .62, z: .5, fliegt: true, gross: 1.04 }, { bis: .47, p: P.wuchtet, wisch: true, weg: 1, z: .1, fliegt: true, gross: 1.1 }, { bis: .92, p: P.wuchtet, miene: 'gier', weg: 1, gross: 1.1, sq: .88, zittert: .6 }, { bis: 1.08, p: P.hats, miene: 'ruhig', weg: 1 }, { bis: 1.2, p: P.lauer, miene: 'ruhig', weg: 1, sicht: [1, 0] }, { bis: 1.45, p: P.ruhe, miene: 'ruhig', weg: 0, sicht: [0, 1] }], hit), W, .01);
+  zeige(st, A, takte([{ bis: .20, p: P.weitaus, sq: .92 }, { bis: .36, p: P.ueber, weg: .62, z: .5, fliegt: true, gross: 1.04 }, { bis: .47, p: P.wuchtet, wisch: true, weg: 1, z: .1, fliegt: true, gross: 1.1 }, { bis: .92, p: P.wuchtet, weg: 1, gross: 1.1, sq: .88, zittert: .6 }, { bis: 1.08, p: P.hats, weg: 1 }, { bis: 1.2, p: P.lauer, weg: 1, sicht: [1, 0] }, { bis: 1.45, p: P.ruhe, weg: 0, sicht: [0, 1] }], hit), W, .01);
   // Im Bogen des Sacks hängt eine Schleppe aus Sand
   const mitte = (): P2 => { const [x, y] = st.wo(A.x + W[0], A.y + W[1]); return [x + 30, y - 210]; }; for (let i = 0; i < 6; i++) st.after((.34 + .022 * i) * s, () => { const [x, y] = mitte(), w = -1.2 - i * .36; guss(st, x + 250 * Math.cos(w), y + 230 * Math.sin(w), b, 24, 260, [w + 1.2, w + 2], 0, 1.1, 60); rauch(st, x + 250 * Math.cos(w), y + 230 * Math.sin(w), { r: 90, weit: 34, farbe: DUNST, al: .5, dur: .7, steig: -20, n: 2, sanft: true }); });
   st.after(hit, () => { const x = ziel.at(0)[0] + 40; st.shake(15); guss(st, x, b - 40, b, 190, 980, [-3.1, -.05], 0, 1.3, 120); guss(st, x, b - 90, b, 90, 520, [2.6, 4.2], 0, 1.1, 90); staub(st, x, b, { r: 380, farbe: TUCHSAND, al: .75, dur: 1.9 }); rauch(st, x, b - 60, { r: 150, weit: 170, farbe: DUNST, al: .7, dur: 1.5, steig: 14, n: 5 }); st.licht(x, b - 80, 760, [.90, .72, .42], 1.4, .7); });
@@ -168,21 +167,21 @@ function sackhieb(st: Stage, A: Actor, ziel: Actor, hit: number): void {
 export const SAND_BILD: Chefbild = {
   hit: .5, abschied: 4.6,
   look: { sprite: 'sandmann', size: 3.5, scale: 1.4, shadow: 112 }, platz: id => id === 'sandmann' ? [8.6, .2] : undefined, intro: INTRO_SANDMANN,
-  lade: st => (toeneLaden('sandmann'), laedt ??= (async () => { const f = new Sandmann3D(); await f.lade(datei('held.glb')); figur = f; held = null; st.maler.set('sandmann', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })()),
-  aufbau(f) { toeneLaden('sandmann'); f.st.after(1.2, () => sfx.sand()); blatt = ''; antreten(f.st, 'sandmann'); sackdran = Math.random() < .5; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; if (figur) { figur.voll = .12; figur.leer = 0; figur.drin = []; } const A = [...f.st.actors.values()].find(a => a.sprite === 'sandmann'); if (A) sanduhr(f.st, A); },
+  lade: st => (toeneLaden('sandmann'), laedt ??= (async () => { figur = await new Blattfigur('sandmann').lade(); held = null; st.maler.set('sandmann', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })()),
+  aufbau(f) { toeneLaden('sandmann'); f.st.after(1.2, () => sfx.sand()); blatt = ''; antreten(f.st, 'sandmann'); sackdran = Math.random() < .5; S.sack = []; S.riss = S.zuletzt = -9; S.fort = false; S.f = f; const A = [...f.st.actors.values()].find(a => a.sprite === 'sandmann'); if (A) sanduhr(f.st, A); },
   /** Das Blinzeln. Der Treffer sitzt im Dunkeln, danach hockt er kurz vor dem Opfer und zerrinnt zurück an seinen Platz. */
   schlag(f, A, ziel, hit) {
     const st = f.st, nur = st.tempo >= 4 || st.calm; sackdran = !nur && !sackdran; st.after(hit, () => { const [x, y] = sackdran ? ziel.at(.5) : kopf(ziel); if (sackdran || !dunkelt) bossbild(st, x, y, [.92, .76, .48], 'sand', sackdran ? 1.57 : 0); }); if (sackdran) { sfx.blinzeln(hit / st.tempo); return sackhieb(st, A, ziel, hit); }
     const voll = st.t - S.zuletzt > 5 && st.tempo <= 2.5; if (voll) S.zuletzt = st.t; dunkelt = voll; const vorn = .62, dunkel = voll ? .25 : .12; sfx.blinzeln(hit / st.tempo); st.blinzeln({ zu: Math.max(.16, hit - .10), dunkel, auf: .34, tief: voll ? 1 : .62 });
     const da = hit - .03, weg = hit + dunkel + vorn, dx = ziel.x + 1.5 + ziel.size * .32 - A.x, dy = ziel.y - A.y - .1;
-    zeige(st, A, [{ bis: hit - .03, p: S_POSEN.hats, miene: 'gier', sq: .95 }, { bis: hit + dunkel + .30, p: S_POSEN.pflueckt, miene: 'gier', gross: 1.12, zittert: .3 }, { bis: weg - .12, p: S_POSEN.hats, miene: 'gier', gross: 1.08, sq: .96 }, { bis: weg + .12, p: S_POSEN.kichert, miene: 'gier', gross: 1.06 }, { bis: weg + .5, p: S_POSEN.ruhe, miene: 'ruhig' }], [0, 0], .01);
+    zeige(st, A, [{ bis: hit - .03, p: S_POSEN.hats, sq: .95 }, { bis: hit + dunkel + .30, p: S_POSEN.pflueckt, gross: 1.12, zittert: .3 }, { bis: weg - .12, p: S_POSEN.hats, gross: 1.08, sq: .96 }, { bis: weg + .12, p: S_POSEN.kichert, gross: 1.06 }, { bis: weg + .5, p: S_POSEN.ruhe }], [0, 0], .01);
     st.mod(A, weg + .5, (_, q, o) => { if (q >= da && q < weg + .12) { o.x += dx; o.y += dy; o.hi = 1; } }); st.run(weg + .5, q => { A.al = q < weg ? 1 : q < weg + .12 ? 1 - (q - weg) / .12 : klemm((q - weg - .12) / .3); }); st.after(weg + .5, () => { A.al = 1; });
     st.after(hit, () => { const [x, y] = brust(ziel), b = ziel.at(0)[1]; guss(st, x, y, b, 70, 520, [2.3, 4.6]); staub(st, x, b, { r: 170, farbe: TUCHSAND, al: .5, dur: 1.1 }); }); st.after(weg, () => { sfx.zerrinnt(); const [x, y] = [ziel.x + 1.5 + ziel.size * .32, ziel.y - .1]; const p = st.wo(x, y); rutsch(st, p[0], p[1]); }); st.after(weg + .12, () => { const p = A.at(0); staub(st, p[0], p[1], { r: 130, farbe: TUCHSAND, al: .4, dur: .8 }); });
   },
   schritt(f, s, A, vor) {
     const st = f.st, w: Wer = s.wen ?? 'main', name = s.wen ? TROOPS[s.wen].name : '', z = wer(st, w);
     if (s.was === 'augeweg' && z) {
-      const platz = [0, 1, 2, 3, 4].find(p => !S.sack.some(b => b.platz === p)) ?? 0, b: Beute = { wer: w, platz, da: st.t + vor + .62, ...irisVon(w) }; st.r.heroPic(KUGEL + platz, kugelbild(b)); S.sack.push(b); zeige(st, A, [{ bis: vor * .45, p: S_POSEN.greif, miene: 'gier', sq: 1.05 }, { bis: vor + .12, p: S_POSEN.pflueckt, miene: 'gier', gross: 1.04 }, { bis: vor + .5, p: S_POSEN.hats, miene: 'gier' }, { bis: vor + .85, p: S_POSEN.kramt, miene: 'gier' }, { bis: vor + 1.5, p: S_POSEN.kichert, miene: 'gier' }]); sfx.auge(vor / st.tempo);
+      const platz = [0, 1, 2, 3, 4].find(p => !S.sack.some(b => b.platz === p)) ?? 0, b: Beute = { wer: w, platz, da: st.t + vor + .62, ...irisVon(w) }; st.r.heroPic(KUGEL + platz, kugelbild(b)); S.sack.push(b); zeige(st, A, [{ bis: vor * .62, p: S_POSEN.blaest, sq: 1.03 }, { bis: vor + .12, p: S_POSEN.pflueckt, gross: 1.04 }, { bis: vor + .5, p: S_POSEN.hats }, { bis: vor + .85, p: S_POSEN.kramt }, { bis: vor + 1.5, p: S_POSEN.kichert }]); sfx.auge(vor / st.tempo);
       wirbel(st, () => kopf(z), 130, 34, vor + .12); const h = (): P2 => { const [x, y] = A.at(1.7); return [x - 110, y]; }; for (let i = 0; i < 3; i++) st.run(vor, (_, u) => { const a = h(), k = kopf(z); for (let j = 0; j < 60; j++) { const t = (j / 60 + u * 1.6 + i * .33) % 1; korn(st, a[0] + (k[0] - a[0]) * t, a[1] + (k[1] - a[1]) * t - 70 * Math.sin(Math.PI * t) + 16 * Math.sin(t * 9 + i * 2 + u * 7) + 26 * (hash(j * 3 + i) - .5) * Math.sin(Math.PI * t), .9 + 1.3 * hash(j + i * 31) ** 2, j, .75 * klemm(u * 4) * Math.sin(Math.PI * t), 4, 0); } });
       for (let i = 1; i < 6; i++) st.after(vor * .12 * i, () => { const a = h(), k = kopf(z), t = i / 6; rauch(st, k[0] + (a[0] - k[0]) * t, k[1] + (a[1] - k[1]) * t - 70 * Math.sin(Math.PI * t), { r: 74, weit: 26, farbe: DUNST, al: .24, dur: .9, steig: 0, zieht: 60, n: 2, sanft: true }); });
       flieg(st, b, () => kopf(z), () => sackmund(A), .62, vor, 150); st.after(vor, () => { st.flinch(z, .8, false); const p = kopf(z); guss(st, p[0], p[1], z.at(0)[1], 26, 260, [-2.8, -.3]); f.ui.pop(z.at(z.size + .9), 'Auge weg', { name: '', icon: 'getroffen', col: '#d9b878' }, false); });

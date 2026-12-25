@@ -55,7 +55,7 @@ export class Relief {
     g.uniform4f(U.uBox!, a.x, a.y, a.w, a.h); g.uniform4f(U.uR!, ...P.r as [number, number, number, number]); g.uniform2f(U.uFuss!, P.fuss[0]!, P.fuss[1]!); g.uniform2f(U.uG!, w, h); g.uniform2f(U.uAchse!, P.achse[0]!, P.achse[1]!); g.uniform1f(U.uFein!, fein); g.uniform1f(U.uT!, q.t % 600); g.uniform1f(U.uHoch!, this.hoch); g.uniform1f(U.uTief!, this.tief); g.uniform1f(U.uHebt!, q.hebt);
     g.uniform4f(U.uD!, q.gier, q.nick, q.kopf, 0); g.uniform2f(U.uD2!, q.lehn, q.streck); g.uniform4f(U.uB!, q.bieg, q.weh, q.atem, q.wind); g.uniform4f(U.uL!, q.lad, q.lebt, 0, flip); g.uniform3f(U.uF!, farbe[0]!, farbe[1]!, farbe[2]!);
     const nx = Math.ceil(P.r[2]! / MASCHE), ny = Math.ceil(P.r[3]! / MASCHE); g.uniform2i(U.uN!, nx, ny); const zeichne = (art: number) => { if (art === 1) g.disable(g.SAMPLE_ALPHA_TO_COVERAGE); else g.enable(g.SAMPLE_ALPHA_TO_COVERAGE); g.uniform1i(U.uArt!, art); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); for (const l of [0, 1, 2]) { g.uniform1i(U.uLage!, l); g.drawArrays(g.TRIANGLES, 0, nx * ny * 6); } };
-    zeichne(0); (c as Zeichnung & { gemalt?: boolean }).gemalt = true; c.form = () => { zeichne(2); return c; }; lege(false, c); c.form = undefined; zeichne(1); lege(true, c);
+    zeichne(0); c.gemalt = true; c.form = () => { zeichne(2); return c; }; lege(false, c); c.form = undefined; zeichne(1); lege(true, c);
   }
   /** Ein Bildpunkt der Pose (ab ihrer Ecke) mit seiner Tiefe, vom Fuß aus in Spielbildpunkten, so wie der Körper gerade steht. Dieselbe Rechnung wie im Netz, ohne Wehen. */
   ort(P: Pose3, q: Stand3, px: number, py: number, pz?: number): [number, number] {
