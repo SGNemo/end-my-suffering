@@ -1,5 +1,5 @@
 /** Ablauf eines Runs: Etappen, Angebote, Ereignisse, Belohnungen. Ohne Grafik. */
-import { BASE_TROOPS, B, CARDS, LADEN, ZAEHNE, CARD_IDS, CHANCE, HEARTH, MAX_TROOPS, START_CARDS, STUFEN, TROOPS } from './data.ts';
+import { BASE_TROOPS, B, CARDS, LADEN, ZAEHNE, CARD_IDS, CHANCE, HEARTH, MAX_TROOPS, START_CARDS, STUFEN, TROOPS, TROOP_IDS } from './data.ts';
 import type { Art } from './gefaehrten.ts';
 import type { CardId, Sig, Stufe, TroopId } from './data.ts';
 import { BOSSE, BOSS_COL, STAGES, auslosen, buildMap, etappe, felder, kampfgruppen } from './map.ts';
@@ -34,6 +34,8 @@ export function cardOpen(m: Meta, id: CardId): boolean {
   const a = CARDS[id].ab; return !a || m.runs >= (a.runs ?? Infinity) || m.best >= (a.etappe ?? Infinity) || m.wins >= (a.siege ?? Infinity);
 }
 export const openCards = (m: Meta): CardId[] => CARD_IDS.filter(c => cardOpen(m, c));
+/** Gefährten, die einem begegnen können: die vier vom Anfang, wen man besiegt hat, und wer nach einigen Runs dazukommt. */
+export const offeneGefaehrten = (m: Meta): TroopId[] => TROOP_IDS.filter(t => BASE_TROOPS.includes(t) || m.unlocked.includes(t) || m.runs >= (TROOPS[t].ab ?? Infinity));
 /** Karten, die als Nächstes frei werden, und was dafür fehlt. */
 export function nextUnlock(m: Meta): { n: number; text: string } | null {
   const zu = CARD_IDS.filter(c => !cardOpen(m, c)); if (!zu.length) return null;
@@ -84,7 +86,7 @@ export interface Run {
 export interface Startwahl { lang?: boolean; glueck?: boolean; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
 export const langFrei = (m: Meta): boolean => !!m.tod;
 export function startRun(m: Meta, seed: number, o: Startwahl = {}): Run {
-  const route = o.route ?? auslosen(seed, o.lang, false, m.einkaeufe), hp = metaHp(m), pool = [...BASE_TROOPS, ...m.unlocked];
+  const route = o.route ?? auslosen(seed, o.lang, false, m.einkaeufe), hp = metaHp(m), pool = offeneGefaehrten(m);
   return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id), route[0]), way: [], akt: 0, route, lang: !!o.lang, zaehne: 0, ...(o.glueck ? { glueck: true } : {}) };
 }
 /** Der Boss am Ende der laufenden Etappe. */

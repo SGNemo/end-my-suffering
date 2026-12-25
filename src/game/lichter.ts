@@ -1,6 +1,7 @@
 /** Die sechs Lebenslichter im Kampf gegen Gevatter Tod: vorn in der Mitte eine Reihe Kerzen, unter jeder das Bild dessen, dem sie gehört.
  *  Kerzen und Bilder sind ein gemaltes Blatt, neu gemalt nur bei einer Änderung. Flammen und das Hütchen kommen jedes Bild dazu. Nur die Flammen flackern leicht. */
 import * as N from './natur.ts';
+import { TROOP_IDS } from '../core/data.ts';
 import type { TroopId } from '../core/data.ts';
 import { BILD } from './assets.ts';
 import { HB } from './gl.ts';
@@ -10,10 +11,10 @@ type G = CanvasRenderingContext2D;
 interface Licht { wen: TroopId | null; an: boolean; k: number; hoch: number; hut: number }
 const ORT = [1010, 782] as const, ABSTAND = 92, DOCHT = 58, S = 2, blatt = (): [HTMLCanvasElement, G] => { const c = document.createElement('canvas'); c.width = HB.w * S; c.height = HB.h * S; const g = c.getContext('2d')!; return [c, g]; };
 /** Kopf im Bild jeder Figur: Mitte als Anteil von Breite und Höhe, Radius als Anteil der Breite. */
-const KOPF: Record<string, [number, number, number]> = { held: [.5, .6, .5], egel: [.72, .30, .33], priesterin: [.68, .33, .25], knecht: [.42, .17, .33], kroete: [.70, .38, .34], wolf: [.80, .42, .25], irrlicht: [.52, .44, .38] };
+const KOPF: Record<string, [number, number, number]> = { held: [.5, .6, .5], egel: [.72, .30, .33], priesterin: [.68, .33, .25], knecht: [.42, .17, .33], kroete: [.70, .38, .34], wolf: [.80, .42, .25], irrlicht: [.52, .44, .38], kraehe: [.55, .40, .30], knochen: [.55, .40, .32], ranke: [.50, .45, .40] };
 const bilder = new Map<string, HTMLImageElement>();
 /** heldbild: Auswahlbild des Helden, der gerade spielt. */
-export async function ladeLichter(heldbild: string): Promise<void> { await Promise.all([heldbild, 'egel', 'priesterin', 'knecht', 'kroete', 'wolf', 'irrlicht'].map(async n => { const q = BILD[n === heldbild ? n : 'p_' + n]; if (bilder.has(n) || !q) return; const i = new Image(); i.src = q; await i.decode(); bilder.set(n, i); })); }
+export async function ladeLichter(heldbild: string): Promise<void> { await Promise.all([heldbild, ...TROOP_IDS].map(async n => { const q = BILD[n === heldbild ? n : 'p_' + n]; if (bilder.has(n) || !q) return; const i = new Image(); i.src = q; await i.decode(); bilder.set(n, i); })); }
 
 export class Lichter {
   reihe: Licht[]; private c: HTMLCanvasElement; private g: G; private stand = ''; private hutDa = false; private st: Stage; private lebt: (t: TroopId) => boolean;

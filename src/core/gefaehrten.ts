@@ -9,7 +9,9 @@ import type { RelikId } from './relikte.ts';
 
 export type Art = 'passiv' | 'aktiv';
 export interface Gabe { text: string; /** Was der Ausbau ändert. */ plus: string; }
-export interface Gefaehrte { /** Bis das Relikt mit derselben Wirkung wegfällt, nutzt `combat.ts` dessen Regel. */ regel: RelikId; passiv: Gabe; aktiv: Gabe & { name: string; /** Wovon es sich auflädt. */ laedt: string; voll: number }; }
+/** Name der passiven Regel. Sechs davon stammen von Relikten, die dasselbe tun. */
+export type Regelname = RelikId | 'giftkrit' | 'gebein' | 'saft';
+export interface Gefaehrte { /** Diese Regel fragt `combat.ts` mit `traegt()` ab. */ regel: Regelname; passiv: Gabe; aktiv: Gabe & { name: string; /** Wovon es sich auflädt. */ laedt: string; voll: number }; }
 
 /** Zahlen der Gefährten. Mit `plus`: ausgebaut. */
 export const G = {
@@ -19,6 +21,9 @@ export const G = {
   /** Priesterin: Schaden je Glied der Kette, mindestens und höchstens so viele Glieder, verteilt auf alle. */ gewitter: 11, mind: 4, hoechst: 12,
   /** Knecht: Schaden, wenn der Gegner zu groß zum Köpfen ist. */ kopf: 85,
   /** Kröte: so viele Angriffe, so viel davon zurück. */ schluckt: 3, spuckt: 1.8,
+  /** Krähenhexe: So oft trifft Gift kritisch, und so viel Gift hat nach dem Schwarm jeder mindestens. */ giftkrit: .25, giftkritPlus: .5, schwarm: 10,
+  /** Knochenritter: Mit so viel Leben setzt er sich zusammen, so oft je Kampf. Schaden des Flammenschwerts, verteilt auf alle. */ gebein: .5, auf: 1, aufPlus: 2, flamme: 42,
+  /** Dornenranke: So viel Schild gibt ein Punkt Heilung über volles Leben hinaus. Schaden der Hecke je Gegner. */ saft: 1, saftPlus: 2, hecke: 20,
   /** Moorfunke: höchstens so viele Karten noch einmal. */ echo: 5,
 };
 const p = (x: number) => Math.round(x * 100), aktiv = 'Lädt sich um ein Drittel schneller auf.';
@@ -35,5 +40,11 @@ export const GEFAEHRTEN: Record<TroopId, Gefaehrte> = {
     aktiv: { name: 'Geheul', text: 'Alle Gefährten greifen sofort an.', laedt: 'Angriffe deiner Gefährten', voll: 10, plus: aktiv } },
   irrlicht: { regel: 'spiegel', passiv: { text: 'In deiner ersten Kette jedes Kampfs darf jedes Glied einmal öfter auslösen.', plus: 'Das gilt für deine ersten drei Ketten.' },
     aktiv: { name: 'Echo', text: `Spielt bis zu ${G.echo} Karten deiner letzten Kette noch einmal ab.`, laedt: 'alle Glieder', voll: 38, plus: aktiv } },
+  kraehe: { regel: 'giftkrit', passiv: { text: 'Jeder vierte Gifttreffer ist kritisch und macht doppelten Schaden.', plus: 'Jeder zweite Gifttreffer ist kritisch.' },
+    aktiv: { name: 'Krähenschwarm', text: 'Verdoppelt das Gift auf allen Gegnern. Wer noch keins hat, wird vergiftet.', laedt: 'Gift', voll: 12, plus: aktiv } },
+  ranke: { regel: 'saft', passiv: { text: 'Heilung über volles Leben hinaus wird zu Schild.', plus: 'Heilung über volles Leben hinaus wird zu doppelt so viel Schild.' },
+    aktiv: { name: 'Dornenhecke', text: 'Hält alle Gegner fest. Ihr nächster Angriff fällt aus.', laedt: 'Heilungen und Treffer gegen dich', voll: 5, plus: aktiv } },
+  knochen: { regel: 'gebein', passiv: { text: 'Fällt er um, setzt er sich einmal je Kampf wieder zusammen.', plus: 'Setzt sich zweimal je Kampf wieder zusammen.' },
+    aktiv: { name: 'Flammenschwert', text: 'Ein Hieb durch alle Gegner. Wer brennt, geht sofort hoch.', laedt: 'Feuer', voll: 16, plus: aktiv } },
 };
-export const VON_REGEL = Object.fromEntries(Object.entries(GEFAEHRTEN).map(([id, g]) => [g.regel, id])) as Partial<Record<RelikId, TroopId>>;
+export const VON_REGEL = Object.fromEntries(Object.entries(GEFAEHRTEN).map(([id, g]) => [g.regel, id])) as Partial<Record<Regelname, TroopId>>;

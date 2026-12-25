@@ -1,5 +1,5 @@
 /** Die Karte eines Runs: verzweigte Wege von links nach rechts, alles vorab sichtbar. Ohne Grafik. */
-import { BASE_TROOPS, ERWACHEN } from './data.ts';
+import { ERWACHEN } from './data.ts';
 import type { EnemyId, TroopId } from './data.ts';
 import { Rng } from './rng.ts';
 
@@ -96,6 +96,8 @@ export function auslosen(seed: number, lang = false, alle = false, einkaeufe = 0
 /** Kampfgruppen einer Etappe für eine Spalte, auch für Kämpfe in Ereignissen. */
 export const kampfgruppen = (c: ChefId, col: number): EnemyId[][] => etappe(c).fights[felder(c) < STAGES ? Math.min(col, etappe(c).fights.length - 1) : GROUP[col] ?? 4]!;
 
+/** Diese beiden trifft man als Gegner, sie kommen nur auf eigenen Feldern mit. */
+const SPEZIAL: TroopId[] = ['wolf', 'irrlicht'];
 export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], events: string[], chef: ChefId = 'gloeckner', akt = 0): MapNode[] {
   const E = etappe(chef), L = felder(chef), FEUER = L - 2, kurz = L < STAGES, rng = new Rng(seed ^ 0x51ed270b ^ akt * 0x2f6e2b1), nodes: MapNode[] = [], grid = new Map<string, MapNode>();
   const at = (col: number, row: number): MapNode => {
@@ -122,7 +124,7 @@ export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], eve
     // Geschwister sollen verschieden sein, damit eine Gabelung eine echte Wahl ist.
     const n = c.find(x => !siblings(x).some(y => y.kind === k)) ?? c[0]!; n.kind = k; set?.(n); return true;
   };
-  const special = rng.shuffle(['wolf', 'irrlicht'] as TroopId[]).sort((a, b) => +unlocked.includes(a) - +unlocked.includes(b));
+  const special = rng.shuffle(SPEZIAL).sort((a, b) => +unlocked.includes(a) - +unlocked.includes(b));
   if (!E.stufe) special.forEach(t => put('besonders', 3, 5, n => { n.reward = t; n.enemies = t === 'wolf' ? ['wolfG', 'ratte'] : ['ratte', 'irrlichtG']; }));
   if (kurz) { put('shop', FEUER - 1, FEUER - 1); put('ereignis', 1, 1, n => { n.event = rng.pick(events); }); } else { put('shop', 3, 4); put('shop', 5, FEUER - 1); }
   const ev = rng.shuffle(events), inner = nodes.filter(n => n.col >= 2 && n.col < FEUER).length; let e = 0;
@@ -133,7 +135,7 @@ export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], eve
   // In manchen Kämpfen wartet ein Gefährte, den man vorher schon sieht.
   // Etwa die Hälfte der Ereignisse zeigt sich nicht vorher, höchstens eins davon je Karte ist ein Hinterhalt.
   if (!kurz) { const l = rng.shuffle(nodes.filter(n => n.kind === 'ereignis')).slice(0, Math.ceil(nodes.filter(n => n.kind === 'ereignis').length / 2)); for (const n of l) n.raetsel = true; const h = l[0]; if (h && rng.chance(.7)) { delete h.event; h.enemies = rng.pick<EnemyId[]>(E.fights[GROUP[h.col]!]!); } }
-  const troops = rng.shuffle(pool.filter(t => BASE_TROOPS.includes(t)));
+  const troops = rng.shuffle(pool.filter(t => !SPEZIAL.includes(t)));
   for (const n of rng.shuffle(nodes.filter(x => x.kind === 'kampf' && x.col >= (kurz ? 1 : 3) && x.col < FEUER)).slice(0, 2)) { const t = troops.pop(); if (t) n.reward = t; }
   return nodes;
 }
