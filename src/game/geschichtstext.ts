@@ -20,7 +20,7 @@ export const SIEG: Seite[] = [
 ];
 /** Beim ersten gescheiterten Run nach der Auswertung, danach dreht sich nur noch kurz die Zeit zurück. Ihr erstes Bild steht immer hinter der Auswertung. */
 export const NIEDERLAGE: Seite[] = [
-  { bild: '6_niederlage', text: 'Das Feuer ist fast aus. Weiter seid ihr diesmal nicht gekommen.<br>Jemand kommt, um euch abzuholen. Er war schon unterwegs.', fahrt: [1.16, [960, 614], 1.04, [960, 560]], licht: [{ x: 960, y: 760, r: 300, f: [255, 110, 40], k: .30 }], nebel: .2, glut: [6, [255, 130, 40], '#ffd890'] },
+  { bild: '6_niederlage', text: 'Das Feuer ist fast aus. Weiter seid ihr diesmal nicht gekommen.<br>Jemand kommt, um euch abzuholen. Er war schon unterwegs.', fahrt: [1.18, [960, 620], 1.03, [960, 530]], licht: [{ x: 967, y: 765, r: 260, f: [255, 110, 40], k: .28 }, { x: 960, y: 318, r: 150, f: [255, 140, 60], k: .26 }], nebel: .2, glut: [6, [255, 130, 40], '#ffd890'] },
   { bild: '7_tod_weit', text: 'Für jeden, der lebt, brennt bei Gevatter Tod eine Kerze.<br>Eure hat er sich schon herausgesucht.', fahrt: [1.03, [960, 540], 1.24, [960, 420]], glut: [8, [255, 170, 80], '#ffe2b0'] },
   { bild: '8_tod', dann: '9_tod_aus', text: '„Es ist Zeit“, sagt er und senkt den Löscher.<br>Der Alte am Feuer hört das und greift in die Glut. Zeit hat er noch.', fahrt: [1.02, [960, 540], 1.12, [1100, 500]], licht: [{ x: 1110, y: 642, r: 420, f: [255, 160, 70], k: .30 }] },
   { bild: '3_ankunft', zurueck: true, text: '„Noch einmal“, sagt der Alte. Für die Welt ist nichts davon geschehen.<br>Nur ihr wisst noch, was euch umgebracht hat.', fahrt: [1.45, [1020, 430], 1.04, [970, 550]], licht: [{ x: 1038, y: 470, r: 300, f: [255, 160, 70], k: .36 }], nebel: .16, glut: [16, [255, 170, 80], '#ffe2b0'] },
