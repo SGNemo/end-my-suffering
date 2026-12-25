@@ -35,7 +35,7 @@ const wirbel = (von: number, je: number, runden = 1, mehr: Partial<Satz> = {}): 
 /** Welcher Angriff zuletzt kam: 0 Noten aus der Drehung, 1 Tanzschritt mit Stoß. */ let art = 1;
 /** Er gleitet übers Feld, stößt mit der Flöte zu und tanzt in einer Drehung zurück, den Rücken schon zum Opfer. */
 function tanzstoss(st: Stage, A: Actor, ziel: Actor, hit: number): void {
-  const s = hit / .5, weg = bis(A, ziel, 2.35), [x0, y0] = A.at(1.4), W = wirbel(.84, .09, 1);
+  const s = hit / .5, weg = bis(A, ziel, 2.95), [x0, y0] = A.at(1.4), W = wirbel(.84, .09, 1);
   zeige(st, A, takte([{ bis: .15, p: P.kreuzt, sq: 1.05 }, { bis: .37, p: P.gleitet, weg: .93, fliegt: true, gross: 1.03 }, { bis: .44, p: P.stich, wisch: true, weg: 1, gross: 1.08 }, { bis: .84, p: P.stich, weg: 1, gross: 1.08 }, ...W.map((w, i) => ({ ...w, weg: 1 - (i + 1) / 3, fliegt: true, z: i === 1 ? .5 : i ? 0 : .3 })), { bis: 1.45, p: P.aus }], hit), weg);
   // Ein Band aus grünem Rauch zeigt seine Spur
   for (let i = 0; i < 7; i++) st.after((.16 + .03 * i) * s, () => { const [u, v] = ziel.at(1.4), k = i / 7, x = x0 + (u + 150 - x0) * k, y = y0 + (v - y0) * k + 26 * Math.sin(i * 1.3); N.rauch(st, x, y, { r: 52, weit: 16, n: 1, al: .5, dur: 1.1, steig: 18, farbe: RAUCH, sanft: true }); st.licht(x, y, 300, GRUEN, .6, .4); });

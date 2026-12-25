@@ -1,6 +1,6 @@
 /** Blaubart im Kampf: drei verriegelte Türen hinter ihm (gezeichnet in `world.ts`, `tueren`), hinter zweien ein blauer Schatten, der für dich zuschlägt. Sein Angriff ist das Schlüsselloch: Er stößt den Schlüssel in die Luft, dreht ihn, und im Umriss des Opfers geht ein Schlüsselloch auf. Figur: gezeichnete Posen (`BLAUBART_P` in `bossposen.ts`). */
 import { zerfaellt } from '../zerfall.ts';
-import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
+import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige, nachglut } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
@@ -67,7 +67,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   if (wach(st, a)) { for (const [u, v] of s.augen) { st.r.add.glow(x + u * m, y + v * m, 10 + 6 * zorn, [.10, .22, 1], (matt ? .3 : .6 + .5 * zorn) * puls * born, .5); st.r.add.glow(x + u * m, y + v * m, 2.6, [.70, .82, 1], (matt ? .5 : 1.2) * puls * born, .7); }
     s.bart.forEach(([u, v], i) => st.r.add.glow(x + u * m, y + v * m, 17, [.05, .12, 1], (.26 + .30 * zorn) * born * (st.calm ? 1 : .8 + .2 * Math.sin(t * 1.6 - i * 1.2)))); st.r.add.glow(x + s.stein[0] * m, y + s.stein[1] * m, 13, [.10, .20, 1], .45 * born); }
   st.r.lights.push({ x, y: y - 130, r: 400, s: (.40 + .25 * zorn) * k, c: L });
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead && !eigen ? 0 : J ? o.rot : o.rot * .3, sq: a.dead || J ? o.sq : 1, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh * .3, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .72 + .35 * zorn + (st.calm ? 0 : .04 * Math.sin(t * 2.2)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead && !eigen ? 0 : J ? o.rot : o.rot * .3, sq: a.dead || J ? o.sq : 1, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh * .3, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .72 * nachglut(st, a) : matt ? .15 : .72 + .35 * zorn + (st.calm ? 0 : .04 * Math.sin(t * 2.2)), auraM: AURA });
   frauen(st, s);
 }
 /** Die Schatten stehen in ihren Rahmen, solange der Kampf läuft. */
