@@ -5,26 +5,34 @@ import { SZENEN } from './haltung.ts';
 import { Augenfilm } from './augenfilm.ts';
 import type { Augenart } from './auge.ts';
 import type { Schein } from './helden.ts';
+import { BILD } from './assets.ts';
 type P2 = [number, number]; type Farbe = readonly [number, number, number];
 const W = 1600, H = 900, clamp = (x: number) => Math.min(1, Math.max(0, x)), aus = (x: number) => 1 - (1 - clamp(x)) ** 3;
 const leinwand = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
 /** Wohin die Strahlen zeigen und wie das Bild zerschnitten wird (Grad), passend zum Hieb auf dem Feld. */
 const ART: { mitte: P2; schnitt: number }[] = [{ mitte: [.56, .50], schnitt: -8 }, { mitte: [.52, .34], schnitt: 78 }, { mitte: [.44, .2], schnitt: 14 }];
 export const ARTEN = ART.length;
+/** Gezeichnete Pose des Auftraggebers statt des Modells (tools/art/posen/nah.py krit). ort: ihr Bildpunkt, der in der Bildmitte liegt, hoehe: ihre Höhe gegen die des Bilds, dreh: Grad. augen und klinge in Bildpunkten der Pose. */
+export interface Zeichnung { bild: string; ort: P2; hoehe: number; dreh?: number; augen: P2[]; klinge?: [P2, P2] }
 
 export class Nahbild {
   private figur = leinwand(); private umriss = leinwand(); private fertig = leinwand(); private augen: P2[] = []; private klinge: P2[] = []; private art = 0; private f: Farbe = [1, .4, .7]; private umkehr = true; private film?: Augenfilm; private dauer = .5;
   private iris: Augenart; private schein: Schein;
-  constructor(augen: Augenart, schein: Schein) { this.iris = augen; this.schein = schein; }
+  private gemalt: (Zeichnung & { im: HTMLImageElement } | null)[];
+  /** nah: je Art (1 aus der Luft, 2 viele Schnitte) eine Zeichnung. Wo keine steht oder sie noch lädt, zeichnet das Modell. */
+  constructor(augen: Augenart, schein: Schein, nah: (Zeichnung | null)[] = []) { this.iris = augen; this.schein = schein; this.gemalt = nah.map(z => { if (!z || !BILD[z.bild]) return null; const im = new Image(); im.src = BILD[z.bild]!; return { ...z, im }; }); }
   baue(held: Held3D, art: number, farbe: Farbe, umkehr: boolean, dauer: number): void {
     this.dauer = dauer; this.art = art; this.f = farbe; this.umkehr = umkehr; const s = SZENEN[art];
     if (!s) { this.vorbereiten(); this.film!.neu(); return; } // die Augen sind ganz gemalt, siehe augenfilm.ts
-    const c = farbe.map(v => Math.round(110 + 145 * v)); held.szene(this.figur, s, c[0]! << 16 | c[1]! << 8 | c[2]!); this.augen = s.augen; this.klinge = held.blank ? s.klinge ?? [] : [];
+    const c = farbe.map(v => Math.round(110 + 145 * v)); const z = this.gemalt[art]; let augen = s.augen;
+    if (z?.im.complete && z.im.naturalHeight) { const g = this.figur.getContext('2d')!, m = z.hoehe * H / z.im.naturalHeight, w = (z.dreh ?? 0) * Math.PI / 180, ort = ([a, b]: P2): P2 => { const u = (a - z.ort[0]) * m, v = (b - z.ort[1]) * m; return [.5 + (u * Math.cos(w) - v * Math.sin(w)) / W, .5 + (u * Math.sin(w) + v * Math.cos(w)) / H]; };
+      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.translate(W / 2, H / 2); g.rotate(w); g.scale(m, m); g.drawImage(z.im, -z.ort[0], -z.ort[1]); g.setTransform(1, 0, 0, 1, 0, 0); augen = z.augen.map(ort); this.klinge = z.klinge?.map(ort) ?? [];
+    } else { held.szene(this.figur, s, c[0]! << 16 | c[1]! << 8 | c[2]!); this.klinge = held.blank ? s.klinge ?? [] : []; } this.augen = augen;
     const g = this.umriss.getContext('2d')!; g.globalCompositeOperation = 'copy'; g.drawImage(this.figur, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#05030b'; g.fillRect(0, 0, W, H);
     // Schatten von unten und außen, damit Augen und Klinge das Hellste sind
     const k = this.figur.getContext('2d')!, v = k.createLinearGradient(0, H * .5, 0, H); v.addColorStop(0, 'rgba(6,3,16,0)'); v.addColorStop(1, 'rgba(6,3,16,.72)'); k.globalCompositeOperation = 'source-atop'; k.fillStyle = v; k.fillRect(0, 0, W, H);
     // Gesicht im Halbdunkel, nur um die Augen bleibt es hell
-    const m = this.fertig.getContext('2d')!, r = 60; m.globalAlpha = 1; m.globalCompositeOperation = 'copy'; m.fillStyle = `rgba(44,4,66,.22)`; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'destination-out'; for (const [a, b] of s.augen) { m.save(); m.translate(a * W, b * H); m.rotate(-.18); m.scale(1, .5); const h = m.createRadialGradient(0, 0, r * .45, 0, 0, r); h.addColorStop(0, '#000'); h.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = h; m.fillRect(-r, -r, 2 * r, 2 * r); m.restore(); } m.globalCompositeOperation = 'source-over'; k.drawImage(this.fertig, 0, 0); k.globalCompositeOperation = 'source-over';
+    const m = this.fertig.getContext('2d')!, r = 60; m.globalAlpha = 1; m.globalCompositeOperation = 'copy'; m.fillStyle = `rgba(44,4,66,.22)`; m.fillRect(0, 0, W, H); m.globalCompositeOperation = 'destination-out'; for (const [a, b] of augen) { m.save(); m.translate(a * W, b * H); m.rotate(-.18); m.scale(1, .5); const h = m.createRadialGradient(0, 0, r * .45, 0, 0, r); h.addColorStop(0, '#000'); h.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = h; m.fillRect(-r, -r, 2 * r, 2 * r); m.restore(); } m.globalCompositeOperation = 'source-over'; k.drawImage(this.fertig, 0, 0); k.globalCompositeOperation = 'source-over';
   }
   /** Malt die Haut der Großaufnahme vorab, damit der erste kritische Hieb nicht stockt. */
   vorbereiten(): void { this.film ??= new Augenfilm(1280, 720, true, this.iris); }
