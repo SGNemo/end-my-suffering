@@ -44,6 +44,8 @@ function letzterAtem(st: Stage, a: Actor): void {
   st.after(2.55, () => { const [x, y] = schnauze(a); for (let i = 0; i < 3; i++) N.rauch(st, x - 14, y + 4, { r: 46 + 14 * i, weit: 26, n: 3, al: .5, steig: 60 + 46 * i, zieht: -34 - 10 * i, dur: 2.1, delay: .14 * i, farbe: HAUCH, sanft: true }); st.licht(x - 40, y - 30, 420, BLASS, .9, 1.9); });
 }
 
+/** Sprung und Biss sind so breit, dass die Rute am Rand des üblichen Bilds abgeschnitten wäre: Sein Bild zeigt ein Viertel mehr und wird dafür größer gezeichnet. */
+const WEIT = 1.25, PLATZ = { w: HB.w * WEIT, h: HB.h * WEIT, x: HB.x * WEIT, y: HB.y * WEIT };
 let art2 = false;
 function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: { rot: number; sq: number; hi: number; wh: number; tint: [number, number, number, number] }, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, J = jetzt(st, a), wild0 = offen !== undefined; die = 0;
@@ -51,7 +53,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: { rot
   // In Ruhe zwölf Blätter je Sekunde, im Kampf stehen einzelne Bilder
   const b = J ? `${J.key}|${+wild0}|${Math.floor(t * 12)}` : `${Math.floor(t * 12)}`; if (b !== blatt) {
     blatt = b; const S = Math.max(.6, 1.5 * st.r.quality), p = wut(J && J.k === 1 ? WP[J.b.p] : wolfRuhe(t, wild0));
-    if (J?.b.wisch) st.r.heroPic(VORBILD, F.male(wut(WP[lauf!.T[Math.max(0, J.i - 1)]!.p]), x, y, 0, t, .8 * st.r.quality, HB)); st.r.heroPic(HB.n + 2, F.male(p, x, y, 1 / 12, t, S, HB));
+    if (J?.b.wisch) st.r.heroPic(VORBILD, F.male(wut(WP[lauf!.T[Math.max(0, J.i - 1)]!.p]), x, y, 0, t, .8 * st.r.quality, PLATZ)); st.r.heroPic(HB.n + 2, F.male(p, x, y, 1 / 12, t, S, PLATZ));
     augen = F.augen(); maul = F.ort('maul', maul); wunde = F.ort('wunde', wunde); naht = [0, 1, 2, 3, 4, 5].map(i => F.ort(`naht${i}`, wunde)); }
   // Selten: Er hebt den kranken Lauf an und sieht hin, oder er scharrt mit der gesunden Pranke den Boden auf
   if (!J && !a.dead && !st.calm && !a.clip && !leckt && t > laune) { laune = t + 8.5; if (art2 = !art2) zeige(st, a, [{ bis: .7, p: 'leckt' }, { bis: .85, p: 'leckt2' }, { bis: 1.0, p: 'leckt' }, { bis: 1.15, p: 'leckt2' }, { bis: 1.8, p: 'leckt' }]); else { zeige(st, a, [{ bis: .3, p: 'scharrt' }, { bis: .5, p: 'scharrt2' }, { bis: .75, p: 'scharrt' }, { bis: .95, p: 'scharrt2' }, { bis: 1.5, p: 'geduckt' }]); for (const d of [.3, .75]) st.after(d, () => { if (a.dead) return; const [X, Y] = a.at(0); N.splitter(st, X - 90, Y, Y + 8, 8, { stoff: 'krume', winkel: [-1.4, -.3], kraft: .8, k: .9 }); N.staub(st, X - 70, Y, { r: 90, al: .5, dur: .9, farbe: WALD, k: .7 }); }); } }
@@ -67,9 +69,9 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: { rot
   if (!a.dead && (wild || auf)) { const n = wild ? 6 : auf / 14 * 6; naht.forEach(([u, v], i) => { const s = klemm(n - i); if (s) { st.r.add.glow(x + u * m, y + v * m, wild ? 26 : 20, BLASS, .5 * s * puls * k, .8); st.r.add.glow(x + u * m, y + v * m, 6, [.9, .97, 1], .8 * s * puls * k, .7); } });
     if (wild) { const X = x + wunde[0] * m, Y = y + wunde[1] * m; st.r.add.glow(X, Y, 80, BLASS, .55 * puls * k, .8); st.r.add.glow(X, Y, 26, [.9, .97, 1], .8 * puls * k, .7); st.r.lights.push({ x: X, y: Y, r: 420, s: .8 * puls * k, c: BLASS }); } }
   st.r.lights.push({ x: x - 70, y: y - 150, r: 430, s: .26 * born * geht, c: BLASS }); st.r.add.glow(x, y + 4, 210, BLASS, .10 * born * geht, .14);
-  const rot = J ? o.rot : o.rot * .5, al = a.al * born; if (J?.b.wisch && spur.length) spur.forEach(([u, v], i) => st.r.sprites.push({ atlas: 'hero', f: String(VORBILD), x: u, y: v, z: sy - 2 + i, rot, sq: 1, scale: m, flip: 1, al: .22 + .16 * i, hi: .4, wh: 0, die: 0, tint: [.02, .03, .05, .75], rim: BLASS, left: false, ghost: 0, aura: 0, auraM: FAHL }));
+  const rot = J ? o.rot : o.rot * .5, al = a.al * born; if (J?.b.wisch && spur.length) spur.forEach(([u, v], i) => st.r.sprites.push({ atlas: 'hero', f: String(VORBILD), x: u, y: v, z: sy - 2 + i, rot, sq: 1, scale: m * WEIT, flip: 1, al: .22 + .16 * i, hi: .4, wh: 0, die: 0, tint: [.02, .03, .05, .75], rim: BLASS, left: false, ghost: 0, aura: 0, auraM: FAHL }));
   spur = [...spur.slice(-1), [x, y]];
-  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot, sq: o.sq, scale: m, flip: 1, al, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: BLASS, left: false, ghost: 0, aura: a.dead ? .15 * geht + .35 * matt : (wild ? .85 : .5) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: FAHL });
+  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot, sq: o.sq, scale: m * WEIT, flip: 1, al, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: BLASS, left: false, ghost: 0, aura: a.dead ? .15 * geht + .35 * matt : (wild ? .85 : .5) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: FAHL });
 }
 
 const WALD: V3 = [.30, .25, .20], HAUCH: V3 = [.80, .88, 1];
