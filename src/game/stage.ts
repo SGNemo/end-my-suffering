@@ -104,7 +104,7 @@ export class Stage {
   /** Das Bild schließt sich wie ein Lid (Sandmann). */ private lidB: Blinzeln | null = null;
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
-  reset(): void { this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  reset(): void { const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -215,7 +215,7 @@ export class Stage {
   }
   private treffZeit(): Stand | null {
     const T = this.treff; if (!T) return null; const q = this.t - T.t0, F = folge(ABLAUF[this.waffe].treff[T.art], q); this.ruht = this.t; this.kunst = 4.5; if (!F) { this.treff = null; return null; }
-    const s = this.calm ? .5 : 1, { b, k, i } = F, r = (1 - clamp(q / .45)) ** 2, x = HERO.x + wert(b.w, 1 - (1 - k) ** 2) * s + T.von.x * r, y = HERO.y + T.von.y * r, S: Stand = { z0: typeof b.p === 'number' ? this.w.ruhe : b.p, x, y, z: wert(b.z, k) * s, blatt: 400 + T.n % 2 * 40 + i, hut: wert(b.hut, k), zu: i < 2 && T.art !== 2 };
+    const s = this.calm ? .5 : 1, { b, k, i } = F, r = (1 - clamp(q / .45)) ** 2, x = HERO.x + wert(b.w, 1 - (1 - k) ** 2) * s * (T.art === 1 ? .72 : 1) /* sonst rutscht er in seine Gefährten */ + T.von.x * r, y = HERO.y + T.von.y * r, S: Stand = { z0: typeof b.p === 'number' ? this.w.ruhe : b.p, x, y, z: wert(b.z, k) * s, blatt: 400 + T.n % 2 * 40 + i, hut: wert(b.hut, k), zu: i < 2 && T.art !== 2 };
     if (b.strich && s === 1) S.strich = [{ x: x + 1.1, y }, { x, y }]; this.tut(b, `t${T.n}|${i}`, S, S, F.dauer); return S;
   }
   /** Fußpunkt des Helden auf dem Schirm, solange er unterwegs ist. */ heldOrt: [number, number] = [0, 0]; get unterwegs(): boolean { return !!this.move || !!this.treff || !!this.spiel; }
