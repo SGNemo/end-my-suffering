@@ -4,6 +4,7 @@ import { KRUME } from './ofen.ts';
 import { K } from './shaders.ts';
 import { TROCKEN } from './wesen.ts';
 import * as N from './natur.ts';
+import { pinselhieb } from './pinsel.ts';
 import { schaufelt, verrusst } from './heldfx.ts';
 import { kritfolge } from './kritfolge.ts';
 import { entladung, naechste, type BlitzArt } from './blitz.ts';
@@ -66,7 +67,7 @@ export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
   const { power = 1, big = false, krit = false } = o, pal = krit ? KRIT : o.pal ?? STAHL, [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0), w = o.winkel ?? rnd(-.9, .5), k = big ? Math.min(1.45, .9 + .25 * power) : .55;
   if (big) { einschlag(st, x, y, o.held !== undefined && pal === STAHL ? AURA[1] : pal[1], o.held !== undefined ? .09 : .05 * power, o.held !== undefined ? st.waffenbild : 'tusche', w); st.gegenlicht(x, y); if (o.held !== undefined && !st.calm && st.tempo < 2.5) st.kamera.ruck(st.t, w, krit ? 40 : 26); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
   st.shake(big ? 17 * power : 6);
-  if (!stumpf) schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit && !stumpf) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); for (let i = 0; i < 5; i++) schnitt(st, x + rnd(-70, 70), y + rnd(-60, 50), rnd(260, 420), rnd(-1.5, 1.5), pal, .14 + .045 * i, .75); }
+  if (big && o.held !== undefined && !krit) pinselhieb(st, x, y, gy, w, pal === STAHL ? AURA : pal, .82 + .34 * o.held, st.waffe); else if (!stumpf) schnitt(st, x, y, (big ? 295 : 165) * k, w, pal, 0, big ? 1 : .6); if (krit && !stumpf) { schnitt(st, x, y, 380, w + 1.25, pal, .05); schnitt(st, x + 6, y - 8, 300, w - .75, pal, .10, .7); for (let i = 0; i < 5; i++) schnitt(st, x + rnd(-70, 70), y + rnd(-60, 50), rnd(260, 420), rnd(-1.5, 1.5), pal, .14 + .045 * i, .75); }
   stern(st, x, y, (big ? 215 : 105) * k, pal, big ? .24 : .18, { rot: w, amp: .5 }); { const held = o.held !== undefined, d = Math.cos(w) * (stumpf ? .4 : 1); leuchte(st, 'schlag', x - 150 * d, y - 40, held && pal === STAHL ? [STAHL[0], AURA[1], AURA[2]] : pal, { r: held ? 1080 + 220 * o.held! + (krit ? 250 : 0) : big ? 820 : 460, s: held ? 2 + (krit ? .5 : 0) : big ? 1.5 * k : .8, vx: 2100 * d, vy: 900 * Math.sin(w), h: gy - y + 40, lang: krit ? 1.7 : 1, wetter: krit ? .6 : 0 }); } if (o.held !== undefined) { const g = .82 + .42 * o.held + (krit ? .12 : 0); if (krit) kritfolge(st, a, pal, w, g); if (st.waffe === 'schaufel') schaufelt(st, a, pal === STAHL ? AURA : pal, g, krit); else if (st.waffe === 'besen') verrusst(st, a, pal === STAHL ? AURA : pal, g, krit, w); else { furche(st, a, pal, g); N.glut(st, x, y, 14, { pal: AURA, weit: 90, steig: 150, dur: 1.4 }); } }
   N.funken(st, x, y, big ? 80 * k : 16, { pal, tempo: [260, big ? 2100 : 900], winkel: [w - .85, w + .85], leben: [.2, big ? .95 : .5], boden: gy, w: big ? 3.4 : 2.4 });
   if (big) { N.funken(st, x, y, 16, { pal, tempo: [300, 1300], winkel: [w + 2.5, w + 3.7], leben: [.12, .4], boden: gy }); N.druck(st, gx, gy, 400 * k, .6 * k); N.splitter(st, gx, gy - 10, gy, 6 * k, { k: .8 * k, kraft: 1.05 }); N.rauch(st, x, y + 14, { r: 96 * k, weit: 84 * k, n: 3, al: .6, dur: 1.1, steig: 40, zieht: 60 * Math.cos(w), farbe: N.ERDE }); if (krit) { risse(st, gx, gy, 170 * k, pal[1], .7); N.glut(st, x, y, 22, { pal, weit: 120, steig: 120 }); } }
@@ -127,7 +128,7 @@ export function platzen(st: Stage, a: Actor): void {
 // ---------- Gift ----------
 const blase = (st: Stage, x: number, y: number, r: number, al: number) => st.r.front.box(K.BLASE, x, y, r, r, 1, 1, [], GIFT[1], GIFT[2], undefined, al);
 function blasen(st: Stage, a: Actor, n: number, hoch: number, dur: number): void {
-  const w = 26 * a.size * .5, P = many(n, () => { const p = a.at(a.size * rnd(.1, .8)); return { x: p[0] + rnd(-w, w), y: p[1], r: rnd(5, 17), d: rnd(0, dur * .5), l: rnd(.3, .55), s: rnd(0, 6) }; });
+  const w = 26 * a.size * .5, P = many(n, () => { const p = a.at(a.size * rnd(.1, .8)); return { x: p[0] + rnd(-w, w), y: p[1], r: 2.5 + 8 * Math.random() ** 2.5, d: rnd(0, dur * .5), l: rnd(.3, .55), s: rnd(0, 6) }; });
   st.run(dur, q => { for (const b of P) { const k = (q - b.d) / b.l; if (k < 0 || k > 1.15) continue; const py = b.y - hoch * k, px = b.x + 6 * Math.sin(k * 7 + b.s); if (k < 1) blase(st, px, py, b.r * (.35 + .65 * Math.min(1, k * 2.2)), .95); else for (let i = 0; i < 5; i++) { const an = i * 1.256 + b.s, l = b.r * (1 + (k - 1) * 9); st.r.front.box(K.GLOW, px + l * Math.cos(an), py + l * Math.sin(an) + 60 * (k - 1) ** 2, 3, 3, 1, 1, [], GIFT[1], GIFT[2], undefined, .8); } } });
 }
 export function vergiften(st: Stage, a: Actor): void {
