@@ -287,8 +287,8 @@ export class Stage {
   }
   sparks(x: number, y: number, n: number, pal: Pal, o: { sp?: [number, number]; ang?: [number, number]; life?: [number, number]; grav?: number; w?: number; drag?: number } = {}, delay = 0): void {
     const sp = o.sp ?? [200, 1000], ang = o.ang ?? [0, 6.28], life = o.life ?? [.2, .65], g = o.grav ?? 900, d = o.drag ?? 3.1, w = o.w ?? 3;
-    const P = Array.from({ length: n }, () => { const a = rnd(...ang); return { c: Math.cos(a), s: Math.sin(a), v: rnd(...sp), l: rnd(...life), w: rnd(.45, 1.15) ** 1.6 * w, z: rnd(.018, .042) }; });
-    this.run(life[1], q => { for (const p of P) { if (q > p.l) continue; const f = (z: number) => { const k = p.v * (1 - Math.exp(-d * z)) / d; return [x + p.c * k, y + p.s * k + g * z * z / 2] as const; }; const a = f(Math.max(0, q - p.z)), b = f(q), k = 1 - q / p.l; this.r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], Math.max(.7, p.w * k), 12, pal[0], pal[1], pal[2], Math.min(1, k * 2.2)); } }, delay);
+    const P = Array.from({ length: Math.ceil(n * 1.5) }, () => { const a = rnd(...ang); return { c: Math.cos(a), s: Math.sin(a), v: rnd(...sp), l: rnd(...life), w: (.3 + .85 * Math.random() ** 2.6) * w, z: rnd(.014, .024) }; });
+    this.run(life[1], q => { for (const p of P) { if (q > p.l) continue; const f = (z: number) => { const k = p.v * (1 - Math.exp(-d * z)) / d; return [x + p.c * k, y + p.s * k + g * z * z / 2] as const; }; const a = f(Math.max(0, q - p.z)), b = f(q), k = 1 - q / p.l; this.r.lines.seg(K.FUNKE, a[0], a[1], b[0], b[1], Math.max(.7, p.w * k), 8, pal[0], pal[1], pal[2], Math.min(1, k * 2.2)); } }, delay);
   }
   dust(wx: number, wy: number, delay: number): void {
     const [x, y] = w2s(wx, wy), s = rnd(0, 50);
@@ -347,8 +347,14 @@ export class Stage {
   priestTip(a: Actor): [number, number] { return w2s(a.x + TIPX, a.y + TIPY, TIPZ); }
   /** Lichtstrom zwischen zwei Punkten, etwa Heilung vom Gegner zum Helden. */
   stream(a: [number, number], b: () => [number, number], pal: Pal, n: number, dur: number, delay = 0): void {
-    const P = Array.from({ length: n }, () => ({ d: rnd(0, .4), o: rnd(-120, 40), j: rnd(-26, 26), w: rnd(1.5, 4) }));
-    this.run(dur, (_, p) => { const e = b(); for (const s of P) { const f = (z: number): [number, number] => { const u = ease(clamp(z)); return [a[0] + (e[0] - a[0]) * u + s.j * Math.sin(u * 3.14), a[1] + (e[1] - a[1]) * u + s.o * 4 * u * (1 - u) + s.j * (1 - u)]; }; const k = (p - s.d) / .6; if (k <= 0 || k >= 1) continue; const u = f(k - .07), v = f(k); this.r.lines.seg(K.LINE, u[0], u[1], v[0], v[1], s.w, 14, ...pal, 1); } }, delay);
+    // Drei Zungen flechten sich umeinander und treffen gemeinsam ein. Der Kopf leuchtet und wirft sein Licht auf den Boden, über den er zieht
+    const Z = Array.from({ length: Math.min(4, 2 + Math.round(n / 14)) }, (_, i) => ({ d: .05 * i, o: i ? rnd(-150, 10) : -50, j: rnd(18, 40) * (i % 2 ? -1 : 1), s: rnd(0, 6.28), w: i ? rnd(9, 15) : 21 })), M = 18; let vor = 0;
+    this.run(dur, (q, p) => { const e = b(), D = Math.hypot(e[0] - a[0], e[1] - a[1]), nah = clamp(D / 260); for (const z of Z) {
+      const f = (v: number): [number, number] => { const u = ease(clamp(v)), h = Math.sin(Math.PI * u); return [a[0] + (e[0] - a[0]) * u, a[1] + (e[1] - a[1]) * u + (z.o * h + z.j * Math.sin(u * 9 + z.s) * h) * nah]; };
+      const k = (p - z.d) / (.72 - z.d * .5), kopf = clamp(k), ende = clamp(k - .38); if (k <= 0 || ende >= 1 || kopf - ende < .01) continue; const an = 1 - clamp((k - 1) / .38), P: [[number, number], [number, number]][] = [];
+      for (let i = 0; i <= M; i++) { const v = ende + (kopf - ende) * i / M, m = f(v), n0 = f(v - .012), n1 = f(v + .012), dx = n1[0] - n0[0], dy = n1[1] - n0[1], l = Math.hypot(dx, dy) || 1, w = z.w * 2.1 * (.35 + .65 * i / M); P.push([[m[0] + dy / l * w, m[1] - dx / l * w], [m[0] - dy / l * w, m[1] + dx / l * w]]); }
+      const h = f(kopf); this.r.add.band(K.SCHWEIF, P, [z.s * .15, D * (kopf - ende), 1], ...pal, an); if (k < 1) { this.r.add.glow(h[0], h[1], z.w * 3.2, pal[1], .75); this.r.add.glow(h[0], h[1], z.w * 1.1, pal[0], 1.2); if (z === Z[0]) { this.r.lights.push({ x: h[0], y: h[1], r: 430, s: .95, c: pal[1] }); if (q - vor > .035) { vor = q; this.sparks(h[0], h[1], 2, pal, { sp: [20, 170], grav: 260, life: [.2, .55], w: 2.2 }); } } }
+    } }, delay);
   }
   heal(a: Actor, delay = 0): void {
     const [x, y] = w2s(a.x, a.y), P = Array.from({ length: 22 }, () => ({ x: rnd(-60, 60), v: rnd(120, 300), d: rnd(0, .35), w: rnd(1.5, 3.5), h: rnd(-20, 40) }));
