@@ -36,9 +36,9 @@ try {
   await druecke('.opt', 'Run starten'); await bis('Heldenauswahl', `(document.querySelector('.erzaehlt:not(.weg) .lassen')?.click(), ${titel('Wer zieht los')})`); await warte(1500); await bild('2-held');
   await druecke('.opt.held, .held'); await bis('Erste Karte', `(document.querySelector('#auftritt:not([hidden])')?.click(), ${titel('Womit beginnt')})`); await warte(1500); await bild('3-karte');
   await druecke('.opt.card, .card'); await bis('Erster Gefährte', titel('Wer zieht mit')); await warte(1500);
-  await druecke('.opt.card, .card'); await bis('Map', `!!window.__spiel.save.run && !document.querySelector('.screen:not(.weg) .card')`); await warte(4000); await bild('4-map');
+  await druecke('.opt.card, .card'); await bis('Map', `!!window.__spiel.save.run && !!document.querySelector('.screen:not(.weg) .feld.opt.kampf')`, 240); await warte(4000); await bild('4-map');
   await js('setTimeout(() => location.reload(), 50), 1'); await warte(1500); await menue(); await bild('5-menue-mit-run');
-  await druecke('.opt', 'Weiterspielen'); await bis('Map nach dem Weiterspielen', `!!window.__spiel.run && !document.querySelector('.screen:not(.weg) .btn.haupt')`); await warte(6000); await bild('6-weiter');
+  await druecke('.opt', 'Weiterspielen'); await bis('Map nach dem Weiterspielen', `!!window.__spiel.run && !!document.querySelector('.screen:not(.weg) .feld.opt.kampf')`, 240); await warte(6000); await bild('6-weiter');
   console.log('Karte:', await js(`(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); })()`));
   await druecke('.feld.opt.kampf'); await bis('Erster Kampf', `window.__spiel.dbg.state === 'kampf' && !!window.__spiel.fight`); await warte(5000); await bild('7-kampf'); console.log('im Kampf', await js('window.__mess()'));
   const eigene = await js('window.__spiel.dbg.errors'); if (fehler.length || eigene.length) throw Error('Fehler im Spiel: ' + [...fehler, ...eigene].join('\n')); code = 0; console.log('Alles gut');
