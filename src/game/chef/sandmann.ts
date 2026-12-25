@@ -1,6 +1,6 @@
 /** Der Sandmann im Kampf: Er hockt auf dem Dach, Sand rieselt aus seinen Ärmeln, gestohlene Augen leuchten im Sack auf seinem Rücken in der Farbe ihrer Besitzer. Sein Angriff ist das Blinzeln (`lid.ts`): Das Bild schließt sich wie ein Lid, danach sitzt er schon vor dem Opfer. Figur in `sandmann3d.ts`, Regeln in `src/core/chef/sandmann.ts`. */
 import { zerfaellt } from '../zerfall.ts';
-import { antreten, bewegt, bis, jetzt, maleSatz, takte, zeige } from '../posen.ts';
+import { antreten, bewegt, bis, jetzt, maleSatz, takte, zeige, nachglut } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { B, TROOPS } from '../../core/data.ts';
 import type { TroopId } from '../../core/data.ts';
@@ -128,7 +128,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
     S.sand.forEach(([u, v], i) => riesel(st, x + u * m, y + v * m, sy + 8 + 10 * i, matt ? .25 : (i ? .55 : 1) * k, 3 + 8 * i));
   }
   st.r.lights.push({ x, y: y - 150, r: 420, s: .34 * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .10 * k, .16);
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh, die: a.geht ? 0 : die, tint: o.tint, rim: [.80, .72, .56], left: false, ghost: 0, aura: a.dead ? 0 : matt ? .15 : .34 + .13 * n + (st.calm ? 0 : .03 * Math.sin(t * 2)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: a.dead ? 0 : o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .62), wh: o.wh, die: a.geht ? 0 : die, tint: o.tint, rim: [.80, .72, .56], left: false, ghost: 0, aura: a.dead ? .78 * nachglut(st, a) : matt ? .15 : .78 + .08 * n + (st.calm ? 0 : .03 * Math.sin(t * 2)), auraM: AURA });
   if (S.f) for (const e of S.sack) { const w = st.actors.get(e.wer) ?? (e.wer === 'main' ? st.hero : null); if (w && !a.dead) lidzeichen(st, w, e); }
 }
 /** Besiegt fliegen die übrigen Augen aus dem Sack nach Hause, während er selbst verweht. */
@@ -174,14 +174,14 @@ export const SAND_BILD: Chefbild = {
     const st = f.st, nur = st.tempo >= 4 || st.calm; sackdran = !nur && !sackdran; st.after(hit, () => { const [x, y] = sackdran ? ziel.at(.5) : kopf(ziel); if (sackdran || !dunkelt) bossbild(st, x, y, [.92, .76, .48], 'sand', sackdran ? 1.57 : 0); }); if (sackdran) { sfx.blinzeln(hit / st.tempo); return sackhieb(st, A, ziel, hit); }
     const voll = st.t - S.zuletzt > 5 && st.tempo <= 2.5; if (voll) S.zuletzt = st.t; dunkelt = voll; const vorn = .62, dunkel = voll ? .25 : .12; sfx.blinzeln(hit / st.tempo); st.blinzeln({ zu: Math.max(.16, hit - .10), dunkel, auf: .34, tief: voll ? 1 : .62 });
     const da = hit - .03, weg = hit + dunkel + vorn, dx = ziel.x + 1.5 + ziel.size * .32 - A.x, dy = ziel.y - A.y - .1;
-    zeige(st, A, [{ bis: hit - .03, p: S_POSEN.hats, sq: .95 }, { bis: hit + dunkel + .30, p: S_POSEN.pflueckt, gross: 1.12, zittert: .3 }, { bis: weg - .12, p: S_POSEN.hats, gross: 1.08, sq: .96 }, { bis: weg + .12, p: S_POSEN.kichert, gross: 1.06 }, { bis: weg + .5, p: S_POSEN.ruhe }], [0, 0], .01);
+    zeige(st, A, [{ bis: hit - .03, p: S_POSEN.streut, sq: 1.02 }, { bis: hit + .14, p: S_POSEN.greif, gross: 1.06 }, { bis: hit + dunkel + .30, p: S_POSEN.pflueckt, gross: 1.12, zittert: .3 }, { bis: weg - .12, p: S_POSEN.hats, gross: 1.08, sq: .96 }, { bis: weg + .12, p: S_POSEN.kichert, gross: 1.06 }, { bis: weg + .5, p: S_POSEN.ruhe }], [0, 0], .01);
     st.mod(A, weg + .5, (_, q, o) => { if (q >= da && q < weg + .12) { o.x += dx; o.y += dy; o.hi = 1; } }); st.run(weg + .5, q => { A.al = q < weg ? 1 : q < weg + .12 ? 1 - (q - weg) / .12 : klemm((q - weg - .12) / .3); }); st.after(weg + .5, () => { A.al = 1; });
     st.after(hit, () => { const [x, y] = brust(ziel), b = ziel.at(0)[1]; guss(st, x, y, b, 70, 520, [2.3, 4.6]); staub(st, x, b, { r: 170, farbe: TUCHSAND, al: .5, dur: 1.1 }); }); st.after(weg, () => { sfx.zerrinnt(); const [x, y] = [ziel.x + 1.5 + ziel.size * .32, ziel.y - .1]; const p = st.wo(x, y); rutsch(st, p[0], p[1]); }); st.after(weg + .12, () => { const p = A.at(0); staub(st, p[0], p[1], { r: 130, farbe: TUCHSAND, al: .4, dur: .8 }); });
   },
   schritt(f, s, A, vor) {
     const st = f.st, w: Wer = s.wen ?? 'main', name = s.wen ? TROOPS[s.wen].name : '', z = wer(st, w);
     if (s.was === 'augeweg' && z) {
-      const platz = [0, 1, 2, 3, 4].find(p => !S.sack.some(b => b.platz === p)) ?? 0, b: Beute = { wer: w, platz, da: st.t + vor + .62, ...irisVon(w) }; st.r.heroPic(KUGEL + platz, kugelbild(b)); S.sack.push(b); zeige(st, A, [{ bis: vor * .62, p: S_POSEN.blaest, sq: 1.03 }, { bis: vor + .12, p: S_POSEN.pflueckt, gross: 1.04 }, { bis: vor + .5, p: S_POSEN.hats }, { bis: vor + .85, p: S_POSEN.kramt }, { bis: vor + 1.5, p: S_POSEN.kichert }]); sfx.auge(vor / st.tempo);
+      const platz = [0, 1, 2, 3, 4].find(p => !S.sack.some(b => b.platz === p)) ?? 0, b: Beute = { wer: w, platz, da: st.t + vor + .62, ...irisVon(w) }; st.r.heroPic(KUGEL + platz, kugelbild(b)); S.sack.push(b); zeige(st, A, [{ bis: vor * .62, p: S_POSEN.blaest, sq: 1.03 }, { bis: vor + .12, p: S_POSEN.greif, gross: 1.04 }, { bis: vor + .5, p: S_POSEN.hats }, { bis: vor + .85, p: S_POSEN.kramt }, { bis: vor + 1.5, p: S_POSEN.kichert }]); sfx.auge(vor / st.tempo);
       wirbel(st, () => kopf(z), 130, 34, vor + .12); const h = (): P2 => { const [x, y] = A.at(1.7); return [x - 110, y]; }; for (let i = 0; i < 3; i++) st.run(vor, (_, u) => { const a = h(), k = kopf(z); for (let j = 0; j < 60; j++) { const t = (j / 60 + u * 1.6 + i * .33) % 1; korn(st, a[0] + (k[0] - a[0]) * t, a[1] + (k[1] - a[1]) * t - 70 * Math.sin(Math.PI * t) + 16 * Math.sin(t * 9 + i * 2 + u * 7) + 26 * (hash(j * 3 + i) - .5) * Math.sin(Math.PI * t), .9 + 1.3 * hash(j + i * 31) ** 2, j, .75 * klemm(u * 4) * Math.sin(Math.PI * t), 4, 0); } });
       for (let i = 1; i < 6; i++) st.after(vor * .12 * i, () => { const a = h(), k = kopf(z), t = i / 6; rauch(st, k[0] + (a[0] - k[0]) * t, k[1] + (a[1] - k[1]) * t - 70 * Math.sin(Math.PI * t), { r: 74, weit: 26, farbe: DUNST, al: .24, dur: .9, steig: 0, zieht: 60, n: 2, sanft: true }); });
       flieg(st, b, () => kopf(z), () => sackmund(A), .62, vor, 150); st.after(vor, () => { st.flinch(z, .8, false); const p = kopf(z); guss(st, p[0], p[1], z.at(0)[1], 26, 260, [-2.8, -.3]); f.ui.pop(z.at(z.size + .9), 'Auge weg', { name: '', icon: 'getroffen', col: '#d9b878' }, false); });

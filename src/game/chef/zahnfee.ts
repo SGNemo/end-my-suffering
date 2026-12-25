@@ -2,7 +2,7 @@
  *  Die Figur ist gezeichnet, ihre Effekte sind echt: Zange, Scherenarm, Zähne und Motten sind fotorealistische Bilder aus `tools/art/quellen/zange.py`, Staub, Funken und Rauch kommen aus `natur.ts`. Magenta ist nur Licht. */
 import type { Zeichnung } from '../heldlicht.ts';
 import { zerfaellt } from '../zerfall.ts';
-import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige } from '../posen.ts';
+import { antreten, bewegt, bis, eigenesEnde, jetzt, maleSatz, takte, wach, zeige, nachglut } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import { B, CARDS, STUFEN } from '../../core/data.ts';
 import type { CardId } from '../../core/data.ts';
@@ -128,7 +128,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   const L: [number, number, number] = [.85, .16, .66], k = (1 - die) * born * da, m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .9 + .1 * Math.sin(t * 3.1);
   if (wach(st, a) && (J || !matt)) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 11, [1, .10, .82], .6 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3.2, [1, .80, .98], 1.4 * puls, .7); }
   st.r.lights.push({ x, y: y - 130, r: 430, s: .42 * k, c: L }); st.r.add.glow(x, y + 4, 170, L, .13 * k, .16);
-  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .55), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? 0 : matt ? .2 : .55 + .1 * s.karten.length + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
+  st.r.sprites.push({ atlas: 'hero', f: String(FIGUR), x, y, z: sy, rot: o.rot, sq: o.sq, scale: m, flip: 1, al: a.al * born * da, hi: Math.max(o.hi, .55), wh: o.wh, die, tint: o.tint, rim: L, left: false, ghost: 0, aura: a.dead ? .78 * nachglut(st, a) : matt ? .2 : .78 + .07 * s.karten.length + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: AURA });
   if (!a.dead) halsband(st, a, sy, born);
 }
 /** Echte Motten kreisen um sie wie um eine Laterne, die Bahn mal vor, mal hinter ihr. Am Ende gehen sie in ihrem Schwarm auf. */

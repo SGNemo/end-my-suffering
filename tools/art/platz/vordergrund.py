@@ -36,7 +36,7 @@ def lebkuchen():
     def stange():
         P=[(0,0,z*.1) for z in range(20)]+[(.45-.45*math.cos(a*.2),0,2+.45*math.sin(a*.2)) for a in range(16)]
         for i in range(len(P)-1): rohr(P[i:i+2],.13,zu[i//2%2])
-    um(stange,1850,1180,4.6,3.0,(0,.12)); um(stange,60,1130,2.4,.2,(.05,.10)); um(stange,1660,1200,2.6,.3,(0,-.3)); da('fern_02',300,1150,5,2); da('fern_02',1480,1150,5.5,1); zweige(-60,-40,360,7,borke)
+    um(stange,1930,1210,2.7,3.0,(0,.10)); um(stange,40,1130,2.4,.2,(.05,.10)); um(stange,1780,1230,2.0,.3,(0,-.3)); da('fern_02',300,1150,5,2); da('fern_02',1480,1150,5.5,1); zweige(-60,-40,360,7,borke)
 def schloss():
     da('brass_candleholders',40,1130,8,.4); da('ornate_mirror_01',1830,1130,5.2,-.5,None,(-.1,.14)); um(lambda:[block(E,R.gauss(0,1.2),0,R.random()*.2,.5,.5,.4,R,R.random()*3,(R.random(),R.random())) for _ in range(9)],1450,1120,1.8); t=glatt('samt',(.22,.05,.07),.95); tuch((wo(-60,-40),wo(330,-60),wo(120,330),wo(-60,520)),t,R,40,30,.35,.3,3.2)
 def gang():

@@ -17,6 +17,8 @@ import * as FAENGER from './chef/faenger.ts';
 import * as KOENIGIN from './chef/koenigin.ts';
 import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
+import { SPIEL } from './spiel.ts';
+import { zuendet } from './zuendpunkt.ts';
 import { WESEN, anlauf, trifft, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
@@ -123,7 +125,7 @@ export class Fight {
     const treffer = (g: Glied) => g.by !== 'gegner' && g.hits.some(h => h.dmg > 0), letzter = G.findLastIndex(treffer), sieg = this.c.over === 'sieg' ? G.findLastIndex(g => g.hits.some(h => h.dead)) : -1, fin = sieg >= 0 ? sieg : G.length >= 5 ? letzter : -1, st = this.st; if (fin >= 0) { st.finaleBei = st.t + P.treffer[fin]!; if (fin > 0) st.still(P.treffer[fin]! - .12, .12, .85); }
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
-      st.glieder = G.length; const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (i === fin) this.finale(s, vor, i === sieg); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
+      st.glieder = G.length; const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (i === fin) this.finale(s, vor, i === sieg); this.zuende(s, vor); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
       if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
     }
     if (!this.skip) await this.sleep(P.ende - t);
@@ -132,6 +134,13 @@ export class Fight {
     if (isNew) await this.sleep(.35); this.st.dimTo = 0; st.kette = st.glieder = 0;
   }
 
+  /** Zündpunkt des Builds auf dem Einschlag dieses Glieds, dazu die Serie des Scharfen Auges. */
+  private zuende(g: Glied, vor: number): void {
+    for (const s of g.parts ?? [g]) {
+      if (s.serie !== undefined) this.st.after(vor, () => { this.st.serie = s.serie!; });
+      const z = s.zuend; if (z) this.st.after(z === 'schild' ? 0 : vor, () => { if (z === 'schild' || z === 'meute') this.st.spiele('geste'); if (zuendet(this.st, z, s.hits.map(h => this.st.actor(ek(h.uid))))) sfx.bass(); });
+    }
+  }
   /** Volle Folge der Impact-Frames auf dem Einschlag dieses Glieds. Ein kritischer Hieb bringt sie schon selbst mit. */
   private finale(s: Glied, vor: number, sieg: boolean): void {
     const st = this.st, t = s.hits.find(h => sieg ? h.dead : h.dmg > 0); if (t && !(s.krit && s.kind === 'schlag')) st.after(vor, () => { const steht = fx.finale(st, st.actor(ek(t.uid)), bildVon(s, st), s.kind === 'schlag' && !s.fusion ? AURA[1] : farbe(gliedLabel(s).col), s.kind === 'schlag' ? st.winkel : -.6); if (steht) sfx.finale(steht); });
@@ -166,12 +175,12 @@ export class Fight {
   private neuer(key: string, i: number): boolean { if ((this.stand.get(key) ?? -1) > i) return false; this.stand.set(key, i); return true; }
 
   private apply(s: Step, k: number): void {
-    const h = s.hits[k]!, key = ek(h.uid), b = this.hp.get(key)!, a = this.st.actor(key); if (this.neuer(key, s.i)) { b.hp = h.hp; b.bleed = h.bleed; b.gift = h.gift; b.brand = h.brand; b.zunder = h.zunder; a.bleed = h.bleed; a.gift = h.gift; a.brand = h.brand; a.zunder = h.zunder; }
+    const h = s.hits[k]!, key = ek(h.uid), b = this.hp.get(key)!, a = this.st.actor(key); if (this.neuer(key, s.i)) { b.hp = h.hp; b.bleed = h.bleed; b.gift = h.gift; b.brand = h.brand; b.zunder = h.zunder; a.bleed = h.bleed; a.gift = h.gift; a.brand = h.brand; a.zunder = h.zunder; a.reif = !!h.reif; }
     if (h.dmg) this.ui.pop(a.at(a.size + .35), s.krit || h.krit ? `${h.dmg}!` : String(h.dmg), h.krit ? { ...gliedLabel(s), col: COL.krit } : gliedLabel(s), !!h.krit || s.kind === 'schlag' && s.actor === 'main' && k === 0 || s.kind === 'platzen' || s.kind === 'feuerstoss' && k === 0 || !!s.krit || !!(s as Glied).fusion);
     if (h.dmg && a.sprite === 'koenigin' && this.st.actors.get('spiegel')?.fest !== 'spiegel_7' && s.kind !== 'bruch') { const p = a.at(1.9); this.st.ring(p[0] - 60, p[1], 40, 130, GLAS[1], .3, 1, .9); }
     if (h.dead) { fx.faellt(this.st, a, bildVon(s, this.st), farbe(gliedLabel(s).col)); this.st.die(a, .12); sfx.tod(); if (a.sprite === 'koenigin') { a.schein = null; const m = this.st.actors.get('spiegel'); if (m) { m.schein = null; this.st.after(1.25, () => { m.fest = 'spiegel_7'; }); this.st.die(m, 1.9); } } }
   }
-  private main(s: Step): void { if (!this.neuer('main', s.i)) return; this.mainHp = s.main.hp; if (s.main.max) this.mainMax = s.main.max; this.mainShield = s.main.shield; this.st.shield = s.main.shield; this.st.charge = s.main.charge; this.st.matt = this.mainHp > 0 && this.mainHp < this.mainMax * .3; if (this.mainHp <= 0 && this.c.over === 'niederlage') this.st.faellt(); }
+  private main(s: Step): void { if (!this.neuer('main', s.i)) return; this.mainHp = s.main.hp; if (s.main.max) this.mainMax = s.main.max; this.mainShield = s.main.shield; this.st.shield = s.main.shield; this.st.charge = s.main.charge / B.grollCap; this.st.matt = this.mainHp > 0 && this.mainHp < this.mainMax * .3; if (this.mainHp <= 0 && this.c.over === 'niederlage') this.st.faellt(); }
 
   private step(s: Step, rate: number, n: number): void {
     const st = this.st, A = this.actorOf(s), T = s.hits.map(h => st.actor(ek(h.uid))), sp = flott(rate), irr = s.by === 'irrlicht';
@@ -185,7 +194,7 @@ export class Fight {
     switch (s.kind) {
       case 'schlag': {
         if (s.actor === 'main') {
-          const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);
+          const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, s.zuend === 'groll' ? SPIEL[st.waffe].sonder : -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = st.winkel, viele = T.length > 3;
           each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); if (s.krit) this.kritton(nah, sp); else { sfx.hieb(true); sfx.bass(); } if (HOLZ.has(a.sprite)) sfx.bruchholz(); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
         } else { const hit = .3 / sp; if (A.sprite === 'ranke') { st.jab(A, hit, .15); GEF.wurzeln(st, A, T[0]!, hit); } else if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { GEF.hieb(st, A, a); if (!trifft(st, A, a)) { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); } sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }

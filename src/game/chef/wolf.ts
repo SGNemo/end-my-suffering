@@ -21,7 +21,7 @@ const BLASS: V3 = [.72, .86, 1], ROT: V3 = [1, .10, .10], klemm = (x: number): n
 let laedt: Promise<Blattfigur> | null = null, figur: Blattfigur | null = null;
 type P2 = [number, number];
 /** Orte der gezeigten Pose: Augen, Maul, Wunde, die Stiche der Naht. */ let augen: P2[] = [], maul: P2 = [-233, -87], wunde: P2 = [48, -217], naht: P2[] = [];
-/** Mit offener Naht steht er in der rasenden Pose, wo er sonst lauert. */ const wut = (p: Blattpose): Blattpose => offen !== undefined && p.b === 'k1' ? { ...p, b: 'r2' } : p;
+/** Mit offener Naht steht er in der rasenden Pose, wo er sonst lauert. */ const wut = (p: Blattpose): Blattpose => offen !== undefined && (p.b === 'k1' || p.b === 'a1' || p.b === 'a3') ? { ...p, b: 'r2' } : p;
 /** Stand der Naht, nur aus den gezeigten Schritten. */ let auf = 0, riss = -9, offen: number | undefined, leckt: { t0: number; hit: number } | null = null, blatt = '';
 
 /** Seine Bewegungen sind gehaltene Bilder: `p` steht, bis `bis` vorbei ist. `wisch`: das vorige Bild bleibt als Schatten hinter ihm. */
@@ -71,7 +71,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: { rot
   st.r.lights.push({ x: x - 70, y: y - 150, r: 430, s: .26 * born * geht, c: BLASS }); st.r.add.glow(x, y + 4, 210, BLASS, .10 * born * geht, .14);
   const rot = J ? o.rot : o.rot * .5, al = a.al * born; if (J?.b.wisch && spur.length) spur.forEach(([u, v], i) => st.r.sprites.push({ atlas: 'hero', f: String(VORBILD), x: u, y: v, z: sy - 2 + i, rot, sq: 1, scale: m * WEIT, flip: 1, al: .22 + .16 * i, hi: .4, wh: 0, die: 0, tint: [.02, .03, .05, .75], rim: BLASS, left: false, ghost: 0, aura: 0, auraM: FAHL }));
   spur = [...spur.slice(-1), [x, y]];
-  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot, sq: o.sq, scale: m * WEIT, flip: 1, al, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: BLASS, left: false, ghost: 0, aura: a.dead ? .15 * geht + .35 * matt : (wild ? .85 : .5) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: FAHL });
+  st.r.sprites.push({ atlas: 'hero', f: String(HB.n + 2), x, y, z: sy, rot, sq: o.sq, scale: m * WEIT, flip: 1, al, hi: Math.max(o.hi, .5), wh: o.wh, die, tint: o.tint, rim: BLASS, left: false, ghost: 0, aura: a.dead ? .15 * geht + .35 * matt : (wild ? .95 : .7) + (st.calm ? 0 : .05 * Math.sin(t * 3)), auraM: FAHL });
 }
 
 const WALD: V3 = [.30, .25, .20], HAUCH: V3 = [.80, .88, 1];

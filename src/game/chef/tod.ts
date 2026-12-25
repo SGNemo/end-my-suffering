@@ -44,7 +44,7 @@ export const TOD_BILD: Chefbild = {
   aufbau(f) { antreten(f.st, 'tod'); stand = Math.random() < .5; const L = new Lichter(f.st, f.c.troops.filter(t => t.hp > 0).map(t => t.id), id => (f.hp.get(id)?.hp ?? 0) > 0); lichter.set(f, L); },
   /** Ein stiller weißer Ring zieht sich um das Ziel zusammen. */
   schlag(f, A, ziel, hit) {
-    const st = f.st, p = ziel.at(1.2); stand = st.tempo < 4 && !st.calm && !stand; sfx.loeschen(.6); if (stand) ueber(st, A, ziel, hit); else { zeige(st, A, takte([{ bis: .28, p: TOD_P.senkt }, { bis: 1.0, p: TOD_P.loesch }], hit), [0, 0], .01); st.ring(p[0], p[1], 190, 16, [.78, .86, 1], hit + .1, .9, 1); }
+    const st = f.st, p = ziel.at(1.2); stand = st.tempo < 4 && !st.calm && !stand; sfx.loeschen(.6); if (stand) ueber(st, A, ziel, hit); else { zeige(st, A, takte([{ bis: .38, p: TOD_P.senkt }, { bis: .48, p: TOD_P.schwingt }, { bis: 1.0, p: TOD_P.loesch }], hit), [0, 0], .01); st.ring(p[0], p[1], 190, 16, [.78, .86, 1], hit + .1, .9, 1); }
     st.after(hit, () => bossbild(st, p[0], stand ? fingerspitze(st, A)()[1] : p[1], [.72, .80, 1], 'stille', 0, 0));
   },
   schritt(f, s, A, vor) {
