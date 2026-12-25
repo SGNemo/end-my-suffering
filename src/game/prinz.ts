@@ -30,7 +30,7 @@ export const schlicht = (): RGB => STOFF;
 
 const toon = (c: number, e = 0, k = 1, side: T.Side = T.FrontSide) => new T.MeshToonMaterial({ color: c, emissive: e, emissiveIntensity: k, side });
 /** Rohr mit wechselnder Dicke zwischen zwei Punkten, r je Stelle [t, r]. */
-const schaft = (a: T.Vector3, b: T.Vector3, R: [number, number][], m: T.Material, tief = 1): T.Mesh => { const g = new T.LatheGeometry(R.map(([t, r]) => new T.Vector2(r, t * a.distanceTo(b))), 28), o = new T.Mesh(g, m); o.position.copy(a); o.quaternion.setFromUnitVectors(w3(0, 1, 0), b.clone().sub(a).normalize()); o.scale.z = tief; return o; };
+export const schaft = (a: T.Vector3, b: T.Vector3, R: [number, number][], m: T.Material, tief = 1): T.Mesh => { const g = new T.LatheGeometry(R.map(([t, r]) => new T.Vector2(r, t * a.distanceTo(b))), 28), o = new T.Mesh(g, m); o.position.copy(a); o.quaternion.setFromUnitVectors(w3(0, 1, 0), b.clone().sub(a).normalize()); o.scale.z = tief; return o; };
 /** Stiefelschäfte mit Umschlag und Ärmelaufschläge, fest an Unterschenkel und Unterarm. */
 export function besatz(roh: (n: string) => T.Object3D, szene: T.Scene, stoff = 0x181722, kante = 0xe0a63c, glut = 0x3a2400, fein = false): void {
   const ort = (n: string) => roh(n).getWorldPosition(w3(0, 0, 0)), st = toon(stoff, 0, 1, T.DoubleSide), go = toon(kante, glut, 1, T.DoubleSide);
