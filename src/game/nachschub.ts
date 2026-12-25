@@ -24,9 +24,11 @@ export const vorrat = async (c: R.ChefId): Promise<void> => { await Promise.all(
 export const ereignisBilder = (jetzt: boolean): Promise<void> => jetzt ? sofort(() => paket('ereignisse')) : paket('ereignisse');
 /** Bilder der Geschichte, Anfang bis Niederlage. `jetzt`: Es wird darauf gewartet. */
 export const geschichtsBilder = (jetzt: boolean): Promise<void> => jetzt ? sofort(() => paket('geschichte')) : paket('geschichte');
+/** Aussehen ausgebauter Gefährten. */
+export const ausbauBilder = (): Promise<void> => paket('ausbau');
 export const istDa = (c: R.ChefId): boolean => pakete(c).every(p => da.has(p));
 /** Gibt aus der Grafikkarte frei, was keiner dieser Bosse und ihrer Etappen braucht. Kommt es wieder dran, lädt es wie beim ersten Mal. */
-export function raeume(bleibt: R.ChefId[]): void { const n = new Set(bleibt.flatMap(pakete)); for (const p of [...da]) if (!n.has(p) && p !== 'ereignisse' && p !== 'geschichte') { da.delete(p); fertig.delete(p); for (const k of Object.keys(BILD)) if (paketVon(k) === p) r.loese(k); } }
+export function raeume(bleibt: R.ChefId[]): void { const n = new Set(bleibt.flatMap(pakete)); for (const p of [...da]) if (!n.has(p) && !['ereignisse', 'geschichte', 'ausbau'].includes(p)) { da.delete(p); fertig.delete(p); for (const k of Object.keys(BILD)) if (paketVon(k) === p) r.loese(k); } }
 /** Dasselbe, aber sofort: Es wird darauf gewartet. */
 async function sofort(f: () => Promise<unknown>): Promise<void> { eilig++; try { await f(); } finally { eilig--; } }
 export const brauche = (c: R.ChefId): Promise<void> => sofort(() => vorrat(c));

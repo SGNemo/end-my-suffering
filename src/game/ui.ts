@@ -34,7 +34,8 @@ export const reliktReihe = (l: RelikId[]): string => l.map(id => `<span class="r
 /** Fähigkeit eines Gefährten, ausgebaut mit dem, was dazukommt. */
 export const gabe = (id: TroopId, art: Art, mehr = false): string => { const g = GEFAEHRTEN[id]; return art === 'passiv' ? `<em>Immer:</em> ${mehr ? g.passiv.plus : g.passiv.text}` : `<em>${g.aktiv.name}:</em> ${g.aktiv.text} Lädt durch ${g.aktiv.laedt}${mehr ? ', ausgebaut ein Drittel schneller' : ''}.`; };
 /** Gefährte als Karte: dieselbe Fassung wie bei den Karten, oben er selbst im Licht seiner Farbe. */
-export const gefKarte = (id: TroopId, text: string): string => `<span class="kb gk"><img src="${BILD['p_' + id] ?? ''}" alt="" draggable="false"></span><span class="kt"><h3>${TROOPS[id].name}</h3>${text}</span><span class="kr" style="border-image-source:url(${BILD.rahmen_common ?? ''})"></span>`;
+/** `stark`: das Aussehen nach dem Ausbau, wenn es eins gibt. */
+export const gefKarte = (id: TroopId, text: string, stark = false): string => `<span class="kb gk"><img src="${(stark ? BILD[`p_${id}2`] : undefined) ?? BILD['p_' + id] ?? ''}" alt="" draggable="false"></span><span class="kt"><h3>${TROOPS[id].name}</h3>${text}</span><span class="kr" style="border-image-source:url(${BILD.rahmen_common ?? ''})"></span>`;
 export const TROOP_CLS = 'card troop st-common';
 export function troopHtml(id: TroopId, syn?: CardId[]): string {
   const t = TROOPS[id], g = GEFAEHRTEN[id];
