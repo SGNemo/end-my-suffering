@@ -21,7 +21,7 @@ const BLASS: V3 = [.72, .86, 1], ROT: V3 = [1, .10, .10], klemm = (x: number): n
 let laedt: Promise<Blattfigur> | null = null, figur: Blattfigur | null = null;
 type P2 = [number, number];
 /** Orte der gezeigten Pose: Augen, Maul, Wunde, die Stiche der Naht. */ let augen: P2[] = [], maul: P2 = [-233, -87], wunde: P2 = [48, -217], naht: P2[] = [];
-/** Mit offener Naht steht er in der rasenden Pose, wo er sonst lauert. */ const wut = (p: Blattpose): Blattpose => offen !== undefined && p.b === 'k1' ? { ...p, b: 'r2' } : p;
+/** Mit offener Naht steht er in der rasenden Pose, wo er sonst lauert. */ const wut = (p: Blattpose): Blattpose => offen !== undefined && (p.b === 'k1' || p.b === 'a1' || p.b === 'a3') ? { ...p, b: 'r2' } : p;
 /** Stand der Naht, nur aus den gezeigten Schritten. */ let auf = 0, riss = -9, offen: number | undefined, leckt: { t0: number; hit: number } | null = null, blatt = '';
 
 /** Seine Bewegungen sind gehaltene Bilder: `p` steht, bis `bis` vorbei ist. `wisch`: das vorige Bild bleibt als Schatten hinter ihm. */
