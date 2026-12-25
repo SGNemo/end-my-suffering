@@ -120,6 +120,7 @@ em{font-style:normal;color:#ffc98a}
 /* Nahaufnahme der Augen vor sehr starken Hieben */
 #blick{position:absolute;left:-60px;right:-60px;top:300px;height:380px;overflow:hidden;pointer-events:none;transform:rotate(-3.5deg) scaleY(var(--h,0));background:linear-gradient(90deg,#05030c,rgba(var(--c),.30) 55%,#05030c);border:solid rgb(var(--c));border-width:5px 0;box-shadow:0 0 70px rgba(var(--c),.55),0 0 0 2000px rgba(3,2,8,.62);z-index:3}
 #nah{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}#nah[hidden],#auftritt[hidden],#menue[hidden],#gross[hidden],#gegen[hidden]{display:none}#gegen{position:absolute;left:760px;top:0;width:900px;height:1080px}#gross{position:absolute;left:0;top:0;width:900px;height:1080px}#menue{position:absolute;inset:0;width:100%;height:100%}#auftritt{position:absolute;inset:0;width:100%;height:100%;z-index:6;cursor:pointer;pointer-events:auto}
+#ruf{position:absolute;left:-60px;top:44px;width:800px;height:333px;pointer-events:none;transform:translateX(var(--x,0)) rotate(-4deg) scaleY(var(--h,0));clip-path:polygon(0 0,100% 0,90% 100%,0 100%);z-index:3}#ruf[hidden]{display:none}#ruf canvas{position:absolute;inset:0;width:100%;height:100%}
 #blick canvas{position:absolute;inset:0;width:100%;height:100%}
 
 /* Relikte und verbesserte Karten. Vorläufig, das endgültige Aussehen kommt mit dem neuen Bild von Shop, Ereignissen und Karten. */
@@ -151,7 +152,7 @@ em{font-style:normal;color:#ffc98a}
 /* Auch bei kurzen Impact-Frames liegt kein dunkles Feld über dem Bild */
 #hud.einschlagbild>#chainbox{opacity:0!important;transition:none!important}
 /* Impact-Frames eines kritischen Hiebs: nur Bild und Schadenszahl */
-#hud.impact>:not(#pops,#nah,#blick,#strike,#hurt){opacity:0!important;transition:none!important}
+#hud.impact>:not(#pops,#nah,#blick,#ruf,#strike,#hurt){opacity:0!important;transition:none!important}
 
 /* Auswahl im Run (wahlplatz.ts): Titel links oben wie auf der Karte, Stand rechts oben, Wahl in der Mitte, eigene Karten unten. Dahinter der Lagerplatz (lager.ts) */
 #lager-bild{position:absolute;inset:0;width:1920px;height:1080px}

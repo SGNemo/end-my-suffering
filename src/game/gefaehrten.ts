@@ -1,5 +1,6 @@
 /** Die Gefährten hinter dem Helden: plastische Körper aus den gezeichneten Posen des Auftraggebers (`relief.ts`, Posen aus `tools/art/posen/`), nie nachgezeichnet.
  *  Aufladung zeigt sich an der Figur selbst: `ladung` 0..1 lässt ihre leuchtenden Stellen nacheinander angehen. Der große Moment steht in `moment()`. */
+import { ruf, rufLaden } from './ruf.ts';
 import { pinselhieb } from './pinsel.ts';
 import posen from './gefaehrten/posen.json' with { type: 'json' };
 import type { TroopId } from '../core/data.ts';
@@ -84,7 +85,7 @@ interface Stand { platz: number; blatt: number; ladung: number; ziel: number; mo
 const stand = new WeakMap<Actor, Stand>(); let naechster = 0;
 /** Leuchtende Stelle i, vom Fuß aus in Spielbildpunkten, dazu ihre Größe. */
 const stelleVon = (F: Figur, s: Stand, i: number): [number, number, number] | null => { const [B, q] = s.steht ?? [F.satz.posen.ruhe!, F.steht({ t: 0, holt: 0, los: 0, au: 0, aus: 0, luft: 0, moment: 0, lad: 0 }, s.schwung)], v = B.licht[i]; return v ? [...F.relief.ort(B, q, v[0]!, v[1]!, v[3]), v[2]! / F.satz.fein] : null; };
-const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, tempo: [0, 0], schwung: neuerSchwung(), bahn: [] }); return s; };
+const vonAct = (a: Actor): Stand => { let s = stand.get(a); if (!s) rufLaden(a.sprite); if (!s) stand.set(a, s = { platz: HB.n + 74 + 2 * (naechster++ % 8), blatt: -1, ladung: 0, ziel: 0, moment: null, tot: false, ort: [a.x, a.y], flip: 1, zuletzt: 0, tempo: [0, 0], schwung: neuerSchwung(), bahn: [] }); return s; };
 /** Wer ausgebaut ist, sieht anders aus: Bilder `p_pose_<id>2`, Eintrag `<id>2` in posen.json. Bis sie geladen sind oder wenn es keine gibt, bleibt das normale Aussehen. */
 let laedt = false; const artVon = (a: Actor): Figur | undefined => {
   const n = a.sprite + '2', F = a.stark ? figuren.get(n) : undefined; if (a.stark && !F && !laedt && POSEN[n] && BILD['p_pose_' + n]) { laedt = true; void ladeWeitere().catch(() => {}).finally(() => { laedt = false; }); }
@@ -161,6 +162,7 @@ export function ohnmacht(st: Stage, a: Actor): void { const [x, y] = a.at(0); WE
 export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe: (a: Actor, k: number) => void): void {
   const id = a.sprite as TroopId, s = vonAct(a), F = artVon(a), farbe: V3 = F?.art.farbe ?? [.80, .88, 1], hell: V3 = F?.art.hell ?? [1, 1, 1], pal: Pal = [hell, farbe, farbe.map(v => v * .4) as unknown as V3], ganz = st.tempo < 3.5, dauer = vor + (id === 'ranke' ? 1.25 : .85); s.moment = { t0: st.t, hit: vor, dauer }; s.ziel = 1; const leise = () => void st.darfBlitzen(); // ein starkes Licht reicht: kein Einschlagbild über den ganzen Schirm
   if (ganz) { st.dimTo = .9; st.after(vor + .02, () => { st.dimTo = .9; }); st.after(vor + .5, () => { st.dimTo = 0; }); }
+  ruf(st, id, farbe, Math.max(.75, vor + .3));
   const licht = (x: number, y: number, r = 1000, k = 1.7, d = .8) => st.licht(x, y, r, farbe, k, d);
   if (id === 'knecht' && ziele[0]) {
     // Springt über das halbe Feld, das Beil fällt von oben
