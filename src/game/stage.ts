@@ -3,6 +3,7 @@ import { lid, lidWeg, lidstand } from './lid.ts';
 import type { Blinzeln } from './lid.ts';
 import { AUF, Augenfilm } from './augenfilm.ts';
 import { K } from './shaders.ts';
+import { pinselhieb } from './pinsel.ts';
 import { weg } from './blitz.ts';
 import { HB, Renderer } from './gl.ts';
 import { ARTEN, Nahbild } from './nahbild.ts';
@@ -307,13 +308,7 @@ export class Stage {
   }
   /** art: 0 von oben, 1 von unten, 2 flacher Wirbel. */
   slash(a: Actor, big: boolean, pal: Pal = GOLD, art = 0): void {
-    const fy = art === 1 ? -1 : art === 2 ? .62 : 1, ro = art === 1 ? .12 : art === 2 ? .10 : -.12;
-    const [x, y] = w2s(a.x - .9, a.y, Math.min(2.2, a.size * .55 + .55)), R = big ? 262 : 150;
-    this.run(.42, q => {
-      const p = Math.min(1, q / .08), a1 = -128 + 196 * ease(p), a0 = -128 + 178 * ease(clamp((q - .08) / .34)) * .6, er = seg(q, .17, .42) * 1.05;
-      this.r.add.box(K.CRES, x, y, R * 1.35, R * 1.35 * .92 * fy, R * 1.35, R * 1.35, [R, a0, a1, er], pal[0], pal[1], pal[2], 1, ro);
-      if (big) this.r.add.box(K.CRES, x + 4, y + 4, 190 * 1.35, 190 * 1.13 * fy, 190 * 1.35, 190 * 1.35, [190, a0 + 6, a1 - 5, Math.min(1.05, er * 1.25)], [1, .9, .75], [.9, .87, .8], [.45, .44, .5], .5, ro);
-    });
+    const [x, y] = a.at(a.size * .5); pinselhieb(this, x, y, a.at(0)[1], (a.left ? -1 : 1) * [.55, -.5, .1][art]! + (a.left ? Math.PI : 0), pal, big ? 1.15 : .72);
   }
   flinch(a: Actor, k: number, white = true): void {
     if (white && a === this.glimmt && this.t < this.glimmtBis) { white = false; this.mod(a, .5, (p, _, o) => { o.wh = Math.max(o.wh, .30 * (1 - p) ** 2); }); }
