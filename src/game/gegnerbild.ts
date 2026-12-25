@@ -3,12 +3,12 @@
 import daten from '../../assets/gegner.json' with { type: 'json' };
 import { EINSCHLAG, FALL, RUNDE, type Clip } from './figures.ts';
 type Kasten = [x: number, y: number, w: number, h: number, ax: number, ay: number, /** Ort seines eigenen Lichts gegen den Fuß, in Spielbildpunkten. */ lx?: number, ly?: number];
-export interface GegAtlas { w: number; h: number; /** Bildpunkte je Spielbildpunkt. */ a: number; /** Größter Weg in Bildpunkten. */ v: number; zu: Record<string, number>; /** Nach diesen Bildern geht es so schnell weiter (Waffe im Hieb), dass Schieben verschmiert: dort springt das Bild. */ eilig?: string[]; f: Record<string, Kasten> }
+export interface GegAtlas { w: number; h: number; /** Bildpunkte je Spielbildpunkt. */ a: number; /** Größter Weg in Bildpunkten. */ v: number; zu: Record<string, number>; /** Stellen der Bilder im Ablauf, 0 bis 1: eng um den Hieb. Fehlt sie, liegen sie gleich weit auseinander. */ zeit?: Record<string, number[]>; /** Nach diesen Bildern geht es so schnell weiter (Waffe im Hieb), dass Schieben verschmiert: dort springt das Bild. */ eilig?: string[]; f: Record<string, Kasten> }
 export const GEGNER = daten as unknown as Record<string, GegAtlas>;
 /** Atlas zu einem Sprite: `ratte0` bis `ratte2` teilen sich `ratte`. */
 export const gegnerName = (s: string): string => GEGNER[s] ? s : s.replace(/\d$/, '');
 /** Bild a, nächstes Bild b, q dazwischen. */
-export interface GegBild { n: string; a: string; b: string; q: number }
+export interface GegBild { n: string; a: string; b: string; q: number; /** Wie viele Bilder weit die Blende offen steht: Schnelles verwischt wie auf einem Foto. */ schu?: number }
 const TODZEIT = FALL * 2;
 /** Ruhe in Sekunden je Schleife, wenn sie von `RUNDE` abweicht: Echte Figuren atmen langsamer als gezeichnete. */
 const RUHIG: Record<string, number> = { ratte: 3.4 };
@@ -18,9 +18,14 @@ const SPRUNG: Record<string, number> = { ratte: .46, pfeifratte: .46, moorkroete
 /** Figuren, die selbst Licht geben. */
 export const LAMPE: Record<string, { r: number; s: number; c: [number, number, number] }> = { kerze: { r: 300, s: .55, c: [1, .66, .30] }, waechter: { r: 220, s: .26, c: [.22, .95, .50] } };
 export function gegnerLampe(b: GegBild): [number, number] | null { const G = GEGNER[b.n]!, A = G.f[b.a]!, B = G.f[b.b]!; return A[6] === undefined || B[6] === undefined ? null : [A[6] + (B[6] - A[6]) * b.q, A[7]! + (B[7]! - A[7]!) * b.q]; }
+const stelle = (Z: number[] | undefined, u: number, N: number): number => { if (!Z) return u * (N - 1); let i = 0; while (i < N - 2 && u > Z[i + 1]!) i++; return i + (u - Z[i]!) / (Z[i + 1]! - Z[i]!); };
+/** Ruhe, Angriff, Treffer, Gang … und die Stelle darin, um Sprünge von Bewegung zu unterscheiden. */
+export const wo = (b: GegBild): [string, number] => [b.a[0]!, +b.a.slice(1) + b.q];
+/** So lange blendet eine Haltung in die nächste, in Sekunden. Der Treffer sitzt sofort. */
+export const BLENDE: Record<string, number> = { a: .045, g: .10, r: .16, h: .22, t: .035, d: .04 };
 export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip | null, dead: number, sprung?: number, /** Wo im Doppelschritt, eine ganze Zahl je Runde. */ gang?: number): GegBild | null {
   const n = gegnerName(sprite), G = GEGNER[n]; if (!G) return null;
-  const reihe = (z: string, u: number): GegBild => { const N = G.zu[z]!, x = Math.max(0, Math.min(1, u)) * (N - 1), i = Math.min(N - 2, Math.floor(x)); return { n, a: z + i, b: z + (i + 1), q: G.eilig?.includes(z + i) ? Math.round(x - i) : x - i }; };
+  const reihe = (z: string, u: number): GegBild => { const N = G.zu[z]!, x = stelle(G.zeit?.[z], Math.max(0, Math.min(1, u)), N), i = Math.min(N - 2, Math.floor(x)); return { n, a: z + i, b: z + (i + 1), q: G.eilig?.includes(z + i) ? Math.round(x - i) : x - i }; };
   if (dead) return reihe('d', (t - dead) / TODZEIT);
   if (gang !== undefined && G.zu.g) { const N = G.zu.g, x = (gang % 1 + 1) % 1 * N, i = Math.floor(x) % N; return { n, a: 'g' + i, b: 'g' + (i + 1) % N, q: x - Math.floor(x) }; }
   if (sprung !== undefined) { const h = SPRUNG[n] ?? .28, f = (sprung - .2) / .62; return reihe('a', sprung < .2 ? sprung * 1.2 : f < 1 ? .24 + (h - .24) * Math.sin(Math.PI * f) : .24 * (1 - sprung) / .18); }   // Sätze zurück nach Hause: ducken, fliegen, abfedern

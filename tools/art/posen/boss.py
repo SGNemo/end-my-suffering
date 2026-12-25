@@ -8,8 +8,8 @@ os.environ['FREI'] = 'hart'  # kein Leuchtsaum: Er frisst silbernes Haar und Sta
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; LUFT = 10
 st = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 0, 1))
 # hoch: Höhe der Ruhepose ohne Stab in Kampfpunkten. trenn: Linien, an denen sich zwei Figuren berühren (Kampfblatt, x0,y0,x1,y1).
-# breit: zwei Posen oben, zwei unten. je: so viele Figuren stehen auf Kampf- und Reaktionsblatt (sonst vier). tier: Graues Fell bleibt ganz, nur `weich` ([von, bis, breite], die Rute) biegt sich.
-# je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen
+# breit: zwei Posen oben, zwei unten. tier: Graues Fell bleibt ganz, nur `weich` ([von, bis, breite], die Rute) biegt sich.
+# je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen, glied: lose Glieder, die das Spiel einzeln dreht (Gelenk x, y, Ende x, y, halbe Breite), nur wo ringsum frei ist
 B = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/boss.json'))
 
 def taschen(p, bg, wo):
@@ -40,6 +40,14 @@ def dunst(p, bg, wo, art, saat=()):
     if art == 'schatten': u = cv2.GaussianBlur(m.astype('f'), (0, 0), .7); p[..., 3] = (p[..., 3] * (1 - np.clip(u * 1.3, 0, 1))).astype('u1'); return p
     a = np.clip((r - (g + b) / 2 - 4) / 118, 0, 1) if art == 'rot' else np.clip((g - 130) / 125, 0, 1); f = np.array([70, 52, 255] if art == 'rot' else [255, 250, 246], 'f'); hart = m & (a < .98); p[..., :3] = np.where(hart[..., None], f, c); p[..., 3] = np.where(hart, np.minimum(p[..., 3], a * 255), p[..., 3]); return p
 
+def ohnehof(p, bg, wo):
+    """Schwacher gemalter Schein auf dem Grau (Laterne, Krone) fällt ganz weg, das Spiel leuchtet selbst. Er ist glatt und hängt außen an der Figur; an der Tuschelinie hört er auf."""
+    p = p.copy(); c = p[..., :3].astype('f'); w = cv2.GaussianBlur(c, (0, 0), 1); kante = np.abs(cv2.GaussianBlur(c, (0, 0), 2.2) - w).max(2); d = w - bg
+    m = (kante < 7) & (np.abs(d).max(2) < 62) & (d.min(2) > -14); k = np.zeros(m.shape, bool)
+    for x0, y0, x1, y1 in wo: k[y0:y1, x0:x1] = True
+    m &= k; frei = p[..., 3] < 60; L, n = nd.label(m | frei); gross = np.bincount(L.ravel(), frei.ravel()) > 30; gross[0] = False; weg = gross[L] & k
+    u = cv2.GaussianBlur(cv2.dilate(weg.astype('u1'), np.ones((5, 5), 'u1')).astype('f'), (0, 0), .8); p[..., 3] = np.where(k, p[..., 3] * (1 - np.clip(u * 1.1, 0, 1)), p[..., 3]).astype('u1'); return p
+
 def nurgross(p):
     """Lose Ränder und Splitter um die Figur weglassen: Effekte zeichnet das Spiel echt."""
     L, n = nd.label(p[..., 3] > 40); g = np.bincount(L.ravel()); g[0] = 0; gut = np.isin(L, np.flatnonzero(g > .004 * p.shape[0] * p.shape[1])); p = p.copy(); p[..., 3] = np.where(cv2.dilate(gut.astype('u1'), np.ones((5, 5), 'u1')) > 0, p[..., 3], 0); return p
@@ -59,6 +67,21 @@ def leuchtet(b, bg, ab):
     """Figur aus Licht mit gemaltem Schein auf Grau: Alles mit eigener Kontur wird deckend, der Schein fällt weg (das Spiel leuchtet selbst). Ab der Spalte `ab` verlischt sie: Dort ist jeder Punkt so deckend, wie er sich vom Grund abhebt, und das Grau darin wird herausgerechnet."""
     f = b.astype('f'); d = np.abs(cv2.GaussianBlur(f, (0, 0), .7) - bg).max(2); a = st(38, 66, d); L, n = nd.label(a < .5); g = np.bincount(L.ravel()); a[(g < 260)[L] & (L > 0)] = 1
     v = np.clip((d - 5) / 105, 0, 1); a = np.where(np.arange(b.shape[1])[None] >= ab, v, a); return np.dstack([np.clip(bg + (f - bg) / np.maximum(a, .16)[..., None], 0, 255), a * 255]).astype('u1')
+
+def dunkelhaar(p, wo):
+    """Überzählige goldene Strähnen in die Farbe des übrigen Haars bringen. wo: je Strähne ein Linienzug. Haut daneben bleibt, sie ist viel blasser als Gold."""
+    p = p.copy(); m = np.zeros(p.shape[:2], 'u1')
+    for v in wo: cv2.polylines(m, [np.array(v)], False, 255, 13)
+    c = p[..., :3].astype('f'); b, g, r = c[..., 0], c[..., 1], c[..., 2]; k = cv2.dilate(st(.24, .36, (np.minimum(r, g * 1.25) - b) / np.maximum(r, 40)), np.ones((2, 2))) * cv2.GaussianBlur(m, (0, 0), 1) / 255
+    p[..., :3] = (c * (1 - k[..., None]) + (c.mean(2) * .12 + 18)[..., None] * k[..., None]).clip(0, 255).astype('u1'); return p
+
+def goldhaar(p, orte, dick=3):
+    """Die verbliebenen goldenen Strähnen etwas breiter, sonst sind sie im Kampf nur einen halben Bildpunkt stark. orte: ein Punkt auf jeder Strähne."""
+    p = p.copy(); c = p[..., :3].astype('f'); r = c[..., 2]; m = (np.minimum(r, c[..., 1] * 1.25) - c[..., 0] > .30 * r) & (r > 110) & (p[..., 3] > 200); L, n = nd.label(nd.binary_dilation(m, iterations=1)); g = np.bincount(L.ravel(), m.ravel().astype(float)); k = np.zeros_like(m)
+    for x, y in orte:
+        v = L[y - 14:y + 15, x - 14:x + 15].ravel(); v = v[v > 0]
+        if len(v): k |= m & (L == max(set(v), key=lambda i: g[i]))
+    k = nd.binary_closing(k, iterations=2); d = nd.distance_transform_edt(~k); w = cv2.GaussianBlur((k & m).astype('f'), (0, 0), 4)[..., None]; gold = cv2.GaussianBlur(c * (k & m)[..., None], (0, 0), 4) / np.maximum(w, 1e-4) * (1.16 - .15 * d[..., None]); u = np.clip(dick + .5 - d, 0, 1)[..., None]; p[..., :3] = (c * (1 - u) + np.where(k[..., None], np.maximum(c, gold), gold) * u).clip(0, 255).astype('u1'); p[..., 3] = np.maximum(p[..., 3], (u[..., 0] * 255)).astype('u1'); return p
 
 def zwei(q):
     """Blatt mit zwei Figuren: Lose Teile gehören zur näheren."""
@@ -87,9 +110,12 @@ def reihe(q, n):
 
 def blaetter(n, ordner):
     P = {}
-    for blatt, namen in (('kampf', ['k1', 'k2', 'k3', 'k4'][:B[n].get('je', 4)]), ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4'][:B[n].get('je', 4)]), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
+    for blatt, namen in B[n]['paare'].items() if 'paare' in B[n] else (('kampf', ['k1', 'k2', 'k3', 'k4']),  # paare: Blätter mit nur zwei Posen, Name und Reihenfolge stehen in boss.json
+         ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
+        if B[n].get('zweier'): namen = namen[:2]  # neue Figuren: auf jedem Blatt genau zwei Posen
         datei = f"{os.environ.get('SEITEN', ordner) if blatt in ('seite', 'angriff') else ordner}/{n}_{B[n].get('datei', {}).get(blatt, blatt)}." + ('png' if blatt == 'paar' else 'jpg')
         if not os.path.exists(datei): continue
+        if B[n].get('zuzweit'): namen = namen[:2]  # nur zwei Figuren je Blatt (Väterchen Frost)
         b = cv2.imread(datei); bg = np.median(b[:20].reshape(-1, 3), 0); q = leuchtet(b, bg, B[n]['licht'][blatt]) if 'licht' in B[n] else freistellen(b)
         if 'schein' in B[n]: q = mitschein(q, b, bg, B[n]['schein'], B[n].get('fest', {}).get(blatt, []))
         for x0, y0, x1, y1 in B[n].get('trenn', []) if blatt == 'kampf' else []: cv2.line(z := q[..., 3].copy(), (x0, y0), (x1, y1), 0, 3); q[..., 3] = z
@@ -98,12 +124,13 @@ def blaetter(n, ordner):
             for x0, y0, x1, y1 in B[n].get('weg', {}).get(k, []): p[y0:y1, x0:x1, 3] = 0
             p = kerzenschein(p, B[n].get('kerzen', {}).get(k, []))
             for art in ('schatten', 'rot', 'weiss'): p = dunst(p, bg, W, art, B[n].get('innen', {}).get(k, []) if art == 'rot' else ()) if (W := B[n].get(art, {}).get(k)) else p
+            if k in B[n].get('hof', {}): p = ohnehof(p, bg, B[n]['hof'][k])
             for x0, y0, x1, y1 in B[n].get('voll', {}).get(k, []): p[y0:y1, x0:x1, 3] = 255
             for v in B[n].get('flaeche', {}).get(k, []): p[..., 3] = np.maximum(p[..., 3], cv2.fillPoly(np.zeros(p.shape[:2], 'u1'), [np.array(v)], 255, cv2.LINE_AA))
             if B[n].get('lose'): p = nurgross(p)
             if k in B[n].get('flamme', {}): p = ohneflamme(p, *B[n]['flamme'][k])
+            if k in B[n].get('schwarz', {}): p = dunkelhaar(p, B[n]['schwarz'][k]); p = goldhaar(p, [v for o, v in B[n]['posen'][k]['ort'].items() if o[:4] == 'haar'])
             P[k] = p
-    if os.path.exists(f'{ordner}/{n}_sitzt.png'): P['k0'] = ausschnitt(cv2.imread(f'{ordner}/{n}_sitzt.png', -1))  # schon freigestellt (teufel/sitzt.py)
     for k in B[n].get('posen', {}):  # schon freigestellt mitgeliefert (<boss>_<pose>.png)
         if os.path.exists(f'{ordner}/{n}_{k}.png'): P[k] = cv2.imread(f'{ordner}/{n}_{k}.png', cv2.IMREAD_UNCHANGED)
     return P
@@ -145,7 +172,7 @@ def bauen(n, ordner):
             ax, ay, bx, by = x0 * f, y0 * f, x1 * f, y1 * f; t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1); weh = np.maximum(weh, st(0, 1, t) * st(breite * f * 1.3, breite * f * .7, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))))
         weh = cv2.GaussianBlur(weh.astype('f'), (0, 0), hh * .02); teile.append((k, z, np.dstack([weh * 255, (ny * .5 + .5) * 255, (nx * .5 + .5) * 255]).clip(0, 255).astype('u1')))
         o = lambda v: [round((v[0] * f - fx) / FEIN, 1), round((v[1] * f - fy) / FEIN, 1)]
-        aus[k] = dict(fuss=[round(fx, 1), round(fy, 1)], auge=[o(v) for v in q.get('auge', [])], ort={s: o(v) for s, v in q.get('ort', {}).items()})
+        aus[k] = dict(fuss=[round(fx, 1), round(fy, 1)], auge=[o(v) for v in q.get('auge', [])], ort={s: o(v) for s, v in q.get('ort', {}).items()}, **({'glied': {s: [*o(v[:2]), *o(v[2:4]), round(v[4] * m, 1)] for s, v in q['glied'].items()}} if 'glied' in q else {}))
     # Reihen packen
     breit = 2048; x = y = LUFT; hoch = 0; orte = []
     for k, z, f in sorted(teile, key=lambda t: -t[1].shape[0]):

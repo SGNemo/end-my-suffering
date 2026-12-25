@@ -25,7 +25,7 @@ import { ahnung, reif } from './zuendpunkt.ts';
 import { ofenGlut } from './ofen.ts';
 import { WESEN, atmen, sterben, zucken, TROCKEN } from './wesen.ts';
 import { FALL, ZERFALL, clipOver, frameOf } from './figures.ts';
-import { gegnerBild, gegnerLampe, LAMPE, ruheZeit } from './gegnerbild.ts';
+import { BLENDE, gegnerBild, gegnerLampe, LAMPE, ruheZeit, wo, type GegBild } from './gegnerbild.ts';
 import * as N from './natur.ts';
 import { World } from './world.ts';
 import type { Clip } from './figures.ts';
@@ -501,6 +501,16 @@ export class Stage {
   wechsle(a: Actor, x: number, y: number, links: boolean, dur: number, delay = 0): void {
     const dx = a.x - x, dy = a.y - y; a.x = x; a.y = y; if (delay) this.mod(a, delay, (_, __, o) => { o.x += dx; o.y += dy; }); this.mod(a, dur, (p, q, o) => { const k = 1 - ease(p); o.x += dx * k; o.y += dy * k; o.z += .14 * Math.abs(Math.sin(q * 9)) * Math.min(1, 4 * k); }, delay); this.after(delay, () => { a.left = links; a.flip = links ? 1 : -1; });
   }
+  /** Was ein echter Gegner zuletzt zeigte: daraus folgen Bewegungsunschärfe und die kurze Blende, wenn die Haltung wechselt. */
+  private zuletzt = new WeakMap<Actor, { b: GegBild; t: number; x: number; y: number; flip: number; alt?: GegBild; af: number; ab: number; dur: number }>();
+  /** Bewegung seit dem letzten Bild (Blende 1/100 s offen) und das alte Bild, solange es noch ausblendet. */
+  private fluss(a: Actor, b: GegBild, x: number, y: number, flip: number): { bew: [number, number]; alt?: GegBild; af: number; k: number } {
+    const t = this.t, v = this.zuletzt.get(a), m = v ?? { b, t, x, y, flip, af: flip, ab: -9, dur: .1 }; if (!v) this.zuletzt.set(a, m); const dt = t - m.t; let bew: [number, number] = [0, 0]; b.schu = 0;
+    if (v && dt > 1e-4) { const [z, i] = wo(b), [z0, i0] = wo(m.b), offen = Math.min(1, .01 / dt) * (this.calm ? .5 : 1), N = b.a[0] === 'g' ? 10 : 0, d = N ? (i - i0 + N * 1.5) % N - N / 2 : i - i0;
+      if (z !== z0 || flip !== m.flip || Math.abs(d) > 9 && dt < .05) { if (dt < .12) { m.alt = m.b; m.af = m.flip; m.ab = t; m.dur = BLENDE[z] ?? .1; } } else b.schu = Math.min(.8, Math.abs(d) * offen);
+      const dx = (x - m.x) * offen, dy = (y - m.y) * offen, l = Math.hypot(dx, dy), g = Math.min(1, 13 / (l + 1e-3)); if (dt < .12 && l > 1) bew = [dx * g, dy * g]; }
+    m.b = b; m.t = t; m.x = x; m.y = y; m.flip = flip; const k = Math.min(1, (t - m.ab) / m.dur); if (k >= 1) m.alt = undefined; return { bew, alt: m.alt, af: m.af, k };
+  }
   private drawActor(a: Actor): void {
     const t = this.t, o = this.pose(a), fall = a.dead ? t - a.dead : 0, aus = FALL + (WESEN[a.sprite]?.liegt ?? 0), die = fall > aus ? clamp((fall - aus) / ZERFALL, .01) : 0; if (fall > (a.geht ? a.geht : a.sprite === 'tod' ? 1.5 : aus + ZERFALL + .03)) return; if (a.clip && clipOver(a.clip, t)) { a.clip = null; if (this.r.hatGegner(a.sprite)) a.phase = -t / ruheZeit(a.sprite); /* Ruhe beginnt am Anfang, sonst springt das Bild */ }
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .006 * br; if (a.float) o.z += .16 * br;
@@ -523,7 +533,9 @@ export class Stage {
     else if (a.sprite === 'kerze' && !a.dead && !geg) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }
     // Echte Figuren neigen und stauchen sich selbst, das ganze Bild kippt höchstens noch ein wenig.
     if (geg) { o.rot *= .22; o.sq = 1 + (o.sq - 1) * .3; }
-    this.r.sprites.push({ atlas: geg ? 'geg' : 'fig', ...(geg ? { geg } : {}), f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip: a.flip * (o.dreh ?? 1), al: a.al * born, hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
+    const flip = a.flip * (o.dreh ?? 1), F = geg && this.fluss(a, geg, x, y, flip);
+    if (F?.alt) this.r.sprites.push({ atlas: 'geg', geg: { ...F.alt, schu: 0 }, f, x, y, z: sy - .01, rot: o.rot, sq: o.sq, scale: a.scale, flip: F.af, al: a.al * born * Math.min(1, 2 - 2 * F.k), hi: o.hi, wh: o.wh, die, tint: o.tint, rim: [1, .66, .25], left: a.left, ghost: 0, bew: F.bew });
+    this.r.sprites.push({ atlas: geg ? 'geg' : 'fig', ...(geg ? { geg } : {}), ...(F ? { bew: F.bew } : {}), f, x, y, z: sy, rot: o.rot, sq: o.sq, scale: a.scale, flip, al: a.al * born * (F?.alt ? Math.min(1, .15 + 1.7 * F.k) : 1), hi: o.hi, wh: o.wh, die, tint: o.tint, rim: a.left ? [.35, .68, 1] : [1, .66, .25], left: a.left, ghost: 0 });
   }
   /** Neu gezeichnet wird bei jedem neuen Blatt und dazwischen 24-mal je Sekunde (Ruhe 17-mal), bei hohem Tempo nur 8-mal. */
   /** Der Held ohne Waffe, Arme und Beine gespreizt wie ein Lebkuchenmann, dazu seine Augen (Bildpunkte ab Fuß). Die Leinwand gehört der Figur, gleich kopieren. */
