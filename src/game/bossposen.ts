@@ -59,10 +59,10 @@ export const FAENGER_P = satz({
 /** Er spielt, dazwischen lockt er mit dem Finger, alle paar Sekunden eine halbe Drehung. */
 export function faengerRuhe(t: number): Blattpose { const u = t % 12.4, P = FAENGER_P; return u > 11.2 ? [P.dreh1, P.dreh2, P.dreh3, P.dreh2][Math.floor((u - 11.2) / .3)] ?? P.dreh1 : u > 6 && u < 8.6 ? P.lockt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
 
-/** Väterchen Frost: vorläufig nur k1, aus dem Ganzbild freigestellt. Kommen Kampf- und Reaktionsblatt, hier die Posen verteilen. */
+/** Väterchen Frost: k1 ruht auf der Laterne, k2 stößt sie vor, a1 hebt den Stab über den Kopf, a2 setzt ihn auf und streckt die Hand aus, r1 getroffen, r2 kniet mit zerbrochener Krone. */
 export const FROST_P = satz({
-  steht: { b: 'k1' }, horcht: { b: 'k1', kopf: -7, dreh: -4 }, neigt: { b: 'k1', kopf: 3, lehn: -.012, sy: .992 }, hebt: { b: 'k1', dy: -10, sy: 1.012, lehn: .02 }, stoesst: { b: 'k1', sy: .975, lehn: -.03, dreh: -6 }, haucht: { b: 'k1', lehn: -.05, dreh: -10, kipp: 5 }, wirft: { b: 'k1', lehn: -.07, dreh: -14, sy: .985 },
-  treff1: { b: 'k1', lehn: .06, rot: .02, dreh: 6 }, treff2: { b: 'k1', lehn: .03, sy: .985 }, matt: { b: 'k1', lehn: -.03, sy: .96, kipp: 6 },
+  steht: { b: 'k1' }, horcht: { b: 'k1', kopf: -7, dreh: -5 }, neigt: { b: 'k1', kopf: 4, lehn: -.014, sy: .992 }, lauert: { b: 'k2', lehn: .02, sy: .99 }, hebt: { b: 'a1', lehn: .02, sy: 1.01 }, stoesst: { b: 'a2', sy: .97, lehn: -.03, dreh: -5 }, haelt: { b: 'a2' }, greift: { b: 'a2', lehn: -.03, dreh: -8, sy: 1.01 }, holt: { b: 'k2', lehn: .06, dreh: 6 }, haucht: { b: 'k2', lehn: -.05, dreh: -8 }, wirft: { b: 'k2', lehn: -.07, dreh: -12, sy: .985 },
+  treff1: { b: 'r1', lehn: .05, rot: .02 }, treff2: { b: 'r1', lehn: .01, sy: .985 }, matt: { b: 'r2' }, sinkt: { b: 'r2', sy: .975, lehn: -.02, kopf: 5 },
 });
 /** Teufel: k0 sitzt gelangweilt im Sessel. Bis Kampf-, Reaktions- und Angriffsblatt des Auftraggebers da sind, stehen alle Haltungen auf dieser einen Zeichnung; er greift an, ohne aufzustehen. */
 export const TEUFEL_P = satz({
