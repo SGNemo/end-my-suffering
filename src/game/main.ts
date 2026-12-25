@@ -55,7 +55,7 @@ const titel = new Titelszene($<HTMLCanvasElement>('#menue'));
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 /** Jede Auswahl im Run bekommt denselben Rahmen. Bühne und Ereignisse haben ihren eigenen, Menü und Heldenwahl stehen für sich. */
-ui.rahmen = (s, opts) => { if (!run || ['szene', 'herd', 'helden', 'frei'].some(k => s.classList.contains(k))) return; const r = run, platz = !szenen.an && !orte.on; const gut = s.classList.contains('gut'); if (geschichte.an) lager.hide(); else if (s.classList.contains('ende')) void lager.show('feuer', gut ? 1.7 : 0, gut ? .12 : .34, gut ? 1 : 0); else if (platz && !s.classList.contains('lagerplatz')) void lager.show('wahl', gut ? 1.4 : .82); rahmen(s, opts, { run: r, lager, platz, deck: () => deck(r), ruhig: save.set.calm }); };
+ui.rahmen = (s, opts) => { if (!run || ['szene', 'herd', 'helden', 'frei'].some(k => s.classList.contains(k))) return; const r = run, platz = !szenen.an && !orte.on; const gut = s.classList.contains('gut'); if (geschichte.an) lager.hide(); else if (s.classList.contains('ende')) void lager.show('feuer', gut ? 1.7 : 0, gut ? .12 : .34, gut ? 1 : 0); else if (platz && !s.classList.contains('lagerplatz')) void lager.show(s.classList.contains('cards') ? Lager.kampfplatz(stage.world.ort) : 'wahl', gut ? 1.4 : .82); rahmen(s, opts, { run: r, lager, platz, deck: () => deck(r), ruhig: save.set.calm }); };
 
 // ---------- Uhr ----------
 interface Sleeper { at: number; res: () => void; } let clock = 0, sleepers: Sleeper[] = [];
