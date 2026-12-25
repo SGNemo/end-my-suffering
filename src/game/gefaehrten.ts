@@ -178,7 +178,7 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     return;
   }
   st.act(a, vor, .35, .35);
-  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = id === 'wolf' ? .55 : 1; }); }
+  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : id === 'kraehe' ? -2.25 /* Platz für die Flügel */ : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = id === 'wolf' ? .55 : 1; }); }
   const nun = (): P => herz(a);
   if (id === 'egel') {
     // Alle Wunden brechen auf, das Blut fliegt in seinen Bauch
