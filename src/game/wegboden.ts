@@ -11,7 +11,7 @@ const MAX = 24;
 const ART: Record<Wegort, { mond: number; nebel: [number, number, number]; nass: number; flacker: number; staub: [number, number, number]; /** Wie kalt das Grundlicht ist: 0 Kerzen und Abendrot, 1 Mondnacht. */ kalt: number; /** Wie stark Lichter den Boden treffen, ohne Angabe 1. Heller Boden braucht weniger. */ licht?: number }> = {
   wald: { mond: 0.26, nebel: [.20, .27, .42], nass: .35, flacker: 0, staub: [.75, .95, .55], kalt: 1, licht: .58 }, schloss: { mond: 0.78, nebel: [.26, .16, .36], nass: .5, flacker: 0, staub: [.85, .75, 1], kalt: 0.7 },
   dach: { mond: 0.4, nebel: [.18, .24, .44], nass: .5, flacker: 0, staub: [.9, .85, .7], kalt: 0.85 }, stadt: { mond: 0.5, nebel: [.12, .30, .28], nass: 1, flacker: 0, staub: [.45, 1, .75], kalt: 0.6 },
-  winter: { mond: 0.30, nebel: [.20, .30, .44], nass: .3, flacker: 0, staub: [.80, .92, 1], kalt: 1, licht: .5 },
+  winter: { mond: 0.7, nebel: [.20, .30, .44], nass: .3, flacker: 0, staub: [.80, .92, 1], kalt: 1, licht: .55 },
   lebkuchen: { mond: 0.69, nebel: [.32, .20, .38], nass: .3, flacker: 0, staub: [1, .75, .85], kalt: 0.7 }, hoehle: { mond: 0.93, nebel: [0, 0, 0], nass: .3, flacker: 1, staub: [1, .6, .25], kalt: 0 }, schlaf: { mond: 0.97, nebel: [.16, .06, .05], nass: .2, flacker: 0, staub: [1, .72, .42], kalt: 0 },
 };
 const VS = `#version 300 es

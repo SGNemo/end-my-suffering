@@ -39,7 +39,7 @@ let S = neu(), laedt: Promise<void> | null = null, figur: Blattfigur | null = nu
 
 // ---------- Was in der Luft hängt ----------
 /** Orte der Zapfen: ein flacher Bogen zwischen den beiden Seiten. */ const haken = (i: number): P2 => [690 + 92 * i, 262 - 30 * Math.sin(Math.PI * (i + .5) / 7) + 26 * (i % 2)];
-const plattenort = (i: number): P2 => [372 + 164 * i, 232 + 20 * i];
+const plattenort = (i: number): P2 => [300 + 156 * i, 232 + 20 * i];
 /** Ein Zapfen mit der Farbe seiner Karte im Inneren. `rot`: 0 heißt Spitze nach unten. */
 function zapfen(st: Stage, z: Pick<Zapfen, 'k' | 'form'>, x: number, y: number, hoch: number, rot: number, al = 1, glut = 1, tiefe = 1.05e4): void {
   const f = farbe(z.k), s = Math.sin(rot), c = Math.cos(rot), q = hoch / 170; ding(st, 'eis', z.form, x, y, hoch, 0, { rot, z: tiefe, al, hell: 1.15 });
