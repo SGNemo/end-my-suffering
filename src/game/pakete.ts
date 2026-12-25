@@ -3,7 +3,8 @@
 export const PAKETE: Record<string, string[]> = {
   // Riese und Kröte kommen im Wald erst ab dem zweiten Feld, Ratte und Scheuche sind von Anfang an da
   waldtief: ['geg_riese_', 'geg_moorkroete_'],
-  // Orte: Boden, Kulissen, Gegner, Landschaft der Map
+  // Orte: Boden, Kulissen, Gegner, Landschaft der Map. Der Wald selbst ist beim Start dabei, das Moor kommt gleich danach
+  moor: ['boden_moor_', 'platz_moor_'],
   burg: ['sfig_', 'geg_apfel_', 'geg_kerze_', 'geg_ritter_'], schloss: ['boden_schloss_', 'platz_schloss_', 'sumg_', 'weg_schloss_'], dach: ['boden_dach_', 'platz_dach_', 'dumg_', 'weg_dach_'], lebkuchen: ['boden_lebkuchen_', 'platz_lebkuchen_', 'lumg_', 'lfig_', 'geg_lebmann_', 'geg_gummi_', 'geg_nussknacker_', 'weg_lebkuchen_'],
   stadt: ['boden_stadt_', 'platz_stadt_', 'tumg_', 'weg_stadt_'], stadtvolk: ['tfig_', 'geg_pfeifratte_', 'geg_waechter_', 'geg_musikanten_'], hoehle: ['boden_hoehle_', 'platz_hoehle_', 'humg_', 'weg_hoehle_'],
   schlaf: ['boden_schlaf_', 'platz_schlaf_', 'fumg_', 'dfig_', 'geg_kuechenjunge_', 'geg_wachhund_', 'geg_koch_', 'weg_schlaf_'],
@@ -19,6 +20,6 @@ export const PAKETE: Record<string, string[]> = {
   faenger: ['p_blatt_faenger', 'p_intro_faenger_', 'p_noten'], rumpel: ['p_blatt_rumpel', 'p_intro_rumpel_'], zahnfee: ['p_blatt_zahnfee', 'p_intro_zahnfee_', 'p_fee_dinge'], fee: ['p_blatt_fee', 'p_intro_fee_', 'p_fee_rose'], tod: ['p_blatt_tod', 'p_intro_tod_'],
 };
 /** Welche Pakete ein Schauplatz braucht. In der Kerzenhöhle kämpfen Gegner aus Schloss und Stadt. */
-export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen'], stadt: ['stadt', 'stadtvolk'], hoehle: ['hoehle', 'burg', 'stadtvolk'] };
+export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief', 'moor'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen'], stadt: ['stadt', 'stadtvolk'], hoehle: ['hoehle', 'burg', 'stadtvolk'] };
 /** Paket einer Datei oder null, wenn sie beim Start dabei ist. */
 export const paketVon = (datei: string): string | null => Object.keys(PAKETE).find(p => PAKETE[p]!.some(a => datei.startsWith(a))) ?? null;
