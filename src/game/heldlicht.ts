@@ -17,8 +17,8 @@ vec3 formlicht(vec3 c,vec3 A,vec2 uv,vec2 P,vec2 M,float flip){ vec4 t=texture(u
 
 /** Schlagschatten: der Umriss, vom Licht weg auf den Boden gelegt. uFuss: Fuß am Boden, uHoch: Höhe über dem Boden, uAchse: wohin die Höhe fällt (Bildpunkte je Bildpunkt Höhe). */
 export const VS_WURF = `#version 300 es
-uniform vec2 uFuss,uAchse,uAnk,uSize; uniform vec4 uRect; uniform float uHoch,uScl,uSpieg; out vec2 v; out float h;
-void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1), q=(c*uSize-uAnk)*uScl; v=uRect.xy+c*uRect.zw; q.x*=uSpieg; float o=-q.y+uHoch; h=o; vec2 p=uFuss+vec2(q.x,0.)+uAchse*o; gl_Position=vec4(p/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
+uniform vec2 uFuss,uAchse,uAnk,uSize; uniform vec4 uRect; uniform float uHoch,uScl,uSpieg; out vec2 v; out float h; out vec2 w;
+void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1), q=(c*uSize-uAnk)*uScl; v=uRect.xy+c*uRect.zw; q.x*=uSpieg; float o=-q.y+uHoch; h=o; vec2 p=uFuss+vec2(q.x,0.)+uAchse*o; w=p; gl_Position=vec4(p/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
 export const FS_WURF = `#version 300 es
 precision highp float; in vec2 v; in float h; out vec4 o; uniform sampler2D uC; uniform float uK; uniform vec2 uWeich;
 void main(){ float weit=clamp(h/420.,0.,1.), a=0.; if(uWeich.x<=0.) a=textureLod(uC,v,1.2+3.2*weit).a; else { vec2 d=uWeich*(1.5+9.*weit); for(int i=0;i<9;i++){ float w=float(i)*2.4,q=sqrt(float(i)/8.); a+=texture(uC,v+d*q*vec2(cos(w),sin(w))).a; } a/=9.; } o=vec4(vec3(.004,.004,.012)*0.,a*uK*(1.-.72*weit)*step(-14.,h)); }`;
