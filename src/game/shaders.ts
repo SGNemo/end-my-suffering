@@ -67,7 +67,7 @@ float buehne(vec2 p){ float g=0.; for(int i=0;i<2;i++){ if(uBy[i].x<=0.) continu
 // Luft zwischen den Dingen: fünf Schichten Dunst hintereinander, jede verdeckt nur, was weiter weg steht. Mondstrahlen, Lampen und jeder Effekt leuchten darin.
 vec3 luft(vec3 c,vec2 p,vec2 uv,vec3 L,float bg){ float Y=-14.-22.*log(max(1.-texture(uW,vec2(clamp(uv.x,.001,.999),clamp(uv.y,.001,.998)*.72727)).r,.02)); if(Y<-3.) return c;
   vec3 e=vec3(0.); for(int i=0;i<6;i++) e+=uE[i]*ort(p.x,i); vec3 la=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; la/=1.+.5*max(la.r,max(la.g,la.b)); e=zahm(e*.034+uWet*.075+L*.09)+la*.028;
-  float still=(1.-.55*uDim)*(1.-.80*bg), st=0.; if(uStr.w>0.){ float s=p.x-(540.-p.y)*uStr.x, q=(s-uStr.y)/uStr.z; st=sst(.40,.66,texture(uN,vec2(s*.42+uT*1.6,37.)/1024.).g*.62+texture(uN,vec2(s*1.3-uT*2.6,91.)/1024.).r*.42)*exp(-q*q)*sst(1000.,330.,p.y); }
+  float still=(1.-.55*uDim)*(1.-.80*bg), st=0.; if(uStr.w>0.){ float s=p.x-(540.-p.y)*uStr.x, q=(s-uStr.y)/uStr.z; st=sst(.40,.66,texture(uN,vec2(s*.42+uT*1.6*step(.01,uLuft.z),37.)/1024.).g*.62+texture(uN,vec2(s*1.3-uT*2.6*step(.01,uLuft.z),91.)/1024.).r*.42)*exp(-q*q)*sst(1000.,330.,p.y); }
   for(int i=4;i>=0;i--){ float k=float(i), y=2.6+k*2.6+k*k*.55, z=1.3+((540.-p.y)/69.-y*.5446)/.8387, vi=sst(0.,1.8,Y-y); if(vi<=0.) continue;
     float r=texture(uN,vec2(p.x*.42+y*131.+uT*uLuft.z*(1.4-.2*k),z*46.+y*57.)/1024.).g, f=texture(uN,vec2(p.x*1.15-y*71.+uT*uLuft.z*2.1,z*120.+uT*uLuft.z*.3)/1024.).r;
     float d=vi*exp(-max(z,0.)/uLuft.y)*sst(.16,.80,r*.72+f*.34)*uLuft.x; c=c*(1.-d*.55)+(uDunst*still+uStrahl*st*still*(.6+.8*f)+e)*d; }

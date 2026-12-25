@@ -1,11 +1,11 @@
 import sys,json; sys.path.insert(0,sys.argv[1]); from licht4 import *; from bau import *
-# Die Kerzenhöhle: Jedes Licht ist ein Leben. Sie stehen dicht auf den Simsen, eine ausgetretene Treppe führt durch den Spalt in die nächste Kammer, wo es unzählige sind. Rechts liegt das Buch der Namen an einem stillen Wasser.
+# Die Kerzenhöhle: Jedes Licht ist ein Leben. Sie stehen dicht auf den Simsen, eine ausgetretene Treppe führt durch den Spalt in die nächste Kammer, wo es unzählige sind. Stilles schwarzes Wasser steht auf dem Boden und spiegelt sie alle, durch einen Riss in der Decke fällt kaltes Licht hinein. Rechts liegt das Buch der Namen.
 q=float(sys.argv[2]); s=neu(int(1920*q),int(1080*q),int(sys.argv[3])); R=random.Random(33); n=lambda x,y,f,k=0: noise.noise(Vector((x*f,y*f,k)))
 SX,SZ=-1.7,2.35 # Spalt
 def hoch(x,y):
     r=ss(4.6,6.6,y)*.35*max(0,n(x,y,.4,7)+.3)+ss(-4.6,-7,y)*.35*max(0,n(x,y,.4,7)+.25); trepp=ss(1.7,1.2,abs(x-SX))*1.0*ss(7.6,8.0,y); see=-.34*math.exp(-(((x-9.6)/3.6)**2+((y-4.9)/1.15)**2)**1.5)
-    return .06*n(x,y,.5)+.04*n(x,y,1.6,3)+.012*n(x,y,5,9)+r*(1-ss(1.2,1.7,abs(x-SX))*0)*ss(1.4,2.2,abs(x-SX))+trepp+see
-fels=fleck(stoff('rock_face_03',6.5,(.62,.64,.74),.70,.95,.05,1.3,True,.35),.5,(.50,.52,.56),(1.3,1.2,1.1)); bod=fleck(stoff('rock_pitted_mossy',5.2,(.80,.82,1.0),.40,.70,.22,1.5,False,.12),.4,(.5,.52,.56),(1.3,1.2,1.1)); boden(hoch,bod,(620,640),(-18,18),(-14,16)); wasser(-.115,y0=2.6,y1=7,rau=.015); wasser(-.075,y1=2.6,rau=.03)
+    return .13*n(x,y,.30,40)+.05*n(x,y,.8,41)+.03*n(x,y,1.6,3)-.13*math.exp(-(((x-1.2)/6.2)**2+((y-2.3)/2.1)**2)**1.6)+.012*n(x,y,5,9)+r*(1-ss(1.2,1.7,abs(x-SX))*0)*ss(1.4,2.2,abs(x-SX))+trepp+see
+fels=fleck(stoff('rock_face_03',6.5,(.62,.64,.74),.70,.95,.05,1.3,True,.35),.5,(.50,.52,.56),(1.3,1.2,1.1)); bod=fleck(stoff('rock_pitted_mossy',5.2,(.80,.82,1.0),.40,.70,.22,1.5,False,.12),.4,(.5,.52,.56),(1.3,1.2,1.1)); boden(hoch,bod,(620,640),(-18,18),(-14,16)); wasser(-.012,y0=-14,y1=7,rau=.010); de=netz('decke',[(-26,-30,8.2),(26,-30,8.2),(26,10,7.3),(-26,10,7.3)],[(0,1,2,3)],glatt('decke',(.02,.018,.017),1)); de.visible_camera=de.visible_shadow=de.visible_diffuse=False # nur damit das Wasser Fels spiegelt statt Himmel
 # Wand als Naturstein mit drei Simsen, an den Seiten kommt sie nach vorn
 SIMS=[lambda x:.95+.42*n(x,0,.22,11),lambda x:2.10+.5*n(x,0,.20,21),lambda x:3.40+.5*n(x,0,.24,31)]; TIEF=(.72,.85,.8)
 def wandy(x,z):
@@ -67,9 +67,12 @@ def pult():
 vorF=len(flammen); gruppe(pult,7.35,5.75,hoch(7.35,5.75),-.22); cf,sf=math.cos(-.22),math.sin(-.22); flammen[vorF:]=[(7.35+x*cf-y*sf,5.75+x*sf+y*cf,z+hoch(7.35,5.75),g) for x,y,z,g in flammen[vorF:]]
 # Schwimmende Lichter auf dem Wasser
 bl=glatt('blatt',(.03,.035,.03),.6)
-for x,y in ((8.9,4.6),(9.8,5.1),(10.6,4.5),(11.3,5.0),(9.5,4.2)): walze(x,y,-.11,.15,.035,bl,16); kerze(x,y,-.08,.05,R.uniform(.08,.16))
+for x,y in ((8.9,4.6),(9.8,5.1),(10.6,4.5),(11.3,5.0),(9.5,4.2),(2.2,4.4),(3.3,3.9),(-9.2,4.3),(-6.4,4.0),(5.6,3.7),(-11.6,-5.4),(-9.9,-6.3),(-8.7,-5.6),(-4.2,-6.2),(-1.6,-7.0),(1.4,-6.3),(4.6,-7.1),(7.2,-6.1),(9.4,-5.5),(10.9,-6.4),(12.4,-3.6),(-13.2,-3.4)):
+    if hoch(x,y)<.02: walze(x,y,-.045,.15,.035,bl,16); kerze(x,y,-.015,.05,R.uniform(.08,.16))
 setz('stone_fire_pit',-10.2,2.6,-.05,1.05)
 json.dump([[round(v,3) for v in f] for f in flammen],open(S+'aus/hoehle_flammen.json','w'))
 X=vier(M=.25,F=.7,lampen=()); X['M'][0][0].data.color=(.60,.66,1); X['M'][0][0].data.energy=.02; X['S'][0][0].data.energy=.02; X['M']=(X['M'][0],(.35,.42,.65),.06); X['S']=(X['S'][0],(.5,.62,.9),.35)
 for x,y,h,w in ((-13.0,4.2,1.8,62),(-7.3,4.9,1.6,58),(-4.6,5.2,2.6,40),(1.4,5.6,2.4,44),(4.6,5.2,1.6,50),(7.4,5.0,2.0,46),(12.6,3.6,2.0,58),(-14.2,-.8,1.4,36),(14.2,-.6,1.4,36),(-10,5.8,3.9,60),(9.6,5.6,3.9,60),(SX,9.2,2.2,70),(SX,11.8,3.2,110)): X['F'][0].append(licht('POINT',(x,y,h),(1,.50,.17),w,.35,name='F'))
+for o in X['F'][0]: o.visible_glossy=False
+X['M'][0].append(licht('AREA',(4.6,5.5,9.5),(.50,.66,1),700,.7,(1.6,.6,0),'M'))
 rechnen('hoehle',X,q,int(sys.argv[3]),sys.argv[4].split(',') if len(sys.argv)>4 else None)

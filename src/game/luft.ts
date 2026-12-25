@@ -17,7 +17,7 @@ export const LUFT: Record<string, Luft> = {
   schloss: L({ warm: 1.7, mond: 2.6, ton: [.96, .97, 1.12], dunst: [.013, .011, .032], dicht: .26, hoch: 5, zug: 3, fensterLicht: [.050, .048, .125], fenster: [[1000, 130, 900, 560, 150, 13, 2], [1330, 130, 1210, 560, 110, 13, 2], [690, 130, 590, 560, 110, 13, 2]] }),
   gang: L({ warm: 1.9, mond: 2.6, ton: [.94, .98, 1.12], dunst: [.022, .022, .040], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.090, .120, .217], fenster: [[354, 150, 540, 620, 105, 12, 1]] }),
   schlaf: L({ warm: 1.1, mond: 2.3, ton: [.90, .98, 1.35], dunst: [.024, .019, .030], dicht: .30, hoch: 6, zug: 0, fensterLicht: [.120, .050, .020], fenster: [[378, 150, 215, 640, 100, 11, 0], [809, 150, 646, 640, 105, 11, 0], [1123, 150, 960, 640, 100, 11, 0], [1468, 150, 1305, 640, 95, 11, 0], [1843, 150, 1680, 640, 90, 11, 0]] }),
-  hoehle: L({ warm: 1.15, mond: 1.7, ton: [1, .98, .96], dunst: [.031, .018, .008], dicht: .26, hoch: 5, zug: 0 }),
+  hoehle: L({ warm: 1.15, mond: 1.7, ton: [1, .98, .96], dunst: [.018, .012, .010], dicht: .15, hoch: 5, zug: 0, strahl: [.060, .082, .135], neig: .16, mitte: 1180, breit: 230 }),
 };
 
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */
