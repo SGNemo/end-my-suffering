@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -80,6 +80,10 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
   else if(uArt==13){ // Sandmann: ein Lid aus Sandkörnern schließt sich um den Einschlag, zuletzt bleibt nur ein Spalt
     float hoch=(ph<1.5?300.:64.)*(1.-pow(clamp(abs(d.x)/(ph<1.5?940.:1250.),0.,1.),2.)), k=abs(d.y+.05*abs(d.x)-14.)-hoch, korn=rb(floor(p/3.)*3.7+s*300.), innen=step(k/(ph<1.5?230.:150.)+.02,korn-.5), strahl=sst(.60,.66,rr(vec2(an*1024.*2.+s*300.,r*.04))+.22*g), wimper=step(0.,k)*step(k,130.*rb(vec2(an*1024.*3.,s*90.)))*step(.62,rb(vec2(an*1024.*4.+40.,s*60.)));
     x=mix(TINTE,ph<1.5?PAPIER:C,innen); x=mix(x,ph<1.5?C*.62:PAPIER,innen*strahl*(ph<1.5?.8:1.)); x=mix(x,C*.55,wimper*(1.-innen)); x=mix(x,TINTE,fig*innen); x=mix(x,C*.8,rand*(1.-innen)); }
+  else if(uArt==22){ // Marionette: gespannte Fäden von oben zerschneiden das Bild in Streifen, die gegeneinander verrutscht sind, im Einschlag laufen sie zusammen
+    float t2=clamp((d.y+620.)/620.,0.,1.), eng=mix(1.,ph<1.5?.16:.05,t2*t2), u=d.x/max(eng,.02)/(ph<1.5?210.:150.)+.5, nr2=floor(u), f=abs(fract(u)-.5)*2., br=(ph<1.5?.05:.10)+.05*hz(nr2+3.), weit=1.-sst(5.,6.,abs(nr2)), oben=1.-sst(-6.,26.,d.y);
+    float fad=sst(1.-br-.02,1.-br,f)*weit*oben, st2=step(.5,hz(nr2*7.+floor(ph)*3.))*weit*oben, dreh=rb(vec2(d.y*.9+nr2*90.,f*40.)), knoten=1.-sst(0.,3.,length(d*vec2(1.,1.3))-(ph<1.5?34.:58.)-14.*rb(vec2(an*1024.,s*90.))), wehe=sst(.62,.68,rb(vec2(d.x*2.4+s*300.,d.y*.05+s*60.))*.8+.26*g)*step(0.,d.y);
+    x=mix(ph<1.5?PAPIER:TINTE,ph<1.5?C:C*.55,st2*.85); x=mix(x,ph<1.5?TINTE:C,wehe*.8); x=mix(x,ph<1.5?TINTE:PAPIER,fad*step(.28,dreh)); x=mix(x,ph<1.5?TINTE:PAPIER,knoten); x=mix(x,ph<1.5?TINTE:mix(TINTE,PAPIER,held*.0),fig); x=mix(x,kontur,rand*step(1.5,ph)); }
   else if(uArt==14){ // Blaubart: das Schlüsselloch steht riesig im Schwarz, dahinter ist es hell
     vec2 u=d/(ph<1.5?1.:2.1)+vec2(0.,40.); float kopf=length(u)-118., bart=max(abs(u.x)-(40.+.24*max(u.y,0.)),max(-u.y,u.y-300.)), k=min(kopf,bart), auf_=1.-sst(-1.5,1.5,k), schein=exp(-max(k,0.)/90.), linie=sst(.71,.74,rr(vec2(p.x*3.+s*400.,p.y*.035))+.12*exp(-max(k,0.)/200.));
     x=mix(TINTE,C*.75,linie*exp(-max(k,0.)/420.)); x+=C*schein*.35; x=mix(x,ph<1.5?PAPIER:mix(C,PAPIER,.12),auf_); x=mix(x,TINTE,fig*auf_); x=mix(x,mix(C,PAPIER,.3),rand*(1.-auf_)*clamp(.3+g,0.,1.)); x=mix(x,ph<1.5?C:PAPIER,(1.-sst(2.,4.5,abs(k)))); }

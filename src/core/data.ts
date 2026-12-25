@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -174,6 +174,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   sandmann:   { id: 'sandmann', name: 'Der Sandmann', hp: 620, dmg: 13, every: 4.6, hinweis: 'Stiehlt Augen: Wem eins fehlt, der trifft nur jedes zweite Mal. Starke Ketten reißen seinen Sack auf' },
   fee:        { id: 'fee', name: 'Die Dreizehnte Fee', hp: 680, dmg: 11, every: 3.2, hinweis: 'Jede deiner Ketten deckt einen Teller, ihre Angriffe auch. Wer den dreizehnten deckt, bestimmt, wen der Fluch trifft' },
   blaubart:   { id: 'blaubart', name: 'Blaubart', hp: 680, dmg: 14.4, every: 5.0, hinweis: 'Drei Türen schützen ihn. Jede deiner Karten und jeder Gefährte öffnet je Tür nur einen Riegel' },
+  marionette: { id: 'marionette', name: 'Die Marionette', hp: 690, dmg: 15, every: 4.6, hinweis: 'Hängt an fünf Fäden. Lange Ketten schneiden sie durch, sonst knüpfen die Hände sie wieder an' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Gefährten an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -220,6 +221,8 @@ export const B = {
   fee: { teller: 13, je: 3, mehr: .5, auf: 1.5, baff: 4, zorn: 1.08 },
   /** Blaubart: Riegel je Tür, höchstens so viele gehen je Kette auf (sonst fällt eine Tür in einem Schlag), nach so vielen Sekunden ohne neuen Riegel rostet einer durch; Schaden auf ihn mit Tür, kurz schutzlos und nach der dritten Tür; Sekunden schutzlos; Abstand seiner Angriffe je offener Tür, Zorn nach der dritten; Schaden eines Schattens. */
   blaubart: { riegel: 5, jeKette: 2, rost: 8, zu: .6, auf: 1.5, ohne: 1.2, schutzlos: 4, schnell: .85, zorn: 1.15, schatten: 14 },
+  /** Marionette: Fäden; so viele Glieder braucht eine Kette für den ersten bis letzten, um so viel weniger je Knoten darin, aber nie unter `mindestens`; alle so vielen Sekunden knüpfen die Hände einen neu; Schaden auf ihn mit allen Fäden, mehr je durchtrenntem, und am Boden; Sekunden am Boden; je Arm schwächer, je Bein langsamer; Zorn je neuer Runde. */
+  marionette: { faeden: 5, kette: [4, 7, 9, 11, 13], locker: 1, mindestens: 3, knoten: 4, zu: .6, jeFaden: .08, auf: 1.5, liegt: 5, schwach: .85, lahm: 1.12, zorn: 1.12 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */

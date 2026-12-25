@@ -19,6 +19,7 @@ const RAUM: Partial<Record<string, Raum>> = {
   blaubart: { pal: [[.86, .93, 1], [.30, .46, 1], [.04, .08, .38]], licht: 'schild', schwebt: 'licht', wind: [14, -36], n: 80, dunst: [.14, .20, .40] },
   fee: { pal: [[1, .93, .78], [1, .60, .32], [.50, .12, .12]], licht: 'feuer', schwebt: 'sand', wind: [-40, 16], schwer: 40, n: 90, farbe: [.72, .12, .18] },
   zahnfee: { pal: [[1, .92, .98], [1, .44, .82], [.38, .05, .30]], licht: 'gift', schwebt: 'licht', wind: [10, -50], n: 80, dunst: [.34, .26, .34] },
+  marionette: { pal: [[.92, 1, .97], [.26, .94, .68], [.03, .32, .25]], licht: 'schild', schwebt: 'licht', wind: [0, -58], n: 70, dunst: [.12, .26, .23] },
   altwolf: { pal: [[1, 1, 1], [.70, .84, 1], [.14, .22, .40]], licht: 'schlag', schwebt: 'licht', wind: [-70, -20], n: 60, dunst: [.44, .50, .60] },
   licht: { pal: [[.90, 1, 1], [.20, .84, .92], [.03, .26, .50]], licht: 'blitz', schwebt: 'licht', wind: [0, -90], n: 110, hell: 1.1 },
   // Der Tod: nur Licht, das kommt und geht. Nichts treibt, nichts wallt
@@ -60,6 +61,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   fee: { teller: [.34, 'mitte'], gedeck: [.9, 'mitte'], fluch: [1.1, 'mitte'], rueckfall: [1.2, 'er'] },
   sandmann: { augeweg: [.9, 'opfer'], augeheim: [.6, 'opfer'], sackriss: [1.2, 'er'], sackzu: [.4, 'er'] },
   blaubart: { tuerzu: [.45, 'er'], riegel: [.34, 'mitte'], tuer: [1.1, 'mitte'], schatten: [.8, 'er'] },
+  marionette: { fadenab: [.6, 'er'], knoten: [.44, 'er'], sturz: [1.2, 'er'], aufzug: [1, 'er'] },
   zahnfee: { zange: [.95, 'opfer'], locker: [.36, 'er'], perlen: [1.15, 'er'] },
   altwolf: { offen: [1.1, 'er'], naht: [.6, 'er'], leckt: [.55, 'er'] },
   licht: { lichter: [.7, 'er'], echt: [.4, 'er'] },

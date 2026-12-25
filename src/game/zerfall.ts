@@ -64,7 +64,7 @@ export function zerfaellt(st: Stage, a: Actor, z: Zerfall): void {
 /** Je Bild: Alles, was die Figur seit `ab` gezeichnet hat, bekommt die wandernde Kante. */
 export function loest(st: Stage, a: Actor, ab: number, lichter: number): void {
   const Z = a.zerfall!, S = st.r.sprites, q = st.t - Z.t0, k = klemm(q / Z.dur), M: Sprite[] = [];
-  for (let i = ab; i < S.length; i++) { const s = S[i]!; if (s.atlas !== 'hero' || s.ghost) continue; s.die = 0; s.al = q >= Z.dur ? 0 : a.al; if (!Z.bereit) { M.push(s); continue; } s.kante = [Z.lo + (Z.hi - Z.lo) * k, Z.d[0], Z.d[1], UNRUHE]; s.glueht = Z.c; if (s.aura) s.aura *= 1 - k; }
+  for (let i = ab; i < S.length; i++) { const s = S[i]!; if (s.atlas !== 'hero' || s.ghost || s.bleibt) continue; s.die = 0; s.al = q >= Z.dur ? 0 : a.al; if (!Z.bereit) { M.push(s); continue; } s.kante = [Z.lo + (Z.hi - Z.lo) * k, Z.d[0], Z.d[1], UNRUHE]; s.glueht = Z.c; if (s.aura) s.aura *= 1 - k; }
   for (let i = lichter; i < st.r.lights.length; i++) st.r.lights[i]!.s *= 1 - k; // sein eigenes Licht geht mit ihm
   if (!Z.bereit) a.gemalt = M;
 }

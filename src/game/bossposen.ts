@@ -64,6 +64,13 @@ export const BLAUBART_P = satz({
   treff1: { b: 'r1', lehn: .03 }, treff2: { b: 'r1', sy: .975 }, zuck: { b: 'r1' }, matt: { b: 'r4' }, sinkt: { b: 'r4', lehn: -.04, sy: .95 }, liegt: { b: 'k4' },
 });
 
+/** Marionette, vorläufig: Es gibt nur k1 (hängt an den Fäden, aus dem Ganzbild geschnitten). Kommen ihre Posenblätter, bekommen genau diese Haltungen die richtigen Zeichnungen: `haengt` und `schwankt` Kampfblatt links, `schwingt` und `faellt` Kampfblatt rechts oder Angriffsblatt, `treff1` und `treff2` Reaktion links, `liegt` und `haufen` Reaktion rechts. */
+export const MARIONETTE_P = satz({
+  haengt: { b: 'k1', dreh: -8 }, schwankt: { b: 'k1', dreh: -15, lehn: .02 }, schaut: { b: 'k1', dreh: -6, kopf: -14 }, lauscht: { b: 'k1', dreh: 4, kopf: 12 },
+  hoch: { b: 'k1', sy: 1.05, dreh: -10 }, faellt: { b: 'k1', sy: 1.07, sx: .97, kipp: 6, dreh: -18 }, landet: { b: 'k1', sy: .88, sx: 1.05, kipp: 14, dreh: -18 }, holt: { b: 'k1', dreh: 8, lehn: -.05 }, schwingt: { b: 'k1', dreh: -24, lehn: .08, sy: 1.04 },
+  treff1: { b: 'k1', dreh: 10, lehn: .12, kipp: -8 }, treff2: { b: 'k1', dreh: 6, lehn: .05, sy: .98 }, zuckt: { b: 'k1', dreh: 6, lehn: .06 }, schlaff: { b: 'k1', kipp: 16, sy: .96, lehn: .05 }, knickt: { b: 'k1', kipp: 22, sy: .84, rot: .5 }, liegt: { b: 'k1', rot: 1.36, dy: -16, kipp: 8, sy: .97 }, haufen: { b: 'k1', rot: 1.40, dy: -14, kipp: 8, sy: .96 },
+});
+
 /** Sandmann: k1 hockt mit dem Finger am Mund, k2 greift nach den Augen, k3 bläst Sand, k4 kniet unter dem zerrissenen Sack, r1 getroffen, r2 schaut gierig in den Sack, r3 taumelt, r4 steht hoch aufgerichtet. */
 export const SAND_P = satz({
   ruhe: { b: 's1' }, atmet: { b: 's1', sy: .985, sx: 1.006 }, lauer: { b: 's1', lehn: -.04, sy: .97 }, steht: { b: 'r4' }, hats: { b: 'k1', sy: .93, sx: 1.03 }, kichert: { b: 'r2' }, kichert2: { b: 'r2', sy: .975, sx: 1.01 }, kramt: { b: 'r2', lehn: -.04 }, blaest: { b: 'k3' }, greif: { b: 's2' }, pflueckt: { b: 's2', lehn: -.10, dx: -10 },

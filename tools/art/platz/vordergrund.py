@@ -52,6 +52,19 @@ def hoehle():
     f=glatt('do',(.02,.02,.02),1)
     for px,h,r in ((20,2.9,.36),(130,1.9,.32),(240,1.2,.36),(350,.6,.32),(1890,5.2,.40),(1790,3.3,.34),(1690,2.2,.38),(1590,1.3,.34),(1500,.6,.3)): um(lambda:kerze(0,0,0,h,r,R,wachs,f),px,1110,2.2)
     for px,h in ((60,3.2),(170,2.0),(300,1.2),(1860,2.8),(1760,1.6)): x,y,z=wo(px,-40); walze(x,y,z-h,.03,h,stei,14,.42)
+def theater():
+    # Leere Sitzreihe unten (verdeckt den Graben vor der Rampe), Vorhang in den oberen Ecken, zwei lose Seile
+    t=glatt('samt',(.06,.17,.17),.95); g=glatt('messing',(.42,.30,.12),.4,.8)
+    def sitz(w,h):
+        P=[(-w,0,0)]+[(-w*math.cos(a*math.pi/12),0,h+.42*math.sin(a*math.pi/12)) for a in range(13)]+[(w,0,0)]
+        for i in range(len(P)-1): rohr([P[i],P[i+1]],.075,g)
+        for k in range(9): x=-w+w*.11+k*w*.2225; rohr([(x,.05,-.6),(x,.05,h+.34*math.sqrt(max(0,1-(x/w)**2)))],w*.135,t)
+    for i in range(11):
+        px=-30+i*198+R.uniform(-8,8); fehlt=i in (4,)
+        if not fehlt: um(lambda:sitz(1.18,.42),px,1052+R.uniform(-5,7),1,R.gauss(0,.03),(0,R.gauss(0,.05) if i!=7 else .24))
+    block(E,0,-15.4,wo(960,1108)[2]-1.7,44,.5,2.4,R)
+    tuch((wo(-60,-60),wo(330,-60),wo(70,250),wo(-60,600)),t,R,40,30,.4,.35,3.2); tuch((wo(1990,-60),wo(1600,-60),wo(1850,230),wo(1990,520)),t,R,40,30,.4,.35,3.2)
+    for px,py in ((452,150),(1480,96)): rohr([Vector(wo(px,-60)),Vector(wo(px+6,py))],.04,holz); x,y,z=wo(px+6,py+26); kugel(x,y,z,.30,stoff('burlap' if False else 'dark_wood',.8,sat=.2),1.25)
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))
