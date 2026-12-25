@@ -33,7 +33,7 @@ def baue():
     for n,m in (('Green',haut('oben',False)),('Yellow',haut('unten',True)),('Red',HO),('Black',HO)):
         for k,i in ma.items():
             if k.startswith(n): o.data.materials[i]=m
-    A=Skelett('kroete',{n:(a,b,e) for n,(a,b,e) in K.items()},{'bein.L':(2,'fuss.L'),'bein.R':(2,'fuss.R'),'elle.L':(2,'hand.L'),'elle.R':(2,'hand.R')}); A.binde(o,{'becken':1.0,'brust':1.05,'kopf':.95,'kehle':.5,'arm':.24,'elle':.2,'hand':.24,'schenkel':.28,'bein':.2,'fuss':.24},glaette=5); mod(o,'SUBSURF',levels=1,render_levels=2)
+    A=Skelett('kroete',{n:(a,b,e) for n,(a,b,e) in K.items()},{'bein.L':(2,'fuss.L'),'bein.R':(2,'fuss.R'),'elle.L':(2,'hand.L'),'elle.R':(2,'hand.R')}); A.binde(o,{'becken':1.0,'brust':1.05,'kopf':.95,'kehle':.5,'arm':.24,'elle':.2,'hand':.24,'schenkel':.28,'bein':.2,'fuss':.24},glaette=5); mod(o,'SUBSURF',levels=1,render_levels=1)
     t=bpy.data.textures.new('w','CLOUDS'); t.noise_scale=.16; t.noise_depth=2; mod(o,'DISPLACE',texture=t,strength=.10,mid_level=.55)
     gruppe(o,'moos',lambda c,n:weich(n.z,.45,.85)*weich(noise.noise(c*2.1)+.18,0,.35)*(c.y>-.35)*(abs(c.x)<.85)); fell(o,420,.022,haar('moos',(.07,.105,.018),.8,.6),60,.009,'moos',.05,.2,zug=(0,.2,.5),kringel=.012)
     iris=glatt('iris',(.30,.13,.018),.10,mantel=1,beule=.3,korn=30); pup=glatt('pupille',(.004,.004,.004),.05,mantel=1)

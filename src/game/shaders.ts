@@ -150,7 +150,7 @@ export const FS_GEG = `${HEAD}
 in vec2 vK,vP; out vec4 o; uniform sampler2D uC,uL_,uV,uR; ${LIGHTS}
 uniform float uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm,uFuss,uNass; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
 vec4 hol(sampler2D t,vec2 k,vec4 f,vec2 an){ vec2 p=k+an; if(p.x<.5||p.y<.5||p.x>f.z-.5||p.y>f.w-.5) return vec4(0.); return texture(t,(f.xy+p)/uAtlas); }
-vec2 weg(vec2 k){ vec2 p=clamp(k+uAa,vec2(2.),uA.zw-2.), g=texture(uV,(uA.xy+p)/uAtlas).rg, m=dot(g,g)>0.?(g*255./127.5-1.)*uVm:vec2(0.); return m*step(1.5/127.*uVm,max(abs(m.x),abs(m.y))); }
+vec2 weg(vec2 k){ vec2 p=clamp(k+uAa,vec2(2.),uA.zw-2.), g=texture(uV,(uA.xy+p)/uAtlas).rg, m=dot(g,g)>0.?g*255./127.5-1.:vec2(0.); m*=abs(m)*uVm; return m*step(.04,max(abs(m.x),abs(m.y))); }
 void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*uQ),i<3?1.:.5);   // welche Stelle kommt bis jetzt hierher?
   vec2 ka=vK-m*uQ, kb=vK+m*(1.-uQ); vec4 A=hol(uC,ka,uA,uAa), B=hol(uC,kb,uB,uBa); float qb=sst(.62,1.,uQ), a=mix(A.a,B.a,qb); if(a<.01) discard; float wa=A.a*(1.-qb), wb=B.a*qb, /* erst übernehmen, wenn das verschobene Bild fast dort ist, sonst steht die Figur doppelt */ w=max(wa+wb,.001);
   vec3 C=(A.rgb*A.rgb*wa+B.rgb*B.rgb*wb)/w, l=(hol(uL_,ka,uA,uAa).rgb*wa+hol(uL_,kb,uB,uBa).rgb*wb)/w; if(uFlip<0.) l.rg=l.gr; if(uMode==2){ if(a*uAl*(1.-uDie)<.5) discard; o=vec4(0.,0.,0.,1.); return; } float hint=clamp(1.-l.r-l.g-l.b,0.,1.);

@@ -30,9 +30,9 @@ import type { Ort } from './world.ts';
 const LOOK: Record<EnemyId, Look> = {
   ratte: { sprite: 'ratte', size: 1.7, shadow: 42 }, scheuche: { sprite: 'scheuche', size: 3, shadow: 40 }, moorkroete: { sprite: 'moorkroete', size: 1.7, shadow: 66 },
   riese: { sprite: 'riese', size: 4.6, shadow: 92 }, wolfG: { sprite: 'wolfG', size: 2.2, scale: 1.3, shadow: 76 }, irrlichtG: { sprite: 'irrlichtG', size: 2.8, shadow: 40, float: true }, gloeckner: CHEFBILD.gloeckner!.look,
-  apfel: { sprite: 'apfel', size: 1.4, shadow: 44 }, kerze: { sprite: 'kerze', size: 3, shadow: 42 }, ritter: { sprite: 'ritter', size: 2.9, shadow: 58 }, koenigin: CHEFBILD.koenigin!.look,
+  apfel: { sprite: 'apfel', size: 2.0, shadow: 50 }, kerze: { sprite: 'kerze', size: 3, shadow: 42 }, ritter: { sprite: 'ritter', size: 2.9, shadow: 58 }, koenigin: CHEFBILD.koenigin!.look,
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.8, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
-  lebmann: { sprite: 'lebmann', size: 2.5, shadow: 54 }, gummi: { sprite: 'gummi', size: 2.8, shadow: 84 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
+  lebmann: { sprite: 'lebmann', size: 2.85, shadow: 54 }, gummi: { sprite: 'gummi', size: 2.8, shadow: 84 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
   altwolf: NEUE.altwolf.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: NEUE.sandmann.look, fee: NEUE.fee.look, blaubart: NEUE.blaubart.look,
   kuechenjunge: { sprite: 'kuechenjunge', size: 2.6, shadow: 52 }, wachhund: { sprite: 'wachhund', size: 2.0, shadow: 70 }, koch: { sprite: 'koch', size: 3.4, shadow: 76 }, ...DINGE,
 };
