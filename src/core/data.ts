@@ -23,7 +23,7 @@ export type CardId =
   | 'aderlass' | 'sturmauge' | 'pestbeule' | 'bollwerk' | 'klingentanz' | 'scharfrichter' | 'leitwolf' | 'zehren'
   | 'crescendo' | 'blutmond' | 'himmelszorn' | 'pestbombe' | 'wirbel' | 'zweites'
   | 'nachhall' | 'glocke' | 'schwarz';
-export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht' | 'kraehe' | 'knochen' | 'ranke';
+export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht' | 'kraehe' | 'knochen' | 'ranke' | 'schwan' | 'reh' | 'falada' | 'zinn' | 'maeher';
 export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
@@ -129,6 +129,11 @@ export const TROOPS: Record<TroopId, Troop> = {
   kraehe:     { id: 'kraehe', name: 'Krähenhexe', ruf: 'Vergiftet bei jedem dritten deiner Schläge den vordersten Gegner.', on: ['trupp', 'gift'], makes: ['trupp', 'gift'], hp: 36, every: 3, unlock: 'Besiege 60 Gegner.', farbe: 'gift' },
   ranke:      { id: 'ranke', name: 'Dornenranke', ruf: 'Schlägt zurück, wenn du getroffen wirst, und jedes Mal, wenn du dich heilst.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'schild'], hp: 48, every: 0, unlock: 'Stehe vor dem ersten Boss.', farbe: 'heilung' },
   knochen:    { id: 'knochen', name: 'Knochenritter', ruf: 'Schlägt bei jedem vierten deiner Schläge zu und setzt das Ziel in Brand.', on: ['trupp', 'feuer'], makes: ['trupp', 'treffer', 'feuer'], hp: 42, every: 4, unlock: 'Besiege drei verschiedene Bosse.', farbe: 'feuer' },
+  schwan:     { id: 'schwan', name: 'Schwanenbruder', ruf: 'Schlägt bei jedem vierten deiner Schläge mit dem Flügel zu und gibt dir einen Schild.', on: ['trupp', 'schild'], makes: ['trupp', 'treffer', 'schild'], hp: 46, every: 4, unlock: 'Löse eine Kette mit 20 Gliedern aus.', farbe: 'schild' },
+  reh:        { id: 'reh', name: 'Rehbrüderchen', ruf: 'Stößt bei jedem dritten deiner Schläge mit dem Geweih zu.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], hp: 36, every: 3, unlock: 'Kaufe zehnmal im Shop ein.', farbe: 'heilung' },
+  falada:     { id: 'falada', name: 'Falada', ruf: 'Fährt bei jedem vierten deiner Schläge als Geist durch den vordersten Gegner.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], hp: 50, every: 4, unlock: 'Besiege fünf verschiedene Bosse.', farbe: 'treffer' },
+  zinn:       { id: 'zinn', name: 'Zinnsoldat', ruf: 'Stürmt bei jedem fünften deiner Schläge mit dem Bajonett vor.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], hp: 44, every: 5, unlock: 'Besiege 140 Gegner.', farbe: 'schild' },
+  maeher:     { id: 'maeher', name: 'Sensenscheuche', ruf: 'Mäht bei jedem fünften deiner Schläge durch alle Gegner. Die vorderen zwei bluten.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer', 'blutung'], hp: 42, every: 5, unlock: 'Besiege dreimal den ersten Boss.', farbe: 'feuer' },
 };
 export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];
 export const BASE_TROOPS: TroopId[] = ['egel', 'priesterin', 'knecht', 'kroete'];
@@ -200,7 +205,7 @@ export const B = {
   durst: .14, ernte: 22, /** Donnergroll: Ladung je Blitz, voll, und was der eine Hieb dann mehr macht. */ grollPer: 20, grollCap: 100, grollHieb: 205, /** Um diesen Anteil seines Abstands verspätet sich der Getroffene. */ grollStarr: .7,
   haut: 6, kroeteSchild: 4, shieldCap: 45,
   /** Scherben: Schaden, dazu je Punkt des zerbrochenen Schilds, auch beim Funkenpanzer. Ab `schildGross` ist es ein Zündpunkt. */ scherben: 18, scherbenJe: .7, funkenJe: .8, schildGross: 20, ueberfluss: 2, schwer: .8,
-  egel: 6, knecht: 18, wolf: 15, kraehe: 14, knochen: 7, knochenGlut: 1, ranke: 20,
+  egel: 6, knecht: 18, wolf: 15, kraehe: 14, knochen: 7, knochenGlut: 1, ranke: 20, schwan: 12, schwanSchild: 4, reh: 11, falada: 18, zinn: 24, maeher: 9,
   troopTarget: .28,
   flink: .35, schleif: 10, fell: 4, trommel: 1.33, trommelHart: .3, leitHart: .5, fahrt: .1, fahrtMax: .8, gnade: .14,
   /** Rußgänger: Chance auf Kopf beim Münzwurf vor jedem Kampf, Chance auf Krits bei Kopf, Aufschlag auf Chancen in Ereignissen und ihre Obergrenze. */

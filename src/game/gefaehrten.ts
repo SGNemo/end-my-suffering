@@ -8,6 +8,7 @@ import { BILD } from './assets.ts';
 import * as blitz from './blitz.ts';
 import * as fx from './fx.ts';
 import { HB } from './gl.ts';
+import { K } from './shaders.ts';
 import type { V3 } from './gl.ts';
 import * as N from './natur.ts';
 import { Relief } from './relief.ts';
@@ -34,6 +35,11 @@ const ARTEN: Record<TroopId, Art> = {
   kraehe: { farbe: [.62, .22, 1], hell: [.88, .70, 1], weh: 5, bieg: 3, atem: .9, wiegt: .14, blick: .30, wucht: 1, dreh: [.3, .18] },
   knochen: { farbe: [1, .46, .10], hell: [1, .84, .48], weh: 3, bieg: 1.6, atem: .6, wiegt: .09, blick: .24, wucht: 1.2, dreh: [.24, .16] },
   ranke: { farbe: [.36, .95, .20], hell: [.80, 1, .60], weh: 2.5, bieg: 7, atem: 1, wiegt: .18, blick: 0, wucht: .9, dreh: [.28, .2] },
+  schwan: { farbe: [1, .66, .10], hell: [1, .92, .56], weh: 4.5, bieg: 2.4, atem: 1.1, wiegt: .10, blick: .20, wucht: 1.1, dreh: [.26, .16] },
+  reh: { farbe: [.16, .94, .62], hell: [.76, 1, .90], weh: 1.6, bieg: 1.6, atem: 1.2, wiegt: .10, blick: .26, wucht: 1, dreh: [.30, .22] },
+  falada: { farbe: [.72, .84, 1], hell: [1, 1, 1], weh: 6, bieg: 4.5, atem: .7, wiegt: .14, blick: .10, wucht: 1.1, dreh: [.28, .2] },
+  zinn: { farbe: [.16, .66, 1], hell: [.76, .94, 1], weh: .7, bieg: .6, atem: .5, wiegt: .05, blick: .10, wucht: .9, dreh: [.24, .16] },
+  maeher: { farbe: [1, .42, .06], hell: [1, .82, .42], weh: 4.5, bieg: 4, atem: .5, wiegt: .16, blick: .26, wucht: 1.3, dreh: [.26, .18] },
 };
 
 // ---------- Gezeichnete Posen (tools/art/posen/einbauen.py) ----------
@@ -79,7 +85,7 @@ class Figur {
   /** Wie der Körper jetzt steht. */
   steht(l: Lage, q: Schwung): Stand3 {
     const A = this.art, lebt = 1 - l.aus, wild = 1 + 1.4 * Math.max(l.los, l.au, l.moment), eng = (v: number, a: number, b: number) => v < 0 ? -a * Math.tanh(-v / a) : b * Math.tanh(v / b);
-    return { t: l.t, lad: l.lad, lebt, gier: eng(q.gier[0], ...A.dreh), nick: eng(q.nick[0], .3, .3), kopf: q.kopf[0], lehn: q.lehn[0], streck: q.streck[0], bieg: A.bieg * lebt, weh: A.weh * lebt * wild, atem: A.atem * lebt * (1 + .8 * l.holt), wind: eng(q.wind[0], 2.4, 2.4), hebt: this.id === 'irrlicht' ? 2.5 * lebt * Math.sin(l.t * 1.7) : 0 };
+    return { t: l.t, lad: l.lad, lebt, gier: eng(q.gier[0], ...A.dreh), nick: eng(q.nick[0], .3, .3), kopf: q.kopf[0], lehn: q.lehn[0], streck: q.streck[0], bieg: A.bieg * lebt, weh: A.weh * lebt * wild, atem: A.atem * lebt * (1 + .8 * l.holt), wind: eng(q.wind[0], 2.4, 2.4), hebt: this.id === 'irrlicht' || this.id === 'falada' ? 2.5 * lebt * Math.sin(l.t * 1.7) : 0 };
   }
 }
 /** Schlüssel: Gefährte, mit `2` dahinter sein Aussehen nach dem Ausbau. */
@@ -169,7 +175,7 @@ export function ohnmacht(st: Stage, a: Actor): void { const [x, y] = a.at(0); WE
 
 /** Der große Moment: Es wird dunkel, er tritt vor den Helden, ein starkes Licht, zurück. `vor`: Sekunden bis zum Einschlag. */
 export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe: (a: Actor, k: number) => void): void {
-  const id = a.sprite as TroopId, s = vonAct(a), F = artVon(a), farbe: V3 = F?.art.farbe ?? [.80, .88, 1], hell: V3 = F?.art.hell ?? [1, 1, 1], pal: Pal = [hell, farbe, farbe.map(v => v * .4) as unknown as V3], ganz = st.tempo < 3.5, dauer = vor + (id === 'ranke' ? 1.25 : .85); s.moment = { t0: st.t, hit: vor, dauer }; s.ziel = 1; const leise = () => void st.darfBlitzen(); // ein starkes Licht reicht: kein Einschlagbild über den ganzen Schirm
+  const id = a.sprite as TroopId, s = vonAct(a), F = artVon(a), farbe: V3 = F?.art.farbe ?? [.80, .88, 1], hell: V3 = F?.art.hell ?? [1, 1, 1], pal: Pal = [hell, farbe, farbe.map(v => v * .4) as unknown as V3], ganz = st.tempo < 3.5, dauer = vor + (id === 'ranke' ? 1.25 : id === 'reh' ? 1.1 : .85); s.moment = { t0: st.t, hit: vor, dauer }; s.ziel = 1; const leise = () => void st.darfBlitzen(); // ein starkes Licht reicht: kein Einschlagbild über den ganzen Schirm
   if (ganz) { st.dimTo = .9; st.after(vor + .02, () => { st.dimTo = .9; }); st.after(vor + .5, () => { st.dimTo = 0; }); }
   ruf(st, id, farbe, Math.max(.75, vor + .3));
   const licht = (x: number, y: number, r = 1000, k = 1.7, d = .8) => st.licht(x, y, r, farbe, k, d);
@@ -181,7 +187,7 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     return;
   }
   st.act(a, vor, .35, .35);
-  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : id === 'kraehe' ? -2.25 /* Platz für die Flügel */ : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = id === 'wolf' ? .55 : 1; }); }
+  if (ganz) { const tx = (id === 'priesterin' ? -2.9 : id === 'kroete' ? -2.4 : id === 'kraehe' ? -2.25 /* Platz für die Flügel */ : -2.9) - a.x, ty = -1.2 - a.y; st.mod(a, dauer + .2, (_, q, o) => { const u = q < vor ? stufe(0, vor * .85, q) : stufe(vor + .45, dauer + .2, q), k = q < vor ? u : 1 - u; o.x += tx * k; o.y += ty * k; if (!a.float) o.z += (id === 'priesterin' ? 0 : id === 'zinn' ? .25 : .8) * 4 * u * (1 - u); if (id === 'priesterin') o.z += .55 * k; o.hi = id === 'wolf' ? .55 : 1; }); }
   const nun = (): P => herz(a);
   if (id === 'egel') {
     // Alle Wunden brechen auf, das Blut fliegt in seinen Bauch
@@ -220,6 +226,40 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
     st.after(vor * .45, () => { for (const z of ziele) wurzeln(st, a, z, vor * .55); });
     st.after(vor, () => { vonAct(a).hecke = ziele.map((z, k) => { const [x, y] = z.at(0); return { x: x - 6, y: y + 5, k: Math.min(1.25, .42 + z.size * .16) * (k % 2 ? .94 : 1), t0: st.t + .03 * k }; }); const [x, y] = nun(); licht(x, y, 900, 1.3, 1); st.shake(13); });
     ziele.forEach((z, k) => st.after(vor + .03 * k, () => { leise(); treffe(z, k); const [x, b] = z.at(0); N.splitter(st, x, b - 10, b, 12, { stoff: 'holz', kraft: .9, r: [4, 13] }); N.splitter(st, x, b - 8, b, 8, { stoff: 'stein', kraft: .8, r: [4, 11] }); N.staub(st, x, b, { r: 170, al: .7, dur: 1.1 }); if (k < 3) st.licht(x, b - 60, 620, farbe, 1.3, 1); }));
+  } else if (id === 'schwan') {
+    // Er hebt den Flügel, dann fegt ein Sturm aus schwarzen Federn über das Feld und legt sich um den Helden
+    st.run(vor, (_, p) => { const [x, y] = nun(); st.r.add.glow(x, y, 170 * p, farbe, .9 * p, .8); st.r.lights.push({ x, y, r: 760 * p, s: 1.1 * p, c: farbe }); });
+    st.after(vor * .8, () => { for (const z of ziele) federn(st, a, z, vor * .2 + .12, ganz ? 16 : 7); });
+    st.after(vor, () => { const [x, y] = nun(), b = a.at(0)[1]; pinselhieb(st, x + 190, y + 20, b, -.12, pal, 1.35, 'beil'); N.druck(st, x + 60, b, 620, 1.1); N.splitter(st, x, y, b, 26, { stoff: 'fetzen', farbe: FEDER, r: [6, 18], winkel: [-1.0, .15], kraft: 1.1, liegt: 1.6 }); licht(x + 120, y, 1150, 1.8, .9); st.stoss(.05, x, y); st.shake(13); });
+    ziele.forEach((z, k) => st.after(vor + .10 + .04 * k, () => { leise(); treffe(z, k); const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; N.splitter(st, x, y, b, 9, { stoff: 'fetzen', farbe: FEDER, r: [4, 13], winkel: [-1.2, .2], kraft: .8, liegt: 1.4 }); N.staub(st, x, b, { r: 130, al: .5, dur: .9 }); }));
+  } else if (id === 'reh') {
+    // Unter dem Helden geht eine Quelle auf: Wasser steigt, Licht läuft an ihm hoch
+    const quell = (): P => st.hero.at(0);
+    st.run(vor, (_, p) => { const [x, y] = nun(); st.r.add.glow(x, y, 130 * p, farbe, 1.1 * p, .8); st.r.lights.push({ x, y, r: 700 * p, s: 1.1 * p, c: farbe }); });
+    st.after(vor * .45, () => st.stream(nun(), () => { const [x, y] = quell(); return [x, y - 20]; }, pal, 18, vor * .5));
+    st.after(vor, () => { const [x, y] = quell(); for (let i = 0; i < 3; i++) st.ring(x, y + 6, 20, 300 + 90 * i, farbe, 1.1, .32, .8 - .2 * i, .13 * i); for (const d of [-1, 1]) for (let i = 0; i < 2; i++) N.spritzer(st, x + d * (40 + 30 * i), y + 2, { r: 150 + 40 * i, dir: d, farbe: [.12, .46, .36], glanz: 1, durch: .8, boden: y, delay: .05 * i }); N.glut(st, x, y - 20, 26, { pal, weit: 90, steig: 240, dur: 1.5 }); N.rauch(st, x, y - 14, { r: 110, n: 4, weit: 120, al: .35, farbe: [.42, .72, .62], steig: 34, dur: 1.6 }); licht(x, y - 60, 1050, 1.6, 1.1); st.shake(5); });
+    st.run(dauer - vor, (q, p) => { const [x, y] = quell(), k = Math.min(1, q * 7) * (1 - p) ** 1.4; for (let i = 0; i < 7; i++) { const w = i * .9 + q * 5.2, h = ((q * 1.5 + i * .143) % 1) * 300; st.r.lines.seg(K.FUNKE, x + 74 * Math.cos(w - .3), y - h + 26, x + 74 * Math.cos(w), y - h, 3.4 * k + .4, 8, hell, farbe, pal[2], 1.1 * k); } }, vor);
+  } else if (id === 'falada') {
+    // Ihr Schädel leuchtet auf, ihr weißer Atem zieht über das Feld und legt jeden Gegner bloß
+    st.run(vor, (_, p) => { const [x, y] = nun(); st.r.add.glow(x, y, 190 * p * p, hell, 1.2 * p, .8); st.r.lights.push({ x, y, r: 820 * p, s: 1.4 * p, c: hell }); });
+    st.run(.75, (q, p) => { const [x, y] = nun(), k = Math.min(1, q * 9) * (1 - p) ** 1.2; N.kegel(st, x + 30, y + 30, x + 1080, y + 60, 300, farbe, .62 * k, .05); }, vor);
+    st.after(vor, () => { const [x, y] = nun(); for (let i = 0; i < (ganz ? 9 : 4); i++) N.rauch(st, x + 60 + 95 * i, y + 40 + 26 * Math.sin(i * 2.1), { r: 74 + 9 * i, n: 2, weit: 40, al: .42, farbe: [.78, .82, .92], steig: 22, zieht: 130, dur: 1.2 + .05 * i, delay: .035 * i }); st.welle(x + 100, y, 900, 16, .7); licht(x + 60, y, 1300, 1.9, .9); st.shake(8); });
+    for (const [k, z] of [...st.actors.values()].filter(q => !q.left && !q.dead && q.al > 0).entries()) st.after(vor + .12 + .05 * k, () => { const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; st.flinch(z, .7); st.ring(x, b, 16, 120 + 40 * z.size, hell, .9, .3, .7); N.glut(st, x, y, 8, { pal, weit: 60, steig: 90, dur: 1.1 }); if (k < 3) st.licht(x, y, 600, hell, 1.2, .8); });
+  } else if (id === 'zinn') {
+    // Salut, anlegen, ein einziger Schuss durch alle
+    const letzter = ziele.reduce<Actor | null>((m, z) => !m || z.x > m.x ? z : m, null), lauf = (): P => { const [x, y] = nun(); return [x + 150, y + 26]; };
+    st.run(vor * .35, (_, p) => { const [x, y] = lauf(); st.r.add.glow(x, y, 46 * p, hell, 1.5 * p); st.r.lights.push({ x, y, r: 420 * p, s: .9 * p, c: farbe }); }, vor * .65);
+    st.after(vor, () => { const [x, y] = lauf(), [zx, zy] = letzter ? letzter.at(letzter.size * .5) : [x + 900, y], weg = clamp(Math.atan2(zy - y, zx - x), -.12, .12), l = Math.hypot(zx - x, zy - y) + 420, ex = x + Math.cos(weg) * l, ey = y + Math.sin(weg) * l;
+      st.run(.42, (q, p) => { const k = (1 - p) ** 1.8, u = Math.min(1, q / .05), v = Math.min(.96, q / .30); st.r.lines.seg(K.FUNKE, x + (ex - x) * v, y + (ey - y) * v, x + (ex - x) * u, y + (ey - y) * u, 11 * k + .5, 22, hell, farbe, pal[2], 1.5 * k); });
+      N.funken(st, x, y, 30, { pal, winkel: [-.5, .4] }); N.rauch(st, x + 20, y - 4, { r: 70, n: 4, weit: 50, al: .6, farbe: [.62, .66, .74], steig: 40, zieht: 90, dur: 1.6 }); licht(x + 40, y, 1250, 2.1, .6); st.stoss(.06, x, y); st.halt(.08); st.shake(13); });
+    ziele.forEach((z, k) => st.after(vor + .02 + .03 * k, () => { leise(); treffe(z, k); const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; N.druck(st, x, b, 260, .5); N.splitter(st, x, y, b, 8, { stoff: 'blech', r: [3, 9], winkel: [-1, .3], kraft: 1 }); N.funken(st, x, y, 22, { pal, boden: b, winkel: [-.6, .5] }); if (k < 3) st.licht(x, y, 560, farbe, 1.3, .5); }));
+  } else if (id === 'maeher') {
+    // Er geht einmal quer durch das ganze Feld wie durch reifes Korn, die Sense zieht einen einzigen Schnitt
+    const weit = Math.max(...ziele.map(z => z.x), a.x + 3) - .4 - a.x, tief = ziele.reduce((s_, z) => s_ + z.y, 0) / Math.max(1, ziele.length) - a.y;
+    st.mod(a, dauer + .2, (_, q, o) => { const v = stufe(vor - .16, vor + .14, q), k = q < vor + .3 ? v : 1 - stufe(vor + .42, dauer + .15, q); o.x += (weit + (ganz ? 1.2 : 0)) * k; o.y += (tief + 1) * k; o.hi = 1; if (q > vor + .42 && k > 0) o.z += 1.1 * 4 * k * (1 - k); });
+    st.run(vor, (_, p) => { const [x, y] = nun(); st.r.add.glow(x, y, 120 * p, farbe, p, .8); st.r.lights.push({ x, y, r: 700 * p, s: 1.2 * p, c: farbe }); });
+    ziele.forEach((z, k) => st.after(vor + .03 + .05 * k, () => { leise(); treffe(z, k); const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; if (k < 3) pinselhieb(st, x, y, b, .06 - .1 * k, pal, k ? .8 : 1.35, 'beil'); fx.bluten(st, z, 1, 1, 1.1); N.splitter(st, x, b - 20, b, 14, { stoff: 'holz', farbe: [[.30, .20, .06], [.92, .74, .36]], r: [3, 10], winkel: [-2.2, -.4], kraft: .9, liegt: 1.4 }); N.staub(st, x, b, { r: 140, al: .5, dur: 1 }); if (!k) { licht(x, y, 1200, 2, .9); st.stoss(.06, x, y); st.halt(.09); } }));
+    st.after(vor, () => st.shake(14));
   } else {
     // Wolfswelpe: heult, und alle hören es
     st.after(vor, () => { const [x, y] = ganz ? w2s(-2.6, -1.2, a.size) : a.at(a.size); st.ring(x, y, 30, 620, farbe, .8, .8, .8); st.ring(x, y, 30, 460, farbe, .8, .8, .6, .16); st.welle(x, y, 760, 14, .7); licht(x, y, 1000, 1.6, 1); const [u, v] = F ? herz(a) : [x + 26, y + 6]; N.rauch(st, u + 26, v - 34, { r: 40, n: 4, weit: 26, al: .55, farbe: [.70, .78, .92], steig: 50, zieht: 70, dur: 1.5, sanft: true }); st.shake(7); });
@@ -228,8 +268,21 @@ export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe:
 /** Der gemalte Hieb eines Gefährten, in seiner Farbe: Beil und Schwert ein breiter Pinselstrich, der Welpe drei Krallen. Wer beißt oder wirft, malt nichts. */
 export function hieb(st: Stage, a: Actor, ziel: Actor): void {
   const A = ARTEN[a.sprite as TroopId]; if (!A || st.calm) return; const [x, y] = ziel.at(ziel.size * .5), b = ziel.at(0)[1], pal: Pal = [A.hell.map((h, i) => .45 * h + .5 * A.farbe[i]!) as unknown as V3, A.farbe.map(h => h * .6 + .04) as unknown as V3, A.farbe.map(h => h * .30) as unknown as V3];
-  if (a.sprite === 'knecht') pinselhieb(st, x, y, b, .55, pal, 1, 'beil'); else if (a.sprite === 'knochen') pinselhieb(st, x, y, b, -.35, pal, 1, 'zweihand');
+  if (a.sprite === 'maeher') pinselhieb(st, x, y, b, .08, pal, 1, 'beil'); else if (a.sprite === 'schwan') pinselhieb(st, x, y, b, -.2, pal, .9, 'zweihand'); else if (a.sprite === 'knecht') pinselhieb(st, x, y, b, .55, pal, 1, 'beil'); else if (a.sprite === 'knochen') pinselhieb(st, x, y, b, -.35, pal, 1, 'zweihand');
   else if (a.sprite === 'wolf') for (let i = 0; i < 3; i++) pinselhieb(st, x - 26 + 30 * i, y - 34 + 30 * i, b, .55, pal, .55, 'kralle', .02 * i);
+}
+const FEDER: readonly [V3, V3] = [[.02, .02, .03], [.22, .20, .27]];
+/** Schwarze Federn schießen von `a` zu `z`, jede mit einem goldenen Kiel. */
+export function federn(st: Stage, a: Actor, z: Actor, dauer: number, n = 9): void {
+  const A = ARTEN.schwan, P_ = Array.from({ length: n }, (_, i) => ({ d: .012 * i, h: -70 + 150 * ((i * 5 % n) / n), b: 40 + 26 * (i % 4), r: 13 + 3 * (i % 3) }));
+  st.run(dauer + .012 * n, q => { const [x0, y0] = herz(a), [x1, y1] = z.at(z.size * .5); for (const p of P_) { const u = (q - p.d) / dauer; if (u < 0 || u > 1) continue; const f = (v: number): P => [x0 + (x1 - x0) * v, y0 + (y1 - y0) * v + p.h * (1 - v) * Math.min(1, v * 4) - p.b * 4 * v * (1 - v)], [x, y] = f(u), [X, Y] = f(Math.max(0, u - .10)), w = Math.atan2(y - Y, x - X);
+    st.r.front.box(K.STUECK, x, y, p.r * 2.1, p.r * .52, 1, 1, [p.b, w, .3, 1], FEDER[0], FEDER[1], undefined, 1, w); st.r.lines.seg(K.FUNKE, X, Y, x, y, 2.4, 7, A.hell, A.farbe, [.4, .2, .02], .9); } });
+  st.after(dauer, () => { const [x, y] = z.at(z.size * .5); N.splitter(st, x, y, z.at(0)[1], Math.ceil(n * .6), { stoff: 'fetzen', farbe: FEDER, r: [4, 11], kraft: .6, liegt: 1.3 }); st.licht(x, y, 460, A.farbe, 1, .5); });
+}
+/** Das Reh springt aus dem Hieb heraus, zurück bleibt nur sein Schimmer. */
+export function weicht(st: Stage, a: Actor, hit: number): void {
+  const A = ARTEN.reh; st.mod(a, hit + .55, (_, q, o) => { const u = clamp((q - hit + .16) / .5), k = Math.sin(3.14159 * u); o.x -= 1.1 * k; o.y -= .35 * k; o.z += 1.15 * k; o.hi = Math.max(o.hi, k); });
+  st.after(Math.max(0, hit - .12), () => { const [x, y] = a.at(0); N.staub(st, x, y, { r: 95, al: .5, dur: .7 }); N.glut(st, x, y - 50, 12, { pal: [A.hell, A.farbe, A.farbe.map(v => v * .4) as unknown as V3], weit: 50, steig: 70, dur: .9 }); st.licht(x, y - 50, 380, A.farbe, .9, .5); });
 }
 /** Wurzeln laufen unter der Erde von `a` zu `z`: Der Boden bricht der Reihe nach auf. */
 export function wurzeln(st: Stage, a: Actor, z: Actor, dauer: number): void {

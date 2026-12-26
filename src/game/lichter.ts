@@ -11,7 +11,7 @@ type G = CanvasRenderingContext2D;
 interface Licht { wen: TroopId | null; an: boolean; k: number; hoch: number; hut: number }
 const ORT = [1010, 782] as const, ABSTAND = 92, DOCHT = 58, S = 2, blatt = (): [HTMLCanvasElement, G] => { const c = document.createElement('canvas'); c.width = HB.w * S; c.height = HB.h * S; const g = c.getContext('2d')!; return [c, g]; };
 /** Kopf im Bild jeder Figur: Mitte als Anteil von Breite und Höhe, Radius als Anteil der Breite. */
-const KOPF: Record<string, [number, number, number]> = { held: [.5, .6, .5], egel: [.72, .30, .33], priesterin: [.68, .33, .25], knecht: [.42, .17, .33], kroete: [.70, .38, .34], wolf: [.80, .42, .25], irrlicht: [.52, .44, .38], kraehe: [.55, .40, .30], knochen: [.55, .40, .32], ranke: [.50, .45, .40] };
+const KOPF: Record<string, [number, number, number]> = { held: [.5, .6, .5], egel: [.72, .30, .33], priesterin: [.68, .33, .25], knecht: [.42, .17, .33], kroete: [.70, .38, .34], wolf: [.80, .42, .25], irrlicht: [.52, .44, .38], kraehe: [.55, .40, .30], knochen: [.55, .40, .32], ranke: [.50, .45, .40], schwan: [.55, .38, .34], reh: [.42, .38, .40], falada: [.55, .45, .42], zinn: [.60, .40, .36], maeher: [.42, .50, .40] };
 const bilder = new Map<string, HTMLImageElement>();
 /** heldbild: Auswahlbild des Helden, der gerade spielt. */
 export async function ladeLichter(heldbild: string): Promise<void> { await Promise.all([heldbild, ...TROOP_IDS].map(async n => { const q = BILD[n === heldbild ? n : 'p_' + n]; if (bilder.has(n) || !q) return; const i = new Image(); i.src = q; await i.decode(); bilder.set(n, i); })); }
