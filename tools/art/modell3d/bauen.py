@@ -33,9 +33,10 @@ class Blatt:
     """Die vier Ansichten: Ort im Raum -> Bildpunkt, dazu Maske und Farbe."""
     def __init__(s, A, ordner):
         s.A=A; s.rgb=np.asarray(Image.open(f"{ordner}/{A['blatt']}").convert('RGB')).astype(np.float32); g=np.median(s.rgb[:40].reshape(-1,3),0)
-        m=nd.binary_opening(np.abs(s.rgb-g).max(2)>26,iterations=2); L,n=nd.label(m); gr=nd.sum(m,L,range(1,n+1)); m=np.isin(L,np.flatnonzero(gr>4000)+1); s.maske=m
+        m=nd.binary_opening(np.abs(s.rgb-g).max(2)>13,iterations=2); L,n=nd.label(m); gr=nd.sum(m,L,range(1,n+1)); m=nd.binary_fill_holes(np.isin(L,np.flatnonzero(gr>4000)+1)); s.maske=m
         # Farbe ueber den Rand hinaus weiterziehen, sonst faerbt der graue Grund die Kanten
         innen=nd.binary_erosion(m,iterations=3); idx=nd.distance_transform_edt(~innen,return_distances=False,return_indices=True); s.farbe=s.rgb[idx[0],idx[1]]
+        idx=nd.distance_transform_edt(~nd.binary_erosion(m,iterations=10),return_distances=False,return_indices=True); s.innen=s.rgb[idx[0],idx[1]]   # ohne Umrisslinie, fuer Flaechen, die man nur streifend sieht
         L,n=nd.label(nd.binary_dilation(m,iterations=4)); s.kasten={}
         for k,c in A['ansichten'].items(): i=np.bincount(L[:, int(c)-20:int(c)+20].ravel(),minlength=n+1); i[0]=0; b=nd.find_objects(L)[i.argmax()-1]; s.kasten[k]=(b[1].start+4,b[1].stop-4,b[0].start+4,b[0].stop-4)
     # Achse quer im Bild, Vorzeichen, Achse zum Betrachter, Vorzeichen
@@ -46,7 +47,22 @@ def ausrichten(V, B):
     """Kasten des Modells auf die Umrisse des Blatts legen, je Achse einzeln."""
     A=B.A; px=A['px']; k=B.kasten; q=lambda n,v:[(x-A['ansichten'][n])*px*v for x in k[n][:2]]
     x=sorted(q('vorn',1)); x2=sorted(q('hinten',-1)); z=sorted(q('links',-1)); z2=sorted(q('rechts',1)); soll=np.array([[(x[0]+x2[0])/2,0,(z[0]+z2[0])/2],[(x[1]+x2[1])/2,(A['fuss']-A['oben'])*px,(z[1]+z2[1])/2]])
-    a,b=V.min(0),V.max(0); print('Kasten Modell',a,b,'Blatt',soll.tolist()); return (V-a)/(b-a)*(soll[1]-soll[0])+soll[0]
+    a,b=V.min(0),V.max(0); print('Kasten Modell',a,b,'Blatt',soll.tolist()); V=(V-a)/(b-a)*(soll[1]-soll[0])+soll[0]
+    # Danach Hoehe fuer Hoehe: Breite und Tiefe der Umrisse angleichen (die KI kennt nur die Vorderansicht)
+    Y=np.arange(.02,soll[1][1]-.02,.02)
+    for ax,sicht in ((0,('vorn','hinten')),(2,('links','rechts'))):
+        P=[]; k_=B.kasten
+        for y in Y:
+            v=V[np.abs(V[:,1]-y)<.015][:,ax]; e=[]
+            for n in sicht:
+                vz=1 if B.R[n][1]>0 else -1; c=int(A['ansichten'][n]); x0,x1=k_[n][:2]; r=np.flatnonzero(B.maske[int(A['fuss']-y/px),x0-3:x1+3])+x0-3-c; q=np.sort(r[[0,-1]]*px*vz); e.append(q)
+            e=np.mean(e,0); 
+            if ax==2 and y<A.get('fuss_z',[0])[0]: e=np.array(A['fuss_z'][1:])
+            P.append([v.min(),v.max(),*e])
+        P=np.array(P); k=np.clip((P[:,3]-P[:,2])/(P[:,1]-P[:,0]),.6,1.35); m=(P[:,2]+P[:,3])/2-k*(P[:,0]+P[:,1])/2; k,m=[nd.gaussian_filter1d(nd.median_filter(q,5,mode='nearest'),3,mode='nearest') for q in (k,m)]
+        if ax==0: w=np.clip((1.0-Y)/.12,0,1); k=1+(k-1)*w; m=m*w
+        V[:,ax]=V[:,ax]*np.interp(V[:,1],Y,k)+np.interp(V[:,1],Y,m); print('Achse',ax,'Dehnung',k.min().round(2),k.max().round(2),'Versatz',m.min().round(3),m.max().round(3))
+    return V
 
 def decke(V, F, blick):
     """Welche Punkte sieht man aus dieser Richtung? blick: +1 von hinten (-z)."""
@@ -63,7 +79,9 @@ def main(fig, roh, ordner, ziel, zahl=26000, bild=2048):
     for k in list(J):
         if k.startswith('left'): J['right'+k[4:]]=J[k]*[-1,1,1]
     m=trimesh.load(roh,force='mesh',process=False); m=trimesh.Trimesh(m.vertices,m.faces,process=True); V=ausrichten(np.asarray(m.vertices),B); F=np.asarray(m.faces)
-    if len(F)>zahl: V,F=fast_simplification.simplify(V.astype(np.float32),F.astype(np.int32),target_count=zahl,agg=3); V=V.astype(float)
+    if len(F)>zahl:   # Kopf vorher vergroessern: Er behaelt mehr Dreiecke
+        y=np.linspace(-.1,2,2101); s=1+2.2*np.clip((y-A['kopf'][0])/.1,0,1); Yk=np.r_[0,np.cumsum((s[1:]+s[:-1])/2*np.diff(y))]; k=np.interp(V[:,1],y,s)[:,None]; U=V*k; U[:,1]=np.interp(V[:,1],y,Yk)
+        U,F=fast_simplification.simplify(U.astype(np.float32),F.astype(np.int32),target_count=zahl,agg=3); V=U.astype(float); V[:,1]=np.interp(U[:,1],Yk,y); V[:,[0,2]]/=np.interp(V[:,1],y,s)[:,None]
     m=trimesh.Trimesh(V,F,process=True); V,F=np.asarray(m.vertices),np.asarray(m.faces); N=np.asarray(m.vertex_normals); print('Punkte',len(V),'Dreiecke',len(F))
     # ---- Umhang: was von hinten zuoberst liegt, samt Innenseite
     T=A['tuch']; t=decke(V,F,1); hinten=nd.map_coordinates(t,[V[:,1]/.004+20,V[:,0]/.004+200],order=0,mode='nearest'); d=hinten+V[:,2]   # Abstand hinter der hintersten Flaeche
@@ -71,8 +89,11 @@ def main(fig, roh, ordner, ziel, zahl=26000, bild=2048):
     for s in (1,-1):
         for a,b,r in (('leftUpperArm','leftLowerArm',.06),('leftLowerArm','leftHand',.062)):
             p,q=J[a]*[s,1,1],J[b]*[s,1,1]; u=np.clip(((V-p)@(q-p))/((q-p)@(q-p)),0,1.6 if b=='leftHand' else 1); arm|=np.linalg.norm(V-p-u[:,None]*(q-p),axis=1)<r
-    winkel=np.degrees(np.arctan2(V[:,0],-(V[:,2]-T['achse']))); tuch=(d<T['dick'])&(V[:,1]<T['oben'])&(V[:,1]>T['unten']-.03)&(np.abs(winkel)<T['winkel'])&~((V[:,1]<.36)&(V[:,2]>-.09)&(np.abs(V[:,0])<.23))&~arm
-    G=nachbarn(V,F); c=streue(tuch.astype(float),G,6)>.5
+    winkel=np.degrees(np.arctan2(V[:,0],-(V[:,2]-T['achse']))); tuch=(d<T['dick'])&(V[:,1]<T['oben'])&(V[:,1]>T['unten']-.03)&(np.abs(winkel)<T['winkel'])&~arm
+    # Unterhalb der Huefte entscheidet der Abstand zum Bein: aussen und hinten ist Umhang, vorn dazwischen Schurz
+    kj=[J['leftUpperLeg'],J['leftLowerLeg'],J['leftFoot']]; hy=[p[1] for p in kj][::-1]; bx,bz=[np.interp(V[:,1],hy,[p[i] for p in kj][::-1]) for i in (0,2)]; ax_=np.abs(V[:,0]); ell=np.hypot((ax_-bx)/T['bein'][0],(V[:,2]-bz)/T['bein'][1]); unten=V[:,1]<.86; bein=(ell<1)|(V[:,1]<T['unten']-.03)
+    tuch=np.where(unten,~bein&~arm&((ax_>bx+.09)|(V[:,2]<bz-.05))&(V[:,2]<T['vorn'])&((V[:,1]<.66)|(ax_>.27)|(d<T['dick'])),tuch); G=nachbarn(V,F); c=streue(tuch.astype(float),G,3)>.5; c&=~(unten&(ell<.9))
+    F0=F; schnitt=c[F].any(1)&~c[F].all(1)&((V[F][:,:,1].max(1)<1.0)|arm[F].any(1)); F=F[~schnitt]; G=nachbarn(V,F); schurz=unten&~bein&~c&(V[:,1]>.3)
     # ---- Knochen: naechster Knochen auf dem Weg durch den Koerper, dann weich verlaufen
     H=.012; lo=V.min(0)-3*H; dim=np.ceil((V.max(0)-lo)/H).astype(int)+3; vol=np.zeros(dim,bool); pts,_=trimesh.sample.sample_surface(m,400000,seed=1); ok=np.ones(len(pts),bool); ti=cKDTree(V).query(pts)[1]; ok=~c[ti]; I=((pts[ok]-lo)/H).astype(int); vol[tuple(I.T)]=True; vol=nd.binary_closing(vol,iterations=1)
     for z in range(dim[1]): vol[:,z]=nd.binary_fill_holes(vol[:,z])
@@ -91,7 +112,8 @@ def main(fig, roh, ordner, ziel, zahl=26000, bild=2048):
     for i,n in enumerate(NB):  # Beine nicht oberhalb der Huefte, Schultern nur wenig
         if n.endswith('Shoulder'): Dv[:,i]+=.05
     W=np.eye(len(NB))[Dv.argmin(1)]; W=streue(W,G,26)
-    # Rock und Rumpf: links und rechts weich trennen
+    # Schurz: haengt an der Huefte und folgt beiden Beinen, links und rechts weich verteilt
+    L_=np.clip(V[:,0]/.26+.5,0,1); L_=L_*L_*(3-2*L_); h_=np.clip((V[:,1]-.35)/.6,.25,1); Z=np.zeros_like(W); Z[:,NB.index('hips')]=h_; Z[:,NB.index('leftUpperLeg')]=(1-h_)*L_; Z[:,NB.index('rightUpperLeg')]=(1-h_)*(1-L_); q=streue(schurz.astype(float),G,8)[:,None]; W=W*(1-q)+Z*q
     # ---- Stoffgitter: Spalten rund um den Ruecken, Reihen nach unten, Orte auf dem Umhang selbst
     SP,ZE=T['spalten'],T['reihen']; Y=np.linspace(T['oben'],T['unten'],ZE); K=np.zeros((ZE,SP,3)); C=V[c]; Cw=winkel[c]; rand=[]
     for z,y in enumerate(Y):
@@ -116,10 +138,16 @@ def main(fig, roh, ordner, ziel, zahl=26000, bild=2048):
     # ---- Farbe: xatlas, dann je Bildpunkt die Ansicht, die ihn am geradesten sieht
     vm,F2,uv=xatlas.parametrize(V.astype(np.float32),F.astype(np.uint32),N.astype(np.float32)); V2,N2=V[vm],N[vm]; print('nach dem Abwickeln',len(V2),len(F2))
     P=np.c_[uv*bild-.5,np.zeros(len(uv))]; _,wer,ba=zeichne(P,F2,bild,bild); ja=wer>=0; f=F2[wer[ja]]; b=ba[ja][...,None]; pos=(V2[f]*b).sum(1); nor=(N2[f]*b).sum(1); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9; far=np.zeros((len(pos),3)); ge=np.zeros(len(pos)); best=np.zeros((len(pos),3)); bg=np.full(len(pos),-9.)
+    nah=nd.binary_dilation(B.maske,iterations=25)
     for k,(q,v,ax,w) in Blatt.R.items():
-        X=B.punkte(k,V); h,wd=B.maske.shape; tief,_,_=zeichne(X,F,wd,h); S=B.punkte(k,pos); x,y=np.clip(np.rint(S[:,0]).astype(int),0,wd-1),np.clip(np.rint(S[:,1]).astype(int),0,h-1)
-        frei=S[:,2]>nd.maximum_filter(tief,1)[y,x]-9; g=np.clip(nor[:,ax]*w,0,1); col=np.stack([nd.map_coordinates(B.farbe[...,i],[S[:,1],S[:,0]],order=1,mode='nearest') for i in range(3)],1)
-        gew=np.where(frei&B.maske[y,x],np.clip(g-.12,0,1)**6+1e-7*(g>.05),0)*(1.6 if k in('vorn','hinten') else 1); far+=col*gew[:,None]; ge+=gew
+        X=B.punkte(k,V); h,wd=B.maske.shape; tief,_,_=zeichne(X,F0,wd,h); S=B.punkte(k,pos); x,y=np.clip(np.rint(S[:,0]).astype(int),0,wd-1),np.clip(np.rint(S[:,1]).astype(int),0,h-1)
+        frei=S[:,2]>tief[y,x]-9; hd,_,_=zeichne(X,F0[weg[F0].all(1)],wd,h); frei&=S[:,2]>nd.maximum_filter(hd,27)[y,x]-9; g=np.clip(nor[:,ax]*w,0,1); col=np.stack([nd.map_coordinates(B.farbe[...,i],[S[:,1],S[:,0]],order=1,mode='nearest') for i in range(3)],1); flach=g<.4; col[flach]=B.innen[y,x][flach]
+        if k in('links','rechts'):   # Kapuze und Gesicht liegen von der Seite nie genau: Helles (Haut, Haar) gehoert nur auf das Gesicht, Stoff nur auf die Kapuze
+            x0,x1,y0,_=B.kasten[k]; y1=int(A['fuss']-A['kopf'][0]/A['px']); L,_=nd.label(nd.binary_closing((B.rgb[y0:y1,x0:x1].max(2)>A['kopf'][2])&nd.binary_erosion(B.maske[y0:y1,x0:x1],iterations=3),iterations=4)); gr=np.bincount(L.ravel()); gr[0]=0; m=np.zeros((h,wd),bool); m[y0:y1,x0:x1]=L==gr.argmax(); hell=nd.binary_dilation(m,iterations=7)[y,x]
+            weit=nd.binary_dilation(m,iterations=30)[y0-9:y1+30,x0-9:x1+9]; weit=np.logical_or.accumulate(weit[:,::(-1 if k=='links' else 1)],1)[:,::(-1 if k=='links' else 1)]; st=cv2.inpaint(B.farbe[y0-9:y1+30,x0-9:x1+9].astype(np.uint8),weit.astype(np.uint8),9,cv2.INPAINT_TELEA); tuchbild=B.farbe.copy(); tuchbild[y0-9:y1+30,x0-9:x1+9]=st
+            kopf=pos[:,1]>A['kopf'][0]; aussen=kopf&(np.abs(pos[:,0])>A['kopf'][1]); col[aussen]=tuchbild[y,x][aussen]; frei&=~kopf|aussen|hell
+        gew=np.where(frei&nah[y,x],np.clip(g-.12,0,1)**6+1e-7*(g>.05),0)*(1.6 if k in('vorn','hinten') else 1); far+=col*gew[:,None]; ge+=gew
+    haut=(pos[:,1]<A.get('haut_ab',0))&(far[:,0]>ge*120)&(far[:,0]-far[:,2]>ge*48)&(far[:,0]>far[:,1]*1.22); ge[haut]=0   # Reste der gemalten Haende auf Rock und Umhang
     gut=ge>1e-9; far[gut]/=ge[gut,None]
     if (~gut).any(): far[~gut]=far[gut][cKDTree(np.c_[pos[gut],nor[gut]*.03]).query(np.c_[pos[~gut],nor[~gut]*.03])[1]]*.62   # nie zu sehen: Farbe vom naechsten Nachbarn, dunkler
     print('ohne Ansicht %.1f %%'%(100*(~gut).mean())); tex=np.zeros((bild,bild,3),np.uint8); tex[ja]=np.clip(far,0,255); i=nd.distance_transform_edt(~ja,return_distances=False,return_indices=True); tex=tex[i[0],i[1]]

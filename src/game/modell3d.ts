@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { datei } from './assets.ts';
 import { stoff } from './gewand3d.ts';
 import { Graeber3D } from './graeber3d.ts';
+import type { Pose } from './haltung.ts';
 import { Mantel, type Held3D } from './held3d.ts';
 
 type V3 = [number, number, number];
@@ -50,7 +51,12 @@ class Tuch extends Mantel {
 const EINS = new T.Vector3(1, 1, 1);
 
 export class GraeberModell extends Graeber3D {
-  private roh!: Roh; private tuch!: Tuch;
+  private roh!: Roh; private tuch!: Tuch; override readonly fluessig = true; /** Kopf nicht zur Kamera wenden (Drehbild in held.mjs). */ starr = false;
+  /** Unter der Kapuze sähe man sonst oft nur Stoff: Der Kopf bleibt höher und so weit zur Kamera gewendet, dass Gesicht und Augen zu sehen sind. Der Hals verdreht sich dabei höchstens um 70 Grad. */
+  override setze(p: Pose, t: number): void {
+    if (this.starr) return super.setze(p, t); const [a, b, c] = p.kr, w = p.y + b, frei = Math.max(0, 1 - Math.abs(p.x) / 25) * Math.min(1, Math.max(0, (46 + a) / 12)), ziel = Math.min(36, Math.max(16, w)), gier = Math.min(p.cr[1] + 70, Math.max(p.cr[1] - 70, ziel - p.y));
+    super.setze({ ...p, kr: [a + (Math.max(a, 2) - a) * frei, b + (gier - b) * frei, c] }, t);
+  }
   override async lade(buf: ArrayBuffer): Promise<void> { this.roh = await ladeRoh('modell_grab.glb'); await super.lade(buf); }
   protected override neuerMantel(): Mantel { return this.tuch; }
   protected override schmuck(): void {
@@ -62,6 +68,6 @@ export class GraeberModell extends Graeber3D {
     // 3. Das Modell an die Knochen binden
     this.tuch = new Tuch(this, bau.tuch); const k = bau.knochen.map(n => this.welt(n)), inv = bau.knochen.map((n, i) => { const g = v(J[n]!), q = Q.get(n)?.clone().invert() ?? new T.Quaternion(); return k[i]!.matrixWorld.clone().invert().multiply(new T.Matrix4().makeTranslation(Jt.get(n)!)).multiply(new T.Matrix4().makeRotationFromQuaternion(q)).multiply(new T.Matrix4().makeTranslation(-g.x, -g.y, -g.z)); });
     const karte = (mesh.material as T.MeshStandardMaterial).map!; karte.colorSpace = T.NoColorSpace; karte.anisotropy = 8; karte.needsUpdate = true;
-    const m = new T.SkinnedMesh(mesh.geometry, stoff(karte, { schatten: [.62, .60, .76] })); m.frustumCulled = false; m.name = 'modell'; this.scene.add(m); m.bind(new T.Skeleton([...k, ...this.tuch.knochen] as T.Bone[], [...inv, ...this.tuch.knochen.map(() => new T.Matrix4())]), new T.Matrix4());
+    const m = new T.SkinnedMesh(mesh.geometry, stoff(karte, { schatten: [.62, .60, .76], zusatz: 'float au=smoothstep(.12,.3,t.b-t.r)*step(.55,t.b);c=mix(c,vec3(.72,.92,1.)*(.7+.6*t.b),au);' })); m.frustumCulled = false; m.name = 'modell'; this.scene.add(m); m.bind(new T.Skeleton([...k, ...this.tuch.knochen] as T.Bone[], [...inv, ...this.tuch.knochen.map(() => new T.Matrix4())]), new T.Matrix4());
   }
 }

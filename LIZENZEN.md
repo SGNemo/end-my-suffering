@@ -1,6 +1,7 @@
 # Fremde Teile im Spiel
 
 - **Grundfigur des Helden** (`assets/held.glb`): AvatarSample_C vom VRoid Project (pixiv), aus dem npm-Paket `@v-idol/vidol-agent-sample-c` 1.0.0. Laut den in der Datei eingetragenen Bedingungen dürfen alle sie nutzen, verändern, weitergeben und kommerziell verwenden, ohne Namensnennung. Farben, Augen, Mantel, Haarstacheln, Axt und Bewegungen sind eigene Arbeit.
+- **3D-Modell des Totengräbers** (`assets/modell_grab.glb`, Probe): Form berechnet mit TripoSG von VAST-AI-Research (MIT, Code und Modell) aus dem Drehblatt des Auftraggebers, Bemalung aus demselben Blatt, Hände von der Grundfigur, Zuschnitt und Skelett eigene Arbeit. Freistellung RMBG und `diso` wurden nicht benutzt.
 - **Böden der Wegkarte, Münzen und Lagerplatz** (`assets/weg_*`, `assets/lager_*`, `assets/laden_*`): Bodenfotos und Gegenstände von Poly Haven, CC0, frei für jede Nutzung. Welche es sind, steht in `tools/art/wege/boden.py`, `lager.py` und `theke.py`, geholt mit `holen.py`. Die Münzen sind selbst modelliert.
 - **Schieferboden der Schlossdächer** (`assets/boden_dach_*`): „Grey Roof Tiles 02“ von Poly Haven, CC0, frei für jede Nutzung.
 - **Fotorealistische Kampfplätze** (`assets/platz_*`): Modelle (Bäume, Pflanzen, Felsen, Möbel, Statuen, Laternen) und Oberflächen von Poly Haven, CC0, frei für jede Nutzung. Die volle Liste steht in `tools/art/platz/holen.py`. Aufbau, Licht und Glasbild sind eigene Arbeit.
