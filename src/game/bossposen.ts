@@ -64,17 +64,40 @@ export const FROST_P = satz({
   steht: { b: 'k1' }, horcht: { b: 'k1', kopf: -7, dreh: -5 }, neigt: { b: 'k1', kopf: 4, lehn: -.014, sy: .992 }, lauert: { b: 'k2', lehn: .02, sy: .99 }, hebt: { b: 'a1', lehn: .02, sy: 1.01 }, stoesst: { b: 'a2', sy: .97, lehn: -.03, dreh: -5 }, haelt: { b: 'a2' }, greift: { b: 'a2', lehn: -.03, dreh: -8, sy: 1.01 }, holt: { b: 'k2', lehn: .06, dreh: 6 }, haucht: { b: 'k2', lehn: -.05, dreh: -8 }, wirft: { b: 'k2', lehn: -.07, dreh: -12, sy: .985 },
   treff1: { b: 'r1', lehn: .05, rot: .02 }, treff2: { b: 'r1', lehn: .01, sy: .985 }, matt: { b: 'r2' }, sinkt: { b: 'r2', sy: .975, lehn: -.02, kopf: 5 },
 });
+/** Nixe: k1 steht, das Kleid zerfließt zur Pfütze, der Haken hängt; k2 wirft, der Arm weit nach vorn; a1 schwingt die Kette über dem Kopf; a2 zieht mit beiden Händen; r1 getroffen; r2 sitzt im Trockenen. An `hand` von k2 und a2 beginnt die echte Kette. */
+export const NIXE_P = satz({
+  ruhe: { b: 'k1' }, wiegt: { b: 'k1', dreh: -7, lehn: -.008 }, schaut: { b: 'k1', kopf: -9, dreh: -3 }, neigt: { b: 'k1', kopf: 5, kipp: 3 },
+  schwingt: { b: 'a1' }, holt: { b: 'a1', lehn: .05, dreh: 5 }, wirft: { b: 'k2', lehn: -.05, dreh: -8, sy: .985 }, streckt: { b: 'k2', lehn: -.02 }, hebt: { b: 'k2', lehn: .04, sy: 1.02 },
+  haelt: { b: 'a2' }, stemmt: { b: 'a2', lehn: .035, sy: .985 }, reisst: { b: 'a2', lehn: .10, rot: .03, sy: .965, dreh: 7 }, wankt: { b: 'a2', lehn: -.08, dreh: -10 }, gleitet: { b: 'a2', lehn: -.14, sy: .96, dreh: -14 },
+  treff1: { b: 'r1', lehn: .03 }, treff2: { b: 'r1', sy: .98 }, faellt: { b: 'r1', lehn: -.12, sy: .95 },
+  liegt: { b: 'r2' }, atmet: { b: 'r2', sy: 1.012 }, blickt: { b: 'r2', kopf: -8, dreh: -4 }, sinkt: { b: 'r2', sy: .93, lehn: -.04 },
+});
 /** Teufel: k1 steht mit dem Dreizack, eine Hand in der Tasche, k2 stößt zu, r1 taumelt getroffen, r2 kniet am Dreizack, a1 holt über der Schulter aus, a2 rammt den Dreizack in den Boden. */
 export const TEUFEL_P = satz({ // k1 höchstens 6 Grad drehen, sonst knickt der Stab an der Hand
   ruhe: { b: 'k1', dreh: -2 }, blickt: { b: 'k1', dreh: -4, lehn: -.012 }, mustert: { b: 'k1', dreh: -2, lehn: .012, kopf: -4 }, befiehlt: { b: 'k1', dreh: -4, lehn: -.02, sy: 1.012 }, zorn: { b: 'k1', lehn: -.045 }, wiegt: { b: 'k1', lehn: .06, dreh: -8, sy: .985 },
   holt: { b: 'a1', lehn: .02 }, spannt: { b: 'a1', lehn: .05, dreh: 5, sy: .985 }, rammt: { b: 'a2', sy: .965, sx: 1.012 }, haelt: { b: 'a2' }, setztan: { b: 'k2', lehn: .05, dreh: 8, sy: .97 }, sticht: { b: 'k2', lehn: -.03, dreh: -4 }, bohrt: { b: 'k2', lehn: -.045, dreh: -7, sy: .985 },
   treff1: { b: 'r1', lehn: .03 }, treff2: { b: 'r1', sy: .985 }, zuck: { b: 'r1', lehn: .02 }, matt: { b: 'r2' }, endet: { b: 'r2', lehn: -.03, sy: .97, kipp: 5 },
 });
+/** Eiserner Heinrich: k1 steht, das Rad an der Seite, k2 schleudert es mit gestrecktem Arm (`ohne`: das Rad ist unterwegs), a1 holt weit nach hinten aus, a2 rammt mit dem Rad als Schild, r1 getroffen, die Hand am Herzen, r2 kniet neben dem Rad. */
+export const HEINRICH_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .995 }, schaut: { b: 'k1', dreh: -8, lehn: -.010 }, senkt: { b: 'k1', dreh: 5, kopf: -6, sy: .994 }, tobt: { b: 'k1', dreh: -9, lehn: -.030 }, tobt2: { b: 'k1', dreh: -5, lehn: -.022, sy: .985 },
+  spannt: { b: 'k1', lehn: .045, dreh: 6 }, holt: { b: 'a1', lehn: .02 }, holtweit: { b: 'a1', lehn: .065, rot: .03 }, schlaegt: { b: 'k2', lehn: -.05, dx: -8 }, wirft: { b: 'k2', lehn: -.035, ohne: 49 }, wartet: { b: 'k2', lehn: -.015, ohne: 49 }, faengt: { b: 'k1', lehn: .06, sy: .98 },
+  duckt: { b: 'a2', lehn: .05, sy: .97 }, rammt: { b: 'a2', lehn: -.06 }, steht: { b: 'a2', lehn: -.02 },
+  treff1: { b: 'r1', lehn: .035, rot: .015 }, treff2: { b: 'r1', sy: .985 }, zuck: { b: 'r1', lehn: .02 }, fasst: { b: 'r1', lehn: -.01 }, matt: { b: 'r2' }, matt2: { b: 'r2', sy: .985, lehn: -.012 }, sinkt: { b: 'r2', sy: .955, lehn: -.035 },
+});
 /** Blaubart: k1 ruht auf dem Schlüssel, k2 holt aus, k3 stößt und dreht, k4 kniet vor dem zerbrochenen Schlüssel, r1 getroffen, r2 hält den Schlüssel quer, r3 befiehlt mit ausgestrecktem Arm, r4 hängt gebeugt über dem Schlüssel. */
 export const BLAUBART_P = satz({
   ruhe: { b: 's1' }, schaut: { b: 's1', lehn: -.018 }, prueft: { b: 's1', dreh: -8 }, grollt: { b: 's1', lehn: -.02, dreh: -8 }, heb: { b: 's1', lehn: .05 }, hol: { b: 'a1', lehn: .03 }, stoss: { b: 'a2', lehn: -.05, dx: -8 }, dreht: { b: 'a2', lehn: -.03, rot: -.03 },
   schreitet: { b: 's2', lehn: -.05 }, packt: { b: 'r3', lehn: -.05 }, hebtan: { b: 'r3', sy: 1.02 }, oeffnet: { b: 'r3', lehn: .02, sy: 1.01 }, befiehlt: { b: 'r3' },
   treff1: { b: 'a3', lehn: .03 }, treff2: { b: 'a3', sy: .98 }, zuck: { b: 'a3' }, matt: { b: 'r4' }, sinkt: { b: 'r4', lehn: -.04, sy: .95 }, liegt: { b: 'k4' },
+});
+
+/** Geist im Glas: k1 schwebt mit hängenden Ketten, k2 stürzt greifend vor, r1 getroffen, r2 wird hochgerissen und läuft unten zu Rauch aus, a1 breitet die Arme aus, a2 reißt an den Ketten. Wie groß er ist, stellt `chef/geist.ts` ein. */
+export const GEIST_P = satz({
+  schwebt: { b: 'k1' }, senkt: { b: 'k1', lehn: -.03, kipp: 5, kopf: 8 }, mustert: { b: 'k1', dreh: -12, kopf: -10 }, reckt: { b: 'k1', sy: 1.035, sx: .985, kopf: 6 },
+  ballt: { b: 'r2', lehn: .06, dreh: -8 }, stuerzt: { b: 'k2', lehn: -.05, rot: -.05 }, durch: { b: 'k2', lehn: -.12, sx: 1.06, rot: -.10 }, haelt: { b: 'k2', dreh: -10 },
+  breitet: { b: 'a1', dreh: -6 }, waechst: { b: 'a1', sy: 1.04, lehn: .02 }, thront: { b: 'a1' }, reisst: { b: 'a2', lehn: -.05 }, zerrt: { b: 'a2', lehn: .05, sy: .98 },
+  treff1: { b: 'r1', lehn: .06, rot: .03 }, treff2: { b: 'r1', sy: .97 }, saugt: { b: 'r2' }, saugt2: { b: 'r2', sy: 1.10, sx: .93 }, greift: { b: 'r2', lehn: -.07 }, matt: { b: 'r1', kipp: 10, sy: .96 },
 });
 
 /** Marionette: k1 hängt an den Fäden, k2 greift im Flug, a1 hängt rücklings durch, a2 dreht sich auf der Zehe, r1 getroffen, r2 auf den Knien, r3 hängt nur noch an einem Arm, r4 sitzt zerbrochen da. Unterarme, Unterschenkel und in a1 der Kopf sind lose Glieder (`glied`): Sie baumeln von selbst, hier stehen nur die Winkel, in denen sie verdreht sind. */
@@ -107,3 +130,16 @@ export function rumpelRuhe(t: number): Blattpose { const P = RUMPEL_P, u = t % 8
 export const DREIZEHN_P = satz({
   ruhe: { b: 'k1' }, spiegelt: { b: 'k2' }, stell: { b: 'k1' }, heb: { b: 'k2' }, kipp: { b: 'r4' }, schaut: { b: 'k1' }, offen: { b: 'r2' }, zu: { b: 'k2' }, zieht: { b: 'k2' }, ruft: { b: 'r2' }, fluch: { b: 'r4' }, zuck: { b: 'r1' }, treffA: { b: 'r1' }, matt: { b: 'r3' }, steht: { b: 'k3' }, bricht: { b: 'k4' },
 });
+
+/** Hans mein Igel: k1 kauert sprungbereit (Ruhe), k2 springt mit ausgestreckten Krallen, a1 dreht sich ein und schleudert, a2 steht aufrecht und spielt den Dudelsack, r1 zurückgeworfen, r2 zusammengerollt am Boden, auch als rollende Kugel. */
+export const HANS_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .982, sx: 1.008 }, wittert: { b: 'k1', kopf: -9, lehn: -.02 }, horcht: { b: 'k1', kopf: 10, dreh: 5, sy: 1.01 }, duckt: { b: 'k1', sy: .90, sx: 1.04, lehn: -.05, kipp: 5 }, landet: { b: 'k1', sy: .86, sx: 1.06, lehn: -.04 },
+  springt: { b: 'k2', lehn: -.06, dreh: -6 }, reisst: { b: 'k2', rot: -.20, lehn: -.10, dreh: -14 }, zurueck: { b: 'k2', rot: .10, lehn: .06 },
+  spannt: { b: 'a1', lehn: .05, dreh: 7 }, straeubt: { b: 'a1', sy: 1.02, sx: 1.03, lehn: .02 }, schleudert: { b: 'a1', lehn: -.12, dreh: -20, sy: .96 }, haelt: { b: 'a1', lehn: -.05, dreh: -10 },
+  setztan: { b: 'a2', lehn: .02, kopf: 6 }, spielt: { b: 'a2' }, spielt2: { b: 'a2', sx: 1.018, sy: 1.006, kopf: -4, lehn: -.012 },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .03 }, taumelt: { b: 'r1', rot: .07, lehn: .04 }, matt: { b: 'r2' }, matt2: { b: 'r2', sy: .975, sx: 1.01 }, liegt: { b: 'r2', sy: .96 },
+});
+/** Die Kugel: zusammengerollt, um ihre eigene Mitte gedreht (`w` im Bogenmaß, negativ rollt sie nach links). */
+export function hansKugel(w: number, k = 1): Blattpose { const x = -5, y = -68, sx = .86 * k, sy = 1.04 * k, c = Math.cos(w), s = Math.sin(w), X = x * sx, Y = y * sy; return { b: 'r2', rot: w, sx, sy, dx: -(X * c - Y * s), dy: -92 - (X * s + Y * c) }; }
+/** Er sitzt nie ganz still wie ein Mensch: lange lauern, dann ein kurzer Ruck des Kopfs, wie ein Tier, das etwas hört. */
+export function hansRuhe(t: number): Blattpose { const u = t % 9.1, P = HANS_P; return u > 3.2 && u < 4.1 ? P.wittert : u > 4.1 && u < 4.5 ? P.duckt : u > 6.9 && u < 8.2 ? P.horcht : Math.floor(t * 1.1) % 2 ? P.atmet : P.ruhe; }

@@ -8,6 +8,7 @@ import type { CardId, EnemyId, TroopId } from './data.ts';
 import { Rng } from './rng.ts';
 import { CHEFS } from './chef/index.ts';
 import type { Regel } from './chef/art.ts';
+import type { Stacheln } from './chef/hans.ts';
 import { PLUS, RB } from './relikte.ts';
 import type { RelikId } from './relikte.ts';
 import { BOSSE } from './map.ts';
@@ -61,7 +62,7 @@ export interface Step {
   /** Risse im Spiegel nach dem Schritt, und welche deiner Karten er zurückwirft. */
   risse?: number; spiegelt?: CardId;
   /** Truppe, die dem Lied folgt, zurückkommt oder dich gerade angreift. */ gelockt?: TroopId; /** Töne des Lieds, die noch klingen. */ toene?: number;
-  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[]; /** Karten, um die es geht. */ karten?: CardId[]; /** Väterchen Frost: welche Karten eingefroren sind, und von welcher der Zapfen stammt, mit dem er zuschlägt. */ eis?: CardId[]; beute?: CardId; /** Wessen Augen im Sack liegen. */ augen?: ('main' | TroopId)[]; /** Welche Tür (1 bis 3), und wie viele Riegel sie insgesamt hat. */ tuer?: number; von?: number;
+  /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[]; /** Karten, um die es geht. */ karten?: CardId[]; /** Väterchen Frost: welche Karten eingefroren sind, und von welcher der Zapfen stammt, mit dem er zuschlägt. */ eis?: CardId[]; beute?: CardId; /** Hans mein Igel: wo seine Stacheln stecken. */ stacheln?: Stacheln; /** Wessen Augen im Sack liegen. */ augen?: ('main' | TroopId)[]; /** Welche Tür (1 bis 3), und wie viele Riegel sie insgesamt hat. */ tuer?: number; von?: number;
   /** Stand der Ladung (0 bis 1) der Gefährten, die dieses Glied aufgeladen hat. Nach dem großen Moment 0. */ ladung?: Partial<Record<TroopId, number>>;
   /** Gefährten, deren passive Fähigkeit in diesem Glied gewirkt hat. */ passiv?: TroopId[];
   /** Ein eigener Schlag, der nicht trifft: `hits` ist leer, nichts reagiert darauf. */ daneben?: true;
@@ -125,6 +126,7 @@ export class Combat {
   }
 
   /** Nummer des letzten Glieds der laufenden Kette. */
+  /** Glieder dieser Kette ab dem n-ten, für Regeln der Bosse. */ seit(n: number): readonly Step[] { return this.steps.slice(n); }
   letzter(): number { return this.steps.length - 1; }
   has(c: CardId): boolean { return this.cards.includes(c); }
   /** Gilt diese Regel, durch ein Relikt oder die passive Fähigkeit eines Gefährten? */

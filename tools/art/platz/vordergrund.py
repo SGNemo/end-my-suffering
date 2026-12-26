@@ -19,6 +19,19 @@ borke=stoff('pine_bark',1.4,(.7,.72,.78),.5,sat=.4)
 def wald():
     um(lambda:grab(0,0,0,1.6,1.05,.26,1,stei,R),120,1120,3.0,.35,(0,.15)); da('fern_02',330,1130,6,0); da('fern_02',30,1040,5.5,2); da('fern_02',620,1190,5,1)
     P=[wo(1905,1200),wo(1880,900),wo(1915,600),wo(1890,250),wo(1950,-60)]; rohr([Vector(p) for p in P],[2.0,1.35,1.1,1.0,1.1],borke,6); da('root_cluster_01',1770,1190,2.6,1); da('fern_02',1560,1150,6.5,3); da('fern_02',1180,1200,4.5,1); zweige(-60,-30,330,6,borke); zweige(1930,120,60,3,borke,None,-1)
+def dorn():
+    """Dicke Dornenranken in den unteren Ecken und eine, die oben links hereinhängt."""
+    V=[];F=[]; m=glatt('dv',(.16,.09,.06),.5)
+    def kante(P,r):
+        P=[Vector(wo(*p)) for p in P]; P=[P[0]*2-P[1]]+P+[P[-1]*2-P[-2]]; Q=[]
+        for i in range(1,len(P)-2):
+            a,b,c,d=P[i-1:i+3]
+            for k in range(14): t=k/14; Q.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
+        n=len(Q); rohr(Q,[r*(1-.6*i/n) for i in range(n)],borke,4)
+        for i in range(2,n-1,2):
+            t=(Q[i+1]-Q[i-1]).normalized(); w=Vector((-t.z,0,t.x))*R.choice((-1,1))+Vector((0,-.3,0)); w.normalize(); rr=r*(1-.6*i/n); l=rr*R.uniform(1.6,2.8); p=Q[i]+w*rr*.8; k=len(V); s_=t*rr*.55; V.extend([tuple(p-s_),tuple(p+s_),tuple(p+Vector((0,rr*.5,0))),tuple(p+w*l+t*l*.35)]); F.extend([(k,k+1,k+3),(k+1,k+2,k+3),(k+2,k,k+3)])
+    kante([(-80,760),(60,860),(150,1000),(330,1050),(470,1160)],.62); kante([(-60,1010),(110,960),(260,930),(330,1010),(300,1140)],.34); kante([(1990,640),(1880,800),(1850,950),(1690,1010),(1560,1150)],.66); kante([(1980,980),(1830,900),(1720,900),(1640,980),(1690,1120)],.36); kante([(-70,60),(90,60),(230,20),(380,-50)],.32); kante([(120,-60),(130,60),(90,160),(120,230)],.16)
+    netz('dv',V,F,m); da('fern_02',560,1190,4.6,1); da('fern_02',1420,1200,4.6,3)
 def moor():
     h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
     for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
@@ -73,6 +86,20 @@ def theater():
     block(E,0,-15.4,wo(960,1108)[2]-1.7,44,.5,2.4,R)
     tuch((wo(-60,-60),wo(330,-60),wo(70,250),wo(-60,600)),t,R,40,30,.4,.35,3.2); tuch((wo(1990,-60),wo(1600,-60),wo(1850,230),wo(1990,520)),t,R,40,30,.4,.35,3.2)
     for px,py in ((452,150),(1480,96)): rohr([Vector(wo(px,-60)),Vector(wo(px+6,py))],.04,holz); x,y,z=wo(px+6,py+26); kugel(x,y,z,.30,stoff('burlap' if False else 'dark_wood',.8,sat=.2),1.25)
+def teich():
+    h=glatt('halm',(.10,.17,.12),.7); k=glatt('kolben',(.10,.05,.025),.9); bl=blattstoff('weide',(.05,.10,.07),(.10,.15,.09)); rost=glatt('rost',(.22,.10,.05),.7,.5)
+    for px,py,z,g in ((40,1130,14,2.8),(210,1170,9,2.0),(1780,1140,15,3.2),(1890,1110,18,4.4),(1600,1190,8,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
+    V=[];F=[] # Weidenruten hängen oben in die Ecken
+    for i in range(46):
+        links=i%5<3; px=(-60+430*R.random()**1.5) if links else (1985-330*R.random()**1.5); lang=(520*(1-px/520) if links else 420*(1-(1985-px)/460))*R.uniform(.45,1)+40; a,b=Vector(wo(px,-70)),Vector(wo(px+R.uniform(-30,30),lang)); n=max(4,int((b-a).length/.30))
+        for j in range(n):
+            p=a.lerp(b,j/n)+Vector((.10*math.sin(j*.5+i),0,0))
+            for sx in (-1,1): l=R.uniform(.34,.55); e=Vector((sx*R.uniform(.25,.5),0,-.85)).normalized()*l; q=Vector((-e.z,0,e.x)).normalized()*l*.10; m=len(V); V+=[tuple(p),tuple(p+e*.45+q),tuple(p+e),tuple(p+e*.45-q)]; F.append((m,m+1,m+2,m+3))
+    o=netz('ruten',V,F,bl); o.data.attributes.new('zufall','FLOAT','POINT').data.foreach_set('value',[(i//4*7%10)/10 for i in range(len(V))])
+    a,b=Vector(wo(1700,-60)),Vector(wo(1716,150)); n=int((b-a).length/.40)
+    for i in range(n):
+        p=a.lerp(b,(i+.5)/n); t=np.linspace(0,math.tau,15)[:-1]; rohr([tuple(p+Vector((.14*math.sin(v)*(1 if i%2 else .25),-.12*math.sin(v)*(0 if i%2 else 1),.29*math.cos(v)))) for v in t],.045,rost,2,True)
+    rohr([tuple(b+Vector((x*1.1,0,z*1.1))) for x,z in ((0,.05),(0,-.45),(.03,-.80),(.20,-1.04),(.46,-1.02),(.60,-.80),(.58,-.55))],[.09,.09,.10,.10,.08,.06,.008],rost,3)
 def hoelle():
     def ket(px,y0,y1,k=1):
         a,b=Vector(wo(px,y0)),Vector(wo(px+R.uniform(-30,30),y1)); n=int((b-a).length/(.42*k))
@@ -81,6 +108,26 @@ def hoelle():
     ket(70,-60,470); ket(190,-60,250,.8); ket(1850,-60,380); ket(1735,-60,170,.8)
     def boecke(): [rohr([(x,0,0),(x*1.05,0,1.0),(x*.8,0,1.9),(x*1.1,0,2.4)],[.12,.10,.08,.02],eis) for x in (-.5,0,.5)]; rohr([(-.7,0,.75),(.7,0,.75)],.09,eis)
     um(boecke,1880,1130,2.6,.2,(0,-.12)); um(lambda:[block(E,R.gauss(0,1.3),0,R.random()*.25,.6,.5,.42,R,R.random()*3,(R.random(),R.random())) for _ in range(11)],70,1130,2.4); um(lambda:[block(E,R.gauss(0,.9),0,R.random()*.15,.5,.5,.36,R,R.random()*3,(R.random(),R.random())) for _ in range(7)],1560,1150,1.9)
+def hohlweg():
+    # Eine Buchenwurzel greift links ins Bild, rechts lehnt ein altes Kutschenrad am Stamm, oben hängen kahle Äste
+    def wur(px,py,w,l,d):
+        P=[]; a=w; x,y=px,py
+        for k in range(12): P.append(Vector(wo(x,y))); a+=R.gauss(0,.16); x+=l/12*math.cos(a); y+=l/12*math.sin(a)
+        rohr(P,[d*(1-.8*k/12) for k in range(12)],borke,4)
+    rohr([Vector(wo(*p)) for p in ((-70,1160),(-40,860),(-75,560),(-50,250),(-90,-60))],[2.1,1.35,1.1,1.0,1.1],borke,6)
+    for w,l,d in ((.55,430,.34),(.30,360,.26),(.85,330,.30),(.12,250,.20)): wur(-20,960,w,l,d)
+    um(lambda:rad(1.0,holz,eis,12),1800,985,3.0,.45,(.16,.12)); da('fern_02',330,1165,5.0,0); da('fern_02',1560,1150,5.5,3); da('fern_02',1900,1140,5.5,1); zweige(-60,-40,440,8,borke); zweige(1980,-50,400,7,borke,None,-1)
+def gruft():
+    # Bauchige Flaschen links und rechts, eine liegt, Eichenwurzeln hängen von oben herein
+    gl=glatt('fgl',(.10,.12,.11),.10,.1); ko=glatt('fko',(.30,.20,.12),.9); PR=((0,.0),(0,.62),(.10,.74),(.45,.80),(.85,.76),(1.12,.52),(1.28,.27),(1.45,.22),(1.95,.21),(1.98,.29),(2.10,.29),(2.12,.18))
+    def fl():
+        n=40; V=[(r*math.cos(a*math.tau/n),r*math.sin(a*math.tau/n),z) for z,r in PR for a in range(n)]; o=netz('fl',V,[(j*n+a,j*n+(a+1)%n,(j+1)*n+(a+1)%n,(j+1)*n+a) for j in range(len(PR)-1) for a in range(n)],gl,True); walze(0,0,1.95,.19,.42,ko,20)
+    um(fl,105,1150,2.9,0,(0,-.07)); um(fl,330,1165,1.7,0,(0,.10)); um(fl,1845,1155,2.5,0,(0,.09)); um(fl,1600,1135,1.5,.4,(0,1.35)); um(lambda:[block(E,R.gauss(0,1.1),0,R.random()*.2,.55,.5,.36,R,R.random()*3,(R.random(),R.random())) for _ in range(9)],1740,1165,2.0)
+    for px,l,r,d in ((40,520,.34,1),(215,260,.17,1),(1880,430,.30,-1),(1700,210,.15,-1),(1790,300,.10,-1)):
+        P=[Vector(wo(px,-70))]; x,y=px,-70; w=0
+        while y<l: w=w*.7+R.gauss(0,9); x+=w; y+=R.uniform(26,44); P.append(Vector(wo(x,y)))
+        n=len(P); rohr(P,[r*(1-.9*k/n)*(1+.18*noise.noise(Vector((k*.6,px,0))))+.012 for k in range(n)],borke,5)
+        for k in range(2,n,2): d_=Vector((R.gauss(0,.8),0,-R.uniform(.5,1.6))); rohr([P[k],P[k]+d_*.5+Vector((R.gauss(0,.16),0,0)),P[k]+d_],[r*.28,r*.16,.01],borke,2)
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))
