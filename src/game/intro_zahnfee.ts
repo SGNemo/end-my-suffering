@@ -1,9 +1,9 @@
 /** Die Zahnfee: 1 Augen glimmen auf (unsere gemalten Augen in Magenta, Pupille als Spirale), 2 harter Schnitt auf den Zahn in ihrer Hand, 3 langsam nach außen, dabei gehen die Augen auf ihren Flügeln nacheinander an, 4 ganze Figur mit Zange und Namen.
  *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). Das Licht der Flügelaugen ist eine eigene Ebene, gerechnet aus der Vorlage. */
-import { BILD } from './assets.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts';
 import { augenart, irisAus, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
-import { H, W, glut, ladeBild, lage, male, name, nebel, rand, sanft, schein, seite } from './intro.ts';
+import { H, W, glut, ladeBild, lage, male, nebel, rand, sanft, schein, seite } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = readonly [number, number, number]; type Feld = readonly [number, number, number, number];
 const TAU = Math.PI * 2, LICHT: RGB = [255, 30, 235], KERN: RGB = [255, 190, 250], NEBEL: RGB = [134, 74, 158], GRAU: RGB = [120, 112, 146], NACHT: RGB = [4, 2, 9], FARBE: [number, number, number] = [1, .22, .94];
@@ -56,11 +56,11 @@ async function baue(): Promise<Einstellung[]> {
       schein(g, X, Y, 430, LICHT, .10 + .34 * k); schein(g, X, Y, 210, [244, 236, 255], .10 + .42 * k); rand(g, .72, NACHT); dunst(g, t, H * .62, H * .58, .42, 60); staub(g, t, 12, 11); } },
     { s: 1.05, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 3.35 - .83 * u, L = lage(338 + 46 * u, 420 + 56 * u, W / 2, H / 2, s); male(g, nah, L);
       fluegel(g, L, i => { const an = sanft(.22 + i * .13, .34 + i * .13, q); return an * (.85 + .15 * Math.sin(t * 4.2 + i)) + .5 * an * (1 - sanft(.34 + i * .13, .62 + i * .13, q)); }); augen(g, L, t); rand(g, .5, NACHT); dunst(g, t, H * .74, H * .46, .4, 50); staub(g, t, 18, 17); } },
-    { s: 1.45, ein: 'dunkel', male(g, t, u) { const z = 1.34 - .03 * u, L = lage(768, 52, W + 6, 0, z), k = puls(t); himmel(g, GANZ_H); links(g, ganz, L); fluegelGanz(g, L, i => 1 + .18 * Math.sin(t * 3.1 + i * 1.3));
+    { s: 1.05, ein: 'dunkel', male(g, t, u) { const z = 1.34 - .03 * u, L = lage(768, 52, W + 6, 0, z), k = puls(t); himmel(g, GANZ_H); links(g, ganz, L); fluegelGanz(g, L, i => 1 + .18 * Math.sin(t * 3.1 + i * 1.3));
       const [zx, zy] = L.p(186, 112); schein(g, zx, zy, 250, LICHT, .16 + .05 * Math.sin(t * 3));
       for (const a of AUGEN_GANZ) { const [X, Y] = L.p(a.x, a.y), R = 5.4 * z; setze(g, L, [a.m], X, Y, R, -.10); schein(g, X, Y, R * 4, LICHT, .42 * k); schein(g, X, Y, R * 1.1, KERN, .28 * k, .75); faeden(g, X, Y, a.s, R * 1.3, t, .8 * k, -.10); }
-      seite(g, W * .5, .5, NACHT); rand(g, .3, NACHT); dunst(g, t, H * .62, H * .56, .42, 40, GRAU); dunst(g, t + 5, H * .74, H * .42, .5, 70); staub(g, t, 20, 23); name(g, 'Die', 'Zahnfee', sanft(.10, .42, u), [255, 50, 235], '#f8e6fb'); } },
+      seite(g, W * .5, .5, NACHT); rand(g, .3, NACHT); dunst(g, t, H * .62, H * .56, .42, 40, GRAU); dunst(g, t + 5, H * .74, H * .42, .5, 70); staub(g, t, 20, 23); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_ZAHNFEE: Intro = { id: 'zahnfee', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_ZAHNFEE: Intro = { id: 'zahnfee', lade: () => fertig ??= mitAuftritt(baue(), 'zahnfee', FEE_AUGEN), frei: () => { auftrittFrei('zahnfee'); fertig = undefined; } };

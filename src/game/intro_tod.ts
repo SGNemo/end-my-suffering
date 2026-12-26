@@ -1,11 +1,11 @@
 /** Gevatter Tod, der Endboss: drei Bilder des Auftraggebers (Kerzenhöhle, Nahaufnahme mit der Glocke über einer Kerze, ganze Figur), nur zugeschnitten, bewegt und abgedunkelt.
  *  Er ist der ruhigste von allen: Kerzenflammen flackern leicht, sonst nichts. Keine Partikel, kein Nebel, kein Pulsieren; auch das weiße Licht aus seinen Augen zieht nur langsam. Der einzige harte Akzent ist der Schnitt auf die Glocke, unter der eine Kerze ausgeht.
  *  Einzig die Augen sind unsere (auge.ts, Pupille 'punkt'): schwarz mit einem weißen Lichtpunkt, im Streifen ganz gemalt, in den Bildern eingesetzt. */
-import { BILD } from './assets.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts';
 import { Augenbild, RUHIG, augenart, irisAus, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
 import { sfx } from './audio.ts';
-import { H, W, breit, feiner, ladeBild, lage, male, name, rand, sanft, schein, seite, seiten, zf } from './intro.ts';
+import { H, W, breit, feiner, ladeBild, lage, male, rand, sanft, schein, seite, seiten, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 /** Augen dieser Figur, überall in derselben Farbe. */
 export const TOD_AUGEN = augenart({
@@ -89,9 +89,9 @@ const aus = (g: Ctx, L: Lage, k: number) => { const [x, y] = L.p(100.5, 672), z 
     { s: .8, ein: 'schnitt', male(g, t, u) { const z = 1.02 + .02 * u, o = H / 2 - SH / 2 * z; g.globalAlpha = sanft(.05, .3, u); g.drawImage(punkte, W / 2 - W / 2 * z, o, W * z, SH * z); g.globalAlpha = sanft(.25, .8, u); g.drawImage(streif, W / 2 - W / 2 * z, o, W * z, SH * z); g.globalAlpha = 1; { const E = W / bild.breit * z; g.save(); g.beginPath(); g.rect(0, o, W, SH * z); g.clip(); for (const a of bild.augen) aura(g, W / 2 + a.x * E, H / 2 + (a.y + .16 * a.R) * E, a.s, a.R * E, t, .9 * sanft(.35, .9, u)); g.restore(); } for (const [a, b] of [[o - 1, 1], [H - o + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 80); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 80), W, 80); } rand(g, .8, [0, 0, 0]); } },
     { s: .85, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(384 - 34 * (1 - u), 430 + 150 * u, W / 2, H / 2, 1.85 - .85 * u); g.drawImage(fern, -40, -40); koerper(g, L); breit(g, nah, L, 170 * L.s); feuerNah(g, L, t, .8); augen(g, L, t); aus(g, L, 1); rand(g, .7, NACHT); } },
     // Die Kamera fährt an ihm hoch, oben wird sie langsam und bleibt stehen
-    { s: 2.9, kurz: { s: 2, ab: .9 }, ein: 'dunkel', ton: () => sfx.glocke(), male(g, t, u) { const z = 1.72, f = sanft(-.06, .62, Math.min(1, u)), L = lage(384, 1280 - H / z / 2 - (1280 - H / z) * f, W * .655, H / 2, z); seiten(g, ganz, L, 200); g.drawImage(meer, L.x - 768 * z, L.p(0, 905)[1], meer.width * z, 375 * z); breit(g, ganz, L, 200); feuerGanz(g, L, t); for (const [x, y, r, sg] of AUGEN_GANZ) { const [X, Y] = L.p(x, y); schein(g, X, Y, r * 4 * z, KALT, .5); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, r * z, 0, TAU); g.fill(); aura(g, X, Y, sg, 8 * z, t, .8, -.2); }
-      seite(g, W * .5, .8 * f, NACHT); rand(g, .5, NACHT); name(g, 'Gevatter', 'Tod', sanft(.45, .60, u), [150, 180, 215], '#eef3f9'); } },
+    { s: 2.0, ein: 'dunkel', ton: () => sfx.glocke(), male(g, t, u) { const z = 1.72, f = sanft(-.06, .62, Math.min(1, u)), L = lage(384, 1280 - H / z / 2 - (1280 - H / z) * f, W * .655, H / 2, z); seiten(g, ganz, L, 200); g.drawImage(meer, L.x - 768 * z, L.p(0, 905)[1], meer.width * z, 375 * z); breit(g, ganz, L, 200); feuerGanz(g, L, t); for (const [x, y, r, sg] of AUGEN_GANZ) { const [X, Y] = L.p(x, y); schein(g, X, Y, r * 4 * z, KALT, .5); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, r * z, 0, TAU); g.fill(); aura(g, X, Y, sg, 8 * z, t, .8, -.2); }
+      seite(g, W * .5, .8 * f, NACHT); rand(g, .5, NACHT); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_TOD: Intro = { id: 'tod', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_TOD: Intro = { id: 'tod', lade: () => fertig ??= mitAuftritt(baue(), 'tod', TOD_AUGEN), frei: () => { auftrittFrei('tod'); fertig = undefined; } };

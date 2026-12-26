@@ -1,8 +1,8 @@
 /** Das Irrlicht: 1 ein einzelnes Licht in der Ferne, 2 weitere gehen nacheinander an, 3 ganze Totale mit der großen Flamme, 4 harter Schnitt aufs Gesicht über dem Wasser mit Namen.
  *  Beide Bilder stammen vom Auftraggeber. Zur Totale gibt es eine Fassung mit ausgeschalteten Lichtern (`_leer`); was beide unterscheidet, ist die Flammenebene, die hier nur an- und ausgeht, flackert und schwebt. In der Totale bleibt die große Flamme ohne Gesicht, erst die Nahaufnahme zeigt es.
  *  Einzig die Iris ist unsere. */
-import { BILD } from './assets.ts'; import { IRRLICHT_AUGEN, KERN, LICHT } from './irrlicht.ts'; import { AugenImBild } from './augen_im_bild.ts'; import type { AugeImBild } from './augen_im_bild.ts';
-import { H, W, breit, ladeBild, lage, name, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts'; import { IRRLICHT_AUGEN, KERN, LICHT } from './irrlicht.ts'; import { AugenImBild } from './augen_im_bild.ts'; import type { AugeImBild } from './augen_im_bild.ts';
+import { H, W, breit, ladeBild, lage, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = [number, number, number]; type Bild = HTMLImageElement;
 const TAU = Math.PI * 2, NEBEL: RGB = [70, 170, 165], NACHT: RGB = [1, 6, 9];
@@ -41,7 +41,7 @@ async function baue(): Promise<Einstellung[]> {
   // Reihenfolge der kleinen Lichter: das erste, dann die Flämmchen am Himmel, dazwischen die Punkte am Horizont
   const L1 = F.reduce((a, f, i) => Math.hypot(f.x + f.w / 2 - ERSTES[0], f.y + f.h / 2 - ERSTES[1]) < Math.hypot(F[a]!.x + F[a]!.w / 2 - ERSTES[0], F[a]!.y + F[a]!.h / 2 - ERSTES[1]) ? i : a, 0);
   const oben = F.map((f, i) => i).filter(i => i !== gross && i !== L1 && F[i]!.y < 725).sort((a, b) => F[b]!.y - F[a]!.y + 160 * (zf(a, 3) - zf(b, 3))), rang = new Map(oben.map((i, k) => [i, k / oben.length] as const));
-  const T1 = .8, T2 = 1.05, T3 = .95, T4 = 1.35, zuend = F.map((f, i) => i === L1 ? .12 : f.y > WASSER ? 9 : T1 + .06 + (rang.get(i) ?? .25 + .75 * zf(i, 8)) * (T2 - .16));
+  const T1 = .8, T2 = 1.05, T3 = .95, T4 = 1.05, zuend = F.map((f, i) => i === L1 ? .12 : f.y > WASSER ? 9 : T1 + .06 + (rang.get(i) ?? .25 + .75 * zf(i, 8)) * (T2 - .16));
   const atem = (t: number, i: number) => .86 + .09 * Math.sin(t * 9 + i * 2.3) + .05 * Math.sin(t * 17 + i * 4.1);
 
   const grund = (g: Ctx, b: Bild, um: HTMLCanvasElement, L: Lage, k: number) => { g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(um, L.x - 2 * b.width * L.s, L.y, um.width * L.s, um.height * L.s); g.restore(); breit(g, b, L, 110 * L.s); if (k < 1) { g.fillStyle = `rgba(0,2,4,${1 - k})`; g.fillRect(0, 0, W, H); } };
@@ -77,8 +77,8 @@ async function baue(): Promise<Einstellung[]> {
     { s: T3, ein: 'schnitt', male(g, t, u) { const q = u * u * (1.6 - .6 * u), an = sanft(0, .4, u), L = lage(384 + 6 * q, 640 - 60 * q, W / 2, H / 2, .86 + .52 * q); grund(g, weitLeer, umWeit, L, .78 + .14 * an); const a = sanft(0, .3, u); lichter(g, L, t); grosse(g, L, t, a); rand(g, .75 - .15 * an, NACHT); boden(g, t, H * .66, H * .5, .30 - .14 * an, 40); boden(g, t + 5, H * .84, H * .34, .20 * an, 80); } },
     { s: T4, ein: 'schnitt', male(g, t, u) { const L = lage(400, 452, W * .655, H * .47, 1.34 + .05 * u), dy = 4 * Math.sin(t * 2.1), k = atem(t, 0), auf = sanft(.12, .45, u * T4); g.fillStyle = '#01070a'; g.fillRect(0, 0, W, H); g.save(); g.globalAlpha = .55; g.drawImage(umWeit, -500, -340, umWeit.width * .9, umWeit.height * .9 + 300); g.restore();
       gesicht(g, L, t, dy); const A = { ...L, p: (a: number, b: number): P => L.p(a, b + dy) } as Lage; augen.male(g, A, AUGEN, t, .9 * auf, [-.12, 0], .75 + .5 * auf);
-      const [X, Y] = L.p(410, 520 + dy); schein(g, X, Y, 640 * L.s, LICHT, .13 * k, .5); seite(g, W * .46, .85, NACHT); rand(g, .5, NACHT); boden(g, t, H * .74, H * .42, .24, 46); boden(g, t + 5, H * .86, H * .32, .30, 80); name(g, 'Das', 'Irrlicht', sanft(.10, .42, u), LICHT, '#e4fffa'); } },
+      const [X, Y] = L.p(410, 520 + dy); schein(g, X, Y, 640 * L.s, LICHT, .13 * k, .5); seite(g, W * .46, .85, NACHT); rand(g, .5, NACHT); boden(g, t, H * .74, H * .42, .24, 46); boden(g, t + 5, H * .86, H * .32, .30, 80); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_IRRLICHT: Intro = { id: 'irrlicht', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_IRRLICHT: Intro = { id: 'irrlicht', lade: () => fertig ??= mitAuftritt(baue(), 'irrlicht', IRRLICHT_AUGEN), frei: () => { auftrittFrei('irrlicht'); fertig = undefined; } };

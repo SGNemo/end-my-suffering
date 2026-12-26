@@ -1,10 +1,10 @@
 /** Der Rattenfänger: 1 Augen glimmen auf (unsere gemalten Augen in seinem Grün), 2 harter Schnitt auf Grinsen und Flöte (sie klingt in seiner Musik, die allein mit ihr beginnt), 3 langsam nach außen, 4 Gasse mit Namen.
  *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). */
-import { BILD } from './assets.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts';
 import { augenart, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
 import { F_AUGEN } from './faenger3d.ts';
-import { H, W, breit, glut, ladeBild, lage, male, name, nebel, rand, sanft, schein, seite } from './intro.ts';
+import { H, W, breit, glut, ladeBild, lage, male, nebel, rand, sanft, schein, seite } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = readonly [number, number, number];
 const TAU = Math.PI * 2, LICHT: RGB = [40, 230, 130], KERN: RGB = [170, 255, 205], NEBEL: RGB = [70, 150, 112], NACHT: RGB = [1, 5, 5], FARBE: [number, number, number] = [.25, 1, .6];
@@ -35,10 +35,10 @@ async function baue(): Promise<Einstellung[]> {
       const q = sanft(0, .62, u), [a, b] = FLOETE, [X, Y] = L.p(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q), k = Math.sin(Math.PI * Math.min(1, .12 + q * .88)); g.save(); g.translate(X, Y); g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); g.scale(4.2, 1); schein(g, 0, 0, 46, [190, 255, 225], k, .9); g.restore(); schein(g, X, Y, 330, [90, 240, 160], .5 * k);
       rand(g, .6, NACHT); dunst(g, t, H * .56, H * .62, .55, 70); funken(g, t, 14, 11); } },
     { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 1.5 - .6 * u, L = lage(384, 470 + 142 * u, W / 2, H / 2, s); g.drawImage(fern, -180 + 60 * u, 0); breit(g, nah, L, 150 * s); augen(g, L, t); rand(g, .75, NACHT); dunst(g, t, H * .50, H * .66, .75, 60); dunst(g, t + 7, H * .30, H * .5, .3, 34); funken(g, t, 20, 17); } },
-    { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = .855 + .02 * u, L = lage(384, 0, W * .665, 0, z), k = puls(t); g.drawImage(gasse, -140 - 24 * u, 0); breit(g, ganz, L, 170);
+    { s: 1.05, ein: 'dunkel', male(g, t, u) { const z = .855 + .02 * u, L = lage(384, 0, W * .665, 0, z), k = puls(t); g.drawImage(gasse, -140 - 24 * u, 0); breit(g, ganz, L, 170);
       for (const [x, y, s] of AUGEN_GANZ) { const [X, Y] = L.p(x, y), R = 9 * z; schein(g, X, Y, R * 3.4, LICHT, .5 * k); schein(g, X, Y, R * 1.1, KERN, .5 * k, .75); faeden(g, X, Y, s, R * 1.3, t, .85 * k); }
-      seite(g, W * .60, .86, NACHT); rand(g, .45, NACHT); dunst(g, t, H * .56, H * .62, .7, 46); dunst(g, t + 5, H * .74, H * .4, .6, 80); funken(g, t, 22, 23); name(g, 'Der', 'Rattenfänger', sanft(.10, .42, u), [70, 230, 140], '#e4f3e8'); } },
+      seite(g, W * .60, .86, NACHT); rand(g, .45, NACHT); dunst(g, t, H * .56, H * .62, .7, 46); dunst(g, t + 5, H * .74, H * .4, .6, 80); funken(g, t, 22, 23); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_FAENGER: Intro = { id: 'faenger', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_FAENGER: Intro = { id: 'faenger', lade: () => fertig ??= mitAuftritt(baue(), 'faenger', ART), frei: () => { auftrittFrei('faenger'); fertig = undefined; } };
