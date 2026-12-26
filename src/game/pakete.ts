@@ -11,6 +11,7 @@ export const PAKETE: Record<string, string[]> = {
   hoelle: ['platz_hoelle_', 'weg_hoelle_'], gruft: ['platz_gruft_', 'weg_gruft_'],
   winter: ['platz_winter_', 'weg_winter_'], hohlweg: ['platz_hohlweg_', 'weg_hohlweg_'], heinrich: ['p_blatt_heinrich', 'p_heinrich_', 'p_intro_heinrich_'], frost: ['p_blatt_frost', 'p_intro_frost_', 'p_frost_eis'],
   dorn: ['platz_dorn_', 'weg_dorn_'], hans: ['p_blatt_hans', 'p_intro_hans_', 'p_hans_stacheln'],
+  teich: ['platz_teich_', 'weg_teich_'], nixe: ['p_blatt_nixe', 'p_intro_nixe_', 'p_nixe_'],
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
   // Gefährten, die erst nach einigen Runs frei werden (gefaehrten.ts)
@@ -28,6 +29,6 @@ export const PAKETE: Record<string, string[]> = {
   teufel: ['p_blatt_teufel', 'p_teufel_', 'p_intro_teufel_'],
 };
 /** Welche Pakete ein Schauplatz braucht. In der Kerzenhöhle kämpfen Gegner aus Schloss und Stadt. */
-export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief', 'moor'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen', 'naschvolk'], theater: ['theater', 'naschvolk', 'burg'], stadt: ['stadt', 'stadtvolk'], winter: ['waldtief', 'winter'], hohlweg: ['hohlweg', 'burg', 'stadtvolk'], gruft: ['gruft', 'burg', 'stadtvolk', 'schlaf'], dorn: ['waldtief', 'dorn'], hoehle: ['hoehle', 'burg', 'stadtvolk'], hoelle: ['hoelle', 'burg', 'schlaf'] };
+export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief', 'moor'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen', 'naschvolk'], theater: ['theater', 'naschvolk', 'burg'], stadt: ['stadt', 'stadtvolk'], winter: ['waldtief', 'winter'], hohlweg: ['hohlweg', 'burg', 'stadtvolk'], gruft: ['gruft', 'burg', 'stadtvolk', 'schlaf'], dorn: ['waldtief', 'dorn'], teich: ['waldtief', 'teich'], hoehle: ['hoehle', 'burg', 'stadtvolk'], hoelle: ['hoelle', 'burg', 'schlaf'] };
 /** Paket einer Datei oder null, wenn sie beim Start dabei ist. */
 export const paketVon = (datei: string): string | null => Object.keys(PAKETE).find(p => PAKETE[p]!.some(a => datei.startsWith(a))) ?? null;

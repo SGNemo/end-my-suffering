@@ -25,6 +25,7 @@ import GEIST from './blatt/geist.json' with { type: 'json' };
 import HANS from './blatt/hans.json' with { type: 'json' };
 import PRINZ from './blatt/prinz.json' with { type: 'json' };
 import RUSS from './blatt/russ.json' with { type: 'json' };
+import NIXE from './blatt/nixe.json' with { type: 'json' };
 import GRAB from './blatt/grab.json' with { type: 'json' };
 
 type P2 = [number, number];
@@ -38,9 +39,10 @@ const ART: Record<string, Art> = { geist: { bieg: 1.5, wiegt: 1, weh: 5, eil: .7
   faenger: { heb: 1, stoff: [.055, .085, .085], bieg: 1.3, wiegt: 1.2, weh: 3, eil: 1.3, atem: 1, hell: 0.82, grund: 0.90 }, marionette: { heb: .8, stoff: [.030, .085, .075], bieg: 1.5, wiegt: 1.4, baumelt: 1, weh: 3, eil: .8, atem: 0, hell: 0.84, grund: 0.93 }, blaubart: { heb: 0, stoff: [.038, .064, .155], bieg: 0.65, wiegt: 0.45, weh: 2.2, eil: .5, atem: .9, hell: 0.83, grund: 0.93 }, sandmann: { bieg: 1, wiegt: 0.8, weh: 2, eil: .7, atem: 1.4, hell: 0.80, grund: 0.87 }, rumpel: { bieg: 1.35, wiegt: 1.3, weh: 2.6, eil: 1.8, atem: 1.6, hell: 0.88, grund: 0.89 }, frost: { heb: .8, stoff: [.045, .075, .115], bieg: .6, wiegt: .4, weh: 2.6, eil: .6, atem: .8, hell: .86, grund: .94 }, irrlicht: { bieg: 2, wiegt: 1.5, weh: 9, eil: 2.6, atem: 0, hell: 0.80, grund: 0.72 }, fee: { bieg: 0, wiegt: .5, weh: 3.2, eil: .7, atem: 0, hell: 0.82, grund: 0.91 },
   hans: { heb: .1, stoff: [.055, .030, .018], bieg: .85, wiegt: .7, weh: 1.4 /* Stacheln sind steif */, eil: 1.1, atem: 1.2, hell: 0.80, grund: 0.80 },
   teufel: { heb: .3, stoff: [.034, .016, .018], bieg: .5, wiegt: .2, weh: 1.8, eil: .7, atem: .6, hell: 0.70, grund: 0.74 },
-  heinrich: { heb: .2, stoff: [.020, .010, .014], bieg: .6, wiegt: .45, weh: 2.6, eil: .7, atem: 1.4, hell: .72, grund: .81 } };
-const BLATT: Record<string, Blatt> = { tod: TOD, hexe: HEXE, zahnfee: FEE, gloeckner: GLOCKE, koenigin: KOENIGIN, altwolf: WOLF, faenger: FAENGER, blaubart: BLAUBART, marionette: MARIONETTE, sandmann: SAND, rumpel: RUMPEL, fee: DREIZEHN, irrlicht: IRRLICHT, frost: FROST, geist: GEIST, hans: HANS, grab: GRAB, prinz: PRINZ, russ: RUSS, teufel: TEUFEL, heinrich: HEINRICH };
-export type Blattname = 'tod' | 'hexe' | 'zahnfee' | 'gloeckner' | 'koenigin' | 'altwolf' | 'faenger' | 'blaubart' | 'marionette' | 'sandmann' | 'rumpel' | 'fee' | 'irrlicht' | 'frost' | 'geist' | 'grab' | 'prinz' | 'russ' | 'teufel' | 'heinrich' | 'hans';
+  heinrich: { heb: .2, stoff: [.020, .010, .014], bieg: .6, wiegt: .45, weh: 2.6, eil: .7, atem: 1.4, hell: .72, grund: .81 },
+  nixe: { heb: .30, stoff: [.012, .058, .064], bieg: 1.2, wiegt: 1, weh: 3.4, eil: .6, atem: .8, hell: 0.84, grund: 0.86 } };
+const BLATT: Record<string, Blatt> = { tod: TOD, hexe: HEXE, zahnfee: FEE, gloeckner: GLOCKE, koenigin: KOENIGIN, altwolf: WOLF, faenger: FAENGER, blaubart: BLAUBART, marionette: MARIONETTE, sandmann: SAND, rumpel: RUMPEL, fee: DREIZEHN, irrlicht: IRRLICHT, frost: FROST, geist: GEIST, hans: HANS, grab: GRAB, prinz: PRINZ, russ: RUSS, teufel: TEUFEL, heinrich: HEINRICH, nixe: NIXE };
+export type Blattname = 'tod' | 'hexe' | 'zahnfee' | 'gloeckner' | 'koenigin' | 'altwolf' | 'faenger' | 'blaubart' | 'marionette' | 'sandmann' | 'rumpel' | 'fee' | 'irrlicht' | 'frost' | 'geist' | 'grab' | 'prinz' | 'russ' | 'teufel' | 'heinrich' | 'hans' | 'nixe';
 
 /** Wie tief ein Körper ist (Kampfpunkte von ganz hinten bis ganz vorn), wie nah die Kamera steht, Maschenweite des Netzes (Bildpunkte im Blatt) und ab welchem Sprung (Anteil der Tiefe) es aufreißt. */ const TIEF = 100, NAH = 1 / 1100, MASCHE = 4, RISS = .08;
 /** Das Netz liegt über der Zeichnung und wird in die Tiefe gezogen (`uZ` oben). Wo ein Arm oder Stab vor etwas anderem steht, reißt es genau an der Tuschelinie auf: `uLage` 0 zeichnet alles samt der vorderen Seite solcher Risse, 1 ihre hintere Seite, 2 was dahinter liegt (`uH`, `uZ` unten). */

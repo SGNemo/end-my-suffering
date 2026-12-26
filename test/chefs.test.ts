@@ -221,3 +221,10 @@ test('Hans: jeder Stachel steckt irgendwo, Ketten reißen sie heraus, ganz kahl 
     assert.ok(reiss > 10 && salven > 2 && nackt > 1 && kleid >= nackt - 1, `${reiss} ${salven} ${nackt} ${kleid}`);
   }
 });
+test('Nixe: Ketten ziehen sie an Land, wer nicht zieht, geht unter, und beides löst den Haken', () => {
+  const c = zaeh(make('nixe')), b = c.enemies[0]!; let wo = -1, land = 0; lauf(c, 500, S => { for (const s of S) { if (s.kind !== 'chef') continue; assert.ok(s.wert! >= 0 && s.wert! <= 100);
+    if (s.was === 'hakenwurf') { assert.equal(wo, -1, 'nie zwei Haken'); wo = s.wert!; assert.equal(wo, B.nixe.anfang); }
+    if (s.was === 'zugruck') { assert.ok(s.wert! > wo); wo = s.wert!; } if (s.was === 'gegenzug') { assert.ok(s.wert! < wo && s.wert! >= wo - B.nixe.jeKette - 1); wo = s.wert!; }
+    if (s.was === 'anland') { assert.equal(s.wert, 0); assert.equal(s.von, ++land); wo = -1; assert.ok(b.next >= c.t + B.nixe.liegt - 1e-6); } if (s.was === 'untergang') { assert.equal(s.wert, 100); wo = -1; } } }); assert.ok(land > 0);
+  const d = make('nixe', { cards: ['schleif'], troops: [] }), e = d.enemies[0]!; e.maxHp = 1e6; e.hp = 5e5; const m = arten(d, 300); assert.ok(!m.has('anland') && m.get('untergang')!.some(s => s.amount! > 0));
+});

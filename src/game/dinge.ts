@@ -7,17 +7,17 @@ import { K } from './shaders.ts';
 import type { Stage } from './stage.ts';
 
 /** Winkel je Form in Grad, `ab`: erster Platz im Bildspeicher. Ein Kampf hat immer nur einen Boss, deshalb dürfen sich verschiedene Bosse Plätze teilen. */
-const SATZ = { noten: { formen: 2, winkel: [-54, -36, -18, 0, 18, 36, 54], ab: 35 }, scherben: { formen: 3, winkel: [-58, -28, 0, 30, 60], ab: 35 }, muenze: { formen: 1, winkel: [0, 24, 46, 66, 84], ab: 35 }, zahn: { formen: 1, winkel: [-58, -28, 0, 30, 60], ab: 40 }, herz: { formen: 1, winkel: [-58, -28, 0, 30, 60], ab: 35 }, /** Zapfen, Brocken, Platte, Kristallnester (Väterchen Frost) */ eis: { formen: 10, winkel: [0], ab: 150 }, /** Zwei ganze, zwei steckende, Spitze unten (Hans mein Igel) */ stacheln: { formen: 4, winkel: [0], ab: 201 } } as const;
+const SATZ = { noten: { formen: 2, winkel: [-54, -36, -18, 0, 18, 36, 54], ab: 35 }, scherben: { formen: 3, winkel: [-58, -28, 0, 30, 60], ab: 35 }, muenze: { formen: 1, winkel: [0, 24, 46, 66, 84], ab: 35 }, zahn: { formen: 1, winkel: [-58, -28, 0, 30, 60], ab: 40 }, herz: { formen: 1, winkel: [-58, -28, 0, 30, 60], ab: 35 }, /** Zapfen, Brocken, Platte, Kristallnester (Väterchen Frost) */ eis: { formen: 10, winkel: [0], ab: 150 }, /** Zwei ganze, zwei steckende, Spitze unten (Hans mein Igel) */ stacheln: { formen: 4, winkel: [0], ab: 201 }, /** Haken an der Kette (Nixe) */ haken: { formen: 1, winkel: [0], ab: 182 } } as const;
 export type DingName = keyof typeof SATZ;
 const BW = 320, BH = 290, laedt = new Map<DingName, Promise<void>>(), fertig = new Map<DingName, HTMLImageElement>();
-export const ladeDinge = (name: DingName): Promise<void> => { let p = laedt.get(name); if (!p) laedt.set(name, p = (async () => { const i = new Image(); i.src = BILD[name === 'eis' ? 'p_frost_eis' : name === 'stacheln' ? 'p_hans_stacheln' : 'p_' + name]!; await i.decode(); fertig.set(name, i); })()); return p; };
+export const ladeDinge = (name: DingName): Promise<void> => { let p = laedt.get(name); if (!p) laedt.set(name, p = (async () => { const i = new Image(); i.src = BILD[name === 'eis' ? 'p_frost_eis' : name === 'stacheln' ? 'p_hans_stacheln' : name === 'haken' ? 'p_nixe_haken' : 'p_' + name]!; await i.decode(); fertig.set(name, i); })()); return p; };
 /** Legt die Bilder für diesen Kampf bereit. In `aufbau` rufen: Der Kampf davor kann dieselben Plätze benutzt haben. */
 export function legeDinge(st: Stage, name: DingName): void {
   const q = fertig.get(name), S = SATZ[name], reihe = name === 'eis' || name === 'stacheln'; /* alle Formen nebeneinander, nur ein Winkel */ if (!q) return;
   for (let i = 0; i < S.formen * S.winkel.length; i++) { const c = document.createElement('canvas'); c.width = BW; c.height = BH; c.getContext('2d')!.drawImage(q, (reihe ? i : i % S.winkel.length) * BW, reihe ? 0 : Math.floor(i / S.winkel.length) * BH, BW, BH, 0, 0, BW, BH); (c as Zeichnung).gemalt = true; /* ohne Flächen: gilt als Foto */ st.r.heroPic(HB.n + S.ab + i, c); }
 }
 export interface Lage { rot?: number; z?: number; al?: number; /** Schein am Rand in dieser Farbe */ rand?: V3; hell?: number }
-/** Wie viel davon ohne Licht zu sehen ist. Höher brennt es weiß aus. */ const HELL: Record<DingName, number> = { noten: 1.3, scherben: 1.1, muenze: .8, zahn: .6, herz: .9, eis: .8, stacheln: .75 };
+/** Wie viel davon ohne Licht zu sehen ist. Höher brennt es weiß aus. */ const HELL: Record<DingName, number> = { noten: 1.3, scherben: 1.1, muenze: .8, zahn: .6, herz: .9, eis: .8, stacheln: .75, haken: .75 };
 /** Zeichnet ein Ding mittig auf (x, y). `hoch`: Kantenlänge des Bildes in Punkten, `dreh`: Drehung um die Hochachse in Bogenmaß, darf endlos weiterlaufen. */
 export function ding(st: Stage, name: DingName, form: number, x: number, y: number, hoch: number, dreh: number, o: Lage = {}): void {
   const S = SATZ[name], W: readonly number[] = S.winkel, scale = hoch / HB.h, rot = o.rot ?? 0; if (!fertig.has(name)) return;
