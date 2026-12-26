@@ -13,7 +13,7 @@ if (env.HELD) await p.evaluate(h => window.__spiel.held(h), env.HELD);
 for (const x of (was === 'alle' ? ALLE : was).split(',')) {
   const [n, maus] = x.split(':'); await p.mouse.move(5, 5);
   await p.evaluate(([n, akt, saat]) => window.__spiel.menue(n, akt, saat), [n, +(env.AKT ?? 0), +(env.SAAT ?? 5)]); await p.waitForTimeout(+(env.WARTE ?? 1800));
-  if (maus) { await p.locator(n === 'karte' || n === 'weg' ? '.screen:last-child .feld' : '.screen:last-child .opt').nth(+maus - 1).hover({ force: true }); await p.waitForTimeout(700); }
+  if (maus) { await p.locator(n === 'karte' || n === 'weg' ? '.screen:last-child .feld' : n === 'builds' ? '.build' : '.screen:last-child .opt').nth(+maus - 1).hover({ force: true }); await p.waitForTimeout(n === 'builds' ? 2200 : 700); }
   await p.screenshot({ path: `${out}/${x.replace(':', '-')}.png` }); console.log(x);
 }
 console.log(JSON.stringify(await p.evaluate(() => window.__spiel.dbg.errors))); await b.close();
