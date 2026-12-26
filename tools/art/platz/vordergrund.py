@@ -117,6 +117,18 @@ def hohlweg():
     rohr([Vector(wo(*p)) for p in ((-70,1160),(-40,860),(-75,560),(-50,250),(-90,-60))],[2.1,1.35,1.1,1.0,1.1],borke,6)
     for w,l,d in ((.55,430,.34),(.30,360,.26),(.85,330,.30),(.12,250,.20)): wur(-20,960,w,l,d)
     um(lambda:rad(1.0,holz,eis,12),1800,985,3.0,.45,(.16,.12)); da('fern_02',330,1165,5.0,0); da('fern_02',1560,1150,5.5,3); da('fern_02',1900,1140,5.5,1); zweige(-60,-40,440,8,borke); zweige(1980,-50,400,7,borke,None,-1)
+def thronsaal():
+    # Riesenkerzen links, Stein mit Strichliste rechts, oben Fetzen vom Banner
+    wx=glatt('wx',(.46,.36,.22),.5); do=glatt('do',(.02,.02,.02),.9); kr=glatt('kr',(.55,.45,.30),.8); t=glatt('ban',(.02,.09,.06),.9)
+    for px,py,h,r in ((70,1240,4.6,.95),(255,1250,2.7,.72),(-20,1230,6.6,.7)):
+        x,y,z=wo(px,py); kerze(x,y,z,h,r,R,wx,do,do)
+    def klotz():
+        block(E,0,0,0,3.4,1.6,3.0,R,.1,(0,.05)); block(E,1.6,.2,0,2.2,1.6,4.2,R,-.1,(0,-.03)); block(E,-1.9,-.1,0,1.3,1.2,1.1,R,.5)
+        for g in range(2):
+            for j in range(4): rohr([(-1.05+g*1.15+j*.20+R.gauss(0,.02),-1.02,1.0),(-1.0+g*1.15+j*.20,-1.06,1.5),(-.98+g*1.15+j*.20+R.gauss(0,.03),-1.02,2.05)],[.012,.045,.012],kr,1)
+            rohr([(-1.2+g*1.15,-1.05,1.25),(-.62+g*1.15,-1.09,1.55),(-.18+g*1.15,-1.05,1.85)],[.012,.045,.012],kr,1)
+    um(klotz,1800,1200,1.25)
+    for j in range(5): a=1560+j*82; l=R.uniform(130,360)*(1 if j>1 else .5); tuch((wo(a,-70),wo(a+74,-70),wo(a+60+R.gauss(0,14),l),wo(a+18+R.gauss(0,14),l*R.uniform(.86,1.05))),t,R,8,24,.10,.0,1.4)
 def gruft():
     # Bauchige Flaschen links und rechts, eine liegt, Eichenwurzeln hängen von oben herein
     gl=glatt('fgl',(.10,.12,.11),.10,.1); ko=glatt('fko',(.30,.20,.12),.9); PR=((0,.0),(0,.62),(.10,.74),(.45,.80),(.85,.76),(1.12,.52),(1.28,.27),(1.45,.22),(1.95,.21),(1.98,.29),(2.10,.29),(2.12,.18))

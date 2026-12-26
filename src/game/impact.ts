@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, stachel: 33 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, stachel: 33 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -127,6 +127,11 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float ring=abs(fract((length(vec2(d.x,max(li,0.)*2.4))-20.)/(70.+60.*tief)+.12*rb(vec2(d.x*.4+s*300.,li*.3)))-.5)*2., wel=sst(.86-.10*tief,.90-.10*tief,ring)*(1.-tief)*unten, gischt=step(li,0.)*step(.60+.0016*max(-li,0.),rb(floor(vec2(d.x*.9,li)/2.)*2.9+s*200.))*exp(-max(-li,0.)/110.);
     vec2 k=(d-vec2(0.,-96.*w))/w; float schaft=max(abs(k.x-6.)-(6.+3.*sin(k.y*.03)),max(k.y-2.,-620.-k.y)), bog=abs(length(k-vec2(-34.,0.))-40.)-(9.-5.*clamp((-34.-k.x)/40.,0.,1.)); bog=max(bog,-k.y); float spitz=max(abs(k.x+74.)-(6.+.24*(k.y+46.)*step(-46.,k.y)),max(-k.y-46.,k.y)); float hak=1.-sst(-1.,1.,min(schaft,min(bog,spitz)));
     float str=step(.70,rr(vec2(p.x*2.6+s*500.,p.y*.03))+.20*g)*step(li,0.); x=mix(ph<1.5?PAPIER:TINTE,ph<1.5?TINTE:C,unten); x=mix(x,ph<1.5?C*.8:C*.6,str*(1.-unten)); x=mix(x,ph<1.5?C:PAPIER,wel); x=mix(x,ph<1.5?TINTE:PAPIER,gischt); x=mix(x,ph<1.5?TINTE:PAPIER,hak*(1.-unten*.85)); x=mix(x,ph<1.5?mix(TINTE,C,unten*.7):TINTE,fig); x=mix(x,kontur,rand*step(1.5,ph)); }
+  else if(uArt==28){ // Gestiefelter Kater: seine Strichliste, vier Kratzer und einer quer, reißen das Bild auf
+    float w=ph<1.5?1.:1.45+.35*gross, q=0., glut_=0.;
+    for(int i=0;i<5;i++){ float n=float(i), sch=i==4?-1.02:.07*(n-1.5)+.09, cs=cos(sch), sn=sin(sch); vec2 b=d/w-(i==4?vec2(0.):vec2((n-1.5)*98.,10.*(hz(n+3.)-.5))); b=vec2(b.x*cs+b.y*sn,-b.x*sn+b.y*cs); float L=(i==4?330.:235.+50.*hz(n+7.)), v=b.y/L, br=(i==4?17.:21.)*pow(max(0.,1.-v*v),.65)*(1.-.35*v), rau=(rr(vec2(b.x*3.+n*90.,b.y*.35+s*200.))-.5)*11., k=1.-sst(-1.5,1.5,abs(b.x+9.*sin(v*2.6))-br+rau); q=max(q,k); glut_=max(glut_,exp(-max(0.,abs(b.x)-br)/26.)*step(abs(v),1.05)); }
+    float fas=rr(vec2(d.x*.55+s*300.,d.y*.05))*.75+.25*g;
+    if(ph<1.5){ x=mix(TINTE,C*.7,clamp(glut_*.9,0.,1.)); x=mix(x,TINTE*.3,fig); x=mix(x,kontur,rand); x=mix(x,PAPIER,q); } else { x=mix(PAPIER,C,clamp(glut_*.85+sst(.55,.62,fas)*.8,0.,1.)); x=mix(x,TINTE,fig); x=mix(x,TINTE,q*(1.-fig)); x=mix(x,PAPIER,q*fig); } }
   else if(uArt==27){ // Geist im Glas: Eine riesige Flasche steht um das Opfer, draußen ist nichts mehr, Sprünge laufen vom Einschlag durchs Glas
     vec2 u=(d+vec2(0.,ph<1.5?-30.:-10.))/(ph<1.5?1.:1.55); float bauch=length(max(abs(u-vec2(0.,40.))-vec2(120.,130.),0.))-90., hals=max(abs(u.x)-(52.+30.*sst(-150.,-120.,u.y)),max(u.y-0.,-u.y-460.)), lippe=max(abs(u.x)-70.,abs(u.y+462.)-20.), k=min(min(bauch,hals),lippe), in_=1.-sst(-1.5,1.5,k), wand=1.-sst(5.,7.5,abs(k+9.)), wolke=rr(p*.55+vec2(0.,s*300.))*.7+rb(p*1.3+s*200.)*.4, rauch=sst(.52,.58,wolke+.22*sst(-300.,200.,u.y)-.10), spr=zacken(d,8.,ph<1.5?5.:8.,1.1,520.)*in_, glanz=in_*(1.-sst(5.,7.,abs(u.x+150.+.00045*(u.y-40.)*(u.y-40.))))*step(abs(u.y-10.),130.);
     float drall=sst(.62,.68,rr(vec2((an+.22*log(r/90.+.2))*1024.+s*200.,r*.04))+.18*g);

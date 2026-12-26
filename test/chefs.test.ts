@@ -228,3 +228,19 @@ test('Nixe: Ketten ziehen sie an Land, wer nicht zieht, geht unter, und beides l
     if (s.was === 'anland') { assert.equal(s.wert, 0); assert.equal(s.von, ++land); wo = -1; assert.ok(b.next >= c.t + B.nixe.liegt - 1e-6); } if (s.was === 'untergang') { assert.equal(s.wert, 100); wo = -1; } } }); assert.ok(land > 0);
   const d = make('nixe', { cards: ['schleif'], troops: [] }), e = d.enemies[0]!; e.maxHp = 1e6; e.hp = 5e5; const m = arten(d, 300); assert.ok(!m.has('anland') && m.get('untergang')!.some(s => s.amount! > 0));
 });
+test('Kater: er wettet auf deine längste Kette, mitgehalten macht ihn schutzlos, und tot gestellt hat er sich genau einmal', () => {
+  let gewonnen = 0, kassiert = 0, auf = 0, erwischt = 0;
+  for (const cards of [STARK, STARK.slice(0, 5), ['schleif']] as CardId[][]) for (let seed = 0; seed < 4; seed++) {
+    const c = zaeh(make('kater', { seed, cards })), b = c.enemies[0]!, K = B.kater; if (seed < 2) b.hp = b.maxHp = 6000; let steht = 0, offen = 0, tot = 0;
+    lauf(c, 400, S => { for (const s of S) {
+      if (s.was === 'wette') { assert.equal(steht, 0); steht = offen = s.wert!; assert.equal(s.von, steht); assert.ok(steht >= K.mindestens && steht <= K.meistens); }
+      if (s.was === 'mitgehalten') { assert.ok(s.wert! < offen && s.wert! > 0); offen = s.wert!; }
+      if (s.was === 'verspielt') { assert.equal(s.von, steht); assert.ok(S.filter(x => x.by !== 'gegner' && x.i < s.i).length >= steht); assert.ok(s.hits[0]!.dmg > 0); steht = 0; gewonnen++; }
+      if (s.was === 'kassiert') { assert.equal(s.wert, offen); assert.ok(S.some(x => x.i > s.i && x.kind === 'angriff')); steht = 0; kassiert++; }
+      if (s.was === 'totgestellt') { assert.equal(++tot, 1); steht = 0; assert.ok(b.hp > 0 && b.hp <= Math.ceil(b.maxHp * K.rest) + 1); }
+      if (s.was === 'aufgesprungen') { assert.equal(tot, 1); assert.ok(s.amount > 0); auf++; }
+    } });
+    if (c.over === 'sieg') { assert.equal(tot, 1); erwischt++; }
+  }
+  assert.ok(gewonnen && kassiert && auf && erwischt, `${gewonnen} ${kassiert} ${auf} ${erwischt}`);
+});

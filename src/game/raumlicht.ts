@@ -22,6 +22,7 @@ const RAUM: Partial<Record<string, Raum>> = {
   marionette: { pal: [[.92, 1, .97], [.26, .94, .68], [.03, .32, .25]], licht: 'schild', schwebt: 'licht', wind: [0, -58], n: 70, dunst: [.12, .26, .23] },
   frost: { pal: [[.94, .99, 1], [.34, .74, 1], [.05, .18, .42]], licht: 'schild', schwebt: 'licht', wind: [-90, 46], schwer: 30, n: 120, dunst: [.36, .46, .58] },
   // Laub, das es vom Boden hebt, im Schein eines Meilers
+  kater: { pal: [[1, .96, .82], [1, .66, .16], [.40, .18, .02]], licht: 'schlag', schwebt: 'licht', wind: [40, -26], n: 70, dunst: [.28, .22, .12] },
   hans: { pal: [[1, .90, .70], [1, .52, .16], [.40, .12, .03]], licht: 'feuer', schwebt: 'sand', wind: [-70, -30], schwer: 40, n: 90, farbe: [.44, .20, .09], dunst: [.30, .24, .20] },
   nixe: { pal: [[.90, 1, .98], [.14, .80, .78], [.01, .19, .24]], licht: 'schild', schwebt: 'licht', wind: [-30, 70], schwer: 260, n: 90, dunst: [.12, .26, .27] },
   altwolf: { pal: [[1, 1, 1], [.70, .84, 1], [.14, .22, .40]], licht: 'schlag', schwebt: 'licht', wind: [-70, -20], n: 60, dunst: [.44, .50, .60] },
@@ -72,6 +73,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   marionette: { fadenab: [.6, 'er'], knoten: [.44, 'er'], sturz: [1.2, 'er'], aufzug: [1, 'er'] },
   zahnfee: { zange: [.95, 'opfer'], locker: [.36, 'er'], perlen: [1.15, 'er'] },
   frost: { einfrieren: [.7, 'opfer'], erstarrt: [.3, 'mitte'], tauen: [.25, 'mitte'], zapfenhieb: [.45, 'er'], eissturz: [1.2, 'er'] },
+  kater: { wette: [.7, 'er'], mitgehalten: [.35, 'er'], verspielt: [1.3, 'er'], kassiert: [.7, 'er'], totgestellt: [.4, 'er'], aufgesprungen: [1.1, 'er'] },
   hans: { gespickt: [.3, 'opfer'], sackpfeife: [.7, 'er'], salve: [.4, 'er'], rausgerissen: [.55, 'er'], igelnackt: [1.2, 'er'], stachelkleid: [.9, 'er'] },
   nixe: { hakenwurf: [.8, 'opfer'], zugruck: [.4, 'opfer'], gegenzug: [.3, 'mitte'], anland: [1.2, 'er'], untergang: [.6, 'opfer'] },
   altwolf: { offen: [1.1, 'er'], naht: [.6, 'er'], leckt: [.55, 'er'] },

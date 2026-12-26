@@ -22,6 +22,7 @@ export const TREFFER: Partial<Record<string, Treffer>> = {
   teufel: { pal: [[1, .92, .70], [1, .30, .06], [.44, .03, .01]], striche: [[-1.5708, -46, 260], [-1.5708, 0, 380], [-1.5708, 46, 260]], blut: .7, funken: 1.4 },
   // Eisen auf Eisen: rostrot, viele Funken vom Reif, dazu die Spur des Rads quer über den Körper
   heinrich: { pal: [[1, .90, .78], [.94, .24, .10], [.36, .03, .02]], blut: .9, funken: 2 },
+  kater: { pal: [[1, .96, .82], [1, .66, .16], [.44, .20, .02]], striche: [[-1.48, -66, 300], [-1.52, -22, 340], [-1.58, 22, 340], [-1.55, 66, 300]], blut: .8, funken: 1.1 },
   hans: { pal: [[1, .90, .70], [1, .50, .14], [.42, .12, .02]], blut: .9, funken: .8 },
   frost: { pal: [[.94, .99, 1], [.34, .74, 1], [.05, .18, .42]], blut: .3, funken: .5 },
   // Kaltes Wasser und Eisen: ein langer Riss, wo der Haken durchzieht
