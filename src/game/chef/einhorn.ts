@@ -43,9 +43,10 @@ const laub = (st: Stage, x: number, y: number, n: number, kraft = .7, winkel?: P
 function legeBirken(st: Stage): void {
   if (!holz) return; const w = 200, h = 620; [BAUMGANZ, STAMM, STUMPF].forEach((n, i) => { const m = 600 / HB.y, c = document.createElement('canvas'); c.width = Math.round(HB.w * m); c.height = Math.round(HB.h * m); c.getContext('2d')!.drawImage(holz!, i * w, 0, w, h, HB.x * m - w / 2, 0, w, h); (c as Zeichnung).gemalt = true; /* ohne Flächen: gilt als Foto */ st.r.heroPic(n, c); });
 }
+/** Solange ein Einschlagbild steht, sind Birken und Hufspur aus: Dort zählen nur die Umrisse. */ const imBild = (st: Stage): boolean => !!st.einschlag && performance.now() - st.einschlag.t0 <= st.einschlag.dur;
 function birken(st: Stage): void {
   const scale = 600 / HB.y; S.birken.forEach((b, i) => {
-    const [wx, wy] = BAUM[i]!, [x, y] = w2s(wx, wy), Y = y - (w2s(0, 0)[1] - w2s(0, 0, BRUCH)[1]), q = st.t - b.faellt, naechste = S.lauf >= 0 && i === S.naechste ? S.bahn : 0; if (st.r.impact[2]) return;
+    const [wx, wy] = BAUM[i]!, [x, y] = w2s(wx, wy), Y = y - (w2s(0, 0)[1] - w2s(0, 0, BRUCH)[1]), q = st.t - b.faellt, naechste = S.lauf >= 0 && i === S.naechste ? S.bahn : 0; if (imBild(st)) return;
     const teil = (f: number, X: number, Yy: number, rot: number, al: number, z: number) => st.r.sprites.push({ atlas: 'hero', f: String(f), x: X, y: Yy, z, rot, sq: 1, scale, flip: i === 1 ? -1 : 1, al, hi: .34 + .5 * naechste, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [naechste * 1, naechste * .68, naechste * .74], left: false, ghost: 0 });
     if (q >= 0) teil(STUMPF, x, y, 0, 1, y); const beb = .035 * Math.exp(-(st.t - b.bebt) * 3.2) * Math.sin((st.t - b.bebt) * 31);
     if (q < 0) teil(BAUMGANZ, x, y, beb * .6 + .003 * Math.sin(st.t * .8 + i * 2), 1, y);
@@ -65,7 +66,7 @@ function huf(st: Stage, x: number, y: number, w: number, r: number, k: number): 
 const kurve = (a: P2, b: P2, c: P2, u: number): P2 => { const v = 1 - u; return [v * v * a[0] + 2 * u * v * b[0] + u * u * c[0], v * v * a[1] + 2 * u * v * b[1] + u * u * c[1]]; };
 /** Die Bahn, die es laufen wird: von seinen Hufen zum Helden, von den Ketten zur Birke gebogen. */
 function spur(st: Stage, A: Actor): void {
-  if (S.lauf < 0 || A.dead || st.r.impact[2]) return; const q = st.t - S.lauf, an = weich(q / .5), [ax, ay] = A.at(0), H = st.hero.at(0), baum = S.birken[S.naechste] ? w2s(...BAUM[S.naechste]!) : w2s(-3.5, 5.6), b = weich(S.bahn), T: P2 = [H[0] + (baum[0] - H[0]) * b, H[1] + (baum[1] - H[1]) * b], a: P2 = [ax - 190, ay + 4], m: P2 = [a[0] + (T[0] - a[0]) * .62, a[1] + (T[1] - a[1]) * .12 + 30 * (1 - b)];
+  if (S.lauf < 0 || A.dead || imBild(st)) return; const q = st.t - S.lauf, an = weich(q / .5), [ax, ay] = A.at(0), H = st.hero.at(0), baum = S.birken[S.naechste] ? w2s(...BAUM[S.naechste]!) : w2s(-3.5, 5.6), b = weich(S.bahn), T: P2 = [H[0] + (baum[0] - H[0]) * b, H[1] + (baum[1] - H[1]) * b], a: P2 = [ax - 190, ay + 4], m: P2 = [a[0] + (T[0] - a[0]) * .62, a[1] + (T[1] - a[1]) * .12 + 30 * (1 - b)];
   const lang = Math.hypot(T[0] - a[0], (T[1] - a[1]) * 1.6), n = Math.max(6, Math.round(lang / 40)), welle = q * (1.0 + .25 * q) % 1.35, zuckt = Math.exp(-(st.t - S.stiess) * 5), druck = klemm(q / B.einhorn.anlauf);
   for (let i = 0; i < n; i++) { const u = (i + .6) / n, da = weich((an * 1.25 - u) / .22); if (da <= 0) continue; const p = kurve(a, m, T, u), v = kurve(a, m, T, u + .02), w = Math.atan2((v[1] - p[1]) / .56, v[0] - p[0]), s = (i % 2 ? 1 : -1) * 10, z = Math.exp(-((u - welle) ** 2) / .008); huf(st, p[0] - Math.sin(w) * s, p[1] + Math.cos(w) * s * .56, w, 9.5, da * (.26 + .30 * druck + .75 * z + .7 * zuckt) * (st.calm ? .7 : 1)); }
   // Wo sie endet, steht ein großer Huf: über dem Helden oder am Fuß der Birke

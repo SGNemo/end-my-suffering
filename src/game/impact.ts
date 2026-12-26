@@ -143,11 +143,12 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float gl=exp(-abs(R-W)/(ph<1.5?30.:64.))*offen, wisch=sst(.56,.64,rr(vec2(R*2.3+s*400.,A*26.))*.75+.40*(1.-clamp(abs(R-W)/260.,0.,1.))-.10)*step(W,R), bruch=(1.-offen)*zacken(d,7.,16.,.8,1400.);
     if(ph<1.5){ x=mix(TINTE,C,max(gl*.9,wisch*.7)); x=mix(x,TINTE*.3,fig); x=mix(x,kontur,rand); x=mix(x,PAPIER,max(rad,bruch)); } else { x=mix(PAPIER,C,clamp(gl+wisch*.8,0.,1.)); x=mix(x,TINTE,fig); x=mix(x,TINTE,max(rad,bruch)*(1.-fig)); x=mix(x,PAPIER,max(rad,bruch)*fig); } }
   else if(uArt==29){ // Horn: eine einzige gedrehte Lanze quer durchs Bild, darum bricht der Wald in senkrechte Stämme auf
-    vec2 b=d+e*(ph<1.5?260.:120.); float L=ph<1.5?620.:1500.+260.*gross, l=dot(b,e), q=dot(b,nr), br=(ph<1.5?46.:92.+20.*gross)*clamp(1.-(l+260.)/L,0.,1.), h=step(abs(q),br)*step(-900.,l)*step(l,L-260.), dreh=step(.46,fract((l+q*.9)/(26.+70.*clamp(1.-(l+260.)/L,0.,1.))));
+    float hl=ph<1.5?34.-l:90.+60.*gross-l, br=(ph<1.5?.052:.085+.012*gross)*max(hl,0.)+(ph<1.5?1.:3.), hq_=h/br, kn=step(0.,hl)*step(abs(hq_),1.-.05*sin(log(1.+max(hl,0.)/90.)*19.+hq_*1.4)); /* l und h: längs und quer zum Stoß. Das Horn läuft spitz auf das Ziel zu und wird nach hinten breiter, bis aus dem Bild */
+    float win=log(1.+max(hl,0.)/90.)*3.+asin(clamp(hq_,-1.,1.))*.42, dreh=max(step(.80,fract(win)),step(.62,hq_*sign(nr.y+.001)+.5*(rb(vec2(l*.05,h*.4))-.5))*step(.30,fract(win*1.)));
     float sp=floor(p.x/86.), st=step(.60,hz(sp+3.))*step(abs(fract(p.x/86.)-.5+.05*sin(p.y*.012+sp)),.14+.16*hz(sp+9.)), kerb=step(.60,rr(vec2(p.x*.004+sp,p.y*.05)))*step(.45,rb(vec2(p.x*.03,p.y*.06+sp)));
     float weg_=1.-sst(180.,330.+90.*gross,r+120.*(rb(p*.6)-.5)), loch=1.-sst(22.,30.,r+14.*(rb(p*2.)-.5));
-    if(ph<1.5){ x=mix(PAPIER,TINTE,h*(1.-.55*dreh)); x=mix(x,TINTE,fig); x=mix(x,C,loch*(1.-fig)); }
-    else { x=mix(TINTE,mix(PAPIER*.86,TINTE,kerb),st*(1.-weg_)); x=mix(x,C,weg_*(1.-st)*.55*sst(.30,.62,rb(vec2(an*900.,r*.03)))); x=mix(x,PAPIER,h); x=mix(x,TINTE,h*dreh*.92); x=mix(x,TINTE,fig*.95); x=mix(x,kontur,rand); x=mix(x,PAPIER,loch*(1.-fig)); } }
+    if(ph<1.5){ x=mix(PAPIER,TINTE,kn*(1.-dreh)); x=mix(x,TINTE,fig); x=mix(x,C,loch*(1.-fig)); }
+    else { x=mix(TINTE,mix(PAPIER*.86,TINTE,kerb),st*(1.-weg_)); x=mix(x,C,weg_*(1.-st)*.55*sst(.30,.62,rb(vec2(an*900.,r*.03)))); x=mix(x,PAPIER,kn); x=mix(x,TINTE,kn*dreh*.94); x=mix(x,TINTE,fig*.95); x=mix(x,kontur,rand); x=mix(x,PAPIER,loch*(1.-fig)); } }
   else if(uArt==33){ // Stacheln: ein Fächer langer, geringelter Spitzen schießt in Hiebrichtung durchs Papier
     vec2 b=d+e*(ph<1.5?300.:620.+160.*gross); float A=atan(dot(b,nr),dot(b,e)), R=length(b), sp=0., ring=0., weit=ph<1.5?420.:980.+260.*gross;
     for(int i=0;i<2;i++){ float n=i==0?9.:17., a=A*n+float(i)*.4, c=floor(a), t=abs(fract(a)-.5-.3*(hz(c+float(i)*20.)-.5)), L=weit*(.62+.55*hz(c+float(i)*40.)), br=.36*(1.-R/L); float k=step(t,br)*step(abs(A),1.35)*step(60.,R); if(k>sp){ sp=k; ring=step(.52,fract(R/(L*.24)+hz(c)))*step(R,L*.86); } }
