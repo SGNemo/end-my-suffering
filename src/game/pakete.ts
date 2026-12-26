@@ -16,7 +16,7 @@ export const PAKETE: Record<string, string[]> = {
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
   // Gefährten, die erst nach einigen Runs frei werden (gefaehrten.ts)
-  freunde: ['p_pose_kraehe', 'p_pose_knochen', 'p_pose_ranke'],
+  freunde: ['p_pose_kraehe', 'p_pose_knochen', 'p_pose_ranke', 'p_pose_schwan', 'p_pose_reh', 'p_pose_falada', 'p_pose_zinn', 'p_pose_maeher'],
   // Zweites Aussehen der Gefährten, sobald sie ausgebaut sind (gefaehrten.ts), und ihre Einblendungen (ruf.ts)
   ausbau: ['p_pose_egel2', 'p_pose_knecht2', 'p_pose_kroete2', 'p_pose_wolf2', 'p_priesterin2', 'p_wolf2', 'p_ruf_'],
   // Anfang, Sieg und Niederlage (geschichte.ts)

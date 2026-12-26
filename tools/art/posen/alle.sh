@@ -2,17 +2,24 @@
 # Baut alle Gefährten neu, mit denselben Schaltern wie im Spiel: tools/art/posen/alle.sh <Ordner auswahl-25-12>
 # Der Ordner neue-figuren enthält Krähenhexe (kraehe), Knochenritter (knochen) und Dornenranke (ranke). <id>2 ist das Aussehen nach dem Ausbau. NUR=kraehe|knochen|ranke baut nur diese neu. Drei Reihen gleichzeitig, mehr sprengt den Speicher.
 D=${1:-/mnt/project-files/gemini-paket/auswahl-25-12}; A=$D/gefaehrten; X=$D/aussortiert; N=$D/neue-figuren; R=$X/dornenranke_kampf_alt.jpg; cd "$(dirname "$0")" || exit 1
-python3 ritterblatt.py $N/knochenritter_kampf.jpg $X/knochenritter_kampf_alt.jpg /tmp/ritterblatt.png || exit 1
+[ -n "$NUR" ] && [ "$NUR" != knochen ] || python3 ritterblatt.py $N/knochenritter_kampf.jpg $X/knochenritter_kampf_alt.jpg /tmp/ritterblatt.png || exit 1
 Q=${SEITEN:-/mnt/project-files/gemini-paket/seiten-25-12}; seite() { echo "steht=$Q/$1_seite.jpg:11 auftakt=$Q/$1_seite.jpg:12 nach=$Q/$1_seite.jpg:13"; }  # Seitenblätter
 mom() { echo "gross2=$Q/$1_moment.jpg:21:$2 treff2=$Q/$1_moment.jpg:22:$2"; }  # Blätter „moment“ mit zwei Haltungen: Name und Maßstab
 bew() { local n=$1 i=1 a; shift; for a in "$@"; do [ "$a" = - ] || echo -n "${a%%:*}=$Q/${n}_bewegung.jpg:$i:${a#*:} "; i=$((i + 1)); done; }  # Bewegungsblätter mit vier Haltungen: Name und Größe je Haltung
 WO=$(bew wolfswelpe auftakt:1 los2:1 nach:1 steht:1) EG=$(bew egel auftakt:1 los2:1 nach:1 steht:.9) KR=$(bew kroete auftakt:1 sprung:1 nach:1 los2:1) MO=$(bew moorfunke auftakt:1 los2:1 geste5:1 nach:1) RA=$(bew dornenranke auftakt:1 los2:1 nach:1 steht:1)
+I=${IDEEN:-/mnt/project-files/gemini-paket/ideen-wip} M2=${NEU:-/mnt/project-files/gemini-paket/neue-figuren-25-12}
 neu() {
   case $1 in
   kraehe) LOCH_gross2='937,359;1037,363;1081,905' LOCH_treff2='2248,406' python3 einbauen.py kraehe $N/kraehenhexe_kampf.jpg $N/kraehenhexe_reaktion.jpg $(seite kraehenhexe) $(mom kraehenhexe .447); python3 einbauen.py kraehe als=kraehe2 $X/kraehenhexe_kampf_alt.jpg $N/kraehenhexe_reaktion.jpg ;;
   knochen) export FREI=ganz LOCH2='2442,1158;1000,456'; LOCH='1896,1011;1786,814;817,538;873,524' LOCH_gross2='395,952' LOCH_treff2='1643,1061' python3 einbauen.py knochen reaktion=.8225 /tmp/ritterblatt.png $N/knochenritter_reaktion.jpg $(seite knochenritter | sed s/_seite/_seite_2/g) $(mom knochenritter .49)
     LOCH='820,618;873,590' python3 einbauen.py knochen als=knochen2 $X/knochenritter_kampf_alt.jpg $N/knochenritter_reaktion.jpg ;;
   ranke) export FREI=schatten,alles; python3 einbauen.py ranke $N/dornenranke_kampf.jpg $N/dornenranke_reaktion.jpg $RA; python3 einbauen.py ranke als=ranke2 $R $N/dornenranke_reaktion.jpg holt=$R:3 los=$R:2 ;;
+  # Neue Gefährten: je Blatt nur zwei Figuren (WIP-Figuren vom 26.12.). Fehlende Haltungen leiht `gleich`, bis es eigene Zeichnungen gibt.
+  schwan) python3 einbauen.py schwan zwei $I/schwan_kampf.jpg $I/schwan_reaktion.jpg gleich=moment:los ;;
+  reh) python3 rehkopf.py $I/reh_kampf.jpg /tmp/reh_paar.png; python3 einbauen.py reh zwei /tmp/reh_paar.png $I/reh_reaktion.jpg gleich=holt:treff,moment:treff ;;
+  falada) FREI=schatten LOCH='273,583;314,1104' python3 einbauen.py falada zwei $I/falada_kampf.jpg $I/falada_reaktion.jpg gleich=holt:treff,moment:los ;;
+  zinn) FREI=ganz LOCH='569,665;525,707;517,776;1619,595' LOCH2='' LOCH_gross2='638,356' LOCH_moment='1893,431' python3 einbauen.py zinn zwei $M2/zinnsoldat_kampf.jpg $M2/zinnsoldat_reaktion.jpg gross2=$M2/zinnsoldat_moment.jpg:21 moment=$M2/zinnsoldat_moment.jpg:22 gleich=steht:gross2 ;;
+  maeher) FREI=ganz LOCH='1695,562;803,607;1987,747;525,903;2459,1061;319,1083;2456,1136;353,1174;411,1207' LOCH2='630,702;1010,1068;694,1161;2042,1067;1709,1262' LOCH_steht='621,692' LOCH_gross2='1829,397' python3 einbauen.py maeher zwei $M2/scheuche_kampf.jpg $M2/scheuche_reaktion.jpg steht=$M2/scheuche_moment.jpg:21:1.12 gross2=$M2/scheuche_moment.jpg:22:1.12 gleich=holt:gross2,moment:los ;;
   esac; }
 if [ -n "$NUR" ]; then neu $NUR; exit; fi
 K="geste1=$X/kroete_reaktion_alt_gross.jpg:1 geste2=$X/kroete_reaktion_alt_gross.jpg:2 geste3=$X/kroete_reaktion_alt_gross.jpg:3"; M=$X/moorfunke_reaktion_alt_gross.jpg; KN='1002,1095;1070,821;1058,732;1735,1101;2477,919;2434,832'
@@ -27,4 +34,5 @@ K="geste1=$X/kroete_reaktion_alt_gross.jpg:1 geste2=$X/kroete_reaktion_alt_gross
   FREI=ganz LOCH='1791,728;2477,765;1660,1079' LOCH2=$KN LOCH_gross2='705,339' python3 einbauen.py knecht $A/knecht_kampf.jpg $A/knecht_reaktion.jpg $(seite knecht) $(mom knecht .53)
   FREI=ganz LOCH='1774,728;2463,879;2085,930;2350,973' LOCH2=$KN python3 einbauen.py knecht als=knecht2 $X/knecht_kampf_alt.jpg $A/knecht_reaktion.jpg ) &
 wait
+for q in schwan reh falada zinn maeher; do ( neu $q ) & done; wait
 for q in kraehe knochen ranke; do ( neu $q ) & done; wait

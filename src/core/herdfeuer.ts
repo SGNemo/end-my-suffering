@@ -65,6 +65,11 @@ export const TATEN: Partial<Record<TroopId, Tat>> = {
   kraehe: { text: 'Besiege 60 Gegner.', ziel: 60, stand: m => m.kills },
   ranke: { text: 'Stehe vor dem ersten Boss.', ziel: 1, stand: m => +(m.best >= 8) },
   knochen: { text: 'Besiege drei verschiedene Bosse.', ziel: 3, stand: m => m.chefs.length },
+  schwan: { text: 'Löse eine Kette mit 20 Gliedern aus.', ziel: 20, stand: m => m.bestChain },
+  reh: { text: 'Kaufe zehnmal im Shop ein.', ziel: 10, stand: m => m.einkaeufe ?? 0 },
+  falada: { text: 'Besiege fünf verschiedene Bosse.', ziel: 5, stand: m => m.chefs.length },
+  zinn: { text: 'Besiege 140 Gegner.', ziel: 140, stand: m => m.kills },
+  maeher: { text: 'Besiege dreimal den ersten Boss.', ziel: 3, stand: m => m.wins },
 };
 /** Gefährten, die einem begegnen können: die vier vom Anfang und wer durch eine Tat dazukam. */
 export const offeneGefaehrten = (m: Meta): TroopId[] => TROOP_IDS.filter(t => BASE_TROOPS.includes(t) || !!TATEN[t] && geschafft(m, TATEN[t]));
