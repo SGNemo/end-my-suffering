@@ -228,3 +228,18 @@ test('Nixe: Ketten ziehen sie an Land, wer nicht zieht, geht unter, und beides l
     if (s.was === 'anland') { assert.equal(s.wert, 0); assert.equal(s.von, ++land); wo = -1; assert.ok(b.next >= c.t + B.nixe.liegt - 1e-6); } if (s.was === 'untergang') { assert.equal(s.wert, 100); wo = -1; } } }); assert.ok(land > 0);
   const d = make('nixe', { cards: ['schleif'], troops: [] }), e = d.enemies[0]!; e.maxHp = 1e6; e.hp = 5e5; const m = arten(d, 300); assert.ok(!m.has('anland') && m.get('untergang')!.some(s => s.amount! > 0));
 });
+test('Einhorn: Ketten drängen es in die Birken, solange es steckt sitzt jeder Speer tiefer, ohne Birken rennt es nur vorbei', () => {
+  for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
+    const c = zaeh(make('einhorn', o)), b = c.enemies[0]!, E = B.einhorn; let birken: number = E.birken, tief = 0, rennt = false, steckt = false, vorbei = 0; const dmg = b.dmg;
+    lauf(c, 1200, S => { for (const [i, s] of S.entries()) {
+      if (steckt) assert.ok(!(s.kind === 'angriff' && s.by === 'gegner'), 'festgerannt greift es nicht an'); if (s.kind !== 'chef') continue; assert.ok(s.wert! >= 0 && s.wert! <= 100);
+      if (s.was === 'anlauf') { assert.ok(!rennt && !steckt); assert.equal(s.wert, 0); rennt = true; }
+      if (s.was === 'abgedraengt') assert.ok(rennt && s.wert! < 100);
+      if (s.was === 'sturmlauf') { assert.ok(rennt); rennt = false; assert.equal(S[i + 1]?.kind, 'angriff'); }
+      if (s.was === 'verrannt') { assert.ok(rennt && birken > 0); rennt = false; steckt = true; }
+      if (s.was === 'speertief') { assert.ok(steckt); assert.equal(s.tuer, ++tief); assert.ok(tief <= E.speere && s.hits[0]!.dmg > 0); }
+      if (s.was === 'losgerissen') { assert.ok(steckt); steckt = false; assert.equal(s.von, --birken); }
+      if (s.was === 'vorbei') { assert.ok(rennt && !birken); rennt = false; vorbei++; }
+    } }); assert.ok(birken === 0 && tief === E.speere && vorbei > 0 && b.dmg > dmg, `${birken} ${tief} ${vorbei}`);
+  }
+});
