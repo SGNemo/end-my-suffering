@@ -92,6 +92,14 @@ def ort_theater():
     m = sst(.0, .14, u-6.5-.9*np.sin(Y*1.3+np.sign(X))-.8*(fbm(29, 4)-.5)); g = tuple(p*(1-(m if p.ndim == 2 else m[..., None]))+q_*(m if p.ndim == 2 else m[..., None]) for p, q_ in zip(a, v))
     d = [('Chandelier_03', 3.2, 1, 'rand'), ('brass_candleholders', 1.3, 3, 'rand'), ('WoodenChair_01', 1.9, 3, 'rand'), ('treasure_chest', 1.9, 1, 'rand'), ('ornate_mirror_01', 2.4, 1, 'rand'), ('marble_bust_01', 1.3, 2, 'rand'), ('kite_shield', 1.6, 1, 'rand'), ('wooden_ladder', 4.4, 1, 'rand'), ('ornate_medieval_mace', 1.4, 1, 'rand')]
     return g, d, dict(sonne=('#8fe0d4', 2.4, 28, 128), himmel=('#14302e', .30), kerzen=40, fenster=[('#6fe6c8', 4.0, 1.6)])
+def ort_speicher():
+    # Alte Dielen längs, ausgetreten, am Rand vergessenes Spielzeug und Bücher, durch das Rundfenster fällt der Mond
+    a = tex('dark_wood', 5.0, 90, (.80, .72, .66), .06, .6); r = np.random.default_rng(8); br = .74; kx = X+.10*np.sin(Y*.35); k = np.floor((kx+20)/br).astype(int); fu = np.abs(((kx+20)/br) % 1-.5)*2
+    to = r.random(200)[k]; ver = r.random(200)[k]*5; st = ((Y+20+ver) % 5.2); stoss = np.minimum(st, 5.2-st); fug = np.maximum(sst(.92, 1, fu), sst(.03, .0, stoss)); to = to*.6+.4*r.random((200, 20))[k, ((Y+20+ver)//5.2).astype(int) % 20]
+    c = a[0]*(.50+.75*to)[..., None]*(1-.85*fug)[..., None]; staub = sst(.45, .85, fbm(33, 4)+.35*sst(5.0, 8.0, np.abs(X)))[..., None]*.45; c = c*(1-staub)+np.array((.16, .15, .15), np.float32)*staub
+    g = (c.astype(np.float32), a[1], a[2]*.6+(to-.5)*.06-.16*fug)
+    d = [('wooden_crate_01', 1.7, 2, 'rand'), ('wooden_crate_02', 1.5, 2, 'rand'), ('treasure_chest', 1.9, 1, 'rand'), ('decorative_book_set_01', 1.8, 2, 'rand'), ('cannon_01', .7, 1, 'rand'), ('wicker_basket_01', 1.6, 2, 'rand'), ('spinning_wheel_01', 1.1, 1, 'rand')]
+    return g, d, dict(sonne=('#a9c8f0', 2.4, 28, 128), himmel=('#16202e', .30), kerzen=8, fenster=[('#9cc4ff', 4.2, 1.6)])
 def ort_gruft():
     # Feuchte Kellerplatten, in der Ecke bricht Erde durch, darüber die Wurzeln der Eiche
     a = tex('monastery_stone_floor', 5.2, 4, (.60, .58, .72), .16, .4); b = tex('brown_mud_leaves_01', 4.4, -18, (.46, .42, .50), .22, .45); g = misch(a, b, fbm(41, 3)*.85-.12+.30*sst(5.0, 8.2, X+Y*.5)+.18*sst(6.2, 8, -X))

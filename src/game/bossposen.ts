@@ -100,6 +100,15 @@ export const GEIST_P = satz({
   treff1: { b: 'r1', lehn: .06, rot: .03 }, treff2: { b: 'r1', sy: .97 }, saugt: { b: 'r2' }, saugt2: { b: 'r2', sy: 1.10, sx: .93 }, greift: { b: 'r2', lehn: -.07 }, matt: { b: 'r1', kipp: 10, sy: .96 },
 });
 
+/** Mausekönig: k1 steht mit dem Säbel auf der Schulter, k2 sticht im Ausfallschritt zu, a1 befiehlt mit ausgestrecktem Säbel, a2 zieht den Säbel an sich, r1 getroffen, r2 auf den Knien, die Krone liegt vor ihm. */
+export const MAUS_P = satz({
+  steht: { b: 'k1' }, atmet: { b: 'k1', sy: .988, sx: 1.004 }, mustert: { b: 'k1', dreh: -10, kopf: -12 }, lauscht: { b: 'k1', dreh: 4, kopf: 12, lehn: .015 }, senkt: { b: 'k1', kipp: 5, kopf: -8, lehn: -.02 },
+  holt: { b: 'a2', lehn: .05, dreh: 8, sy: .97 }, sticht: { b: 'k2', lehn: -.06, dx: -8 }, zieht: { b: 'k2', dreh: -6 }, lauert: { b: 'a2', dreh: -8 },
+  befiehlt: { b: 'a1', dreh: -6 }, hetzt: { b: 'a1', lehn: -.05, sy: 1.02 }, thront: { b: 'a1', sy: 1.03, dreh: 4 },
+  treff1: { b: 'r1', lehn: .05, rot: .03 }, treff2: { b: 'r1', sy: .97 }, wankt: { b: 'r1', lehn: .09, dreh: 6 },
+  kniet: { b: 'r2' }, sucht: { b: 'r2', kopf: -9, lehn: -.02 }, zuckt: { b: 'r2', sy: .96, sx: 1.02 }, sinkt: { b: 'r2', sy: .93, kipp: 6, kopf: 6 }, greift: { b: 'r2', lehn: -.05, dx: -4 },
+});
+
 /** Marionette: k1 hängt an den Fäden, k2 greift im Flug, a1 hängt rücklings durch, a2 dreht sich auf der Zehe, r1 getroffen, r2 auf den Knien, r3 hängt nur noch an einem Arm, r4 sitzt zerbrochen da. Unterarme, Unterschenkel und in a1 der Kopf sind lose Glieder (`glied`): Sie baumeln von selbst, hier stehen nur die Winkel, in denen sie verdreht sind. */
 export const MARIONETTE_P = satz({
   haengt: { b: 'k1', dreh: -8 }, schwankt: { b: 'k1', dreh: -15, lehn: .02 }, schaut: { b: 'k1', dreh: -6, kopf: -14 }, lauscht: { b: 'k1', dreh: 4, kopf: 12, glied: { u0: -.35, u1: .25 } }, dreht: { b: 'a2', dreh: -10 },

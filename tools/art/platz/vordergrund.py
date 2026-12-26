@@ -117,6 +117,15 @@ def hohlweg():
     rohr([Vector(wo(*p)) for p in ((-70,1160),(-40,860),(-75,560),(-50,250),(-90,-60))],[2.1,1.35,1.1,1.0,1.1],borke,6)
     for w,l,d in ((.55,430,.34),(.30,360,.26),(.85,330,.30),(.12,250,.20)): wur(-20,960,w,l,d)
     um(lambda:rad(1.0,holz,eis,12),1800,985,3.0,.45,(.16,.12)); da('fern_02',330,1165,5.0,0); da('fern_02',1560,1150,5.5,3); da('fern_02',1900,1140,5.5,1); zweige(-60,-40,440,8,borke); zweige(1980,-50,400,7,borke,None,-1)
+def speicher():
+    # Bauklötze und ein gestürzter Nussknacker dicht vor der Kamera, oben Sparren mit einem Strick
+    lk=glatt('lk',(.16,.10,.06),.45); rt=glatt('rt',(.18,.05,.04),.42); bl=glatt('bl',(.06,.09,.15),.42); sw=glatt('sw',(.02,.02,.025),.25); gd=glatt('gd',(.40,.30,.12),.35,.7); hv=glatt('hv',(.46,.34,.24),.5)
+    def kl(m,a=1.5): kiste(0,0,0,a,a,a,m,0,a*.06); kiste(0,-a*.5,a*.16,a*.66,.03,a*.66,lk,0,.01)
+    def kopf(): walze(0,0,0,.62,1.1,hv,28); walze(0,0,.95,.74,.16,sw,28); walze(0,0,1.05,.60,1.15,sw,28); walze(0,0,1.02,.63,.10,gd,28); kiste(0,-.56,.30,.62,.22,.16,sw,0,.03); kiste(0,-.60,.46,.40,.20,.13,glatt('zahn',(.7,.66,.56),.4),0,.02); walze(0,-.72,.60,.10,.22,hv,12); [kugel(x,-.60,.80,.07,sw) for x in (-.22,.22)]
+    um(lambda:kl(bl,1.7),70,1130,1,.35,(.05,.06)); um(lambda:kl(rt,1.25),330,1168,1,-.5,(0,.12)); um(lambda:kl(lk,1.1),105,925,1,.9,(.04,-.05))
+    um(kopf,1810,1100,1.35,.35,(.10,1.05)); um(lambda:kl(rt,1.3),1560,1165,1,.4,(.08,0))
+    for px,py,qx,qy,r in ((-60,250,520,-90,.42),(1990,330,1500,-90,.40)): p=Vector(wo(px,py)); q=Vector(wo(qx,qy)); rohr([p.lerp(q,i/7)+Vector((R.gauss(0,.05),0,R.gauss(0,.05))) for i in range(8)],r,holz)
+    x0,z0=wo(1700,-60)[0],wo(1700,-60)[2]; rohr([Vector((x0+.10*math.sin(i*.6),wo(1700,0)[1],z0-i*.28)) for i in range(11)],.05,holz)
 def gruft():
     # Bauchige Flaschen links und rechts, eine liegt, Eichenwurzeln hängen von oben herein
     gl=glatt('fgl',(.10,.12,.11),.10,.1); ko=glatt('fko',(.30,.20,.12),.9); PR=((0,.0),(0,.62),(.10,.74),(.45,.80),(.85,.76),(1.12,.52),(1.28,.27),(1.45,.22),(1.95,.21),(1.98,.29),(2.10,.29),(2.12,.18))

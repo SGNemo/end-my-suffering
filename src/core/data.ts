@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'maus' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -181,6 +181,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   heinrich:   { id: 'heinrich', name: 'Der Eiserne Heinrich', hp: 670, dmg: 11.7, every: 4.8, hinweis: 'Seine Eisenbänder fangen deinen Schaden auf, sein nächster Hieb gibt ihn zurück. Triff ihn vorher hart genug, dann springt ein Band' },
   hans:       { id: 'hans', name: 'Hans mein Igel', hp: 780, dmg: 13.8, every: 4.6, hinweis: 'Spickt euch mit seinen Stacheln, dann trifft er härter. Deine Ketten schleudern sie zurück. Hat er keinen mehr, ist er schutzlos' },
   nixe:       { id: 'nixe', name: 'Die Nixe im Teich', hp: 785, dmg: 17.5, every: 4.8, hinweis: 'Zieht dich an ihrem Haken in den Teich. Ketten ziehen dagegen, bis sie selbst an Land liegt' },
+  maus:       { id: 'maus', name: 'Der Mausekönig', hp: 745, dmg: 12, every: 4.4, hinweis: 'Jeder wache Kopf auf seinen Schultern frisst ein Glied deiner Kette und schläft dann satt ein. Schlafen alle, fällt seine Krone' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Gefährten an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
 };
@@ -238,6 +239,8 @@ export const B = {
   /** Eiserner Heinrich: Bänder; Anteil des Schadens, den eins auffängt; bei so viel Aufgefangenem (Anteil seines Lebens) springt es; mal so viel davon trifft ihn dann. Ab dieser Hitze (Prozent) legt er sie ins Rad, sein Hieb wächst bei voller Hitze um so viel, so viel bleibt danach im Eisen, und um so viel spröder wird es; sichtbare Stufen der Hitze. Schaden auf ihn kurz nach einem Bruch und ohne Bänder, Sekunden schutzlos; Abstand seiner Hiebe je gesprungenem Band. Ohne Bänder: Zorn, Sekunden zwischen zwei Herzschlägen, Leben je Schlag. */
   heinrich: { baender: 3, faengt: .4, band: .07, zurueck: 1.5, spuerbar: 12, rad: .8, rest: .35, sproede: .93, stufe: 25, auf: 1.4, ohne: 1.1, baff: 3, schnell: .9, wut: 1.2, puls: 2.5, bricht: .015 },
   /** Geist im Glas: so viel muss er unter eine Größe fallen, bis sie zählt (sonst flackert es); Größe am Anfang (0 bis 1), so viel wächst er je Sekunde, so stark drückt ihn der Anteil seines Lebens, den du ihm nimmst, höchstens je Kette; so oft hält die Flasche, Sekunden darin, Größe danach je Mal, kleiner wird er ohne Flasche nicht, Pause vor seinem nächsten Hieb; je Größe sein Hieb und der Schaden auf ihn; Anteil je Treffer der Woge (sie trifft zweimal); Schaden auf ihn in der Flasche und ohne sie, Zorn ohne sie. */
+  /** Mausekönig: Köpfe am Anfang und wie viele am Ende noch aufwachen; nach so vielen Sekunden wachen wieder so viele auf; höchstens so viele Glieder fressen sie je Kette; so viele Glieder braucht ein Kopf höchstens (am Anfang eins, je Kniefall eins mehr); Anteil, der von einem gefressenen Glied ankommt, und von allen übrigen; Sekunden ohne Krone, Schaden dann, Pause danach, Zorn je Mal; Hieb = grund + jeKopf je wachem Kopf; jeder wievielte Hieb das Rudel ist, ab wie vielen Köpfen, Anteil je Treffer (es trifft zweimal). */
+  maus: { koepfe: 7, bleiben: 5, weckt: 1.8, jeWecken: 2, jeKette: 3, hunger: 3, bissen: .35, zu: .95, kniet: 3.4, auf: 1.5, pause: .7, zorn: 1.12, grund: .6, jeKopf: .08, rudelJeder: 2, rudelAb: 3, rudel: .65 },
   geist: { spiel: .05, anfang: .35, waechst: .09, druck: 5.4, jeKette: .3, haelt: 2, drin: [3, 2.6], heraus: [.75, .95], rest: .25, pause: .7, wucht: [.8, .95, 1.1, 1.3, 1.5], zu: [.75, .8, .85, .95, 1.05], woge: .7, auf: 1.5, ohne: 1.1, zorn: 1.2 },
   /** Hans mein Igel: Stacheln im Kleid; so viele stecken nach einem Hieb und nach der Salve im Opfer; Sekunden bis zur ersten Sackpfeife, Abstand, Pause nach dem Nachwachsen, so lange bläst er; Wucht der Salve; je steckendem Stachel um so viel härter; so viele fliegen je Kette höchstens zurück, Schaden je Stachel; Schaden auf ihn mit vollem Kleid und nackt, Sekunden nackt, Zorn je neuem Kleid. */
   hans: { kleid: 12, je: 2, salve: 5, erstes: 3, abstand: 7, pause: 3, dauer: 1.6, wucht: 1.2, weh: .05, jeKette: 4, wurf: 7, zu: .7, auf: 1.5, nackt: 4.5, zorn: 1.1 },

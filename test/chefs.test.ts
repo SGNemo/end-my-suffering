@@ -228,3 +228,23 @@ test('Nixe: Ketten ziehen sie an Land, wer nicht zieht, geht unter, und beides l
     if (s.was === 'anland') { assert.equal(s.wert, 0); assert.equal(s.von, ++land); wo = -1; assert.ok(b.next >= c.t + B.nixe.liegt - 1e-6); } if (s.was === 'untergang') { assert.equal(s.wert, 100); wo = -1; } } }); assert.ok(land > 0);
   const d = make('nixe', { cards: ['schleif'], troops: [] }), e = d.enemies[0]!; e.maxHp = 1e6; e.hp = 5e5; const m = arten(d, 300); assert.ok(!m.has('anland') && m.get('untergang')!.some(s => s.amount! > 0));
 });
+test('Mausekönig: wache Köpfe fressen Glieder und schlafen ein, schlafen alle, kniet er schutzlos, danach fehlt ein Kopf', () => {
+  const M = B.maus; for (const o of [{}, { cards: ['klinge', 'funke', 'haut', 'doppel'] as CardId[] }]) {
+    const c = zaeh(make('maus', o)), b = c.enemies[0]!; let wach: number = M.koepfe, leben: number = M.koepfe, kniet = false, mal = 0, rudel = 0, geweckt = 0, dmg = b.dmg;
+    lauf(c, 1500, S => { for (const [i, s] of S.entries()) {
+      if (s.kind === 'chef') { assert.ok(s.wert! >= 0 && s.wert! <= s.von! && s.von! <= M.koepfe); }
+      if (s.was === 'satt') { assert.ok(!kniet && s.tuer! >= 1 && s.tuer! <= M.jeKette); assert.equal(s.wert, wach -= s.tuer!); }
+      if (s.was === 'erwacht') { geweckt++; assert.ok(!kniet && s.tuer! >= 1); assert.equal(s.wert, wach += s.tuer!); assert.ok(wach <= leben); }
+      if (s.was === 'rudel') { rudel++; assert.ok(wach >= M.rudelAb); assert.equal(S[i + 1]?.kind, 'angriff'); }
+      if (s.was === 'entthront') { assert.equal(wach, 0); kniet = true; dmg = b.dmg; }
+      if (s.was === 'gekroent') { assert.ok(kniet); kniet = false; mal++; assert.equal(s.von, leben = Math.max(M.bleiben, leben - 1)); assert.equal(s.wert, wach = leben); assert.ok(b.dmg > dmg); }
+      if (kniet) assert.notEqual(s.kind, 'angriff');
+    } });
+    assert.ok((mal > 0 || o.cards) /* vier Karten machen nicht alle auf einmal satt */ && rudel > 2 && geweckt > 2, `${mal} ${rudel} ${geweckt}`);
+  }
+});
+test('Mausekönig: Ein Glied trifft einen wachen Kopf kaum, ohne Krone trifft es am härtesten', () => {
+  const c = zaeh(make('maus', { troops: [], cards: ['klinge'] })), M = B.maus; let kniet = false; const frisst: number[] = [], knie: number[] = [];
+  lauf(c, 900, S => { for (const s of S) { if (s.was === 'entthront') kniet = true; if (s.was === 'gekroent') kniet = false; if (s.kind === 'schlag' && !s.krit && s.hits[0]) (kniet ? knie : frisst).push(s.hits[0].dmg); } });
+  if (knie.length) assert.ok(Math.min(...knie) > Math.min(...frisst) * M.auf / M.bissen * .7); assert.ok(frisst.length > 20);
+});
