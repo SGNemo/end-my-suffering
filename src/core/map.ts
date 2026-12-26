@@ -84,6 +84,14 @@ const HOELLE: EnemyId[][][] = [
   [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kerze', 'kerze'], ['koch', 'kuechenjunge', 'kuechenjunge']],
   [['koch', 'koch'], ['koch', 'wachhund', 'kerze'], ['wachhund', 'wachhund', 'wachhund']],
 ];
+/** Dritte Etappe, fünfter Weg: der alte Speicher. Seine Ratten, dazu Nussknacker, die übergelaufen sind, gleiche Stärken wie in der Stadt. */
+const SPEICHER: EnemyId[][][] = [
+  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'nussknacker'], ['nussknacker', 'pfeifratte', 'pfeifratte']],
+  [['koch'], ['nussknacker', 'nussknacker', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
+  [['koch', 'pfeifratte'], ['waechter', 'nussknacker', 'pfeifratte'], ['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
+  [['koch', 'nussknacker'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['nussknacker', 'nussknacker', 'nussknacker']],
+  [['koch', 'koch'], ['koch', 'waechter', 'pfeifratte'], ['nussknacker', 'nussknacker', 'waechter', 'pfeifratte']],
+];
 /** Dritte Etappe, vierter Weg: die Flaschengruft. Was sich in alten Kellern hält, gleiche Stärken wie in der Stadt. */
 const GRUFT: EnemyId[][][] = [
   [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'kerze'], ['kerze', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
@@ -99,7 +107,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal';
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -129,6 +137,7 @@ export const BOSSE = {
   fee:         { stufe: 2, name: 'Das schlafende Schloss', ort: 'schlaf', fights: DORNEN, boss: ['fee'], bereit: true },
   teufel:      { stufe: 2, name: 'Die Hölle', ort: 'hoelle', fights: HOELLE, boss: ['teufel'], bereit: true },
   geist:       { stufe: 2, name: 'Die Flaschengruft', ort: 'gruft', fights: GRUFT, boss: ['geist'], bereit: true },
+  maus:        { stufe: 2, name: 'Der alte Speicher', ort: 'speicher', fights: SPEICHER, boss: ['maus'], bereit: true },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },
 } as const satisfies Partial<Record<EnemyId, Etappe>>;
 export type ChefId = keyof typeof BOSSE;

@@ -18,6 +18,7 @@ export const TREFFER: Partial<Record<string, Treffer>> = {
   blaubart: { pal: [[.84, .92, 1], [.20, .36, .90], [.03, .06, .34]], striche: [[1.5708, 0, 420]], blut: .6, funken: .5 },
   // Fäden schnüren sich ein: lange, senkrechte Schnitte
   marionette: { pal: [[.94, 1, .97], [.30, .92, .68], [.03, .34, .26]], striche: [[1.45, -42, 420], [1.60, 6, 520], [1.70, 48, 380]], blut: .6, funken: .4 },
+  maus: { pal: [[1, .98, .88], [.92, .84, .50], [.26, .21, .10]], striche: [[2.80, 0, 420], [2.62, 24, 260]], blut: .8, funken: .9 },
   geist: { pal: [[.95, .90, 1], [.55, .30, 1], [.10, .03, .34]], striche: [[-2.75, -30, 330], [-2.55, 18, 250]], blut: .35, funken: .6 },
   teufel: { pal: [[1, .92, .70], [1, .30, .06], [.44, .03, .01]], striche: [[-1.5708, -46, 260], [-1.5708, 0, 380], [-1.5708, 46, 260]], blut: .7, funken: 1.4 },
   // Eisen auf Eisen: rostrot, viele Funken vom Reif, dazu die Spur des Rads quer über den Körper

@@ -100,6 +100,12 @@ def kerzenschein(p, wo):
     m = nd.binary_opening(m, iterations=1); L, n = nd.label(m); gr = np.bincount(L.ravel()); gr[0] = 0; m = nd.binary_dilation((gr > 60)[L], iterations=3) & (g > 95) & (g < 185) & (r - b < 125)
     u = cv2.GaussianBlur(m.astype('f'), (0, 0), .8); p = p.copy(); p[..., 3] = (p[..., 3] * (1 - np.clip(u * 1.2, 0, 1))).astype('u1'); return p
 
+def blind(p, orte, r):
+    """Gemalte Glut in den Augen der kleinen Schädel löschen: Das Spiel lässt sie selbst leuchten, je nachdem, wer gerade wach ist."""
+    p = p.copy(); c = p[..., :3].astype('f'); y, x = np.mgrid[:p.shape[0], :p.shape[1]].astype('f'); satt = (c.max(2) - c.min(2)) / np.maximum(c.max(2), 1)
+    for u, v in orte: d = np.hypot(x - u, y - v); m = np.maximum(st(r * .5, r * .3, d), st(r, r * .8, d) * st(.24, .36, satt)); m = np.clip(cv2.GaussianBlur(m.astype('f'), (0, 0), 1) * 1.3, 0, 1)[..., None]; c = c * (1 - m) + np.array([24, 28, 30], 'f') * m
+    p[..., :3] = c.clip(0, 255); return p
+
 def reihe(q, n):
     """n Figuren nebeneinander, von links nach rechts. Lose Teile gehen an die nächste Figur."""
     L, z = nd.label(nd.binary_dilation(q[..., 3] > 60, iterations=2)); g = np.bincount(L.ravel()); g[0] = 0; gross = np.argsort(-g)[:n]; S = nd.find_objects(L); gross = sorted(gross, key=lambda i: S[i - 1][1].start + S[i - 1][1].stop)
@@ -133,6 +139,7 @@ def blaetter(n, ordner):
             if B[n].get('lose'): p = nurgross(p)
             if k in B[n].get('flamme', {}): p = ohneflamme(p, *B[n]['flamme'][k])
             if k in B[n].get('schwarz', {}): p = dunkelhaar(p, B[n]['schwarz'][k]); p = goldhaar(p, [v for o, v in B[n]['posen'][k]['ort'].items() if o[:4] == 'haar'])
+            if k in B[n].get('blind', {}): p = blind(p, [v for o, v in B[n]['posen'][k]['ort'].items() if o[0] == 's' and o[1].isdigit()], B[n]['blind'][k])
             P[k] = p
     for k in B[n].get('posen', {}):  # schon freigestellt mitgeliefert (<boss>_<pose>.png)
         if os.path.exists(f'{ordner}/{n}_{k}.png'): P[k] = cv2.imread(f'{ordner}/{n}_{k}.png', cv2.IMREAD_UNCHANGED)

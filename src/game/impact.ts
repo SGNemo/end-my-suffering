@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, stachel: 33 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, stachel: 33, schaedel: 30 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -137,6 +137,13 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float drall=sst(.62,.68,rr(vec2((an+.22*log(r/90.+.2))*1024.+s*200.,r*.04))+.18*g);
     if(ph<1.5){ x=mix(TINTE,C*.55,drall); x=mix(x,mix(PAPIER,C,rauch*.8),in_); x=mix(x,TINTE,fig*in_); x=mix(x,kontur,rand*(1.-in_)); x=mix(x,TINTE,max(wand,spr)); x=mix(x,PAPIER,glanz); }
     else { x=mix(PAPIER,C,drall*.8); x=mix(x,mix(TINTE,C*.6,rauch),in_); x=mix(x,mix(TINTE,C,in_),fig); x=mix(x,PAPIER,max(wand*in_,spr)); x=mix(x,PAPIER,glanz); } }
+  else if(uArt==30){ // Mausekönig: Ein riesiges Gebiss klappt um das Opfer zu, oben und unten eine Reihe Zähne, dahinter Knochen mit Rissen
+    vec2 u=vec2(d.x*.985+d.y*.17,d.y*.985-d.x*.17); float weit=ph<1.5?250.:ph<2.5?165.:auf?132.-60.*gross:132., zahn=0., bein=0., furche=0.;
+    for(int i=0;i<2;i++){ float sg=i==0?-1.:1., T=i==0?92.:80., b=u.x+(i==0?0.:38.), n=floor(b/T), xi=(b/T-n)*2.-1., eck=step(.5,abs(abs(n+.5)-2.)*-1.+1.), lang=(96.+26.*hz(n+40.+sg*9.)+46.*eck), kante=weit-.00034*u.x*u.x+8.*hz(n*3.+sg), v=u.y*sg-kante, spitz=mix(pow(abs(xi),4.)*26.,abs(xi)*46.,eck);
+      float z=sst(-1.5,1.5,v-spitz)*(1.-sst(.90,.95,abs(xi))); float k=sst(-2.,2.,v-lang*(.84+.16*xi*xi)); zahn=max(zahn,z*(1.-k)); bein=max(bein,k); furche=max(furche,(1.-sst(.02,.07,abs(xi-.35-.2*hz(n+7.))))*z*(1.-k)*step(v,lang*.7)); }
+    float rau=rr(p*.6+s*90.), riss=bein*(1.-sst(1.,3.,abs(rb(vec2(u.x*.55+s*300.,u.y*.5))-.5)*90.)), schatt=step(.56,rau*.5+.5*sst(260.,760.,abs(u.y)));
+    if(ph<1.5){ x=mix(TINTE,C*.42,step(.6,rau)*g*(1.-bein)); x=mix(x,PAPIER,zahn); x=mix(x,mix(PAPIER,C*.5,schatt),bein); x=mix(x,TINTE,max(riss,furche)); x=mix(x,C,fig*(1.-max(zahn,bein))); x=mix(x,TINTE,fig*max(zahn,bein)); }
+    else { x=mix(C,PAPIER,step(.52,rau*.6+.4*g)*(1.-bein)); x=mix(x,TINTE,zahn); x=mix(x,mix(TINTE,C*.36,1.-schatt),bein); x=mix(x,PAPIER,max(riss*.8,furche)); x=mix(x,TINTE,fig); x=mix(x,PAPIER,rand); } }
   else if(uArt==21){ // Eis: Ein Kristall mit sechs Armen schießt durchs Bild, dazwischen friert es in Platten zu
     float R=length(d), A=atan(d.y,d.x)+.35, w=abs(mod(A,1.0472)-.5236), u=R*cos(w), v=R*sin(w), weit=ph<1.5?430.:1250., arm=1.-sst(1.5,3.5,v-(ph<1.5?9.:15.)*max(0.,1.-u/weit)), ast=0.;
     float z=(u-v*.62)/74., fz=abs(fract(z)-.5)*74., lang=(1.-u/weit)*(46.+150.*hz(floor(z)+3.)); if(v<lang&&u<weit) ast=1.-sst(1.5,3.5,fz-(ph<1.5?4.:7.)*(1.-v/max(1.,lang))); float fein=1.-sst(1.,2.5,abs(fract((u+v*.62)/19.)-.5)*19.-1.6*(1.-min(1.,abs(v-lang*.5)/60.))); float kr=max(arm,max(ast,fein*step(v,lang*.8)*step(u,weit*.8)*.6));

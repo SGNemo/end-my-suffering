@@ -7,7 +7,7 @@
 /** Der Bodenstreifen, den die Spuren abdecken: oberer Rand und Höhe in Bildpunkten. */
 const OBEN = 480, HOCH = 600, TAKT = 1 / 30;
 /** Nebel je Ort. In der Kerzenhöhle und im schlafenden Schloss steht die Luft. */
-export const NEBEL: Record<string, number> = { wald: 1.15, moor: 1.35, stadt: 1, lebkuchen: .85, dach: .6, theater: .45, winter: .8, dorn: 1, teich: 1.05, schloss: .5, gang: .55, schlaf: 0, hoehle: 0, hoelle: .35, hohlweg: 1.05, gruft: .5, thronsaal: .55 };
+export const NEBEL: Record<string, number> = { wald: 1.15, moor: 1.35, stadt: 1, lebkuchen: .85, dach: .6, theater: .45, winter: .8, dorn: 1, teich: 1.05, schloss: .5, gang: .55, schlaf: 0, hoehle: 0, hoelle: .35, hohlweg: 1.05, gruft: .5, thronsaal: .55, speicher: .4 };
 /** Wie lange etwas bleibt, in Sekunden bis auf ein Drittel. */
 const DAUER = { blut: 150, gift: 30, russ: 240, glut: 2.8, rauch: 9, gas: 1.9, hitze: 1.6 };
 

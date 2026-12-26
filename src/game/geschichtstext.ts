@@ -36,6 +36,7 @@ export const GEFALLEN: Record<Schauplatz, string> = {
   lebkuchen: 'Jemand räumt den Teller weg. Es riecht noch immer nach Zimt.',
   stadt: 'Hinter dem Fenster hat jemand aufgehört zu zählen.',
   thronsaal: 'Der Kater ritzt einen letzten Strich in den Thron und setzt den Hut wieder auf.',
+  speicher: 'Oben auf dem Speicher wird es still. Dann trippelt es, erst eine Maus, dann alle.',
   gruft: 'Der Geist sucht zwischen den Regalen, bis er eine Flasche in deiner Größe findet.',
   hoelle: 'Der Teufel lehnt sich zurück und schreibt deinen Namen ins Buch, ganz unten, mit Bleistift.',
   schlaf: 'Die Dornen schließen sich, und es ist wieder Abend, wie seit hundert Jahren.',
