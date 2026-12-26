@@ -32,6 +32,16 @@ def dorn():
             t=(Q[i+1]-Q[i-1]).normalized(); w=Vector((-t.z,0,t.x))*R.choice((-1,1))+Vector((0,-.3,0)); w.normalize(); rr=r*(1-.6*i/n); l=rr*R.uniform(1.6,2.8); p=Q[i]+w*rr*.8; k=len(V); s_=t*rr*.55; V.extend([tuple(p-s_),tuple(p+s_),tuple(p+Vector((0,rr*.5,0))),tuple(p+w*l+t*l*.35)]); F.extend([(k,k+1,k+3),(k+1,k+2,k+3),(k+2,k,k+3)])
     kante([(-80,760),(60,860),(150,1000),(330,1050),(470,1160)],.62); kante([(-60,1010),(110,960),(260,930),(330,1010),(300,1140)],.34); kante([(1990,640),(1880,800),(1850,950),(1690,1010),(1560,1150)],.66); kante([(1980,980),(1830,900),(1720,900),(1640,980),(1690,1120)],.36); kante([(-70,60),(90,60),(230,20),(380,-50)],.32); kante([(120,-60),(130,60),(90,160),(120,230)],.16)
     netz('dv',V,F,m); da('fern_02',560,1190,4.6,1); da('fern_02',1420,1200,4.6,3)
+def birken():
+    """Links ein Birkenstamm dicht vor der Kamera, darüber hängende Zweige, rechts unten eine zerbrochene Lanze mit Fahnenrest im Farn."""
+    w=birkenrinde('vbirke',(.34,.32,.31)); z=glatt('vzweig',(.05,.035,.03),.6); L=blattstoff('vlaub',(.20,.13,.03),(.12,.07,.015),.6); B=[]
+    rohr([wo(-30,-80),wo(10,300),wo(-14,700),wo(-60,1180)],[1.25,1.35,1.5,1.9],w,8)
+    for x0,y0,x1,l in ((40,-40,210,330),(120,-50,330,240),(60,-30,130,420),(1900,-50,1760,300),(1960,-40,1840,410),(1800,-60,1640,190)):
+        P=[wo(x0+(x1-x0)*min(1,k/4),y0+l*(k/8)**1.5+12*R.gauss(0,1)) for k in range(9)]; rohr(P,[.10*(1-k/10) for k in range(9)],z,2)
+        for k in range(2,9):
+            for _ in range(3): B.append((tuple(Vector(P[k])+Vector((R.gauss(0,.35),0,R.gauss(-.2,.35)))),(R.gauss(0,.6),-1,R.gauss(.2,.5))))
+    blaetter(B,L,R,(.34,.62),False); rohr([wo(1700,1180),wo(1760,900),wo(1800,760)],[.17,.17,.16],borke,4); t=glatt('vband',(.13,.016,.02),.85); tuch([wo(1796,775),wo(1690,800),wo(1660,960),wo(1770,890)],t,R,20,14,.3,.3,2.4,lambda u:.25+.3*abs(math.sin(u*9)))
+    da('fern_02',120,1200,5.0,1); da('fern_02',1640,1210,5.0,3); da('fern_02',1880,1180,4.4,0)
 def moor():
     h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
     for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
@@ -117,6 +127,27 @@ def hohlweg():
     rohr([Vector(wo(*p)) for p in ((-70,1160),(-40,860),(-75,560),(-50,250),(-90,-60))],[2.1,1.35,1.1,1.0,1.1],borke,6)
     for w,l,d in ((.55,430,.34),(.30,360,.26),(.85,330,.30),(.12,250,.20)): wur(-20,960,w,l,d)
     um(lambda:rad(1.0,holz,eis,12),1800,985,3.0,.45,(.16,.12)); da('fern_02',330,1165,5.0,0); da('fern_02',1560,1150,5.5,3); da('fern_02',1900,1140,5.5,1); zweige(-60,-40,440,8,borke); zweige(1980,-50,400,7,borke,None,-1)
+def thronsaal():
+    # Riesenkerzen links, Stein mit Strichliste rechts, oben Fetzen vom Banner
+    wx=glatt('wx',(.46,.36,.22),.5); do=glatt('do',(.02,.02,.02),.9); kr=glatt('kr',(.55,.45,.30),.8); t=glatt('ban',(.02,.09,.06),.9)
+    for px,py,h,r in ((70,1240,4.6,.95),(255,1250,2.7,.72),(-20,1230,6.6,.7)):
+        x,y,z=wo(px,py); kerze(x,y,z,h,r,R,wx,do,do)
+    def klotz():
+        block(E,0,0,0,3.4,1.6,3.0,R,.1,(0,.05)); block(E,1.6,.2,0,2.2,1.6,4.2,R,-.1,(0,-.03)); block(E,-1.9,-.1,0,1.3,1.2,1.1,R,.5)
+        for g in range(2):
+            for j in range(4): rohr([(-1.05+g*1.15+j*.20+R.gauss(0,.02),-1.02,1.0),(-1.0+g*1.15+j*.20,-1.06,1.5),(-.98+g*1.15+j*.20+R.gauss(0,.03),-1.02,2.05)],[.012,.045,.012],kr,1)
+            rohr([(-1.2+g*1.15,-1.05,1.25),(-.62+g*1.15,-1.09,1.55),(-.18+g*1.15,-1.05,1.85)],[.012,.045,.012],kr,1)
+    um(klotz,1800,1200,1.25)
+    for j in range(5): a=1560+j*82; l=R.uniform(130,360)*(1 if j>1 else .5); tuch((wo(a,-70),wo(a+74,-70),wo(a+60+R.gauss(0,14),l),wo(a+18+R.gauss(0,14),l*R.uniform(.86,1.05))),t,R,8,24,.10,.0,1.4)
+def speicher():
+    # Bauklötze und ein gestürzter Nussknacker dicht vor der Kamera, oben Sparren mit einem Strick
+    lk=glatt('lk',(.16,.10,.06),.45); rt=glatt('rt',(.18,.05,.04),.42); bl=glatt('bl',(.06,.09,.15),.42); sw=glatt('sw',(.02,.02,.025),.25); gd=glatt('gd',(.40,.30,.12),.35,.7); hv=glatt('hv',(.46,.34,.24),.5)
+    def kl(m,a=1.5): kiste(0,0,0,a,a,a,m,0,a*.06); kiste(0,-a*.5,a*.16,a*.66,.03,a*.66,lk,0,.01)
+    def kopf(): walze(0,0,0,.62,1.1,hv,28); walze(0,0,.95,.74,.16,sw,28); walze(0,0,1.05,.60,1.15,sw,28); walze(0,0,1.02,.63,.10,gd,28); kiste(0,-.56,.30,.62,.22,.16,sw,0,.03); kiste(0,-.60,.46,.40,.20,.13,glatt('zahn',(.7,.66,.56),.4),0,.02); walze(0,-.72,.60,.10,.22,hv,12); [kugel(x,-.60,.80,.07,sw) for x in (-.22,.22)]
+    um(lambda:kl(bl,1.7),70,1130,1,.35,(.05,.06)); um(lambda:kl(rt,1.25),330,1168,1,-.5,(0,.12)); um(lambda:kl(lk,1.1),105,925,1,.9,(.04,-.05))
+    um(kopf,1810,1100,1.35,.35,(.10,1.05)); um(lambda:kl(rt,1.3),1560,1165,1,.4,(.08,0))
+    for px,py,qx,qy,r in ((-60,250,520,-90,.42),(1990,330,1500,-90,.40)): p=Vector(wo(px,py)); q=Vector(wo(qx,qy)); rohr([p.lerp(q,i/7)+Vector((R.gauss(0,.05),0,R.gauss(0,.05))) for i in range(8)],r,holz)
+    x0,z0=wo(1700,-60)[0],wo(1700,-60)[2]; rohr([Vector((x0+.10*math.sin(i*.6),wo(1700,0)[1],z0-i*.28)) for i in range(11)],.05,holz)
 def gruft():
     # Bauchige Flaschen links und rechts, eine liegt, Eichenwurzeln hängen von oben herein
     gl=glatt('fgl',(.10,.12,.11),.10,.1); ko=glatt('fko',(.30,.20,.12),.9); PR=((0,.0),(0,.62),(.10,.74),(.45,.80),(.85,.76),(1.12,.52),(1.28,.27),(1.45,.22),(1.95,.21),(1.98,.29),(2.10,.29),(2.12,.18))

@@ -100,6 +100,15 @@ export const GEIST_P = satz({
   treff1: { b: 'r1', lehn: .06, rot: .03 }, treff2: { b: 'r1', sy: .97 }, saugt: { b: 'r2' }, saugt2: { b: 'r2', sy: 1.10, sx: .93 }, greift: { b: 'r2', lehn: -.07 }, matt: { b: 'r1', kipp: 10, sy: .96 },
 });
 
+/** Mausekönig: k1 steht mit dem Säbel auf der Schulter, k2 sticht im Ausfallschritt zu, a1 befiehlt mit ausgestrecktem Säbel, a2 zieht den Säbel an sich, r1 getroffen, r2 auf den Knien, die Krone liegt vor ihm. */
+export const MAUS_P = satz({
+  steht: { b: 'k1' }, atmet: { b: 'k1', sy: .988, sx: 1.004 }, mustert: { b: 'k1', dreh: -10, kopf: -12 }, lauscht: { b: 'k1', dreh: 4, kopf: 12, lehn: .015 }, senkt: { b: 'k1', kipp: 5, kopf: -8, lehn: -.02 },
+  holt: { b: 'a2', lehn: .05, dreh: 8, sy: .97 }, sticht: { b: 'k2', lehn: -.06, dx: -8 }, zieht: { b: 'k2', dreh: -6 }, lauert: { b: 'a2', dreh: -8 },
+  befiehlt: { b: 'a1', dreh: -6 }, hetzt: { b: 'a1', lehn: -.05, sy: 1.02 }, thront: { b: 'a1', sy: 1.03, dreh: 4 },
+  treff1: { b: 'r1', lehn: .05, rot: .03 }, treff2: { b: 'r1', sy: .97 }, wankt: { b: 'r1', lehn: .09, dreh: 6 },
+  kniet: { b: 'r2' }, sucht: { b: 'r2', kopf: -9, lehn: -.02 }, zuckt: { b: 'r2', sy: .96, sx: 1.02 }, sinkt: { b: 'r2', sy: .93, kipp: 6, kopf: 6 }, greift: { b: 'r2', lehn: -.05, dx: -4 },
+});
+
 /** Marionette: k1 hängt an den Fäden, k2 greift im Flug, a1 hängt rücklings durch, a2 dreht sich auf der Zehe, r1 getroffen mit abgerissenen Schnüren, r2 liegt zerbrochen da, ein Arm ab, ein Auge leer. Unterarme, Unterschenkel und in a1 der Kopf sind lose Glieder (`glied`): Sie baumeln von selbst, hier stehen nur die Winkel, in denen sie verdreht sind. */
 export const MARIONETTE_P = satz({
   haengt: { b: 'k1', dreh: -8 }, schwankt: { b: 'k1', dreh: -15, lehn: .02 }, schaut: { b: 'k1', dreh: -6, kopf: -14 }, lauscht: { b: 'k1', dreh: 4, kopf: 12, glied: { u0: -.35, u1: .25 } }, dreht: { b: 'a2', dreh: -10 },
@@ -131,6 +140,18 @@ export const DREIZEHN_P = satz({
   ruhe: { b: 'k1' }, spiegelt: { b: 'k2' }, stell: { b: 'k1' }, heb: { b: 'k2' }, kipp: { b: 'r4' }, schaut: { b: 'k1' }, offen: { b: 'r2' }, zu: { b: 'k2' }, zieht: { b: 'k2' }, ruft: { b: 'r2' }, fluch: { b: 'r4' }, zuck: { b: 'r1' }, treffA: { b: 'r1' }, matt: { b: 'r3' }, steht: { b: 'k3' }, bricht: { b: 'k4' },
 });
 
+/** Schwarzes Einhorn: k1 steht mit gehobenem Huf, k2 gestreckter Galopp, a2 Galopp mit gesenktem Horn, a1 bäumt sich auf, r1 wirft den Kopf hoch, r2 auf den Knien, das Horn waagerecht. Die Speere im Rücken malt `chef/einhorn.ts`. */
+export const EINHORN_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: 1.010, sx: .996 }, schaut: { b: 'k1', kopf: -8, dreh: -4 }, schuettelt: { b: 'k1', kopf: 9, rot: .02 }, wittert: { b: 'r1', lehn: -.02 },
+  scharrt: { b: 'k1', rot: -.07, sy: .97, kipp: 4 }, scharrt2: { b: 'k1', rot: -.03, sy: .985, kipp: 2, dx: 5 }, senkt: { b: 'a2', sx: .93, sy: .97, rot: -.05, dx: 14 },
+  galopp: { b: 'k2', dy: -10 }, galopp2: { b: 'a2', dy: 2 }, sticht: { b: 'a2', rot: -.10, lehn: -.08, dreh: -6 }, stoesst: { b: 'a2', rot: .10, lehn: -.10, dy: -14 },
+  baeumt: { b: 'a1' }, baeumt2: { b: 'a1', rot: .07, sy: 1.015 }, stampft: { b: 'a2', rot: -.13, sy: .94, sx: .97 }, landet: { b: 'k1', sy: .94, sx: 1.02 },
+  steckt: { b: 'r2' }, zerrt: { b: 'r2', rot: -.07, sy: 1.03, dx: 9 }, zerrt2: { b: 'r2', rot: .045, sy: .97, dx: -2 }, reisst: { b: 'r1', rot: .10, dx: 16 },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .985, rot: .02 }, wankt: { b: 'r1', rot: -.06, sy: .95 }, matt: { b: 'k1', sy: .93, kipp: 8, rot: -.03 }, matt2: { b: 'k1', sy: .92, kipp: 9, rot: -.025 }, liegt: { b: 'r2', sy: .97 },
+});
+/** Ruhe des Einhorns: steht still und schwer, schüttelt ab und zu die Mähne, scharrt oder wittert. */
+export function einhornRuhe(t: number): Blattpose { const u = t % 8.3, P = EINHORN_P; return u > 2.4 && u < 3.3 ? P.schaut : u > 5.0 && u < 5.7 ? Math.floor(u * 7) % 2 ? P.schuettelt : P.ruhe : u > 6.9 && u < 7.7 ? P.scharrt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
+
 /** Hans mein Igel: k1 kauert sprungbereit (Ruhe), k2 springt mit ausgestreckten Krallen, a1 dreht sich ein und schleudert, a2 steht aufrecht und spielt den Dudelsack, r1 zurückgeworfen, r2 zusammengerollt am Boden, auch als rollende Kugel. */
 export const HANS_P = satz({
   ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .982, sx: 1.008 }, wittert: { b: 'k1', kopf: -9, lehn: -.02 }, horcht: { b: 'k1', kopf: 10, dreh: 5, sy: 1.01 }, duckt: { b: 'k1', sy: .90, sx: 1.04, lehn: -.05, kipp: 5 }, landet: { b: 'k1', sy: .86, sx: 1.06, lehn: -.04 },
@@ -143,3 +164,14 @@ export const HANS_P = satz({
 export function hansKugel(w: number, k = 1): Blattpose { const x = -5, y = -68, sx = .86 * k, sy = 1.04 * k, c = Math.cos(w), s = Math.sin(w), X = x * sx, Y = y * sy; return { b: 'r2', rot: w, sx, sy, dx: -(X * c - Y * s), dy: -92 - (X * s + Y * c) }; }
 /** Er sitzt nie ganz still wie ein Mensch: lange lauern, dann ein kurzer Ruck des Kopfs, wie ein Tier, das etwas hört. */
 export function hansRuhe(t: number): Blattpose { const u = t % 9.1, P = HANS_P; return u > 3.2 && u < 4.1 ? P.wittert : u > 4.1 && u < 4.5 ? P.duckt : u > 6.9 && u < 8.2 ? P.horcht : Math.floor(t * 1.1) % 2 ? P.atmet : P.ruhe; }
+
+/** Gestiefelter Kater: k1 steht lässig mit gesenktem Degen, k2 Ausfall, a1 verbeugt sich mit dem Hut in der Hand (die Wette), a2 im Sprung, r1 getroffen und der Hut fliegt, r2 liegt lang da. Sein Rückgrat ist weich: Er kippt und dreht mehr als andere. */
+export const KATER_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .988, sx: 1.006 }, mustert: { b: 'k1', kopf: -8, dreh: -6 }, lauscht: { b: 'k1', kopf: 9, lehn: .03, dreh: 4 }, wiegt: { b: 'k1', lehn: -.05, kopf: 5, sy: .995 }, duckt: { b: 'k1', sy: .87, sx: 1.05, lehn: -.08, kipp: 7 }, landet: { b: 'k1', sy: .84, sx: 1.07, lehn: .04 }, fasst: { b: 'k1', lehn: .05, kopf: -5, sy: 1.015 },
+  zieht: { b: 'k2', sx: .92, sy: 1.03, lehn: .10, dreh: 8 }, sticht: { b: 'k2', sx: 1.06, sy: .97, lehn: -.07, dreh: -3 }, stich2: { b: 'k2', sx: 1.03, sy: 1.0, lehn: -.04, rot: -.05, dreh: -4 }, stich3: { b: 'k2', sx: 1.05, sy: .95, lehn: -.06, rot: .05, dreh: 0 }, haelt: { b: 'k2', lehn: -.04, dreh: -3 },
+  hebtab: { b: 'a2', rot: .16, lehn: .06 }, springt: { b: 'a2' }, stoesst: { b: 'a2', rot: -.26, lehn: -.10, dreh: -14 }, zurueck: { b: 'a2', rot: .22, lehn: .10, dreh: 10 },
+  grusst: { b: 'a1', sy: 1.03, lehn: .05 }, verbeugt: { b: 'a1' }, tief: { b: 'a1', sy: .95, lehn: -.05, kopf: -5 }, sucht: { b: 'a1', sy: .88, sx: 1.03, lehn: -.10, kopf: -9 }, klopft: { b: 'a1', sy: .91, sx: 1.02, lehn: -.07, kopf: 6, rot: .02 },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .04 }, taumelt: { b: 'r1', rot: -.06, lehn: -.05 }, taumelt2: { b: 'r1', rot: .07, lehn: .06, sy: .98 }, liegt: { b: 'r2' }, liegt2: { b: 'r2', sy: .97, sx: 1.005 },
+});
+/** Ruhe: Er langweilt sich. Lange dasselbe Gewicht, dann mustert er dich, lauscht oder wiegt sich, als hätte er alle Zeit. */
+export function katerRuhe(t: number): Blattpose { const u = t % 11.3, P = KATER_P; return u > 2.6 && u < 4.4 ? P.mustert : u > 5.6 && u < 6.5 ? P.lauscht : u > 8.1 && u < 10.2 ? P.wiegt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }

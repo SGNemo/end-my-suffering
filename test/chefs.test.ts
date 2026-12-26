@@ -228,3 +228,54 @@ test('Nixe: Ketten ziehen sie an Land, wer nicht zieht, geht unter, und beides l
     if (s.was === 'anland') { assert.equal(s.wert, 0); assert.equal(s.von, ++land); wo = -1; assert.ok(b.next >= c.t + B.nixe.liegt - 1e-6); } if (s.was === 'untergang') { assert.equal(s.wert, 100); wo = -1; } } }); assert.ok(land > 0);
   const d = make('nixe', { cards: ['schleif'], troops: [] }), e = d.enemies[0]!; e.maxHp = 1e6; e.hp = 5e5; const m = arten(d, 300); assert.ok(!m.has('anland') && m.get('untergang')!.some(s => s.amount! > 0));
 });
+test('Kater: er wettet auf deine längste Kette, mitgehalten macht ihn schutzlos, und tot gestellt hat er sich genau einmal', () => {
+  let gewonnen = 0, kassiert = 0, auf = 0, erwischt = 0;
+  for (const cards of [STARK, STARK.slice(0, 5), ['schleif']] as CardId[][]) for (let seed = 0; seed < 4; seed++) {
+    const c = zaeh(make('kater', { seed, cards })), b = c.enemies[0]!, K = B.kater; if (seed < 2) b.hp = b.maxHp = 6000; let steht = 0, offen = 0, tot = 0;
+    lauf(c, 400, S => { for (const s of S) {
+      if (s.was === 'wette') { assert.equal(steht, 0); steht = offen = s.wert!; assert.equal(s.von, steht); assert.ok(steht >= K.mindestens && steht <= K.meistens); }
+      if (s.was === 'mitgehalten') { assert.ok(s.wert! < offen && s.wert! > 0); offen = s.wert!; }
+      if (s.was === 'verspielt') { assert.equal(s.von, steht); assert.ok(S.filter(x => x.by !== 'gegner' && x.i < s.i).length >= steht); assert.ok(s.hits[0]!.dmg > 0); steht = 0; gewonnen++; }
+      if (s.was === 'kassiert') { assert.equal(s.wert, offen); assert.ok(S.some(x => x.i > s.i && x.kind === 'angriff')); steht = 0; kassiert++; }
+      if (s.was === 'totgestellt') { assert.equal(++tot, 1); steht = 0; assert.ok(b.hp > 0 && b.hp <= Math.ceil(b.maxHp * K.rest) + 1); }
+      if (s.was === 'aufgesprungen') { assert.equal(tot, 1); assert.ok(s.amount > 0); auf++; }
+    } });
+    if (c.over === 'sieg') { assert.equal(tot, 1); erwischt++; }
+  }
+  assert.ok(gewonnen && kassiert && auf && erwischt, `${gewonnen} ${kassiert} ${auf} ${erwischt}`);
+});
+test('Mausekönig: wache Köpfe fressen Glieder und schlafen ein, schlafen alle, kniet er schutzlos, danach fehlt ein Kopf', () => {
+  const M = B.maus; for (const o of [{}, { cards: ['klinge', 'funke', 'haut', 'doppel'] as CardId[] }]) {
+    const c = zaeh(make('maus', o)), b = c.enemies[0]!; let wach: number = M.koepfe, leben: number = M.koepfe, kniet = false, mal = 0, rudel = 0, geweckt = 0, dmg = b.dmg;
+    lauf(c, 1500, S => { for (const [i, s] of S.entries()) {
+      if (s.kind === 'chef') { assert.ok(s.wert! >= 0 && s.wert! <= s.von! && s.von! <= M.koepfe); }
+      if (s.was === 'satt') { assert.ok(!kniet && s.tuer! >= 1 && s.tuer! <= M.jeKette); assert.equal(s.wert, wach -= s.tuer!); }
+      if (s.was === 'erwacht') { geweckt++; assert.ok(!kniet && s.tuer! >= 1); assert.equal(s.wert, wach += s.tuer!); assert.ok(wach <= leben); }
+      if (s.was === 'rudel') { rudel++; assert.ok(wach >= M.rudelAb); assert.equal(S[i + 1]?.kind, 'angriff'); }
+      if (s.was === 'entthront') { assert.equal(wach, 0); kniet = true; dmg = b.dmg; }
+      if (s.was === 'gekroent') { assert.ok(kniet); kniet = false; mal++; assert.equal(s.von, leben = Math.max(M.bleiben, leben - 1)); assert.equal(s.wert, wach = leben); assert.ok(b.dmg > dmg); }
+      if (kniet) assert.notEqual(s.kind, 'angriff');
+    } });
+    assert.ok((mal > 0 || o.cards) /* vier Karten machen nicht alle auf einmal satt */ && rudel > 2 && geweckt > 2, `${mal} ${rudel} ${geweckt}`);
+  }
+});
+test('Mausekönig: Ein Glied trifft einen wachen Kopf kaum, ohne Krone trifft es am härtesten', () => {
+  const c = zaeh(make('maus', { troops: [], cards: ['klinge'] })), M = B.maus; let kniet = false; const frisst: number[] = [], knie: number[] = [];
+  lauf(c, 900, S => { for (const s of S) { if (s.was === 'entthront') kniet = true; if (s.was === 'gekroent') kniet = false; if (s.kind === 'schlag' && !s.krit && s.hits[0]) (kniet ? knie : frisst).push(s.hits[0].dmg); } });
+  if (knie.length) assert.ok(Math.min(...knie) > Math.min(...frisst) * M.auf / M.bissen * .7); assert.ok(frisst.length > 20);
+});
+test('Einhorn: Ketten drängen es in die Birken, solange es steckt sitzt jeder Speer tiefer, ohne Birken rennt es nur vorbei', () => {
+  for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
+    const c = zaeh(make('einhorn', o)), b = c.enemies[0]!, E = B.einhorn; let birken: number = E.birken, tief = 0, rennt = false, steckt = false, vorbei = 0; const dmg = b.dmg;
+    lauf(c, 1200, S => { for (const [i, s] of S.entries()) {
+      if (steckt) assert.ok(!(s.kind === 'angriff' && s.by === 'gegner'), 'festgerannt greift es nicht an'); if (s.kind !== 'chef') continue; assert.ok(s.wert! >= 0 && s.wert! <= 100);
+      if (s.was === 'anlauf') { assert.ok(!rennt && !steckt); assert.equal(s.wert, 0); rennt = true; }
+      if (s.was === 'abgedraengt') assert.ok(rennt && s.wert! < 100);
+      if (s.was === 'sturmlauf') { assert.ok(rennt); rennt = false; assert.equal(S[i + 1]?.kind, 'angriff'); }
+      if (s.was === 'verrannt') { assert.ok(rennt && birken > 0); rennt = false; steckt = true; }
+      if (s.was === 'speertief') { assert.ok(steckt); assert.equal(s.tuer, ++tief); assert.ok(tief <= E.speere && s.hits[0]!.dmg > 0); }
+      if (s.was === 'losgerissen') { assert.ok(steckt); steckt = false; assert.equal(s.von, --birken); }
+      if (s.was === 'vorbei') { assert.ok(rennt && !birken); rennt = false; vorbei++; }
+    } }); assert.ok(birken === 0 && tief === E.speere && vorbei > 0 && b.dmg > dmg, `${birken} ${tief} ${vorbei}`);
+  }
+});

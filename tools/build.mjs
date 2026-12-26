@@ -1,14 +1,14 @@
 /** Baut das Spiel nach dist/: index.html mit Programm und Schrift, daneben spieldaten/ mit allen großen Dateien aus assets/.
  *  Jede Datei wird ein kleines Skript mit eingebetteten Daten, denn nur Skripte lassen sich ohne Server (Doppelklick) und im Demo-Link nachladen.
  *  Eine neue Datei in assets/ (webp, glb, mp3, ogg, wav) ist ohne weiteres Zutun dabei. Mit --serve zusätzlich ein kleiner Server.
- *  --demo baut nach dist-demo/ für den Demo-Link: gleiches Spiel, nur die Musik mit 96 statt 128 kbit/s (braucht ffmpeg), weil der Link höchstens 256 MiB und 512 Dateien fasst. */
+ *  --demo baut nach dist-demo/ für den Demo-Link: gleiches Spiel, nur die Musik als Opus mit 72 kbit/s statt MP3 mit 128 (klingt gleich gut, braucht ffmpeg mit libopus; der Name bleibt, decodeAudioData erkennt das Format selbst), weil der Link höchstens 256 MiB und 512 Dateien fasst. */
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { paketVon } from '../src/game/pakete.ts';
-const root = fileURLToPath(new URL('..', import.meta.url)), DEMO = process.argv.includes('--demo'), aus = root + (DEMO ? 'dist-demo/' : 'dist/'), klein = f => execFileSync('ffmpeg', ['-v', 'error', '-i', root + 'assets/' + f, '-b:a', '96k', '-f', 'mp3', 'pipe:1'], { maxBuffer: 1e8 }), b64 = f => (DEMO && /^musik_.*mp3$/.test(f) ? klein(f) : readFileSync(root + 'assets/' + f)).toString('base64'), KLEIN = 110_000 /* Kleine Dateien liegen zusammen: Der Demo-Link fasst höchstens 512 Dateien */, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
+const root = fileURLToPath(new URL('..', import.meta.url)), DEMO = process.argv.includes('--demo'), aus = root + (DEMO ? 'dist-demo/' : 'dist/'), klein = f => execFileSync('ffmpeg', ['-v', 'error', '-i', root + 'assets/' + f, '-vn', '-c:a', 'libopus', '-b:a', '72k', '-f', 'ogg', 'pipe:1'], { maxBuffer: 1e8 }), b64 = f => (DEMO && /^musik_.*mp3$/.test(f) ? klein(f) : readFileSync(root + 'assets/' + f)).toString('base64'), KLEIN = 110_000 /* Kleine Dateien liegen zusammen: Der Demo-Link fasst höchstens 512 Dateien */, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
 export async function make() {
   const namen = readdirSync(root + 'assets').filter(f => /\.(webp|glb|mp3|ogg|wav)$/.test(f) && !/^boden_/.test(f) /* alte Böden: jeder Ort ist jetzt eine gerechnete Szene (platz_), sie blieben ungenutzt */).sort(), teile = new Map(), pakete = {};
   for (const f of namen) { const p = paketVon(f), teil = statSync(root + 'assets/' + f).size < KLEIN && !SPAETER.test(f) ? (p ? `klein_${p}.js` : 'klein.js') : f.replaceAll('.', '_') + '.js'; if (p) (pakete[p] ??= new Set()).add(teil); teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]="${b64(f)}";

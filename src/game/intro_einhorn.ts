@@ -1,0 +1,43 @@
+/** Das Schwarze Einhorn: 1 im Dunkeln am Horn entlang, ein blasses Licht läuft durch seine Windungen, 2 harter Schnitt auf das Auge, das Lid hebt sich, 3 langsam zurück, es schnaubt, der Atem steht im Mondlicht, 4 ganze Figur: Der Mond kommt hinter den Wolken hervor, sein Licht läuft über den Rücken und die drei Speere, dann der Name.
+ *  Beide Bilder stammen von der Person und bleiben unverändert. In die glühende Fläche des Auges ist unsere Iris gemalt (Orte in Bildpunkten der Vorlage bei 768 Breite). */
+import { BILD } from './assets.ts';
+import { augenart, irisAus, malIris } from './auge.ts';
+import { H, W, breit, feiner, ladeBild, lage, male, name, nebel, rand, sanft, schein, seite, seiten, zf } from './intro.ts';
+import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
+type P = [number, number]; type RGB = readonly [number, number, number];
+const TAU = Math.PI * 2, LICHT: RGB = [255, 168, 184], KERN: RGB = [255, 240, 238], NEBEL: RGB = [120, 104, 122], NACHT: RGB = [5, 4, 8];
+export const EINHORN_AUGEN = augenart({ iris: irisAus('#f2a9b6', '#fff0ee'), pupille: 'oval', licht: ['#ffffff', '#ffdfe2', '#f4a0b0'] });
+const AUGE: P = [370, 567], LID: P[] = [[347, 576], [352, 566], [362, 558], [374, 554.5], [388, 553.5], [396, 555], [391, 566], [382, 575], [369, 580], [356, 580]], AUGE_GANZ: P = [219.5, 568], SPITZE: P = [28, 125], STIRN: P = [312, 462], NUESTERN: P = [196, 797], MOND: P = [510, 239];
+const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })!]; };
+/** Nur die rosigen Kanten der Zeichnung, als eigene Lichtebene. */
+function kanten(b: HTMLImageElement): (g: Ctx, L: Lage, k: number, von?: P, bis?: P, wo?: number, weit?: number) => void {
+  const w = 768, h = Math.round(768 * b.height / b.width), [c, o] = blatt(w, h), [q, v] = blatt(w, h), [z, y] = blatt(w, h); o.drawImage(b, 0, 0, w, h); const D = o.getImageData(0, 0, w, h), a = D.data; for (let i = 0; i < a.length; i += 4) a[i + 3] = 255 * sanft(10, 34, a[i]! - a[i + 1]!) * sanft(60, 150, a[i]!); o.putImageData(D, 0, 0); v.filter = 'blur(7px)'; v.drawImage(c, 0, 0); v.filter = 'none'; v.globalCompositeOperation = 'lighter'; v.drawImage(c, 0, 0);
+  return (g, L, k, von, bis, wo = 0, weit = .2) => { if (k <= 0) return; let B = q; if (von && bis) { y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, w, h); y.drawImage(q, 0, 0); y.globalCompositeOperation = 'destination-in'; const m = y.createLinearGradient(...von, ...bis), s = (x: number) => Math.max(0, Math.min(1, x)); m.addColorStop(s(wo - weit), 'rgba(0,0,0,0)'); m.addColorStop(s(wo), '#000'); m.addColorStop(s(wo + weit), 'rgba(0,0,0,0)'); y.fillStyle = m; y.fillRect(0, 0, w, h); B = z; } g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, k); const [X, Y] = L.p(0, 0); g.drawImage(B, X, Y, w * L.s, h * L.s); g.restore(); };
+}
+/** Atem aus den Nüstern: quillt nach links und löst sich auf. */
+function atem(g: Ctx, x: number, y: number, q: number, s: number): void { if (q < 0 || q > 1.4) return; for (let i = 0; i < 13; i++) { const p = q * (1.15 + .5 * zf(i, 1)) - .035 * i; if (p <= 0 || p >= 1) continue; const w = -.10 + .46 * (zf(i, 2) - .5), l = s * 290 * (1 - (1 - p) ** 2.4); schein(g, x - l * Math.cos(w) - 8 * s, y + l * Math.sin(w) - 46 * s * p * p, s * (16 + 92 * p), [196, 176, 190], .20 * Math.sin(Math.PI * Math.min(1, p * 1.15)) , .2); } }
+/** Staub im Mondlicht. */
+function staub(g: Ctx, t: number, n: number, k: number): void { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const z = .4 + zf(i, 3), x = (W * zf(i, 1) - 16 * t * z + 30 * Math.sin(t * .5 + i) + W) % W, y = (H * zf(i, 2) + 11 * t * z) % H; g.fillStyle = `rgba(255,214,220,${.34 * k * (.4 + .6 * Math.sin(t * 1.3 + i * 2) ** 2)})`; g.beginPath(); g.arc(x, y, 1.1 + 1.2 * z, 0, TAU); g.fill(); } g.restore(); }
+async function baue(): Promise<Einstellung[]> {
+  const [nah, ganz] = await Promise.all([ladeBild(BILD['p_intro_einhorn_nah']!), ladeBild(BILD['p_intro_einhorn_ganz']!)]); for (const b of [nah, ganz]) feiner.set(b, b.width / 768);
+  const kn = kanten(nah), kg = kanten(ganz), puls = (t: number) => .9 + .1 * Math.sin(t * 2.3), RI = 70, [iris, ig] = blatt(RI * 3, RI * 3); ig.translate(RI * 1.5, RI * 1.5); malIris(ig, RI, 'alles', EINHORN_AUGEN);
+  const leer = (g: Ctx) => { g.fillStyle = '#050408'; g.fillRect(0, 0, W, H); };
+  const setze = (g: Ctx, L: Lage) => { leer(g); if (L.x <= 0 && L.x + 768 * L.s >= W) male(g, nah, L); else { seiten(g, nah, L, 90); breit(g, nah, L, 90); } };
+  /** Unsere Iris in der glühenden Fläche. `zu`: wie weit das Lid noch geschlossen ist. */
+  const auge = (g: Ctx, L: Lage, t: number, zu: number, stark = 1) => { const [X, Y] = L.p(...AUGE), s = L.s; g.save(); g.beginPath(); for (const p of LID) g.lineTo(...L.p(...p)); g.closePath(); g.clip(); g.globalAlpha = .62; const R = 13.5 * s; g.drawImage(iris, X - R * 1.5, Y - R * 1.5, R * 3, R * 3); g.globalAlpha = 1; g.restore();
+    if (zu > .01) { g.save(); const [a, y0] = L.p(334, 540), [b, y1] = L.p(410, 590); g.beginPath(); const u = y0 + (y1 - y0) * zu; g.moveTo(a, y0 - 14 * s); g.lineTo(b, y0 - 18 * s); g.lineTo(b, u - 10 * s); g.quadraticCurveTo((a + b) / 2, u + 4 * s * (1 - zu), a, u + 5 * s); g.closePath(); g.filter = `blur(${1.6 * s}px)`; g.fillStyle = '#1a1216'; g.fill(); g.restore(); }
+    const k = (1 - zu) * puls(t) * stark; schein(g, X, Y, 52 * s, LICHT, .34 * k); schein(g, X, Y, 15 * s, KERN, .30 * k, .7); };
+  return [
+    { s: 1.2, ein: 'dunkel', male(g, t, u) { const v = sanft(0, 1, u), L = lage(SPITZE[0] + 70 + 190 * v, SPITZE[1] + 40 + 250 * v, W * .52, H * .5, 3.5 - .2 * v); setze(g, L); g.fillStyle = 'rgba(4,3,7,.52)'; g.fillRect(0, 0, W, H); kn(g, L, .24 * v); kn(g, L, 1, SPITZE, STIRN, -.1 + 1.2 * v, .24); const wo = Math.min(1, -.05 + 1.1 * v), [X, Y] = L.p(SPITZE[0] + (STIRN[0] - SPITZE[0]) * wo, SPITZE[1] + (STIRN[1] - SPITZE[1]) * wo); schein(g, X, Y, 170, LICHT, .20); schein(g, X, Y, 40, KERN, .22); rand(g, .74, NACHT); nebel(g, t, H * .62, H * .5, .34, 40, NEBEL); staub(g, t, 26, .7); } },
+    { s: 1.05, ein: 'schnitt', male(g, t, u) { const L = lage(380, 566, W / 2, H * .5, 6.6 - .35 * u); leer(g); male(g, nah, L); const zu = 1 - sanft(.04, .34, u) + .35 * Math.max(0, 1 - Math.abs(u - .62) / .05); g.fillStyle = `rgba(4,3,7,${.50 * (1 - sanft(.05, .4, u))})`; g.fillRect(0, 0, W, H); auge(g, L, t, Math.min(1, Math.max(0, zu))); rand(g, .62, NACHT); staub(g, t + 3, 14, .6); } },
+    { s: 1.5, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 3.4 * Math.pow(1.5 / 3.4, u), L = lage(372 - 40 * u, 566 + 20 * u, W * (.5 + .06 * u), H * (.5 + .02 * u), s); setze(g, L); kn(g, L, .20 * puls(t)); auge(g, L, t, 0, .8); const [x, y] = L.p(...NUESTERN); atem(g, x, y, (q - .30) * 1.7, s * .85); rand(g, .5, NACHT); nebel(g, t, H * .72, H * .46, .4, 40, NEBEL); staub(g, t, 30, .8); } },
+    { s: 2.2, ein: 'dunkel', kurz: { s: 1.4, ab: .5 }, male(g, t, u) { const z = .92 + .024 * u, L = lage(392, 640, W * .67, H / 2 + 14, z), auf = sanft(.04, .40, u); leer(g); seiten(g, ganz, L, 70); breit(g, ganz, L, 70); const [mx, my] = L.p(...MOND);
+      // Solange die Wolke davor steht, liegt alles im Dunkeln
+      g.fillStyle = `rgba(4,3,8,${.62 * (1 - auf)})`; g.fillRect(0, 0, W, H); for (let i = 0; i < 4; i++) { g.save(); g.globalAlpha = .8 * (1 - auf); const v = g.createRadialGradient(mx - 70 + 60 * i - 210 * auf, my + 20 * Math.sin(i * 2), 10, mx - 70 + 60 * i - 210 * auf, my + 20 * Math.sin(i * 2), 150); v.addColorStop(0, 'rgba(24,20,30,.9)'); v.addColorStop(1, 'rgba(24,20,30,0)'); g.fillStyle = v; g.fillRect(mx - 420, my - 200, 700, 400); g.restore(); }
+      schein(g, mx, my, 520, [255, 206, 214], .26 * auf * puls(t)); schein(g, mx, my, 190, KERN, .18 * auf); kg(g, L, .26 * auf * puls(t)); const w = (u - .16) / .42; if (w > 0 && w < 1.3) kg(g, L, 1, [700, 300], [120, 1000], w, .22);
+      const [ax, ay] = L.p(...AUGE_GANZ); schein(g, ax, ay, 46, LICHT, .5 * puls(t)); schein(g, ax, ay, 12, KERN, .5, .7); const [nx, ny] = L.p(170, 700); atem(g, nx, ny, (u - .42) * 2.2, .55);
+      seite(g, W * .52, .70, NACHT); rand(g, .3, NACHT); nebel(g, t, H * .74, H * .38, .5, 32, NEBEL); nebel(g, t + 5, H * .86, H * .28, .5, 50, [70, 64, 84]); staub(g, t, 34, .5 + .5 * auf); name(g, 'Das Schwarze', 'Einhorn', sanft(.40, .62, u), [255, 170, 186], '#f8eceb'); } },
+  ];
+}
+let fertig: Promise<Einstellung[]> | undefined;
+export const INTRO_EINHORN: Intro = { id: 'einhorn', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };

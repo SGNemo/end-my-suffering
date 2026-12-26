@@ -2,7 +2,7 @@
  *  Die Münzen der Felder werden in den Boden gelegt, bekommen also dasselbe Licht und werfen echte Schatten. */
 import { BILD } from './assets.ts';
 
-export type Wegort = 'wald' | 'schloss' | 'dach' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich';
+export type Wegort = 'wald' | 'schloss' | 'dach' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher';
 /** x, y in Bildpunkten, h Höhe über dem Boden, r Reichweite, s Stärke. Die ersten drei werfen Schatten. */
 export interface Weglicht { x: number; y: number; h: number; r: number; s: number; c: readonly [number, number, number]; }
 export interface Muenze { x: number; y: number; r: number; /** Platz im Streifen weg_muenze_*. */ art: number; }
@@ -16,6 +16,8 @@ const ART: Record<Wegort, { mond: number; nebel: [number, number, number]; nass:
   winter: { mond: 0.7, nebel: [.20, .30, .44], nass: .3, flacker: 0, staub: [.80, .92, 1], kalt: 1, licht: .55 },
   lebkuchen: { mond: 0.69, nebel: [.32, .20, .38], nass: .3, flacker: 0, staub: [1, .75, .85], kalt: 0.7 }, hoehle: { mond: 0.93, nebel: [0, 0, 0], nass: .3, flacker: 1, staub: [1, .6, .25], kalt: 0 }, schlaf: { mond: 0.97, nebel: [.16, .06, .05], nass: .2, flacker: 0, staub: [1, .72, .42], kalt: 0 },
   theater: { mond: 0.8, nebel: [.08, .20, .21], nass: .3, flacker: 0, staub: [1, .74, .40], kalt: 0.5 },
+  thronsaal: { mond: 1, nebel: [.16, .12, .06], nass: .15, flacker: .6, staub: [1, .72, .30], kalt: .35 },
+  speicher: { mond: .95, nebel: [.07, .10, .17], nass: .15, flacker: 0, staub: [.70, .84, 1], kalt: .55 },
   gruft: { mond: 1.05, nebel: [.10, .07, .19], nass: .25, flacker: 0, staub: [.62, .42, 1], kalt: .6 },
   hoelle: { mond: 0.95, nebel: [.16, .05, .04], nass: .15, flacker: 1, staub: [1, .45, .15], kalt: 0 },
   hohlweg: { mond: 0.5, nebel: [.26, .10, .11], nass: .4, flacker: 0, staub: [1, .50, .24], kalt: 1, licht: .7 },

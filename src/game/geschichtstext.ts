@@ -12,11 +12,17 @@ export interface Seite {
 export const ANFANG: Seite[] = [
   { bild: '1_welt_bricht', text: 'Eines Nachts riss auf dem Marktplatz die Wirklichkeit ein. Es klang wie Papier.<br>Heraus lief Tinte, und was sie berührte, war danach nur noch gezeichnet.', fahrt: [1.02, [960, 545], 1.14, [1110, 560]], licht: [{ x: 1130, y: 340, r: 430, f: [150, 95, 255], k: .22 }, { x: 1110, y: 860, r: 340, f: [130, 90, 230], k: .10 }], nebel: .12, glut: [12, [160, 120, 255], '#e6dcff'] },
   { bild: '2_bosse', text: 'Mit der Tinte kamen sie. Gefragt haben sie niemanden.<br>Jeder nahm sich ein Stück der Welt: das Moor, das Schloss, die Stadt.', fahrt: [1.24, [760, 630], 1.01, [960, 540]], licht: [{ x: 1345, y: 110, r: 190, f: [230, 60, 190], k: .12 }, { x: 930, y: 380, r: 260, f: [170, 180, 210], k: .08 }], nebel: .2 },
+  { bild: '2_neue_bosse', text: 'Danach kam noch jemand. Und noch jemand.<br>Sogar der Teufel war dabei. Er wirkte selbst überrascht.', fahrt: [1.2, [960, 400], 1.01, [960, 540]], licht: [{ x: 1090, y: 190, r: 420, f: [160, 90, 255], k: .2 }, { x: 1395, y: 735, r: 130, f: [90, 210, 255], k: .3 }], nebel: .14, glut: [10, [160, 120, 255], '#e6dcff'] },
   { bild: '3_ankunft', text: 'Was gezeichnet ist, lässt sich nur von Gezeichneten vertreiben.<br>Also schickte ein Alter am Feuer Helden durch Zeit und Dimensionen. Er sagte, es eilt.', fahrt: [1.02, [960, 550], 1.14, [1000, 560]], licht: [{ x: 1038, y: 470, r: 250, f: [255, 150, 60], k: .30 }], nebel: .16, glut: [16, [255, 170, 80], '#ffe2b0'] },
 ];
 export const SIEG: Seite[] = [
   { bild: '4_sieg', text: 'Gevatter Tod hält die Tür auf und nickt. „Man sieht sich“, sagt er.<br>Es klingt fast höflich.', fahrt: [1.02, [960, 540], 1.14, [1060, 510]], licht: [{ x: 1440, y: 300, r: 520, f: [255, 214, 140], k: .16 }], glut: [10, [255, 200, 110], '#ffe9c0'] },
   { bild: '5_welt_gerettet', text: 'In der Stadt ist wieder Morgen. Jemand beschwert sich über den Lärm.<br>Der Alte am Feuer schickt seine Helden nach Hause. Bis es wieder nach Papier klingt.', fahrt: [1.02, [960, 545], 1.2, [860, 620]], licht: [{ x: 620, y: 160, r: 700, f: [255, 220, 160], k: .12 }] },
+];
+/** Nach dem langen Weg sind alle Bosse fort: Statt des Morgens in der Stadt sitzen die Helden noch einmal am Feuer. */
+export const SIEG_LANG: Seite[] = [
+  SIEG[0]!,
+  { bild: '5_ende_lang', text: 'In der Nacht danach sitzen sie noch einmal am Feuer. Zu vertreiben ist niemand mehr.<br>Der Kerzenprinz hat die Krone abgenommen. Sie war schwerer, als sie aussah.', fahrt: [1.4, [960, 694], 1.08, [960, 580]], licht: [{ x: 965, y: 890, r: 320, f: [255, 130, 50], k: .42 }, { x: 822, y: 610, r: 110, f: [255, 170, 80], k: .26 }, { x: 1215, y: 310, r: 460, f: [255, 190, 100], k: .1 }], nebel: .12, glut: [8, [255, 150, 60], '#ffe2b0'] },
 ];
 /** Beim ersten gescheiterten Run nach der Auswertung, danach dreht sich nur noch kurz die Zeit zurück. Ihr erstes Bild steht immer hinter der Auswertung. */
 export const NIEDERLAGE: Seite[] = [
@@ -35,12 +41,15 @@ export const GEFALLEN: Record<Schauplatz, string> = {
   theater: 'Der Vorhang fällt. In der ersten Reihe klatscht jemand, sehr langsam.',
   lebkuchen: 'Jemand räumt den Teller weg. Es riecht noch immer nach Zimt.',
   stadt: 'Hinter dem Fenster hat jemand aufgehört zu zählen.',
+  thronsaal: 'Der Kater ritzt einen letzten Strich in den Thron und setzt den Hut wieder auf.',
+  speicher: 'Oben auf dem Speicher wird es still. Dann trippelt es, erst eine Maus, dann alle.',
   gruft: 'Der Geist sucht zwischen den Regalen, bis er eine Flasche in deiner Größe findet.',
   hoelle: 'Der Teufel lehnt sich zurück und schreibt deinen Namen ins Buch, ganz unten, mit Bleistift.',
   schlaf: 'Die Dornen schließen sich, und es ist wieder Abend, wie seit hundert Jahren.',
   winter: 'Über deinen Spuren liegt schon neuer Schnee. Neben seinen liegt nie welcher.',
   hohlweg: 'Auf der Straße dreht sich ein Rad, ganz langsam, und bleibt dann stehen.',
   dorn: 'In den Dornen hängt eine Laterne mehr. Weiter hinten spielt wieder jemand Dudelsack.',
+  birken: 'Im Zelt der Jäger brennt noch Licht. Eine Lanze mehr steckt im Boden.',
   teich: 'Am Ufer steht ein Paar Schuhe mehr. Es sind deine.',
   hoehle: 'Eine Kerze ist ausgegangen. Jemand stellt sie beiseite, falls man sie noch einmal braucht.',
 };
