@@ -106,7 +106,7 @@ export class Stage {
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
   /** So weit zieht jemand den Helden gerade von seinem Platz (Nixe), in Metern. */ zug = 0;
-  reset(): void { this.zug = 0; this.fire = 1; const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.finaleBei = -1; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  reset(): void { this.zug = 0; this.fire = 1; const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.geplant = []; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -131,9 +131,14 @@ export class Stage {
   // ---------- Trefferstufen ----------
   // Leicht: nur der Getroffene kippt in Weiß und Schwarz. Schwer: zwei Blätter übers ganze Feld, Stillstand, Stoß der Kamera. Finale: die volle Folge mit vier Blättern.
   kamera = new Kamera(); /** Wie weit die laufende Kette ist, 0..1: jedes Glied stößt etwas härter. */ kette = 0; /** Wie viele Glieder sie hat, 0 ohne Kette. */ glieder = 0;
-  private vollT = -1e9; /** Spielzeit, zu der das Finale der laufenden Kette einschlägt. Kurz davor gibt es keine anderen ganzen Bilder. */ finaleBei = -1;
-  /** Darf gerade ein ganzes Bild stehen? Schwere Treffer höchstens etwa jede Sekunde einmal, damit sie etwas Besonderes bleiben. */
-  darfVoll(finale: boolean): boolean { const t = performance.now(); if (!finale && (t - this.vollT < 950 || this.finaleBei > this.t + .001 && this.finaleBei - this.t < .7)) return false; if (!this.darfBlitzen()) return false; this.vollT = t; return true; }
+  private vollT = -1e9; /** Spielzeiten, zu denen die laufende Kette ihre Impact-Bilder zeigt (bildplan.ts). */ geplant: number[] = []; /** Einstellung „Lichtblitze: Ruhig“. Anders als `calm` nicht schon ab Tempo 4×. */ ruhig = false;
+  /** Im ruhigen Modus und bei Tempo 8× steht nie ein ganzes Bild. */ get ohneBilder(): boolean { return this.ruhig || this.tempo >= 8; }
+  /** Darf gerade ein ganzes Bild stehen? Ab Tempo 4× nur noch, was der Plan nennt. */
+  darfVoll(finale: boolean): boolean {
+    const t = performance.now(); if (this.ohneBilder || this.tempo > 2.5 && t - this.vollT < 1200) return false;
+    // Was der Plan der Kette nennt, darf sofort, alles andere nur, wenn kurz davor keins stand und gleich keins kommt
+    if (!finale && !this.geplant.some(b => Math.abs(b - this.t) < .06 * Math.max(1, this.tempo)) && (this.tempo > 2.5 || t - this.vollT < 600 || this.geplant.some(b => b > this.t && b - this.t < .5 * this.tempo))) return false; if (!this.darfBlitzen()) return false; this.vollT = t; return true; }
+  /** Echte Sekunden seit dem letzten ganzen Bild. */ get ohneBildSeit(): number { return (performance.now() - this.vollT) / 1000; }
   /** Bild der Waffe des Helden. */ get waffenbild(): Bild { return this.waffe === 'schaufel' ? 'schaufel' : this.waffe === 'besen' ? 'besen' : 'schwert'; }
   /** Der Getroffene bebt, solange die Zeit steht. */ private bebt = new Map<string, { t0: number; dur: number; k: number }>();
   /** Zeitlupe nach dem letzten Gegner, in echten Sekunden. Farbe hat dann nur noch der Held. */ private lupe = 0; private lupeVon = 1;

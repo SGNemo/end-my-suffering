@@ -1,7 +1,7 @@
 /**
  * Zündpunkte der Builds: der seltene, große Moment, auf den ein Build hinspielt (`zuend` im Schritt, vergeben in `combat.ts`).
  * Jeder hat hier sein eigenes Bild aus den Bausteinen von `natur.ts`, `blitz.ts` und `pinsel.ts`, damit man den Build auch ohne Lesen erkennt.
- * Er kommt zum normalen Effekt des Glieds dazu, bringt genau ein kräftiges Licht mit und nie ein eigenes Einschlagbild.
+ * Er kommt zum normalen Effekt des Glieds dazu, bringt genau ein kräftiges Licht mit. Das Impact-Bild dazu plant `bildplan.ts`, es ist das der Waffe oder des Elements.
  * `ahnung()` läuft je Bild und zeigt vorher, dass es gleich so weit ist.
  */
 import type { Zuend } from '../core/combat.ts';

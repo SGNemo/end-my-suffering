@@ -21,7 +21,7 @@ vec2 brocken(vec2 d,float weit,float von,float bis){ vec2 o=vec2(0.); for(int i=
       float licht=-dot(l,vec2(.55,.83))+s*.05+rau*s*.30, strich=step(.40,rb(vec2(dot(l,vec2(.83,-.55))*6.+f*50.,dot(l,vec2(.55,.83))*.35))); o=vec2(1.,max(step(0.,licht),step(-2.5,e)*step(-s*.4,licht))); } } return o; }
 vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
   vec2 d=p-uImpact.xy, e=vec2(cos(uWinkel),sin(uWinkel)), nr=vec2(-e.y,e.x); float ph=uImpact.z, s=uImpact.w, r=length(d*vec2(1.,1.25)), an=atan(d.y*1.25,d.x)/6.2832, l=dot(d,e), h=dot(d,nr), g=1.-clamp(r/1500.,0.,1.);
-  float fig=sst(.15,.4,I.a), held=1.-min(1.,abs(I.a-.5)*4.), gross=ph>3.5?uHiebT:0.; vec3 C=uImpC, x; bool auf=ph>3.5, lang=ph>2.5;
+  float fig=sst(.15,.4,I.a), held=(1.-min(1.,abs(I.a-.5)*4.))*(1.-sst(.525,.55,I.a)) /* .57: Boss, während das Blatt verbrennt */, gross=ph>3.5?uHiebT:0.; vec3 C=uImpC, x; bool auf=ph>3.5, lang=ph>2.5;
   vec2 px=vec2(nr.x,-nr.y)*vec2(1./1920.,1./1080.)*5.; float rand=clamp(fig*(2.-sst(.15,.4,texture(uI,q+px).a)-sst(.15,.4,texture(uI,q-px).a)),0.,1.); vec3 kontur=mix(C,PAPIER,.45);
   if(uArt==1&&lang||uArt==0&&lang){ // Schwert, stehende Blätter: der Schnitt im Schwarz glüht auf und frisst sich ins Bild
     x=TINTE*.6; float hell=0.,saum=0.,wisch=0.;
@@ -48,7 +48,7 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
   else if(uArt==4){ // Blitz: das ganze Feld als Negativ, dann nur noch die Entladung
     float seil=(rr(vec2(p.y*1.3,s*900.))-.5)*260.*min(1.,abs(d.y)/260.)+(rb(vec2(p.y*2.9,s*500.))-.5)*70., dv=d.y<0.?abs(d.x-seil):1e4, b=ph<1.5?13.:lang?(auf?16.+20.*gross:6.):22., mast=1.-sst(b-1.5,b+1.5,dv), z=max(mast,zacken(d,9.,b*1.25,1.15,ph<1.5?900.:1500.)), schein=exp(-dv/(b*4.))+.8*exp(-r/(lang?200.+260.*gross:240.));
     if(ph<1.5){ float u=dot(I.rgb,vec3(.35,.45,.2))+m*.4; x=PAPIER*(1.-clamp(u*2.6,0.,.94)); x=mix(x,1.-min(I.rgb*2.4,1.),fig*.9); x=mix(x,TINTE,z); }
-    else { x=TINTE*(lang?.6:1.)+C*schein*(lang&&!auf?.35:.75); x=mix(x,TINTE*.4,fig); x=mix(x,kontur,rand*(lang?clamp(.35+1.4*g,0.,1.):1.)); x=mix(x,lang&&!auf?C:PAPIER,z); } }
+    else { x=TINTE*(lang?.6:1.)+C*schein*(lang&&!auf?.35:.75); x=mix(x,TINTE*.4,fig); x=mix(x,kontur,rand*(lang?clamp(.35+1.4*g,0.,1.):1.)); x=mix(x,lang&&!auf?C:PAPIER,max(mast,z*(1.-fig))); /* nur der Hauptstrahl läuft über die Figur, sonst verschluckt ihn das Weiß */ } }
   else if(uArt==5){ // Feuer: das Bild verbrennt wie Papier von der Mitte her
     float brand=r-420.*(rr(p*1.15+s*500.)-.5)-150.*(rb(p*1.7+s*200.)-.5), R=ph<1.5?250.:lang?(auf?760.+620.*gross:700.):560., k=brand-R, innen=1.-step(0.,k), glut=exp(-abs(k)/16.), kohle=1.-sst(0.,ph<1.5?70.:150.,k); vec3 heiss=mix(C,vec3(1.,.93,.62),.75);
     float zunge=sst(.42,.62,rr(vec2(p.x*2.1,p.y*.75+s*700.))+.55*(1.-clamp(r/R,0.,1.))-.12), flug=step(.93,rb(floor(p/9.+s*40.)*53.))*(1.-innen)*sst(700.,60.,k);

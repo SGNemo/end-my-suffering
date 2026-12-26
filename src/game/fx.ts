@@ -10,6 +10,7 @@ import { kritfolge } from './kritfolge.ts';
 import { entladung, naechste, type BlitzArt } from './blitz.ts';
 import type { V3 } from './gl.ts';
 import type { Bild } from './impact.ts';
+import { GROSS, SCHWER } from './bildplan.ts';
 import type { Treffer } from './chef/treffer.ts';
 import { AURA, ICE, LEAF, TEAL, clamp, w2s } from './stage.ts';
 import type { Actor, Pal, Stage } from './stage.ts';
@@ -48,15 +49,19 @@ export const risse = (st: Stage, x: number, y: number, r: number, c: V3, dur: nu
 };
 /** Einschlagbild: ein, zwei Bilder wie mit Tusche, danach kurzer Stillstand. Läuft höchstens drei Mal je Sekunde. */
 const einschlag = (st: Stage, x: number, y: number, c: V3, halt: number, bild: Bild = 'tusche', winkel = -.5) => {
-  if (st.calm) return; const k = st.kritBild; if (!st.darfVoll(!!k)) { st.halt(Math.min(.03, halt)); return; }
+  if (st.ohneBilder) return; const k = st.kritBild; if (!st.darfVoll(!!k)) { st.halt(Math.min(.03, halt)); return; }
   if (k) { st.halt(k.halt); st.einschlag = { x, y, c, bild, winkel: bild === 'schwert' ? k.L[0]!.w : winkel, t0: performance.now(), dur: k.halt * 1000 / st.tempo, linien: k.L }; const [u, v] = [x, y]; st.kamera.fahrt(st.t, u, v, .16, .01, .04, .8); return; }
-  st.halt(halt); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 84 / Math.max(1, st.tempo * .7) };
+  st.halt(Math.max(halt, SCHWER)); st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: 1000 * steht(st, SCHWER) };
 };
+/** Bei höherem Tempo steht ein Bild kürzer, aber nie so kurz, dass man es übersieht. */
+const steht = (st: Stage, s: number): number => Math.max(.1, s / Math.max(1, st.tempo * .7));
 /** Das letzte Glied einer langen Kette: volle Folge im Bild seines Elements. Liefert die echten Sekunden, die sie steht, oder 0. */
 export function finale(st: Stage, a: Actor, bild: Bild, c: V3, winkel = -.6): number {
-  if (st.calm || st.tempo > 2.5 || !st.darfVoll(true)) return 0; const [x, y] = a.at(a.size * .5), halt = .26; st.halt(halt); st.gegenlicht(x, y);
-  st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: halt * 1000 / st.tempo, linien: [{ x, y, w: winkel }] }; st.kamera.fahrt(st.t, x, y, .2, .01, .04, .8); st.kamera.ruck(st.t, winkel, 34); st.shake(18); return halt / st.tempo;
+  if (!st.darfVoll(true)) return 0; const [x, y] = a.at(a.size * .5), dur = steht(st, GROSS); st.halt(GROSS); st.gegenlicht(x, y);
+  st.einschlag = { x, y, c, bild, winkel, t0: performance.now(), dur: dur * 1000, linien: [{ x, y, w: winkel }] }; st.kamera.fahrt(st.t, x, y, .2, .01, .04, .8); st.kamera.ruck(st.t, winkel, 34); st.shake(18); return dur;
 }
+/** Zwei Blätter für einen schweren Treffer, der sonst kein eigenes Bild mitbringt. */
+export const schwer = (st: Stage, a: Actor, bild: Bild, c: V3, winkel = -.6): void => { const [x, y] = a.at(a.size * .5); einschlag(st, x, y, c, SCHWER, bild, winkel); };
 /** Ein Gegner fällt, und kein anderes Bild steht gerade. */
 export const faellt = (st: Stage, a: Actor, bild: Bild, c: V3): void => { const [x, y] = a.at(a.size * .5); einschlag(st, x, y, c, .06, bild); };
 
