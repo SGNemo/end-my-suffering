@@ -21,8 +21,8 @@ const SPIELT: Record<BuildId, [string, string]> = {
   klingen: ['#ff6fae', 'Schnell und fast immer kritisch.'], brand: ['#ff8a3a', 'Alles anzünden, dann warten.'],
   seuche: ['#b06bff', 'Gift stapeln, bis es überspringt.'],
 };
-/** Wo im Bild das Feuer brennt. */
-const FEUER = { x: 1500, y: 640 };
+/** Wo im Bild das Feuer brennt, und wo die abgetrennte Flamme sitzt (Zeile von `tools/art/titel/herdfeuer.py`). */
+const FEUER = { x: 1531, y: 650 }, FLAMME = { x: 1368, y: 394, b: 326, h: 397 };
 export interface Herdwahl { meta: Meta; ruhig: boolean; /** Text des Knopfs, der hier wegführt. */ los: string; seite?: Seite; /** Nach jedem Kauf, zum Speichern. */ gekauft: () => void; tick: (f: (dt: number) => boolean) => void; }
 
 const preis = (m: Meta, k: number): string => `<span class="kosten ${m.glut >= k ? 'geht' : ''}">${icon('glut')}<b>${k}</b></span>`;
@@ -50,14 +50,21 @@ export function herdplatz(o: Herdwahl): Promise<void> {
   const m = o.meta, e = document.createElement('div'); e.className = 'screen feuerstelle'; let seite: Seite = o.seite ?? 'staerke', loder = 0, t = 0;
   e.innerHTML = `<img class="ort" src="${BILD.p_herdfeuer ?? ''}" alt="" draggable="false"><canvas width="1920" height="1080"></canvas><header><h2>Das Herdfeuer</h2><p class="hat"></p></header><nav></nav><section></section><footer></footer><button class="opt btn haupt gehen">${o.los}</button>`;
   const q = <T extends HTMLElement>(s: string): T => e.querySelector<T>(s)!, g = q<HTMLCanvasElement>('canvas').getContext('2d')!, orte = q('.ort');
+  const flamme = new Image(); flamme.src = BILD.p_herdfeuer_f ?? ''; flamme.onload = () => male(); const blatt = document.createElement('canvas'), bg = blatt.getContext('2d')!;
+  /** Die gemalte Flamme in Streifen: unten steht sie, nach oben züngelt sie immer weiter aus. `s` ist ihre Höhe. */
+  const zuengle = (s: number, a: number, ph: number, seite: number): void => {
+    if (!flamme.naturalWidth) return; blatt.width = FLAMME.b + 60; blatt.height = FLAMME.h;
+    for (let y = 0; y < FLAMME.h; y += 3) { const h = 1 - y / FLAMME.h, w = o.ruhig ? 0 : h ** 1.4 * (15 * Math.sin(t * 5.1 + ph - h * 5.5) + 7 * Math.sin(t * 9.7 + ph * 2 - h * 11)); bg.drawImage(flamme, 0, y, FLAMME.b, 3, 30 + w, y, FLAMME.b, 3); }
+    g.save(); g.globalAlpha = a; g.translate(FEUER.x, FLAMME.y + FLAMME.h); g.scale(seite * (.72 + .28 * s), s); g.drawImage(blatt, FLAMME.x - FEUER.x - 30, -FLAMME.h); g.restore();
+  };
   const fuss = (): string => seite === 'taten' ? H.nextUnlock(m) : seite === 'builds' ? (H.buildPreis(m) === null ? 'Alle neun Builds gehören dir.' : 'Du kaufst sie in deiner Reihenfolge. Der nächste kostet immer mehr als der davor.') : seite === 'staerke' ? 'Bleibt für immer, in jedem Run.' : '';
   const zeig = (): void => {
     q('.hat').innerHTML = `${icon('glut')}<b>${m.glut}</b> Glut`; q('nav').innerHTML = (Object.keys(NAMEN) as Seite[]).map(s => `<button data-s="${s}" class="${s === seite ? 'an' : ''} ${lockt(m, s) ? 'lockt' : ''}">${NAMEN[s]}</button>`).join('');
     q('section').className = seite; q('section').innerHTML = SEITEN[seite](m); q('footer').textContent = fuss();
   };
   const male = (): void => {
-    const k = H.herdGlanz(m), f = .5 + .5 * k + loder * .6 + (o.ruhig ? 0 : .07 * Math.sin(t * 7.3) + .05 * Math.sin(t * 12.7 + 1)); orte.style.filter = `brightness(${(.62 + .34 * f).toFixed(3)})`;
-    g.clearRect(0, 0, 1920, 1080); schein(g, FEUER.x, FEUER.y, 620 + 260 * k + 160 * loder, [255, 120, 36], .42 * f); schein(g, FEUER.x, FEUER.y + 40, 240 + 90 * k, [255, 190, 96], .4 * f); if (!o.ruhig) glut(g, t, Math.round(10 + 26 * k + 30 * loder), 4, 31, Math.min(1, .6 + loder));
+    const k = H.herdGlanz(m), f = .5 + .5 * k + loder * .6 + (o.ruhig ? 0 : .07 * Math.sin(t * 7.3) + .05 * Math.sin(t * 12.7 + 1)); orte.style.filter = `brightness(${(.34 + .62 * f).toFixed(3)})`;
+    g.clearRect(0, 0, 1920, 1080); const s = .5 + .5 * k + .16 * loder + (o.ruhig ? 0 : .03 * Math.sin(t * 6.1)); zuengle(s * .8, .4, 2.6, -1); zuengle(s, .95, 0, 1); schein(g, FEUER.x, FEUER.y, 620 + 260 * k + 160 * loder, [255, 120, 36], .20 * f); schein(g, FEUER.x, FEUER.y + 40, 240 + 90 * k, [255, 190, 96], .16 * f); if (!o.ruhig) glut(g, t, Math.round(10 + 26 * k + 30 * loder), 4, 31, Math.min(1, .6 + loder));
   };
   zeig(); male(); document.querySelector('#screens')!.append(e);
   o.tick(dt => { if (!e.isConnected) return false; t += dt; if (loder > 0 || !o.ruhig) { loder = Math.max(0, loder - dt * .9); male(); } return true; });
