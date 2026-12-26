@@ -143,3 +143,14 @@ export const HANS_P = satz({
 export function hansKugel(w: number, k = 1): Blattpose { const x = -5, y = -68, sx = .86 * k, sy = 1.04 * k, c = Math.cos(w), s = Math.sin(w), X = x * sx, Y = y * sy; return { b: 'r2', rot: w, sx, sy, dx: -(X * c - Y * s), dy: -92 - (X * s + Y * c) }; }
 /** Er sitzt nie ganz still wie ein Mensch: lange lauern, dann ein kurzer Ruck des Kopfs, wie ein Tier, das etwas hört. */
 export function hansRuhe(t: number): Blattpose { const u = t % 9.1, P = HANS_P; return u > 3.2 && u < 4.1 ? P.wittert : u > 4.1 && u < 4.5 ? P.duckt : u > 6.9 && u < 8.2 ? P.horcht : Math.floor(t * 1.1) % 2 ? P.atmet : P.ruhe; }
+
+/** Gestiefelter Kater: k1 steht lässig mit gesenktem Degen, k2 Ausfall, a1 verbeugt sich mit dem Hut in der Hand (die Wette), a2 im Sprung, r1 getroffen und der Hut fliegt, r2 liegt lang da. Sein Rückgrat ist weich: Er kippt und dreht mehr als andere. */
+export const KATER_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .988, sx: 1.006 }, mustert: { b: 'k1', kopf: -8, dreh: -6 }, lauscht: { b: 'k1', kopf: 9, lehn: .03, dreh: 4 }, wiegt: { b: 'k1', lehn: -.05, kopf: 5, sy: .995 }, duckt: { b: 'k1', sy: .87, sx: 1.05, lehn: -.08, kipp: 7 }, landet: { b: 'k1', sy: .84, sx: 1.07, lehn: .04 }, fasst: { b: 'k1', lehn: .05, kopf: -5, sy: 1.015 },
+  zieht: { b: 'k2', sx: .92, sy: 1.03, lehn: .10, dreh: 8 }, sticht: { b: 'k2', sx: 1.06, sy: .97, lehn: -.07, dreh: -3 }, stich2: { b: 'k2', sx: 1.03, sy: 1.0, lehn: -.04, rot: -.05, dreh: -4 }, stich3: { b: 'k2', sx: 1.05, sy: .95, lehn: -.06, rot: .05, dreh: 0 }, haelt: { b: 'k2', lehn: -.04, dreh: -3 },
+  hebtab: { b: 'a2', rot: .16, lehn: .06 }, springt: { b: 'a2' }, stoesst: { b: 'a2', rot: -.26, lehn: -.10, dreh: -14 }, zurueck: { b: 'a2', rot: .22, lehn: .10, dreh: 10 },
+  grusst: { b: 'a1', sy: 1.03, lehn: .05 }, verbeugt: { b: 'a1' }, tief: { b: 'a1', sy: .95, lehn: -.05, kopf: -5 }, sucht: { b: 'a1', sy: .88, sx: 1.03, lehn: -.10, kopf: -9 }, klopft: { b: 'a1', sy: .91, sx: 1.02, lehn: -.07, kopf: 6, rot: .02 },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .04 }, taumelt: { b: 'r1', rot: -.06, lehn: -.05 }, taumelt2: { b: 'r1', rot: .07, lehn: .06, sy: .98 }, liegt: { b: 'r2' }, liegt2: { b: 'r2', sy: .97, sx: 1.005 },
+});
+/** Ruhe: Er langweilt sich. Lange dasselbe Gewicht, dann mustert er dich, lauscht oder wiegt sich, als hätte er alle Zeit. */
+export function katerRuhe(t: number): Blattpose { const u = t % 11.3, P = KATER_P; return u > 2.6 && u < 4.4 ? P.mustert : u > 5.6 && u < 6.5 ? P.lauscht : u > 8.1 && u < 10.2 ? P.wiegt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }

@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -180,6 +180,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   frost:      { id: 'frost', name: 'Väterchen Frost', hp: 830, dmg: 18, every: 4.8, hinweis: 'Friert deine Karten ein und schlägt mit dem zu, was sie ausgelöst hätten. Ketten tauen das Eis, dann stürzt alles auf ihn' },
   heinrich:   { id: 'heinrich', name: 'Der Eiserne Heinrich', hp: 670, dmg: 11.7, every: 4.8, hinweis: 'Seine Eisenbänder fangen deinen Schaden auf, sein nächster Hieb gibt ihn zurück. Triff ihn vorher hart genug, dann springt ein Band' },
   hans:       { id: 'hans', name: 'Hans mein Igel', hp: 780, dmg: 13.8, every: 4.6, hinweis: 'Spickt euch mit seinen Stacheln, dann trifft er härter. Deine Ketten schleudern sie zurück. Hat er keinen mehr, ist er schutzlos' },
+  kater:      { id: 'kater', name: 'Der Gestiefelte Kater', hp: 700, dmg: 11, every: 4.2, hinweis: 'Wettet, dass du deine längste Kette nicht wiederholst. Schaffst du es doch, ist er schutzlos. Und trau ihm nicht, wenn er tot aussieht' },
   nixe:       { id: 'nixe', name: 'Die Nixe im Teich', hp: 785, dmg: 17.5, every: 4.8, hinweis: 'Zieht dich an ihrem Haken in den Teich. Ketten ziehen dagegen, bis sie selbst an Land liegt' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Gefährten an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
@@ -241,6 +242,8 @@ export const B = {
   geist: { spiel: .05, anfang: .35, waechst: .09, druck: 5.4, jeKette: .3, haelt: 2, drin: [3, 2.6], heraus: [.75, .95], rest: .25, pause: .7, wucht: [.8, .95, 1.1, 1.3, 1.5], zu: [.75, .8, .85, .95, 1.05], woge: .7, auf: 1.5, ohne: 1.1, zorn: 1.2 },
   /** Hans mein Igel: Stacheln im Kleid; so viele stecken nach einem Hieb und nach der Salve im Opfer; Sekunden bis zur ersten Sackpfeife, Abstand, Pause nach dem Nachwachsen, so lange bläst er; Wucht der Salve; je steckendem Stachel um so viel härter; so viele fliegen je Kette höchstens zurück, Schaden je Stachel; Schaden auf ihn mit vollem Kleid und nackt, Sekunden nackt, Zorn je neuem Kleid. */
   hans: { kleid: 12, je: 2, salve: 5, erstes: 3, abstand: 7, pause: 3, dauer: 1.6, wucht: 1.2, weh: .05, jeKette: 4, wurf: 7, zu: .7, auf: 1.5, nackt: 4.5, zorn: 1.1 },
+  /** Gestiefelter Kater: Sekunden bis zur ersten Wette, so lange gilt sie, Pause danach, so weit schaut er zurück; Striche mindestens und meistens; Schaden je Strich bei verlorener Wette (Anteil seines Lebens) und höchstens; sein Hieb je offenem Strich und höchstens; Abstand zum nächsten Hieb; Schaden auf ihn sonst und schutzlos, Sekunden schutzlos; tot gestellt: so viel Leben steckt noch in ihm, Sekunden, so viel heilt er, danach zorniger. */
+  kater: { erstes: 3, dauer: 8, pause: 2.5, merkt: 12, mindestens: 3, meistens: 25, strich: .006, meistSchaden: .06, jeStrich: .12, hoechstens: .9, danach: 2.4, zu: .75, auf: 1.45, baff: 3.5, rest: .12, liegt: 3, lebt: .25, zorn: 1.1 },
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */

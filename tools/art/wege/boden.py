@@ -92,6 +92,11 @@ def ort_theater():
     m = sst(.0, .14, u-6.5-.9*np.sin(Y*1.3+np.sign(X))-.8*(fbm(29, 4)-.5)); g = tuple(p*(1-(m if p.ndim == 2 else m[..., None]))+q_*(m if p.ndim == 2 else m[..., None]) for p, q_ in zip(a, v))
     d = [('Chandelier_03', 3.2, 1, 'rand'), ('brass_candleholders', 1.3, 3, 'rand'), ('WoodenChair_01', 1.9, 3, 'rand'), ('treasure_chest', 1.9, 1, 'rand'), ('ornate_mirror_01', 2.4, 1, 'rand'), ('marble_bust_01', 1.3, 2, 'rand'), ('kite_shield', 1.6, 1, 'rand'), ('wooden_ladder', 4.4, 1, 'rand'), ('ornate_medieval_mace', 1.4, 1, 'rand')]
     return g, d, dict(sonne=('#8fe0d4', 2.4, 28, 128), himmel=('#14302e', .30), kerzen=40, fenster=[('#6fe6c8', 4.0, 1.6)])
+def ort_thronsaal():
+    # Riesenplatten im Saal des Zauberers, am Rand Moos und Schutt, Kerzen in den Fugen
+    a = tex('rock_pitted_mossy', 5.0, 14, (.72, .66, .56), .20, .5); b = tex('monastery_stone_floor', 4.6, -9, (.50, .46, .40), .18, .4); g = misch(a, b, fbm(57, 3)*1.0-.10+.25*sst(5.2, 8.2, X-Y*.5))
+    d = [('stone_01', .5, 10, 'frei'), ('brass_goblets', 1.7, 2, 'rand'), ('brass_candleholders', 1.3, 3, 'rand'), ('kite_shield', 1.5, 2, 'rand'), ('antique_estoc', 1.6, 2, 'rand'), ('book_encyclopedia_set_01', 1.5, 2, 'rand'), ('wooden_bowl_01', 1.4, 2, 'rand')]
+    return g, d, dict(sonne=('#ffd49a', 1.6, 32, 128), himmel=('#20201c', .32), kerzen=30)
 def ort_gruft():
     # Feuchte Kellerplatten, in der Ecke bricht Erde durch, darüber die Wurzeln der Eiche
     a = tex('monastery_stone_floor', 5.2, 4, (.60, .58, .72), .16, .4); b = tex('brown_mud_leaves_01', 4.4, -18, (.46, .42, .50), .22, .45); g = misch(a, b, fbm(41, 3)*.85-.12+.30*sst(5.0, 8.2, X+Y*.5)+.18*sst(6.2, 8, -X))

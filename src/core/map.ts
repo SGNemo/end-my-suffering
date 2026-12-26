@@ -52,6 +52,14 @@ const HOHLWEG: EnemyId[][][] = [
   [['ritter', 'ritter'], ['ritter', 'waechter'], ['waechter', 'scheuche', 'scheuche']],
   [['ritter', 'ritter', 'ratte'], ['ritter', 'waechter', 'scheuche'], ['waechter', 'waechter', 'scheuche']],
 ];
+/** Zweite Etappe, anderer Weg: der Saal des Zauberers. Sein Hofstaat dient jetzt dem Kater, die Ratten stehen auf dem Speiseplan. Gleiche Stärken wie im Schloss. */
+const THRONSAAL: EnemyId[][][] = [
+  [['kerze', 'kerze'], ['ratte', 'ratte', 'ratte'], ['kerze', 'ratte', 'ratte']],
+  [['ritter', 'ratte'], ['kerze', 'ratte', 'ratte', 'ratte'], ['waechter', 'kerze']],
+  [['ritter', 'kerze'], ['waechter', 'waechter'], ['kerze', 'kerze', 'ratte', 'ratte']],
+  [['ritter', 'ritter'], ['ritter', 'waechter'], ['kerze', 'kerze', 'kerze']],
+  [['ritter', 'ritter', 'ratte'], ['ritter', 'kerze', 'kerze'], ['riese', 'ritter']],
+];
 /** Dritte Etappe: die stille Stadt. */
 const STADT: EnemyId[][][] = [
   [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte']],
@@ -91,7 +99,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich';
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -114,6 +122,7 @@ export const BOSSE = {
   blaubart:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['blaubart'], bereit: true },
   marionette:  { stufe: 1, name: 'Das verlassene Theater', ort: 'theater', fights: THEATER, boss: ['marionette'], bereit: true },
   heinrich:    { stufe: 1, name: 'Der Hohlweg', ort: 'hohlweg', fights: HOHLWEG, boss: ['heinrich'], bereit: true },
+  kater:       { stufe: 1, name: 'Der Saal des Zauberers', ort: 'thronsaal', fights: THRONSAAL, boss: ['kater'], bereit: true },
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
   rumpel:      { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['rumpel'], bereit: true },
   zahnfee:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['zahnfee'], einkaeufe: ERWACHEN, tarnung: 'shop', bereit: true },
