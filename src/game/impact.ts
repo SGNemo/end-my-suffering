@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, stachel: 33, schaedel: 30 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, schaedel: 30 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -154,6 +154,13 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float sw=abs(mod(A+.2618,.5236)-.2618)*R, sp=(1.-sst(-1.5,1.5,sw-W*(.034-.012*R/W)+rau*.25))*step(R,W*.80)*step(lueck>.42?0.:W*(.42+.12*hz(9.)),lueck>.42?1.:W*.6-R*1.001+W*.0+.5), nabe=1.-sst(-1.5,1.5,R-W*.17+rau*.3), loch=1.-sst(-1.5,1.5,R-W*.06), rad=max(max(kranz,reif)*offen,max(sp,nabe))*(1.-loch);
     float gl=exp(-abs(R-W)/(ph<1.5?30.:64.))*offen, wisch=sst(.56,.64,rr(vec2(R*2.3+s*400.,A*26.))*.75+.40*(1.-clamp(abs(R-W)/260.,0.,1.))-.10)*step(W,R), bruch=(1.-offen)*zacken(d,7.,16.,.8,1400.);
     if(ph<1.5){ x=mix(TINTE,C,max(gl*.9,wisch*.7)); x=mix(x,TINTE*.3,fig); x=mix(x,kontur,rand); x=mix(x,PAPIER,max(rad,bruch)); } else { x=mix(PAPIER,C,clamp(gl+wisch*.8,0.,1.)); x=mix(x,TINTE,fig); x=mix(x,TINTE,max(rad,bruch)*(1.-fig)); x=mix(x,PAPIER,max(rad,bruch)*fig); } }
+  else if(uArt==29){ // Horn: eine einzige gedrehte Lanze quer durchs Bild, darum bricht der Wald in senkrechte Stämme auf
+    float hl=ph<1.5?34.-l:90.+60.*gross-l, br=(ph<1.5?.052:.085+.012*gross)*max(hl,0.)+(ph<1.5?1.:3.), hq_=h/br, kn=step(0.,hl)*step(abs(hq_),1.-.05*sin(log(1.+max(hl,0.)/90.)*19.+hq_*1.4)); /* l und h: längs und quer zum Stoß. Das Horn läuft spitz auf das Ziel zu und wird nach hinten breiter, bis aus dem Bild */
+    float win=log(1.+max(hl,0.)/90.)*3.+asin(clamp(hq_,-1.,1.))*.42, dreh=max(step(.80,fract(win)),step(.62,hq_*sign(nr.y+.001)+.5*(rb(vec2(l*.05,h*.4))-.5))*step(.30,fract(win*1.)));
+    float sp=floor(p.x/86.), st=step(.60,hz(sp+3.))*step(abs(fract(p.x/86.)-.5+.05*sin(p.y*.012+sp)),.14+.16*hz(sp+9.)), kerb=step(.60,rr(vec2(p.x*.004+sp,p.y*.05)))*step(.45,rb(vec2(p.x*.03,p.y*.06+sp)));
+    float weg_=1.-sst(180.,330.+90.*gross,r+120.*(rb(p*.6)-.5)), loch=1.-sst(22.,30.,r+14.*(rb(p*2.)-.5));
+    if(ph<1.5){ x=mix(PAPIER,TINTE,kn*(1.-dreh)); x=mix(x,TINTE,fig); x=mix(x,C,loch*(1.-fig)); }
+    else { x=mix(TINTE,mix(PAPIER*.86,TINTE,kerb),st*(1.-weg_)); x=mix(x,C,weg_*(1.-st)*.55*sst(.30,.62,rb(vec2(an*900.,r*.03)))); x=mix(x,PAPIER,kn); x=mix(x,TINTE,kn*dreh*.94); x=mix(x,TINTE,fig*.95); x=mix(x,kontur,rand); x=mix(x,PAPIER,loch*(1.-fig)); } }
   else if(uArt==33){ // Stacheln: ein Fächer langer, geringelter Spitzen schießt in Hiebrichtung durchs Papier
     vec2 b=d+e*(ph<1.5?300.:620.+160.*gross); float A=atan(dot(b,nr),dot(b,e)), R=length(b), sp=0., ring=0., weit=ph<1.5?420.:980.+260.*gross;
     for(int i=0;i<2;i++){ float n=i==0?9.:17., a=A*n+float(i)*.4, c=floor(a), t=abs(fract(a)-.5-.3*(hz(c+float(i)*20.)-.5)), L=weit*(.62+.55*hz(c+float(i)*40.)), br=.36*(1.-R/L); float k=step(t,br)*step(abs(A),1.35)*step(60.,R); if(k>sp){ sp=k; ring=step(.52,fract(R/(L*.24)+hz(c)))*step(R,L*.86); } }

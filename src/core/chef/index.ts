@@ -3,6 +3,7 @@ import type { EnemyId } from '../data.ts';
 import type { Step } from '../combat.ts';
 import type { Chefart } from './art.ts';
 import { BLAUBART } from './blaubart.ts';
+import { EINHORN } from './einhorn.ts';
 import { FEE } from './fee.ts';
 import { FROST } from './frost.ts';
 import { HEINRICH } from './heinrich.ts';
@@ -21,7 +22,7 @@ import { TOD } from './tod.ts';
 import { WOLF } from './wolf.ts';
 import { ZAHNFEE } from './zahnfee.ts';
 
-export const CHEFS: Partial<Record<EnemyId, Chefart>> = { altwolf: WOLF, dasirrlicht: IRRLICHT, hexe: HEXE, rumpel: RUMPEL, tod: TOD, zahnfee: ZAHNFEE, sandmann: SANDMANN, fee: FEE, blaubart: BLAUBART, marionette: MARIONETTE, teufel: TEUFEL, frost: FROST, heinrich: HEINRICH, geist: GEIST, hans: HANS, nixe: NIXE, kater: KATER, maus: MAUS };
+export const CHEFS: Partial<Record<EnemyId, Chefart>> = { altwolf: WOLF, dasirrlicht: IRRLICHT, hexe: HEXE, rumpel: RUMPEL, tod: TOD, zahnfee: ZAHNFEE, sandmann: SANDMANN, fee: FEE, blaubart: BLAUBART, marionette: MARIONETTE, teufel: TEUFEL, frost: FROST, heinrich: HEINRICH, geist: GEIST, hans: HANS, nixe: NIXE, kater: KATER, maus: MAUS, einhorn: EINHORN };
 /** Eigene Schritte aller Bosse, für Takt und Leiste. */
 const alle = Object.values(CHEFS);
 export const chefTakt = (was: string | undefined): readonly [number, number] => alle.map(c => c.takt?.[was!]).find(Boolean) ?? [.9, .3];

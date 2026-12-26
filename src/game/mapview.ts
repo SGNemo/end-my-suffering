@@ -15,7 +15,7 @@ export const NAME: Record<NodeKind, string> = { kampf: 'Kampf', besonders: 'Beso
 const STREIFEN: NodeKind[] = ['kampf', 'besonders', 'ereignis', 'shop', 'feuer', 'boss'];
 /** Licht, das eine Münze jeder Art abgibt. */
 const FARBE: Record<NodeKind, readonly [number, number, number]> = { kampf: [.72, .82, 1], besonders: [1, .26, .16], ereignis: [.62, .36, 1], shop: [1, .36, .72], feuer: [1, .52, .16], boss: [1, .24, .14] };
-const START: P = [132, 490], WEG: Record<string, Wegort> = { wald: 'wald', moor: 'wald', schloss: 'schloss', dach: 'dach', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schlaf', theater: 'theater', hoelle: 'hoelle', winter: 'winter', hohlweg: 'hohlweg', gruft: 'gruft', dorn: 'dorn', teich: 'teich', thronsaal: 'thronsaal', speicher: 'speicher' };
+const START: P = [132, 490], WEG: Record<string, Wegort> = { wald: 'wald', moor: 'wald', schloss: 'schloss', dach: 'dach', stadt: 'stadt', lebkuchen: 'lebkuchen', hoehle: 'hoehle', schlaf: 'schlaf', theater: 'theater', hoelle: 'hoelle', winter: 'winter', hohlweg: 'hohlweg', gruft: 'gruft', dorn: 'dorn', teich: 'teich', thronsaal: 'thronsaal', speicher: 'speicher', /* spart Platz: der Waldboden passt */ birken: 'wald' };
 /** Felder liegen auf festen Linien, damit jeder Weg auf einen Blick zu verfolgen ist. */
 export const pos = (n: MapNode): P => n.kind === 'boss' ? [1484, 490] : [298 + n.col * 1036 / (n.von - 2), 490 + (n.row - 1.5) * 178];
 /** Feldart, wie sie auf der Karte steht: Die Zahnfee tarnt ihr Bossfeld als Kiosk. */

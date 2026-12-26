@@ -24,6 +24,8 @@ const RAUM: Partial<Record<string, Raum>> = {
   // Laub, das es vom Boden hebt, im Schein eines Meilers
   kater: { pal: [[1, .96, .82], [1, .66, .16], [.40, .18, .02]], licht: 'schlag', schwebt: 'licht', wind: [40, -26], n: 70, dunst: [.28, .22, .12] },
   hans: { pal: [[1, .90, .70], [1, .52, .16], [.40, .12, .03]], licht: 'feuer', schwebt: 'sand', wind: [-70, -30], schwer: 40, n: 90, farbe: [.44, .20, .09], dunst: [.30, .24, .20] },
+  // Mondstaub zwischen den Stämmen, fast weiß
+  einhorn: { pal: [[1, .97, .96], [.96, .70, .78], [.26, .12, .18]], licht: 'schild', schwebt: 'sand', wind: [-60, -14], schwer: 24, n: 80, farbe: [.62, .50, .26], dunst: [.26, .20, .25] },
   nixe: { pal: [[.90, 1, .98], [.14, .80, .78], [.01, .19, .24]], licht: 'schild', schwebt: 'licht', wind: [-30, 70], schwer: 260, n: 90, dunst: [.12, .26, .27] },
   altwolf: { pal: [[1, 1, 1], [.70, .84, 1], [.14, .22, .40]], licht: 'schlag', schwebt: 'licht', wind: [-70, -20], n: 60, dunst: [.44, .50, .60] },
   licht: { pal: [[.90, 1, 1], [.20, .84, .92], [.03, .26, .50]], licht: 'blitz', schwebt: 'licht', wind: [0, -90], n: 110, hell: 1.1 },
@@ -77,6 +79,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   frost: { einfrieren: [.7, 'opfer'], erstarrt: [.3, 'mitte'], tauen: [.25, 'mitte'], zapfenhieb: [.45, 'er'], eissturz: [1.2, 'er'] },
   kater: { wette: [.7, 'er'], mitgehalten: [.35, 'er'], verspielt: [1.3, 'er'], kassiert: [.7, 'er'], totgestellt: [.4, 'er'], aufgesprungen: [1.1, 'er'] },
   hans: { gespickt: [.3, 'opfer'], sackpfeife: [.7, 'er'], salve: [.4, 'er'], rausgerissen: [.55, 'er'], igelnackt: [1.2, 'er'], stachelkleid: [.9, 'er'] },
+  einhorn: { anlauf: [.7, 'er'], abgedraengt: [.25, 'er'], sturmlauf: [.5, 'er'], verrannt: [1.3, 'er'], speertief: [.7, 'er'], losgerissen: [.9, 'er'], vorbei: [.6, 'mitte'] },
   nixe: { hakenwurf: [.8, 'opfer'], zugruck: [.4, 'opfer'], gegenzug: [.3, 'mitte'], anland: [1.2, 'er'], untergang: [.6, 'opfer'] },
   altwolf: { offen: [1.1, 'er'], naht: [.6, 'er'], leckt: [.55, 'er'] },
   licht: { lichter: [.7, 'er'], echt: [.4, 'er'] },
