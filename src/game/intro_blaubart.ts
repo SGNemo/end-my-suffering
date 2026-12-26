@@ -1,10 +1,10 @@
 /** Blaubart: 1 Augen glimmen tiefblau auf (unsere gemalten Augen), 2 harter Schnitt auf die Finger mit dem kleinen Schlüssel, 3 langsam nach außen, dabei wandert das Blau durch die Bartspitzen, 4 ganze Figur im Gang: Das Licht unter den Türen geht an, eine nach der anderen, dann der Name.
  *  Beide Bilder stammen von der Person und bleiben unverändert (tools/art/blaubart/bilder.py stimmt nur das Blau ab), nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). Türlicht und Bartspitzen sind eigene Ebenen.
  *  Die Hand ist in der Vorlage links abgeschnitten, deshalb liegt ihr linker Rand immer auf oder hinter dem Bildschirmrand. */
-import { BILD } from './assets.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts';
 import { augenart, irisAus, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
-import { H, W, breit, glut, ladeBild, lage, male, name, nebel, rand, sanft, schein, seite, seiten } from './intro.ts';
+import { H, W, breit, glut, ladeBild, lage, male, nebel, rand, sanft, schein, seite, seiten } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = readonly [number, number, number];
 const TAU = Math.PI * 2, LICHT: RGB = [22, 60, 255], KERN: RGB = [176, 194, 255], NEBEL: RGB = [58, 74, 168], NACHT: RGB = [2, 3, 10], FARBE: [number, number, number] = [.10, .26, 1];
@@ -77,10 +77,10 @@ async function baue(): Promise<Einstellung[]> {
       // Der eine Akzent: Licht läuft den Schlüssel hinunter und klingt ab
       const l = sanft(0, .5, u), [X, Y] = L.p(128 + 66 * l, 545 + 170 * l); schein(g, X, Y, 420, LICHT, .16 + .4 * k); schein(g, X, Y, 170, KERN, .06 + .5 * k); rand(g, .72, NACHT); dunst(g, t, H * .70, H * .5, .3, 50); staub(g, t, 8, 11); } },
     { s: 1.35, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 2.55 * Math.pow(1.1 / 2.55, u), oben = 232 - 60 * u, L = lage(0, oben, 0, 0, s); links(g, L); bart(g, L, sanft(.38, .98, q) * .95, t); augen(g, L, t, AUGEN, 1, -.14); rand(g, .42, NACHT); dunst(g, t, H * .72, H * .48, .34, 46); staub(g, t, 10, 17); } },
-    { s: 1.75, ein: 'dunkel', kurz: { s: 1.3, ab: .45 }, male(g, t, u) { const z = 1.0 + .015 * u, L = lage(384, 1232, W * .675, H, z), an = (i: number) => sanft(.08 + i * .12, .12 + i * .12, u), bl = (i: number) => an(i) * (1 - sanft(.12 + i * .12, .30 + i * .12, u)); g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H); seiten(g, ganz, L, 60); breit(g, ganz, L, 60);
+    { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = 1.0 + .015 * u, L = lage(384, 1232, W * .675, H, z), an = (i: number) => sanft(.08 + i * .12, .12 + i * .12, u), bl = (i: number) => an(i) * (1 - sanft(.12 + i * .12, .30 + i * .12, u)); g.fillStyle = '#02030a'; g.fillRect(0, 0, W, H); seiten(g, ganz, L, 60); breit(g, ganz, L, 60);
       SPALTE.forEach((_, i) => spalt(g, L, i, t, an(i), bl(i))); augen(g, L, t, AUGEN_GANZ, .9, 0);
-      seite(g, W * .5, .7, NACHT); rand(g, .3, NACHT); dunst(g, t, H * .74, H * .36, .34, 36); dunst(g, t + 5, H * .84, H * .28, .42, 58); staub(g, t, 8, 23, .3); name(g, '', 'Blaubart', sanft(.44, .66, u), [40, 70, 255], '#e2e6fa'); } },
+      seite(g, W * .5, .7, NACHT); rand(g, .3, NACHT); dunst(g, t, H * .74, H * .36, .34, 36); dunst(g, t + 5, H * .84, H * .28, .42, 58); staub(g, t, 8, 23, .3); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_BLAUBART: Intro = { id: 'blaubart', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_BLAUBART: Intro = { id: 'blaubart', lade: () => fertig ??= mitAuftritt(baue(), 'blaubart', BLAU_AUGEN), frei: () => { auftrittFrei('blaubart'); fertig = undefined; } };

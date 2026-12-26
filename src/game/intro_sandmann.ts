@@ -1,9 +1,9 @@
 /** Der Sandmann: 1 erst öffnet sich das trübe Auge, dann glimmt das andere in der Augenfarbe des Helden auf, der gerade gegen ihn kämpft, und Sand rinnt heraus, 2 harter Schnitt auf Mund und Hand, Sand rieselt aus dem Ärmel, 3 langsam nach außen, 4 ganze Figur auf dem Dach, die Augen im Sack gehen nacheinander auf, Name.
  *  Beide Bilder stammen von der Person und bleiben unverändert, unsere sind nur die Augen (Orte in Bildpunkten der Vorlage), der Sand und das Licht. */
-import { BILD } from './assets.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts';
 import { Augenbild, HELD, RUHIG, augenart, irisAus, malIris } from './auge.ts';
 import type { Augenart } from './auge.ts';
-import { H, W, ladeBild, lage, name, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
+import { H, W, ladeBild, lage, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = readonly [number, number, number];
 const TAU = Math.PI * 2, NACHT: RGB = [3, 6, 11], DUNST: RGB = [120, 140, 158], SAND: RGB = [214, 184, 132];
@@ -90,15 +90,15 @@ async function baue(art: Augenart): Promise<Einstellung[]> {
       const [X, Y] = L.p(382, 640); schein(g, X, Y, 620, [214, 228, 240], .05 + .26 * k); rand(g, .66, NACHT); const [x, y] = L.p(276, 922); schein(g, x - 10, y + 60, 210, SAND, .30); riesel(g, t, x, y, 62, 520, 3400, .85, -52, .95); flug(g, t, 170, 11, .8); nebel(g, t, H * .72, H * .5, .22, 60, DUNST); } },
     { s: 1.0, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 2.6 - 1.32 * u, L = lage(388 - 4 * u, 424 + 36 * u, W / 2, H / 2, s); { const v = g.createLinearGradient(0, L.y, 0, L.y + 1280 * s); for (const [y, f] of [[0, '#01040a'], [.19, '#02070e'], [.28, '#030a14'], [.36, '#0a141f'], [.43, '#1a242d'], [.50, '#20272d'], [.62, '#0a0f14'], [1, '#04070b']] as const) v.addColorStop(y, f); g.fillStyle = v; g.fillRect(0, 0, W, H); }
       verliert(g, nah, L, 170, 170); augen(g, L, AUGEN, t); rand(g, .55, NACHT); { const v = g.createLinearGradient(0, H * .82, 0, H); v.addColorStop(0, 'rgba(3,6,11,0)'); v.addColorStop(1, 'rgba(3,6,11,.6)'); g.fillStyle = v; g.fillRect(0, 0, W, H); } nebel(g, t, H * .70, H * .5, .30, 50, DUNST); flug(g, t, 210, 17, .75); } },
-    { s: 1.5, ein: 'dunkel', male(g, t, u) { const s = u * 1.5, z = 1.05 - .018 * u, L = lage(768, 16, W + 4, 0, z); { const v = g.createLinearGradient(0, L.y, 0, L.y + 1080 * z); for (const [y, f] of HIMMEL) v.addColorStop(y, f); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    { s: 1.3, ein: 'dunkel', male(g, t, u) { const s = u * 1.5, z = 1.05 - .018 * u, L = lage(768, 16, W + 4, 0, z); { const v = g.createLinearGradient(0, L.y, 0, L.y + 1080 * z); for (const [y, f] of HIMMEL) v.addColorStop(y, f); g.fillStyle = v; g.fillRect(0, 0, W, H); }
       verliert(g, ganz, L, 165, 0);
       // Sack: erst dunkel, dann schlägt ein Auge nach dem anderen auf
       const an = sanft(.1, .9, s); g.save(); zug(g, L, SACK); g.clip(); g.fillStyle = `rgba(5,5,10,${.86 - .30 * an})`; g.fillRect(L.x, 0, 768 * z, H);
       IM_SACK.forEach(([x, y, R, w, f], i) => { const ab = .12 + i * .065, blinz = (t * .9 + zf(i, 8) * 3) % 2.6, auf = sanft(ab, ab + .16, s) * (blinz < .16 && s > ab + .3 ? Math.abs(blinz / .08 - 1) : 1), [X, Y] = L.p(x, y); sackauge(g, sack[i]!, rgb(f), X, Y, R * z, w, auf, 1 + .5 * (1 - sanft(ab + .1, ab + .4, s))); }); g.restore();
       { const [X, Y] = L.p(440, 300); schein(g, X, Y - 20, 240, SAND, .12 * an); } augen(g, L, AUGEN_GANZ, t, 1.15);
       for (const [x, y, b, h, n] of [[169, 728, 13, 305, 150], [213, 742, 5, 290, 60]] as const) { const [X, Y] = L.p(x, y); riesel(g, t, X, Y, b * z, h * z, n, .75, -6, .9); }
-      seite(g, W * .60, .72, NACHT); rand(g, .30, NACHT); nebel(g, t, H * .60, H * .52, .22, 34, DUNST); nebel(g, t + 5, H * .76, H * .40, .30, 60, DUNST); flug(g, t, 190, 23, .6); name(g, 'Der', 'Sandmann', sanft(.14, .46, u), [196, 206, 214], '#ece7db'); } },
+      seite(g, W * .60, .72, NACHT); rand(g, .30, NACHT); nebel(g, t, H * .60, H * .52, .22, 34, DUNST); nebel(g, t + 5, H * .76, H * .40, .30, 60, DUNST); flug(g, t, 190, 23, .6); } },
   ];
 }
 let fertig: { art: Augenart; E: Promise<Einstellung[]> } | undefined;
-export const INTRO_SANDMANN: Intro = { id: 'sandmann', lade: () => (fertig?.art === gegner ? fertig : fertig = { art: gegner, E: baue(gegner) }).E, frei: () => { fertig = undefined; } };
+export const INTRO_SANDMANN: Intro = { id: 'sandmann', lade: () => (fertig?.art === gegner ? fertig : fertig = { art: gegner, E: mitAuftritt(baue(gegner), 'sandmann', SAND_TRUEB) }).E, frei: () => { auftrittFrei('sandmann'); fertig = undefined; } };

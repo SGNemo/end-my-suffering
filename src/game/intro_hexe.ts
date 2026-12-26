@@ -1,10 +1,10 @@
 /** Die Knusperhexe: 1 Augen glimmen auf (unsere gemalten Augen in Rosa, alt und schwer), 2 harter Schnitt auf die Hand mit dem Lebkuchenmann, 3 langsam nach außen, 4 Häuschen mit Namen.
  *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). Fenster und Kerzen flackern als eigene Ebene, gerechnet aus der Vorlage. */
 import { sfx } from './audio.ts';
-import { BILD } from './assets.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts';
 import { augenart, irisAus, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
-import { H, W, breit, glut, ladeBild, lage, name, nebel, rand, sanft, schein, seite } from './intro.ts';
+import { H, W, breit, glut, ladeBild, lage, nebel, rand, sanft, schein, seite } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 /** Augen dieser Figur, überall in derselben Farbe. */
 export const HEXE_AUGEN = augenart({ iris: irisAus('#ff3fa6', '#9a4dff'), pupille: 'oval', falten: 1, form: { hoch: 1.12, schraeg: -.42, wimpern: .3, braue: .38 }, haut: { licht: '#c08d98', schatten: '#5b414c', tief: '#1e1220', glut: '#ff5a9c' }, weiss: { oben: '#5a3450', unten: '#ffd9ea' }, haar: { dunkel: '#2c2833', bahn: '#5d5866', hell: '#a39cab', kante: '#ff9cc8' }, frisur: 'keine', schimmer: '#c23a78', licht: ['#ffe6f4', '#ff86c6', '#ff2f8e'] });
@@ -61,10 +61,10 @@ async function baue(): Promise<Einstellung[]> {
       // Der eine Akzent: Licht springt auf den Lebkuchen und klingt ab
       schein(g, X, Y, 420, [255, 120, 170], .20 + .45 * k); schein(g, X, Y - 150, 200, [255, 214, 190], .5 * k); rand(g, .7, NACHT); dunst(g, t, H * .60, H * .60, .5, 70); funken(g, t, 14, 11); } },
     { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 1.5 - .6 * u, L = lage(384, 505 + 105 * u, W / 2, H / 2, s); himmel(g); breit(g, nah, L, 190 * s); fensterNah(g, L, glueht(t) * .55); augen(g, L, t); rand(g, .7, NACHT); dunst(g, t, H * .52, H * .64, .6, 60); dunst(g, t + 7, H * .30, H * .5, .2, 34); funken(g, t, 20, 17); } },
-    { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = .855 + .02 * u, L = lage(384, 0, W * .665, 0, z), k = puls(t); g.fillStyle = '#04030a'; g.fillRect(0, 0, W, H); breit(g, ganz, L, 170); fenster(g, L, glueht(t) * .65); kerzen(g, L, glueht(t, 1.7) * .8);
+    { s: 1.05, ein: 'dunkel', male(g, t, u) { const z = .855 + .02 * u, L = lage(384, 0, W * .665, 0, z), k = puls(t); g.fillStyle = '#04030a'; g.fillRect(0, 0, W, H); breit(g, ganz, L, 170); fenster(g, L, glueht(t) * .65); kerzen(g, L, glueht(t, 1.7) * .8);
       for (const [x, y, s] of AUGEN_GANZ) { const [X, Y] = L.p(x, y), R = 5.8 * z; g.save(); g.beginPath(); g.ellipse(X, Y, 9 * z, 4.9 * z, 0, 0, TAU); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(iris, X - R * 1.5, Y - R * 1.5, R * 3, R * 3); g.restore(); schein(g, X, Y, R * 4, LICHT, .45 * k); schein(g, X, Y, R * 1.1, KERN, .35 * k, .75); faeden(g, X, Y, s, R * 1.3, t, .85 * k, 0, .95); }
-      seite(g, W * .56, .5, NACHT); rand(g, .4, NACHT); dunst(g, t, H * .60, H * .58, .55, 46); dunst(g, t + 5, H * .76, H * .38, .6, 80); funken(g, t, 22, 23); name(g, 'Die', 'Knusperhexe', sanft(.10, .42, u), [255, 80, 160], '#fbe4ee'); } },
+      seite(g, W * .56, .5, NACHT); rand(g, .4, NACHT); dunst(g, t, H * .60, H * .58, .55, 46); dunst(g, t + 5, H * .76, H * .38, .6, 80); funken(g, t, 22, 23); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_HEXE: Intro = { id: 'hexe', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_HEXE: Intro = { id: 'hexe', lade: () => fertig ??= mitAuftritt(baue(), 'hexe', HEXE_AUGEN), frei: () => { auftrittFrei('hexe'); fertig = undefined; } };

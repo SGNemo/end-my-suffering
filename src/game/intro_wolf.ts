@@ -1,7 +1,7 @@
 /** Der Lahme Wolf: drei Bilder des Auftraggebers (Kopf von nah, Seite im Wald, Umriss vor dem Mond), nur zugeschnitten, bewegt, beleuchtet und vernebelt.
  *  Einzig die Augen sind unsere (wolfsauge.ts): der Streifen am Anfang ganz gemalt, im Kopfbild unsere Iris, überall weißer Rauch aus den Augen. */
-import { BILD } from './assets.ts'; import { sfx } from './audio.ts'; import { Wolfsblick, glanz, iris as malWolf, rauch } from './wolfsauge.ts';
-import { H, W, breit, ladeBild, lage, name, nebel, rand, sanft, schein, seite, seiten } from './intro.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts'; import { sfx } from './audio.ts'; import { ART as WOLF_ART, Wolfsblick, glanz, iris as malWolf, rauch } from './wolfsauge.ts';
+import { H, W, breit, ladeBild, lage, nebel, rand, sanft, schein, seite, seiten } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = [number, number, number];
 const TAU = Math.PI * 2, LICHT: RGB = [150, 195, 235], KERN: RGB = [240, 249, 255], NEBEL: RGB = [205, 218, 235], NACHT: RGB = [2, 4, 9];
@@ -46,9 +46,9 @@ async function baue(): Promise<Einstellung[]> {
       const [nx, ny] = L.p(488, 762), [bx, by] = L.p(640, 1050); schein(g, nx, ny, 420, [170, 200, 230], .34); schein(g, bx, by, 300, [170, 200, 230], .30);
       seite(g, W * .46, .97, NACHT); rand(g, .7, NACHT); boden(g, t, H * .72, H * .5, .6, 80); boden(g, t + 6, H * .84, H * .34, .7, 130); } },
     { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(400, 760 - 128 * u, W / 2, H / 2, 1.62 - .74 * u); g.drawImage(fern, -180 + 60 * u, 0); breit(g, nah, L, 150 * L.s); g.save(); auf(g, L); augen(g, t, 1); g.restore(); rand(g, .7, NACHT); boden(g, t, H * .62, H * .6, .7, 60); boden(g, t + 7, H * .80, H * .4, .6, 100); } },
-    { s: 1.4, ein: 'dunkel', male(g, t, u) { const z = 1.15 + .02 * u, L = lage(768, 625, W + 2, H / 2, z), k = puls(t); seiten(g, mond, L, 56); { const [c, o] = mondBlatt; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); o.imageSmoothingQuality = 'high'; o.drawImage(mond, L.x, L.y, mond.width * z, mond.height * z); o.globalCompositeOperation = 'destination-in'; const v = o.createLinearGradient(L.x, 0, L.x + 56, 0); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); o.fillStyle = v; o.fillRect(0, 0, W, H); g.drawImage(c, 0, 0); } const [X, Y] = L.p(...AUGE_MOND); schein(g, X, Y, 46, LICHT, .6 * k); schein(g, X, Y, 14, KERN, .6 * k, .8); rauch(g, X, Y - 3, 1, 15, t, 1.1, 8);
-      seite(g, W * .60, .6, NACHT); rand(g, .45, NACHT); boden(g, t, H * .70, H * .5, .6, 46); boden(g, t + 5, H * .82, H * .36, .7, 80); name(g, 'Der', 'Lahme Wolf', sanft(.10, .42, u), [150, 195, 235], '#eef4fb'); } },
+    { s: 1.05, ein: 'dunkel', male(g, t, u) { const z = 1.15 + .02 * u, L = lage(768, 625, W + 2, H / 2, z), k = puls(t); seiten(g, mond, L, 56); { const [c, o] = mondBlatt; o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H); o.imageSmoothingQuality = 'high'; o.drawImage(mond, L.x, L.y, mond.width * z, mond.height * z); o.globalCompositeOperation = 'destination-in'; const v = o.createLinearGradient(L.x, 0, L.x + 56, 0); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); o.fillStyle = v; o.fillRect(0, 0, W, H); g.drawImage(c, 0, 0); } const [X, Y] = L.p(...AUGE_MOND); schein(g, X, Y, 46, LICHT, .6 * k); schein(g, X, Y, 14, KERN, .6 * k, .8); rauch(g, X, Y - 3, 1, 15, t, 1.1, 8);
+      seite(g, W * .60, .6, NACHT); rand(g, .45, NACHT); boden(g, t, H * .70, H * .5, .6, 46); boden(g, t + 5, H * .82, H * .36, .7, 80); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_WOLF: Intro = { id: 'wolf', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_WOLF: Intro = { id: 'wolf', lade: () => fertig ??= mitAuftritt(baue(), 'wolf', WOLF_ART), frei: () => { auftrittFrei('wolf'); fertig = undefined; } };

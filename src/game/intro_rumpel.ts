@@ -1,10 +1,10 @@
 /** Rumpelstilzchen: 1 Augen glimmen auf (unsere gemalten Augen in Gelb), 2 harter Schnitt auf die Finger mit dem gespannten Goldfaden, 3 langsam nach außen, 4 am Spinnrad mit Namen (Querformat, ein Glanz läuft durch die Fäden).
  *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Augen sind unsere (Orte in AUGEN, in Bildpunkten der Vorlage). Das Leuchten des Fadens ist aus der Vorlage gerechnet, die ziehenden Goldfäden sind eine eigene Ebene. */
 import { sfx } from './audio.ts';
-import { BILD } from './assets.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts';
 import { augenart, irisAus, malIris } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
-import { H, W, breit, glut, ladeBild, lage, male, name, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
+import { H, W, breit, glut, ladeBild, lage, male, nebel, rand, sanft, schein, seite, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type Bild = HTMLImageElement; type RGB = readonly [number, number, number];
 const TAU = Math.PI * 2, LICHT: RGB = [255, 206, 30], KERN: RGB = [255, 246, 170], NEBEL: RGB = [150, 112, 34], NACHT: RGB = [5, 4, 3], FARBE: [number, number, number] = [1, .84, .16];
@@ -61,10 +61,10 @@ async function baue(): Promise<Einstellung[]> {
       // Der eine Akzent: der gespannte Faden leuchtet auf und klingt ab
       haengt(g, L, .25 + .35 * k); spann(g, L, .35 + .9 * k); const [X, Y] = L.p(385, 1086); g.save(); g.translate(X, Y); g.scale(1, .34); g.translate(-X, -Y); schein(g, X, Y, 520, LICHT, .75 * k); g.restore(); rand(g, .75, NACHT); goldfaeden(g, t, 4, 31, .8); funken(g, t, 14, 11); } },
     { s: .95, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 1.55 - .6 * u, L = lage(384, 560 + 132 * u, W / 2, H / 2, s); grund(g, L, GRUND_NAH); breit(g, nah, L, 185 * s); spann(g, L, .22 * puls(t)); augen(g, L, t, AUGEN); rand(g, .8, NACHT); dunst(g, t, H * .56, H * .6, .4, 50); goldfaeden(g, t, 8, 47, .8, [W / 2 + 20, L.p(0, 540)[1], 300 * s, 470 * s]); funken(g, t, 20, 17); } },
-    { s: 1.4, ein: 'dunkel', ton: sfx.spinnen, male(g, t, u) { const L = lage(1190, 400, W * .70, H * .40, 1.10 + .035 * u), k = puls(t); g.fillStyle = 'rgb(5,4,3)'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(ganz, Math.min(0, L.x), L.y, 1920 * L.s, 1080 * L.s);
+    { s: 1.05, ein: 'dunkel', ton: sfx.spinnen, male(g, t, u) { const L = lage(1190, 400, W * .70, H * .40, 1.10 + .035 * u), k = puls(t); g.fillStyle = 'rgb(5,4,3)'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(ganz, Math.min(0, L.x), L.y, 1920 * L.s, 1080 * L.s);
       lauf(g, L, t, .85); augen(g, L, t, AUGEN_GANZ, .9); { const [X, Y] = L.p(1080, 800); schein(g, X, Y, 420, LICHT, .13 * k); }
-      seite(g, W * .52, .88, NACHT); rand(g, .55, NACHT); dunst(g, t, H * .70, H * .46, .34, 46); goldfaeden(g, t, 7, 63, .8, [L.p(1190, 0)[0], L.p(0, 520)[1], 360, 640]); funken(g, t, 26, 23); name(g, '', 'Rumpelstilzchen', sanft(.10, .42, u), [255, 190, 30], '#fbf0cc'); } },
+      seite(g, W * .52, .88, NACHT); rand(g, .55, NACHT); dunst(g, t, H * .70, H * .46, .34, 46); goldfaeden(g, t, 7, 63, .8, [L.p(1190, 0)[0], L.p(0, 520)[1], 360, 640]); funken(g, t, 26, 23); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_RUMPEL: Intro = { id: 'rumpel', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_RUMPEL: Intro = { id: 'rumpel', lade: () => fertig ??= mitAuftritt(baue(), 'rumpel', RUMPEL_AUGEN), frei: () => { auftrittFrei('rumpel'); fertig = undefined; } };

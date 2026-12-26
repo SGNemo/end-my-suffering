@@ -1,11 +1,11 @@
 /** Die Dreizehnte Fee: 1 Augen glimmen orange auf (unsere gemalten Augen), 2 harter Schnitt auf die Finger mit der Rosenknospe, 3 langsam nach außen, 4 ganze Figur auf ihrem Stuhl mit Namen.
  *  Beide Bilder stammen von der Person und bleiben unverändert, unsere sind nur die Augen (Orte in Bildpunkten der Vorlage), der Staub, das Licht und die Dornen, die vom Bildrand hereinwachsen. */
-import { BILD } from './assets.ts';
+import { BILD } from './assets.ts'; import { auftrittFrei, mitAuftritt } from './auftritte.ts';
 import { augenart, irisAus } from './auge.ts';
 import { Augenfilm } from './augenfilm.ts';
 import { AugenImBild, puls } from './augen_im_bild.ts';
 import type { AugeImBild } from './augen_im_bild.ts';
-import { H, W, ladeBild, lage, male, name, rand, sanft, schein, seite, zf } from './intro.ts';
+import { H, W, ladeBild, lage, male, rand, sanft, schein, seite, zf } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = readonly [number, number]; type RGB = readonly [number, number, number];
 const TAU = Math.PI * 2, LICHT: RGB = [255, 106, 28], KERN: RGB = [255, 196, 120], NACHT: RGB = [6, 3, 4], FARBE: [number, number, number] = [1, .42, .08];
@@ -60,13 +60,13 @@ async function baue(): Promise<Einstellung[]> {
     { s: 1.05, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), s = 3.0 - 1.16 * u, L = lage(384, 478 + 92 * u, W / 2, H / 2, s); g.fillStyle = '#0e0807'; g.fillRect(0, 0, W, H); verliert(g, nah, L, 70 * u, 70 * u); augen.male(g, L, AUGEN, t, .8);
       ranke(g, [[-60, 1120], [60, 940], [150, 800], [120, 640], [230, 520], [330, 470]], .50 + .24 * u, 15, [.9, -.4], 7, true, .72); ranke(g, [[1990, 60], [1840, 170], [1800, 320], [1870, 450], [1760, 600], [1690, 640]], .46 + .26 * u, 13, [-.9, -.4], 4, true, .72);
       rand(g, .5, NACHT); abendstaub(g, t, 200, 17, .75); } },
-    { s: 1.6, ein: 'dunkel', male(g, t, u) { const z = 1.04 - .02 * u, L = lage(768, 24, W + 3, 0, z), k = puls(t); { const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#060406'); v.addColorStop(.7, '#070405'); v.addColorStop(.86, '#1a0905'); v.addColorStop(1, '#070405'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    { s: 1.2, ein: 'dunkel', male(g, t, u) { const z = 1.04 - .02 * u, L = lage(768, 24, W + 3, 0, z), k = puls(t); { const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, '#060406'); v.addColorStop(.7, '#070405'); v.addColorStop(.86, '#1a0905'); v.addColorStop(1, '#070405'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
       verliert(g, saal, L, 235, 0, -EX); augen.male(g, L, AUGEN_GANZ, t, 0, [0, 0], .9 + .2 * k);
       // Abendlicht fällt schräg durch das linke Fenster in den Saal
       const [fx, fy] = L.p(0, 250); g.save(); g.globalCompositeOperation = 'lighter'; for (const [a, b, h] of [[-52, 0, .10], [6, 54, .08]] as const) { const v = g.createLinearGradient(fx, fy, fx - 820, fy + 760); v.addColorStop(0, `rgba(255,120,40,${h * 1.6})`); v.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = v; g.filter = 'blur(10px)'; g.beginPath(); g.moveTo(fx + a * z, 0); g.lineTo(fx + b * z, 0); g.lineTo(fx + b * z, fy + 250 * z); g.lineTo(fx + b * z - 760, H + 40); g.lineTo(fx + a * z - 1150, H + 40); g.closePath(); g.fill(); } g.restore();
       seite(g, W * .42, .55, NACHT); rand(g, .28, NACHT); ranke(g, [[-60, 1150], [90, 1010], [280, 990], [430, 1040], [620, 960], [800, 985]], .48 + .22 * u, 15, [.6, -.8], 9, true, .7);
-      abendstaub(g, t, 260, 23, .85, x => .35 + .65 * sanft(500, 1300, x)); name(g, 'Die', 'Dreizehnte Fee', sanft(.10, .40, u), [255, 106, 28], '#f7e4d2'); } },
+      abendstaub(g, t, 260, 23, .85, x => .35 + .65 * sanft(500, 1300, x)); } },
   ];
 }
 let fertig: Promise<Einstellung[]> | undefined;
-export const INTRO_FEE: Intro = { id: 'fee', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };
+export const INTRO_FEE: Intro = { id: 'fee', lade: () => fertig ??= mitAuftritt(baue(), 'fee', DREIZEHN_AUGEN), frei: () => { auftrittFrei('fee'); fertig = undefined; } };
