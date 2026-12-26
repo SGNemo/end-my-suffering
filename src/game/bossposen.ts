@@ -100,13 +100,13 @@ export const GEIST_P = satz({
   treff1: { b: 'r1', lehn: .06, rot: .03 }, treff2: { b: 'r1', sy: .97 }, saugt: { b: 'r2' }, saugt2: { b: 'r2', sy: 1.10, sx: .93 }, greift: { b: 'r2', lehn: -.07 }, matt: { b: 'r1', kipp: 10, sy: .96 },
 });
 
-/** Marionette: k1 hängt an den Fäden, k2 greift im Flug, a1 hängt rücklings durch, a2 dreht sich auf der Zehe, r1 getroffen, r2 auf den Knien, r3 hängt nur noch an einem Arm, r4 sitzt zerbrochen da. Unterarme, Unterschenkel und in a1 der Kopf sind lose Glieder (`glied`): Sie baumeln von selbst, hier stehen nur die Winkel, in denen sie verdreht sind. */
+/** Marionette: k1 hängt an den Fäden, k2 greift im Flug, a1 hängt rücklings durch, a2 dreht sich auf der Zehe, r1 getroffen mit abgerissenen Schnüren, r2 liegt zerbrochen da, ein Arm ab, ein Auge leer. Unterarme, Unterschenkel und in a1 der Kopf sind lose Glieder (`glied`): Sie baumeln von selbst, hier stehen nur die Winkel, in denen sie verdreht sind. */
 export const MARIONETTE_P = satz({
   haengt: { b: 'k1', dreh: -8 }, schwankt: { b: 'k1', dreh: -15, lehn: .02 }, schaut: { b: 'k1', dreh: -6, kopf: -14 }, lauscht: { b: 'k1', dreh: 4, kopf: 12, glied: { u0: -.35, u1: .25 } }, dreht: { b: 'a2', dreh: -10 },
-  lahm: { b: 'r3', dreh: -6 }, lahm2: { b: 'r3', dreh: -12, kopf: -10, glied: { u0: .3, s0: -.2 } }, matt: { b: 'r1', dreh: -4 }, matt2: { b: 'r1', dreh: -10, kopf: 10, glied: { u1: .3, s1: .25 } },
-  hoch: { b: 'a2', sy: 1.04, dreh: -10 }, faellt: { b: 'k2', rot: -.42, dreh: -12 }, landet: { b: 'r2', sy: .96, sx: 1.03, dreh: -14 }, holt: { b: 'a1' }, schwingt: { b: 'k2', dreh: -14 }, zieht: { b: 'k2', lehn: -.04, dreh: -6, glied: { u0: .35 } },
-  treff1: { b: 'r1', dreh: 8, lehn: .08, glied: { u0: -.5, u1: -.45, s0: .3 } }, treff2: { b: 'r3', dreh: 6, lehn: .04, glied: { u1: .4, s1: -.3 } }, zuckt: { b: 'r1', lehn: .05, glied: { u1: -.4 } },
-  schlaff: { b: 'a1', glied: { kopf: -.25, u0: .2 } }, knickt: { b: 'r3', sy: .92, kipp: 10, glied: { u0: .6, u1: .8, s0: .45, s1: -.5 } }, kniet: { b: 'r2', dreh: -4 }, liegt: { b: 'r4', dy: -3, dreh: -4, kopf: 8 }, haufen: { b: 'r4', sy: .97, dy: -5, kipp: 6, kopf: 12, glied: { u0: .18 } },
+  lahm: { b: 'k1', rot: .09, dreh: -10, kopf: 10, glied: { u0: .5, u1: -.2, s0: .22, s1: .1 } }, lahm2: { b: 'k1', rot: .06, dreh: -15, kopf: -10, glied: { u0: .62, s0: .3, s1: -.12 } }, matt: { b: 'r1', dreh: -4 }, matt2: { b: 'r1', dreh: -10, kopf: 10, glied: { u0: -.3, u1: .35, s1: .2 } },
+  hoch: { b: 'a2', sy: 1.04, dreh: -10 }, faellt: { b: 'k2', rot: -.42, dreh: -12 }, landet: { b: 'r1', sy: .86, sx: 1.03, dreh: -14, kipp: 3, glied: { s0: .3, s1: -.3 } }, holt: { b: 'a1' }, schwingt: { b: 'k2', dreh: -14 }, zieht: { b: 'k2', lehn: -.04, dreh: -6, glied: { u0: .35 } },
+  treff1: { b: 'r1', dreh: 8, lehn: .08, glied: { u0: .5, u1: -.4, s0: .3 } }, treff2: { b: 'r1', dreh: 4, lehn: .03, kopf: 8, glied: { u0: -.3, u1: .45, s1: -.3 } }, zuckt: { b: 'r1', lehn: .05, glied: { u1: -.4 } },
+  schlaff: { b: 'a1', glied: { kopf: -.25, u0: .2 } }, knickt: { b: 'r1', sy: .92, kipp: 8, glied: { u0: -.5, u1: .9, s0: .4, s1: -.4 } }, kniet: { b: 'r1', sy: .90, sx: 1.02, dy: 34, kipp: 3, glied: { u0: -.6, u1: 1.3, s0: .95, s1: -.95 } }, liegt: { b: 'r2', dreh: -3 }, haufen: { b: 'r2', glied: { u0: .12, s1: -.08 } },
 });
 
 /** Sandmann: k1 hockt mit dem Finger am Mund, k2 greift nach den Augen, k3 bläst Sand, k4 kniet unter dem zerrissenen Sack, r1 getroffen, r2 schaut gierig in den Sack, r3 taumelt, r4 steht hoch aufgerichtet. */
