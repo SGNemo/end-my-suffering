@@ -8,9 +8,9 @@ SZENEN = {'szene_neue_bosse': '2_neue_bosse', 'szene_ende_lang': '5_ende_lang'} 
 von, ziel = Path(sys.argv[1]), Path(sys.argv[2]); n = 0
 for f in sorted(von.iterdir()):
     m = re.fullmatch(r'story_(\d_\w+?|titelbild)(_neu)?\.(png|jpe?g|webp)', f.name, re.I)
-    if not m and f.stem not in SZENEN: continue
-    name = SZENEN.get(f.stem) or m[1].lower(); titel = name == 'titelbild'  # steht hinter dem Hauptmenü (src/game/titelbild.ts) und lädt beim Start
+    if not m and re.sub(r'_\d$', '', f.stem) not in SZENEN: continue  # szene_…_2 ist die neuere Fassung und kommt nach der ersten dran
+    name = SZENEN.get(re.sub(r'_\d$', '', f.stem)) or m[1].lower(); titel = name == 'titelbild'  # steht hinter dem Hauptmenü (src/game/titelbild.ts) und lädt beim Start
     z = ziel / ('p_titelbild.webp' if titel else f'p_story_{name}.webp')
-    if not titel and f.stem not in SZENEN and not z.exists(): print('kein Platz in der Geschichte:', f.name); continue
+    if not titel and name not in SZENEN.values() and not z.exists(): print('kein Platz in der Geschichte:', f.name); continue
     b = Image.open(f).convert('RGB'); ImageOps.fit(b, (1920, 1080), Image.LANCZOS).save(z, quality=88, method=6); print(f.name, b.size, '->', z.name); n += 1
 print(n, 'Bilder eingesetzt')

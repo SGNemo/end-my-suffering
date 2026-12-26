@@ -12,7 +12,7 @@ export interface Seite {
 export const ANFANG: Seite[] = [
   { bild: '1_welt_bricht', text: 'Eines Nachts riss auf dem Marktplatz die Wirklichkeit ein. Es klang wie Papier.<br>Heraus lief Tinte, und was sie berührte, war danach nur noch gezeichnet.', fahrt: [1.02, [960, 545], 1.14, [1110, 560]], licht: [{ x: 1130, y: 340, r: 430, f: [150, 95, 255], k: .22 }, { x: 1110, y: 860, r: 340, f: [130, 90, 230], k: .10 }], nebel: .12, glut: [12, [160, 120, 255], '#e6dcff'] },
   { bild: '2_bosse', text: 'Mit der Tinte kamen sie. Gefragt haben sie niemanden.<br>Jeder nahm sich ein Stück der Welt: das Moor, das Schloss, die Stadt.', fahrt: [1.24, [760, 630], 1.01, [960, 540]], licht: [{ x: 1345, y: 110, r: 190, f: [230, 60, 190], k: .12 }, { x: 930, y: 380, r: 260, f: [170, 180, 210], k: .08 }], nebel: .2 },
-  { bild: '2_neue_bosse', text: 'Danach kam noch jemand. Und noch jemand.<br>Sogar der Teufel war dabei. Er wirkte selbst überrascht.', fahrt: [1.2, [960, 400], 1.01, [960, 540]], licht: [{ x: 1090, y: 190, r: 420, f: [160, 90, 255], k: .2 }, { x: 1395, y: 735, r: 130, f: [90, 210, 255], k: .3 }], nebel: .14, glut: [10, [160, 120, 255], '#e6dcff'] },
+  { bild: '2_neue_bosse', text: 'Danach kam noch jemand. Und noch jemand.<br>Sogar der Teufel war dabei. Er wirkte selbst überrascht.', fahrt: [1.2, [960, 400], 1.01, [960, 540]], licht: [{ x: 1185, y: 255, r: 440, f: [160, 90, 255], k: .2 }, { x: 1415, y: 735, r: 130, f: [90, 210, 255], k: .3 }], nebel: .14, glut: [10, [160, 120, 255], '#e6dcff'] },
   { bild: '3_ankunft', text: 'Was gezeichnet ist, lässt sich nur von Gezeichneten vertreiben.<br>Also schickte ein Alter am Feuer Helden durch Zeit und Dimensionen. Er sagte, es eilt.', fahrt: [1.02, [960, 550], 1.14, [1000, 560]], licht: [{ x: 1038, y: 470, r: 250, f: [255, 150, 60], k: .30 }], nebel: .16, glut: [16, [255, 170, 80], '#ffe2b0'] },
 ];
 export const SIEG: Seite[] = [
@@ -22,7 +22,7 @@ export const SIEG: Seite[] = [
 /** Nach dem langen Weg sind alle Bosse fort: Statt des Morgens in der Stadt sitzen die Helden noch einmal am Feuer. */
 export const SIEG_LANG: Seite[] = [
   SIEG[0]!,
-  { bild: '5_ende_lang', text: 'In der Nacht danach sitzen sie noch einmal am Feuer. Zu vertreiben ist niemand mehr.<br>Der Kerzenprinz hat die Krone abgenommen. Sie war schwerer, als sie aussah.', fahrt: [1.4, [960, 694], 1.08, [960, 580]], licht: [{ x: 965, y: 890, r: 320, f: [255, 130, 50], k: .42 }, { x: 822, y: 610, r: 110, f: [255, 170, 80], k: .26 }, { x: 1215, y: 310, r: 460, f: [255, 190, 100], k: .1 }], nebel: .12, glut: [8, [255, 150, 60], '#ffe2b0'] },
+  { bild: '5_ende_lang', text: 'In der Nacht danach sitzen sie noch einmal am Feuer. Zu vertreiben ist niemand mehr.<br>Der Kerzenprinz hat die Krone abgenommen. Sie war schwerer, als sie aussah.', fahrt: [1.4, [960, 694], 1.08, [960, 580]], licht: [{ x: 960, y: 905, r: 320, f: [255, 130, 50], k: .34 }, { x: 805, y: 595, r: 110, f: [255, 170, 80], k: .24 }, { x: 1305, y: 220, r: 460, f: [255, 190, 100], k: .1 }], nebel: .12, glut: [8, [255, 150, 60], '#ffe2b0'] },
 ];
 /** Beim ersten gescheiterten Run nach der Auswertung, danach dreht sich nur noch kurz die Zeit zurück. Ihr erstes Bild steht immer hinter der Auswertung. */
 export const NIEDERLAGE: Seite[] = [
