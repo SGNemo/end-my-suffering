@@ -21,6 +21,8 @@ const SPIELT: Record<BuildId, [string, string]> = {
   klingen: ['#ff6fae', 'Schnell und fast immer kritisch.'], brand: ['#ff8a3a', 'Alles anzünden, dann warten.'],
   seuche: ['#b06bff', 'Gift stapeln, bis es überspringt.'],
 };
+/** Ausschnitt des Fotos (`p_build_<id>`, vom Auftraggeber) auf der Kachel: Breite in Prozent, dann welcher Teil zu sehen ist (x, y in Prozent). */
+const SITZ: Record<BuildId, string> = { gewitter: '150% auto;50% 12%', donner: '150% auto;50% 26%', henker: '118% auto;50% 45%', blutpanzer: '165% auto;50% 44%', ruestung: '145% auto;50% 42%', meute: '135% auto;40% 32%', klingen: '112% auto;50% 62%', brand: '140% auto;48% 74%', seuche: '165% auto;52% 64%' };
 /** Wo im Bild das Feuer brennt, und wo die abgetrennte Flamme sitzt (Zeile von `tools/art/titel/herdfeuer.py`). */
 const FEUER = { x: 1531, y: 650 }, FLAMME = { x: 1368, y: 394, b: 326, h: 397 };
 export interface Herdwahl { meta: Meta; ruhig: boolean; /** Text des Knopfs, der hier wegführt. */ los: string; seite?: Seite; /** Nach jedem Kauf, zum Speichern. */ gekauft: () => void; tick: (f: (dt: number) => boolean) => void; }
@@ -37,7 +39,7 @@ const SEITEN: Record<Seite, (m: Meta) => string> = {
   }).join('') + (() => { const k = H.ewigPreis(m); return k === null ? '' : `<button class="zeile2 ewig" data-k="ewig" data-kauf="ewig" ${m.glut < k ? 'disabled' : ''}><span class="z">${icon('feuer')}</span><span class="t"><h3>Ewige Glut</h3><p>+${EWIG.leben} Leben, ohne Ende${m.ewig ? `. Bisher ${m.ewig} Mal` : ''}</p></span>${preis(m, k)}</button>`; })(),
   builds: m => { const k = H.buildPreis(m); return `<div class="buildliste">${[...BUILD_IDS].sort((a, b) => +(b in H.GEKAUFT) - +(a in H.GEKAUFT)).map(b => {
     const zu = b in H.GEKAUFT && !m.builds.includes(b), karten: readonly CardId[] = b in H.GEKAUFT ? H.GEKAUFT[b as H.KaufBuild] : BUILDS[b].karten, [f, satz] = SPIELT[b];
-    return `<button data-k="${b}" class="build ${zu ? 'zu' : ''}" style="--c:${f}" data-karten="${zu ? 'Bringt' : 'Karten'}: ${karten.map(c => CARDS[c].name).join(', ')}" ${zu ? `data-kauf="build:${b}"` : ''} aria-disabled="${!zu || k === null || m.glut < k}"><span class="kb">${karten.slice(0, 4).map(c => `<i style="background-image:url(${BILD['karte_' + c] ?? ''})"></i>`).join('')}</span><h3>${BUILDS[b].name}</h3><p>${satz}</p>${zu && k !== null ? `<small>${karten.length} neue Karten</small>${preis(m, k)}` : '<small>Gehört dir</small>'}</button>`;
+    return `<button data-k="${b}" class="build ${zu ? 'zu' : ''}" style="--c:${f}" data-karten="${zu ? 'Bringt' : 'Karten'}: ${karten.map(c => CARDS[c].name).join(', ')}" ${zu ? `data-kauf="build:${b}"` : ''} aria-disabled="${!zu || k === null || m.glut < k}"><span class="kb"><i style="background-image:url(${BILD['p_build_' + b] ?? ''});background-size:${SITZ[b].split(';')[0]};background-position:${SITZ[b].split(';')[1]}"></i></span><h3>${BUILDS[b].name}</h3><p>${satz}</p>${zu && k !== null ? `<small>${karten.length} neue Karten</small>${preis(m, k)}` : '<small>Gehört dir</small>'}</button>`;
   }).join('')}</div>`; },
   taten: m => `<div class="tatliste">${HELD_IDS.map(id => { const h: HeldEintrag = HELDEN[id]; return ziel(m, h.name, 'Held', BILD[h.bild] ?? '', h.tat); }).join('')}${TROOP_IDS.filter(t => H.TATEN[t]).map(t => ziel(m, TROOPS[t].name, 'Gefährte', BILD['p_' + t] ?? '', H.TATEN[t])).join('')}</div>`,
   finster: m => { const frei = H.finsterFrei(m); return `<p class="erkl">${frei ? `Schwerere Fassungen des Wegs. Jede behält die Regeln der Stufen davor und bringt ${Math.round(FINSTERNIS.glut * 100)} % mehr Glut. Du stellst sie bei der Wahl deines Helden ein.` : 'Das öffnet sich, sobald du den ganzen Weg einmal bis zum Ende geschafft hast.'}</p>${FINSTERNIS.stufen.map((s, i) => { const da = H.hatLohn(m, i + 1); return `<div class="stufe2 ${da ? 'da' : i < frei ? 'frei' : 'zu'}"><b>${i + 1}</b><div><h3>${s.regel}</h3><p><em>${da ? 'Dein Lohn' : 'Lohn'}:</em> ${s.lohn}</p></div><small>${da ? 'Geschafft' : i < frei ? 'Offen' : ''}</small></div>`; }).join('')}`; },
@@ -48,7 +50,7 @@ const lockt = (m: Meta, s: Seite): boolean => s === 'staerke' || s === 'builds' 
 /** Zeigt den Ort und kehrt zurück, wenn man geht. */
 export function herdplatz(o: Herdwahl): Promise<void> {
   const m = o.meta, e = document.createElement('div'); e.className = 'screen feuerstelle'; let seite: Seite = o.seite ?? 'staerke', loder = 0, t = 0;
-  e.innerHTML = `<img class="ort" src="${BILD.p_herdfeuer ?? ''}" alt="" draggable="false"><canvas width="1920" height="1080"></canvas><header><h2>Das Herdfeuer</h2><p class="hat"></p></header><nav></nav><section></section><footer></footer><button class="opt btn haupt gehen">${o.los}</button>`;
+  e.innerHTML = `<img class="ort" src="${BILD.p_herdfeuer ?? ''}" alt="" draggable="false"><canvas width="1920" height="1080"></canvas><div class="schau"><img alt="" draggable="false"></div><header><h2>Das Herdfeuer</h2><p class="hat"></p></header><nav></nav><section></section><footer></footer><button class="opt btn haupt gehen">${o.los}</button>`;
   const q = <T extends HTMLElement>(s: string): T => e.querySelector<T>(s)!, g = q<HTMLCanvasElement>('canvas').getContext('2d')!, orte = q('.ort');
   const flamme = new Image(); flamme.src = BILD.p_herdfeuer_f ?? ''; flamme.onload = () => male(); const blatt = document.createElement('canvas'), bg = blatt.getContext('2d')!;
   /** Die gemalte Flamme in Streifen: unten steht sie, nach oben züngelt sie immer weiter aus. `s` ist ihre Höhe. */
@@ -66,13 +68,15 @@ export function herdplatz(o: Herdwahl): Promise<void> {
     const k = H.herdGlanz(m), f = .5 + .5 * k + loder * .6 + (o.ruhig ? 0 : .07 * Math.sin(t * 7.3) + .05 * Math.sin(t * 12.7 + 1)); orte.style.filter = `brightness(${(.34 + .62 * f).toFixed(3)})`;
     g.clearRect(0, 0, 1920, 1080); const s = .5 + .5 * k + .16 * loder + (o.ruhig ? 0 : .03 * Math.sin(t * 6.1)); zuengle(s * .8, .4, 2.6, -1); zuengle(s, .95, 0, 1); schein(g, FEUER.x, FEUER.y, 620 + 260 * k + 160 * loder, [255, 120, 36], .20 * f); schein(g, FEUER.x, FEUER.y + 40, 240 + 90 * k, [255, 190, 96], .16 * f); if (!o.ruhig) glut(g, t, Math.round(10 + 26 * k + 30 * loder), 4, 31, Math.min(1, .6 + loder));
   };
+  /** Zeigt die Maus auf einen Build, steht sein Bild groß vor dem Kamin. */
+  const schau = (b: BuildId | null): void => { const x = q('.schau'); if (b) { const i = x.querySelector('img')!, n = BILD['p_build_' + b] ?? ''; if (i.src !== n) i.src = n; x.style.setProperty('--c', SPIELT[b][0]); } x.classList.toggle('an', !!b); };
   zeig(); male(); document.querySelector('#screens')!.append(e);
   o.tick(dt => { if (!e.isConnected) return false; t += dt; if (loder > 0 || !o.ruhig) { loder = Math.max(0, loder - dt * .9); male(); } return true; });
-  e.addEventListener('pointerover', ev => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-karten]'); if (seite === 'builds') q('footer').textContent = b?.dataset.karten ?? fuss(); });
+  e.addEventListener('pointerover', ev => { if (seite !== 'builds') return; const x = ev.target as HTMLElement, b = x.closest<HTMLElement>('[data-karten]'); if (!b && x.closest('section')) return; /* in der Lücke zwischen zwei Kacheln bleibt alles stehen */ q('footer').textContent = b?.dataset.karten ?? fuss(); schau(b ? b.dataset.k as BuildId : null); });
   return new Promise(weg => e.addEventListener('click', ev => {
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button'); if (!b || e.classList.contains('weg')) return;
     if (b.classList.contains('gehen')) { e.classList.add('weg'); sfx.karte(); setTimeout(() => { e.remove(); weg(); }, 240); return; }
-    if (b.dataset.s) { seite = b.dataset.s as Seite; sfx.karte(); zeig(); return; }
+    if (b.dataset.s) { seite = b.dataset.s as Seite; sfx.karte(); schau(null); zeig(); return; }
     const [art, id] = (b.dataset.kauf ?? '').split(':'); if (!(art === 'stufe' ? H.kaufeStufe(m, id as StufenId) : art === 'build' ? H.kaufeBuild(m, id as H.KaufBuild) : art === 'ewig' && H.kaufeEwig(m))) return;
     o.gekauft(); sfx.neu(); loder = 1; zeig(); e.querySelector(`[data-k="${b.dataset.k}"]`)?.classList.add('neu');
   }));
