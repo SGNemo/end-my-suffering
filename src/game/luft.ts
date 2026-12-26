@@ -14,7 +14,11 @@ export const LUFT: Record<string, Luft> = {
   stadt: L({ warm: 1.6, mond: 6, ton: [.84, 1.02, 1.08], dunst: [.012, .042, .032], dicht: .42, hoch: 3, zug: 7, strahl: [.088, .182, .172], neig: -.38, mitte: 900, breit: 700 }),
   lebkuchen: L({ warm: 1.35, mond: 4.6, ton: [.98, .90, 1.22], dunst: [.036, .018, .044], dicht: .40, hoch: 2.4, zug: 8, strahl: [.210, .186, .345], neig: .34, mitte: 900, breit: 560 }),
   dach: L({ warm: 1.35, mond: 3, ton: [.88, 1, 1.12], dunst: [.016, .028, .050], dicht: .40, hoch: 3.4, zug: 16, strahl: [.112, .154, .230], neig: -.12, mitte: 760, breit: 520 }),
+  // Petrol über schwarzem Wasser: Der Dunst liegt flach auf dem Teich, warm ist nur die eine Laterne
+  teich: L({ warm: 1.6, mond: 3.4, ton: [.78, 1.06, 1.08], dunst: [.008, .030, .034], dicht: .40, hoch: 1.6, zug: 5, strahl: [.080, .172, .176], neig: -.30, mitte: 1180, breit: 520 }),
   // Blaue Stunde über Schnee: Der Boden wirft viel zurück, deshalb wenig Mond, dafür kräftige Fenster
+  // Kaltes Licht steht nur hinter dem Tunnel, davor glimmt der Meiler
+  dorn: L({ warm: 1.7, mond: 4.2, ton: [.82, .95, 1.22], dunst: [.024, .032, .056], dicht: .44, hoch: 2.4, zug: 8, strahl: [.250, .330, .470], neig: .30, mitte: 1330, breit: 330 }),
   winter: L({ warm: 1.5, mond: 2.6, ton: [.80, .95, 1.22], dunst: [.018, .030, .050], dicht: .40, hoch: 2.6, zug: 8, strahl: [.110, .150, .215], neig: .30, mitte: 1050, breit: 520 }),
   schloss: L({ warm: 1.7, mond: 2.6, ton: [.96, .97, 1.12], dunst: [.013, .011, .032], dicht: .26, hoch: 5, zug: 3, fensterLicht: [.050, .048, .125], fenster: [[1000, 130, 900, 560, 150, 13, 2], [1330, 130, 1210, 560, 110, 13, 2], [690, 130, 590, 560, 110, 13, 2]] }),
   gang: L({ warm: 1.9, mond: 2.6, ton: [.94, .98, 1.12], dunst: [.022, .022, .040], dicht: .30, hoch: 5, zug: 3, fensterLicht: [.090, .120, .217], fenster: [[354, 150, 540, 620, 105, 12, 1]] }),
@@ -22,10 +26,14 @@ export const LUFT: Record<string, Luft> = {
   hoehle: L({ warm: 1.15, mond: 1.7, ton: [1, .98, .96], dunst: [.018, .012, .010], dicht: .15, hoch: 5, zug: 0, strahl: [.060, .082, .135], neig: .16, mitte: 1180, breit: 230 }),
   theater: L({ warm: 1.5, mond: 3.4, ton: [.84, 1.04, 1.10], dunst: [.010, .034, .038], dicht: .32, hoch: 4.4, zug: 4, strahl: [.130, .300, .320], neig: -.30, mitte: 1060, breit: 420 }),
   hoelle: L({ warm: 1.25, mond: 2.6, ton: [.96, .94, 1.14], dunst: [.034, .012, .012], dicht: .30, hoch: 4, zug: 4, strahl: [.110, .150, .250], neig: .10, mitte: 235, breit: 120 }),
+  // Kaltes Mondlicht durch kahle Buchen, tief im Weg steht roter Dunst
+  hohlweg: L({ warm: 1.5, mond: 4.4, ton: [.84, .95, 1.24], dunst: [.036, .014, .018], dicht: .42, hoch: 2.8, zug: 7, strahl: [.250, .300, .430], neig: .34, mitte: 1190, breit: 360 }),
+  // Ein einziger Mondstrahl fällt durch das Loch im Gewölbe auf die Wurzeln
+  gruft: L({ warm: 1.3, mond: 2.6, ton: [.98, .92, 1.20], dunst: [.022, .014, .042], dicht: .34, hoch: 3.6, zug: 4, strahl: [.200, .180, .380], neig: .16, mitte: 1330, breit: 170 }),
 };
 
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */
-export const WIEGT: Record<string, number> = { wald: 5, moor: 9, lebkuchen: 3, winter: 2 };
+export const WIEGT: Record<string, number> = { teich: 6, wald: 5, moor: 9, lebkuchen: 3, winter: 2, hohlweg: 4, dorn: 4 };
 const KOPF = `#version 300 es
 precision highp float; float sst(float a,float b,float x){ return smoothstep(a,b,x); }
 uniform sampler2D uLa; vec3 hell(vec2 p){ vec3 L=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; return L/(1.+.45*max(L.r,max(L.g,L.b))); }

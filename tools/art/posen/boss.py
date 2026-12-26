@@ -113,10 +113,13 @@ def blaetter(n, ordner):
     for blatt, namen in B[n]['paare'].items() if 'paare' in B[n] else (('kampf', ['k1', 'k2', 'k3', 'k4']),  # paare: Blätter mit nur zwei Posen, Name und Reihenfolge stehen in boss.json
          ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
         if B[n].get('zweier'): namen = namen[:2]  # neue Figuren: auf jedem Blatt genau zwei Posen
+        if 'je' in B[n]: namen = namen[:B[n]['je']]  # Blätter mit nur zwei Figuren
         datei = f"{os.environ.get('SEITEN', ordner) if blatt in ('seite', 'angriff') else ordner}/{n}_{B[n].get('datei', {}).get(blatt, blatt)}." + ('png' if blatt == 'paar' else 'jpg')
         if not os.path.exists(datei): continue
         if B[n].get('zuzweit'): namen = namen[:2]  # nur zwei Figuren je Blatt (Väterchen Frost)
+        if 'je' in B[n]: namen = namen[:B[n]['je']]  # neuere Blätter zeigen nur zwei Figuren
         b = cv2.imread(datei); bg = np.median(b[:20].reshape(-1, 3), 0); q = leuchtet(b, bg, B[n]['licht'][blatt]) if 'licht' in B[n] else freistellen(b)
+        for x0, y0, x1, y1 in B[n].get('echt', {}).get(blatt, []): q[y0:y1, x0:x1] = np.dstack([b[y0:y1, x0:x1], np.full((y1 - y0, x1 - x0), 255, 'u1')])  # graue Schatten auf der Haut, die wie der Grund aussehen: unverändert aus dem Blatt
         if 'schein' in B[n]: q = mitschein(q, b, bg, B[n]['schein'], B[n].get('fest', {}).get(blatt, []))
         for x0, y0, x1, y1 in B[n].get('trenn', []) if blatt == 'kampf' else []: cv2.line(z := q[..., 3].copy(), (x0, y0), (x1, y1), 0, 3); q[..., 3] = z
         for k, p in zip(namen, zwei(q) if len(namen) == 2 and blatt != 'paar' else teilen(q, B[n].get('breit', False)) if len(namen) == 4 else reihe(q, len(namen))):

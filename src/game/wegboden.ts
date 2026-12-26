@@ -2,7 +2,7 @@
  *  Die Münzen der Felder werden in den Boden gelegt, bekommen also dasselbe Licht und werfen echte Schatten. */
 import { BILD } from './assets.ts';
 
-export type Wegort = 'wald' | 'schloss' | 'dach' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'theater' | 'hoelle' | 'winter';
+export type Wegort = 'wald' | 'schloss' | 'dach' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich';
 /** x, y in Bildpunkten, h Höhe über dem Boden, r Reichweite, s Stärke. Die ersten drei werfen Schatten. */
 export interface Weglicht { x: number; y: number; h: number; r: number; s: number; c: readonly [number, number, number]; }
 export interface Muenze { x: number; y: number; r: number; /** Platz im Streifen weg_muenze_*. */ art: number; }
@@ -11,10 +11,14 @@ const MAX = 24;
 const ART: Record<Wegort, { mond: number; nebel: [number, number, number]; nass: number; flacker: number; staub: [number, number, number]; /** Wie kalt das Grundlicht ist: 0 Kerzen und Abendrot, 1 Mondnacht. */ kalt: number; /** Wie stark Lichter den Boden treffen, ohne Angabe 1. Heller Boden braucht weniger. */ licht?: number }> = {
   wald: { mond: 0.26, nebel: [.20, .27, .42], nass: .35, flacker: 0, staub: [.75, .95, .55], kalt: 1, licht: .58 }, schloss: { mond: 0.78, nebel: [.26, .16, .36], nass: .5, flacker: 0, staub: [.85, .75, 1], kalt: 0.7 },
   dach: { mond: 0.4, nebel: [.18, .24, .44], nass: .5, flacker: 0, staub: [.9, .85, .7], kalt: 0.85 }, stadt: { mond: 0.5, nebel: [.12, .30, .28], nass: 1, flacker: 0, staub: [.45, 1, .75], kalt: 0.6 },
+  dorn: { mond: 0.34, nebel: [.22, .25, .40], nass: .3, flacker: 0, staub: [1, .62, .28], kalt: .9, licht: .62 },
+  teich: { mond: 0.5, nebel: [.08, .24, .25], nass: 1, flacker: 0, staub: [.55, 1, .92], kalt: .9 },
   winter: { mond: 0.7, nebel: [.20, .30, .44], nass: .3, flacker: 0, staub: [.80, .92, 1], kalt: 1, licht: .55 },
   lebkuchen: { mond: 0.69, nebel: [.32, .20, .38], nass: .3, flacker: 0, staub: [1, .75, .85], kalt: 0.7 }, hoehle: { mond: 0.93, nebel: [0, 0, 0], nass: .3, flacker: 1, staub: [1, .6, .25], kalt: 0 }, schlaf: { mond: 0.97, nebel: [.16, .06, .05], nass: .2, flacker: 0, staub: [1, .72, .42], kalt: 0 },
   theater: { mond: 0.8, nebel: [.08, .20, .21], nass: .3, flacker: 0, staub: [1, .74, .40], kalt: 0.5 },
+  gruft: { mond: 1.05, nebel: [.10, .07, .19], nass: .25, flacker: 0, staub: [.62, .42, 1], kalt: .6 },
   hoelle: { mond: 0.95, nebel: [.16, .05, .04], nass: .15, flacker: 1, staub: [1, .45, .15], kalt: 0 },
+  hohlweg: { mond: 0.5, nebel: [.26, .10, .11], nass: .4, flacker: 0, staub: [1, .50, .24], kalt: 1, licht: .7 },
 };
 const VS = `#version 300 es
 out vec2 v; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); v=vec2(p.x*.5+.5,.5-p.y*.5); gl_Position=vec4(p,0.,1.); }`;
