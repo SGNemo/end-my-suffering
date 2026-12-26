@@ -32,6 +32,16 @@ def dorn():
             t=(Q[i+1]-Q[i-1]).normalized(); w=Vector((-t.z,0,t.x))*R.choice((-1,1))+Vector((0,-.3,0)); w.normalize(); rr=r*(1-.6*i/n); l=rr*R.uniform(1.6,2.8); p=Q[i]+w*rr*.8; k=len(V); s_=t*rr*.55; V.extend([tuple(p-s_),tuple(p+s_),tuple(p+Vector((0,rr*.5,0))),tuple(p+w*l+t*l*.35)]); F.extend([(k,k+1,k+3),(k+1,k+2,k+3),(k+2,k,k+3)])
     kante([(-80,760),(60,860),(150,1000),(330,1050),(470,1160)],.62); kante([(-60,1010),(110,960),(260,930),(330,1010),(300,1140)],.34); kante([(1990,640),(1880,800),(1850,950),(1690,1010),(1560,1150)],.66); kante([(1980,980),(1830,900),(1720,900),(1640,980),(1690,1120)],.36); kante([(-70,60),(90,60),(230,20),(380,-50)],.32); kante([(120,-60),(130,60),(90,160),(120,230)],.16)
     netz('dv',V,F,m); da('fern_02',560,1190,4.6,1); da('fern_02',1420,1200,4.6,3)
+def birken():
+    """Links ein Birkenstamm dicht vor der Kamera, darüber hängende Zweige, rechts unten eine zerbrochene Lanze mit Fahnenrest im Farn."""
+    w=birkenrinde('vbirke',(.34,.32,.31)); z=glatt('vzweig',(.05,.035,.03),.6); L=blattstoff('vlaub',(.20,.13,.03),(.12,.07,.015),.6); B=[]
+    rohr([wo(-30,-80),wo(10,300),wo(-14,700),wo(-60,1180)],[1.25,1.35,1.5,1.9],w,8)
+    for x0,y0,x1,l in ((40,-40,210,330),(120,-50,330,240),(60,-30,130,420),(1900,-50,1760,300),(1960,-40,1840,410),(1800,-60,1640,190)):
+        P=[wo(x0+(x1-x0)*min(1,k/4),y0+l*(k/8)**1.5+12*R.gauss(0,1)) for k in range(9)]; rohr(P,[.10*(1-k/10) for k in range(9)],z,2)
+        for k in range(2,9):
+            for _ in range(3): B.append((tuple(Vector(P[k])+Vector((R.gauss(0,.35),0,R.gauss(-.2,.35)))),(R.gauss(0,.6),-1,R.gauss(.2,.5))))
+    blaetter(B,L,R,(.34,.62),False); rohr([wo(1700,1180),wo(1760,900),wo(1800,760)],[.17,.17,.16],borke,4); t=glatt('vband',(.13,.016,.02),.85); tuch([wo(1796,775),wo(1690,800),wo(1660,960),wo(1770,890)],t,R,20,14,.3,.3,2.4,lambda u:.25+.3*abs(math.sin(u*9)))
+    da('fern_02',120,1200,5.0,1); da('fern_02',1640,1210,5.0,3); da('fern_02',1880,1180,4.4,0)
 def moor():
     h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
     for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)

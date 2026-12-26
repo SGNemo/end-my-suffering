@@ -131,6 +131,18 @@ export const DREIZEHN_P = satz({
   ruhe: { b: 'k1' }, spiegelt: { b: 'k2' }, stell: { b: 'k1' }, heb: { b: 'k2' }, kipp: { b: 'r4' }, schaut: { b: 'k1' }, offen: { b: 'r2' }, zu: { b: 'k2' }, zieht: { b: 'k2' }, ruft: { b: 'r2' }, fluch: { b: 'r4' }, zuck: { b: 'r1' }, treffA: { b: 'r1' }, matt: { b: 'r3' }, steht: { b: 'k3' }, bricht: { b: 'k4' },
 });
 
+/** Schwarzes Einhorn: k1 steht mit gehobenem Huf, k2 gestreckter Galopp, a2 Galopp mit gesenktem Horn, a1 bäumt sich auf, r1 wirft den Kopf hoch, r2 auf den Knien, das Horn waagerecht. Die Speere im Rücken malt `chef/einhorn.ts`. */
+export const EINHORN_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: 1.010, sx: .996 }, schaut: { b: 'k1', kopf: -8, dreh: -4 }, schuettelt: { b: 'k1', kopf: 9, rot: .02 }, wittert: { b: 'r1', lehn: -.02 },
+  scharrt: { b: 'k1', rot: -.07, sy: .97, kipp: 4 }, scharrt2: { b: 'k1', rot: -.03, sy: .985, kipp: 2, dx: 5 }, senkt: { b: 'a2', sx: .93, sy: .97, rot: -.05, dx: 14 },
+  galopp: { b: 'k2', dy: -10 }, galopp2: { b: 'a2', dy: 2 }, sticht: { b: 'a2', rot: -.10, lehn: -.08, dreh: -6 }, stoesst: { b: 'a2', rot: .10, lehn: -.10, dy: -14 },
+  baeumt: { b: 'a1' }, baeumt2: { b: 'a1', rot: .07, sy: 1.015 }, stampft: { b: 'a2', rot: -.13, sy: .94, sx: .97 }, landet: { b: 'k1', sy: .94, sx: 1.02 },
+  steckt: { b: 'r2' }, zerrt: { b: 'r2', rot: -.07, sy: 1.03, dx: 9 }, zerrt2: { b: 'r2', rot: .045, sy: .97, dx: -2 }, reisst: { b: 'r1', rot: .10, dx: 16 },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .985, rot: .02 }, wankt: { b: 'r1', rot: -.06, sy: .95 }, matt: { b: 'k1', sy: .93, kipp: 8, rot: -.03 }, matt2: { b: 'k1', sy: .92, kipp: 9, rot: -.025 }, liegt: { b: 'r2', sy: .97 },
+});
+/** Ruhe des Einhorns: steht still und schwer, schüttelt ab und zu die Mähne, scharrt oder wittert. */
+export function einhornRuhe(t: number): Blattpose { const u = t % 8.3, P = EINHORN_P; return u > 2.4 && u < 3.3 ? P.schaut : u > 5.0 && u < 5.7 ? Math.floor(u * 7) % 2 ? P.schuettelt : P.ruhe : u > 6.9 && u < 7.7 ? P.scharrt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
+
 /** Hans mein Igel: k1 kauert sprungbereit (Ruhe), k2 springt mit ausgestreckten Krallen, a1 dreht sich ein und schleudert, a2 steht aufrecht und spielt den Dudelsack, r1 zurückgeworfen, r2 zusammengerollt am Boden, auch als rollende Kugel. */
 export const HANS_P = satz({
   ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .982, sx: 1.008 }, wittert: { b: 'k1', kopf: -9, lehn: -.02 }, horcht: { b: 'k1', kopf: 10, dreh: 5, sy: 1.01 }, duckt: { b: 'k1', sy: .90, sx: 1.04, lehn: -.05, kipp: 5 }, landet: { b: 'k1', sy: .86, sx: 1.06, lehn: -.04 },

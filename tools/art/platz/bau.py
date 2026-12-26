@@ -269,3 +269,26 @@ def pflaster(E,R,H,W=None,feld=(-17,17,-11,7.6),gr=.29,bogen=3.1,stich=.62,weg=l
             for q in (-.2,.2): px,py,a=W.punkt(u+l/2+(.15 if q>0 else 0),q); (feld[2]<py<14) and block(E,px,py,H(px,py)-.11+.02*abs(q)*5,l*.95,.36,.15,R,a+R.gauss(0,.03),(q*.35+R.gauss(0,.03),R.gauss(0,.03)))
             u+=l+.015
     return n
+def birkenrinde(name='birke',hell=(.60,.585,.56),fuss=1.0):
+    """Weiße Birkenrinde ganz aus Rechnung: quer liegende dunkle Striche, rosige Flecken, unten schwarz aufgerissen. Höhe zählt ab Boden (z)."""
+    m=bpy.data.materials.new(name); m.use_nodes=True; T=m.node_tree; N,L=T.nodes,T.links; p=N['Principled BSDF']; g=N.new('ShaderNodeNewGeometry')
+    def rausch(sk,det,rau=.6):
+        a=N.new('ShaderNodeMapping'); a.inputs['Scale'].default_value=sk; L.new(g.outputs['Position'],a.inputs[0]); t=N.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=1; t.inputs['Detail'].default_value=det; t.inputs['Roughness'].default_value=rau; L.new(a.outputs[0],t.inputs['Vector']); return t.outputs[0]
+    def stufe(v,a,b,x=0.,y=1.):
+        r=N.new('ShaderNodeMapRange'); r.inputs[1].default_value=a; r.inputs[2].default_value=b; r.inputs[3].default_value=x; r.inputs[4].default_value=y; L.new(v,r.inputs[0]); return r.outputs[0]
+    def rechne(op,a,b):
+        r=N.new('ShaderNodeMath'); r.operation=op; r.use_clamp=op!='SUBTRACT'
+        for i,v in enumerate((a,b)):
+            if isinstance(v,(int,float)): r.inputs[i].default_value=v
+            else: L.new(v,r.inputs[i])
+        return r.outputs[0]
+    def misch(f,a,b):
+        r=N.new('ShaderNodeMix'); r.data_type='RGBA'; L.new(f,r.inputs[0])
+        for i,v in ((6,a),(7,b)):
+            if isinstance(v,tuple): r.inputs[i].default_value=(*v,1)
+            else: L.new(v,r.inputs[i])
+        return r.outputs[2]
+    s=N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'],s.inputs[0]); unten=stufe(s.outputs[2],1.7*fuss,.1*fuss)
+    fein=stufe(rausch((2.0,2.0,15),4),.565,.60); grob=stufe(rausch((1.1,1.1,4.6),6,.7),.60,.64); borke=stufe(rechne('ADD',rechne('MULTIPLY',unten,.34),stufe(rausch((4,4,3),8,.7),0,1,0,.62)),.50,.60)
+    f=misch(stufe(rausch((.9,.9,2.4),4),.42,.66),hell,(hell[0]*.80,hell[1]*.66,hell[2]*.60)); f=misch(stufe(rausch((5,5,60),3),.4,.75,0,.35),f,(.30,.27,.25)); f=misch(fein,f,(.035,.030,.030)); f=misch(grob,f,(.020,.017,.018)); f=misch(borke,f,(.030,.026,.026)); L.new(f,p.inputs['Base Color'])
+    dkl=rechne('ADD',rechne('ADD',fein,grob),borke); L.new(stufe(dkl,0,1,.42,.85),p.inputs['Roughness']); b=N.new('ShaderNodeBump'); b.inputs['Distance'].default_value=.05; b.inputs['Strength'].default_value=.8; L.new(rechne('SUBTRACT',1.,dkl),b.inputs['Height']); L.new(b.outputs[0],p.inputs['Normal']); return m
