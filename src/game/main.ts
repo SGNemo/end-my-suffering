@@ -10,7 +10,7 @@ import { sfx, unlock, volume } from './audio.ts';
 import { auftakt, bossMusik, danach, kampfMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
 import { alles, ausbauBilder, brauche, ereignisBilder, freundeBilder, geschichtsBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
-import { glut, nebel, spiele } from './intro.ts';
+import { SCHRIFT, dauer, glut, nebel, spiele, zeichne } from './intro.ts';
 import type { Intro } from './intro.ts';
 import { Blattfigur } from './bossblatt.ts';
 import { HeldGross } from './held_gross.ts';
@@ -53,7 +53,10 @@ const dbg = { auto: false, fast: 1, state: 'laden', last: null as unknown, error
 /** Ein Run für Bilder und Tests ohne Vorlauf. */
 const probe = (): Run => { const r = R.startRun(save.meta, 5, {}); r.zaehne = 34; return r; };
 const titel = new Titelszene($<HTMLCanvasElement>('#menue'));
-(window as unknown as { __spiel: unknown }).__spiel = { dbg, titel, karte: (id: CardId, plus?: 'ist' | 'wird') => `<div class="card klein ${stufeCls(id)}">${cardHtml(id, null, false, plus)}</div>`, natur, fx, save, ui, musikStand, szenen, geschichte, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run ??= probe(), { ...run!.map.find(n => n.col === 2)!, enemies: [], event: id }), hinterhalt: () => hinterhalt(run ??= probe(), { ...run!.map.find(n => n.col === 2)!, enemies: [] }), shop: () => shop(run!), feuer: () => fireplace(run!), deck: () => deck(run!), alles, intro: async (kurz: boolean, wer = 'prinz') => { await alles(); await vorstellen(wer === 'faenger' ? INTRO_FAENGER : CHEFBILD[wer === 'wolf' ? 'altwolf' : wer]?.intro ?? HELDEN[heldId(wer)].intro, kurz); }, held: nimmHeld, menue: zeigMenue, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
+const introVon = (wer: string): Intro => wer === 'faenger' ? INTRO_FAENGER : CHEFBILD[wer === 'wolf' ? 'altwolf' : wer]?.intro ?? HELDEN[heldId(wer)].intro;
+/** Für tools/auftritt.mjs: ein einzelnes Bild eines Intros, t: Sekunden ab der letzten Einstellung (negativ: davor). */
+const introbild = async (wer: string, t: number, kurz = false): Promise<string> => { await alles(); await document.fonts.load(`138px ${SCHRIFT}`); const E = await introVon(wer).lade(), c = document.createElement('canvas'); c.width = 1920; c.height = 1080; zeichne(c.getContext('2d')!, E, t + (kurz ? 0 : dauer(E, false) - E.at(-1)!.s), kurz); return c.toDataURL('image/jpeg', .92); };
+(window as unknown as { __spiel: unknown }).__spiel = { dbg, titel, karte: (id: CardId, plus?: 'ist' | 'wird') => `<div class="card klein ${stufeCls(id)}">${cardHtml(id, null, false, plus)}</div>`, natur, fx, save, ui, musikStand, szenen, geschichte, get stage() { return stage; }, get fight() { return fight; }, get run() { return run; }, R, event: (id: string) => event(run ??= probe(), { ...run!.map.find(n => n.col === 2)!, enemies: [], event: id }), hinterhalt: () => hinterhalt(run ??= probe(), { ...run!.map.find(n => n.col === 2)!, enemies: [] }), shop: () => shop(run!), feuer: () => fireplace(run!), deck: () => deck(run!), alles, intro: async (kurz: boolean, wer = 'prinz') => { await alles(); await vorstellen(introVon(wer), kurz); }, introbild, held: nimmHeld, menue: zeigMenue, startFight: (o: Parameters<typeof testFight>[0]) => testFight(o) };
 addEventListener('error', e => dbg.errors.push(e.message)); addEventListener('unhandledrejection', e => dbg.errors.push(String((e.reason as Error)?.stack ?? e.reason)));
 ui.auto = () => dbg.auto;
 /** Jede Auswahl im Run bekommt denselben Rahmen. Bühne und Ereignisse haben ihren eigenen, Menü und Heldenwahl stehen für sich. */
