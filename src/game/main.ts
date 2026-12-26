@@ -2,7 +2,7 @@ import { Anzeige, LANG, type Lage } from './leistung.ts';
 import * as natur from './natur.ts';
 import * as fx from './fx.ts';
 import { Combat } from '../core/combat.ts';
-import { B, CARDS, ENEMIES, CARD_IDS, HEARTH, LADEN, MAX_TROOPS, STUFEN, TROOPS, TROOP_IDS } from '../core/data.ts';
+import { B, CARDS, ENEMIES, CARD_IDS, FINSTERNIS, HERD, LADEN, MAX_TROOPS, STUFEN, TROOPS, TROOP_IDS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
@@ -16,7 +16,7 @@ import { Blattfigur } from './bossblatt.ts';
 import { HeldGross } from './held_gross.ts';
 import { INTRO_FAENGER } from './intro_faenger.ts';
 import { sandHeld } from './intro_sandmann.ts';
-import { HELDEN, HELD_IDS, heldId, type HeldEintrag, type HeldId } from './helden.ts';
+import { HELDEN, HELD_IDS, heldId, offeneHelden, type HeldEintrag, type HeldId } from './helden.ts';
 import { figurenLeinwand, raeumeFiguren, type Held3D } from './held3d.ts';
 import { Titelszene } from './titelbild.ts';
 import type { Regung } from './titelbild.ts';
@@ -36,7 +36,9 @@ import { ANFANG, GEFALLEN, NIEDERLAGE, SIEG, SIEG_LANG, type Seite } from './ges
 import { antwort, antwortHtml, fest, liste } from './kurztext.ts';
 import { CHEFBILD } from './chef/index.ts';
 import { CHEFTEXT, ORTTEXT, bilanz } from './chef/texte.ts';
-import { SPEEDS, freshSettings, load, store } from './save.ts';
+import { herdplatz, type Seite as Herdseite } from './herdplatz.ts';
+import { BUILDS } from '../core/builds.ts';
+import { SPEEDS, altDa, freshSettings, load, store } from './save.ts';
 import { Stage } from './stage.ts';
 import type { Opt } from './ui.ts';
 import { TROOP_CLS, UI, gefKarte, bild, cardHtml, chip, reliktHtml, reliktIcon, reliktReihe, reliktText, stufeCls, gabe, troopHtml } from './ui.ts';
@@ -199,17 +201,28 @@ function heldenOrte(): void {
   const male = (): void => { const f = F[HELD_IDS[auf]!] ?? F.prinz!; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 1920, 1080); nebel(g, t, 640, 460, .5 * k, 26, f.d); glut(g, t * .7, f.n, 5, 7 + auf * 13, k, f.f); };
   male(); ticks.push(dt => { if (!w.isConnected || w.classList.contains('weg')) return false; if (save.set.calm) return true; t += dt; k = Math.min(1, k + dt * 1.4); male(); return true; });
 }
+/** Unter den Helden: wie schwer der Weg wird. Nur, wer ihn schon einmal ganz geschafft hat, sieht das. */
+function finsterWahl(frei: number): void {
+  const e = document.querySelector<HTMLElement>('.helden:not(.weg) .finsterwahl')!, zeig = (): void => {
+    const n = save.set.finster; e.innerHTML = `<div><b>Finsternis</b>${Array.from({ length: frei + 1 }, (_, i) => `<button data-n="${i}" class="${i === n ? 'an' : ''}">${i || 'Aus'}</button>`).join('')}</div><p>${n ? `${FINSTERNIS.stufen.slice(0, n).map(s => s.regel).join(' ')} <em>${Math.round(FINSTERNIS.glut * n * 100)} % mehr Glut.${R.hatLohn(save.meta, n) ? '' : ` Lohn: ${FINSTERNIS.stufen[n - 1]!.lohn}`}</em>` : 'Der gewohnte Weg.'}</p>`;
+  };
+  zeig(); e.onclick = ev => { const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-n]'); if (!b) return; save.set.finster = +b.dataset.n!; keep(); sfx.karte(); zeig(); };
+}
 async function heldWaehlen(): Promise<boolean> {
-  if (dbg.auto) return true; for (const id of HELD_IDS) { void auftakt(HELDEN[id].intro.id); } void HELDEN[heldId(save.set.held)].intro.lade(); void (async () => { for (const id of HELD_IDS) { await sleep(.3); await figur(id); } })();
-  const wahl = ui.choose({ title: 'Wer zieht los?', sub: 'Karten und Gefährten sind für alle gleich.', cls: 'helden', extra: `<div class="orte">${HELD_IDS.map(id => `<img src="${BILD[`wahlort_${id}`] ?? ''}" alt="" draggable="false">`).join('')}<canvas width="1920" height="1080"></canvas></div>`, opts: [...HELD_IDS.map(id => { const h = HELDEN[id]; return { html: `<img src="${BILD[`wahl_${id}`] ?? BILD[`p_intro_${id}_ganz`] ?? BILD[h.bild]}" alt="" draggable="false"><span><h3>${h.name}</h3><p>${h.satz}</p></span>`, col: h.farbe, cls: `held ${id === save.set.held ? 'zuletzt' : ''}` }; }), { html: 'Zurück', cls: 'btn leise zurueck' }] }); heldenOrte(); const i = await wahl;
+  if (dbg.auto) return true; const m = save.meta, da = offeneHelden(m), frei = R.finsterFrei(m); save.set.finster = Math.min(save.set.finster, frei); for (const id of da) { void auftakt(HELDEN[id].intro.id); } void HELDEN[heldId(save.set.held)].intro.lade(); void (async () => { for (const id of da) { await sleep(.3); await figur(id); } })();
+  const wahl = ui.choose({ title: 'Wer zieht los?', sub: da.length < HELD_IDS.length ? 'Wer noch im Dunkeln steht, kommt nach einer bestimmten Tat dazu.' : 'Karten und Gefährten sind für alle gleich.', cls: `helden ${frei ? 'mitfinster' : ''}`, extra: `<div class="orte">${HELD_IDS.map(id => `<img src="${BILD[`wahlort_${id}`] ?? ''}" alt="" draggable="false">`).join('')}<canvas width="1920" height="1080"></canvas></div>${frei ? '<div class="finsterwahl"></div>' : ''}`, opts: [...HELD_IDS.map(id => { const h: HeldEintrag = HELDEN[id], t = h.tat; if (t && !da.includes(id)) return { html: `<img src="${BILD[`wahl_${id}`] ?? BILD[h.bild]}" alt="" draggable="false"><span><h3>${h.name}</h3><p>${t.text}<br><b>${Math.min(t.ziel, t.stand(m))} von ${t.ziel}</b></p></span>`, col: h.farbe, cls: 'held zu', off: true }; return { html: `<img src="${BILD[`wahl_${id}`] ?? BILD[`p_intro_${id}_ganz`] ?? BILD[h.bild]}" alt="" draggable="false"><span><h3>${h.name}</h3><p>${h.satz}</p></span>`, col: h.farbe, cls: `held ${id === save.set.held ? 'zuletzt' : ''}` }; }), { html: 'Zurück', cls: 'btn leise zurueck' }] }); heldenOrte(); if (frei) finsterWahl(frei); const i = await wahl;
   if (i >= HELD_IDS.length) return false; sfx.karte(); await gleich(gezeichnet().then(() => nimmHeld(HELD_IDS[i]!)), true); return true;
 }
 async function playRun(alt: Run | null = null, lang = false): Promise<void> {
   if (alt) { await gleich(gezeichnet().then(() => nimmHeld(heldId(save.runHeld ?? save.set.held))), true); run = alt; ui.logLeer(); return weiter(alt); }
   await erzaehle(ANFANG, 'Wer zieht los?', 'anfang-zeit'); if (!await heldWaehlen()) return; await vorstellen(HELDEN[heldId(save.set.held)].intro);
-  const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0, { lang, glueck: !!wer().glueck }); ui.logLeer(); camp(r);
-  { const ids = R.startOffer(r), i = await ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
-  await troopPick(r, 'Wer zieht mit dir?', 'Ein Gefährte kommt, wenn deine Kette ihn ruft. Unterwegs triffst du weitere, höchstens drei.');
+  const r = run = R.startRun(save.meta, (Math.random() * 2 ** 31) | 0, { lang, glueck: !!wer().glueck, finster: R.finsterFrei(save.meta) ? save.set.finster : 0 }); ui.logLeer(); camp(r);
+  let k = 0, g = 0; for (const was of R.startSchritte(save.meta)) {
+    if (was === 'gefaehrte') await troopPick(r, g++ ? 'Und wer noch?' : 'Wer zieht mit dir?', g > 1 ? 'Dein Lohn aus der Finsternis.' : 'Ein Gefährte kommt, wenn deine Kette ihn ruft. Unterwegs triffst du weitere, höchstens drei.');
+    else if (was === 'episch') await cardPick(r, 'Eine epische Karte', 'Dein Lohn aus der Finsternis.', R.offerAb(r, 2));
+    else { const ids = R.startOffer(r), i = await ui.pickCard(k++ ? 'Und eine zweite Karte' : 'Womit beginnt deine Kette?', k > 1 ? 'Dein Lohn aus der Finsternis.' : 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, r.cards.length ? syn(r) : () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
+  }
+  R.startLohn(r, save.meta);
   await weiter(r);
 }
 /** Ein Stück Geschichte. Mit `einmal` läuft es nur, solange es niemand gesehen hat. */
@@ -309,7 +322,7 @@ async function fireplace(r: Run): Promise<void> {
   const auf = R.wecken(r); placeTroops(stage, R.wach(r)); const full = r.troops.length >= MAX_TROOPS || !R.troopOffer(r).length;
   await lager.show('feuer', 1.1);
   const i = await ui.choose({ title: 'Lagerfeuer', sub: `${r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 2 && !R.etappe(R.chef(r)).tarnung ? `Morgen wartet ${CHEFTEXT[R.chef(r)].kurz}. ` : ''}${auf.length ? `Wieder wach: ${auf.map(t => TROOPS[t].name).join(', ')}. ` : ''}Für eines reicht die Nacht.`, cls: 'lagerplatz', opts: [
-    { html: `<h3>Ausruhen</h3><p>${r.hp >= r.maxHp ? 'Du hast schon volles Leben.' : `Heilt ${Math.min(r.maxHp - r.hp, Math.round(r.maxHp / 2))} Leben.`}</p>`, col: '#8fe07a' },
+    { html: `<h3>Ausruhen</h3><p>${r.hp >= r.maxHp ? 'Du hast schon volles Leben.' : `Heilt ${Math.min(r.maxHp - r.hp, Math.round(r.maxHp * R.rast(r)))} Leben.`}</p>`, col: '#8fe07a' },
     { html: `<h3>Jemanden rufen</h3><p>${full ? 'Mehr als drei ziehen nicht mit.' : 'Ein weiterer Gefährte kommt dazu.'}</p>`, col: '#9fb8ff', off: full },
     { html: '<h3>Karte tauschen</h3><p>Leg eine ab, nimm eine neue.</p>', col: '#ffe0bc' },
     { html: `<h3>Karte verbessern</h3><p>${R.verbesserbar(r).length ? 'Eine Karte wird deutlich stärker.' : 'Alle sind schon verbessert.'}</p>`, col: '#ffd884', off: !R.verbesserbar(r).length },
@@ -318,20 +331,22 @@ async function fireplace(r: Run): Promise<void> {
   else { await karteWeg(r, 'Welche Karte legst du ab?'); await cardPick(r, 'Wähle die neue Karte'); }
 }
 async function finish(r: Run): Promise<void> {
-  vergiss(); const before = save.meta.glut, vorher = R.offeneGefaehrten(save.meta); const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); const neueG = R.offeneGefaehrten(save.meta).filter(t => !vorher.includes(t)); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
-  const next = HEARTH[save.meta.hearth], B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1), g = save.meta.glut, k = next ? Math.min(1, g / next.cost) : 1;
+  vergiss(); const before = save.meta.glut, vorher = R.offeneGefaehrten(save.meta), heldenVor = offeneHelden(save.meta), finsterVor = R.finsterFrei(save.meta), lohnVor = save.meta.finster; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); const neueG = R.offeneGefaehrten(save.meta).filter(t => !vorher.includes(t)); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
+  const m = save.meta, neuH = offeneHelden(m).filter(h => !heldenVor.includes(h)), kauf = R.angebot(m), geht = kauf.filter(a => a.preis <= m.glut), next = kauf[0] && { cost: kauf[0].preis }, nenn = (a: (typeof kauf)[number]): string => a.art === 'stufe' ? HERD[a.id as keyof typeof HERD].name : `Build ${BUILDS[a.id as keyof typeof BUILDS].name}`, dazu = [neuH.length ? `${neuH.map(h => HELDEN[h].name).join(' und ')} ${neuH.length > 1 ? 'ziehen' : 'zieht'} ab jetzt mit dir los.` : '', m.finster > lohnVor ? `Finsternis ${m.finster} geschafft: ${FINSTERNIS.stufen[m.finster - 1]!.lohn}` : !finsterVor && R.finsterFrei(m) ? 'Neu: Finsternis, schwerere Wege mit eigenem Lohn.' : ''].filter(Boolean), B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1), g = m.glut, k = next ? Math.min(1, g / next.cost) : 1;
   dbg.state = 'ende'; musik(r.won ? 'sieg' : 'niederlage');
   if (r.won) await erzaehle(r.lang ? SIEG_LANG : SIEG, r.lang ? 'Weiter' : 'Zurück ans Feuer'); else if (!giveUp) { await gleich(geschichtsBilder(true)); await geschichte.blatt(NIEDERLAGE[0]!, 0, save.set.calm); }
   await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ende ${r.won ? 'gut' : ''}`, sub: r.won || giveUp ? B_.text : `<em>${GEFALLEN[R.etappe(R.chef(r)).ort]}</em>${B_.text}`,
     extra: `<div class="werte"><span><b>${r.stage + (r.won ? 1 : 0)}<small> von ${R.stationen(r)}</small></b>Stationen</span><span><b>${r.longest}</b>längste Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut</span></div>
-      <div class="herdstand"><p>${next ? g >= next.cost ? '<b>Genug Glut für die nächste Stufe am Herdfeuer</b>' : `Noch <b>${next.cost - g} Glut</b> bis zur nächsten Stufe am Herdfeuer` : 'Dein Herdfeuer brennt so hell es kann'}</p><i style="--v:${save.set.calm ? 0 : Math.max(0, next ? (g - r.glut) / next.cost : 1)};--n:${k}"></i></div>
+      <div class="herdstand"><p>${dazu.length ? `<b>${dazu.join(' ')}</b><br>` : ''}${!next ? 'Am Herdfeuer brennt alles, was brennen kann' : geht.length ? `<b>Am Herdfeuer kannst du dir etwas aussuchen:</b> ${[...new Set(geht.map(nenn))].slice(0, 2).join(', ')}${geht.length > 2 ? ' und mehr' : ''}` : `Noch <b>${next.cost - g} Glut</b> bis ${nenn(kauf[0]!)}`}</p><i ${geht.length || !next ? 'hidden' : ''} style="--v:${save.set.calm ? 0 : Math.max(0, next ? (g - r.glut) / next.cost : 1)};--n:${k}"></i></div>
       ${neu.length + neueG.length ? `<div class="neukarten"><h3>${neueG.length ? `${neueG.length === 1 ? 'Neuer Gefährte' : 'Neue Gefährten'}: ${neueG.map(t => TROOPS[t].name).join(' und ')}${neu.length ? `, dazu ${neu.length === 1 ? 'eine neue Karte' : `${neu.length} neue Karten`}` : ''}` : `Neues Wissen: ${neu.length === 1 ? 'eine Karte' : `${neu.length} Karten`} mehr ab dem nächsten Run`}</h3><div>${neueG.map(t => `<span class="card klein ${TROOP_CLS.replace('card ', '')}" style="--c:${COL[TROOPS[t].farbe]}">${gefKarte(t, `<p>${TROOPS[t].ruf}</p>`)}</span>`).join('')}${neu.slice(0, 5 - neueG.length).map(c => `<span class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c)}</span>`).join('')}</div>${neu.length + neueG.length > 5 ? `<small>und ${neu.length + neueG.length - 5} weitere</small>` : ''}</div>` : `<div class="zug"><p>Damit bist du gezogen</p><div class="hand"><div>${r.cards.map(kleinbild).join('')}</div></div></div>`}`,
     opts: [{ html: r.won || giveUp ? 'Zum Herdfeuer' : 'Die Zeit zurückdrehen', cls: 'btn haupt' }] });
   if (!r.won && !giveUp) { if (save.set.intros.includes('niederlage-tod')) { if (!dbg.auto) await geschichte.zurueck(save.set.calm); } else await erzaehle(NIEDERLAGE, 'Noch einmal', 'niederlage-tod'); }
-  void before; run = null; geschichte.weg();
+  void before; run = null; geschichte.weg(); if (dbg.auto) { for (let a; (a = R.angebot(m)[0]) && a.preis <= m.glut;) if (!(a.art === 'stufe' ? R.kaufeStufe(m, a.id as keyof typeof HERD) : R.kaufeBuild(m, a.id as R.KaufBuild))) break; keep(); } else await feuerstelle('Weiter');
 }
 
 // ---------- Herdfeuer ----------
+/** Der Ort, an dem man Glut ausgibt: aus dem Menü und nach jedem Run. */
+async function feuerstelle(los: string, seite?: Herdseite): Promise<void> { ui.show('hud', false); lager.hide(); dbg.state = 'feuerstelle'; musik('walzer'); await herdplatz({ meta: save.meta, ruhig: save.set.calm, los, seite, gekauft: keep, tick: f => ticks.push(f) }); }
 /** Die Szene hinter dem Hauptmenü, sie lebt, solange es offen ist. Im ruhigen Modus steht das Bild. */
 let menueAn = false;
 async function menue(an: boolean): Promise<void> {
@@ -345,19 +360,18 @@ function kerzen(): void {
 }
 async function home(): Promise<void> {
   for (;;) {
-    const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + .35 * m.hearth; ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const next = HEARTH[m.hearth];
-    const stufen = HEARTH.map((h, i) => `<i class="${i < m.hearth ? 'an' : ''}">${icon('glut')}</i>`).join('');
+    const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + 1.4 * R.herdGlanz(m); ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const geht = R.angebot(m).filter(a => a.preis <= m.glut).length;
     const offen = R.offeneGefaehrten(m), tr = TROOP_IDS.map(t => { const free = offen.includes(t); return `<span class="${free ? '' : 'zu'}"><i>${bild(t)}</i><small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
     const punkt = (n: string, r: Regung = '', klein = ''): string => `<b data-r="${r}">${n}</b>${klein ? `<small>${klein}</small>` : ''}`;
     const wahl = ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: `herd ${2 + (alt ? 1 : 0) + (R.langFrei(m) ? 1 : 0) > 3 ? 'dicht' : ''}`, extra: `<div class="truppen">${tr}<p>${offen.length === TROOP_IDS.length ? `Alle ${TROOP_IDS.length} Gefährten sind frei.` : `${offen.length} von ${TROOP_IDS.length} Gefährten frei. ${TROOPS[TROOP_IDS.find(t => !offen.includes(t))!].unlock}`}</p></div>`, opts: [
       ...(alt ? [{ html: punkt('Weiterspielen', 'los', R.etappe(R.chef(alt)).name), cls: 'punkt erst' }] : []),
       { html: punkt(m.runs || alt ? 'Neuer Run' : 'Run starten', 'los'), cls: `punkt ${alt ? '' : 'erst'}` },
       ...(R.langFrei(m) ? [{ html: punkt('Der lange Weg', 'lang', 'alle Bosse, über 30 Minuten'), cls: 'punkt' }] : []),
-      { html: `${punkt('Herdfeuer', 'herd')}<span class="hf"><span class="stufen">${stufen}${next ? ' dauerhaft stärker' : ''}</span><span>${next ? `+${next.hp} Leben, +${next.axt} Schaden je Hieb` : 'Es brennt so hell es kann.'}</span></span><span class="preis">${icon('glut')}${m.glut}${next ? ` / ${next.cost}` : ''}</span>`, cls: 'punkt feuer', off: !next || m.glut < next.cost },
+      { html: `${punkt('Herdfeuer', 'herd', geht ? 'du kannst dir etwas aussuchen' : 'Stärke, Builds, Taten')}<span class="preis">${icon('glut')}${m.glut}</span>`, cls: `punkt feuer ${geht ? 'lockt' : ''}` },
       { html: punkt('Einstellungen'), cls: 'punkt' }],
-      foot: lahm ? 'Dein Browser spielt gerade ohne Grafikkarte, deshalb läuft alles langsamer und unschärfer. Schalte in seinen Einstellungen unter „System“ die Grafikbeschleunigung ein und starte ihn neu.' : alt ? '' : m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)?.text ?? ''}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : 'Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.' }); kerzen(); const i = await wahl;
+      foot: lahm ? 'Dein Browser spielt gerade ohne Grafikkarte, deshalb läuft alles langsamer und unschärfer. Schalte in seinen Einstellungen unter „System“ die Grafikbeschleunigung ein und starte ihn neu.' : alt ? '' : m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : `${altDa() ? 'Das Herdfeuer ist neu, deshalb fängst du neu an. Dein alter Spielstand liegt unberührt daneben.<br>' : ''}Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.` }); kerzen(); const i = await wahl;
     unlock(); speed(); const was = [...(alt ? ['alt'] : []), 'neu', ...(R.langFrei(m) ? ['lang'] : []), 'herd', 'set'][i];
-    if (was !== 'herd' && was !== 'set') { stage.fire = 1; void menue(false); await playRun(was === 'alt' ? alt : null, was === 'lang'); } else if (was === 'herd') { R.buyHearth(m); keep(); sfx.neu(); const [a, b] = [stage.hero, 0]; stage.heal(a, b); await sleep(.7); } else await new Promise<void>(res => settings(res));
+    if (was !== 'herd' && was !== 'set') { stage.fire = 1; void menue(false); await playRun(was === 'alt' ? alt : null, was === 'lang'); } else if (was === 'herd') { void menue(false); await feuerstelle('Zurück'); } else await new Promise<void>(res => settings(res));
   }
 }
 function settings(done: () => void, head = '<h2>Einstellungen</h2>', withGiveUp = false): void {
@@ -393,10 +407,12 @@ async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: Enemy
   await battle(r, { kind: o.boss ? 'boss' : 'kampf', enemies: o.enemies }); dbg.state = 'fertig';
 }
 
+/** Seiten des Herdfeuers für `tools/menues.mjs`, mit AKT=0..3 vom ersten Run bis ganz ausgebaut. */
+const STAND_: Record<string, Herdseite> = { feuerstelle: 'staerke', builds: 'builds', taten: 'taten', finster: 'finster' };
 /** Nur für `tools/menues.mjs`: öffnet ein einzelnes Menü mit einem halben Run dahinter. */
 async function zeigMenue(was: string, akt = 0, saat = 5): Promise<void> {
   await alles(); $('#screens').replaceChildren(); paused = false; ticks = []; gross.weg(); gegen.weg(); orte.hide(); $('#spiel').classList.remove('im-laden'); boden.hide(); lager.hide(); run = null; const m = save.meta;
-  if (was === 'herd') { m.runs = 12; m.wins = 2; m.glut = 40; m.bestChain = 14; m.hearth = 2; if (akt === 1 || akt === 2) save.run = R.packe(R.startRun(m, 5, {})); if (akt === 2) { m.tod = 1 as never; m.glut = 400; } void home(); return; } if (was === 'optionen') { settings(() => {}); return; } if (was === 'helden') { void heldWaehlen(); return; } if (was === 'anfang') { await menue(false); void erzaehle(ANFANG, 'Wer zieht los?'); return; }
+  if (was === 'herd') { m.runs = 12; m.wins = 2; m.glut = 40; m.bestChain = 14; m.stufen = { leben: 3, hieb: 1 }; if (akt === 1 || akt === 2) save.run = R.packe(R.startRun(m, 5, {})); if (akt === 2) { m.tod = 1 as never; m.glut = 400; } void home(); return; } if (was in STAND_ || was === 'helden') { Object.assign(m, R.freshMeta(), [{ runs: 1, glut: 12, best: 4, kills: 11, bestChain: 7 }, { runs: 9, wins: 1, glut: 70, best: 9, kills: 47, bestChain: 13, chefs: ['altwolf'], stufen: { leben: 4, hieb: 2, beutel: 1, rast: 1 }, builds: ['brand'], unlocked: ['wolf'] }, { runs: 44, wins: 12, glut: 390, best: 27, kills: 700, bestChain: 24, chefs: ['altwolf', 'hexe', 'gloeckner', 'tod'], stufen: { leben: 8, hieb: 6, beutel: 3, weitblick: 2, rast: 2 }, builds: ['brand', 'klingen', 'seuche'], unlocked: ['wolf', 'irrlicht'], voll: 2, tod: 2, finster: 1 }, { runs: 90, wins: 40, glut: 700, best: 27, kills: 2000, bestChain: 30, chefs: ['altwolf', 'hexe', 'gloeckner', 'tod'], stufen: { leben: 10, hieb: 8, beutel: 3, weitblick: 3, rast: 3 }, builds: Object.keys(R.GEKAUFT), unlocked: ['wolf', 'irrlicht'], voll: 9, tod: 9, finster: 5, ewig: 2 }][akt]); if (was !== 'helden') { await menue(false); void feuerstelle('Weiter', STAND_[was]); return; } } if (was === 'optionen') { settings(() => {}); return; } if (was === 'helden') { void heldWaehlen(); return; } if (was === 'anfang') { await menue(false); void erzaehle(ANFANG, 'Wer zieht los?'); return; }
   await menue(false); const r = run = R.startRun(m, saat, { glueck: !!wer().glueck }); r.zaehne = 34; for (let k = 0; k < akt; k++) { r.stage = (k + 1) * R.STAGES; R.weiter(r, m); } camp(r);
   if (was === 'start') { void ui.pickCard('Womit beginnt deine Kette?', 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', R.startOffer(r), () => ({ cards: [], troops: [] }), true); return; }
   if (was === 'gefaehrte') { r.cards = ['klinge']; void troopPick(r, 'Wer zieht mit dir?', 'Ein Gefährte kommt, wenn deine Kette ihn ruft. Unterwegs triffst du weitere, höchstens drei.'); return; }

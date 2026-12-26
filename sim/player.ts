@@ -1,6 +1,6 @@
 /** Ein gedachter Spieler: wählt meist, was zu seiner Kette passt, klickt manchmal, macht auch Fehler. */
 import { B, CARDS, STUFEN } from '../src/core/data.ts';
-import type { CardId, TroopId } from '../src/core/data.ts';
+import type { CardId, StufenId, TroopId } from '../src/core/data.ts';
 import type { Combat } from '../src/core/combat.ts';
 import { WAIT, duration, signature } from '../src/core/pace.ts';
 import * as R from '../src/core/run.ts';
@@ -39,7 +39,7 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
   const tausche = (): void => { const k = schwach(); R.gibKarte(r, k); pickCard(R.tauschOffer(r, k)); };
   /** Baut aus, was am besten zu den Karten passt. */
   const staerke = (): void => { const x = R.ausbaubar(r).map(q => ({ q, v: tval(q.id) + rng.next() * 2 })).sort((a, b) => b.v - a.v)[0]?.q; if (x) R.ausbauen(r, x.id, x.art); else bessere(); };
-  pickCard(R.startOffer(r)); pickTroop(); const erster = r.troops[0]!.id;
+  for (const x of R.startSchritte(m)) x === 'gefaehrte' ? pickTroop() : pickCard(x === 'episch' ? R.offerAb(r, 2) : R.startOffer(r)); R.startLohn(r, m); const erster = r.troops[0]!.id;
   const kampf = (p: R.Path, beute: R.Effect[] = []): void => {
     const hp0 = r.hp, c = R.fight(r, p), { screen } = playFight(c, r.seen, rng, o.clicks), stage = r.stage;
     const { joins, relikt: fund, fell } = R.settle(r, p, c, m);
@@ -79,8 +79,12 @@ export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
     }
   }
   const stage = r.won ? R.stationen(r) : r.stage, bosse = r.akt + (r.won ? 1 : 0), glocke = r.akt > 0; R.finishRun(r, m);
-  while (R.buyHearth(m)) { /* so früh wie möglich */ }
+  kaufeAlles(m, rng);
   return { won: r.won, route: r.route, bosse, glocke, stage, screen: fights.reduce((a, f) => a + f.screen, 0), cards: r.cards, picked, troops: r.troops.map(t => t.id), erster,  fights, killer: r.killer };
+}
+/** Gedachter Käufer: nimmt immer das Billigste, bei gleichem Preis irgendeins. */
+export function kaufeAlles(m: R.Meta, rng: Rng): void {
+  for (;;) { const l = R.angebot(m), p = l[0]?.preis; if (p === undefined) { if (!R.kaufeEwig(m)) return; continue; } if (p > m.glut) return; const w = rng.pick(l.filter(x => x.preis === p)); if (w.art === 'stufe') R.kaufeStufe(m, w.id as StufenId); else R.kaufeBuild(m, w.id as R.KaufBuild); }
 }
 import { TROOPS } from '../src/core/data.ts';
 import { RELIKTE_AN } from '../src/core/relikte.ts';

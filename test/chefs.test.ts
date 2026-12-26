@@ -48,7 +48,7 @@ test('Auslosen: je Etappe ein Boss, der Tod am Ende, der lange Weg nimmt alle', 
   for (let s = 0; s < 200; s++) { const m = buildMap(s, ['egel', 'knecht'], [], ['a', 'b'], 'tod', 3); assert.equal(Math.max(...m.map(n => n.col)), 4); assert.ok(m.some(n => n.kind === 'shop')); assert.equal(m.filter(n => n.kind === 'boss').length, 1); for (const n of m) if (n.kind === 'kampf') assert.ok(n.enemies.length); }
 });
 test('Kurzer und langer Weg laufen durch, nur ein Sieg über den Tod macht den langen frei', () => {
-  for (const lang of [false, true]) for (let k = 0; k < 6; k++) { const m = R.freshMeta(); m.hearth = 4; const route = auslosen(k, lang, true), l = playRun(m, k * 7919 + 1, { clicks: .8, start: { lang, route } }); assert.equal(R.langFrei(m), l.won); if (l.won) assert.equal(l.bosse, route.length); }
+  for (const lang of [false, true]) for (let k = 0; k < 6; k++) { const m = R.freshMeta(); Object.assign(m, { stufen: { leben: 10, hieb: 8 }, builds: [...R.KAUF_BUILDS] }); const route = auslosen(k, lang, true), l = playRun(m, k * 7919 + 1, { clicks: .8, start: { lang, route } }); assert.equal(R.langFrei(m), l.won); if (l.won) assert.equal(l.bosse, route.length); }
 });
 test('Ein gespeicherter Run geht genauso weiter', () => {
   const r = R.startRun(R.freshMeta(), 77); r.cards.push(R.startOffer(r)[0]!); R.enter(r, R.paths(r)[0]!); const a = R.entpacke(R.packe(r))!; assert.deepEqual(R.paths(a), R.paths(r)); assert.deepEqual(R.offer(a), R.offer(r)); assert.equal(a.rng.next(), r.rng.next()); assert.equal(R.packe(a), R.packe(r));
