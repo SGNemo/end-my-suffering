@@ -1,5 +1,5 @@
 /** Die Marionette im Kampf: Er hängt an fünf Fäden, über ihm ziehen zwei riesige Hände. Die Hände bewegen sich zuerst, er folgt. Reißt ein Faden, fällt das Ende herunter und er sackt schief, reißt der letzte, liegt er am Boden, bis die Hände neue Fäden herunterlassen.
- *  Figur: gezeichnete Posen (`MARIONETTE_P` in `bossposen.ts`), acht Zeichnungen aus drei Blättern des Auftraggebers, ihre Glieder baumeln einzeln (`glied` in `boss.json`), die Hände aus dem Ganzbild (`marionette_haende.py`). Fäden, Staub und Holz sind echt.
+ *  Figur: gezeichnete Posen (`MARIONETTE_P` in `bossposen.ts`), sechs Zeichnungen aus drei Blättern des Auftraggebers, ihre Glieder baumeln einzeln (`glied` in `boss.json`), die Hände aus dem Ganzbild (`marionette_haende.py`). Fäden, Staub und Holz sind echt.
  *  Noch ohne eigene Töne: Sobald ein Blatt `marionette` da ist, gehören sie an die mit TON markierten Stellen. */
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
