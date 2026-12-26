@@ -1,8 +1,8 @@
-/** Die Marionette: 1 zwei Hände tauchen aus dem Schwarz auf und ziehen die Fäden an, 2 harter Schnitt auf das eine Auge zwischen den Fingern, es geht auf, das Licht läuft durch die Risse im Porzellan, 3 die ganze Figur hängt im leeren Theater, ein Ruck geht durch die Fäden, dann der Name.
- *  Beide Bilder stammen vom Auftraggeber und bleiben unverändert (`tools/art/posen/nah.py intro`), nur die Augen sind unsere. Orte in Punkten der 768 breiten Vorlage. */
+/** Die Marionette: 1 das dunkle Theater von den Sitzen aus, der Scheinwerfer geht an, die Fäden straffen sich und ihre Augen leuchten auf, 2 harter Schnitt auf das eine Auge zwischen den Fingern, es geht auf, das Licht läuft durch die Risse im Porzellan, 3 die ganze Figur hängt im leeren Theater, ein Ruck geht durch die Fäden, dann der Name.
+ *  Alle Bilder stammen vom Auftraggeber und bleiben unverändert (`tools/art/posen/nah.py intro`, `marionette_auftritt.py`), nur die Augen sind unsere. Orte in Punkten der 768 breiten Vorlage, im Theaterbild der 1920 breiten. */
 import { BILD } from './assets.ts';
 import { augenart, irisAus, malIris } from './auge.ts';
-import { H, W, breit, feiner, glut, ladeBild, lage, name, nebel, rand, sanft, schein, seite, seiten } from './intro.ts';
+import { H, W, breit, feiner, glut, ladeBild, lage, male, name, nebel, rand, sanft, schein, seite, seiten } from './intro.ts';
 import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
 type P = [number, number]; type RGB = readonly [number, number, number];
 const LICHT: RGB = [40, 232, 170], NACHT: RGB = [1, 5, 6], DUNST: RGB = [40, 104, 94];
@@ -20,8 +20,13 @@ const RISSE: P[][] = [[[315, 395], [322, 510], [335, 645], [380, 708], [425, 800
 const FAEDEN: [P, P][] = ([[[238, 540], [434, 1402]], [[490, 280], [586, 1718]], [[598, 0], [602, 540]], [[1270, 520], [1140, 1295]], [[1030, 200], [914, 1790]]] as [P, P][]).map(([a, b]) => [o(...a), o(...b)]);
 const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; };
 
+/** Fäden im Theaterbild: oben, unten. Augen: Mitte. */
+const FAEDEN_BUEHNE: [P, P][] = [[[1024, 192], [1087, 469]], [[1063, 0], [1087, 457]], [[1140, 0], [1140, 190]], [[1236, 0], [1235, 270]], [[1283, 0], [1242, 590]], [[1322, 0], [1314, 430]], [[1359, 187], [1316, 425]]], AUGEN_BUEHNE: P[] = [[1141.5, 259], [1164, 243.5]];
 async function baue(): Promise<Einstellung[]> {
-  const [nah, ganz, haende] = await Promise.all([ladeBild(BILD['p_intro_marionette_nah']!), ladeBild(BILD['p_intro_marionette_ganz']!), ladeBild(BILD['p_blatt_marionette_haende']!)]); for (const b of [nah, ganz]) feiner.set(b, b.width / 768);
+  const [saal, leer, maske, nah, ganz, haende] = await Promise.all([ladeBild(BILD['p_intro_marionette_auftritt']!), ladeBild(BILD['p_intro_marionette_auftritt_h']!), ladeBild(BILD['p_intro_marionette_auftritt_m']!), ladeBild(BILD['p_intro_marionette_nah']!), ladeBild(BILD['p_intro_marionette_ganz']!), ladeBild(BILD['p_blatt_marionette_haende']!)]); for (const b of [nah, ganz]) feiner.set(b, b.width / 768);
+  /** Teile des Theaterbilds, die sich für sich bewegen: die Puppe und die Sitze vorn, weich aus demselben Bild geschnitten. */
+  const teil = (kanal: number, dunkel: number): HTMLCanvasElement => { const [m, mg] = blatt(maske.width, maske.height); mg.drawImage(maske, 0, 0); const d = mg.getImageData(0, 0, m.width, m.height); for (let i = 0; i < d.data.length; i += 4) { d.data[i + 3] = d.data[i + kanal]!; } mg.putImageData(d, 0, 0); const [c, g] = blatt(saal.width, saal.height); g.drawImage(saal, 0, 0); if (dunkel) { g.fillStyle = `rgba(2,6,8,${dunkel})`; g.fillRect(0, 0, c.width, c.height); } g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0, c.width, c.height); return c; };
+  const puppe = teil(0, 0), sitze = teil(1, .5);
   const RI = 80, [iris, ig] = blatt(RI * 3, RI * 3); ig.translate(RI * 1.5, RI * 1.5); malIris(ig, RI, 'alles', MARIONETTE_AUGEN);
   /** Unser Auge an der Stelle des gemalten. auf: wie weit es offen ist. */
   const auge = (g: Ctx, L: Lage, a: Auge, auf: number, glanz: number, t: number): void => {
@@ -38,10 +43,18 @@ async function baue(): Promise<Einstellung[]> {
   /** Die Hände genau auf denen der Vorlage, sie ziehen abwechselnd an. */
   const hand = (g: Ctx, L: Lage, t: number, k: number, zug: number): void => { for (const i of [0, 1]) { const [x, y] = L.p(...o(120 + (i ? 735 : 0), 130)), m = 768 / 1512 * L.s, d = (i ? 1 : -1) * (.012 * Math.sin(t * 2.1 + i * 2) + .035 * zug), X = i ? 540 : 0; g.save(); g.globalAlpha = k; g.translate(x + 270 * m, y); g.rotate(d); g.translate(0, -9 * zug * L.s + 2 * Math.sin(t * 1.7 + i * 1.3) * L.s); g.drawImage(haende, X, 0, 540, 420, -270 * m, 0, 540 * m, 420 * m); g.restore(); } };
   return [
-    { s: 1.05, ein: 'dunkel', male(g, t, u) {
-      const z = 1.86 + .10 * u, L = lage(384, 158 + 16 * u, W / 2, H * .47, z), an = sanft(.0, .55, u), ruck = Math.exp(-(((u - .72) / .07) ** 2)); g.fillStyle = '#010304'; g.fillRect(0, 0, W, H); seiten(g, ganz, L, 90); breit(g, ganz, L, 90);
-      hand(g, L, t, .85 * an, ruck); g.save(); g.globalCompositeOperation = 'multiply'; const v = g.createRadialGradient(W / 2, H * .42, H * .15, W / 2, H * .42, H * .95); v.addColorStop(0, `rgb(${130 + 125 * an},${150 + 105 * an},${150 + 105 * an})`); v.addColorStop(1, 'rgb(8,16,18)'); g.fillStyle = v; g.fillRect(0, 0, W, H); g.restore();
-      FAEDEN.forEach((f, i) => lauf(g, L, f, sanft(.60 + .03 * i, 1.05 + .03 * i, u), 1.5, .8)); nebel(g, t, H * .62, H * .5, .4, 40, DUNST); rand(g, .7, NACHT); } },
+    { s: 1.9, ein: 'dunkel', male(g, t, u) {
+      // Die Kamera schiebt sich zwischen den Sitzen durch, vorn schneller als hinten. Erst glimmt nur die Bühne, dann geht mit einem Ruck der Scheinwerfer an.
+      const z = 1.03 + .17 * sanft(-.2, 1.25, u), L = lage(1190, 470, 1190 - 130 * sanft(0, 1.2, u), 470 + 20 * u, z), an = sanft(.26, .31, u) * (1 - .55 * Math.exp(-(((u - .355) / .018) ** 2))), q = Math.max(0, u - .46), ruck = u > .46 ? Math.exp(-q * 7) : 0;
+      g.fillStyle = '#010304'; g.fillRect(0, 0, W, H); male(g, leer, L);
+      { const [x, y] = L.p(1190, 60), d = (.006 * Math.sin(t * 1.5) + .013 * ruck * Math.sin(q * 34)) * (.35 + .65 * an); g.save(); g.translate(x, y - 5 * ruck * L.s); g.rotate(d); g.drawImage(puppe, -1190 * L.s, -60 * L.s, 1920 * L.s, 1080 * L.s); g.restore(); }
+      FAEDEN_BUEHNE.forEach((f, i) => lauf(g, L, f, sanft(.42 + .012 * i, .56 + .012 * i, u), 1.1, .85 * (1 - .6 * sanft(.62, .95, u))));
+      for (const p of AUGEN_BUEHNE) { const [x, y] = L.p(...p), k = sanft(.60, .70, u); schein(g, x, y - 5 * ruck, 34, LICHT, .75 * k, .4); schein(g, x, y - 5 * ruck, 8, [214, 255, 242], k); }
+      nebel(g, t, H * .60, H * .34, .16 + .3 * an, 30, DUNST);
+      { const V = lage(1190, 470, 1190 - 175 * sanft(0, 1.2, u), 482 + 40 * u, z * (1.02 + .10 * u)); g.drawImage(sitze, V.x, V.y, 1920 * V.s, 1080 * V.s); }
+      g.save(); g.globalCompositeOperation = 'multiply'; const [mx, my] = L.p(1190, 430), v = g.createRadialGradient(mx, my, H * .12, mx, my, H * 1.05), k = (r: number, gr: number, b: number, f: number): string => `rgb(${r + (255 - r) * f},${gr + (255 - gr) * f},${b + (255 - b) * f})`; v.addColorStop(0, k(34, 52, 56, an)); v.addColorStop(.45, k(26, 40, 44, an * .8)); v.addColorStop(1, k(16, 24, 28, an * .5)); g.fillStyle = v; g.fillRect(0, 0, W, H); g.restore();
+      if (an > 0) { const [x, y] = L.p(1190, -40), [, b] = L.p(0, 850), c = g.createLinearGradient(0, y, 0, b); c.addColorStop(0, `rgba(150,235,205,${.20 * an})`); c.addColorStop(1, 'rgba(90,190,160,0)'); g.save(); g.globalCompositeOperation = 'lighter'; g.filter = 'blur(14px)'; g.fillStyle = c; g.beginPath(); g.moveTo(x - 70 * z, y); g.lineTo(x + 70 * z, y); g.lineTo(x + 330 * z, b); g.lineTo(x - 330 * z, b); g.closePath(); g.fill(); g.restore(); glut(g, t, 14, 3, 57, .5 * an, [150, 220, 200], '#e8fff6'); }
+      rand(g, .55, NACHT); } },
     { s: 1.25, ein: 'schnitt', male(g, t, u) {
       const z = 3.25 - .62 * sanft(0, 1, u), L = lage(AUGE.m[0] - 34 * u, AUGE.m[1] + 6 * u, W * .53, H * .47, z), auf = sanft(.10, .26, u), glanz = Math.exp(-(((u - .32) / .16) ** 2)); g.fillStyle = '#010304'; g.fillRect(0, 0, W, H); seiten(g, nah, L, 60); breit(g, nah, L, 60);
       { const [x, y] = L.p(...AUGE.m), v = g.createRadialGradient(x, y, 60, x, y, W * .62); v.addColorStop(0, `rgba(2,10,12,${.62 * (1 - auf)})`); v.addColorStop(.45, `rgba(2,8,10,${.30 + .5 * (1 - auf)})`); v.addColorStop(1, 'rgba(1,4,5,.92)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
