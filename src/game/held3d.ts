@@ -91,7 +91,7 @@ export class Held3D {
     const griff = (sd: 'left' | 'right', ziel: T.Vector3, ach: T.Vector3, pol: V) => { const x0: V = sd === 'left' ? [1, 0, 0] : [-1, 0, 0], arm = ziel.clone().sub(this.ort(sd + 'UpperArm', sd + 'Shoulder')); let w = ziel; let Q = aus(ach, arm, [0, 0, 1], x0);
       for (let i = 0; i < 6; i++) { w = ziel.clone().sub(v([x0[0] * .085, -.028, 0]).applyQuaternion(Q)); this.glied(sd + 'UpperArm', sd + 'LowerArm', sd + 'Hand', sd + 'Shoulder', w, v(pol), x0, [0, 0, -1]); Q = aus(ach, v(x0).applyQuaternion(this.W.get(sd + 'LowerArm')!), [0, 0, 1], x0); }
       this.set(sd + 'Hand', Q, sd + 'LowerArm'); this.finger(sd, 1); return v([x0[0] * .085, -.028, 0]).applyQuaternion(Q).add(this.X.get(sd + 'Hand')!); };
-    g.copy(griff('right', g, s, p.er)); this.axt.position.copy(g);
+    g.copy(griff('right', g, s, p.er)); this.axt.position.copy(g).addScaledVector(s, -p.rutsch);
     if (p.lf < .5) { const S = this.ort('leftUpperArm', 'leftShoulder'); let q = p.sep; while (q > -.2 && g.clone().addScaledVector(s, q).distanceTo(S) > .53) q -= .01; if (q < .1 && q > -.2 + .011) q = Math.min(q, -.1); griff('left', g.clone().addScaledVector(s, q), s, p.elb); }
     else { this.glied('leftUpperArm', 'leftLowerArm', 'leftHand', 'leftShoulder', v(p.l), v(p.elb), [1, 0, 0], [0, 0, -1]); this.set('leftHand', this.W.get('leftLowerArm')!, 'leftLowerArm'); this.finger('left', p.faust); }
     this.vrm.expressionManager?.setValue('angry', p.wut);

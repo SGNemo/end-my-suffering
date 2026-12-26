@@ -186,7 +186,7 @@ export class Stage {
   private heroPose(): Stand {
     const s = this.blattPose(), dt = this.t - this.schwungT; this.schwungT = this.t; const F = this.schwung; if (this.tempo > 2.5 || s.weg || s.nurHut || dt > .2) { F.frei(); return s; } if (dt <= 0 && this.letzt) return this.letzt;
     const key = `${this.move?.t0 ?? 0}|${s.blatt}`, neu = key !== this.schwungB, art = this.move ? 0 : this.treff ? 1 : 2; this.schwungB = key; if (s.wisch && !neu) return this.letzt = s; const hart = neu && (!!s.wisch || !!s.strich || art === 1 && s.blatt % 20 === 0);
-    const T = this.waffe === 'schaufel' ? .72 : this.waffe === 'besen' ? 1.1 : 1, z0 = F.mit(s.z0, dt, art === 2 ? T * .7 : T, hart), [x, y, z, tief] = F.ort([s.x, s.y, s.z, s.tief ?? 0], dt, !!s.wisch || !!s.strich); return this.letzt = { ...s, z0, x, y, z, tief: tief > .03 ? tief : undefined };
+    const T = this.waffe === 'schaufel' ? (this.held?.fluessig && this.move ? 1.1 : .72) : this.waffe === 'besen' ? 1.1 : 1, z0 = F.mit(s.z0, dt, art === 2 ? T * .7 : T, hart), [x, y, z, tief] = F.ort([s.x, s.y, s.z, s.tief ?? 0], dt, !!s.wisch || !!s.strich); return this.letzt = { ...s, z0, x, y, z, tief: tief > .03 ? tief : undefined };
   }
   private letzt: Stand | null = null;
   private blattPose(): Stand {

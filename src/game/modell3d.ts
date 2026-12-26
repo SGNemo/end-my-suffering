@@ -25,6 +25,7 @@ const REIHE: [string, string | null][] = [['hips', null], ['spine', 'hips'], ['c
 
 /** Der Umhang: Gitter in der gezeichneten Form. Oben fest am Rücken, nach unten immer freier. */
 class Tuch extends Mantel {
+  /** Im Kampf weht der Umhang nach hinten wie auf den Zeichnungen, in der Ruhe hängt er. */ sturm = 1;
   knochen: T.Bone[]; private ruhe: T.Vector3[]; private rahmen: T.Quaternion[]; private an = new T.Matrix4(); private frei: number[]; private zeit = 0; private rest2 = 0; private netz: [number, number, number, number][] = [];
   constructor(H: Held3D, b: Bau['tuch']) {
     super(undefined, b.spalten, b.reihen); for (const m of [this.mesh, this.innen, this.rand]) m.visible = false; const { SP, ZE } = this; this.ruhe = b.orte.map(v); this.rahmen = this.ruhe.map((_, i) => this.lage(this.ruhe, i)); this.frei = this.ruhe.map((_, i) => { const z = Math.floor(i / SP); return z < 2 ? 1 : .055 * Math.pow(1 - (z - 1) / ZE, 2.2) + .0016; });
@@ -35,7 +36,7 @@ class Tuch extends Mantel {
   private lage(P: T.Vector3[], i: number): T.Quaternion { const { SP, ZE } = this, z = Math.floor(i / SP), s = i % SP, x = P[z * SP + Math.min(SP - 1, s + 1)]!.clone().sub(P[z * SP + Math.max(0, s - 1)]!).normalize(), y = P[Math.max(0, z - 1) * SP + s]!.clone().sub(P[Math.min(ZE - 1, z + 1) * SP + s]!), n = x.clone().cross(y).normalize(); y.copy(n).cross(x); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, n)); }
   protected override koerper(H: Held3D): [T.Vector3, T.Vector3, number][] { const o = (n: string) => H.welt(n).getWorldPosition(new T.Vector3()), K: [T.Vector3, T.Vector3, number][] = [[o('upperChest'), o('hips'), .15]]; for (const s of ['left', 'right']) { const a = o(s + 'UpperLeg'), b = o(s + 'LowerLeg'), c = o(s + 'Foot'), d = o(s + 'UpperArm'), e = o(s + 'LowerArm'), f = o(s + 'Hand'); K.push([a, b, .115], [b, c, .095], [d, e, .075], [e, f, .062]); } return K; }
   override schritt(H: Held3D, dt: number, wind: number, formen = true): void {
-    const { SP, ZE } = this, M = H.welt('upperChest').matrixWorld.clone().multiply(this.an), N = this.ruhe.length, q = new T.Vector3(), ab = new T.Vector3();
+    wind *= this.sturm; const { SP, ZE } = this, M = H.welt('upperChest').matrixWorld.clone().multiply(this.an), N = this.ruhe.length, q = new T.Vector3(), ab = new T.Vector3();
     // Oben folgt er der Brust, weiter unten hängt er lotrecht und dreht sich nur mit ihr
     const vor = new T.Vector3(0, 0, 1).transformDirection(M), gier = Math.atan2(vor.x, vor.z), Y = new T.Matrix4().makeRotationY(gier), A0 = this.ruhe[SP + (SP >> 1)]!, A = A0.clone().applyMatrix4(M);
     const ziel = this.ruhe.map((r, i) => { const z = Math.floor(i / SP), a = r.clone().applyMatrix4(M); if (z < 2) return a; const b = r.clone().sub(A0).applyMatrix4(Y).add(A); return a.lerp(b, Math.min(1, (z - 1) / 4)); });
@@ -51,12 +52,10 @@ class Tuch extends Mantel {
 const EINS = new T.Vector3(1, 1, 1);
 
 export class GraeberModell extends Graeber3D {
-  private roh!: Roh; private tuch!: Tuch; override readonly fluessig = true; /** Kopf nicht zur Kamera wenden (Drehbild in held.mjs). */ starr = false;
-  /** Unter der Kapuze sähe man sonst oft nur Stoff: Der Kopf bleibt höher und so weit zur Kamera gewendet, dass Gesicht und Augen zu sehen sind. Der Hals verdreht sich dabei höchstens um 70 Grad. */
-  override setze(p: Pose, t: number): void {
-    if (this.starr) return super.setze(p, t); const [a, b, c] = p.kr, w = p.y + b, frei = Math.max(0, 1 - Math.abs(p.x) / 25) * Math.min(1, Math.max(0, (46 + a) / 12)), ziel = Math.min(36, Math.max(16, w)), gier = Math.min(p.cr[1] + 70, Math.max(p.cr[1] - 70, ziel - p.y));
-    super.setze({ ...p, kr: [a + (Math.max(a, 2) - a) * frei, b + (gier - b) * frei, c] }, t);
-  }
+  private roh!: Roh; private tuch!: Tuch; override readonly fluessig = true;
+  override setze(p: Pose, t: number): void { this.tuch.sturm = 1 + 1.6 * Math.max(0, p.wut); super.setze(p, t); }
+  /** Der Daumen legt sich über die Finger, statt am Stiel entlang abzustehen. */
+  protected override finger(s: 'left' | 'right', k: number): void { super.finger(s, k); const z = s === 'left' ? 1 : -1; (['Metacarpal', 'Proximal', 'Distal'] as const).forEach((g, i) => this.bone(s + 'Thumb' + g)?.quaternion.setFromAxisAngle(new T.Vector3(0, 1, 0), z * k * [18, 34, 40][i]! * Math.PI / 180)); }
   override async lade(buf: ArrayBuffer): Promise<void> { this.roh = await ladeRoh('modell_grab.glb'); await super.lade(buf); }
   protected override neuerMantel(): Mantel { return this.tuch; }
   protected override schmuck(): void {

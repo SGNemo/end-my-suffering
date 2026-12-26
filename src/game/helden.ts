@@ -3,6 +3,7 @@
 import { Held3D } from './held3d.ts';
 import { ART_GRAB, Graeber3D } from './graeber3d.ts';
 import { GraeberModell } from './modell3d.ts';
+import { MODELL } from './modus.ts'; // Probe: `#allesmodell3d` zeigt den Totengräber als geformtes Modell
 import { GraeberBlatt, PrinzBlatt, RussBlatt } from './heldblatt.ts';
 import { Russ3D } from './russ3d.ts';
 import { ART_RUSS, INTRO_RUSS } from './intro_russ.ts';
@@ -14,8 +15,6 @@ import type { Zeichnung } from './nahbild.ts';
 import type { Intro } from './intro.ts';
 import type { WaffenId } from './haltung.ts';
 /** Zum Vergleichen: `#allesaltmodell` zeigt im Kampf die früheren 3D-Modelle (`ALTMODELL=1` vor den Werkzeugen). */
-/** Probe: `#allesmodell3d` zeigt den Totengräber als geformtes Modell (`modell3d.ts`). */
-const MODELL = typeof location !== 'undefined' && location.hash.includes('modell3d');
 const ALT = typeof location !== 'undefined' && location.hash.includes('altmodell');
 type V3 = [number, number, number];
 /** Farben, in denen ein Held leuchtet. */

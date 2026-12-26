@@ -1,11 +1,13 @@
+import { GRAB3D } from './haltung_grab.ts';
+import { MODELL } from './modus.ts';
 /** Haltungen und Hiebe des Helden. x = linke Seite der Figur, y = oben, z = nach vorn, in Metern; Drehungen [links/rechts, vor/zurück, seitlich] in Grad. */
 export type V = [number, number, number];
 export interface Pose {
   /** Überschlag nach vorn. */ x: number;   /** Drehung der ganzen Figur, 90 = genau zum Gegner. */ y: number; /** Hüfte (Abstand zum Stand), Drehung von Hüfte, Brust, Kopf. */ h: V; hr: V; cr: V; kr: V;
   /** Füße rechts/links mit Drehung. */ fr: V; frr: V; fl: V; flr: V; /** Rechte Hand am Stiel, Richtung des Stiels (Seite, Höhe), Drehung der Schneide. */ g: V; az: number; el: number; ro: number;
-  /** Linke Hand, wenn frei (lf 1), sonst im Abstand sep am Stiel. */ l: V; lf: number; sep: number; /** Wohin die Ellbogen zeigen. */ er: V; elb: V; faust: number; /** 0 ruhig, 1 Kampf. */ wut: number;
+  /** Linke Hand, wenn frei (lf 1), sonst im Abstand sep am Stiel. */ l: V; lf: number; sep: number; /** Wohin die Ellbogen zeigen. */ er: V; elb: V; faust: number; /** Wie weit die rechte Hand vom Griff zum Blatt gerutscht ist, in Metern. */ rutsch: number; /** 0 ruhig, 1 Kampf. */ wut: number;
 }
-const RUHE: Pose = { x: 0, y: 48, h: [.035, -.03, 0], hr: [-16, -2, 4], cr: [-4, -6, -5], kr: [-26, 6, -8], fr: [-.13, 0, -.06], frr: [-42, 0, 0], fl: [.14, 0, .13], flr: [14, 0, 0], g: [-.13, 1.2, .3], az: -6, el: 152, ro: 0, l: [.2, .93, .06], lf: 1, sep: .3, er: [-.75, -.7, .1], elb: [.8, 0, -.7], faust: .5, wut: .15 };
+const RUHE: Pose = { x: 0, y: 48, h: [.035, -.03, 0], hr: [-16, -2, 4], cr: [-4, -6, -5], kr: [-26, 6, -8], fr: [-.13, 0, -.06], frr: [-42, 0, 0], fl: [.14, 0, .13], flr: [14, 0, 0], g: [-.13, 1.2, .3], az: -6, el: 152, ro: 0, l: [.2, .93, .06], lf: 1, sep: .3, er: [-.75, -.7, .1], elb: [.8, 0, -.7], faust: .5, rutsch: 0, wut: .15 };
 const p = (o: Partial<Pose>): Pose => ({ ...RUHE, y: 74, hr: [0, 0, 0], cr: [0, 0, 0], kr: [-14, 0, 0], h: [0, -.05, 0], lf: 0, sep: .34, er: [-.8, -.7, -.2], elb: [.7, -.8, 0], faust: 1, wut: 1, az: 0, ...o });
 export type Key = [number, Pose];
 export interface Waffe { ruhe: Pose; /** Kunststück in der Ruhe, Sekunden ab Beginn. */ kunst: Key[]; hiebe: Key[][]; ende: Key[]; /** Kritischer Treffer: lauern, durchgezogen, Klinge abschlagen. */ krit: Pose[]; spur: [[number, number], [number, number]]; zurueck: Pose[]; /** Getroffen, Ablauf in ablauf.ts. */ treff: Pose[]; leben: [number, number, number, number, number]; winkel: number[]; }
@@ -124,7 +126,7 @@ const S_GRUSS: Pose = { ...S_RUHE, y: 52, h: [0, 0, 0], hr: [-6, -2, 0], cr: [-1
 const S_KUNST: Key[] = [[0, S_RUHE], [.35, { ...S_RUHE, cr: [-20, -2, 0], g: [-.46, 1.20, .22], az: 20, el: 80, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [.6, { ...S_RUHE, cr: [-20, -2, 0], g: [-.46, 1.12, .30], az: 0, el: -100, l: [.24, .90, .04], elb: [.8, 0, -.7] }], [.85, { ...S_GRUSS, g: [-.30, 1.16, .34], el: -270 }], [1.0, { ...S_GRUSS, el: -270 }], [1.9, { ...S_GRUSS, kr: [-10, 2, 0], el: -270 }], [2.15, { ...S_GRUSS, y: 46, g: [-.56, 1.02, .16], az: -50, el: -400 }], [2.45, { ...S_GRUSS, y: 44, g: [-.58, 1.00, .10], az: -60, el: -404, kr: [-20, 6, -4] }], [3.0, { ...S_RUHE, el: S_RUHE.el - 360 }]];
 /** spur: wo die Lichtspur an der Waffe ansetzt, je [Höhe am Stiel, Richtung Schneide], innen und außen. */
 /** Schaufel (Totengräber). Ruhe: tief über den Griff gebeugt, ein Stiefel steht auf dem Blatt. Kunststück: Er sticht zu, hebelt und wirft eine Schaufel Erde hinter sich. Alles an ihm ist schwer: breite Beine, beide Hände, keine Sprünge. */
-const G_RUHE: Pose = { x: 0, y: 42, h: [.02, -.09, -.16], hr: [-6, 16, 0], cr: [0, 40, 0], kr: [-10, 20, 4], fr: [-.06, .27, .27], frr: [-6, 12, 0], fl: [.17, 0, -.12], flr: [24, 0, 0], g: [-.02, 1.19, .30], az: 0, el: -90, ro: 90, l: [.05, 1.215, .31], lf: 1, sep: .3, er: [-.8, -1, -.1], elb: [1, -.5, .1], faust: .75, wut: .1 };
+const G_RUHE: Pose = { x: 0, y: 42, rutsch: 0, h: [.02, -.09, -.16], hr: [-6, 16, 0], cr: [0, 40, 0], kr: [-10, 20, 4], fr: [-.06, .27, .27], frr: [-6, 12, 0], fl: [.17, 0, -.12], flr: [24, 0, 0], g: [-.02, 1.19, .30], az: 0, el: -90, ro: 90, l: [.05, 1.215, .31], lf: 1, sep: .3, er: [-.8, -1, -.1], elb: [1, -.5, .1], faust: .75, wut: .1 };
 const gr = (o: Partial<Pose>): Pose => p({ sep: .44, ro: 48, fr: [-.24, 0, -.42], frr: [-50, 6, 0], fl: [.22, 0, .30], flr: [6, 0, 0], ...o });
 /** Kunststück; bei G_WURF fliegt die Erde. */
 export const G_STICH = .42, G_WURF = 1.12;
@@ -193,7 +195,7 @@ const G_TREFF: Pose[] = [
   { ...G_RUHE, y: 62, h: [0, -.50, -.18], hr: [0, 12, 0], cr: [2, 34, 4], kr: [8, -8, 0], fr: [-.18, 0, -.60], frr: [-20, 62, 0], fl: [.20, 0, .26], flr: [10, 0, 0], g: [-.04, 1.16, .34], el: -84, l: [.03, 1.20, .35], er: [-.8, .3, .1], elb: [.8, .3, .1], wut: 1 },
   gr({ y: 70, h: [0, -.34, -.10], hr: [-6, 20, 0], cr: [-10, 34, 0], kr: [0, 10, 0], g: [-.10, .56, .44], el: 84, sep: .5, fr: [-.26, 0, -.56], frr: [-46, 20, 0], fl: [.24, 0, .34] })];
 /** Besen (Rußgänger). Ruhe: Gewicht auf einem Bein, Besen über der rechten Schulter, linke Hand in der Tasche. Kunststück: Er lässt ihn kurz von der Schulter federn. Hiebe: B_HIEBE. */
-const B_RUHE: Pose = { x: 0, y: 34, h: [.085, -.035, .02], hr: [-20, -8, 9], cr: [-6, -10, -9], kr: [-24, 12, -14], fr: [.13, 0, .17], frr: [14, 40, 0], fl: [.10, 0, -.02], flr: [16, 0, 0], g: [-.31, 1.24, -.02], az: 104, el: 24, ro: 0, l: [.36, 1.10, .30], lf: 1, sep: .3, er: [-.7, -.8, -.2], elb: [.6, -1, -.3], faust: .55, wut: 0 };
+const B_RUHE: Pose = { x: 0, y: 34, rutsch: 0, h: [.085, -.035, .02], hr: [-20, -8, 9], cr: [-6, -10, -9], kr: [-24, 12, -14], fr: [.13, 0, .17], frr: [14, 40, 0], fl: [.10, 0, -.02], flr: [16, 0, 0], g: [-.31, 1.24, -.02], az: 104, el: 24, ro: 0, l: [.36, 1.10, .30], lf: 1, sep: .3, er: [-.7, -.8, -.2], elb: [.6, -1, -.3], faust: .55, wut: 0 };
 /** Kunststück: Besen wirbelt wie ein Stab vor ihm herum, dann tippt er sich an den Hut. */
 const B_KUNST: Key[] = [[0, B_RUHE], [.3, { ...B_RUHE, cr: [-14, -4, -4], g: [-.44, 1.16, .30], az: 90, el: 20, l: [.165, .985, .085], elb: [1, -.1, -.35] }], [.5, { ...B_RUHE, cr: [-14, -4, -4], g: [-.46, 1.20, .34], az: 90, el: 200, l: [.165, .985, .085], elb: [1, -.1, -.35] }], [.7, { ...B_RUHE, cr: [-14, -4, -4], g: [-.46, 1.24, .34], az: 90, el: 380, l: [.165, .985, .085], elb: [1, -.1, -.35] }], [.9, { ...B_RUHE, cr: [-14, -4, -4], g: [-.46, 1.20, .34], az: 90, el: 560, l: [.165, .985, .085], elb: [1, -.1, -.35] }], [1.15, { ...B_RUHE, el: 750, g: [-.33, 1.30, .02], l: [.24, 1.40, .22] }], [1.35, { ...B_RUHE, el: 744, kr: [-10, 22, -10], cr: [-4, 6, -9], l: [.15, 1.66, .15], elb: [1, 0, .2], faust: .15 }], [1.95, { ...B_RUHE, el: 744, kr: [-10, 24, -10], cr: [-4, 6, -9], l: [.15, 1.66, .15], elb: [1, 0, .2], faust: .15 }], [2.4, { ...B_RUHE, el: 744 }]];
 /** Hiebe mit dem Besen. bz: beide Hände am Stiel. be: eine Hand, die linke bleibt gelassen in der Jackentasche. */
@@ -270,9 +272,10 @@ const S_TREFF: Pose[] = [
   s({ y: 66, h: [0, -.50, -.14], hr: [-6, 12, 0], cr: [-8, 28, 0], kr: [-4, -10, 0], g: [-.12, .96, .46], el: -58, az: 0, sep: -.13, fr: [-.18, 0, -.62], frr: [-20, 62, 0], fl: [.18, 0, .32] }),
   s({ y: 66, h: [0, -.26, -.10], hr: [-16, 8, 0], cr: [-24, 14, 0], kr: [0, 6, 0], g: [-.34, 1.24, .42], az: 70, el: 24, ro: 0, lf: 1, l: [.26, 1.46, .44], elb: [.8, -.4, .2], faust: .1, fr: [-.18, 0, -.50], frr: [-46, 20, 0], fl: [.16, 0, .30] })];
 /** leben: wie er in der Ruhe atmet und sich wiegt: [Schwung der Hüfte, Neigen des Rückens, Umsehen, Wippen, Tempo]. winkel: Richtung des Schnitts je Hieb. */
+const SCHAUFEL: Waffe = MODELL ? GRAB3D : { ruhe: G_RUHE, kunst: G_KUNST, hiebe: G_HIEBE, ende: ENDE, krit: G_KRIT, treff: G_TREFF, spur: [[.88, .02], [1.24, .02]], zurueck: G_ZURUECK, leben: [.004, 5, 6, .012, .62], winkel: [1.3, .05, -1.3, -.9, 1.3] };
 export const WAFFEN = {
   besen: { ruhe: B_RUHE, kunst: B_KUNST, hiebe: B_HIEBE, ende: ENDE, krit: B_KRIT, treff: B_TREFF, spur: [[1.02, .02], [1.32, .02]], zurueck: B_ZURUECK, leben: [.030, 1.5, 10, .020, 2.1], winkel: [.95, -.15, 0, .12, -.85] },
-  schaufel: { ruhe: G_RUHE, kunst: G_KUNST, hiebe: G_HIEBE, ende: ENDE, krit: G_KRIT, treff: G_TREFF, spur: [[.88, .02], [1.24, .02]], zurueck: G_ZURUECK, leben: [.004, 5, 6, .012, .62], winkel: [1.3, .05, -1.3, -.9, 1.3] },
+  schaufel: SCHAUFEL,
   axt: { ruhe: RUHE, kunst: KUNST, hiebe: HIEBE, ende: ENDE, krit: S_KRIT, treff: S_TREFF, spur: [[.72, .08], [.88, .36]], zurueck: S_ZURUECK, leben: [.014, 1, 7, .006, .8], winkel: [.95, -.85, .12, 1.1, -.85] },
   schwert: { ruhe: S_RUHE, kunst: S_KUNST, hiebe: S_HIEBE, ende: ENDE, krit: S_KRIT, treff: S_TREFF, spur: [[.92, .02], [1.30, .02]], zurueck: S_ZURUECK, leben: [.010, 1.2, 8, .004, .7], winkel: [.95, -.85, .02, .12, -.85] },
 } satisfies Record<string, Waffe>;
@@ -306,7 +309,7 @@ export function ruhe(w: Waffe, t: number, kunst = -1): Pose {
   // Der Rußgänger wippt im Takt, die anderen stehen: Sie verlagern das Gewicht, bleiben, und Rücken und Kopf kommen der Hüfte nach
   const a = leicht ? Math.sin(t * tp) : 1.5 * haelt(q, .30, 0), b = leicht ? Math.sin(t * tp - .7) : 1.5 * haelt(q - .10, .34, 0), c = haelt(t * .27, .13, 1), d = leicht ? Math.sin(t * tp * 2) : zug(t * .27);
   if (!leicht) { const r = Math.max(0, a - .35), l = Math.max(0, -a - .35); if (o.fr[1] < .01) { o.fr[1] += .014 * r; o.frr[1] += 11 * r; } if (o.fl[1] < .01) { o.fl[1] += .014 * l; o.flr[1] += 11 * l; } } // das entlastete Bein hebt die Ferse
-  o.h[0] += hu * a; o.h[1] += wi * d; o.hr[2] += 110 * hu * a; o.cr[2] -= 130 * hu * b; o.cr[1] += ru * a; o.cr[0] += 2 * c; o.kr[0] += um * c; o.kr[1] -= ru * .7 * b; o.kr[2] += 90 * hu * b; if (w.hiebe !== G_HIEBE) { o.g[0] += hu * .6 * a; o.g[1] += wi * d; o.el += 1.5 * b; if (hu > .02) { o.l[0] += hu * a; o.l[1] += wi * d; } } return o;
+  o.h[0] += hu * a; o.h[1] += wi * d; o.hr[2] += 110 * hu * a; o.cr[2] -= 130 * hu * b; o.cr[1] += ru * a; o.cr[0] += 2 * c; o.kr[0] += um * c; o.kr[1] -= ru * .7 * b; o.kr[2] += 90 * hu * b; if (w.hiebe !== G_HIEBE && w.hiebe !== GRAB3D.hiebe) { o.g[0] += hu * .6 * a; o.g[1] += wi * d; o.el += 1.5 * b; if (hu > .02) { o.l[0] += hu * a; o.l[1] += wi * d; } } return o;
 }
 
 /** Bildpunkte je Meter, Blick leicht von oben, Drehpunkt für den Überschlag. */
@@ -314,6 +317,6 @@ export const PPM = 124, BLICK = 7 * Math.PI / 180, MITTE = .98;
 /** Wo der Fuß und die Schneide der Klinge im Bild sind, bezogen auf den Fußpunkt des Helden. Rechnet nur, zeichnet nichts. */
 export function klinge(p: Pose, w: Waffe): [[number, number], [number, number]] {
   const D = Math.PI / 180, e = p.el * D, a = p.az * D, r = p.ro * D, s: V = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], b0: V = [Math.sin(a) * Math.sin(e), -Math.cos(e), Math.cos(a) * Math.sin(e)], q: V = [s[1] * b0[2] - s[2] * b0[1], s[2] * b0[0] - s[0] * b0[2], s[0] * b0[1] - s[1] * b0[0]];
-  const ort = (l: number, w: number): [number, number] => { const [x, y0, z0] = [0, 1, 2].map(i => p.g[i]! + s[i]! * l + (b0[i]! * Math.cos(r) + q[i]! * Math.sin(r)) * w) as V, u = p.x * D, y = MITTE + (y0 - MITTE) * Math.cos(u) - z0 * Math.sin(u), z = (y0 - MITTE) * Math.sin(u) + z0 * Math.cos(u), c = p.y * D, X = x * Math.cos(c) + z * Math.sin(c), Z = -x * Math.sin(c) + z * Math.cos(c); return [X * PPM, -(y * Math.cos(BLICK) - Z * Math.sin(BLICK)) * PPM]; };
+  const ort = (l: number, w: number): [number, number] => { const [x, y0, z0] = [0, 1, 2].map(i => p.g[i]! + s[i]! * (l - p.rutsch) + (b0[i]! * Math.cos(r) + q[i]! * Math.sin(r)) * w) as V, u = p.x * D, y = MITTE + (y0 - MITTE) * Math.cos(u) - z0 * Math.sin(u), z = (y0 - MITTE) * Math.sin(u) + z0 * Math.cos(u), c = p.y * D, X = x * Math.cos(c) + z * Math.sin(c), Z = -x * Math.sin(c) + z * Math.cos(c); return [X * PPM, -(y * Math.cos(BLICK) - Z * Math.sin(BLICK)) * PPM]; };
   return [ort(...w.spur[0]), ort(...w.spur[1])];
 }

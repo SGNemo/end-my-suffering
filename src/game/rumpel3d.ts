@@ -8,7 +8,7 @@ import * as T from 'three';
 const D = Math.PI / 180, clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), v = (a: V) => new T.Vector3(...a);
 /** Maßstab gegen die Helden. */ export const GROESSE = .70;
 
-const P0: Pose = { x: 0, y: -12, h: [0, -.24, -.06], hr: [4, 18, 0], cr: [-6, 42, 5], kr: [6, 4, 13], fr: [-.17, 0, .04], frr: [-26, 0, 0], fl: [.17, 0, -.02], flr: [28, 0, 0], g: [-.20, .93, .40], az: 84, el: 8, ro: 0, l: [.22, .96, .42], lf: 0, sep: .36, er: [-1, -.35, -.3], elb: [1, -.35, -.3], faust: .55, wut: 0 };
+const P0: Pose = { x: 0, y: -12, h: [0, -.24, -.06], hr: [4, 18, 0], cr: [-6, 42, 5], kr: [6, 4, 13], fr: [-.17, 0, .04], frr: [-26, 0, 0], fl: [.17, 0, -.02], flr: [28, 0, 0], g: [-.20, .93, .40], az: 84, el: 8, ro: 0, l: [.22, .96, .42], lf: 0, sep: .36, er: [-1, -.35, -.3], elb: [1, -.35, -.3], faust: .55, rutsch: 0, wut: 0 };
 /** Haltungen: gebückt mit gespanntem Faden, Faden reißen, getroffen. */
 export const R_POSEN = {
   ruhe: P0,

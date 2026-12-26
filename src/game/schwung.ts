@@ -6,7 +6,7 @@ import { flach, rund, FELDER, type Pose } from './haltung.ts';
 /** Feder je Teil: Schnelle (1/s), Dämpfung (1 = ohne Überschwingen). */
 const FEDER: Partial<Record<keyof Pose, [number, number]>> = {
   x: [46, 1], y: [44, .85], h: [46, .72], hr: [42, .70], cr: [35, .60], kr: [27, .58], fr: [58, 1], frr: [50, 1], fl: [58, 1], flr: [50, 1],
-  g: [40, .66], az: [36, .60], el: [36, .56], ro: [40, .8], l: [30, .56], lf: [90, 1], sep: [50, 1], er: [36, 1], elb: [36, 1], faust: [30, 1], wut: [20, 1],
+  g: [40, .66], az: [36, .60], el: [36, .56], ro: [40, .8], l: [30, .56], lf: [90, 1], sep: [50, 1], rutsch: [44, 1], er: [36, 1], elb: [36, 1], faust: [30, 1], wut: [20, 1],
 };
 const WINKEL = new Set<keyof Pose>(['x', 'y', 'az', 'el', 'ro']);
 /** Füße gehen nie in den Boden, Werte zwischen 0 und 1 bleiben dort. */

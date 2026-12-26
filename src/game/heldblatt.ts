@@ -10,7 +10,7 @@ import { Russ3D } from './russ3d.ts';
 import { SPIEL } from './spiel.ts';
 
 /** Wie schwer jeder Wert beim Vergleich zählt: Strecken in Metern, Winkel in Grad. Gewicht und Waffe entscheiden, die Drehung zum Betrachter kaum. */
-const MASS = FELDER.flatMap(([k, n]) => Array<number>(n).fill(({ x: .02, y: .008, h: 7, hr: .012, cr: .016, kr: .004, fr: 2, frr: .003, fl: 2, flr: .003, g: 3, az: .006, el: .010, ro: 0, l: .6, lf: .4, sep: .5, er: .1, elb: .1, faust: .1, wut: .2 } as Record<string, number>)[k] ?? 0));
+const MASS = FELDER.flatMap(([k, n]) => Array<number>(n).fill(({ x: .02, y: .008, h: 7, hr: .012, cr: .016, kr: .004, fr: 2, frr: .003, fl: 2, flr: .003, g: 3, az: .006, el: .010, ro: 0, rutsch: 0, l: .6, lf: .4, sep: .5, er: .1, elb: .1, faust: .1, wut: .2 } as Record<string, number>)[k] ?? 0));
 /** Diese Winkel dürfen beliebig oft herum sein: el -270 ist dasselbe wie 90. */
 const RUND = FELDER.flatMap(([k, n]) => Array<boolean>(n).fill(k === 'az' || k === 'el' || k === 'x'));
 const gerade = (z: Pose): Pose => z.y < 0 ? { ...z, y: -z.y } : z;

@@ -1,6 +1,8 @@
 /** Wer bewegt sich wie: je Waffe (also je Held) der Weg zum Gegner, das Nachstehen, der Rückweg, die kritischen Hiebe und wie er Treffer einsteckt, als Listen gezeichneter Blätter.
  *  Prinz: schnell und gerade, ein Strich quer übers Feld. Totengräber: schwer, rennt mit schleifender Schaufel oder verschwindet im Boden. Rußgänger: springt, rutscht, löst sich in Ruß auf und reitet auf dem Besen heim.
  *  Hier stehen nur Zahlen, Haltungen kommen aus haltung.ts, gezeichnet wird in stage.ts. */
+import { GRAB3D } from './haltung_grab.ts';
+import { MODELL } from './modus.ts';
 import { WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
 /** Fester Wert oder Bewegung von, bis innerhalb des Blatts. */ export type Weg = number | readonly [number, number];
 /** Was beim Aufschlagen des Blatts passiert (heldfx.ts). */
@@ -52,17 +54,19 @@ const PRINZ: Ablauf = {
 // ---------- Totengräber ----------
 const G = WAFFEN.schaufel, GR = G.ruhe, GT = G.treff, GZ = G.zurueck;
 /** Schwerer Lauf: vier Schritte, die Schaufel schleift hinterher. ab, bis: Zeitanteile. */
-const rennt = (h: number, ab: number, bis: number): Blatt[] => { const a = haltung(G, h, 1.3), b = andersrum(a), n = 5, f = (i: number) => (i / n) ** 1.25; return Array.from({ length: n }, (_, i): Blatt => ({ bis: ab + (bis - ab) * (i + 1) / n, p: i % 2 ? b : a, w: [f(i), f(i + 1)], z: [.0, .10], ...(i === 0 ? { tut: 'pflug' as const } : {}) })); };
-const stapft = (h: number): Blatt[] => [{ bis: .16, p: 1.13 }, ...rennt(h, .16, .66), { bis: .90, p: 1.5, w: 1, tut: 'staub' }, WISCH];
+const rennt = (h: number, ab: number, bis: number): Blatt[] => { const a = haltung(G, h, 1.3), L = GRAB3D.lauf[1]!, b = MODELL ? { ...a, h: L.h, fr: L.fr, frr: L.frr, fl: L.fl, flr: L.flr } : andersrum(a), n = MODELL ? 3 : 5, f = (i: number) => (i / n) ** 1.25; return Array.from({ length: n }, (_, i): Blatt => ({ bis: ab + (bis - ab) * (i + 1) / n, p: i % 2 ? b : a, w: [f(i), f(i + 1)], z: [.0, .10], ...(i === 0 ? { tut: 'pflug' as const } : {}) })); };
+/** Das 3D-Modell zeigt zwischen Ausholen und Einschlag noch, wie die Schaufel herunterkommt. */
+const zieht = (L: Blatt[]): Blatt[] => MODELL ? L.flatMap((b, i): Blatt[] => b.p === 1.5 && L[i + 1] === WISCH ? [{ ...b, bis: .84 }, { bis: .94, p: 1.62, w: 1 }] : [b]) : L;
+const stapft = (h: number): Blatt[] => zieht([{ bis: .16, p: 1.13 }, ...rennt(h, .16, .66), { bis: .90, p: 1.5, w: 1, tut: 'staub' }, WISCH]);
 const GRAEBER: Ablauf = {
   anlauf: [stapft(0), stapft(1),
     [{ bis: .12, p: 1.13 }, { bis: .20, p: 1.36, tief: .7, tut: 'erde' }, { bis: .28, p: 1.36, tief: 1.7 }, { bis: .80, p: 1.36, w: [0, 1], weg: true, tut: 'wuehlt' }, { bis: .90, p: 1.5, w: 1, tief: 1.2, tut: 'erde' }, { ...WISCH, z: .5, tut: 'ausbruch' }],
     [{ bis: .14, p: 1.13 }, ...rennt(3, .14, .56), { bis: .66, p: 1.36, w: 1 }, { bis: .90, p: 1.52, w: 1, tut: 'aufprall' }, WISCH],
     [{ bis: .12, p: 1.13 }, ...rennt(0, .12, .44), { bis: .54, p: 1.36, w: 1 }, { bis: .62, p: 1.42, w: 1, tut: 'aufprall' }, { bis: .70, p: 1.49, w: 1 }, { bis: .78, p: 1.56, w: 1, tut: 'aufprall' }, { bis: .90, p: 1.64, w: 1 }, WISCH]],
   kette: [
-    { hieb: 1, b: [{ bis: .34, p: 1.36, w: [0, 1] }, { bis: .78, p: 1.5, w: 1 }, WISCH] },
+    { hieb: 1, b: zieht([{ bis: .34, p: 1.36, w: [0, 1] }, { bis: .78, p: 1.5, w: 1 }, WISCH]) },
     { hieb: 0, b: [{ bis: .24, p: 1.36, tief: .9, tut: 'erde' }, { bis: .58, p: 1.36, w: [0, 1], weg: true }, { bis: .82, p: 1.5, w: 1, tief: .7, tut: 'erde' }, WISCH] },
-    { b: [{ bis: .34, p: 1.36, w: [0, 1] }, { bis: .78, p: 1.5, w: 1, tut: 'staub' }, WISCH] }],
+    { b: zieht([{ bis: .34, p: 1.36, w: [0, 1] }, { bis: .78, p: 1.5, w: 1, tut: 'staub' }, WISCH]) }],
   nach: [{ bis: .05, p: 1.76 }, { bis: .24, p: 1.90 }, { bis: 9, p: 2.2 }], nachHieb: { 2: [{ bis: .05, p: 1.76, z: .6 }, { bis: .22, p: 1.9, z: [.8, .7] }, { bis: .30, p: 2.0, z: .3 }, { bis: 9, p: 2.28, tut: 'aufprall' }] },
   rueck: [{ bis: .10, p: GZ[0]!, w: 0 }, { bis: .17, p: GZ[1]!, w: 0, tief: .7, tut: 'erde' }, { bis: .24, p: GZ[1]!, w: 0, tief: 1.7 }, { bis: .56, p: GZ[1]!, w: [0, 1], weg: true, tut: 'wuehlt' }, { bis: .62, p: GZ[2]!, w: 1, tief: 1.9, tut: 'erde' }, { bis: .69, p: GZ[2]!, w: 1, tief: .9 }, { bis: .77, p: GZ[3]!, w: 1 }, { bis: .87, p: GZ[4]!, w: 1 }, { bis: 1, p: GZ[5]!, w: 1, tut: 'aufprall' }],
   krit: [

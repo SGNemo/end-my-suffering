@@ -1,6 +1,8 @@
 /** Was die Helden außer Hieb und Treffer noch spielen, je Waffe (also je Held) als Blätter wie in ablauf.ts, Zeiten in Sekunden, w in Schritten neben dem Standplatz:
  *  auftritt (Beginn jedes Kampfs), sieg, fall (statt umzukippen), geste (eine Karte wirkt, ohne dass er selbst zuschlägt) und matt (Haltung, wenn er fast besiegt ist).
  *  Prinz: alles an ihm sind Kerzen und Klinge. Totengräber: kommt aus der Erde und geht dorthin zurück. Rußgänger: kommt auf dem Besen, bleibt nur als Hut. */
+import { GRAB3D } from './haltung_grab.ts';
+import { MODELL } from './modus.ts';
 import { WAFFEN, mische, type Pose, type Waffe, type WaffenId } from './haltung.ts';
 import type { Blatt, Weg } from './ablauf.ts';
 export interface Spielblatt extends Blatt { /** Anteil der Kerzen, die brennen. */ kerzen?: Weg; /** Stärke seines Leuchtens. */ aura?: Weg; /** Nur der Hut ist noch da. */ nurHut?: boolean; }
@@ -26,10 +28,10 @@ const G = WAFFEN.schaufel, GR = G.ruhe, GT = G.treff, GZ = G.zurueck, HEBT = G.k
 const kniet = (tief: number, bis: number): Spielblatt => ({ bis, p: GT[3]!, w: -.5, tief, tut: 'erde', aura: 1 - tief * .8 });
 const GRAEBER: Spiel = {
   auftritt: [{ bis: .24, p: GR, weg: true, tut: 'wuehlt' }, { bis: .34, p: GZ[2]!, tief: 1.75, tut: 'erde' }, { bis: .46, p: GZ[2]!, tief: .85, tut: 'ausbruch' }, { bis: .64, p: GZ[3]!, tief: .1 }, { bis: .80, p: GZ[4]! }, { bis: 1.02, p: GZ[5]!, tut: 'aufprall' }],
-  sieg: [{ bis: .16, p: HEBT }, { bis: .50, p: STICHT, tut: 'aufprall' }, { bis: BLEIBT, p: { ...GR, h: [.02, -.10, -.18], cr: [0, 46, 0], kr: [0, 58, 0] } }],
+  sieg: [{ bis: .16, p: HEBT }, { bis: .50, p: STICHT, tut: 'aufprall' }, { bis: BLEIBT, p: MODELL ? GRAB3D.sieg : { ...GR, h: [.02, -.10, -.18], cr: [0, 46, 0], kr: [0, 58, 0] } }],
   fall: [{ bis: .24, p: GT[0]!, w: [0, -.35], tut: 'erde' }, { bis: .50, p: GT[1]!, w: [-.35, -.5] }, { bis: .95, p: GT[3]!, w: -.5, tut: 'aufprall' }, { bis: 1.20, p: GT[4]!, w: -.5 }, kniet(.25, 1.40), kniet(.5, 1.58), kniet(.75, 1.76), { ...kniet(.98, BLEIBT), aura: 0 }],
   geste: [{ bis: .10, p: HEBT }, { bis: .46, p: STICHT, tut: 'stich' }, { bis: .54, p: mische(STICHT, GR, .6) }],
-  sonder: 0, matt: { ...G, ruhe: { ...GT[1]!, y: 48, h: [.02, -.26, -.20], cr: [0, 50, 6], kr: [-6, 34, 6] }, leben: [.008, 6, 3, .020, 1.7] },
+  sonder: 0, matt: { ...G, ruhe: MODELL ? GRAB3D.matt : { ...GT[1]!, y: 48, h: [.02, -.26, -.20], cr: [0, 50, 6], kr: [-6, 34, 6] }, leben: [.008, 6, 3, .020, 1.7] },
 };
 
 // ---------- Rußgänger ----------
