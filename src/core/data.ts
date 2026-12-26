@@ -64,30 +64,30 @@ export const CARDS: Record<CardId, Card> = {
   // Ohne Element: Tempo, Wucht, Truppen
   flink:        { id: 'flink', name: 'Flinke Hände', stufe: 'common', wenn: '', dann: 'schlägst du ein Drittel schneller zu', on: [], makes: ['treffer'], farbe: 'treffer' },
   schleif:      { id: 'schleif', name: 'Schleifstein', stufe: 'common', wenn: '', dann: 'machen deine Hiebe 10 Schaden mehr', on: [], makes: [], farbe: 'treffer' },
-  auge:         { id: 'auge', name: 'Scharfes Auge', stufe: 'common', wenn: '', dann: 'trifft fast jeder dritte Schlag kritisch, nach jedem Krit noch öfter. Der dritte in Folge trifft alle', on: [], makes: ['krit'], farbe: 'krit', ab: { runs: 3 } },
+  auge:         { id: 'auge', name: 'Scharfes Auge', stufe: 'common', wenn: '', dann: 'trifft fast jeder dritte Schlag kritisch, nach jedem Krit noch öfter. Der dritte in Folge trifft alle', on: [], makes: ['krit'], farbe: 'krit' },
   fell:         { id: 'fell', name: 'Dickes Fell', stufe: 'common', wenn: '', dann: 'tut dir jeder Treffer um 4 weniger weh', on: [], makes: [], farbe: 'schild' },
   trommel:      { id: 'trommel', name: 'Kriegstrommel', stufe: 'common', wenn: '', dann: 'treffen deine Gefährten 30 % härter und laden sich ein Drittel schneller auf', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
   doppel:       { id: 'doppel', name: 'Doppelschlag', stufe: 'rare', wenn: 'dein dritter Schlag sitzt', dann: 'schlägst du sofort noch einmal zu', on: ['treffer'], makes: ['treffer'], farbe: 'treffer' },
-  schwung:      { id: 'schwung', name: 'Weiter Schwung', stufe: 'rare', wenn: '', dann: 'trifft dein Hieb den Nachbarn voll und einen dritten halb', on: [], makes: ['treffer'], farbe: 'treffer', ab: { runs: 1 } },
-  fahrt:        { id: 'fahrt', name: 'In Fahrt', stufe: 'rare', wenn: 'du zuschlägst', dann: 'wirst du in diesem Kampf mit jedem Mal schneller', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', ab: { runs: 2 } },
+  schwung:      { id: 'schwung', name: 'Weiter Schwung', stufe: 'rare', wenn: '', dann: 'trifft dein Hieb den Nachbarn voll und einen dritten halb', on: [], makes: ['treffer'], farbe: 'treffer' },
+  fahrt:        { id: 'fahrt', name: 'In Fahrt', stufe: 'rare', wenn: 'du zuschlägst', dann: 'wirst du in diesem Kampf mit jedem Mal schneller', on: ['treffer'], makes: ['treffer'], farbe: 'treffer' },
   gnade:        { id: 'gnade', name: 'Gnadenstoß', stufe: 'rare', wenn: 'ein Treffer den Gegner fast tötet', dann: 'stirbt er sofort', on: ['treffer'], makes: ['tod'], farbe: 'tod', ab: { runs: 2 } },
   meute:        { id: 'meute', name: 'Meute', stufe: 'rare', wenn: 'dein dritter Schlag sitzt', dann: 'greifen alle Gefährten gemeinsam an', on: ['treffer', 'trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
-  schnitt:      { id: 'schnitt', name: 'Tiefer Schnitt', stufe: 'rare', wenn: 'ein Schlag kritisch trifft', dann: 'blutet das Ziel dreifach. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blutung', 'krit'], farbe: 'blutung', ab: { runs: 3 } },
-  donnerauge:   { id: 'donnerauge', name: 'Donnerauge', stufe: 'rare', wenn: 'ein Schlag kritisch trifft', dann: 'schlägt ein Blitz ein. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blitz', 'krit'], farbe: 'blitz', ab: { runs: 3 } },
+  schnitt:      { id: 'schnitt', name: 'Tiefer Schnitt', stufe: 'rare', wenn: 'ein Schlag kritisch trifft', dann: 'blutet das Ziel dreifach. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blutung', 'krit'], farbe: 'blutung' },
+  donnerauge:   { id: 'donnerauge', name: 'Donnerauge', stufe: 'rare', wenn: 'ein Schlag kritisch trifft', dann: 'schlägt ein Blitz ein. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blitz', 'krit'], farbe: 'blitz' },
   // Gift: stapelt sich ohne Grenze, tickt schnell und verfliegt mit jedem Tick
-  giftklinge:   { id: 'giftklinge', name: 'Giftige Klinge', stufe: 'common', wenn: 'ein Treffer sitzt', dann: 'vergiftet er das Ziel', on: ['treffer'], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
-  krallen:      { id: 'krallen', name: 'Krötenhaut', stufe: 'common', wenn: 'du getroffen wirst', dann: 'vergiftet sich der Angreifer an dir', on: [], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
-  eiter:        { id: 'eiter', name: 'Eitrige Wunde', stufe: 'rare', wenn: 'ein Gegner blutet', dann: 'wird er auch vergiftet', on: ['blutung'], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
-  sporen:       { id: 'sporen', name: 'Sporenwolke', stufe: 'rare', wenn: 'ein Vergifteter stirbt oder ein Boss ein Fünftel Leben verliert', dann: 'springt sein Gift auf alle', on: ['gift', 'tod'], makes: ['gift'], farbe: 'gift', ab: { runs: 1 } },
-  giftblitz:    { id: 'giftblitz', name: 'Giftgewitter', stufe: 'rare', wenn: 'ein Blitz einen Vergifteten trifft', dann: 'tickt sein Gift sofort', on: ['blitz', 'gift'], makes: ['gift'], farbe: 'gift', ab: { runs: 2 } },
+  giftklinge:   { id: 'giftklinge', name: 'Giftige Klinge', stufe: 'common', wenn: 'ein Treffer sitzt', dann: 'vergiftet er das Ziel', on: ['treffer'], makes: ['gift'], farbe: 'gift' },
+  krallen:      { id: 'krallen', name: 'Krötenhaut', stufe: 'common', wenn: 'du getroffen wirst', dann: 'vergiftet sich der Angreifer an dir', on: [], makes: ['gift'], farbe: 'gift' },
+  eiter:        { id: 'eiter', name: 'Eitrige Wunde', stufe: 'rare', wenn: 'ein Gegner blutet', dann: 'wird er auch vergiftet', on: ['blutung'], makes: ['gift'], farbe: 'gift' },
+  sporen:       { id: 'sporen', name: 'Sporenwolke', stufe: 'rare', wenn: 'ein Vergifteter stirbt oder ein Boss ein Fünftel Leben verliert', dann: 'springt sein Gift auf alle', on: ['gift', 'tod'], makes: ['gift'], farbe: 'gift' },
+  giftblitz:    { id: 'giftblitz', name: 'Giftgewitter', stufe: 'rare', wenn: 'ein Blitz einen Vergifteten trifft', dann: 'tickt sein Gift sofort', on: ['blitz', 'gift'], makes: ['gift'], farbe: 'gift' },
   // Feuer: eine Lunte. Brennt drei Takte, wird durch jedes Anzünden heißer und geht dann hoch
   brandaxt:     { id: 'brandaxt', name: 'Brandklinge', stufe: 'common', wenn: 'dein zweiter Schlag sitzt', dann: 'fängt das Ziel Feuer. Nach drei Takten geht es hoch', on: ['treffer'], makes: ['feuer'], farbe: 'feuer' },
   fackel:       { id: 'fackel', name: 'Fackelwurf', stufe: 'common', wenn: 'dein erster Schlag im Kampf sitzt', dann: 'brennen alle Gegner lichterloh', on: [], makes: ['feuer'], farbe: 'feuer' },
   oel:          { id: 'oel', name: 'Öl ins Feuer', stufe: 'rare', wenn: 'ein Brennender getroffen wird', dann: 'brennt er heißer', on: ['treffer', 'feuer'], makes: ['feuer'], farbe: 'feuer' },
   funkenflug:   { id: 'funkenflug', name: 'Funkenflug', stufe: 'rare', wenn: 'ein Feuerstoß losgeht', dann: 'fangen alle Gegner sofort wieder Feuer', on: ['feuer'], makes: ['feuer'], farbe: 'feuer' },
-  blitzbrand:   { id: 'blitzbrand', name: 'Blitzbrand', stufe: 'rare', wenn: 'ein Blitz trifft', dann: 'fängt das Ziel Feuer', on: ['blitz'], makes: ['feuer'], farbe: 'feuer', ab: { runs: 1 } },
-  kochblut:     { id: 'kochblut', name: 'Kochendes Blut', stufe: 'rare', wenn: 'ein Feuerstoß einen Blutenden trifft', dann: 'platzt seine Blutung. Die Hälfte bleibt', on: ['feuer', 'blutung'], makes: ['blutung', 'tod'], farbe: 'feuer', ab: { runs: 1 } },
-  stichflamme:  { id: 'stichflamme', name: 'Stichflamme', stufe: 'rare', wenn: 'ein Vergifteter Feuer fängt', dann: 'verpufft sein ganzes Gift auf einmal', on: ['gift', 'feuer'], makes: ['tod'], farbe: 'feuer', ab: { runs: 2 } },
+  blitzbrand:   { id: 'blitzbrand', name: 'Blitzbrand', stufe: 'rare', wenn: 'ein Blitz trifft', dann: 'fängt das Ziel Feuer', on: ['blitz'], makes: ['feuer'], farbe: 'feuer' },
+  kochblut:     { id: 'kochblut', name: 'Kochendes Blut', stufe: 'rare', wenn: 'ein Feuerstoß einen Blutenden trifft', dann: 'platzt seine Blutung. Die Hälfte bleibt', on: ['feuer', 'blutung'], makes: ['blutung', 'tod'], farbe: 'feuer' },
+  stichflamme:  { id: 'stichflamme', name: 'Stichflamme', stufe: 'rare', wenn: 'ein Vergifteter Feuer fängt', dann: 'verpufft sein ganzes Gift auf einmal', on: ['gift', 'feuer'], makes: ['tod'], farbe: 'feuer' },
   // Episch: Build-Unlocker
   lunte:        { id: 'lunte', name: 'Kurze Lunte', stufe: 'epic', wenn: '', dann: 'geht dein Feuer schon nach einem Takt hoch und stößt um die Hälfte stärker', on: ['feuer'], makes: ['feuer'], farbe: 'feuer', ab: { runs: 2 }, staerkt: 'Feuer' },
   aderlass:     { id: 'aderlass', name: 'Aderlass', stufe: 'epic', wenn: '', dann: 'tickt deine Blutung doppelt so oft', on: ['blutung'], makes: ['blutung'], farbe: 'blutung', ab: { runs: 2 }, staerkt: 'Blutung' },
@@ -117,7 +117,7 @@ export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut'
 
 export interface Troop {
   id: TroopId; name: string; /** Was er tut und wann er kommt. */ ruf: string;
-  on: Sig[]; makes: Sig[]; hp: number; /** Kommt bei jedem wievielten eigenen Schlag, 0: greift nicht an. */ every: number; unlock?: string; /** Ab so vielen Runs kann er einem begegnen. */ ab?: number; farbe: Sig;
+  on: Sig[]; makes: Sig[]; hp: number; /** Kommt bei jedem wievielten eigenen Schlag, 0: greift nicht an. */ every: number; unlock?: string; farbe: Sig;
 }
 export const TROOPS: Record<TroopId, Troop> = {
   egel:       { id: 'egel', name: 'Blutegel', ruf: 'Beißt bei jedem zweiten deiner Schläge und wenn du dich heilst. Das Ziel blutet.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'blutung'], hp: 40, every: 2, farbe: 'blutung' },
@@ -126,9 +126,9 @@ export const TROOPS: Record<TroopId, Troop> = {
   kroete:     { id: 'kroete', name: 'Steinkröte', ruf: 'Gibt dir sofort einen neuen Schild, wenn deiner bricht.', on: ['trupp', 'schild'], makes: ['trupp', 'schild'], hp: 70, every: 0, farbe: 'schild' },
   wolf:       { id: 'wolf', name: 'Wolfswelpe', ruf: 'Beißt bei jedem zweiten deiner Schläge. Stirbt ein Gegner oder verliert ein Boss ein Fünftel Leben, beißt er sofort noch einmal.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer'], hp: 38, every: 2, unlock: 'Besiege den Wolfswelpen im Wald.', farbe: 'treffer' },
   irrlicht:   { id: 'irrlicht', name: 'Moorfunke', ruf: 'Wiederholt deine letzte Karte, bei jedem dritten deiner Schläge und wenn ein Gegner stirbt oder ein Boss ein Fünftel Leben verliert.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], hp: 34, every: 3, unlock: 'Besiege den Moorfunken im Moor.', farbe: 'heilung' },
-  kraehe:     { id: 'kraehe', name: 'Krähenhexe', ruf: 'Vergiftet bei jedem dritten deiner Schläge den vordersten Gegner.', on: ['trupp', 'gift'], makes: ['trupp', 'gift'], hp: 36, every: 3, ab: 1, unlock: 'Beende deinen ersten Run.', farbe: 'gift' },
-  ranke:      { id: 'ranke', name: 'Dornenranke', ruf: 'Schlägt zurück, wenn du getroffen wirst, und jedes Mal, wenn du dich heilst.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'schild'], hp: 48, every: 0, ab: 3, unlock: 'Beende drei Runs.', farbe: 'heilung' },
-  knochen:    { id: 'knochen', name: 'Knochenritter', ruf: 'Schlägt bei jedem vierten deiner Schläge zu und setzt das Ziel in Brand.', on: ['trupp', 'feuer'], makes: ['trupp', 'treffer', 'feuer'], hp: 42, every: 4, ab: 6, unlock: 'Beende sechs Runs.', farbe: 'feuer' },
+  kraehe:     { id: 'kraehe', name: 'Krähenhexe', ruf: 'Vergiftet bei jedem dritten deiner Schläge den vordersten Gegner.', on: ['trupp', 'gift'], makes: ['trupp', 'gift'], hp: 36, every: 3, unlock: 'Besiege 60 Gegner.', farbe: 'gift' },
+  ranke:      { id: 'ranke', name: 'Dornenranke', ruf: 'Schlägt zurück, wenn du getroffen wirst, und jedes Mal, wenn du dich heilst.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'schild'], hp: 48, every: 0, unlock: 'Stehe vor dem ersten Boss.', farbe: 'heilung' },
+  knochen:    { id: 'knochen', name: 'Knochenritter', ruf: 'Schlägt bei jedem vierten deiner Schläge zu und setzt das Ziel in Brand.', on: ['trupp', 'feuer'], makes: ['trupp', 'treffer', 'feuer'], hp: 42, every: 4, unlock: 'Besiege drei verschiedene Bosse.', farbe: 'feuer' },
 };
 export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];
 export const BASE_TROOPS: TroopId[] = ['egel', 'priesterin', 'knecht', 'kroete'];
@@ -263,13 +263,31 @@ export const B = {
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
 export const CHANCE: Record<Stufe, [number, number]> = { common: [68, 34], rare: [30, 40], epic: [6, 20], legendary: [1, 9], mythic: [.3, 4] };
 
-/** Herdfeuer: dauerhaftes Upgrade in vier Stufen. */
-export const HEARTH = [
-  { cost: 25, hp: 42, axt: 1 },
-  { cost: 85, hp: 40, axt: 2 },
-  { cost: 210, hp: 49, axt: 3 },
-  { cost: 620, hp: 95, axt: 5 },
-];
+/** Herdfeuer: dauerhafte Upgrades in kleinen Stufen, `kosten` je Stufe in Glut, `wert` je Stufe dazu. */
+export type StufenId = 'leben' | 'hieb' | 'beutel' | 'weitblick' | 'rast';
+export const HERD: Record<StufenId, { name: string; /** Was eine Stufe bringt, `#` ist der Wert. */ text: string; kosten: number[]; wert: number[] }> = {
+  leben:     { name: 'Zähes Leben', text: '+# Leben', kosten: [8, 15, 25, 38, 55, 78, 110, 155, 215, 290], wert: [16, 18, 24, 28, 30, 28, 24, 20, 20, 18] },
+  hieb:      { name: 'Harte Hand', text: '+# Schaden je Hieb', kosten: [11, 22, 36, 56, 84, 126, 185, 270], wert: [1, 1, 1, 2, 2, 2, 1, 1] },
+  beutel:    { name: 'Volle Taschen', text: 'Du beginnst mit # Zähnen mehr', kosten: [14, 40, 90], wert: [5, 5, 6] },
+  weitblick: { name: 'Weitblick', text: 'Zu Beginn # Mal fünf statt drei Karten zur Wahl', kosten: [20, 62, 140], wert: [1, 1, 1] },
+  rast:      { name: 'Tiefer Schlaf', text: 'Lagerfeuer heilen # % mehr', kosten: [17, 50, 115], wert: [8, 8, 9] },
+};
+/** Ist alles andere gekauft, nimmt das Feuer weiter Glut: je Stufe etwas Leben, ohne Ende, jede teurer. */
+export const EWIG = { kosten: 300, mehr: 60, leben: 5 };
+export const STUFEN_IDS = Object.keys(HERD) as StufenId[];
+/** Preis des nächsten freigekauften Builds, egal welcher es ist. */
+export const BUILD_PREIS = [28, 55, 95, 155, 240];
+/** Finsternis: schwerere Fassungen des Wegs, eine nach der anderen frei. Jede bringt alles mit, was die davor schon hatten. */
+export const FINSTERNIS = {
+  hp: 1.3, dmg: 1.25, /** So viel weniger heilt ein Lagerfeuer (Anteil am Höchstleben). */ rast: .25, laden: 1.5, bossDmg: 1.25, bossEile: 1.1, /** Mehr Glut je Stufe. */ glut: .25,
+  stufen: [
+    { regel: 'Alle Gegner haben 30 % mehr Leben.', lohn: 'Du beginnst mit einer zweiten Karte.' },
+    { regel: 'Alle Gegner schlagen 25 % härter zu.', lohn: 'Deine erste Karte ist schon verbessert.' },
+    { regel: 'Lagerfeuer heilen deutlich weniger.', lohn: 'Du beginnst mit einem zweiten Gefährten.' },
+    { regel: 'Bei der Zahnfee kostet alles die Hälfte mehr.', lohn: 'Du beginnst mit einer epischen Karte.' },
+    { regel: 'Bosse schlagen noch härter und schneller zu.', lohn: 'Du beginnst mit „Zweites Leben“.' },
+  ],
+} as const;
 
 // ---------- Shop ----------
 /** Ab so vielen Einkäufen bei ihr, über alle Runs gezählt, kann die Zahnfee als Boss kommen. */

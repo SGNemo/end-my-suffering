@@ -2,16 +2,17 @@
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { CARDS, CARD_IDS, TROOP_IDS } from '../src/core/data.ts';
-import { BOSSE, freshMeta } from '../src/core/run.ts';
+import { BOSSE, finsterFrei, freshMeta, herdGlanz, openCards } from '../src/core/run.ts';
 import type { ChefId } from '../src/core/run.ts';
 import { auslosen } from '../src/core/map.ts';
 import type { Meta } from '../src/core/run.ts';
 import { playRun } from './player.ts';
 import type { RunLog } from './player.ts';
 
-/** Schalter: `lang` misst den langen Weg, `russ` spielt die gemessenen Runs mit dem Glück des Rußgängers, `alle` lost auch Bosse aus, die noch nicht fertig sind, `boss=altwolf,tod` nimmt diese immer, wenn ihre Etappe kommt. */
+/** Schalter: `lang` misst den langen Weg, `finster=3` misst auf dieser Stufe der Finsternis, `russ` spielt die gemessenen Runs mit dem Glück des Rußgängers, `alle` lost auch Bosse aus, die noch nicht fertig sind, `boss=altwolf,tod` nimmt diese immer, wenn ihre Etappe kommt. */
 const lang = process.argv.includes('lang'), alle = process.argv.includes('alle'), glueck = process.argv.includes('russ'), fest = process.argv.find(a => a.startsWith('boss='))?.slice(5).split(',') as ChefId[] | undefined;
 const weg = (seed: number, l = lang): ChefId[] => { const r = auslosen(seed, l, alle); for (const c of fest ?? []) { const i = r.findIndex(x => BOSSE[x].stufe === BOSSE[c].stufe); if (i >= 0) r[i] = c; else r.push(c); } return r; };
+const finster = Number(process.argv.find(a => a.startsWith('finster='))?.slice(8) ?? 0);
 const SAVES = Number(process.argv[2] ?? 400), clicks = Number(process.argv[3] ?? .6), marks = [0, 5, 20, 50];
 const pct = (x: number) => `${(100 * x).toFixed(1).padStart(5)} %`, avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
 /** Spielstände von..bis durchspielen. Läuft in mehreren Arbeitern gleichzeitig, das Ergebnis hängt nur vom Startwert ab. */
@@ -21,8 +22,8 @@ function part(from: number, to: number): { n: number; runs: RunLog[]; metas: Met
     const m = freshMeta();
     for (let n = 0; n <= 50; n++) {
       const o = out.find(x => x.n === n);
-      if (o) { for (let k = 0; k < 8; k++) o.runs.push(playRun(structuredClone(m), s * 7919 + n * 104729 + k * 15485863 + 5, { clicks, start: { lang, glueck, route: weg(s * 7919 + n * 104729 + k * 15485863 + 5) } })); o.metas.push(structuredClone(m)); }
-      playRun(m, s * 7919 + n * 104729 + 1, { clicks, start: { route: weg(s * 7919 + n * 104729 + 1, false) } });
+      if (o) { for (let k = 0; k < 8; k++) o.runs.push(playRun(structuredClone(m), s * 7919 + n * 104729 + k * 15485863 + 5, { clicks, start: { lang, glueck, finster, route: weg(s * 7919 + n * 104729 + k * 15485863 + 5) } })); o.metas.push(structuredClone(m)); }
+      playRun(m, s * 7919 + n * 104729 + 1, { clicks, start: { finster: finsterFrei(m), route: weg(s * 7919 + n * 104729 + 1, false) } });
     }
   }
   return out;
@@ -33,10 +34,10 @@ const parts = await Promise.all(Array.from({ length: W }, (_, i) => new Promise<
   const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: [Math.floor(SAVES * i / W), Math.floor(SAVES * (i + 1) / W)] }); w.on('message', ok); w.on('error', no);
 })));
 const at = new Map<number, RunLog[]>(marks.map((n, i) => [n, parts.flatMap(p => p[i]!.runs)])), metas = new Map<number, Meta[]>(marks.map((n, i) => [n, parts.flatMap(p => p[i]!.metas)]));
-console.log('Runs vorher | 1. Boss | 2. Boss | 3. Boss | alle Bosse | Station Ø | Bildschirmzeit Ø (Sieg) | Herdfeuer Ø | Wolf/Irrlicht frei');
+console.log('Runs vorher | 1. Boss | 2. Boss | 3. Boss | alle Bosse | Station Ø | Bildschirmzeit Ø (Sieg) | Herdfeuer % | Karten | Wolf/Irrlicht frei');
 for (const n of marks) {
   const a = at.get(n)!, w = a.filter(r => r.won), ms = metas.get(n)!;
-  console.log(`${String(n).padStart(11)} | ${pct(avg(a.map(r => +r.glocke)))}  | ${pct(avg(a.map(r => +(r.bosse >= 2))))} | ${pct(avg(a.map(r => +(r.bosse >= 3))))} | ${pct(w.length / a.length)}    | ${avg(a.map(r => r.stage)).toFixed(2).padStart(8)} | ${(avg(a.map(r => r.screen)) / 60).toFixed(1)} min (${(avg(w.map(r => r.screen)) / 60).toFixed(1)}) | ${avg(ms.map(m => m.hearth)).toFixed(2)} | ${avg(ms.map(m => m.unlocked.length)).toFixed(2)}`);
+  console.log(`${String(n).padStart(11)} | ${pct(avg(a.map(r => +r.glocke)))}  | ${pct(avg(a.map(r => +(r.bosse >= 2))))} | ${pct(avg(a.map(r => +(r.bosse >= 3))))} | ${pct(w.length / a.length)}    | ${avg(a.map(r => r.stage)).toFixed(2).padStart(8)} | ${(avg(a.map(r => r.screen)) / 60).toFixed(1)} min (${(avg(w.map(r => r.screen)) / 60).toFixed(1)}) | ${avg(ms.map(m => 100 * herdGlanz(m))).toFixed(2)} | ${avg(ms.map(m => openCards(m).length)).toFixed(1)} | ${avg(ms.map(m => m.unlocked.length)).toFixed(2)}`);
 }
 const all = [...at.values()].flat();
 console.log('\nBosse nach 20 und 50 Runs: gewonnen, wenn man vor ihnen steht | so oft erreicht | Bildschirm s | Leben verloren');

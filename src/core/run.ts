@@ -1,5 +1,5 @@
 /** Ablauf eines Runs: Etappen, Angebote, Ereignisse, Belohnungen. Ohne Grafik. */
-import { BASE_TROOPS, B, CARDS, LADEN, ZAEHNE, CARD_IDS, CHANCE, HEARTH, MAX_TROOPS, START_CARDS, STUFEN, TROOPS, TROOP_IDS } from './data.ts';
+import { B, CARDS, LADEN, ZAEHNE, CARD_IDS, CHANCE, FINSTERNIS, MAX_TROOPS, START_CARDS, STUFEN, TROOPS, TROOP_IDS } from './data.ts';
 import { BUILDS, richtung } from './builds.ts';
 import type { Art } from './gefaehrten.ts';
 import type { CardId, Sig, Stufe, TroopId } from './data.ts';
@@ -10,40 +10,15 @@ import type { Setup } from './combat.ts';
 import { Rng } from './rng.ts';
 import { EVENTS, HINTERHALT, gibtNochKarte } from './ereignisse.ts';
 import type { Choice, Effect } from './ereignisse.ts';
+import { hatLohn, herdWert, metaAxe, metaHp, offeneGefaehrten, openCards } from './herdfeuer.ts';
+import type { Meta } from './herdfeuer.ts';
 import { RB, RELIKTE, RELIKTE_AN, RELIK_IDS } from './relikte.ts';
 import type { RelikId } from './relikte.ts';
 
+export * from './herdfeuer.ts';
 export { BOSSE, BOSS_COL, EVENTS, HINTERHALT, STAGES, gibtNochKarte, etappe, felder };
 export type { ChefId, Choice, Effect, MapNode, Path };
 export type { GameEvent } from './ereignisse.ts';
-
-// ---------- Dauerhafter Fortschritt ----------
-export interface Meta { v: 1; glut: number; hearth: number; unlocked: TroopId[]; runs: number; wins: number; best: number; bestChain: number;
-  /** `wins` zählt besiegte Glöckner (schaltet frei), `voll` Runs mit allen Bossen. */ voll?: number;
-  /** Siege über Gevatter Tod. Der erste schaltet den langen Weg frei. */ tod?: number;
-  /** Gekaufte Waren bei der Zahnfee, über alle Runs. */ einkaeufe?: number; }
-export const freshMeta = (): Meta => ({ v: 1, glut: 0, hearth: 0, unlocked: [], runs: 0, wins: 0, best: 0, bestChain: 0 });
-export const metaHp = (m: Meta): number => B.mainHp + HEARTH.slice(0, m.hearth).reduce((a, h) => a + h.hp, 0);
-export const metaAxe = (m: Meta): number => HEARTH.slice(0, m.hearth).reduce((a, h) => a + h.axt, 0);
-export function buyHearth(m: Meta): boolean {
-  const h = HEARTH[m.hearth]; if (!h || m.glut < h.cost) return false;
-  m.glut -= h.cost; m.hearth++; return true;
-}
-
-/** Welche Karten können überhaupt auftauchen? Ergibt sich nur aus dem Fortschritt, braucht keinen eigenen Speicher. */
-export function cardOpen(m: Meta, id: CardId): boolean {
-  const a = CARDS[id].ab; return !a || m.runs >= (a.runs ?? Infinity) || m.best >= (a.etappe ?? Infinity) || m.wins >= (a.siege ?? Infinity);
-}
-export const openCards = (m: Meta): CardId[] => CARD_IDS.filter(c => cardOpen(m, c));
-/** Gefährten, die einem begegnen können: die vier vom Anfang, wen man besiegt hat, und wer nach einigen Runs dazukommt. */
-export const offeneGefaehrten = (m: Meta): TroopId[] => TROOP_IDS.filter(t => BASE_TROOPS.includes(t) || m.unlocked.includes(t) || m.runs >= (TROOPS[t].ab ?? Infinity));
-/** Karten, die als Nächstes frei werden, und was dafür fehlt. */
-export function nextUnlock(m: Meta): { n: number; text: string } | null {
-  const zu = CARD_IDS.filter(c => !cardOpen(m, c)); if (!zu.length) return null;
-  const left = Math.min(...zu.map(c => (CARDS[c].ab!.runs ?? Infinity) - m.runs)), n = zu.filter(c => CARDS[c].ab!.runs! - m.runs === left).length;
-  const text = zu.some(c => CARDS[c].ab!.etappe) ? 'Legendäre Karten, sobald du vor dem ersten Boss stehst.' : zu.some(c => STUFEN[CARDS[c].stufe].rang === 4) && left > 5 ? 'Eine mythische Karte mit dem nächsten Sieg über den ersten Boss.' : '';
-  return { n, text: text || `${n} neue ${n === 1 ? 'Karte' : 'Karten'} nach ${left === 1 ? 'dem nächsten Run' : `${left} weiteren Runs`}.` };
-}
 
 // ---------- Zusammenspiel ----------
 /** Welche der eigenen Karten und Truppen spielen mit dieser Karte zusammen? */
@@ -83,12 +58,12 @@ export interface Run {
   /** So viele Kartenwahlen zeigen noch fünf Karten. */ blick?: number;
   /** Pakt aus einem Ereignis: Der nächste Kampf ohne Boss ist schwerer und zahlt doppelt. */ pakt?: boolean;
   /** Gefundene Relikte und verbesserte Karten, beides nur für diesen Run. */ relikte?: RelikId[]; besser?: CardId[];
+  /** Stufe der Finsternis (`FINSTERNIS`). */ finster?: number; /** So viel mehr heilt ein Lagerfeuer, vom Herdfeuer. */ schlaf?: number;
 }
-export interface Startwahl { lang?: boolean; glueck?: boolean; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
-export const langFrei = (m: Meta): boolean => !!m.tod;
+export interface Startwahl { lang?: boolean; glueck?: boolean; /** Stufe der Finsternis, 0: der normale Weg. */ finster?: number; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
 export function startRun(m: Meta, seed: number, o: Startwahl = {}): Run {
   const route = o.route ?? auslosen(seed, o.lang, false, m.einkaeufe), hp = metaHp(m), pool = offeneGefaehrten(m);
-  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id), route[0]), way: [], akt: 0, route, lang: !!o.lang, zaehne: 0, ...(o.glueck ? { glueck: true } : {}) };
+  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id), route[0]), way: [], akt: 0, route, lang: !!o.lang, zaehne: herdWert(m, 'beutel'), ...(o.glueck ? { glueck: true } : {}), ...(o.finster ? { finster: o.finster } : {}), blick: herdWert(m, 'weitblick'), schlaf: herdWert(m, 'rast') / 100 };
 }
 /** Der Boss am Ende der laufenden Etappe. */
 export const chef = (r: Run): ChefId => r.route[r.akt]!;
@@ -97,13 +72,21 @@ export const stationen = (r: Run): number => r.route.reduce((a, c) => a + felder
 /** Zu welcher Station des normalen Wegs die laufende passt. Der lange Weg streckt die ersten drei Etappen über sieben. */
 const passend = (r: Run): number => r.lang ? (chef(r) === 'tod' ? 3 : Math.min(2, Math.floor(r.akt * 3 / Math.max(1, r.route.length - 1)))) * STAGES + r.stage - r.akt * STAGES : r.stage;
 /** Gegnerstärke. Auf dem langen Weg steigt sie je Etappe langsamer, dafür über die normale dritte Etappe hinaus weiter. Kommt ein Boss dazu, verteilt sich derselbe Anstieg auf mehr Etappen. */
-export function kraft(r: Run): { hp: number; dmg: number; eile?: number } {
+function grundkraft(r: Run): { hp: number; dmg: number; eile?: number } {
   const s = passend(r), hp = B.tierHp[s]!, dmg = B.tierDmg[s]!; if (!r.lang) return { hp, dmg };
   const col = r.stage - r.akt * STAGES, tod = chef(r) === 'tod', dehnt = 7 / Math.max(7, r.route.length - 1), x = (tod ? r.akt - 1 : r.akt) * B.langweg.tempo * dehnt, a = Math.min(1, Math.floor(x)), k = x - a, o = tod ? BOSS_COL : col;
   const f = (l: number[]) => l[a * STAGES + o]! * (l[(a + 1) * STAGES + o]! / l[a * STAGES + o]!) ** k, mehr = (l: number[]) => Math.max(1, f(l) / l[2 * STAGES + o]!), w = B.langweg.wucht ** Math.max(0, r.akt * dehnt - 2), eile = B.langweg.eile ** Math.max(0, r.akt * dehnt - 1);
   return tod ? { hp: hp * Math.max(1, mehr(B.tierHp) * B.langweg.tod), dmg: dmg * mehr(B.tierDmg) * w, eile } : { hp: f(B.tierHp), dmg: f(B.tierDmg) * w, eile };
 }
-export const startOffer = (r: Run): CardId[] => r.rng.shuffle(START_CARDS.filter(c => r.open.has(c))).slice(0, 3);
+export function kraft(r: Run): { hp: number; dmg: number; eile?: number } {
+  const k = grundkraft(r), f = r.finster ?? 0, boss = f >= 5 && r.stage - r.akt * STAGES === felder(chef(r)) - 1; if (!f) return k;
+  return { hp: k.hp * FINSTERNIS.hp, dmg: k.dmg * (f >= 2 ? FINSTERNIS.dmg : 1) * (boss ? FINSTERNIS.bossDmg : 1), ...(k.eile || boss ? { eile: (k.eile ?? 1) * (boss ? FINSTERNIS.bossEile : 1) } : {}) };
+}
+export const startOffer = (r: Run): CardId[] => r.rng.shuffle(START_CARDS.filter(c => r.open.has(c) && !r.cards.includes(c))).slice(0, 3);
+/** Was man am Anfang eines Runs der Reihe nach wählt. Mehr als Karte und Gefährte gibt es als Lohn der Finsternis. */
+export const startSchritte = (m: Meta): ('karte' | 'episch' | 'gefaehrte')[] => ['karte', ...(hatLohn(m, 1) ? ['karte' as const] : []), ...(hatLohn(m, 4) ? ['episch' as const] : []), 'gefaehrte', ...(hatLohn(m, 3) ? ['gefaehrte' as const] : [])];
+/** Lohn der Finsternis, den man nicht wählt: Die erste Karte ist verbessert, „Zweites Leben“ ist dabei. Nach den Startschritten aufrufen. */
+export function startLohn(r: Run, m: Meta): void { if (hatLohn(m, 2) && r.cards[0]) verbessere(r, r.cards[0]); if (hatLohn(m, 5) && !r.cards.includes('zweites')) r.cards.push('zweites'); }
 
 /** Erst die Seltenheit würfeln, dann eine Karte daraus, mit score die am besten passende. Schon gezeigte Karten kommen zuletzt. */
 function draw(r: Run, from: CardId[], score?: (c: CardId) => number): CardId | undefined {
@@ -219,6 +202,9 @@ export const verdienst = (r: Run, n: { kind: Path['kind']; col: number }, akt = 
 export type Ware = { t: 'card'; id: CardId; preis: number } | { t: 'troop'; id: TroopId; preis: number } | { t: 'heal'; preis: number } | { t: 'tausch'; preis: number } | { t: 'besser'; preis: number } | { t: 'ausbau'; preis: number } | { t: 'relikt'; id: RelikId; preis: number };
 /** Was im Shop liegt: vier Karten, Heilung, ein Kartentausch, eine Verbesserung und, wenn Platz ist, eine Truppe. Jedes nur einmal. */
 export function waren(r: Run): Ware[] {
+  const k = (r.finster ?? 0) >= 4 ? FINSTERNIS.laden : 1; return auslage(r).map(w => ({ ...w, preis: Math.round(w.preis * k) }));
+}
+function auslage(r: Run): Ware[] {
   const epic = r.epic, out: Ware[] = offer(r, LADEN.karten).map(id => ({ t: 'card', id, preis: LADEN.karte[CARDS[id].stufe] })); r.epic = epic;
   if (RELIKTE_AN) for (const id of reliktOffer(r, LADEN.relikte)) out.push({ t: 'relikt', id, preis: RELIKTE[id].haken ? LADEN.haken : LADEN.relikt });
   out.push({ t: 'heal', preis: LADEN.heilung }); const t = r.troops.length < MAX_TROOPS ? troopOffer(r)[0] : undefined; if (t) out.push({ t: 'troop', id: t, preis: LADEN.truppe }); else if (ausbaubar(r).length) out.push({ t: 'ausbau', preis: LADEN.besser });
@@ -231,7 +217,7 @@ export function kaufen(r: Run, w: Ware, m: Meta): boolean {
   return true;
 }
 
-const GLUT = [4, 5, 5, 6, 7, 7, 8, 0, 25, 1, 1, 1, 2, 2, 2, 2, 0, 10, 2, 2, 2, 2, 3, 3, 3, 0, 14, 3, 3, 3, 0, 20];
+const GLUT = [5, 6, 7, 8, 9, 10, 11, 0, 28, 2, 2, 2, 2, 2, 3, 3, 0, 10, 2, 2, 2, 2, 3, 3, 3, 0, 14, 3, 3, 3, 0, 20];
 /** Ergebnis eines Kampfs in den Run übernehmen. */
 export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; unlocked: TroopId | null; joins: TroopId | null; /** Es gibt einen Fund (Relikt oder verbesserte Karte, siehe `RELIKTE_AN`): nach einem Boss, einem besonderen Gegner oder einem erfüllten Pakt. */ relikt: boolean } {
   r.longest = Math.max(r.longest, c.longest.length); r.kills += c.enemies.filter(e => e.hp <= 0).length;
@@ -248,7 +234,7 @@ export function settle(r: Run, p: Path, c: Combat, m: Meta): { fell: TroopId[]; 
   // Wer schon dabei ist, wird nur geheilt. Ist die Truppe voll, entscheidet der Spieler (swapTroop).
   let joins: TroopId | null = null; const have = r.troops.find(t => t.id === p.reward);
   if (have) have.hp = TROOPS[have.id].hp; else if (p.reward) { if (r.troops.length < MAX_TROOPS) addTroop(r, p.reward); joins = p.reward; }
-  if (p.kind === 'boss') { if (chef(r) === 'zahnfee') r.geschenk = true; if (r.akt === r.route.length - 1) { r.done = true; r.won = true; } else weiter(r, m); }
+  if (p.kind === 'boss') { if (!m.chefs.includes(chef(r))) m.chefs.push(chef(r)); if (chef(r) === 'zahnfee') r.geschenk = true; if (r.akt === r.route.length - 1) { r.done = true; r.won = true; } else weiter(r, m); }
   return { fell, unlocked, joins, relikt: !r.done && (pakt || p.kind === 'boss' || p.kind === 'besonders') };
 }
 /** Ereignisse, die noch nicht dran waren. Reichen sie nicht für eine Karte, beginnt es von vorn. */
@@ -278,12 +264,15 @@ export function geschenk(r: Run): CardId[] {
   return [...l.filter(c => r.open.has(c)), ...l.filter(c => !r.open.has(c))].slice(0, 3);
 }
 export function nimmGeschenk(r: Run, id: CardId): void { delete r.geschenk; r.cards.push(id); r.epic = true; }
-export const campHeal = (r: Run): void => { r.hp = Math.min(r.maxHp, Math.round(r.hp + r.maxHp * .5)); wecken(r); };
+/** So viel vom Höchstleben heilt ein Lagerfeuer. */
+export const rast = (r: Run): number => .5 + (r.schlaf ?? 0) - ((r.finster ?? 0) >= 3 ? FINSTERNIS.rast : 0);
+export const campHeal = (r: Run): void => { r.hp = Math.min(r.maxHp, Math.round(r.hp + r.maxHp * rast(r))); wecken(r); };
 
 /** Run beenden: Glut gibt es immer, auch nach einer Niederlage. Liefert die neu freigeschalteten Karten. */
 export function finishRun(r: Run, m: Meta): CardId[] {
   const before = new Set(openCards(m));
-  m.runs++; m.glut += r.glut; if (r.akt > 0) m.wins++; if (r.won) { m.voll = (m.voll ?? 0) + 1; if (chef(r) === 'tod') m.tod = (m.tod ?? 0) + 1; }
+  if (r.finster) r.glut = Math.round(r.glut * (1 + FINSTERNIS.glut * r.finster)); if (r.won) m.finster = Math.max(m.finster, r.finster ?? 0);
+  m.runs++; m.kills += r.kills; m.glut += r.glut; if (r.akt > 0) m.wins++; if (r.won) { m.voll = (m.voll ?? 0) + 1; if (chef(r) === 'tod') m.tod = (m.tod ?? 0) + 1; }
   m.best = Math.max(m.best, r.won ? stationen(r) : r.stage); m.bestChain = Math.max(m.bestChain, r.longest);
   return openCards(m).filter(c => !before.has(c));
 }

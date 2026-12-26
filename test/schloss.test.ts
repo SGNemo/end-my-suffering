@@ -37,7 +37,7 @@ test('Sie spiegelt nur Karten, die du hast, und Heilung heilt sie nie über ihr 
 });
 test('Stirbt die Königin, ist der Kampf vorbei', () => { const c = make(); alle(c); assert.equal(c.over, 'sieg'); assert.ok(c.enemies.every(e => e.hp <= 0)); });
 test('Etappen: nach dem ersten Boss neue Karte mit dem nächsten am Ende, Sieg erst nach ihr', () => {
-  let schloss = 0, voll = 0; for (let k = 0; k < 60; k++) { const m = R.freshMeta(); m.hearth = 4; const l = playRun(m, k * 7919 + 1, { clicks: .8 }); if (l.glocke) { schloss++; assert.equal(m.wins, 1); } if (l.stage >= 2 * R.STAGES) voll++; if (l.won) { assert.ok(l.glocke); assert.equal(m.voll, 1); assert.equal(m.best, l.stage); } else assert.ok(!m.voll); }
+  let schloss = 0, voll = 0; for (let k = 0; k < 60; k++) { const m = R.freshMeta(); Object.assign(m, { stufen: { leben: 10, hieb: 8 }, builds: [...R.KAUF_BUILDS] }); const l = playRun(m, k * 7919 + 1, { clicks: .8 }); if (l.glocke) { schloss++; assert.equal(m.wins, 1); } if (l.stage >= 2 * R.STAGES) voll++; if (l.won) { assert.ok(l.glocke); assert.equal(m.voll, 1); assert.equal(m.best, l.stage); } else assert.ok(!m.voll); }
   assert.ok(schloss > 5 && voll > 0 && voll < schloss);
   const r = R.startRun(R.freshMeta(), 5), boss = r.map.find(n => n.kind === 'boss')!; assert.equal(boss.enemies!.at(-1), R.chef(r)); assert.equal(R.etappe(R.chef(r)).stufe, 0);
 });

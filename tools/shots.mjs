@@ -20,7 +20,7 @@ if (mode === 'kampf') {
 }
 if (mode === 'run') {
   // Klickt sich wie ein Mensch durch ganze Runs und hebt jeden Auswahlbildschirm auf.
-  const n = +(process.argv[5] ?? 45), seen = {}; await p.evaluate(m => { const s = window.__spiel; s.dbg.fast = 20; s.dbg.auto = false; if (m) { s.save.meta.hearth = 3; } }, process.argv[6]); const end = Date.now() + n * 1000; let last = '', lt = Date.now();
+  const n = +(process.argv[5] ?? 45), seen = {}; await p.evaluate(m => { const s = window.__spiel; s.dbg.fast = 20; s.dbg.auto = false; if (m) { Object.assign(s.save.meta, { stufen: { leben: 8, hieb: 6 }, builds: ['klingen', 'brand'] }); } }, process.argv[6]); const end = Date.now() + n * 1000; let last = '', lt = Date.now();
   const cheat = process.argv[6];
   while (Date.now() < end) {
     if (cheat === 'sieg' || cheat === 'tod') await p.evaluate(k => { const f = window.__spiel.fight; if (f) { if (k === 'tod') f.c.hp = 1; else for (const e of f.c.enemies) e.hp = Math.min(e.hp, 1); } }, cheat);

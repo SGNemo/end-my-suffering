@@ -61,7 +61,8 @@ test('Dornenhecke: jeder Gegner lässt einen Angriff aus', () => {
   while (!nachher) { vorher = c.enemies.map(e => e.next); const i = c.next()!; if (i.steps.some(s => s.kind === 'gross')) nachher = c.enemies.map(e => e.next); }
   nachher.forEach((n, i) => assert.ok(n > vorher[i]! + 1));
 });
-test('Neue Gefährten kommen nach und nach über die Runs dazu', () => {
-  const da = (runs: number) => R.offeneGefaehrten({ ...R.freshMeta(), runs }); assert.deepEqual(['kraehe', 'ranke', 'knochen'].map(t => [0, 1, 3, 6].map(n => da(n).includes(t as TroopId))), [[false, true, true, true], [false, false, true, true], [false, false, false, true]]);
-  for (const t of TROOP_IDS) if (!da(0).includes(t)) assert.ok(TROOPS[t].unlock, t);
+test('Neue Gefährten kommen durch Taten dazu, und jede steht dabei', () => {
+  const da = (x: Partial<R.Meta>) => R.offeneGefaehrten({ ...R.freshMeta(), ...x }), neu = da({}); assert.equal(neu.length, 4);
+  assert.ok(!da({ kills: 59 }).includes('kraehe') && da({ kills: 60 }).includes('kraehe')); assert.ok(da({ best: 8 }).includes('ranke')); assert.ok(da({ chefs: ['hexe', 'tod', 'altwolf'] }).includes('knochen')); assert.ok(da({ unlocked: ['wolf'] }).includes('wolf'));
+  for (const t of TROOP_IDS) if (!neu.includes(t)) assert.equal(TROOPS[t].unlock, R.TATEN[t]!.text, t);
 });

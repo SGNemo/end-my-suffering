@@ -7,7 +7,7 @@ import { PLUS, RB, RELIKTE, RELIK_IDS } from '../src/core/relikte.ts';
 import { CARD_IDS } from '../src/core/data.ts';
 import * as R from '../src/core/run.ts';
 
-const reif = (): R.Meta => ({ ...R.freshMeta(), runs: 50, wins: 5, best: 30 });
+const reif = (): R.Meta => ({ ...R.freshMeta(), runs: 50, wins: 5, best: 30, builds: [...R.KAUF_BUILDS] });
 const start = (m = reif(), seed = 5): R.Run => { const r = R.startRun(m, seed); r.cards.push(R.startOffer(r)[0]!, 'haut'); return r; };
 
 test('Jedes Ereignis lässt immer eine Antwort zu, auch ohne Zähne, Truppe und Karten', () => {
