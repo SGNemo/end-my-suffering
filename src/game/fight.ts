@@ -4,13 +4,14 @@ import { Combat } from '../core/combat.ts';
 import type { EnemyState, Impulse, Step } from '../core/combat.ts';
 import { B, CARDS, ENEMIES, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
-import { WAIT, flott, plan, signature, tempo } from '../core/pace.ts';
+import { WAIT, flott, raff, plan, signature, tempo } from '../core/pace.ts';
 import { fuse } from '../core/fusion.ts';
 import type { Glied } from '../core/fusion.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
 import * as GEF from './gefaehrten.ts';
 import { dumpf, sfx } from './audio.ts';
 import type { Bild } from './impact.ts';
+import { bildplan } from './bildplan.ts';
 import { COL } from './icons.ts';
 import { gliedLabel } from './log.ts';
 import * as FAENGER from './chef/faenger.ts';
@@ -106,8 +107,8 @@ export class Fight {
     const c = this.c; this.st.spiele('auftritt'); await this.sleep(.9);
     while (!c.over) {
       if (this.skip) { const i = c.next(); if (!i) break; if (!i.steps.length) continue; this.seen.add(signature(i)); const G = fuse(i.steps); this.ui.log.impuls(G, false); for (const g of G) this.ui.log.glied(g); continue; }
-      const wait = Math.max(0, (c.peek() - c.t) * WAIT); let el = 0;
-      while (el < wait && !this.skip && !(this.wantClick && c.canClickAt(c.t + el / WAIT))) { const d = Math.min(.05, wait - el); await this.sleep(d); el += d; this.st.ready = c.canClickAt(c.t + el / WAIT); }
+      const wait = Math.max(0, (c.peek() - c.t) * WAIT); let el = 0; const benommen = () => [...this.st.actors.values()].some(a => (a.benommen ?? 0) > this.st.t); // Ein benommener Boss liegt so lange, wie es im Kampf gilt
+      while (el < wait && !this.skip && !(this.wantClick && c.canClickAt(c.t + el / WAIT))) { const d = Math.min(.05, wait - el); await this.sleep(d * (benommen() ? 1 : raff(el + (c.t < 1 ? .8 : 0) /* zu Beginn geht es sofort los */))); el += d; this.st.ready = c.canClickAt(c.t + el / WAIT); }
       if (this.skip) continue;
       let imp: Impulse | null = null; const at = Math.min(c.peek(), c.t + el / WAIT);
       if (this.wantClick || (this.auto() && Math.random() < .3)) { if (c.canClickAt(at)) { imp = c.click(at); this.clicks++; } this.wantClick = false; }
@@ -121,12 +122,12 @@ export class Fight {
     if (isNew) { this.newChains++; sfx.neu(); }
     const G = fuse(imp.steps), P = plan(G, rate, this.st.nahBereit()); let t = 0; this.ui.chainStart(G, isNew); let notiert = 0; const notiere = (bis: number) => { while (notiert <= bis) this.ui.chainStep(G[notiert++]!); }; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && !g0.krit && (!!g0.fusion || G.length >= 5);
     if (wild) { const b = this.st.blick(g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(b * AUF); await this.sleep(b); } } this.stand.clear();
-    // Das Finale: der letzte Treffer einer langen eigenen Kette, dazu immer der Schlag, der den Kampf gewinnt
-    const treffer = (g: Glied) => g.by !== 'gegner' && g.hits.some(h => h.dmg > 0), letzter = G.findLastIndex(treffer), sieg = this.c.over === 'sieg' ? G.findLastIndex(g => g.hits.some(h => h.dead)) : -1, fin = sieg >= 0 ? sieg : G.length >= 5 ? letzter : -1, st = this.st; if (fin >= 0) { st.finaleBei = st.t + P.treffer[fin]!; if (fin > 0) st.still(P.treffer[fin]! - .12, .12, .85); }
+    // Volle Folge: Zündpunkt des Builds, letzter Treffer einer langen eigenen Kette, dazu immer der Schlag, der den Kampf gewinnt
+    const sieg = this.c.over === 'sieg' ? G.findLastIndex(g => g.hits.some(h => h.dead)) : -1, st = this.st, B_ = bildplan(G, P.treffer, st.tempo, sieg); st.geplant = [...B_.keys()].map(i => st.t + P.treffer[i]!); for (const [i, s] of B_) if (s === 'gross' && i > 0) st.still(P.treffer[i]! - .12, .12, .85);
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
-      st.glieder = G.length; const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (i === fin) this.finale(s, vor, i === sieg); this.zuende(s, vor); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
-      if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); sum += s.hits.reduce((a, h) => a + h.dmg, 0);
+      st.glieder = G.length; const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (B_.get(i) === 'gross') this.finale(s, vor, i === sieg); this.zuende(s, vor); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
+      if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); if (B_.get(i) === 'schwer') { const z = s.hits.find(h => h.dmg > 0); if (z) st.after(vor, () => fx.schwer(st, st.actor(ek(z.uid)), bildVon(s, st), s.kind === 'schlag' && !s.fusion ? AURA[1] : farbe(gliedLabel(s).col), s.kind === 'schlag' ? st.winkel : -.6)); } sum += s.hits.reduce((a, h) => a + h.dmg, 0);
     }
     if (!this.skip) await this.sleep(P.ende - t);
     notiere(G.length - 1); if (this.skip) { this.st.dimTo = 0; return; }
@@ -271,9 +272,9 @@ export class Fight {
   /** Was jeder Hieb des Bosses in diesem Kampf angerichtet hat. */ private hiebe: number[] = []; /** Hiebe seit dem letzten starken, dazwischen liegen immer mindestens zwei gewöhnliche. */ private seitStark = 9;
   private attack(s: Step, A: Actor, sp: number): void {
     const st = this.st, tgt = s.troop ? st.actor(s.troop.id) : st.hero, big = A.size > 3, karte = s.spiegelt, hit = karte ? this.vor : (this.bild?.schlag && A.sprite === this.bild.look.sprite && this.bild.hit || WESEN[A.sprite]?.hit || (big ? .36 : .26)) / sp, far = A.sprite === 'irrlichtG' || A.sprite === 'faenger' || A.sprite === 'licht';
-    // Stark ist, was deutlich mehr anrichtet als seine letzten drei Hiebe (höchstens jeder dritte), jemanden fällt oder den Helden ins Wanken bringt
+    // Stark ist, was deutlich mehr anrichtet als seine letzten drei Hiebe (höchstens jeder dritte), nach fünf Sekunden ohne Impact-Bild auch ein gewöhnlicher Hieb gegen den Helden, dazu alles, was jemanden fällt oder den Helden ins Wanken bringt
     const chef = this.bild?.look.sprite === A.sprite, wucht = s.troop ? s.troop.dmg : (s.onMain?.dmg ?? 0) + (s.onMain?.blocked ?? 0), zuletzt = this.hiebe.slice(-3), schnitt = zuletzt.reduce((a, b) => a + b, 0) / Math.max(1, zuletzt.length), not = this.c.maxHp * .25;
-    if (chef) { this.seitStark++; st.stark = this.hiebe.length > 0 && this.seitStark > 2 && wucht >= schnitt * 1.35 || !!s.troop && s.troop.hp <= 0 || !!s.onMain?.dmg && s.main.hp <= not && s.main.hp + s.onMain.dmg > not; this.hiebe.push(wucht); if (st.stark) this.seitStark = 0; }
+    if (chef) { this.seitStark++; st.stark = this.hiebe.length > 0 && (this.seitStark > 2 && wucht >= schnitt * 1.35 || this.seitStark > 1 && st.ohneBildSeit > 5 && !!s.onMain?.dmg && wucht >= schnitt * .95) || !!s.troop && s.troop.hp <= 0 || !!s.onMain?.dmg && s.main.hp <= not && s.main.hp + s.onMain.dmg > not; this.hiebe.push(wucht); if (st.stark) this.seitStark = 0; }
     const raum = chef && !karte && raumlicht(st, A, tgt, hit, st.stark); if (raum && !st.stark) st.sachtBis = st.t + hit + .35;
     if (karte) { const m = st.actor('spiegel'), c = this.kartenfarbe(karte), p = m.at(2.1); st.act(A, hit * .5, .4); st.flash(p[0], p[1], 230, c, 1.5, .5, 1.6); KOENIGIN.spiegelt(st, hit + .5); KOENIGIN.riss(st, m); st.doppel(m, tgt, hit, c); sfx.spiegel(); st.after(hit * .75, () => sfx.schwung()); this.ui.pop(m.at(4.4), CARDS[karte].name, { name: '', icon: 'getroffen', col: COL[CARDS[karte].farbe] }, false); }
     else if (this.bild?.schlag && A.sprite === this.bild.look.sprite) this.bild.schlag(this, A, tgt, hit);
@@ -281,10 +282,10 @@ export class Fight {
     if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far && !this.bild?.schlag && !WESEN[A.sprite]) st.stream(A.at(1.5), () => tgt.at(1.3), LEAF, 18, hit + .12);
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     st.after(hit, () => {
-      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain, art = karte ? undefined : TREFFER[A.sprite]; sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(raum ? st.stark ? 14 : 6 : big ? 14 : 7); if (raum) { /* Licht und Stoff kommen aus raumlicht.ts */ } else if (!art?.still) { st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : art?.pal[1] ?? [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, Math.round((big ? 34 : 16) * (om?.blocked ? 1 : art?.funken ?? 1)), om?.blocked ? TEAL : art?.pal ?? GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); } st.flinch(tgt, raum && !st.stark ? .5 : big ? 1.1 : .6); }
+      const [x, y] = tgt.at(tgt.size * .5), om = s.onMain, art = karte ? undefined : TREFFER[A.sprite]; if (!chef && om?.dmg && !om.guarded && om.dmg >= this.c.maxHp * (st.ohneBildSeit > 4 ? .03 : .09)) fx.schwer(st, st.hero, 'tusche', [1, .24, .14], 2.9); /* auch er steckt sichtbar schwere Hiebe ein */ sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(raum ? st.stark ? 14 : 6 : big ? 14 : 7); if (raum) { /* Licht und Stoff kommen aus raumlicht.ts */ } else if (!art?.still) { st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : art?.pal[1] ?? [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, Math.round((big ? 34 : 16) * (om?.blocked ? 1 : art?.funken ?? 1)), om?.blocked ? TEAL : art?.pal ?? GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); } st.flinch(tgt, raum && !st.stark ? .5 : big ? 1.1 : .6); }
       if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; if (s.troop.dmg) this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.troop.hp <= 0) { st.die(tgt, .1); if (tgt.geht) st.after(.1, () => GEF.ohnmacht(st, tgt)); this.ui.banner(`${TROOPS[s.troop.id].name} ist ohnmächtig`, 'Wieder dabei ab dem nächsten Lagerfeuer.'); } }
       if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } fx.heldTreffer(st, Math.min(1, om.dmg / this.c.maxHp * 5 + (big ? .35 : 0)), !om.dmg, art, raum && !st.stark); if (om.dmg) this.ui.hurt(om.dmg / this.c.maxHp, raum && !st.stark); }
-      this.main(s); 
+      this.main(s);
     });
   }
 

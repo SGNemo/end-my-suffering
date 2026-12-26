@@ -59,3 +59,5 @@ export function duration(imp: Impulse, seen: Set<string>): number {
 }
 /** Wartezeit der Kampfuhr läuft auf dem Bildschirm gerafft. */
 export const WAIT = 1;
+/** Passiert länger nichts, läuft der Rest der Pause schneller: Bildschirmsekunden für eine Sekunde der Kampfuhr, `el` Sekunden nach Beginn der Pause. Nur Anzeige, die Regeln merken davon nichts. */
+export const raff = (el: number): number => el < 1.2 ? 1 : .4;
