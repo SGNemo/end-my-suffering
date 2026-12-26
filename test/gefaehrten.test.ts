@@ -66,3 +66,23 @@ test('Neue Gefährten kommen durch Taten dazu, und jede steht dabei', () => {
   assert.ok(!da({ kills: 59 }).includes('kraehe') && da({ kills: 60 }).includes('kraehe')); assert.ok(da({ best: 8 }).includes('ranke')); assert.ok(da({ chefs: ['hexe', 'tod', 'altwolf'] }).includes('knochen')); assert.ok(da({ unlocked: ['wolf'] }).includes('wolf'));
   for (const t of TROOP_IDS) if (!neu.includes(t)) assert.equal(TROOPS[t].unlock, R.TATEN[t]!.text, t);
 });
+const bis = (c: Combat, f: (i: Impulse) => boolean): Impulse => { for (;;) { const i = c.next()!; if (f(i)) return i; } };
+test('Schwanenbruder: was der Schild abfängt, fliegt zurück', () => {
+  const c = kampf(['schwan']); c.shield = 45; const i = bis(c, x => (x.steps[0]!.onMain?.blocked ?? 0) > 0), s = i.steps.find(x => x.by === 'schwan' && x.kind === 'strahl')!; assert.equal(s.hits[0]!.uid, i.steps[0]!.by === 'gegner' ? i.steps[0]!.actor : -1); assert.ok(s.hits[0]!.dmg > 0);
+});
+test('Rehbrüderchen: nimmt nie Schaden, die Quelle halbiert den Abstand von vier Schlägen', () => {
+  const c = kampf(['reh'], { cards: [] }), t: number[] = []; let an = -1, weich = 0;
+  lauf(c, 200, i => { if (i.steps[0]!.troop?.id === 'reh') { weich++; assert.equal(i.steps[0]!.troop.dmg, 0); assert.ok(!i.steps[0]!.onMain); } if (i.cause === 'main') t.push(i.t); if (an < 0 && i.steps.some(s => s.kind === 'gross')) an = t.length; });
+  assert.ok(weich > 5); const d = t.slice(1).map((x, i) => x - t[i]!); assert.ok(d.slice(an - 1, an + 3).every(x => Math.abs(x - B.mainEvery / 2) < .01)); assert.ok(Math.abs(d[an + 3]! - B.mainEvery) < .01);
+});
+test('Falada: der Vorderste steckt mehr ein, die Wahrheit gilt vier Schläge', () => {
+  const erste = (ids: TroopId[]) => kampf(ids, { cards: [] }).next()!.steps[0]!.hits.map(h => h.dmg), a = erste([]), b = erste(['falada']); assert.ok(b[0]! > a[0]!); assert.equal(b[1], a[1]);
+  const c = kampf(['falada'], { cards: [] }), z: boolean[] = []; c.troops[0]!.ladung = 99; lauf(c, 40, i => { if (i.cause === 'main') z.push(!!i.steps[0]!.passiv?.includes('falada')); }); assert.deepEqual(z.slice(0, 7), [false, true, true, true, true, false, false]);
+});
+test('Zinnsoldat: kein Angriff kostet mehr als seine Grenze, sein Schuss ist kritisch', () => {
+  for (const passiv of [false, true]) { const c = new Combat({ hp: 9999, maxHp: 9999, cards: [], troops: [{ id: 'zinn', hp: 9e6, passiv }], enemies: ['riese'], tier: 5, seed: 3, kraft: { hp: 200, dmg: 500 } }); assert.equal(bis(c, i => !!i.steps[0]!.onMain).steps[0]!.onMain!.dmg, Math.round(9999 * (passiv ? G.standhaftPlus : G.standhaft))); }
+  const c = kampf(['zinn']); assert.ok(bis(c, i => i.steps.some(s => s.kind === 'gross')).steps.find(s => s.kind === 'gross')!.krit);
+});
+test('Sensenscheuche: die Ernte fällt Schwache, Bosse nicht', () => {
+  for (const boss of [false, true]) { const c = kampf(['maeher'], { cards: [], enemies: [boss ? 'altwolf' : 'riese'], boss }), e = c.enemies[0]!; c.troops[0]!.ladung = 99; e.hp = Math.round(e.maxHp * G.reif); const s = bis(c, i => i.steps.some(x => x.kind === 'gross')).steps.find(x => x.kind === 'gross')!; assert.equal(s.hits[0]!.dead, !boss); }
+});

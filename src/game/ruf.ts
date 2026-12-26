@@ -6,7 +6,7 @@ import type { V3 } from './gl.ts';
 const W = 960, H = 400, PAUSE = 5, bilder = new Map<string, HTMLImageElement>(); let zuletzt = -1e9, lauf = 0;
 const klemm = (v: number): number => Math.max(0, Math.min(1, v)), zufall = (i: number, k: number): number => Math.abs(Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1;
 /** Gesichter, die im Bild nach links schauen, werden gespiegelt: Alle schauen nach rechts zum Gegner. */
-const LINKS = new Set(['knecht', 'knochen', 'kraehe', 'kroete', 'priesterin']);
+const LINKS = new Set(['knecht', 'knochen', 'kraehe', 'kroete', 'priesterin', 'reh', 'maeher']);
 /** Lädt das Bild vor, sobald der Gefährte im Kampf steht, damit im Moment selbst nichts stockt. */
 export function rufLaden(id: string): void { const a = BILD['p_ruf_' + id]; if (bilder.has(id) || !a) return; const i = new Image(); i.src = a; bilder.set(id, i); void i.decode().catch(() => bilder.delete(id)); }
 export function ruf(st: Stage, id: string, farbe: V3, dauer: number): void {
