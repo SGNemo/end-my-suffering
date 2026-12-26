@@ -54,8 +54,8 @@ if __name__ == '__main__':
         ort_ = b
         if n in LOSE:
             loch = cv2.dilate(m, np.ones((11, 11))); loch = (loch > .06).astype('f'); ort_ = fuelle(b, loch); z = cv2.inpaint((cv2.resize(z, (500, 281)) * 255).astype('u1'), (cv2.resize(cv2.dilate(loch, np.ones((9, 9))), (500, 281)) > 0).astype('u1'), 5, cv2.INPAINT_TELEA) / 255.; z = cv2.resize(z, (W, H))
-            cv2.imwrite(p + '_figur.webp', np.dstack([b, (m * 255).astype('u1')]), [cv2.IMWRITE_WEBP_QUALITY, 90])
+            cv2.imwrite(p + '_figur.webp', np.dstack([b, (m * 255).astype('u1')]), [cv2.IMWRITE_WEBP_QUALITY, 82])
         g = np.zeros((H, W), 'f'); Y, X = np.mgrid[0:H, 0:W].astype('f')
         for x, y, rx, ry, k in WEHT[n]: g = np.maximum(g, k * np.clip(1.25 - 1.25 * (((X - x) / rx) ** 2 + ((Y - y) / ry) ** 2), 0, 1))
         g = cv2.GaussianBlur(g * (np.ones_like(m) if n in LOSE else cv2.dilate(m, np.ones((9, 9)))), (0, 0), 6)
-        cv2.imwrite(p + '_ort.webp', ort_, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(p + '_karte.webp', cv2.resize((np.dstack([m, g, cv2.GaussianBlur(z.astype('f'), (0, 0), 3)]) * 255).clip(0, 255).astype('u1'), (640, 360), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 88]); print(n, flush=True)
+        cv2.imwrite(p + '_ort.webp', ort_, [cv2.IMWRITE_WEBP_QUALITY, 82]); cv2.imwrite(p + '_karte.webp', cv2.resize((np.dstack([m, g, cv2.GaussianBlur(z.astype('f'), (0, 0), 3)]) * 255).clip(0, 255).astype('u1'), (640, 360), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 88]); print(n, flush=True)
