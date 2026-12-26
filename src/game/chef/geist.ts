@@ -46,7 +46,7 @@ function klirrt(st: Stage, x: number, y: number, boden: number, k: number): void
 }
 // ---------- Die Flasche steht mit Gewicht auf dem Stein ----------
 /** Ein Stoß gegen die Flasche: `v` kippt sie (negativ nach links zum Helden), `hoch` lässt sie hüpfen. */
-const stoesst = (st: Stage, v: number, hoch = 0): void => { if (st.calm) return; S.vkipp += v; if (hoch) { S.vhub = Math.max(S.vhub, hoch); S.hub = Math.max(S.hub, .1); } };
+const stoesst = (st: Stage, v: number, hoch = 0): void => { if (st.calm) return; S.vkipp += 1.7 * v; if (hoch) { S.vhub = Math.max(S.vhub, hoch); S.hub = Math.max(S.hub, .1); } };
 /** Sie kippelt wie echtes Glas: Es zieht sie immer auf ihren Boden zurück, und jedes Aufsetzen nimmt ihr Schwung. */
 function kippelt(dt: number): void {
   for (let n = Math.ceil(dt / .01), h = dt / Math.max(1, n); n > 0; n--) {
