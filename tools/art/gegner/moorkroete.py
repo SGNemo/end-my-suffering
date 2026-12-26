@@ -56,8 +56,8 @@ def ruhe(u):
     return {'becken':(-1.2*a,1.2*s,0,0,0,.02*a),'brust':(-1.6*a,0,2*s),'kopf':(1.8*a-3*p,2*s,6*welle(u,1,.15)),'kehle':(0,0,0,0,-.05*p,-.07*p-.03*kl,1+.34*p+.16*kl),'hand.L':(0,0,0)}
 DUCK={'becken':(5,0,0,0,.10,-.20),'brust':(7,0,0),'kopf':(-13,0,0),'kehle':(0,0,0,0,0,0,1.15)}
 FREI={'ik:bein.L':0,'ik:bein.R':0,'ik:elle.L':0,'ik:elle.R':0}
-FLUG={'becken':(-24,0,0,0,-.3,.35),'brust':(-8,0,0),'kopf':(6,0,0),'schenkel.L':(26,0,-62),'schenkel.R':(26,0,62),'bein.L':(8,0,92),'bein.R':(8,0,-92),'fuss.L':(30,0,-100),'fuss.R':(30,0,100),'arm.L':(-38,0,-16),'arm.R':(-38,0,16),'elle.L':(12,0,18),'elle.R':(12,0,-18),**FREI,'kehle':(0,0,0,0,0,0,1.1)}
-AUF={'becken':(15,0,0,0,-.22,-.02),'brust':(9,0,0),'kopf':(6,0,-6),'kehle':(0,0,0,0,-.05,-.05,1.4),'schenkel.L':(18,0,-34),'schenkel.R':(18,0,34),'bein.L':(4,0,56),'bein.R':(4,0,-56),'fuss.L':(18,0,-60),'fuss.R':(18,0,60),'arm.L':(-14,0,-8),'arm.R':(-14,0,8),**FREI}
+FLUG={'becken':(-24,0,0,0,-.3,.35),'brust':(-8,0,0),'kopf':(6,0,0),'schenkel.L':(16,0,-26),'schenkel.R':(16,0,26),'bein.L':(6,0,34),'bein.R':(6,0,-34),'fuss.L':(18,0,-34),'fuss.R':(18,0,34),'arm.L':(-38,0,-16),'arm.R':(-38,0,16),'elle.L':(12,0,18),'elle.R':(12,0,-18),**FREI,'kehle':(0,0,0,0,0,0,1.1)}
+AUF={'becken':(15,0,0,0,-.22,-.02),'brust':(9,0,0),'kopf':(6,0,-6),'kehle':(0,0,0,0,-.05,-.05,1.4),'schenkel.L':(12,0,-14),'schenkel.R':(12,0,14),'bein.L':(4,0,20),'bein.R':(4,0,-20),'fuss.L':(12,0,-20),'fuss.R':(12,0,20),'arm.L':(-14,0,-8),'arm.R':(-14,0,8),**FREI}
 RUH={**hock(0),'kehle':(0,0,0,0,0,0,1.),**{k:1 for k in FREI}}
 def haltung(z,u,f):
     if z=='r': H={**RUH,**plus(ruhe(u))}
