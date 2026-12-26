@@ -68,8 +68,8 @@ export function herdplatz(o: Herdwahl): Promise<void> {
     const k = H.herdGlanz(m), f = .5 + .5 * k + loder * .6 + (o.ruhig ? 0 : .07 * Math.sin(t * 7.3) + .05 * Math.sin(t * 12.7 + 1)); orte.style.filter = `brightness(${(.34 + .62 * f).toFixed(3)})`;
     g.clearRect(0, 0, 1920, 1080); const s = .5 + .5 * k + .16 * loder + (o.ruhig ? 0 : .03 * Math.sin(t * 6.1)); zuengle(s * .8, .4, 2.6, -1); zuengle(s, .95, 0, 1); schein(g, FEUER.x, FEUER.y, 620 + 260 * k + 160 * loder, [255, 120, 36], .20 * f); schein(g, FEUER.x, FEUER.y + 40, 240 + 90 * k, [255, 190, 96], .16 * f); if (!o.ruhig) glut(g, t, Math.round(10 + 26 * k + 30 * loder), 4, 31, Math.min(1, .6 + loder));
   };
-  /** Zeigt die Maus auf einen Build, steht sein Bild groß vor dem Kamin. */
-  const schau = (b: BuildId | null): void => { const x = q('.schau'); if (b) { const i = x.querySelector('img')!, n = BILD['p_build_' + b] ?? ''; if (i.src !== n) i.src = n; x.style.setProperty('--c', SPIELT[b][0]); } x.classList.toggle('an', !!b); };
+  /** Zeigt die Maus auf einen Build, steht sein zweites Bild (`_gross`) groß vor dem Kamin. */
+  const schau = (b: BuildId | null): void => { const x = q('.schau'); if (b) { const i = x.querySelector('img')!, n = BILD[`p_build_${b}_gross`] ?? ''; if (i.src !== n) i.src = n; x.style.setProperty('--c', SPIELT[b][0]); } x.classList.toggle('an', !!b); };
   zeig(); male(); document.querySelector('#screens')!.append(e);
   o.tick(dt => { if (!e.isConnected) return false; t += dt; if (loder > 0 || !o.ruhig) { loder = Math.max(0, loder - dt * .9); male(); } return true; });
   e.addEventListener('pointerover', ev => { if (seite !== 'builds') return; const x = ev.target as HTMLElement, b = x.closest<HTMLElement>('[data-karten]'); if (!b && x.closest('section')) return; /* in der Lücke zwischen zwei Kacheln bleibt alles stehen */ q('footer').textContent = b?.dataset.karten ?? fuss(); schau(b ? b.dataset.k as BuildId : null); });
