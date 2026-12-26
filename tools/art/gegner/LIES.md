@@ -54,3 +54,11 @@ Woran man eine Spielfigur erkennt, und was dagegen steht:
 - Netze klein halten: über etwa 150 000 Punkte braucht ein Prozess 5 GB, drei davon beendet der Kernel.
 
 Wege prüfen: `python3 wegtest.py <figur>` nach dem Packen, die letzte Zahl muss klar die kleinste sein (Blender schreibt den Weg mit umgekehrtem Vorzeichen, `FS_GEG` dreht es). `eilig` nur noch über 110 Spielbildpunkten Weg, dort springt das Bild. Immer nur eine Figur gleichzeitig packen (bis 6 GB) und dabei keinen Browser öffnen.
+
+## Körper und Kleidung, die stimmen
+
+- Wird ein Körper mit den Reglern allein zu dick, bekommt er Wespentaille und Ballonbauch (alter Riese). `Mensch(…, form=funktion)` verschiebt die Punkte danach selbst: `wanst()` in `riese.py` baut einen einzigen schweren Bauch, der über den Schurz hängt, `schaedel()` in `nussknacker.py` den Klotzkiefer. Gelenke in `J` mitschieben, wenn sich der Kopf ändert.
+- Massige Figuren brauchen massige Beine, Füße, Hände (`armslegs/l-…`, `r-…`), sonst kippt die Figur optisch.
+- Eine Schürze ist kein Rock: `rock(breite=…)` macht sie nur vorn, `auf=` hält Stoff immer über Haut und Hose, `eng=True` lässt Latz und Gürtel genau mit dem Körper gehen.
+- Nie Beine eines Tiers weit aus der Ruhelage strecken, in der sie gefaltet liegen (Moorkröte): Die Haut reißt in Splitter. Kleine Winkel reichen, der Sprung kommt aus dem Rumpf.
+- `foto_ki.py` nie neben Renderprozessen laufen lassen (über 8 GB). Ohne AMX `GROESSE=.85 SCHRITTE=18`, Stärke .35 bis .45, sonst passen Hände und Kopf nicht mehr zur Form.

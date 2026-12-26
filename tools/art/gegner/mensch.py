@@ -30,7 +30,7 @@ def knochen(n,eltern):
     return 'kopf'
 class Mensch:
     """regler: {ziel: stärke}, macro z. B. 'male-old-averagemuscle-maxweight'. hoehe in Spieleinheiten."""
-    def __init__(s,regler,macro={'male-young-averagemuscle-averageweight':1},rasse='caucasian',hoehe=3.,haut='middleage_caucasian_male',ton=(1,1,1),hell=1.,sat=1.,rau=.5,beule=.25,augen='brown',spreiz=4,schmutz=.5,extra=None):
+    def __init__(s,regler,macro={'male-young-averagemuscle-averageweight':1},rasse='caucasian',hoehe=3.,haut='middleage_caucasian_male',ton=(1,1,1),hell=1.,sat=1.,rau=.5,beule=.25,augen='brown',spreiz=4,schmutz=.5,extra=None,form=None):
         m,A=pack('base.pack'); X=A['positions'].reshape(-1,3).astype(float).copy(); t,D=pack('targets.pack'); Z=dict(regler)
         for k,v in macro.items(): a='-'.join(k.split('-')[:2]); Z['macrodetails/universal-'+k]=v; Z[f'macrodetails/{rasse}-{a}']=Z.get(f'macrodetails/{rasse}-{a}',0)+v
         for k,v in Z.items():
@@ -41,6 +41,7 @@ class Mensch:
             for j,x in enumerate('xyz'): X[i,j]+=v*q*(np.cumsum(D[x+'lo'][o:o+c].astype(np.int64)|(D[x+'hi'][o:o+c].astype(np.int64)<<8))&65535).astype(np.uint16).astype(np.int16)
         V=np.stack([X[:,0],-X[:,2],X[:,1]],1); n=len(V); eltern={b['name']:b['parent'] for b in m['bones']}; J={k:V[v].mean(0) for k,v in m['joints'].items()}
         N=[b['name'] for b in m['bones']]; g=[knochen(k,eltern) for k in N]; s.N=sorted(set(g),key=g.index); W=np.zeros((n,len(s.N))); r=np.repeat(np.arange(n),np.diff(A['wOff'])); np.add.at(W,(r,np.array([s.N.index(k) for k in g])[A['wBone']]),A['wVal']); W/=np.maximum(W.sum(1,keepdims=True),1e-6)
+        if form: V=form(V,{k:W[:,s.N.index(k)] for k in s.N},J)   # eigene Körperform: Punkte in Dezimetern (x zur Seite, -y vorn, z hoch), Gewichte je Knochen, Gelenke
         h=lambda k:J[k+'____head']; e=lambda k:J[k+'____tail']; fuss=np.array([0,0,V[:13380,2].min()]); s.k=k=hoehe/(V[:13380,2].max()-fuss[2])
         K={'becken':(h('spine05')*.5+(h('upperleg01.L')+h('upperleg01.R'))*.25,h('spine04'),None),'bauch':(h('spine04'),h('spine02'),'becken'),'brust':(h('spine02'),h('neck01'),'bauch'),'hals':(h('neck01'),h('head'),'brust'),'kopf':(h('head'),e('head'),'hals'),'kiefer':(h('jaw'),e('jaw'),'kopf')}
         for q in '.L','.R':
@@ -100,9 +101,10 @@ class Mensch:
     def griff(s,q):
         """Mitte der geschlossenen Hand in der Ruhelage; ein Stab dort zeigt nach vorn (-Y)."""
         a,b=(V3(x) for x in s.K['finger1.'+q][:2]); h=V3(s.K['hand.'+q][0]); x=1 if q=='R' else -1; return a.lerp(h,.18)+V3((x*(a-h).length*.30,0,0))
-    def rock(s,name,m,oben,unten,rand=.12,weit=1.10,n=96,reihen=26,saat=2,falten=.05,schlitz=None,fetzen=6,knochen=('becken','bauch','schenkel.L','schenkel.R','bein.L','bein.R'),dick=.02,flare=.0,tief=0.,zahl=11,folgt=1.):
+    def rock(s,name,m,oben,unten,rand=.12,weit=1.10,n=96,reihen=26,saat=2,falten=.05,schlitz=None,fetzen=6,knochen=('becken','bauch','schenkel.L','schenkel.R','bein.L','bein.R'),dick=.02,flare=.0,tief=0.,zahl=11,folgt=1.,breite=None,auf=None,luft=.03,eng=False):
         """Stoff um die Hüfte, der dem Körper folgt: von Höhe oben bis unten (Einheiten), unten ausgefranst. Er wird auf die Haut gelegt und bekommt Falten.
-        tief: hängende Falten mit scharfen Tälern, nach unten tiefer (zahl rundum), sonst sieht Stoff wie ein Topf aus. folgt < 1: Er fällt unter einem Bauch wieder nach innen."""
+        tief: hängende Falten mit scharfen Tälern, nach unten tiefer (zahl rundum), sonst sieht Stoff wie ein Topf aus. folgt < 1: Er fällt unter einem Bauch wieder nach innen.
+        breite(u): halber Winkel nach vorn (u von oben 0 bis unten 1). Damit ist es eine Schürze und kein Rock rundum. auf: Körper oder Kleidung darunter, durch die nie etwas stechen darf (Abstand luft); eng: liegt an und bewegt sich genau mit ihr."""
         from mathutils.bvhtree import BVHTree
         from leute import baum
         T=baum(s); R=random.Random(saat); w=[(R.randint(5,13),R.random()*6.28,R.uniform(.4,1)) for _ in range(5)]; V=[]; cy=V3(s.K['becken'][0]).y; r_=np.zeros((reihen,n))
@@ -112,11 +114,22 @@ class Mensch:
                 a=2*math.pi*j/n; d=V3((math.sin(a),-math.cos(a),0)); t=T.ray_cast(V3((0,cy,z))+d*3,-d); r_[i,j]=(3-t[3]) if t[0] else 0
         for i in range(1,reihen): r_[i]=np.maximum(r_[i],r_[i-1]*(1+flare/reihen)*(1-(1-folgt)/reihen))   # fällt von der weitesten Stelle gerade herab
         g=np.array([math.exp(-(x/3.)**2) for x in range(-8,9)]); g/=g.sum(); r_=np.stack([np.convolve(np.r_[z[-8:],z,z[:8]],g,'valid') for z in r_])
-        zack=[R.random() for _ in range(n)]
+        zack=[R.random() for _ in range(n)]; W_=[breite(i/(reihen-1)) if breite else math.pi for i in range(reihen)]; ww=lambda i,j: (2*j/(n-1)-1)*W_[i] if breite else 2*math.pi*j/n
+        if breite: x_=2*math.pi*np.arange(n)/n; r_=np.stack([np.interp([ww(i,j) for j in range(n)],x_,r_[i],period=2*math.pi) for i in range(reihen)])
         for i in range(reihen):
             u=i/(reihen-1); z=oben+(unten-oben)*u
             for j in range(n):
-                a=2*math.pi*j/n; f=sum(q*math.sin(m_*a+p+u*.8) for m_,p,q in w)/3*falten*(.25+u); r=r_[i,j]*(1.01+(weit-1.01)*min(1,u/.15))+f*min(1,u/.10+.15)+(tief*(abs(math.sin(zahl*.5*a+2.2*noise.noise(V3((math.cos(a)*1.3,math.sin(a)*1.3,u*.7+saat)))))**.75-.42)*(.10+u**.8)*(.75+.8*noise.noise(V3((math.cos(a)*2,math.sin(a)*2,saat+5)))) if tief else 0); zz=z-(u>.93)*rand*(noise.noise(V3((math.cos(a)*fetzen,math.sin(a)*fetzen,saat)))+.35*zack[j]); V.append((math.sin(a)*r,cy-math.cos(a)*r,zz))
-        F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(reihen-1) for j in range(n) if not(schlitz and abs((j/n+.5)%1-.5)<schlitz*(i/reihen))]
-        o=netz(name,V,F,m); f=mod(o,'SOLIDIFY',thickness=dick,offset=1); mod(o,'SUBSURF',levels=1,render_levels=1); s.sk.binde(o,{'becken':.5,'bauch':.6,'schenkel':.33,'bein':.25},lambda x:x in knochen,14,3); return o
+                a=ww(i,j); f=sum(q*math.sin(m_*a+p+u*.8) for m_,p,q in w)/3*falten*(.25+u); r=r_[i,j]*(1.01+(weit-1.01)*min(1,u/.15))+f*min(1,u/.10+.15)+(tief*(abs(math.sin(zahl*.5*a+2.2*noise.noise(V3((math.cos(a)*1.3,math.sin(a)*1.3,u*.7+saat)))))**.75-.42)*(.10+u**.8)*(.75+.8*noise.noise(V3((math.cos(a)*2,math.sin(a)*2,saat+5)))) if tief else 0); zz=z-(u>.93)*rand*(noise.noise(V3((math.cos(a)*fetzen,math.sin(a)*fetzen,saat)))+.35*zack[j]); V.append((math.sin(a)*r,cy-math.cos(a)*r,zz))
+        F=[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(reihen-1) for j in range(n-1 if breite else n) if not(schlitz and abs((j/n+.5)%1-.5)<schlitz*(i/reihen))]
+        o=netz(name,V,F,m); f=mod(o,'SOLIDIFY',thickness=dick,offset=1); mod(o,'SUBSURF',levels=1,render_levels=1); s.sk.binde(o,{'becken':.5,'bauch':.6,'schenkel':.33,'bein':.25},lambda x:x in knochen,14,3)
+        if auf and eng:
+            from mathutils.kdtree import KDTree
+            Q=[v for v in auf.data.vertices if sum(g.weight for g in v.groups if auf.vertex_groups[g.group].name.startswith(('arm','elle','hand','finger','daumen')))<.3]; b=KDTree(len(Q)); [b.insert(v.co,i) for i,v in enumerate(Q)]; b.balance(); o.vertex_groups.clear()
+            for v in o.data.vertices:
+                w={}
+                for _,i,d in b.find_n(v.co,4):
+                    for g in Q[i].groups: k=auf.vertex_groups[g.group].name; w[k]=w.get(k,0)+g.weight/(d+.01)
+                for k,x in w.items(): (o.vertex_groups.get(k) or o.vertex_groups.new(name=k)).add([v.index],x/sum(w.values()),'REPLACE')
+        if auf: mod(o,'SHRINKWRAP',target=auf,wrap_method='NEAREST_SURFACEPOINT',wrap_mode='OUTSIDE',offset=luft)
+        return o
 from mathutils import noise
