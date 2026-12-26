@@ -19,9 +19,9 @@ const takt = (st: Stage): void => { if (st.t === B.t) return; if (st.t < B.t) { 
 export const raum = (st: Stage, rx: number, ry: number, alter = 0): number => { takt(st); B.jetzt += Math.abs(rx * ry) * 4 / 2073600; return klemm((B.k * 1.25 - alter) / .25); };
 const anzahl = (st: Stage, n: number): number => { takt(st); return Math.ceil(n * klemm((GRENZE.teile - B.vorher) / (GRENZE.teile * .4), .15, 1)); };
 
-const RAUCH = 0, LEUCHT = 1;
+export const RAUCH = 0, LEUCHT = 1;
 /** Ein Blatt einer Bildfolge. buch: 0 Feuerball, 1 Flamme, 2 Staub am Boden. */
-const blatt = (st: Stage, buch: number, f: number, x: number, y: number, rx: number, ry: number, was: number, s: number, pal: readonly [V3, V3, V3], al: number, rot = 0): void => (was ? st.r.add : st.r.front).box(K.BUCH, x, y, rx, ry, s > .5 ? 1 : -1, 1, [klemm(f, 0, 63.99), buch, was, s], pal[0], pal[1], pal[2], al, rot);
+export const blatt = (st: Stage, buch: number, f: number, x: number, y: number, rx: number, ry: number, was: number, s: number, pal: readonly [V3, V3, V3], al: number, rot = 0): void => (was ? st.r.add : st.r.front).box(K.BUCH, x, y, rx, ry, s > .5 ? 1 : -1, 1, [klemm(f, 0, 63.99), buch, was, s], pal[0], pal[1], pal[2], al, rot);
 
 export interface Wolke { /** Halbmesser */ r?: number; farbe?: V3; /** Deckkraft */ al?: number; dur?: number; /** steigt um so viele Punkte je Sekunde */ steig?: number; /** verteilt sich so weit */ weit?: number; /** treibt zur Seite, Punkte je Sekunde */ zieht?: number; n?: number; delay?: number; k?: number; /** weich einblenden (Atem, Nebel) statt aufplatzen */ sanft?: boolean; }
 /** Was aus Rauch und Staub wird: Er hängt danach in der Luft der Arena, Violettes als Gas. */
