@@ -82,7 +82,7 @@ async function loop(ms: number): Promise<void> {
 let leistung: Anzeige; let lahm = false; /* der Prozessor zeichnet statt der Grafikkarte */ function quality(): void { const q = save.set.quality === 'niedrig' ? .55 : lahm && save.set.quality === 'auto' ? .5 : 1; if (stage.r.quality !== q) { stage.r.quality = q; stage.r.resize(); } }
 /** Tempo setzen: Anzeige, Lautstärke und Lichtblitze gehen mit, damit schnelles Spulen nicht flackert oder dröhnt. */
 function speed(v = save.set.speed): void {
-  save.set.speed = v; ui.speed(v); stage.calm = save.set.calm || v >= 4; orte.calm = boden.calm = lager.calm = save.set.calm; volume(save.set.vol * (v >= 8 ? .35 : v >= 4 ? .6 : 1));
+  save.set.speed = v; ui.speed(v); stage.calm = save.set.calm || v >= 4; stage.ruhig = save.set.calm; orte.calm = boden.calm = lager.calm = save.set.calm; volume(save.set.vol * (v >= 8 ? .35 : v >= 4 ? .6 : 1));
 }
 const keep = () => { saved = store(save); };
 const syn = (r: Run) => (c: CardId) => R.cardSynergy(c, r);
