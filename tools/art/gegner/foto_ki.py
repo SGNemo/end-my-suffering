@@ -6,14 +6,14 @@ from modell import *
 NEIN='painting, drawing, illustration, cartoon, 3d render, cgi, plastic, toy, figurine, miniature, action figure, doll, statue, glossy, smooth, clean, blurry, noise, text, watermark, extra limbs, deformed hands'
 STIL='photograph, film still from a grim dark fairy tale movie, real life-size person or creature in a real place, weathered, dirty, worn, muted colors, extremely detailed texture, sharp focus, soft light, plain grey background, '
 P=dict(
- riese='full body of a huge fat ogre, pale old human skin with pores, wrinkles, veins, warts, body hair and mud, greasy leather loincloth, heavy wooden club with rusty nails',
- koch='full body of a fat old sleeping medieval cook, wrinkled face with stubble, eyes closed, heavy stained linen apron, limp linen chef hat, grey wool shirt, one open empty hand, thorny green vines around the arm',
+ riese='huge fat old ogre man, bald head, small angry open eyes, broad nose, shaved face, pale human skin with pores, wrinkles, moles, stretch marks, dirt, dark leather loincloth',
+ koch='fat old medieval cook asleep, stubble, eyes closed, dark wool shirt, dirty stained linen apron, linen chef hat, green thorny rose vines around arm, black leather shoes',
  ritter='full body of an empty haunted medieval plate armor, blackened steel, scratches, dents, rust, leather straps, rivets, torn red wool cape, halberd',
  waechter='full body of a gaunt old medieval night watchman, wrinkled face, long grey beard, heavy grey felted wool coat and cape with deep folds, frayed stitched hem, stains and mud, leather boots, halberd, lantern',
  kerze='full body of a servant whose head is a melting wax candle, dripping wax, worn black velvet tailcoat and trousers, purple velvet cape, brass candle snuffer',
  scheuche='full body of a scarecrow, burlap sack head with stitches, old felt hat, straw, faded torn blue linen coat, wooden pole, rusty sickle',
  kuechenjunge='full body of a medieval kitchen boy servant, brown wool cap, stained linen smock, wrinkled cloth, copper frying pan, thorny vines, leather shoes',
- nussknacker='full body of a tall haunted soldier carved from old driftwood, cracked weathered grey wood, almost all red paint peeled off, faded torn uniform cloth, tarnished brass, matted white beard, moth-eaten black bearskin hat',
+ nussknacker='haunted tall soldier with a carved cracked dark wood face, matted white beard, worn torn red wool parade coat, tarnished brass, black bearskin hat, leather boots',
  lebmann='full body of a man-shaped creature of burnt stale gingerbread, porous cracked crumbling crust, mold, broken dirty icing, deep cracks bleeding dark red jam, torn jagged mouth',
  gummi='monstrous bear made of dark cloudy red jelly, wet slime, dirt and leaves stuck to it, bubbles and swallowed bones inside, translucent flesh',
  apfel='rotten red apple with a jagged mouth, shrivelled wrinkled bruised skin, brown rot, grey mold, sunken eye sockets, rotting wet flesh, maggot, gnarled tree roots as legs, withered leaf',
