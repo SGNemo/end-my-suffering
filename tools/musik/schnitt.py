@@ -23,11 +23,20 @@ STUECKE = {
     'dasirrlicht': dict(datei='Crown_of_Frozen_Fire.mp3', art='blende', teile=[(5.712, 33.947), (67.83, 169.477)], ziel=11.359),   # 170/min, Takt 120 klingt wie Takt 8
     'hexe': dict(datei='Hags_Hearth.flac', art='ausklang', teile=[(0, 6.003), (36.003, 60.003), (84.003, 132.003), (156.003, 204.003)], ziel=36.003),   # 160/min
     'rumpel': dict(datei='Faustian_Wheel.flac', art='blende', teile=[(0, 5.408), (16.075, 112.075)], ziel=16.075),   # 180/min
-    'zahnfee': dict(datei='Sugarfang.flac', art='ausklang', teile=[(1.627, 51.227), (76.827, 153.627)], ziel=12.827),   # 150/min, Platzhalter bis zu ihrem eigenen Stück; die leiseren Takte 32 bis 48 fehlen
     'sandmann': dict(datei='Midnight_Cradle.flac', art='ausklang', teile=[(19.837, 67.279), (89.604, 134.255), (156.581, 212.395)], ziel=22.628),   # 172/min; vom leisen Anfang bleiben zwei Takte
     'fee': dict(datei='The_Sleeping_Court.flac', art='blende', teile=[(14.147, 128.5)], ziel=38.147),   # 170/min, Takt 91 klingt wie Takt 27; der zweite Taktschlag nach dem Anfang (2,82 s) trifft ihren Namen im Intro
     'blaubart': dict(datei='Labyrinth_of_Iron.flac', art='blende', teile=[(19.92, 84.47), (108.47, 132.47)], ziel=36.47),   # 120/min, Abschnitte zu 12 s; der Einbruch bei 85 bis 96 s und der Anlauf danach fehlen, ein Schlag liegt 1,05 s nach dem Anfang
-    'teufel': dict(datei='Shattered_Mirror_Duel.flac', art='ausklang', teile=[(0, 141.047)], ziel=13.047),   # 150/min, Platzhalter bis zu seinem eigenen Stück
+    'marionette': dict(datei='Marionette_Unbound.flac', art='ausklang', teile=[(0.6, 55.078), (109.478, 157.478), (167.078, 208.678)], ziel=3.878),   # 150/min, die wiederholte Strophe und der Einbruch bei 158 bis 167 s fehlen
+    'frost': dict(datei='Winter_Spirit.flac', art='blende', teile=[(0, 131.227)], ziel=16.027),   # 150/min
+    'nixe': dict(datei='Sunken_Lure.flac', art='ausklang', teile=[(0, 115.207)], ziel=16.007),   # 150/min
+    'heinrich': dict(datei='Iron_Bands.flac', art='blende', teile=[(1.56, 116.797)], ziel=14.397),   # 150/min, die stumme Zeit am Anfang fehlt
+    'hans': dict(datei='Hedgehog_Knight.flac', art='ausklang', teile=[(0, 108.028)], ziel=12.028),   # 160/min
+    'geist': dict(datei='Spirit_Unleashed.flac', art='ausklang', teile=[(0, 44.194), (91.09, 168.332)], ziel=22.125),   # 174/min, der leisere Teil bei 44 bis 91 s fehlt
+    'maus': dict(datei='Bone_Crown.flac', art='ausklang', teile=[(0, 128.029)], ziel=12.829),   # 150/min
+    'kater': dict(datei='Mocking_Blade.flac', art='ausklang', teile=[(1.65, 129.881)], ziel=14.681),   # 150/min, die stumme Zeit am Anfang fehlt
+    'einhorn': dict(datei='Cursed_Horn.flac', art='blende', teile=[(0.93, 124.702)], ziel=14.988),   # 175/min, der fast stumme Anfang fehlt
+    'teufel': dict(datei='Fiends_Gambit.flac', art='blende', teile=[(0, 109.456)], ziel=10.79),   # 180/min, der Anfang mit seinen Pausen läuft nur einmal, die Schlussschläge fehlen
+    'zahnfee': dict(datei='Tooth_Fairy.flac', art='blende', teile=[(0.17, 88.201)], ziel=11.401),   # 150/min
     'tod': dict(datei='Patient_Shadow.flac', art='ausklang', teile=[(0, 157.714)], ziel=6.857, laut=-17.5),   # 70/min, mit Absicht ruhig
 }
 AUFTAKT = {   # schlag: wo er in der Quelle liegt, ende: Länge, aus: Ausblenden
