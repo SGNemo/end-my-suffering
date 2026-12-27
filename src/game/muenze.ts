@@ -6,7 +6,7 @@ type Ctx = CanvasRenderingContext2D; const TAU = Math.PI * 2, R = 120;
 /** Dauer in Sekunden und Zeitpunkte: ab wann sie steht, ab wann sie geht. */
 export const WURF_S = 1.9; const STEHT = .82, GEHT = 1.52;
 /** Ort auf der Leinwand (1920 breit): Hand des Helden, Scheitel, Boden vor ihm. */
-const HAND = [648, 470] as const, OBEN = [760, 300] as const, BODEN = [790, 640] as const;
+const HAND = [648, 470] as const, OBEN: [number, number] = [760, 300], BODEN = [790, 640] as const;
 
 function seite(zeichen: (g: Ctx) => void): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = c.height = 2 * R + 8; const g = c.getContext('2d')!; g.translate(R + 4, R + 4); const kreis = (r: number) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); };
@@ -26,6 +26,8 @@ const zahl = (g: Ctx): void => { g.font = "700 150px 'Pirata One',serif"; g.text
 let seiten: Record<Muenze, HTMLCanvasElement> | undefined;
 const lade = (): Record<Muenze, HTMLCanvasElement> => seiten ??= { kopf: ((): HTMLCanvasElement => { const c = seite(kopf), g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, R + 4, R + 4); g.rotate(-.05); augen(g); return c; })(), zahl: seite(zahl) };
 
+/** Vor einem Boss steht oben noch sein Name: Dann bleibt sie darunter. */
+export const unterNamen = (ja: boolean): void => { OBEN[1] = ja ? 505 : 300; };
 /** Ein Bild des Wurfs. t: Sekunden seit Beginn, 0 bis WURF_S. */
 export function male(g: Ctx, t: number, m: Muenze): void {
   g.clearRect(0, 0, 1920, 1080); if (t < 0 || t > WURF_S) return; const S = lade(), gut = m === 'kopf', f = sanft(0, STEHT, t), geht = clamp((t - GEHT) / (WURF_S - GEHT)), e = geht * geht;
