@@ -62,3 +62,13 @@ Wege prüfen: `python3 wegtest.py <figur>` nach dem Packen, die letzte Zahl muss
 - Eine Schürze ist kein Rock: `rock(breite=…)` macht sie nur vorn, `auf=` hält Stoff immer über Haut und Hose, `eng=True` lässt Latz und Gürtel genau mit dem Körper gehen.
 - Nie Beine eines Tiers weit aus der Ruhelage strecken, in der sie gefaltet liegen (Moorkröte): Die Haut reißt in Splitter. Kleine Winkel reichen, der Sprung kommt aus dem Rumpf.
 - `foto_ki.py` nie neben Renderprozessen laufen lassen (über 8 GB). Ohne AMX `GROESSE=.85 SCHRITTE=18`, Stärke .35 bis .45, sonst passen Hände und Kopf nicht mehr zur Form.
+
+## Aus einem Foto des Auftraggebers
+Roggenmuhme, Spindelspinne und Butzemann sind nicht gebaut, sondern aus je einem Foto geformt. Das Foto liegt danach selbst auf dem Körper, deshalb sieht die Figur aus wie bestellt.
+1. Foto freistellen: `aus_foto_frei.py` (Umriss `<name>_rgba.png`, Eingang für die Form `<name>_form.png`). Boden zwischen den Füßen sauber wegnehmen, sonst wächst er an.
+2. Form: freie 3D-KI TripoSG (MIT, ohne Grafikkarte). Einmal einrichten mit `../modell3d/holen.sh` (eigene Python-Umgebung mit `torch`, `transformers`, `diffusers==0.36.0`, `einops`, `jaxtyping`, `safetensors`, `trimesh`, `rtree`, `numba`, `fast-simplification`, `scikit-image`, `opencv-python-headless`), dann `formen.py <name>_form.png form.npy` und `entfalten.py form.npy roh.glb 9`. Zusammen etwa 15 Minuten und 5 GB Speicher je Figur, nichts daneben rechnen.
+3. Gelenke in `aus_foto.json` eintragen, in Bildpunkten des Fotos (2000 breit). `rock` hängt Rock und Schöße an die Hüfte, `nur_vorn` (Mitte und Radius) hält ein Gesicht von der Rückseite fern.
+4. `python -I aus_foto.py <name> roh.glb <name>_rgba.png $WERK/form/<name>.npz pruef.jpg` (10 Sekunden). Im Prüfbild müssen Umriss und Foto aufeinander liegen und die Farben rechts an Gelenken wechseln.
+5. `<name>.py` nach dem Muster `roggenmuhme.py` (`figur()` aus `fotofigur.py`), rechnen und packen wie alle anderen.
+
+Weitere Angaben je Figur in `aus_foto.json`: `loch` (dunkle Augenhöhlen), `nur_vorn` (dieser Teil des Fotos liegt nur auf der Vorderseite), `rock` (Saum, der als Ganzes mitgeht), `fest` (Gelenke im Raum statt auf dem Foto), `beine` (Spinnenbeine von selbst finden), `scheibe` (starres Rad, vom Körper gelöst), `drehung` und `flucht` (aus welchem Blick das Foto aufgenommen ist).

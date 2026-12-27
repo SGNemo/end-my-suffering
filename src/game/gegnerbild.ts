@@ -14,7 +14,7 @@ const TODZEIT = FALL * 2;
 const RUHIG: Record<string, number> = { ratte: 3.4 };
 export const ruheZeit = (sprite: string): number => RUHIG[gegnerName(sprite).replace(/\d$/, '')] ?? (RUNDE[sprite] ?? 1.7) * 1.6;
 /** Welches Bild des Angriffs im Flug steht: Tiere strecken sich, wer eine Waffe trägt, bleibt geduckt. */
-const SPRUNG: Record<string, number> = { ratte: .46, pfeifratte: .46, moorkroete: .47, gummi: .46, apfel: .46, wachhund: .47 };
+const SPRUNG: Record<string, number> = { ratte: .46, pfeifratte: .46, moorkroete: .47, gummi: .46, apfel: .46, wachhund: .47, spindelspinne: .47 };
 /** Figuren, die selbst Licht geben. */
 export const LAMPE: Record<string, { r: number; s: number; c: [number, number, number] }> = { kerze: { r: 300, s: .55, c: [1, .66, .30] }, waechter: { r: 220, s: .26, c: [.22, .95, .50] } };
 export function gegnerLampe(b: GegBild): [number, number] | null { const G = GEGNER[b.n]!, A = G.f[b.a]!, B = G.f[b.b]!; return A[6] === undefined || B[6] === undefined ? null : [A[6] + (B[6] - A[6]) * b.q, A[7]! + (B[7]! - A[7]!) * b.q]; }

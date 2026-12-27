@@ -26,7 +26,7 @@ const WARM: V3 = [1, .60, .30], KALT: V3 = [.50, .66, 1], STROH: V3 = [.86, .70,
 const FEDER: readonly [V3, V3] = [[.02, .02, .03], [.20, .18, .24]];
 /** Licht, das langsam verglimmt, damit Staub und Bruchstücke so lange zu sehen sind, wie sie fliegen. Eins je Effekt. */
 const schein = (st: Stage, x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void => st.run(dur, (q, p) => { const k = s * Math.min(1, q * 30) * (.45 * Math.exp(-q * 9) + .55 * (1 - p) ** 1.3) * (st.calm ? .6 : 1); st.r.lights.push({ x, y, r: r * 1.5, s: k * 1.15, c: farbe(c) }); st.r.add.glow(x, y, r * .3, c, .16 * k); }, delay);
-/** Figuren ohne Blut: ein Biss reißt nur ihren Stoff heraus. */ export const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlichtG', 'irrlicht', 'ofen', 'spiegel', 'licht', 'knochen', 'ranke', 'maeher', 'zinn', 'falada']);
+/** Figuren ohne Blut: ein Biss reißt nur ihren Stoff heraus. */ export const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlichtG', 'irrlicht', 'ofen', 'spiegel', 'licht', 'knochen', 'ranke', 'maeher', 'zinn', 'falada', 'spindelspinne', 'butzemann']);
 /** Tritt oder Landung: Staubkranz, bei Schweren mit Erdbrocken und Beben. */
 const tritt = (st: Stage, x: number, y: number, k: number, delay: number): void => { st.after(delay, () => { staub(st, x, y, { r: 210, k, al: .8, dur: 1, farbe: SAND }); if (k > .45) schein(st, x, y - 30, 300 * k + 80, [.72, .74, .86], .7 * k, .6); if (k > .6) splitter(st, x, y - 4, y, 5, { k, stoff: 'stein', kraft: .5, r: [4, 11], liegt: .5 }); }); };
 /** Trockene Dornenranken brechen und fliegen weg. */
@@ -62,6 +62,7 @@ const brocken = (teile: Teile, k: number, c: V3): Omit<Wesen, 'hit'> => ({ gang:
   ab: (st, x, y, b, dir, j) => teile(st, x, y, b, .5 * j, seite(dir)),
   trifft: (st, x, y, b) => schwer(st, x, y, b, k, c),
   stirbt: (st, x, b, f) => { teile(st, x, b - 95, b, .8); st.after(f, () => { teile(st, x, b - 20, b, .9); druck(st, x, b, 440 * k, .6, SAND); schein(st, x, b - 60, 560, c, 1.7, 1.4); st.shake(10 * k); }); } });
+const HALME: readonly [V3, V3] = [[.30, .20, .06], [.92, .74, .36]], LUMPEN: readonly [V3, V3] = [[.06, .05, .04], [.34, .29, .22]];
 const holz: Teile = (st, x, y, b, k, winkel) => { splitter(st, x, y, b, 16 * k, { stoff: 'holz', r: [4, 13], winkel, liegt: 1.3 }); splitter(st, x, y, b, 5 * k, { stoff: 'holz', farbe: [[.22, .02, .03], [.72, .12, .12]], r: [6, 14], winkel, liegt: 1.3 }); };
 const blech: Teile = (st, x, y, b, k, winkel) => { splitter(st, x, y, b, 10 * k, { stoff: 'blech', r: [8, 20], kraft: .85, winkel, liegt: 1.4 }); funken(st, x, y, 24 * k, { pal: BLECH, boden: b }); if (k > .75) rauch(st, x, y, { r: 80, weit: 50, al: .4, farbe: [.55, .66, .95], steig: 70, dur: 1.5 }); };
 const tuch: Teile = (st, x, y, b, k, winkel) => { splitter(st, x, y, b, 11 * k, { stoff: 'fetzen', farbe: [[.03, .05, .05], [.20, .30, .28]], r: [6, 16], winkel, liegt: 1 }); splitter(st, x, y, b, 6 * k, { stoff: 'glas', r: [4, 9], winkel }); glut(st, x, y, 9 * k, { pal: LEAF, weit: 60, steig: 80, dur: 1.3 }); };
@@ -92,6 +93,13 @@ const KLEINE: Record<string, Wesen> = {
   nussknacker: { ...brocken(holz, .95, WARM), hit: .58 },
   waechter: { ...brocken(tuch, .8, GRUEN), hit: .58, atem: [4.2, 24, 150] },
   musikanten: { ...brocken(feder, 1.05, [.80, .92, .80]), hit: .6 },
+  // Halme fliegen, ihre Krallen reißen von oben: Blut statt Druckwelle
+  roggenmuhme: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 16 * k, { stoff: 'holz', farbe: HALME, r: [3, 10], kraft: .8, winkel, liegt: 1.4 }); splitter(st, x, y, b, 4 * k, { stoff: 'fetzen', farbe: LUMPEN, r: [4, 11], winkel }); }, .5, [1, .80, .46]), hit: .52, schwer: .45,
+    trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 190); splitter(st, x, y, b, 10, { stoff: 'holz', farbe: HALME, r: [3, 8], kraft: .8, winkel: seite(dir) }); staub(st, x, b, { r: 150, al: .5, farbe: SAND }); schein(st, x, y, 560, [1, .74, .40], 1.7, .8); st.shake(4); } },
+  // Holz auf Holz, und der Faden stäubt
+  spindelspinne: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 14 * k, { stoff: 'holz', r: [4, 13], winkel, liegt: 1.3 }); splitter(st, x, y, b, 5 * k, { stoff: 'fetzen', farbe: weiss, r: [3, 7], kraft: .6, winkel }); }, .6, KALT), gang: 'satz', hit: .40, schwer: .35, heim: { weg: .7, hoch: .35, staub: .3 },
+    trifft: (st, x, y, b, dir, t) => { if (!t) for (const d of [-26, 26]) spritzer(st, x + d, y, { r: 120, dir, boden: b }); splitter(st, x, b - 8, b, 9, { stoff: 'stein', r: [4, 11], kraft: .7 }); splitter(st, x, y, b, 6, { stoff: 'holz', r: [3, 9], kraft: .8 }); staub(st, x, b, { r: 170, al: .75, dur: 1, farbe: SAND }); schein(st, x, y, 560, KALT, 1.8, .8); st.shake(8); } },
+  butzemann: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 15 * k, { stoff: 'fetzen', farbe: LUMPEN, r: [5, 14], kraft: .8, winkel, liegt: 1.4 }); staub(st, x, y, { r: 90, al: .4 * k, farbe: SAND }); }, .7, KALT), hit: .56, schwer: .7, atem: [3.4, 40, 150] },
   egel: { gang: 'satz', hit: .22, schwer: .2, liegt: .4, heim: { n: 2, weg: .65, hoch: .75, um: false, bild: ['a5', 'a3', 'a4', 'a6'], staub: .3 },
     ab: (st, x, y, b, dir, k) => spritzer(st, x, y, { r: 110 * k, dir, boden: b, farbe: [.36, .01, .06] }),
     trifft: (st, x, y, b, dir, t) => klein(st, x, y, b, dir, t, 165),
