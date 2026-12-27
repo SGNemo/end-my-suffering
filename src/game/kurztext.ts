@@ -26,12 +26,13 @@ export function liste(l: R.Effect[]): string {
 }
 const gross = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 export function antwort(r: R.Run, w: R.Choice): Antwort {
-  const k = R.chance(r, w), gut = w.win.filter(e => !istPreis(e)), kostet = [...w.preis ? [`${w.preis} Zähne`] : [], ...w.win.filter(istPreis).map(preis)], g = R.gibtNochKarte(w.win), s = R.gibtNochKarte(w.lose), rest: string[] = [];
+  const k = R.chance(r, w), g = R.gibtNochKarte(w.win), s = R.gibtNochKarte(w.lose), echt = (l: R.Effect[], karte: boolean): R.Effect[] => karte ? l.filter(e => e.t !== 'nothing') : l; // „Nichts“ stimmt nicht, wenn es noch eine Karte gibt
+  const gut = echt(w.win.filter(e => !istPreis(e)), g), sonst = echt(w.lose, s && !g), kostet = [...w.preis ? [`${w.preis} Zähne`] : [], ...w.win.filter(istPreis).map(preis)], rest: string[] = [];
   if (kostet.length) rest.push(`kostet ${und(kostet)}`);
-  if (w.chance >= 1) { if (g) rest.push(gut.length ? 'dazu eine normale Karte' : ''); } else if (g && s) rest.push('immer dazu eine normale Karte'); else if (g) rest.push('klappt es, dazu eine normale Karte'); else if (s) rest.push('sonst immerhin eine normale Karte');
+  if (w.chance >= 1) { if (g) rest.push(gut.length ? 'dazu eine normale Karte' : ''); } else if (g && s) rest.push('immer dazu eine normale Karte'); else if (g) rest.push('klappt es, dazu eine normale Karte'); else if (s && sonst.length) rest.push('sonst immerhin eine normale Karte');
   if (k > w.chance) rest.push(`dein Glück: ${pz(k - w.chance)} mehr Chance`);
   const was = gut.length ? liste(gut) : g ? 'eine normale Karte' : 'nichts';
-  return { text: w.text, chance: k, zu: R.fehlt(r, w) ?? '', gewinn: w.chance < 1 ? `<b>${pz(k)}:</b> ${was}, sonst ${liste(w.lose)}` : gross(was), rest: rest.filter(Boolean).map(gross).join('. ') };
+  return { text: w.text, chance: k, zu: R.fehlt(r, w) ?? '', gewinn: w.chance < 1 ? `<b>${pz(k)}:</b> ${was}, sonst ${sonst.length ? liste(sonst) : 'eine normale Karte'}` : gross(was), rest: rest.filter(Boolean).map(gross).join('. ') };
 }
 /** Eine Antwort als Beschriftung, überall gleich aufgebaut. Wie sie aussieht, bestimmt allein das Ereignis (`web/szenen.css`). */
 export const antwortHtml = (a: Antwort): string => fest(`<h3>${a.text}</h3><p>${a.gewinn}</p>${a.rest || a.zu ? `<small>${a.zu ? `<i>${a.zu}</i>` : a.rest}</small>` : ''}`);

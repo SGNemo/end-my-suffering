@@ -34,7 +34,7 @@ const TRAEGER: Record<Spielweise, string> = { kerzen: 'Kerzenprinz', glueck: 'Ru
 export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false, /** Schon verbessert (`ist`) oder gerade zur Wahl (`wird`). */ plus?: 'ist' | 'wird' | false): string {
   const c = CARDS[id], s = syn ? [...syn.cards, ...syn.troops] : [];
   const passt = !syn ? '' : s.length ? verbund(id, s) : first ? c.eigen ? '' : 'damit beginnt deine Kette' : c.wenn || c.makes.length ? 'eröffnet einen neuen Weg' : 'hilft jedem Build';
-  return kartenBild(id, `<span class="kt">${zeichenHtml(id)}<h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${(c.wenn ? `Wenn ${c.wenn}, ${c.dann}.` : `Immer ${c.dann}.`).replaceAll(' %', '\u00a0%')}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}<span class="kf"><b>${c.eigen ? `Nur ${TRAEGER[c.eigen]}` : STUFEN[c.stufe].name}</b>${passt ? `<i>${passt}</i>` : ''}</span></span>`);
+  return kartenBild(id, `<span class="kt">${zeichenHtml(id)}<h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${(c.wenn ? `Wenn ${c.wenn}, ${c.dann}.` : `Immer ${c.dann}.`).replaceAll(' %', '\u00a0%')}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}<span class="kf${(c.eigen ? 11 : 8) + passt.length > 34 ? ' zwei' : ''}"><b>${c.eigen ? `Nur ${TRAEGER[c.eigen]}` : STUFEN[c.stufe].name}</b>${passt ? `<i>${passt}</i>` : ''}</span></span>`);
 }
 /** Zeichen je Relikt. Platzhalter, bis die echten Gegenstände gezeichnet sind. */
 const RELIK_ICON: Record<RelikId, string> = { uhr: 'tempo', stummel: 'feuer', schuh: 'zahn', fingerhut: 'tropfen', zahnrad: 'tempo', spiegel: 'scherben', pfeife: 'zahn', nagel: 'krit', puppe: 'schild', flakon: 'gift', zunder: 'feuer', gabel: 'blitz', beutel: 'milchzahn', laterne: 'glut', blatt: 'kette', wuerfel: 'krit', herz: 'herz', maske: 'schaedel', kranz: 'herzdunkel', augen: 'krit', blei: 'axt' };
@@ -51,7 +51,7 @@ export const gefKarte = (id: TroopId, text: string, stark = false): string => `<
 export const TROOP_CLS = 'card troop st-common';
 export function troopHtml(id: TroopId, syn?: CardId[]): string {
   const t = TROOPS[id], g = GEFAEHRTEN[id];
-  return gefKarte(id, `<p>${t.ruf}</p><p class="ga"><b>Immer</b>${g.passiv.text}</p><p class="ga"><b>Großer Moment: ${g.aktiv.name}</b>${g.aktiv.text} Lädt durch ${g.aktiv.laedt}.</p>${syn?.length ? `<span class="kf"><i>passt zu ${CARDS[syn[0]!].name}${syn.length > 1 ? ` +${syn.length - 1}` : ''}</i></span>` : ''}`);
+  return gefKarte(id, `<p>${t.ruf}</p><p class="ga"><b>Immer</b>${g.passiv.text}</p><p class="ga"><b>Großer Moment: ${g.aktiv.name}</b>${g.aktiv.text} Lädt durch ${g.aktiv.laedt}.</p>${syn?.length ? `<span class="kf"><i>passt zu ${CARDS[syn[0]!].name}${syn.length > 2 ? ` und ${syn.length - 1} weiteren` : syn[1] ? ` und ${CARDS[syn[1]].name}` : ''}</i></span>` : ''}`);
 }
 /** Farbe des Rahmens und Klasse für die Seltenheit. */
 export const stufeCls = (id: CardId): string => `st-${CARDS[id].stufe}`;

@@ -309,7 +309,7 @@ async function shop(r: Run): Promise<void> {
   const auslage = (w: R.Ware): Opt => {
     const zustand = weg.has(w) ? 'leer' : w.preis > r.zaehne ? 'teuer' : '', off = !!zustand;
     if (w.t === 'card') return { html: `<span class="card ${stufeCls(w.id)}">${cardHtml(w.id, syn(r)(w.id))}</span>${preis(w)}`, cls: `ware karte ${zustand}`, off, col: COL[CARDS[w.id].farbe], passt: [...syn(r)(w.id).cards, ...syn(r)(w.id).troops] };
-    const [b, name, text, col] = w.t === 'troop' ? ['p_' + w.id, TROOPS[w.id].name, R.voll(r) ? 'Tausche ihn gegen einen deiner Gefährten. Oder verbessere einen.' : `Zieht mit dir. ${TROOPS[w.id].ruf}`, COL[TROOPS[w.id].farbe]] : w.t === 'relikt' ? ['', RELIKTE[w.id].name, reliktText(w.id), '#d8b25a'] : DING[w.t];
+    const [b, name, text, col] = w.t === 'troop' ? ['p_' + w.id, TROOPS[w.id].name, R.voll(r) ? 'Kommt für einen deiner Gefährten mit. Oder einer von ihnen wird besser.' : `Zieht mit dir. ${TROOPS[w.id].ruf}`, COL[TROOPS[w.id].farbe]] : w.t === 'relikt' ? ['', RELIKTE[w.id].name, reliktText(w.id), '#d8b25a'] : DING[w.t];
     return { html: `<span class="dg">${b ? `<img src="${BILD[b] ?? ''}" alt="" draggable="false">` : reliktIcon((w as { id: RelikId }).id)}</span><span class="tx"><h3>${name}</h3><p>${text}</p></span>${preis(w)}`, cls: `ware ding ${w.t} ${zustand}`, off, col };
   };
   for (;;) {
