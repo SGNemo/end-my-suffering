@@ -175,3 +175,15 @@ export const KATER_P = satz({
 });
 /** Ruhe: Er langweilt sich. Lange dasselbe Gewicht, dann mustert er dich, lauscht oder wiegt sich, als hätte er alle Zeit. */
 export function katerRuhe(t: number): Blattpose { const u = t % 11.3, P = KATER_P; return u > 2.6 && u < 4.4 ? P.mustert : u > 5.6 && u < 6.5 ? P.lauscht : u > 8.1 && u < 10.2 ? P.wiegt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
+/** Menschenfresser: nur Stücke von ihm. k1 Hand, die auf den Fingerspitzen steht, k2 Faust, a1 schnippender Finger, a2 flache Hand, r2 zuckende Hand mit zerrissenem Aufschlag, r1 Stiefel (gezeichnet mit gehobener Spitze, `rot` -.36 stellt ihn flach auf den Boden), g1 Gesicht, g2 Gesicht vor Schmerz. */
+export const FRESSER_P = satz({
+  ruhe: { b: 'k1' }, tippt: { b: 'k1', glied: { f: .13 }, dy: -2 }, tippt2: { b: 'k1', glied: { f: -.05, d: -.10 }, dy: -4 }, lauert: { b: 'k1', rot: .05, dy: -7 }, kriecht: { b: 'k1', rot: -.05, glied: { f: .10, d: .08 } }, hebt: { b: 'k1', rot: .10, glied: { f: .16, d: -.16 } }, spreizt: { b: 'k1', rot: -.03, sx: 1.05, glied: { f: .26, d: -.24 } }, stuelpt: { b: 'k1', rot: -.02, glied: { f: .16, d: -.12 } }, schliesst: { b: 'k1', glied: { f: -.20, d: .20 } },
+  faust: { b: 'k2' }, faust2: { b: 'k2', rot: .05 }, schmettert: { b: 'k2', rot: -.10, sy: 1.03 }, presst: { b: 'k2', sy: .95, sx: 1.03 },
+  zielt: { b: 'a1', rot: .10, glied: { z: -.34 } }, spannt: { b: 'a1', rot: .13, glied: { z: -.52 } }, schnippt: { b: 'a1', rot: -.05, glied: { z: .62 } }, zeigt: { b: 'a1', glied: { z: .30 } },
+  holt: { b: 'a2', rot: .24 }, faellt: { b: 'a2', rot: .06 }, patscht: { b: 'a2', sy: .94, sx: 1.03 }, liegt: { b: 'a2' }, streicht: { b: 'a2', rot: .03 }, schlaff: { b: 'a2', rot: -.02, sy: .97 }, schlaff2: { b: 'a2', rot: .01, sy: .985 },
+  zuckt: { b: 'r2', rot: .05 }, zuckt2: { b: 'r2', rot: .14 }, flieht: { b: 'r2', rot: .20, sy: 1.03 },
+  steht: { b: 'r1', rot: -.36 }, wippt: { b: 'r1', rot: -.20 }, stiefelhebt: { b: 'r1', rot: .04 }, stampft: { b: 'r1', rot: -.36, sy: .96, sx: 1.02 }, rutscht: { b: 'r1', rot: -.24 }, kippt: { b: 'r1', rot: .22 },
+  blickt: { b: 'g1' }, blickt2: { b: 'g1', kopf: -5, dreh: -4 }, sucht: { b: 'g1', kopf: 6, dreh: 4 }, verzerrt: { b: 'g2' }, verzerrt2: { b: 'g2', rot: -.03, kopf: -5 },
+});
+/** Die Hand trommelt mit den Fingern, wartet, trommelt wieder. Der Stiefel wippt, wie jemand, der es eilig hat. Das Gesicht sucht, was ihn da gestochen hat. */
+export function fresserRuhe(t: number, teil: number): Blattpose { const P = FRESSER_P; if (teil === 2) { const u = t % 3.1; return u < .7 ? P.verzerrt2 : u < 1.7 ? P.blickt : u < 2.5 ? P.blickt2 : P.sucht; } if (teil === 1) { const u = t % 3.4; return u > 1.5 && u < 2.9 && Math.floor(u * 5.6) % 2 ? P.wippt : P.steht; } const u = t % 5.2; return u < 1.5 ? [P.tippt, P.ruhe, P.tippt2, P.ruhe][Math.floor(u * 9) % 4]! : u < 3.3 ? P.ruhe : u < 4.3 ? P.lauert : P.kriecht; }

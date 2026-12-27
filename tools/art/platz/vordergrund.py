@@ -159,6 +159,20 @@ def gruft():
         while y<l: w=w*.7+R.gauss(0,9); x+=w; y+=R.uniform(26,44); P.append(Vector(wo(x,y)))
         n=len(P); rohr(P,[r*(1-.9*k/n)*(1+.18*noise.noise(Vector((k*.6,px,0))))+.012 for k in range(n)],borke,5)
         for k in range(2,n,2): d_=Vector((R.gauss(0,.8),0,-R.uniform(.5,1.6))); rohr([P[k],P[k]+d_*.5+Vector((R.gauss(0,.16),0,0)),P[k]+d_],[r*.28,r*.16,.01],borke,2)
+def dorf():
+    """Links unten ein Stück zertretenes Schieferdach mit gebrochenen Sparren, rechts unten ein umgeknickter Zaun und Bruchstein, oben links hängt eine Dachkante herein."""
+    sch=stoff('roof_slates_02',1.6,(.8,.9,1),.5,sat=.4); hl=stoff('medieval_wood',1.3,sat=.4)
+    def platten(P0,P1,reihen,k):
+        a,b=Vector(wo(*P0)),Vector(wo(*P1)); d=(b-a); n=int(d.length/.62)
+        for j in range(reihen):
+            for i in range(n+1):
+                if R.random()<.10: continue
+                p=a+d*(i+.5*(j%2))/n; o=kiste(p.x+R.gauss(0,.05),p.y-.05*j,p.z-k*.5*j,.72,.10,.78,sch,0,.03); o.rotation_euler=(R.gauss(.25,.05),math.atan2(-d.z,d.x)+R.gauss(0,.06),0)
+    platten((-120,790),(330,1090),3,1); platten((-80,-70),(330,-40),2,1)
+    for p,q_,r in (((60,1120),(210,690),.17),((250,1160),(420,880),.13),((-20,900),(-10,560),.15),((330,-60),(352,70),.13),((180,-60),(196,48),.12)): rohr([Vector(wo(*p)),Vector(wo((p[0]+q_[0])/2+R.gauss(0,8),(p[1]+q_[1])/2)),Vector(wo(*q_))],[r,r*.92,r*.35],hl,3)
+    for x,h_,k in ((1600,900,.10),(1700,840,-.05),(1800,800,.16),(1890,745,-.10)): rohr([Vector(wo(x,1130)),Vector(wo(x+k*260,h_))],[.22,.19],hl,2)
+    rohr([Vector(wo(1540,1010)),Vector(wo(1960,870))],.13,hl,2)
+    for x,y,g_ in ((1480,1090,1.3),(1590,1110,1.6),(1720,1100,1.5),(1850,1090,1.8),(1930,1000,1.4)): X,Y,Z=wo(x,y,-16.6); block(E,X,Y,Z-g_/2,g_*1.4,g_,g_,R,R.random(),(R.gauss(0,.3),R.gauss(0,.3)))
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))
