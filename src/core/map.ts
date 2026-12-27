@@ -52,6 +52,14 @@ const HOHLWEG: EnemyId[][][] = [
   [['ritter', 'ritter'], ['butzemann', 'waechter'], ['waechter', 'roggenmuhme', 'scheuche']],
   [['ritter', 'ritter', 'ratte'], ['butzemann', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme']],
 ];
+/** Zweite Etappe, anderer Weg: das geduckte Dorf. Der Nachtwächter ist geblieben, sonst nur, was auf den Feldern steht und in leeren Kammern wohnt. Gleiche Stärken wie im Hohlweg. */
+const DORF: EnemyId[][][] = [
+  [['scheuche', 'scheuche'], ['waechter', 'ratte'], ['roggenmuhme', 'ratte', 'ratte']],
+  [['butzemann', 'ratte'], ['waechter', 'roggenmuhme'], ['scheuche', 'scheuche', 'ratte']],
+  [['butzemann', 'scheuche'], ['waechter', 'waechter'], ['roggenmuhme', 'scheuche', 'ratte', 'ratte']],
+  [['musikanten', 'waechter'], ['butzemann', 'roggenmuhme'], ['waechter', 'roggenmuhme', 'scheuche']],
+  [['butzemann', 'butzemann', 'ratte'], ['musikanten', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme']],
+];
 /** Zweite Etappe, anderer Weg: der Saal des Zauberers. Sein Hofstaat dient jetzt dem Kater, die Ratten stehen auf dem Speiseplan. Gleiche Stärken wie im Schloss. */
 const THRONSAAL: EnemyId[][][] = [
   [['kerze', 'kerze'], ['ratte', 'ratte', 'ratte'], ['kerze', 'ratte', 'ratte']],
@@ -92,6 +100,14 @@ const SPEICHER: EnemyId[][][] = [
   [['koch', 'nussknacker'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['nussknacker', 'nussknacker', 'nussknacker']],
   [['koch', 'koch'], ['koch', 'spindelspinne', 'pfeifratte'], ['nussknacker', 'spindelspinne', 'butzemann', 'pfeifratte']],
 ];
+/** Dritte Etappe, siebter Weg: der Bootsschuppen. Ihr herbeigewünschter Hofstaat, Wächter, Köche und Musikanten, dazu die Ratten, die immer da waren. Gleiche Stärken wie in der Stadt. */
+const KUESTE: EnemyId[][][] = [
+  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'kuechenjunge', 'kuechenjunge']],
+  [['koch'], ['musikanten'], ['spindelspinne', 'waechter']],
+  [['koch', 'kuechenjunge'], ['musikanten', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte']],
+  [['koch', 'waechter'], ['musikanten', 'waechter'], ['spindelspinne', 'waechter', 'pfeifratte', 'pfeifratte']],
+  [['koch', 'koch'], ['musikanten', 'koch'], ['waechter', 'waechter', 'spindelspinne']],
+];
 /** Dritte Etappe, vierter Weg: die Flaschengruft. Was sich in alten Kellern hält, gleiche Stärken wie in der Stadt. */
 const GRUFT: EnemyId[][][] = [
   [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'kerze'], ['kerze', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
@@ -123,7 +139,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'ballsaal' | 'rosen' | 'brunnen';
+export type Schauplatz = 'wald' | 'kueste' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'ballsaal' | 'rosen' | 'brunnen' | 'machandel' | 'dorf';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -140,6 +156,7 @@ export const BOSSE = {
   frost:       { stufe: 0, name: 'Das erfrorene Dorf', ort: 'winter', fights: FIGHTS, boss: ['frost'], bereit: true },
   hans:        { stufe: 0, name: 'Der Dornenwald', ort: 'dorn', fights: FIGHTS, boss: ['hans'], bereit: true },
   nixe:        { stufe: 0, name: 'Der stille Teich', ort: 'teich', fights: FIGHTS, boss: ['nixe'], bereit: true },
+  machandel:   { stufe: 0, name: 'Der Machandelhof', ort: 'machandel', fights: FIGHTS, boss: ['machandel'], bereit: true },
   einhorn:     { stufe: 0, name: 'Der Birkenwald', ort: 'birken', fights: FIGHTS, boss: ['einhorn'], bereit: true },
   schwestern:  { stufe: 0, name: 'Der Rosengarten', ort: 'rosen', fights: FIGHTS, boss: ['schwestern'], bereit: true },
   koenigin:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], bereit: true },
@@ -148,6 +165,7 @@ export const BOSSE = {
   blaubart:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['blaubart'], bereit: true },
   marionette:  { stufe: 1, name: 'Das verlassene Theater', ort: 'theater', fights: THEATER, boss: ['marionette'], bereit: true },
   heinrich:    { stufe: 1, name: 'Der Hohlweg', ort: 'hohlweg', fights: HOHLWEG, boss: ['heinrich'], bereit: true },
+  menschenfresser: { stufe: 1, name: 'Das geduckte Dorf', ort: 'dorf', fights: DORF, boss: ['menschenfresser'], bereit: true },
   kater:       { stufe: 1, name: 'Der Saal des Zauberers', ort: 'thronsaal', fights: THRONSAAL, boss: ['kater'], bereit: true },
   froschkoenig: { stufe: 1, name: 'Der Brunnengarten', ort: 'brunnen', fights: BRUNNEN, boss: ['froschkoenig'], bereit: true },
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
@@ -156,6 +174,7 @@ export const BOSSE = {
   fee:         { stufe: 2, name: 'Das schlafende Schloss', ort: 'schlaf', fights: DORNEN, boss: ['fee'], bereit: true },
   teufel:      { stufe: 2, name: 'Die Hölle', ort: 'hoelle', fights: HOELLE, boss: ['teufel'], bereit: true },
   geist:       { stufe: 2, name: 'Die Flaschengruft', ort: 'gruft', fights: GRUFT, boss: ['geist'], bereit: true },
+  ilsebill:    { stufe: 2, name: 'Der Bootsschuppen', ort: 'kueste', fights: KUESTE, boss: ['ilsebill'], bereit: true },
   maus:        { stufe: 2, name: 'Der alte Speicher', ort: 'speicher', fights: SPEICHER, boss: ['maus'], bereit: true },
   taenzerin:   { stufe: 2, name: 'Der verlassene Ballsaal', ort: 'ballsaal', fights: BALLSAAL, boss: ['taenzerin'], bereit: true },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },

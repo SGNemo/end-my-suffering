@@ -322,3 +322,47 @@ test('Froschkönig: Die Kugel wird nur schwerer, bis sie einen von beiden begrä
   }
   assert.ok(ihn > 3 && dich > 0, `${ihn} ${dich}`);
 });
+test('Menschenfresser: erst die Hand, dann der Stiefel, dann das Gesicht, und wer zu langsam ist, wird gepackt oder überschritten', () => {
+  let sturz = 0, schritt = 0, griff = 0; const K = B.menschenfresser;
+  for (const cards of [STARK, STARK.slice(0, 4), ['schleif']] as CardId[][]) for (let seed = 0; seed < 3; seed++) {
+    const c = zaeh(make('menschenfresser', { seed, cards, troops: cards.length > 1 ? DREI : [] })), b = c.enemies[0]!, dmg = b.dmg; let teil = 0, wert = 0;
+    lauf(c, 500, S => { for (const [i, s] of S.entries()) {
+      if (s.kind !== 'chef') continue; assert.ok(s.wert! >= 0 && s.wert! <= 100);
+      if (s.was === 'teilweh') { assert.equal(s.von, teil); assert.ok(teil < 2 && s.wert! > wert); wert = s.wert!; continue; }
+      if (s.was === 'handweg') { assert.ok(teil === 0 && s.von === 1); assert.ok(S.some(x => x.by !== 'gegner' && x.kind !== 'chef' && x.i < s.i)); }
+      if (s.was === 'stiefelweg') { assert.ok(teil === 1 && s.von === 2); assert.ok(s.hits[0]!.dmg > 0); assert.ok(b.next >= c.t + K.baff - 1e-6); sturz++; }
+      if (s.was === 'augezu') assert.ok(teil === 2 && s.von === 0);
+      if (s.was === 'gepackt') { assert.ok(teil === 0 && s.von === 0); assert.equal(S[i + 1]?.kind, 'angriff'); griff++; continue; }
+      if (s.was === 'siebenmeilen') { assert.ok(teil === 1 && s.von === 0); assert.equal(S[i + 1]?.kind, 'angriff'); schritt++; }
+      teil = s.von!; wert = 0;
+    } assert.equal(b.dmg, dmg, 'seine Wucht ändert sich nur im Hieb'); });
+  }
+  assert.ok(sturz > 3 && schritt > 0 && griff > 0, `${sturz} ${schritt} ${griff}`);
+});
+test('Frau des Fischers: Jede Kette füttert ihren Wunsch, drei Kronen machen sie am stärksten, der vierte Wunsch nimmt ihr alles', () => {
+  const I = B.ilsebill; for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
+    const c = zaeh(make('ilsebill', o)), b = c.enemies[0]!; let kronen = 1, liegt = false, faelle = 0, dmg = b.dmg;
+    lauf(c, 900, S => { for (const s of S) {
+      if (liegt && s.kind === 'angriff') assert.notEqual(s.by, 'gegner', 'ohne Krone schlägt sie nicht zu'); if (s.kind !== 'chef') continue; assert.ok(s.wert! >= 0 && s.wert! <= 100);
+      if (s.was === 'giert') { assert.ok(!liegt && s.wert! >= I.stufe); assert.equal(s.von, kronen); }
+      if (s.was === 'wunsch') { assert.ok(!liegt); assert.equal(s.von, ++kronen); assert.ok(kronen <= 3); assert.equal(s.wert, 0); }
+      if (s.was === 'zuviel') { assert.equal(kronen, 3); assert.equal(s.tuer, ++faelle); assert.ok(s.hits[0]!.dmg > 0); kronen = 0; liegt = true; }
+      if (s.was === 'vonvorn') { assert.ok(liegt); liegt = false; kronen = 1; assert.ok(b.dmg > dmg); dmg = b.dmg; }
+    } });
+    assert.ok(faelle > 1, `${faelle}`);
+  }
+});
+test('Machandelvogel: Jede neue Art von Glied entzündet je Strophe eine Feder, sechs lassen ihn abstürzen, sonst fällt der Mühlstein', () => {
+  const M = B.machandel; let sterne = 0, stuerze = 0;
+  for (const o of [{}, { troops: [], cards: [] as CardId[] }]) {
+    const c = zaeh(make('machandel', o)), b = c.enemies[0]!; let strophe = 0, brennt = 0, frei = 0, neu = 0; const dmg = b.dmg;
+    lauf(c, 1500, S => { for (const [i, s] of S.entries()) {
+      if (c.t < frei - 1e-6 && s.kind !== 'chef') assert.ok(!(s.kind === 'angriff' && s.by === 'gegner'), 'am Boden greift er nicht an'); if (s.kind !== 'chef') continue; assert.ok(s.von! >= 0 && s.von! <= M.federn);
+      if (s.was === 'strophe') { assert.equal(s.wert, strophe + 1); strophe++; neu = 0; assert.equal(s.von, brennt); }
+      if (s.was === 'federbrand') { assert.ok(strophe > 0 && s.wert! > 0); neu += s.wert!; assert.ok(neu <= M.jeStrophe); assert.equal(s.von, brennt += s.wert!); }
+      if (s.was === 'absturz') { assert.ok(strophe > 0 && s.hits[0]!.dmg > 0); stuerze++; strophe = brennt = 0; frei = c.t + M.liegt; }
+      if (s.was === 'muehlstein') { assert.equal(strophe, M.strophen); sterne++; strophe = 0; brennt = s.von!; assert.ok(brennt <= M.restMax); assert.equal(S[i + 1]?.kind, 'angriff'); assert.equal(S[i + 2]?.kind, 'angriff'); }
+    } }); assert.equal(b.dmg, dmg);
+  }
+  assert.ok(sterne > 0 && stuerze > 3, `${sterne} ${stuerze}`);
+});

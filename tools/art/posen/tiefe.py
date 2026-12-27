@@ -11,6 +11,7 @@ def duenn(p, t, r):
     w = np.clip(cv2.GaussianBlur(cv2.dilate(m, np.ones((7, 7), 'u1')).astype('f'), (0, 0), 3) * 1.5, 0, 1); return t * (1 - w) + q * w
 def kopfglatt(p, t, q, f):
     """Strähnen vor dem Gesicht reißen beim Drehen Löcher: Rund um die Augen wird die Tiefe weich, der Kopf dreht sich dann als Ganzes."""
+    if not q['auge']: return t # Hand oder Stiefel allein: kein Kopf
     cx, cy = np.mean([v[:2] for v in q['auge']], 0) * f + q['fuss']; Y, X = np.mgrid[:t.shape[0], :t.shape[1]]; w = np.clip((58 * f - np.hypot(X - cx, Y - cy)) / (16 * f), 0, 1).astype('f'); g = (p[..., 3] > 60).astype('f'); b = lambda u, r: cv2.GaussianBlur(u * g, (0, 0), r) / np.maximum(cv2.GaussianBlur(g, (0, 0), r), 1e-3); return t * (1 - w) + b(t, 9 * f) * w
 def schaetze(p):
     q = cv2.resize(p, (518, 518), interpolation=cv2.INTER_AREA)[..., ::-1] / 255.; return cv2.resize(s.run(None, {s.get_inputs()[0].name: ((q - M) / S).transpose(2, 0, 1)[None].astype('f')})[0][0], p.shape[1::-1], interpolation=cv2.INTER_CUBIC)
