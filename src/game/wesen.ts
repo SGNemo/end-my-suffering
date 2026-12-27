@@ -3,7 +3,7 @@
 import { GEGNER, gegnerName, ruheZeit } from './gegnerbild.ts';
 import { farbe } from './schein.ts';
 import type { V3 } from './gl.ts';
-import { druck, funken, glut, kugel, rauch, splitter, spritzer, staub } from './natur.ts';
+import { druck, feuer, funken, glut, kugel, rauch, splitter, spritzer, staub } from './natur.ts';
 import { ICE, LEAF, TEAL, w2s, type Actor, type Pal, type Pose, type Stage } from './stage.ts';
 
 const klemm = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x)), weich = (t: number): number => t * t * (3 - 2 * t);
@@ -100,6 +100,9 @@ const KLEINE: Record<string, Wesen> = {
   spindelspinne: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 14 * k, { stoff: 'holz', r: [4, 13], winkel, liegt: 1.3 }); splitter(st, x, y, b, 5 * k, { stoff: 'fetzen', farbe: weiss, r: [3, 7], kraft: .6, winkel }); }, .6, KALT), gang: 'satz', hit: .40, schwer: .35, heim: { weg: .7, hoch: .35, staub: .3 },
     trifft: (st, x, y, b, dir, t) => { if (!t) for (const d of [-26, 26]) spritzer(st, x + d, y, { r: 120, dir, boden: b }); splitter(st, x, b - 8, b, 9, { stoff: 'stein', r: [4, 11], kraft: .7 }); splitter(st, x, y, b, 6, { stoff: 'holz', r: [3, 9], kraft: .8 }); staub(st, x, b, { r: 170, al: .75, dur: 1, farbe: SAND }); schein(st, x, y, 560, KALT, 1.8, .8); st.shake(8); } },
   butzemann: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 15 * k, { stoff: 'fetzen', farbe: LUMPEN, r: [5, 14], kraft: .8, winkel, liegt: 1.4 }); staub(st, x, y, { r: 90, al: .4 * k, farbe: SAND }); }, .7, KALT), hit: .56, schwer: .7, atem: [3.4, 40, 150] },
+  // Verkohlte Kruste springt ab, darunter glüht er. TON: Kruste bricht, Glut faucht
+  koehler: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 13 * k, { stoff: 'stein', farbe: KRUSTE, r: [4, 13], kraft: .85, winkel, liegt: 1.5 }); glut(st, x, y, Math.round(8 * k), { weit: 34, steig: 110, dur: 1.3 }); funken(st, x, y, 7 * k, { boden: b, k: .7 }); }, .8, WARM), hit: .56, schwer: .75, atem: [3.8, 26, 178],
+    trifft: (st, x, y, b) => { schwer(st, x, y, b, .8, WARM); funken(st, x, y, 22, { boden: b }); glut(st, x, y, 8, { weit: 40, steig: 90, dur: 1 }); } },
   egel: { gang: 'satz', hit: .22, schwer: .2, liegt: .4, heim: { n: 2, weg: .65, hoch: .75, um: false, bild: ['a5', 'a3', 'a4', 'a6'], staub: .3 },
     ab: (st, x, y, b, dir, k) => spritzer(st, x, y, { r: 110 * k, dir, boden: b, farbe: [.36, .01, .06] }),
     trifft: (st, x, y, b, dir, t) => klein(st, x, y, b, dir, t, 165),
@@ -131,6 +134,15 @@ const KLEINE: Record<string, Wesen> = {
     trifft: () => {},
     stirbt: (st, x, b, f) => { splitter(st, x, b - 90, b, 12, { stoff: 'fetzen', farbe: [[.03, .05, .14], [.24, .36, .72]], r: [6, 15], kraft: .8, liegt: 1.4 }); funken(st, x, b - 110, 20, { pal: ICE, boden: b }); schein(st, x, b - 80, 480, [.40, .60, 1], 1.5, 1.4); st.after(f, () => staub(st, x, b, { r: 160, al: .7, farbe: SAND })); } },
 };
+const KRUSTE: readonly [V3, V3] = [[.02, .02, .025], [.19, .17, .17]];
+/** Köhler: Der Hieb hat seine Kruste geöffnet, nach `hit` Sekunden schlägt die Hitze beim Helden ein. TON: Kruste platzt auf, Flamme faucht zurück */
+export function verbrennt(st: Stage, A: Actor, ziel: Actor, hit: number): void {
+  A.offen = st.t; const [x, y] = A.at(A.size * .56), [, b] = A.at(0); st.act(A, .12, .3); schein(st, x, y, 620, [1, .42, .12], 1.7, 1.1);
+  splitter(st, x, y, b, 9, { stoff: 'stein', farbe: KRUSTE, r: [4, 12], kraft: .8, winkel: [2.4, 4.4], liegt: 1.4 }); funken(st, x, y, 16, { boden: b, winkel: [2.5, 4.1] }); glut(st, x, y, 10, { weit: 36, steig: 150, dur: 1.4 });
+  // Eine Feuerzunge läuft flach über den Boden von ihm zum Helden und züngelt dort noch kurz an ihm hoch
+  const [zx, zy] = ziel.at(0), dur = hit + .55; st.run(dur, q => { const p = Math.min(1, q / hit), e = p * p * (3 - 2 * p), aus = 1 - klemm((q - hit) / .55); for (let i = 0; i < 4; i++) { const u = Math.max(0, e - i * .13 * (1 - Math.max(0, (q - hit) / .55))), k = (1 - i * .2) * aus * Math.min(1, q * 14); if (k > .03) feuer(st, x + (zx + 20 - x) * u + i * 9, b + (zy + 6 - b) * u, (62 + 46 * u) * k, { saat: .21 + i * .23, amp: .95 * k, neigung: -.55 * (1 - p) }); } st.r.lights.push({ x: x + (zx - x) * e, y: b + (zy - b) * e - 60, r: 460, s: 1.25 * aus * Math.min(1, q * 14), c: farbe([1, .48, .16]) }); });
+  st.after(hit, () => { funken(st, zx + 24, zy - 90, 12, { boden: zy, winkel: [2.6, 4.4], tempo: [120, 700] }); glut(st, zx, zy - 80, 7, { weit: 36, steig: 120, dur: 1.2 }); });
+}
 export const WESEN: Record<string, Wesen> = {
   riese: { gang: 'wucht', hit: .62, schwer: 1, liegt: .75, atem: [3.4, 34, 205],
     ab: (st, x, y, b, dir, k) => { splitter(st, x, y - 30, b, 4 * k, { stoff: 'fetzen', farbe: [[.09, .05, .03], [.42, .28, .17]], r: [6, 15], kraft: .7 }); staub(st, x + dir * 20, b, { r: 210 * k, al: .75, dur: 1, farbe: SAND }); },
