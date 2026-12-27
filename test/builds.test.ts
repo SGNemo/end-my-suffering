@@ -40,7 +40,7 @@ test('Der Henkerschlag lässt die Hälfte der Blutung stehen', () => {
   for (const i of spiel({ cards: ['klinge', 'adern', 'henker'] })) for (const s of i.steps) if (s.zuend === 'henker') { assert.ok(s.hits.some(h => h.bleed > 0 || h.hp <= 0)); return; }
   assert.fail('kein Henkerschlag');
 });
-test('Donnergroll sammelt fünf Blitze und entlädt sich in genau einem Hieb', () => {
+test('Donnergroll sammelt vier Blitze und entlädt sich in genau einem Hieb', () => {
   let blitze = 0, hiebe = 0;
   for (const i of spiel({ cards: ['klinge', 'himmel', 'groll'] })) for (const s of i.steps) { if (s.by === 'himmel') blitze += s.hits.length; if (s.zuend === 'groll') hiebe++; }
   assert.ok(hiebe > 0); assert.ok(hiebe <= Math.ceil(blitze * B.grollPer / B.grollCap), `${blitze} Blitze, ${hiebe} Hiebe`);
