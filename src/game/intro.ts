@@ -59,7 +59,7 @@ export function name(g: Ctx, klein: string, gross: string, k: number, licht: RGB
   if (k <= 0) return;
   g.save(); g.globalAlpha = k; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.shadowColor = fa(licht, .55); g.shadowBlur = 34; g.fillStyle = farbe; g.font = `64px ${SCHRIFT}`; g.fillText(klein, 150, 500); g.font = `138px ${SCHRIFT}`; g.fillText(gross, 142, 628); g.restore();
 }
-export const SCHRIFT = "'Grenze Gotisch'";
+export const SCHRIFT = "'Pirata One'";
 
 export const dauer = (E: Einstellung[], kurz: boolean): number => kurz ? E[E.length - 1]!.kurz?.s ?? KURZ_S : E.reduce((s, e) => s + e.s, 0);
 let zweit: [HTMLCanvasElement, Ctx] | undefined;

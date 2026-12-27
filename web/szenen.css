@@ -14,7 +14,7 @@
 .s-grab .opt{left:480px;width:960px;text-shadow:inherit}.s-grab .opt:nth-child(1){top:478px}.s-grab .opt:nth-child(2){top:630px}.s-grab .opt:nth-child(3){top:782px}.s-grab .opt:not(:disabled):hover,.s-grab .gewaehlt{color:#ffdca0;text-shadow:0 0 22px #ff9a3a,0 0 5px #ff8a2a}
 .s-grab.danach .sag{left:560px;right:560px;top:470px;font-size:42px}.s-grab .opt.los{left:800px;width:320px;top:800px;margin:0}
 
-#szene .name{position:absolute;font-family:'Grenze Gotisch',Georgia,serif;left:400px;right:400px;top:236px;text-align:center;font-size:176px;line-height:.9;font-weight:600;letter-spacing:2px;color:#a4b4cd;text-shadow:0 -3px 1px #05070c,0 2px 1px #f0f6ff70,0 0 26px #000,0 8px 22px #000}#szene .name b{font-weight:inherit}
+#szene .name{position:absolute;font-family:'Pirata One',Georgia,serif;left:400px;right:400px;top:236px;text-align:center;font-size:176px;line-height:.9;font-weight:600;letter-spacing:2px;color:#a4b4cd;text-shadow:0 -3px 1px #05070c,0 2px 1px #f0f6ff70,0 0 26px #000,0 8px 22px #000}#szene .name b{font-weight:inherit}
 
 /* Beichtstuhl: durch das Gitter gesprochen */
 #szene.s-beichte{background:#070304}#szene.s-beichte canvas{filter:brightness(.92) drop-shadow(0 0 16px #ff5a2050)}.kerzenschein{position:absolute;inset:0;mix-blend-mode:multiply;background:radial-gradient(620px 560px at 180px 860px,#fff,#fff0),radial-gradient(620px 560px at 1750px 880px,#fff,#fff0),radial-gradient(420px 380px at 960px 60px,#7a3a2ab0,#fff0),#54262a;animation:glost 3.1s ease-in-out infinite alternate}@keyframes glost{0%{opacity:1}30%{opacity:.9}55%{opacity:.98}80%{opacity:.86}}

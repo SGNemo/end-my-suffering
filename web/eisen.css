@@ -1,0 +1,111 @@
+/* Gemeinsame Sprache der Anzeige: geschmiedetes Eisen wie an den Karten, Glut für alles, was gerade zählt.
+   Bausteine: .platte (Knopf), .gesicht und .gf>i (Medaillon), .balken (Leben), .link und .arr (Kette), .klinge (Trennlinie), .rahmen-eisen (Tafel).
+   Farben: Schrift --hell, leiser --leise, Betontes --gold, Glut --glut. Teile: eisen.ts, gebaut mit tools/art/ui */
+#spiel{--hell:#efe6d4;--leise:#b0a698;--gold:#f0c983;--glut:#ff7a1f}
+svg.i{background:var(--ui-zeichen) 0 0/1000% 400% no-repeat;filter:none;vertical-align:-.18em}
+h2,h3{letter-spacing:.012em}
+
+/* Medaillon */
+.gesicht{position:relative;flex:none;display:block;width:96px;height:96px}
+.gesicht i{position:absolute;inset:15%;border-radius:50%;background:var(--ui-gesichter) 0 0/800% 400% no-repeat;box-shadow:inset 0 0 14px 4px #000}
+.gesicht:after{content:"";position:absolute;inset:-6%;background:var(--ui-fassung) center/100% 100% no-repeat;filter:drop-shadow(0 5px 8px #000)}
+.gf{display:flex;gap:6px}.gf>i,.tat i{position:relative;box-shadow:none;background:radial-gradient(circle at 45% 35%,#34303a,#08070b 72%);border-radius:50%;overflow:visible}.gf>i{width:62px;height:62px}.gf img{filter:brightness(1.7) contrast(1.05);width:50px;height:50px;border-radius:50%;object-fit:cover}
+.gf>i:after,.med:after,.tat i:after{content:"";position:absolute;inset:-5%;background:var(--ui-ring) center/100% 100% no-repeat;pointer-events:none}
+.zeigt .gf i.passt{box-shadow:0 0 24px 4px #ff9a3a}
+
+/* Lebensleiste: glühendes Wachs im Eisen */
+.balken{position:relative;display:block;width:300px;height:44px;isolation:isolate}
+.balken:before{content:"";position:absolute;z-index:-1;inset:26% 7px 26% 7px;clip-path:polygon(0 50%,10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%);background:linear-gradient(#020203,#17131a)}
+.balken:after{content:"";position:absolute;z-index:2;inset:0;border:solid #0000;border-width:0 40px;border-image:var(--ui-balken) 0 130 fill stretch;pointer-events:none}
+.balken>i{position:absolute;left:14px;top:27%;height:46%;max-width:calc(100% - 28px)}
+.balken>i.hp{background:linear-gradient(180deg,#ffe0a0 0,#f59a35 22%,#c6560f 58%,#5c1c04);box-shadow:0 0 14px #ff7a1f66;transition:width .12s}.balken>i.hp:after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:#fff3d0;box-shadow:0 0 10px 2px #ffc36a}
+.balken>i.lag{background:#f4e6c8;opacity:.75;transition:width .5s .2s}.balken>i.sh{height:18%;background:linear-gradient(#c9fff8,#1fc4b6);box-shadow:0 0 10px #1fd8c8;transition:width .2s}
+.balken .num{position:absolute;z-index:3;left:0;right:0;top:50%;translate:0 -53%;text-align:center;font:400 27px/1 'Pirata One',serif;color:#fff;text-shadow:0 0 5px #000,0 0 3px #000,0 1px 3px #000;letter-spacing:.03em;white-space:nowrap}.balken .num small{font-size:.74em;color:#eadcc6}.balken .num em{margin-left:16px;color:#a8fff6}
+.zst{display:flex;gap:8px}
+
+/* Knopf: geschmiedete Platte. Unter der Maus und beim wichtigsten liegt Glut dahinter */
+.platte,.btn,.link-btn{position:relative;isolation:isolate;border:solid #0000;border-width:0 34px;border-image:var(--ui-schild) 0 128 fill stretch;font:400 34px/1 'Pirata One',serif;letter-spacing:.02em;color:var(--hell);text-align:center;white-space:nowrap;text-shadow:0 0 6px #000,0 2px 3px #000;transition:color .18s,text-shadow .18s,filter .18s,translate .18s;background:none}
+.platte:before,.btn:before,.link-btn:before{content:"";position:absolute;z-index:-1;inset:22% -8px 22%;background:radial-gradient(50% 120% at 50% 105%,#ff8a2ae0,#c2410c80 45%,#7a200000);mix-blend-mode:screen;opacity:0;transition:opacity .22s;pointer-events:none}
+.platte:hover,.btn:not(:disabled):hover,.link-btn:hover{color:#fff4de;text-shadow:0 0 18px #ff8a2a,0 2px 3px #000;filter:brightness(1.22) drop-shadow(0 0 12px #ff6a1a66)}.platte:hover:before,.btn:not(:disabled):hover:before,.link-btn:hover:before{opacity:1;inset:22% -8px 22%;background:radial-gradient(50% 120% at 50% 105%,#ff8a2ae0,#c2410c80 45%,#7a200000)}
+.platte:active,.btn:active,.link-btn:active{translate:0 3px}.platte:after,.btn:after,.link-btn:after,.btn:not(:disabled):hover:after,.link-btn:hover:after{content:none}
+.btn{min-width:460px;height:108px;padding:0 40px 4px;font-size:42px}.btn small{font:400 24px/1 Grenze,serif;color:var(--gold);letter-spacing:0}.link-btn{height:80px;min-height:0;padding:0 26px 2px;font-size:31px}
+.btn.haupt{font-size:48px;height:120px;color:#fff0d6;text-shadow:0 0 20px #ff8a2a,0 2px 3px #000}.btn.haupt:before{opacity:.8}.btn:disabled{filter:brightness(.5)}
+
+/* Überschrift mit Klinge darunter */
+.klinge,.rund header h2:after,.blatt>h2:after,.feuerstelle header h2:after{content:"";display:block;width:560px;height:35px;background:var(--ui-klinge) center/100% 100% no-repeat}
+.rund header h2:after{margin:-2px 0 -4px -26px;width:520px;height:32px}.rund h2{font-size:62px}.ergebnis.rund header h2:after{margin:-14px auto -26px;width:760px;height:48px}.map h2:after,.laden h2:after{display:none!important}.blatt>h2{text-align:center}.blatt>h2:after{margin:0 auto -14px}
+
+/* Kampf: links oben der Held, rechts oben der Boss, unten die Kette */
+.stand{position:absolute;top:14px;pointer-events:none}#heldtafel{left:22px;width:760px;height:180px}#cheftafel{right:22px;width:860px;height:180px}
+.stand .gesicht{position:absolute;z-index:2;left:0;top:0;width:172px;height:172px}#cheftafel .gesicht{left:auto;right:0}#cheftafel .gesicht i{scale:-1 1}
+.stand .balken{position:absolute;left:142px;top:22px;width:560px;height:62px}.stand .balken .num{font-size:33px}#cheftafel .balken{left:auto;right:142px;top:70px;width:680px}
+#cheftafel .hp{background:linear-gradient(180deg,#ff9d86 0,#d0281c 22%,#860c0c 58%,#2f0205);box-shadow:0 0 14px #ff201066}#cheftafel .hp:after{left:0;right:auto;background:#ffd9c8;box-shadow:0 0 10px 2px #ff6a4a}#cheftafel .balken>i{left:auto;right:14px}
+#cheftafel h3{position:absolute;right:176px;top:12px;font-size:52px;line-height:1;white-space:nowrap;text-shadow:0 0 14px #000,0 0 5px #000,0 3px 4px #000}
+.stand .zst{position:absolute;top:104%;left:24px}#cheftafel .zst{left:auto;right:30px;flex-direction:row-reverse;gap:16px}.stand .zst .bl{font-size:38px}.stand .zst .bl b{font-size:32px}
+#heldtafel .gf{position:absolute;left:172px;top:92px;pointer-events:auto}#heldtafel .deck{position:absolute;left:390px;top:90px;height:66px;padding:0 6px 2px;font-size:29px;pointer-events:auto}.deck b{margin-left:12px;font-weight:400;color:var(--gold)}
+#heldtafel.matt .gesicht i{animation:matt 1.1s ease-in-out infinite alternate}@keyframes matt{to{box-shadow:inset 0 0 34px 14px #c0140ccc}}
+.bar{position:absolute;left:0;top:0;height:16px;filter:drop-shadow(0 2px 3px #000)}.bar:before{content:"";position:absolute;inset:0 -6px;clip-path:polygon(0 50%,8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%);background:linear-gradient(#8d8a90,#38353a 45%,#151316 60%,#5a5048)}
+.bar:after{content:"";position:absolute;z-index:-1;inset:0}.bar>i{position:absolute;left:3px;top:4px;height:8px;max-width:calc(100% - 6px)}.bar>.lag{background:#f4e6c8;transition:width .5s .2s;z-index:1}.bar>.hp{z-index:2;background:linear-gradient(#ff8f78,#c4231a 35%,#6a0808);transition:width .12s}.bar.l>.hp{background:linear-gradient(#ffd590,#e07a20 40%,#7a2c06)}.bar>.sh{z-index:3;height:4px;background:#1fd8c8}.bar>.zst{position:absolute;left:-4px;top:18px;gap:5px}
+.bar>.lag:before{content:"";position:absolute;left:0;top:0;height:8px;width:0}
+#oben{top:20px;gap:12px;font:400 27px/1 'Pirata One',serif;letter-spacing:.03em;color:#cfc4b2;text-shadow:0 0 8px #000,0 0 3px #000}#route{gap:13px}#route i,#route .boss,#route .fire{width:11px;height:11px;border:0;border-radius:0;rotate:45deg;transform:none;background:#0a080b;box-shadow:0 0 0 2px #77706c,0 2px 5px 2px #000}#route .done{background:#77706c}#route .now{background:#ffb14e;box-shadow:0 0 0 2px #ffe0a8,0 0 18px 4px #ff7a1f}#route .boss{width:17px;height:17px}#route .fire{box-shadow:0 0 0 2px #b0683a,0 2px 5px 2px #000}
+#glueck{border:0;border-radius:0;background:none;font:400 27px/1.1 'Pirata One',serif;text-shadow:0 0 8px #000,0 0 4px #000}
+#tempo{position:absolute;z-index:3;right:26px;bottom:24px;width:330px;display:grid;gap:8px;pointer-events:auto}#tempo>span{display:flex;justify-content:space-between}#tempo .platte{height:68px;font-size:29px}
+#tempo [data-v]{position:relative;width:78px;height:78px;text-align:center;font:400 31px/78px 'Pirata One',serif;color:var(--leise);text-shadow:0 0 5px #000,0 2px 3px #000;background:radial-gradient(circle,#1c1a1f 30%,#08070a 62%,#0000 64%)}#tempo [data-v]:after{content:"";position:absolute;inset:0;background:var(--ui-ring) center/100% 100% no-repeat}#tempo [data-v]:hover{color:#fff}#tempo .an{color:#fff3dc;background:radial-gradient(circle at 50% 60%,#ffb14e,#d2520f 34%,#4a1404 62%,#0000 64%);filter:drop-shadow(0 0 9px #ff7a1f90)}
+
+#chainbox{position:absolute;left:30px;right:376px;bottom:18px;height:250px;display:flex;gap:56px;font-size:27px}#chainbox:before{content:"";pointer-events:none;position:absolute;inset:-60px -376px -18px -30px;background:linear-gradient(#05040700,#05040760 30%,#050407b0 66%,#050407e8)}
+.spalte{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden}.spalte.aus{flex:1}.spalte.ein{flex:0 0 400px}.titel{flex:none;display:flex;gap:26px;align-items:center;height:34px;font:400 25px/1 'Pirata One',serif;letter-spacing:.03em;color:var(--leise);text-shadow:0 0 6px #000}.titel:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#8d846f80,#8d846f00)}.ein .titel{color:#d98a78}.titel i{font-style:normal}.mehr{order:9;font-size:23px;opacity:.75}#chainbox:hover .mehr{opacity:1;color:#ffd9a4;text-shadow:0 0 14px #ff8a2a}
+.neu-txt{order:1;color:#ffd05c;text-shadow:0 0 14px #ff9a3c,0 0 4px #000;opacity:0;transition:opacity .2s}.neu .neu-txt{opacity:1}
+.rolle{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden}
+.zl{flex:none;display:flex;align-items:center;gap:12px;min-height:40px;opacity:.72;text-shadow:0 0 6px #000,0 0 3px #000}.zl.alt{opacity:.45}.zl.jetzt{opacity:1}.zl .kette{flex:0 1 auto;min-width:0;display:flex;align-items:center;overflow:hidden;padding:0 6px}.zl .wer:not(.med){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zl .mal{flex:none;font-style:normal;font-weight:600;color:#ffe8b8;padding-left:4px}.zl .zahl{flex:none;margin-left:6px;font:400 34px/1 'Pirata One',serif;color:#ffd98a}.zl.jetzt .kette~.zahl{font-size:66px;color:#ffe2a0;text-shadow:0 0 24px #ff7a1a,0 0 6px #000}.ein .zahl,.zl.ein .zahl{color:#ff6f56}.tot{flex:none;color:#ff5a4a;font-weight:600}.plus{flex:none;display:flex;align-items:center;gap:4px;font-weight:600}.hei{color:#9df08c}.sch{color:#7fe6da}
+.strich{flex:none;display:flex;align-items:center;gap:16px;height:34px;font-size:23px;color:#8f877c}.strich:before,.strich:after{content:"";flex:1;height:1px;background:#8d846f50}
+/* Schein der Glieder darf über den Rand, nur zu lange Ketten werden links abgeschnitten */
+.rolle,.spalte{overflow:clip;overflow-clip-margin:44px}.zl.jetzt .kette:not(.voll){overflow:visible}
+/* Kette: jedes Glied ein Medaillon, dazwischen echte Kettenglieder. --s ist sein Durchmesser */
+.zl{--s:var(--kl,36px)}.zl.jetzt{--s:var(--gr,86px)}
+.link{--c:#888;position:relative;z-index:1;flex:none;width:var(--s);height:var(--s)}.med{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:#0b090d 50% 26%/175% no-repeat;box-shadow:inset 0 0 calc(var(--s)*.2) calc(var(--s)*.06) #000,0 0 calc(var(--s)*.16) color-mix(in srgb,var(--c) 60%,#0000)}.med.wer{filter:brightness(1.25);background-size:88%;background-position:50% 40%;background-color:color-mix(in srgb,var(--c) 34%,#0b090d)}
+.med:not([style]){background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--c) 62%,#0b090d),#0b090d 74%)}.med svg{grid-area:1/1;font-size:calc(var(--s)*.60)}.med svg+svg{translate:22% 20%;scale:.78}.med svg:has(+svg){translate:-16% -12%;scale:.86}
+.link .wie{display:none}.link.fusion .med,.link.krit .med{box-shadow:inset 0 0 calc(var(--s)*.12) #000,0 0 calc(var(--s)*.3) var(--c)}
+.mod{position:absolute;z-index:2;right:-4%;bottom:-6%;font-size:calc(var(--s)*.42)}.mod svg{display:block}.mod+.mod{right:auto;left:-4%}
+.arr{flex:none;width:calc(var(--s)*.46);height:calc(var(--s)*.20);margin:0 calc(var(--s)*-.05);background:var(--ui-glied) center/100% 100% no-repeat}.jetzt .arr{filter:drop-shadow(0 0 5px #ff8a2a) brightness(1.5) sepia(.5) saturate(1.8)}
+.zl.jetzt .kette{padding-top:26px;margin-top:-18px}.zl.jetzt.weit .kette{padding-bottom:32px;padding-left:28px;padding-right:46px}.zl.jetzt.weit .arr{width:88px;height:29px;margin:0 -5px}.zl.jetzt.weit .wie{display:block;position:absolute;left:50%;top:104%;translate:-50% 0;white-space:nowrap;font-size:23px;line-height:1;color:#cbbfae}.zl.jetzt.weit .on .wie{color:#fff}
+.zl.jetzt:not(.weit) .kette{padding-bottom:30px}.zl.jetzt:not(.weit) .on .wie{display:block;position:absolute;right:0;top:104%;white-space:nowrap;font-size:24px;line-height:1;color:#fff}
+.jetzt .link.on{animation:schlag .34s cubic-bezier(.2,1.4,.4,1) both}.jetzt .link.on .med{box-shadow:inset 0 0 calc(var(--s)*.1) #000,0 0 calc(var(--s)*.5) calc(var(--s)*.05) var(--c),0 0 calc(var(--s)*.12) #fff6}@keyframes schlag{from{transform:scale(1.55);filter:brightness(3)}}
+.zl.jetzt.zuend .kette{filter:drop-shadow(0 0 8px #ffb84d)}
+.pop{font:400 52px/1 'Pirata One',serif;-webkit-text-stroke:8px #0a0608;letter-spacing:.01em}.pop.big{font-size:78px}
+#sum b{font:400 170px/1 'Pirata One',serif;color:#ffd27a}#banner b{font:400 96px/1.05 'Pirata One',serif}#banner b:after{content:"";display:block;width:900px;height:56px;margin:-4px auto 0;background:var(--ui-klinge) center/100% 100% no-repeat}
+#hint{border:solid #0000;border-width:22px 34px;border-radius:0;padding:0 12px;background:#0b090ce8 padding-box;border-image:var(--ui-rahmen) 260/70px stretch;bottom:296px}#hint.oben{top:210px}
+#ruf{top:196px}#leistung{top:206px}
+
+/* Stand des Runs in den Menüs, dieselben Teile */
+.leiste{right:48px;top:22px;gap:22px}.leiste .gesicht{width:98px;height:98px;margin-right:-44px;z-index:2}.leiste .leben{gap:0}.leiste .balken{width:318px;height:50px}.leiste .balken .num{font-size:27px}.leiste .zz{font:400 38px/1 'Pirata One',serif;color:#fff}.leiste .lz .i{font-size:40px}
+.leiste .deck{display:block;padding:0 6px 2px;border-bottom:0;height:70px;font:400 30px/1 'Pirata One',serif}.leiste .deck:hover{border-color:#0000}
+.hand i{border-radius:3px;box-shadow:0 0 0 2px #0a080c,0 0 0 4px color-mix(in srgb,var(--st) 40%,#4a474b),0 6px 14px #000;margin:0 7px}
+
+/* Hauptmenü: Tafeln hängen an Ketten vom Schriftzug, im Wind schwingen sie ein wenig */
+.herd .opts{left:204px;top:474px;width:640px;gap:22px;transform-origin:50% -60px;animation:haengt 7s ease-in-out infinite}@keyframes haengt{0%,to{rotate:-.28deg}50%{rotate:.28deg}}
+.punkt,.dicht .punkt{width:640px;height:124px;padding:0 24px 4px 34px;border:solid #0000;border-width:0 42px;border-image:var(--ui-schild) 0 128 fill stretch;isolation:isolate;gap:22px;transition:filter .2s}.dicht .opts{gap:14px}.dicht .punkt{height:102px}
+.punkt b,.dicht .punkt b{font:400 50px/1 'Pirata One',serif;color:#d9cfbf}.punkt.erst b,.dicht .erst b{font-size:62px;color:#fff0d6;text-shadow:0 0 22px #ff8a2a,0 2px 4px #000}
+.punkt:before,.punkt:not(:disabled):hover:before{inset:20% -10px;z-index:-1;scale:none;-webkit-mask:none;mask:none;background:radial-gradient(60% 130% at 22% 100%,#ff8a2ae0,#c2410c70 45%,#7a200000);mix-blend-mode:screen}.punkt.erst:before{opacity:.62}
+.punkt:after,.punkt:not(:disabled):hover:after{content:"";position:absolute;z-index:-1;left:14px;right:14px;top:-46px;bottom:auto;width:auto;height:64px;opacity:1;scale:none;transition:none;background:var(--ui-kette) 0 0/16px 64px no-repeat,var(--ui-kette) 100% 0/16px 64px no-repeat}
+.punkt:not(:disabled):hover{filter:brightness(1.2)}.punkt:not(:disabled):hover b,.punkt:not(:disabled):hover small{translate:none}.punkt small{padding-top:6px;font-size:23px;white-space:nowrap;color:#c5b8a4}
+.herd footer{left:96px;bottom:20px;width:860px;font-size:23px;color:#a0968a;text-shadow:0 0 6px #000}
+.wahl button,.wahl button:hover{font-family:'Pirata One',serif;font-weight:400}
+
+/* Heldenwahl, Herdfeuer, Tafeln */
+.held h3{font-size:70px}.helden .zurueck{height:80px;padding:0 20px;top:26px;right:40px}
+.held:before,.held:hover:before{width:420px;height:26px;opacity:.55;background:var(--ui-klinge) center/100% 100% no-repeat;box-shadow:none}.held:hover:before{width:520px;opacity:1;filter:drop-shadow(0 0 10px var(--c))}
+.feuerstelle header h2:after{width:620px;height:39px;margin:-4px 0 0 -30px}.feuerstelle h2{font-size:88px}.feuerstelle header{top:22px}.feuerstelle nav{left:84px;gap:10px;top:158px}.feuerstelle nav button{border:solid #0000;border-width:0 26px;border-image:var(--ui-schild) 0 128 fill stretch;height:74px;padding:0 12px 2px;font:400 35px/1 'Pirata One',serif;isolation:isolate}
+.feuerstelle nav button:after{z-index:-1;left:-8px;right:-8px;top:22%;bottom:22%;height:auto;scale:none;opacity:0;background:radial-gradient(60% 120% at 50% 105%,#ff8a2ae0,#c2410c80 45%,#7a200000);mix-blend-mode:screen;transition:opacity .2s}.feuerstelle nav button:hover:after{opacity:.6}.feuerstelle nav .an:after{opacity:1}
+.zeile2 .z{position:relative;width:88px;height:88px;font-size:46px;line-height:88px;border-radius:50%;background:radial-gradient(circle,#2a2024,#08070a 68%)}.zeile2 .z:after{content:"";position:absolute;inset:-4%;background:var(--ui-ring) center/100% 100% no-repeat}.zeile2.voll .z{background:radial-gradient(circle,#c2510f,#2a0d04 68%)}.zeile2 .z .i{vertical-align:middle}
+.punkte i{width:15px;height:15px;border-radius:0;rotate:45deg;background:#0a080b;box-shadow:0 0 0 2px #6a625c}.punkte{gap:14px!important;margin-right:12px}.punkte .an{background:linear-gradient(135deg,#ffe0a0,#e0600f);box-shadow:0 0 0 2px #c9a970,0 0 12px #ff7a1a90}
+.tat i,.tat.da i{box-shadow:none}.tat img{border-radius:50%}.tat.da i{filter:drop-shadow(0 0 10px #ff8a2a70)}
+.build{border:solid #0000;border-width:0}.build:after{content:"";position:absolute!important;z-index:2;inset:0;border:solid #0000;border-width:44px;border-image:var(--ui-rahmen) 260 stretch;pointer-events:none}.build .kb{inset:6px}.build{padding:86px 24px 16px}.build small{left:26px;bottom:18px}.build .kosten{right:24px;bottom:13px}.build .kb:after{box-shadow:none}
+.stufe2>b{font-weight:400}
+/* Tafel über dem Spiel */
+.sheet:not(.haus):not(.voll) .blatt{border:solid #0000;border-width:34px;padding:22px 60px 40px;border-image:var(--ui-rahmen) 260/120px stretch;background:linear-gradient(#121014f5,#08070af5) padding-box}.sheet:not(.haus):not(.voll) .fuss{position:static;margin:-6px 0 -12px;padding:0;background:none}.haus .fuss{margin-left:-26px}.haus .blatt h2{text-align:left}.haus .blatt h2:after{margin-left:-26px}.sheet:not(.haus):not(.voll) .zeile{padding-bottom:8px}.zeile{border-bottom-color:#c9a97030}
+.wahl button:after,.wahl .an:after{height:14px;bottom:2px;clip-path:none;background:var(--ui-klinge) center/100% 100% no-repeat}.wahl .an:after{scale:1.25 1;filter:drop-shadow(0 0 6px #ff7a1a) brightness(1.4)}
+.lauf{border:solid #0000;border-width:16px;border-radius:0;border-image:var(--ui-rahmen) 260/70px stretch;background:#0b090d padding-box;scrollbar-color:#8a6a48 #0000}.lauf h3{background:#0b090d}.lauf .zl{--s:44px;border-radius:0;background:linear-gradient(90deg,#1b171c,#1b171c00)}.lauf .zl.ein{background:linear-gradient(270deg,#30120f,#30120f00)}.lauf .zl .kette{overflow:visible}.lauf .link .wie{display:none}
+.tliste>div{border-radius:0;box-shadow:none;border:solid #0000;border-width:18px;padding:10px;border-image:var(--ui-rahmen) 260/70px stretch}
+.lb,.weit em,.herdstand i{border-radius:0}.herdstand i{height:14px;clip-path:polygon(0 50%,8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%)}.herdstand i:after{border-radius:0}
+#lade span{height:54px;clip-path:none;background:var(--ui-klinge) center/100% 100% no-repeat}
