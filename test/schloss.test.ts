@@ -11,7 +11,7 @@ import { Buch } from '../src/game/log.ts';
 import { playRun } from '../sim/player.ts';
 
 const STARK: CardId[] = ['klinge', 'himmel', 'wunde', 'gewitter', 'adern', 'durst', 'haut', 'funkenpanzer'];
-const make = (o: Partial<Setup> = {}) => new Combat({ hp: 9999, maxHp: 9999, cards: STARK, troops: [{ id: 'priesterin', hp: 9999 }], enemies: ['kerze', 'kerze', 'koenigin'], tier: 17, seed: 3, ...o });
+const make = (o: Partial<Setup> = {}) => new Combat({ hp: 9999, maxHp: 9999, cards: STARK, troops: [{ id: 'priesterin' }], enemies: ['kerze', 'kerze', 'koenigin'], tier: 17, seed: 3, ...o });
 const alle = (c: Combat, max = 4000): Impulse[] => { const I: Impulse[] = []; while (!c.over && I.length < max) { const i = c.next(); if (!i) break; I.push(i); } return I; };
 const schritte = (I: Impulse[]): Step[] => I.flatMap(i => i.steps);
 

@@ -18,7 +18,7 @@ export const IRRLICHT: Chefart = {
       },
       schaden: (e, dmg) => e === licht ? dmg * (ende < Infinity ? I.auf : I.zu) : dmg,
       // Truppen folgen den Ködern, der Held nur manchmal, allein öfter.
-      ziel(wer) { const k = koeder(); if (ende < Infinity || !k.length) return licht; if (wer !== 'main') return c.rng.pick(k); return c.rng.chance(c.troops.some(t => t.hp > 0) ? I.held : I.allein) ? licht : c.rng.pick(k); },
+      ziel(wer) { const k = koeder(); if (ende < Infinity || !k.length) return licht; if (wer !== 'main') return c.rng.pick(k); return c.rng.chance(c.troops.length ? I.held : I.allein) ? licht : c.rng.pick(k); },
       kette(S) {
         if (ende < Infinity || licht.hp <= 0) return false; const da = koeder().length + 1, n = new Set(S.filter(s => s.by !== 'gegner').flatMap(s => s.hits.filter(h => h.dmg).map(h => h.uid))).size; if (da > 1 && n < I.treffer) return false;
         ende = c.t + I.offen; licht.next = Math.max(licht.next, ende); const ev = schritt(c, 'echt', licht, c.letzter()); ev.step.wert = licht.slot; c.push(ev); return false;

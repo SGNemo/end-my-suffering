@@ -30,7 +30,7 @@ test('Die Richtung steht erst nach zwei passenden Karten fest', () => {
 test('Jeder Zündpunkt kommt im Kampf wirklich vor', () => {
   const faelle: [Zuend, Partial<Setup>][] = [
     ['groll', { cards: ['klinge', 'himmel', 'groll'] }], ['henker', { cards: ['klinge', 'adern', 'henker'] }],
-    ['schild', { cards: ['haut', 'schwer', 'bollwerk', 'scherben', 'vergeltung'], enemies: ['riese', 'ratte', 'ratte'], tier: 3 }], ['meute', { cards: ['meute'], troops: [{ id: 'wolf', hp: 9999 }, { id: 'egel', hp: 9999 }] }],
+    ['schild', { cards: ['haut', 'schwer', 'bollwerk', 'scherben', 'vergeltung'], enemies: ['riese', 'ratte', 'ratte'], tier: 3 }], ['meute', { cards: ['meute'], troops: [{ id: 'wolf' }, { id: 'egel' }] }],
     ['serie', { cards: ['auge', 'flink'] }], ['sturm', { cards: ['klinge', 'himmel', 'himmelszorn'] }],
     ['pest', { cards: ['giftklinge', 'eiter', 'klinge', 'pestbombe', 'pestbeule'] }], ['licht', { cards: ['klinge', 'adern', 'durst', 'ernte', 'zehren'], hp: 500 }], ['brand', { cards: ['brandaxt', 'oel', 'funkenflug', 'flink'] }],
   ];

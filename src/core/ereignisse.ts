@@ -4,7 +4,7 @@
  * Jedes Ereignis gibt etwas, das es nur dort gibt. Eine normale Karte kommt nur dazu, wenn die Antwort selbst keine Karte und kein Relikt bringt (`gibtNochKarte`).
  */
 export type Effect =
-  | { t: 'heal'; pct: number } | { t: 'hurt'; pct: number } | { t: 'maxHp'; n: number } | { t: 'troopHeal' } | { t: 'zaehne'; n: number } | { t: 'nothing' }
+  | { t: 'heal'; pct: number } | { t: 'hurt'; pct: number } | { t: 'maxHp'; n: number } | { t: 'zaehne'; n: number } | { t: 'nothing' }
   /** Eine zusätzliche Karte, mit `ab` mindestens so selten (Rang wie in `STUFEN`). */
   | { t: 'card'; ab?: number }
   /** Drei Karten einer Art, die man sich vorher aussucht. */
@@ -40,11 +40,11 @@ export const EVENTS: GameEvent[] = [
   { id: 'riesenkind', titel: 'Das schlafende Riesenkind', text: 'Sein Gesicht ist aus Porzellan und hat Sprünge bekommen. Unter seinen Fingern glimmt etwas.', wahl: [
     { text: 'Unter die Finger greifen', chance: .5, win: [{ t: 'card', ab: 1 }], lose: [{ t: 'hurt', pct: .22 }], winText: 'Du ziehst eine seltene Karte heraus. Ein Lid zuckt, mehr nicht.', loseText: 'Die Hand schließt sich im Schlaf. Du hörst deine Rippen.' },
     { text: 'Einen Milchzahn ziehen', chance: .75, win: [{ t: 'zaehne', n: 15 }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Er wackelte schon. Er wiegt so viel wie fünfzehn andere.', loseText: 'Er wackelte noch nicht.' },
-    { text: 'Zudecken und danebenlegen', chance: 1, win: [{ t: 'heal', pct: .12 }, { t: 'troopHeal' }], lose: [], winText: 'Es atmet einmal in der Stunde. Du schläfst besser als sonst.', loseText: '' } ] },
+    { text: 'Zudecken und danebenlegen', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: 'Es atmet einmal in der Stunde. Du schläfst besser als sonst.', loseText: '' } ] },
   { id: 'suppe', titel: 'Suppe bei der Hexe', text: '„Iss, Kind. Ist fast nichts Lebendiges mehr drin.“ Sie rührt weiter, ohne hinzusehen.', wahl: [
     { text: 'Den Teller leeren', chance: .7, win: [{ t: 'maxHp', n: 20 }], lose: [{ t: 'maxHp', n: -10 }], winText: 'Etwas in dir wächst. Du fragst nicht, was.', loseText: 'Etwas darin hat zurückgegessen.' },
     { text: 'Eine Karte in den Topf werfen', chance: 1, win: [{ t: 'hurt', pct: .1 }, { t: 'tausch' }], lose: [], winText: 'Sie fischt etwas anderes heraus. Du verbrennst dir die Finger daran.', loseText: '' },
-    { text: 'Höflich nippen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'heal', pct: .08 }], lose: [], winText: 'Deine Gefährten leeren den Rest. Niemand spricht dabei.', loseText: '' } ] },
+    { text: 'Höflich nippen', chance: 1, win: [{ t: 'heal', pct: .12 }], lose: [], winText: 'Deine Gefährten leeren den Rest. Niemand spricht dabei.', loseText: '' } ] },
   { id: 'fuchs', titel: 'Der Fuchs mit den Karten', text: '„Eine Runde? Ich betrüge nie. Also, selten. Also, nicht oft genug.“', wahl: [
     { text: 'Um eine Karte spielen', chance: .6, win: [{ t: 'card' }], lose: [{ t: 'hurt', pct: .18 }], winText: 'Er schiebt dir eine zusätzliche Karte hin. Seine Augen lächeln nicht mit.', loseText: 'Er gewinnt. Der Einsatz war offenbar ein Stück von dir.' },
     { text: 'Hoch setzen', preis: 10, chance: .45, win: [{ t: 'card', ab: 2 }], lose: [{ t: 'nothing' }], winText: 'Du deckst auf. Zum ersten Mal hört er auf zu lächeln.', loseText: 'Er deckt auf. Es sind fünf Asse, und er zeigt sie gern.' },
@@ -66,7 +66,7 @@ export const EVENTS: GameEvent[] = [
   { id: 'wiege', titel: 'Die leere Wiege', text: 'Sie schaukelt von allein. Die Amme daneben hat kein Gesicht. Trotzdem schaut sie dich an.', wahl: [
     { text: 'Jemanden hineinlegen', chance: 1, win: [{ t: 'truppeWeg' }, { t: 'card', ab: 3 }, { t: 'heal', pct: .2 }], lose: [], winText: 'Die Wiege hört auf zu schaukeln. Die Amme drückt dir etwas in die Hand. Du gehst, bevor sie wieder anfängt.', loseText: '' },
     { text: 'Ein Schlaflied summen', chance: .6, win: [{ t: 'truppe' }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Unter dem Bett kriecht jemand hervor, dem das Lied gefallen hat.', loseText: 'Du triffst einen Ton nicht. Die Amme trifft dich.' },
-    { text: 'Leise wieder gehen', chance: 1, win: [{ t: 'troopHeal' }, { t: 'zaehne', n: 5 }], lose: [], winText: 'Im Flur liegt eine Dose mit Milchzähnen. Alle sind beschriftet.', loseText: '' } ] },
+    { text: 'Leise wieder gehen', chance: 1, win: [{ t: 'zaehne', n: 7 }], lose: [], winText: 'Im Flur liegt eine Dose mit Milchzähnen. Alle sind beschriftet.', loseText: '' } ] },
   { id: 'ritter', titel: 'Der Ritter ohne Kopf', text: 'Er versperrt die Brücke und fordert dich heraus. Womit er spricht, bleibt unklar.', wahl: [
     { text: 'Die Herausforderung annehmen', chance: 1, win: [{ t: 'kampf', beute: [{ t: 'card', ab: 2 }] }], lose: [], winText: 'Er nickt. Man erkennt es an den Schultern. Dann pfeift er nach seinem Gefolge.', loseText: '' },
     { text: 'Ihm suchen helfen', chance: .5, win: [{ t: 'card', ab: 1 }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Der Kopf lag im Fluss. Er schenkt dir, was er im Mund hatte.', loseText: 'Du findest einen Kopf. Es ist der falsche, und er beißt.' },
@@ -91,7 +91,7 @@ export const EVENTS: GameEvent[] = [
   { id: 'hochzeit', titel: 'Die Hochzeit der Krähen', text: 'Ein Platz an der Tafel ist noch frei. Vor ihm steht ein Schild mit deinem Namen und dem Wort „Hauptgang“.', wahl: [
     { text: 'Mit der Braut tanzen', chance: .5, win: [{ t: 'maxHp', n: 26 }], lose: [{ t: 'maxHp', n: -12 }], winText: 'Sie führt. Unter dem Schleier ist es sehr still, und du kommst größer heraus.', loseText: 'Sie führt. Du trittst ihr auf die Kralle.' },
     { text: 'Ein Geschenk überreichen', preis: 12, chance: 1, win: [{ t: 'heal', pct: .25 }, { t: 'card', ab: 1 }], lose: [], winText: 'Die Gäste klatschen mit den Flügeln. Man streicht dich von der Karte.', loseText: '' },
-    { text: 'Vom Tisch stehlen', chance: .7, win: [{ t: 'heal', pct: .28 }, { t: 'troopHeal' }], lose: [{ t: 'kampf', beute: [] }], winText: 'Es schmeckt nach Huhn. Das sagst du besser nicht laut.', loseText: 'Vierzig Köpfe drehen sich gleichzeitig zu dir.' } ] },
+    { text: 'Vom Tisch stehlen', chance: .7, win: [{ t: 'heal', pct: .33 }], lose: [{ t: 'kampf', beute: [] }], winText: 'Es schmeckt nach Huhn. Das sagst du besser nicht laut.', loseText: 'Vierzig Köpfe drehen sich gleichzeitig zu dir.' } ] },
   { id: 'uhrmacher', titel: 'Der Uhrmacher', text: 'An seiner Weste hängt eine Uhr. Sie schlägt genau wie dein Herz. „Zeit kaufe und verkaufe ich. Ihre ist gerade im Angebot.“', wahl: [
     { text: 'Lebenszeit verkaufen', chance: 1, win: [{ t: 'maxHp', n: -18 }, { t: 'card' }, { t: 'card' }], lose: [], winText: 'Er zieht dir ein Zahnrad aus der Brust. Du vermisst einen Sommer.', loseText: '' },
     { text: 'Lebenszeit kaufen', preis: 12, chance: 1, win: [{ t: 'maxHp', n: 16 }, { t: 'heal', pct: .15 }], lose: [], winText: 'Es ist die Zeit von jemand anderem. Du träumst jetzt manchmal seine Träume.', loseText: '' },

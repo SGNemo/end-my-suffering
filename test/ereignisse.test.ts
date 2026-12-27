@@ -12,7 +12,7 @@ const start = (m = reif(), seed = 5): R.Run => { const r = R.startRun(m, seed); 
 
 test('Jedes Ereignis lässt immer eine Antwort zu, auch ohne Zähne, Truppe und Karten', () => {
   assert.equal(R.EVENTS.length, 15); assert.equal(new Set(R.EVENTS.map(e => e.id)).size, 15);
-  const leer = R.startRun(R.freshMeta(), 1), voll = start(); voll.troops = [{ id: 'egel', hp: 1 }, { id: 'knecht', hp: 1 }, { id: 'kroete', hp: 1 }]; voll.pakt = true;
+  const leer = R.startRun(R.freshMeta(), 1), voll = start(); voll.troops = [{ id: 'egel' }, { id: 'knecht' }, { id: 'kroete' }]; voll.pakt = true;
   for (const e of R.EVENTS) {
     assert.ok(e.wahl.length >= 3 && e.wahl.length <= 4, e.id);
     for (const r of [leer, voll]) assert.ok(e.wahl.some(w => !R.fehlt(r, w)), e.id);
@@ -41,7 +41,7 @@ test('Jede Karte lässt sich genau einmal verbessern, und kein Kampf hängt sich
   for (const c of CARD_IDS) { assert.ok(PLUS[c]?.text, c); assert.ok(PLUS[c].mal >= 1, c); }
   const r = start(); R.verbessere(r, 'haut'); R.verbessere(r, 'haut'); assert.deepEqual(r.besser, ['haut']); assert.ok(!R.verbesserbar(r).includes('haut')); R.gibKarte(r, 'haut'); assert.deepEqual(r.besser, []);
   for (let seed = 0; seed < 12; seed++) for (const relikte of [[...RELIK_IDS], RELIK_IDS.filter((_, i) => (i + seed) % 3 === 0)]) {
-    const c = kampf({ cards: [...CARD_IDS], besser: [...CARD_IDS], relikte, seed, troops: [{ id: 'wolf', hp: 38 }, { id: 'knecht', hp: 44 }, { id: 'priesterin', hp: 30 }], enemies: ['riese', 'riese', 'ratte', 'ratte'], tier: 24, hp: 9999, maxHp: 9999 }); let n = 0, still = 0;
+    const c = kampf({ cards: [...CARD_IDS], besser: [...CARD_IDS], relikte, seed, troops: [{ id: 'wolf' }, { id: 'knecht' }, { id: 'priesterin' }], enemies: ['riese', 'riese', 'ratte', 'ratte'], tier: 24, hp: 9999, maxHp: 9999 }); let n = 0, still = 0;
     while (!c.over && n++ < 4000) { const i = c.next()!; still = i.dt === 0 ? still + 1 : 0; assert.ok(still < 25, `Uhr steht, Startwert ${seed}`); assert.ok(i.steps.length <= 40); assert.ok(c.enemies.every(e => Number.isFinite(e.hp))); }
     assert.equal(c.over, 'sieg');
   }

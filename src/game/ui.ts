@@ -58,7 +58,7 @@ export interface Opt { html: string; col?: string; cls?: string; off?: boolean; 
 /** Eine Zeile des Logs. Links die Kette mit Schaden, rechts wer wen trifft. */
 function zeileHtml(z: Zeile): string {
   const mal = z.mal > 1 ? `<i class="mal">${z.mal}. Mal</i>` : '';
-  if (z.seite === 'ein') return `${mal}<span class="wer">${z.text}</span>${z.tot ? `<em class="tot">${z.tot}</em>` : ''}${z.block ? `<span class="plus sch">${icon('schild')}${z.block}</span>` : ''}${z.dmg ? `<b class="zahl">−${z.dmg}</b>` : ''}`;
+  if (z.seite === 'ein') return `${mal}<span class="wer">${z.text}</span>${z.block ? `<span class="plus sch">${icon('schild')}${z.block}</span>` : ''}${z.dmg ? `<b class="zahl">−${z.dmg}</b>` : ''}`;
   const kette = z.links.map((k, i) => `<span class="link${i === z.an ? ' on' : ''}${k.l.zwei ? ' fusion' : ''}${k.krit ? ' krit' : ''}" style="--c:${k.krit ? COL.krit : k.l.col}">${icon(k.l.icon)}${k.l.zwei ? icon(k.l.zwei) : ''}<span>${k.l.name}</span>${k.mods.map(m => `<i class="mod" title="${m.name}">${icon(m.icon)}</i>`).join('')}</span>`).join('<i class="arr"></i>');
   return `${mal}<span class="kette">${kette}</span>${z.heal ? `<span class="plus hei">${icon('herz')}+${z.heal}</span>` : ''}${z.schild ? `<span class="plus sch">${icon('schild')}+${z.schild}</span>` : ''}${z.dmg ? `<b class="zahl">${z.dmg}</b>` : ''}`;
 }

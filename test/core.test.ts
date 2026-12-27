@@ -15,7 +15,7 @@ const names = (i: Impulse | null) => i!.steps.map(s => s.by);
 test('Klinge und Roter Himmel ergeben Axt, Blutung, Blitz', () => {
   const c = make({ cards: ['klinge', 'himmel'] });
   assert.deepEqual(names(c.click()), ['main', 'klinge', 'himmel']);
-  const c2 = make({ cards: ['klinge', 'himmel'], troops: [{ id: 'priesterin', hp: 30 }] }), i = c2.click()!;
+  const c2 = make({ cards: ['klinge', 'himmel'], troops: [{ id: 'priesterin' }] }), i = c2.click()!;
   assert.deepEqual(names(i), ['main', 'klinge', 'himmel', 'priesterin']);
   assert.deepEqual(i.steps.map(s => s.parent), [-1, 0, 1, 2]);
 });
@@ -29,7 +29,7 @@ test('Zähe Haut, Funkenpanzer: ein Treffer gegen den Main ruft einen Blitz', ()
   assert.deepEqual(names(i), ['gegner', 'haut', 'funkenpanzer']);
 });
 test('Steinkröte: Die ersten zwei Angriffe prallen ab, sie zählen trotzdem', () => {
-  const c = make({ cards: ['vergeltung'], troops: [{ id: 'kroete', hp: 90 }], enemies: ['riese'], hp: 9999, maxHp: 9999 }); let guarded: string[] | null = null;
+  const c = make({ cards: ['vergeltung'], troops: [{ id: 'kroete' }], enemies: ['riese'], hp: 9999, maxHp: 9999 }); let guarded: string[] | null = null;
   while (!guarded && !c.over) { const i = c.next()!; if (i.steps[0]!.onMain?.guarded) guarded = names(i) as string[]; }
   assert.deepEqual(guarded!.slice(0, 2), ['gegner', 'vergeltung']);
 });
@@ -50,7 +50,7 @@ test('Neue Glieder lösen in der erwarteten Reihenfolge aus', () => {
   assert.deepEqual(names(make({ cards: ['klingentanz'] }).click()), ['main', 'klingentanz']);
   const c = make({ cards: ['doppel'], enemies: ['riese'], hp: 9999, maxHp: 9999 }), own: string[] = []; while (own.length < 3) { const i = c.next()!; if (i.cause === 'main') own.push(names(i).join()); }
   assert.deepEqual(own, ['main', 'main', 'main,doppel']);
-  const t = make({ cards: ['leitwolf'], troops: [{ id: 'egel', hp: 34 }, { id: 'knecht', hp: 44 }], enemies: ['riese'] }); let i = t.next()!; while (!names(i).includes('egel')) i = t.next()!;
+  const t = make({ cards: ['leitwolf'], troops: [{ id: 'egel' }, { id: 'knecht' }], enemies: ['riese'] }); let i = t.next()!; while (!names(i).includes('egel')) i = t.next()!;
   assert.ok(names(i).includes('egel') && names(i).includes('knecht'));
 });
 test('Nachhall: jedes Glied höchstens zweimal, sonst einmal', () => {
@@ -70,7 +70,7 @@ test('Freischaltung: am Anfang nur gewöhnlich und selten, später alles', () =>
 });
 test('Keine Kette ist endlos, Werte bleiben gültig, mit allen Karten und jeder Truppe', () => {
   for (let s = 0; s < 400; s++) {
-    const rng = new Rng(s), troops = rng.shuffle(TROOP_IDS).slice(0, 3).map(id => ({ id, hp: TROOPS[id].hp }));
+    const rng = new Rng(s), troops = rng.shuffle(TROOP_IDS).slice(0, 3).map(id => ({ id }));
     const boss = s % 4 === 0, c = make({ cards: CARD_IDS, troops, seed: s, tier: boss ? 8 : 5, boss, enemies: boss ? ['ratte', 'scheuche', 'ratte', 'ratte', 'gloeckner'] : ['riese', 'ratte', 'moorkroete', 'irrlichtG'] });
     let n = 0;
     while (!c.over && n++ < 2000) {

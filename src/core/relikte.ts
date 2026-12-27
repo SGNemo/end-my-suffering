@@ -28,13 +28,13 @@ export const RELIKTE: Record<RelikId, Relikt> = {
   zunder:    { id: 'zunder', name: 'Verkohlte Zunderdose', text: 'Ein Feuerstoß trifft auch die Nachbarn mit voller Kraft.', braucht: 'feuer' },
   gabel:     { id: 'gabel', name: 'Verschmorte Gabel', text: `Jeder ${RB.blitz}. Blitz schlägt dreimal so hart ein.`, braucht: 'blitz' },
   beutel:    { id: 'beutel', name: 'Beutel aus Haut', text: `Jeder Sieg bringt ${p(RB.zaehne - 1)} % mehr Zähne.` },
-  laterne:   { id: 'laterne', name: 'Blinde Laterne', text: 'Nach jedem Sieg erholst du dich doppelt so gut, deine Truppen auch.' },
+  laterne:   { id: 'laterne', name: 'Blinde Laterne', text: 'Nach jedem Sieg erholst du dich doppelt so gut.' },
   blatt:     { id: 'blatt', name: 'Angenagtes Kartenblatt', text: `Bei jeder normalen Kartenwahl liegen ${RB.karten} statt drei Karten vor dir.` },
   wuerfel:   { id: 'wuerfel', name: 'Gezinkter Würfel', text: `Unsichere Antworten in Ereignissen klappen ${p(RB.chance)} % öfter.` },
   herz:      { id: 'herz', name: 'Herz im Einmachglas', text: 'Jedes Glied deiner Ketten darf einmal öfter auslösen.', haken: 'Du verlierst sofort ein Drittel deines Höchstlebens.' },
   maske:     { id: 'maske', name: 'Henkersmaske', text: `Deine Hiebe treffen ${p(RB.maske - 1)} % härter.`, haken: 'Du bekommst keine Schilde mehr.' },
   kranz:     { id: 'kranz', name: 'Dornenkranz', text: `Alles, was du und deine Truppen tun, macht ${p(RB.kranz - 1)} % mehr Schaden.`, haken: `Jeder Kampf kostet dich zu Beginn ${p(RB.kranzPreis)} % deines Höchstlebens.` },
-  augen:     { id: 'augen', name: 'Halskette aus Augen', text: 'Deine Truppen handeln doppelt so oft.', haken: 'Sie haben nur noch halb so viel Leben.', braucht: 'trupp' },
+  augen:     { id: 'augen', name: 'Halskette aus Augen', text: 'Deine Truppen handeln doppelt so oft.', haken: 'Ihr großer Moment braucht doppelt so lange.', braucht: 'trupp' },
   blei:      { id: 'blei', name: 'Bleihandschuh', text: 'Jeder deiner Hiebe trifft alle Gegner voll.', haken: 'Von selbst schlägst du nur noch gut halb so oft zu.' },
 };
 /** Zurzeit findet man keine Relikte: Ihre Wirkungen werden zu Fähigkeiten der Gefährten. An allen Fundorten gibt es solange eine verbesserte Karte. */
@@ -59,6 +59,6 @@ export const PLUS: Record<CardId, { mal: number; text: string }> = {
   wirbel: { mal: 3, text: 'Schon beim dritten Schlag' }, zweites: { mal: 2, text: 'Du stehst mit vollem Leben auf' }, nachhall: { mal: 2, text: 'Jedes Glied sogar dreimal' }, glocke: { mal: 1.6, text: 'Trifft 60 % härter' }, schwarz: { mal: 1.5, text: 'Kurz vor dem Tod zweieinhalbmal so viel Schaden' },
   wachsklinge: { mal: 2, text: 'Doppelt so viel Hitze' }, heisswachs: { mal: 1.75, text: 'Drei Viertel mehr Hitze' }, laternenglas: { mal: 1.75, text: 'Drei Viertel mehr Schild' }, dochtschere: { mal: 1.5, text: 'Drei Kerzen gehen an' }, ewigeslicht: { mal: 4 / 3, text: 'Vier Kerzen bleiben an' },
   gezinkt: { mal: 1.2, text: 'Kopf in neun von zehn Kämpfen' }, kehrseite: { mal: 1.5, text: 'Bei Zahl macht alles zweieinhalbmal so viel Schaden' }, straehne: { mal: 2, text: 'Jede Karte darf sogar zweimal mehr auslösen' }, russgewitter: { mal: 1.6, text: 'Die Blitze treffen 60 % härter' }, doppeltnichts: { mal: 4 / 3, text: 'Bei Kopf vierfacher Schaden für die ganze Kette' },
-  frischeerde: { mal: 1.75, text: 'Drei Viertel mehr Ladung' }, leichengift: { mal: 1.6, text: '60 % mehr Gift' }, faulboden: { mal: 6, text: 'Schon beim sechsten Mal' }, massengrab: { mal: 1.6, text: 'Alle drei treffen 60 % härter' }, keinerliegt: { mal: 2, text: 'Sie werden jedes Mal doppelt so viel stärker' },
+  frischeerde: { mal: 1.75, text: 'Drei Viertel mehr Ladung' }, leichengift: { mal: 1.6, text: '60 % mehr Gift' }, faulboden: { mal: 6, text: 'Schon beim sechsten Mal' }, massengrab: { mal: 1.6, text: 'Alle drei treffen 60 % härter' }, keinerliegt: { mal: 1.75, text: 'Sie schlagen um drei Viertel härter zu' },
   feinenadel: { mal: 2, text: 'Beide bluten vierfach' }, flickwerk: { mal: 1.75, text: 'Drei Viertel mehr Schild' }, doppelnaht: { mal: 2, text: 'Der zweite blutet doppelt' }, kupferfaden: { mal: 1.6, text: 'Der Blitz trifft 60 % härter' }, meisterschere: { mal: 5, text: 'Schon nach fünf Stichen' },
 };

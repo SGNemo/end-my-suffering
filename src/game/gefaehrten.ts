@@ -170,8 +170,6 @@ export function zusammen(st: Stage, a: Actor): void {
   vonAct(a).zerlegt = st.t; const [x, y] = a.at(0); N.splitter(st, x, y - 90, y, 12, { stoff: 'knochen', kraft: .7, r: [5, 14], liegt: .6 }); N.splitter(st, x, y - 80, y, 6, { stoff: 'blech', kraft: .7, r: [5, 12], liegt: .6 }); N.staub(st, x, y, { r: 130, al: .5, dur: .9, delay: .1 });
   st.after(1, () => { const [u, v] = a.at(.8), pal: Pal = [[1, .84, .48], [1, .46, .10], [.5, .12, .02]]; N.glut(st, u, v, 22, { pal, weit: 70, steig: 130, dur: 1.1 }); N.funken(st, u, v, 14, { pal, k: .6, boden: y }); st.licht(u, v, 760, [1, .46, .10], 1.5, .8); });
 }
-/** Fällt in Ohnmacht: sinkt zusammen, sein Licht geht aus, er bleibt bis zum Ende des Kampfs liegen. */
-export function ohnmacht(st: Stage, a: Actor): void { const [x, y] = a.at(0); WESEN[a.sprite]?.stirbt(st, x, y, .45); N.staub(st, x, y, { r: 130, al: .5, dur: 1, delay: .4 }); }
 
 /** Der große Moment: Es wird dunkel, er tritt vor den Helden, ein starkes Licht, zurück. `vor`: Sekunden bis zum Einschlag. */
 export function moment(st: Stage, a: Actor, ziele: Actor[], vor: number, treffe: (a: Actor, k: number) => void): void {

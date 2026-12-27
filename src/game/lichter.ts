@@ -17,9 +17,9 @@ const bilder = new Map<string, HTMLImageElement>();
 export async function ladeLichter(heldbild: string): Promise<void> { await Promise.all([heldbild, ...TROOP_IDS].map(async n => { const q = BILD[n === heldbild ? n : 'p_' + n]; if (bilder.has(n) || !q) return; const i = new Image(); i.src = q; await i.decode(); bilder.set(n, i); })); }
 
 export class Lichter {
-  reihe: Licht[]; private c: HTMLCanvasElement; private g: G; private stand = ''; private hutDa = false; private st: Stage; private lebt: (t: TroopId) => boolean;
-  constructor(st: Stage, truppen: TroopId[], lebt: (t: TroopId) => boolean, n = 6) {
-    this.st = st; this.lebt = lebt; [this.c, this.g] = blatt(); this.reihe = Array.from({ length: n }, (_, i) => ({ wen: truppen[i] ?? null, an: false, k: 0, hoch: .92 + .16 * (Math.abs(Math.sin(i * 7.3 + 1)) % 1), hut: 0 })); st.run(1e9, () => this.zeichne());
+  reihe: Licht[]; private c: HTMLCanvasElement; private g: G; private stand = ''; private hutDa = false; private st: Stage;
+  constructor(st: Stage, truppen: TroopId[], n = 6) {
+    this.st = st; [this.c, this.g] = blatt(); this.reihe = Array.from({ length: n }, (_, i) => ({ wen: truppen[i] ?? null, an: false, k: 0, hoch: .92 + .16 * (Math.abs(Math.sin(i * 7.3 + 1)) % 1), hut: 0 })); st.run(1e9, () => this.zeichne());
   }
   private ort(i: number): [number, number] { return [ORT[0] + (i - (this.reihe.length - 1) / 2) * ABSTAND, ORT[1]]; }
   /** Dochtspitze einer Kerze im Spielbild. */
@@ -32,7 +32,7 @@ export class Lichter {
   /** Anteil der brennenden Heldenkerzen, die Krone zeigt dasselbe. */
   held(): number { const L = this.reihe.filter(l => !l.wen); return L.filter(l => l.an).length / Math.max(1, L.length); }
   private zeichne(): void {
-    const r = this.st.r, t = this.st.t; for (const l of this.reihe) if (l.wen && l.an && !this.lebt(l.wen)) { l.an = false; l.k = 0; }
+    const r = this.st.r, t = this.st.t;
     const stand = this.reihe.map(l => l.k > .5 ? 1 : 0).join(''); if (stand !== this.stand) { this.stand = stand; this.male(); r.heroPic(HB.n + 18, this.c); }
     r.sprites.push({ atlas: 'hero', f: String(HB.n + 18), x: ORT[0], y: ORT[1], z: ORT[1], rot: 0, sq: 1, scale: 1, flip: 1, al: 1, hi: 1, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 });
     this.reihe.forEach((l, i) => { const [x, y] = this.docht(i);
