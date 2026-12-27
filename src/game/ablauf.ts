@@ -1,10 +1,10 @@
 /** Wer bewegt sich wie: je Waffe (also je Held) der Weg zum Gegner, das Nachstehen, der Rückweg, die kritischen Hiebe und wie er Treffer einsteckt, als Listen gezeichneter Blätter.
- *  Prinz: schnell und gerade, ein Strich quer übers Feld. Totengräber: schwer, rennt mit schleifender Schaufel oder verschwindet im Boden. Rußgänger: springt, rutscht, löst sich in Ruß auf und reitet auf dem Besen heim. Schneider: wirft die Nadel und lässt sich vom Faden ziehen, hin wie zurück.
+ *  Prinz: schnell und gerade, ein Strich quer übers Feld. Totengräber: schwer, rennt mit schleifender Schaufel oder verschwindet im Boden. Rußgänger: springt, rutscht, löst sich in Ruß auf und reitet auf dem Besen heim. Schneider: wirft die Nadel und lässt sich vom Faden ziehen, hin wie zurück. Rotkappe: jagt. Sie rennt tief geduckt, die Schneide schleift Funken aus dem Boden, der Rest ist ein Satz.
  *  Hier stehen nur Zahlen, Haltungen kommen aus haltung.ts, gezeichnet wird in stage.ts. */
-import { C_FADEN, C_NADEL, C_SPRUNG, WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
+import { C_FADEN, C_NADEL, C_SPRUNG, X_HOCH, X_PELZ, X_RENNT, X_SCHULTER, WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
 /** Fester Wert oder Bewegung von, bis innerhalb des Blatts. */ export type Weg = number | readonly [number, number];
 /** Was beim Aufschlagen des Blatts passiert (heldfx.ts). */
-export type Zeichen = 'staub' | 'erde' | 'wuehlt' | 'ausbruch' | 'aufprall' | 'russ' | 'russbahn' | 'russspur' | 'rutscht' | 'pflug' | /* Schneider */ 'nadel' | 'nadelhoch' | 'faden' | 'stramm' | 'schnapp' | 'abseilen' | /* spiel.ts */ 'kerzen' | 'zeigt' | 'stich' | 'schnipp';
+export type Zeichen = 'staub' | 'erde' | 'wuehlt' | 'ausbruch' | 'aufprall' | 'russ' | 'russbahn' | 'russspur' | 'rutscht' | 'pflug' | /* Schneider */ 'nadel' | 'nadelhoch' | 'faden' | 'stramm' | 'schnapp' | 'abseilen' | /* Rotkappe */ 'schleift' | 'laub' | 'pelz' | /* spiel.ts */ 'kerzen' | 'zeigt' | 'stich' | 'schnipp';
 export interface Blatt {
   /** Ende des Blatts: Anteil des Abschnitts, nach dem Einschlag und bei Treffern Sekunden. */ bis: number;
   /** Zeit auf der Achse des Hiebs oder eine feste Haltung. */ p: number | Pose; /** Anderer Hieb als der laufende. */ h?: number;
@@ -127,7 +127,32 @@ const SCHNEIDER: Ablauf = {
     [{ bis: .22, p: CT[3]!, w: [0, -1.7], z: [.2, .4], strich: true }, { bis: .36, p: CT[1]!, w: [-1.7, -2.1], tut: 'staub' }, { bis: .74, p: CT[4]!, w: -2.1, tut: 'schnapp' }, { bis: .92, p: CT[2]!, w: -2.0 }, { bis: 1.06, p: C_SPRUNG, w: [-1.8, -.1], z: .3, strich: true }, { bis: 1.18, p: CZ[4]!, w: 0, tut: 'staub' }],
     [{ bis: .36, p: CT[5]!, w: [0, -.4], tut: 'stramm' }, { bis: .50, p: C_FADEN, w: [-.4, -.1] }, { bis: .58, p: CR, w: 0 }]],
 };
-export const ABLAUF: Record<WaffenId, Ablauf> = { schwert: PRINZ, axt: PRINZ, schaufel: GRAEBER, besen: RUSS, schere: SCHNEIDER };
+// ---------- Rotkappe ----------
+const X = WAFFEN.axt, XR = X.ruhe, XT = X.treff, XZ = X.zurueck, jagt = (von: number, bis: number, ab: number, zu: number): Blatt[] => [{ bis: ab + (zu - ab) * .5, p: X_RENNT, w: [von, (von + bis) / 2], z: [0, .10], tut: 'schleift' }, { bis: zu, p: X_RENNT, w: [(von + bis) / 2, bis], z: [.10, 0], strich: true }];
+const ROT: Ablauf = {
+  anlauf: [
+    [{ bis: .16, p: 1.13 }, ...jagt(0, .55, .16, .50), { bis: .72, p: X_HOCH, w: [.55, 1], z: [.4, 1.5], tut: 'staub', strich: true }, { bis: .90, p: 1.62, w: 1, z: [1.4, .3] }, WISCH],
+    [{ bis: .10, p: 1.13 }, ...jagt(0, .85, .10, .62), { bis: .78, p: X_SCHULTER, w: [.85, 1] }, { bis: .90, p: 1.5, w: 1 }, WISCH],
+    [{ bis: .10, p: 1.13 }, ...jagt(0, 1, .10, .74), { bis: .90, p: 1.5, w: 1, tut: 'rutscht' }, WISCH],
+    [{ bis: .10, p: 1.13 }, ...jagt(0, .45, .10, .40), { bis: .62, p: X_HOCH, w: [.45, .95], z: [.6, 2.6], tut: 'staub', strich: true }, { bis: .78, p: 1.5, w: [.95, 1], z: 2.7 }, { bis: .90, p: 1.62, w: 1, z: [2.3, .7] }, WISCH],
+    [{ bis: .22, p: X_PELZ }, ...jagt(0, 1, .22, .72), { bis: .90, p: 1.62, w: 1 }, WISCH]],
+  kette: [
+    { hieb: 2, b: [{ bis: .36, p: X_RENNT, w: [0, 1], tut: 'schleift' }, { bis: .80, p: 1.5, w: 1 }, WISCH] },
+    { hieb: 0, b: [{ bis: .40, p: X_HOCH, an: -.9, z: [.5, 1.6], strich: true }, { bis: .80, p: 1.62, w: 1, z: [1.6, .5] }, WISCH] },
+    { hieb: 1, b: [{ bis: .42, p: X_SCHULTER, an: -.7 }, { bis: .80, p: 1.5, w: [.6, 1], strich: true }, WISCH] },
+    { hieb: 4, b: [{ bis: .34, p: X_SCHULTER, w: [0, 1] }, { bis: .80, p: 1.62, w: 1 }, WISCH] }],
+  nach: [{ bis: .06, p: 1.76 }, { bis: .22, p: 1.90 }, { bis: 9, p: 2.28 }],
+  rueck: [{ bis: .12, p: XZ[0]!, w: 0 }, { bis: .40, p: XZ[1]!, w: [0, .45], z: [0, .12], tut: 'laub' }, { bis: .56, p: XZ[2]!, w: [.45, .72], strich: true }, { bis: .70, p: XZ[1]!, w: [.72, 1], strich: true }, { bis: .84, p: XZ[3]!, w: 1, tut: 'rutscht' }, { bis: .94, p: XZ[4]!, w: 1 }, { bis: 1, p: XR, w: 1 }],
+  krit: [
+    { vor: [{ bis: .22, p: X_RENNT, w: [0, 1], strich: true, tut: 'schleift' }, { bis: 1, p: X.krit[1]!, w: 1, dehn: 1.1 }], nach: [{ bis: .5, p: X.krit[1]!, w: 1 }, { bis: 1, p: X.krit[2]!, w: 1 }] },
+    { vor: [{ bis: .16, p: XT[4]!, tut: 'staub' }, { bis: .40, p: X_HOCH, w: [0, 1], z: [.8, 3.2], strich: true }, { bis: .76, p: X_HOCH, w: 1, z: [3.2, 3.0] }, { ...WISCH, h: 0 }], nach: [{ bis: .12, p: 1.76, h: 0, w: 1 }, { bis: .48, p: 1.9, h: 0, w: 1 }, { bis: 1, p: 2.2, h: 0, w: 1 }] },
+    { vor: [...[2, 1, 4, 0, 2].map((h, i): Blatt => ({ bis: .76 * (i + 1) / 5, p: 1.76, h, an: [-1.8, -1.1, -2.2, -1.2, -1.7][i]!, z: [0, .2, 0, .9, 0][i]!, strich: true, ...(i % 2 ? {} : { tut: 'laub' as const }) })), { bis: 1, p: X.krit[1]!, w: 1, dehn: 1.08 }], nach: [{ bis: .5, p: X.krit[1]!, w: 1 }, { bis: 1, p: X.krit[2]!, w: 1 }] }],
+  treff: [
+    [{ bis: .14, p: XT[0]!, w: [0, -.6], strich: true }, { bis: .40, p: XT[1]!, w: [-.6, -.7], tut: 'staub' }, { bis: .58, p: XT[2]!, w: [-.7, -.2] }, { bis: .70, p: XR, w: 0 }],
+    [{ bis: .20, p: XT[3]!, w: [0, -1.5], z: [.3, .5], strich: true }, { bis: .70, p: XT[4]!, w: [-1.5, -2.2], tut: 'rutscht' }, { bis: .86, p: XT[2]!, w: -2.1 }, { bis: 1.08, p: X_RENNT, w: [-2.0, -.1], strich: true, tut: 'laub' }, { bis: 1.18, p: XZ[4]!, w: 0, tut: 'staub' }],
+    [{ bis: .30, p: XT[5]!, w: [0, -.5], tut: 'staub' }, { bis: .48, p: XT[1]!, w: [-.5, -.1] }, { bis: .58, p: XR, w: 0 }]],
+};
+export const ABLAUF: Record<WaffenId, Ablauf> = { schwert: PRINZ, axt: ROT, schaufel: GRAEBER, besen: RUSS, schere: SCHNEIDER };
 /** Das Blatt zur Zeit u und wie weit es ist, 0 bis 1. Hinter dem Ende null. */
 export function folge(L: Blatt[], u: number): { b: Blatt; i: number; k: number; dauer: number } | null { let ab = 0; for (let i = 0; i < L.length; i++) { const b = L[i]!; if (u < b.bis) return { b, i, k: Math.max(0, (u - ab) / (b.bis - ab)), dauer: b.bis - ab }; ab = b.bis; } return null; }
 export const wert = (w: Weg | undefined, k: number, sonst = 0): number => w === undefined ? sonst : typeof w === 'number' ? w : w[0] + (w[1] - w[0]) * k;

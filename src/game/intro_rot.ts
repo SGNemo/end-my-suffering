@@ -1,0 +1,49 @@
+/** Rotkappe: 1 Augenstreifen im Schatten der Kappe (unsere gemalten Augen), 2 harter Schnitt auf den Wolfskopf, seine Augen gehen auf, 3 langsam an ihr nach außen, 4 auf dem Waldweg mit Namen.
+ *  Beide Bilder stammen von der Person und bleiben unverändert, nur die Iris darin ist unsere. Orte in Bildpunkten der Vorlage (768 breit). */
+import { BILD } from './assets.ts';
+import { augenart, irisAus, malIris } from './auge.ts';
+import { Augenfilm } from './augenfilm.ts';
+import { H, W, glut, ladeBild, lage, name, nebel, rand, sanft, schein, seite } from './intro.ts';
+import type { Ctx, Einstellung, Intro, Lage } from './intro.ts';
+type RGB = readonly [number, number, number]; type P = readonly [number, number]; const TAU = Math.PI * 2, LICHT: RGB = [255, 74, 18], KERN: RGB = [255, 196, 120], NEBEL: RGB = [126, 84, 78], FARBE = [1, .34, .08] as const, B = 768;
+/** Iris in der Vorlage (Mitte, Halbmesser, Seite) und die Öffnung zwischen den Lidern. */
+interface Auge { x: number; y: number; R: number; s: 1 | -1; m: P[] }
+export const AUGEN: Auge[] = [{ x: 428, y: 440, R: 18.4, s: -1, m: [[398, 432], [411.6, 433], [445, 440], [460, 448], [468, 465], [457, 467.5], [432, 466], [417, 460], [405, 447]] }, { x: 552.5, y: 470.4, R: 14.6, s: 1, m: [[539, 474], [548, 466], [566.7, 465.5], [581, 466.5], [573, 480], [563, 487.5], [550, 487], [538, 483]] }];
+const AUGEN_GANZ: Auge[] = [{ x: 411.3, y: 235.2, R: 5.8, s: -1, m: [[402, 232], [406, 232], [417.5, 235], [425, 239.4], [425, 243], [417.5, 243.4], [410, 242], [405, 238]] }, { x: 450.4, y: 243.8, R: 5, s: 1, m: [[445.6, 245.6], [448, 243], [459.4, 243], [457.5, 248], [451, 250], [447, 248]] }];
+const WOLF: P[] = [[222.5, 379.5], [269.5, 377.5]], SCHNEIDE: P = [140, 312];
+/** Unsere Augen in ihrem Bernstein. Dunkles Haar fällt ihr ins Gesicht, die Kappe wirft Schatten. */
+export const ART_ROT = augenart({ iris: { ...irisAus('#ff5a10', '#ff9a3c'), lauf: ['#240602', '#5a1404', '#b83208', '#ff5a10', '#ff8a2a', '#ffc05a', '#fff0c8'], see: ['#ffc870', '#fff8e8'], strahl: ['#ff7a24', '#ffe2a8'] }, form: { hoch: .92, schraeg: .05, wimpern: .75, braue: 1.1 }, haut: { licht: '#a4846e', schatten: '#5a4038', tief: '#1c100e', glut: '#e05a24' }, weiss: { oben: '#3a2c2c', unten: '#dcd2cc' }, haar: { dunkel: '#0a0605', bahn: '#1a100c', hell: '#4a2a1e', kante: '#e0703c' }, schimmer: '#8a3a1c', licht: ['#fff0d2', '#ff9440', '#e04408'] });
+const blatt = (w: number, h: number): [HTMLCanvasElement, Ctx] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')!]; };
+
+async function baue(): Promise<Einstellung[]> {
+  const [nah, ganz] = await Promise.all([ladeBild(BILD['p_intro_rot_nah']!), ladeBild(BILD['p_intro_rot_ganz']!)]), puls = (t: number) => .84 + .16 * Math.sin(t * 3.4);
+  /** Seiten neben dem Hochformat: Der Wald am Rand der Vorlage, an der Bildkante gespiegelt, nach außen unscharf und dunkel. ab: darunter nur Dunkel, dort schneidet der Bildrand sie an. */
+  const flanke = (b: HTMLImageElement, breite: number, rechts: boolean, ab = 1280): HTMLCanvasElement => {
+    const f = b.width / B, N = 1300, [r, q] = blatt(breite, 1280), [c, o] = blatt(N, 1280), [d, e] = blatt(N, 1280); if (rechts) { q.translate(breite, 0); q.scale(-1, 1); } q.drawImage(b, (rechts ? B - breite : 0) * f, 0, breite * f, b.height, 0, 0, breite, 1280);
+    const reihe = (z: Ctx) => { for (let i = 0; i * breite < N; i++) { z.save(); z.translate((i + i % 2) * breite, 0); z.scale(i % 2 ? -1 : 1, 1); z.drawImage(r, 0, 0); z.restore(); } };
+    reihe(o); e.filter = 'blur(16px)'; reihe(e); e.filter = 'none'; e.globalCompositeOperation = 'destination-in'; const v = e.createLinearGradient(0, 0, breite, 0); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, '#000'); e.fillStyle = v; e.fillRect(0, 0, N, 1280); o.drawImage(d, 0, 0);
+    const w = o.createLinearGradient(0, 0, 760, 0); w.addColorStop(0, 'rgba(5,4,6,0)'); w.addColorStop(.35, 'rgba(5,4,6,.45)'); w.addColorStop(1, 'rgba(5,4,6,.93)'); o.fillStyle = w; o.fillRect(0, 0, N, 1280);
+    if (ab < 1280) { const u = o.createLinearGradient(0, ab, 0, ab + 170); u.addColorStop(0, 'rgba(5,4,6,0)'); u.addColorStop(1, 'rgb(5,4,6)'); o.fillStyle = u; o.fillRect(0, ab, N, 1280 - ab); } return c; };
+  const FN = [flanke(nah, 70, false, 450), flanke(nah, 60, true, 560)] as const, FG = [flanke(ganz, 90, false), flanke(ganz, 110, true)] as const;
+  // Pelz und Stiel reichen bis an die Bildkante: Dort laufen sie weich ins Dunkel aus
+  const [weich, wo] = blatt(B, 1280); wo.drawImage(nah, 0, 0); for (const [rechts, ab, n] of [[false, 560, 190], [true, 720, 130]] as const) { const [c, o] = blatt(n, 1280), v = o.createLinearGradient(rechts ? n : 0, 0, rechts ? 0 : n, 0), u = o.createLinearGradient(0, ab, 0, ab + 130); v.addColorStop(0, 'rgb(5,4,6)'); v.addColorStop(.4, 'rgba(5,4,6,.55)'); v.addColorStop(1, 'rgba(5,4,6,0)'); o.fillStyle = v; o.fillRect(0, 0, n, 1280); o.globalCompositeOperation = 'destination-in'; u.addColorStop(0, 'rgba(0,0,0,0)'); u.addColorStop(1, '#000'); o.fillStyle = u; o.fillRect(0, 0, n, 1280); wo.drawImage(c, rechts ? B - n : 0, 0); }
+  const szene = (g: Ctx, F: readonly [HTMLCanvasElement, HTMLCanvasElement], b: HTMLImageElement | HTMLCanvasElement, L: Lage) => { const s = L.s, w = 1300 * s, h = 1280 * s; g.imageSmoothingQuality = 'high'; g.save(); g.translate(L.x + 1, 0); g.scale(-1, 1); g.drawImage(F[0], 0, L.y, w, h); g.restore(); g.drawImage(F[1], L.x + B * s - 1, L.y, w, h); g.drawImage(b, L.x, L.y, B * s, h); };
+  const film = new Augenfilm(1920, 400, false, ART_ROT), faden = new Augenfilm(64, 64, true, ART_ROT), [streif, so] = blatt(1920, 400), RI = 60, [iris, ig] = blatt(RI * 3, RI * 3);
+  // Unsere Iris, einmal gemalt, oben im Schatten des Lids
+  ig.translate(RI * 1.5, RI * 1.5); malIris(ig, RI, 'alles', ART_ROT); { const v = ig.createLinearGradient(0, -RI, 0, RI * .5); v.addColorStop(0, 'rgba(26,6,2,.75)'); v.addColorStop(.6, 'rgba(26,6,2,.22)'); v.addColorStop(1, 'rgba(26,6,2,0)'); ig.fillStyle = v; ig.beginPath(); ig.arc(0, 0, RI, 0, TAU); ig.fill(); ig.fillStyle = '#fff'; for (const [x, y, r] of [[-.36, .10, .13], [.42, .44, .10]] as const) { ig.beginPath(); ig.ellipse(x * RI, y * RI, r * RI, r * 1.25 * RI, .3, 0, TAU); ig.fill(); } }
+  const augen = (g: Ctx, O: Auge[], L: Lage, t: number, f = .95) => { const k = puls(t); for (const a of O) { const [X, Y] = L.p(a.x, a.y), R = a.R * L.s; g.save(); g.beginPath(); for (const p of a.m) g.lineTo(...L.p(...p)); g.closePath(); g.clip(); g.drawImage(iris, X - R * 1.5, Y - R * 1.5, R * 3, R * 3); g.restore(); schein(g, X, Y + R * .2, R * 3.4, LICHT, .40 * k); schein(g, X, Y + R * .3, R * 1.1, KERN, .28 * k, .7); g.save(); faden.faeden(g, { zu: 0, x: 0, y: 0, pup: 1, dreh: 0 }, t, 1, f * k, FARBE, 0, 56, [{ x: X, y: Y, s: a.s, R: R * 1.15 }]); g.restore(); } };
+  /** Die Augen im toten Wolfskopf: erst dunkel, dann gehen sie auf und bleiben an. */
+  const wolf = (g: Ctx, L: Lage, k: number) => { for (const [x, y] of WOLF) { const [X, Y] = L.p(x, y); if (k < 1) { g.save(); g.globalAlpha = .82 * (1 - k); g.fillStyle = '#0b0908'; g.beginPath(); g.ellipse(X, Y, 11 * L.s, 6 * L.s, 0, 0, TAU); g.filter = `blur(${2 * L.s}px)`; g.fill(); g.restore(); } schein(g, X, Y, 46 * L.s * (.6 + .4 * k), LICHT, .6 * k); schein(g, X, Y, 9 * L.s, KERN, .95 * k, .8); } };
+  const FAHRT_S = 1.45;
+  return [
+    { s: 1.05, ein: 'schnitt', male(g, t, u) { const an = sanft(.05, .8, u), z = 1.03 + .04 * u, oben = H / 2 - 200 * z, unten = H / 2 + 200 * z; so.clearRect(0, 0, 1920, 400); film.zeichne(so, .34 + .40 * Math.min(1, u), 1.6, FARBE, false); g.drawImage(streif, W / 2 - 960 * z, oben, 1920 * z, 400 * z);
+      // Der Schatten der Kappe hebt sich, während sie den Kopf hebt
+      const tief = oben + 400 * z * (.62 - .42 * sanft(.1, 1, u)), k = g.createLinearGradient(0, oben, 0, tief + 60); k.addColorStop(0, 'rgba(20,3,3,.96)'); k.addColorStop(.7, 'rgba(20,3,3,.72)'); k.addColorStop(1, 'rgba(20,3,3,0)'); g.fillStyle = k; g.fillRect(0, oben, W, tief + 60 - oben); g.fillStyle = `rgba(0,0,0,${.9 * (1 - an)})`; g.fillRect(0, 0, W, H);
+      for (const [a, b] of [[oben - 1, 1], [unten + 1, -1]] as const) { const v = g.createLinearGradient(0, a, 0, a + b * 60); v.addColorStop(0, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, Math.min(a, a + b * 60), W, 60); } rand(g, .8, [0, 0, 0]); nebel(g, t, H * .4, H * .4, .12 * an, 60, NEBEL); } },
+    { s: .75, ein: 'schnitt', male(g, t, u) { const L = lage(262, 372, W * .5, H * .44, 2.72 - .12 * u); szene(g, FG, ganz, L); g.fillStyle = `rgba(4,3,5,${.45 * (1 - sanft(.2, .5, u))})`; g.fillRect(0, 0, W, H); const auf = sanft(.22, .42, u); wolf(g, L, auf * (.86 + .14 * Math.sin(t * 9))); schein(g, ...L.p(246, 400), 210 * L.s * .8, LICHT, .16 * auf); const [sx, sy] = L.p(...SCHNEIDE); schein(g, sx, sy, 60 * L.s, LICHT, .22 * auf); rand(g, .74); nebel(g, t, H * .62, H * .6, .24, 70, NEBEL); } },
+    { s: FAHRT_S, ein: 'weich', male(g, t, q) { const u = sanft(0, 1, q), L = lage(430 - 20 * u, 520 + 60 * u, W / 2, H / 2, 1.36 * (.80 / 1.36) ** u); szene(g, FN, weich, L); augen(g, AUGEN, L, t); const [sx, sy] = L.p(250, 380); schein(g, sx, sy, 150 * L.s, LICHT, .20 * puls(t)); rand(g, .6); nebel(g, t, H * .56, H * .6, .36, 60, NEBEL); glut(g, t, 12, 4, 31, .6, LICHT, '#ffd8a0'); } },
+    { s: 1.4, ein: 'dunkel', male(g, t, u) { const L = lage(384, 1268, W * .665, H, .86 + .02 * u); szene(g, FG, ganz, L); augen(g, AUGEN_GANZ, L, t, .5); wolf(g, L, .8 * puls(t)); seite(g, W * .56, .85); rand(g, .45); nebel(g, t, H * .68, H * .5, .42, 46, NEBEL); glut(g, t, 14, 4, 37, .6, LICHT, '#ffd8a0'); name(g, '', 'Rotkappe', sanft(.10, .42, u), [255, 92, 34], '#f6e6da'); } },
+  ];
+}
+let fertig: Promise<Einstellung[]> | undefined;
+export const INTRO_ROT: Intro = { id: 'rot', lade: () => fertig ??= baue(), frei: () => { fertig = undefined; } };

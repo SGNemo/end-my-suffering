@@ -24,7 +24,7 @@ const ANDERS: Partial<Record<CardId, [Zeichen[], Zeichen[]]>> = {
   henker: [['treffer'], ['blutung']], scherben: [['schild'], ['treffer']], kochblut: [['feuer'], ['blutung']], stichflamme: [['gift', 'feuer'], ['treffer']], zehren: [['heilung'], ['treffer']], pestbombe: [['gift'], ['treffer']],
   zweites: [['tod'], ['heilung']], schwarz: [['getroffen'], ['treffer']], crescendo: [['kette'], ['treffer']], nachhall: [['kette'], ['kette']], meute: [['treffer'], ['trupp']], wirbel: [['treffer'], ['krit']],
   schnitt: [['krit'], ['blutung']], donnerauge: [['krit'], ['blitz']], himmel: [['blutung'], ['blitz']], fackel: [['treffer'], ['feuer']], ansteckung: [['tod'], ['blutung']], sporen: [['tod'], ['gift']], giftblitz: [['blitz'], ['gift']],
-  wachsklinge: [['treffer'], ['feuer']], laternenglas: [['kette'], ['schild']], ewigeslicht: [[], ['feuer']], kehrseite: [[], ['treffer']], straehne: [['krit'], ['kette']], frischeerde: [['tod'], ['trupp']], massengrab: [['tod'], ['trupp']], doppeltnichts: [['treffer'], ['krit']],
+  wachsklinge: [['treffer'], ['feuer']], laternenglas: [['kette'], ['schild']], ewigeslicht: [[], ['feuer']], kehrseite: [[], ['treffer']], straehne: [['krit'], ['kette']], frischeerde: [['tod'], ['trupp']], massengrab: [['tod'], ['trupp']], doppeltnichts: [['treffer'], ['krit']], vomweg: [['kette'], ['kette']], grossezaehne: [['kette'], ['treffer']], wolfsstunde: [['kette'], ['treffer']],
 };
 /** Auslöser und Folge einer Karte. Karten, die immer wirken, haben nur die Folge. */
 export function zeichen(id: CardId): [Zeichen[], Zeichen[]] {

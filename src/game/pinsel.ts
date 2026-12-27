@@ -15,6 +15,8 @@ const STRICHE: Record<string, Strich[]> = {
   schaufel: [{ r: 400, flach: .95, von: -168, bis: 28, dick: 210, rau: .7, tusche: .85, zurueck: .70, spaet: 0, dreh: .06 }],
   // Besen: trockener Pinsel, fast ein ganzer Kreis um das Ziel
   besen: [{ r: 300, flach: .42, von: -205, bis: 110, dick: 150, rau: 1, tusche: .55, zurueck: .12, spaet: 0, dreh: -.10 }, { r: 210, flach: .40, von: 20, bis: -250, dick: 74, rau: .9, tusche: .2, zurueck: .12, spaet: .05, dreh: -.24 }],
+  // Axt: ein kurzer, breiter Hieb von oben, dann reißt sie sie im engen Haken wieder heraus
+  axt: [{ r: 345, flach: .78, von: -152, bis: 36, dick: 185, rau: .5, tusche: .7, zurueck: .66, spaet: 0, dreh: .04 }, { r: 190, flach: .70, von: 70, bis: -95, dick: 62, rau: .8, tusche: .35, zurueck: .40, spaet: .06, dreh: -.10 }],
   // Schere: zwei gerade, glatte Klingen, die von oben und unten im Ziel zusammenlaufen
   schere: [{ r: 370, flach: .15, von: -150, bis: 4, dick: 120, rau: .10, tusche: .4, zurueck: .18, spaet: 0, dreh: .20 }, { r: 370, flach: .15, von: 150, bis: -4, dick: 120, rau: .10, tusche: .4, zurueck: .18, spaet: 0, dreh: -.20 }],
   // Gefährten: kürzer als jeder Hieb des Helden und trockener, damit er die Hauptfigur bleibt
@@ -22,7 +24,6 @@ const STRICHE: Record<string, Strich[]> = {
   zweihand: [{ r: 250, flach: .50, von: -165, bis: 48, dick: 70, rau: 1, tusche: .9, zurueck: .55, spaet: 0, dreh: 0 }],
   kralle: [{ r: 230, flach: .62, von: -120, bis: 48, dick: 66, rau: .9, tusche: .7, zurueck: .55, spaet: 0, dreh: 0 }],
 };
-STRICHE.axt = STRICHE.schaufel!;
 /** Hieb der Gefährten und alles, was keine Heldenwaffe ist */
 const KLEIN: Strich[] = [{ r: 230, flach: .62, von: -140, bis: 58, dick: 74, rau: .35, tusche: .3, zurueck: .55, spaet: 0, dreh: 0 }];
 const M = 44, G = Math.PI / 180, rnd = (a: number, b: number) => a + (b - a) * Math.random();
