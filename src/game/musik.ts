@@ -31,6 +31,7 @@ export const STUECKE = {
   heinrich: { ab: 12.936984, lang: 102.4, ein: [0], g: .78, weiter: false },
   hans: { ab: 16.016009, lang: 96, ein: [0], g: .78, weiter: false },
   geist: { ab: 26.112993, lang: 99.310998, ein: [0], g: .78, weiter: false },
+  taenzerin: { ab: 42.492993, lang: 102.4, ein: [0], g: .78, weiter: false },
   maus: { ab: 16.817007, lang: 115.2, ein: [0], g: .78, weiter: false },
   kater: { ab: 17.030998, lang: 115.2, ein: [0], g: .78, weiter: false },
   einhorn: { ab: 14.158005, lang: 109.713991, ein: [0], g: .78, weiter: false },
@@ -42,7 +43,7 @@ export type Stueck = keyof typeof STUECKE;
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
 export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
 /** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine (Wald, Höhle). */
-export const kampfMusik = (ort: string): Stueck => ort === 'dach' || ort === 'theater' || ort === 'gruft' || ort === 'thronsaal' || ort === 'speicher' ? 'kampf_schloss' : `kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf';
+export const kampfMusik = (ort: string): Stueck => ort === 'dach' || ort === 'theater' || ort === 'gruft' || ort === 'thronsaal' || ort === 'speicher' || ort === 'ballsaal' ? 'kampf_schloss' : `kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf';
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */
 const RAND = .25;
 interface Lauf { n: Stueck; q: AudioBufferSourceNode; g: GainNode; seit: number; von: number; }

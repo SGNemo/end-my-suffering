@@ -100,6 +100,14 @@ const GRUFT: EnemyId[][][] = [
   [['koch', 'waechter'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['koch', 'kerze', 'pfeifratte', 'pfeifratte']],
   [['koch', 'koch'], ['koch', 'waechter', 'pfeifratte'], ['waechter', 'waechter', 'waechter']],
 ];
+/** Dritte Etappe, sechster Weg: der verlassene Ballsaal. Die Musikanten spielen noch, Köche und Wächter haben nie Feierabend bekommen. Gleiche Stärken wie in der Stadt. */
+const BALLSAAL: EnemyId[][][] = [
+  [['kerze', 'kerze', 'kerze'], ['waechter', 'kerze'], ['waechter', 'kuechenjunge', 'kuechenjunge']],
+  [['musikanten'], ['waechter', 'waechter'], ['kerze', 'kerze', 'kuechenjunge', 'kuechenjunge']],
+  [['musikanten', 'kerze'], ['waechter', 'waechter', 'kuechenjunge'], ['kerze', 'kerze', 'kerze', 'kuechenjunge']],
+  [['musikanten', 'waechter'], ['waechter', 'waechter', 'kuechenjunge', 'kuechenjunge'], ['musikanten', 'kerze', 'kerze']],
+  [['musikanten', 'musikanten'], ['musikanten', 'waechter', 'kuechenjunge'], ['waechter', 'waechter', 'waechter']],
+];
 /** Vierte Etappe: die Kerzenhöhle, nur drei Kämpfe lang. */
 const HOEHLE: EnemyId[][][] = [
   [['kerze', 'kerze', 'kerze'], ['waechter', 'kerze', 'kerze']],
@@ -107,7 +115,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken';
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'ballsaal';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -139,6 +147,7 @@ export const BOSSE = {
   teufel:      { stufe: 2, name: 'Die Hölle', ort: 'hoelle', fights: HOELLE, boss: ['teufel'], bereit: true },
   geist:       { stufe: 2, name: 'Die Flaschengruft', ort: 'gruft', fights: GRUFT, boss: ['geist'], bereit: true },
   maus:        { stufe: 2, name: 'Der alte Speicher', ort: 'speicher', fights: SPEICHER, boss: ['maus'], bereit: true },
+  taenzerin:   { stufe: 2, name: 'Der verlassene Ballsaal', ort: 'ballsaal', fights: BALLSAAL, boss: ['taenzerin'], bereit: true },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },
 } as const satisfies Partial<Record<EnemyId, Etappe>>;
 export type ChefId = keyof typeof BOSSE;

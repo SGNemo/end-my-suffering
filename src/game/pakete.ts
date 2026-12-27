@@ -27,11 +27,12 @@ export const PAKETE: Record<string, string[]> = {
   marionette: ['p_blatt_marionette', 'p_marionette_puppen', 'p_intro_marionette_'],
   faenger: ['p_blatt_faenger', 'p_intro_faenger_', 'p_noten'], rumpel: ['p_blatt_rumpel', 'p_intro_rumpel_'], zahnfee: ['p_blatt_zahnfee', 'p_intro_zahnfee_', 'p_fee_dinge'], fee: ['p_blatt_fee', 'p_intro_fee_', 'p_fee_rose'], tod: ['p_blatt_tod', 'p_intro_tod_'],
   thronsaal: ['platz_thronsaal_', 'weg_thronsaal_'], kater: ['p_blatt_kater', 'p_intro_kater_'],
+  ballsaal: ['platz_ballsaal_', 'weg_ballsaal_'], taenzerin: ['p_blatt_taenzerin', 'p_intro_taenzerin_'],
   maus: ['p_blatt_maus', 'p_maus_', 'p_intro_maus_'],
   geist: ['p_blatt_geist', 'p_geist_', 'p_intro_geist_'],
   teufel: ['p_blatt_teufel', 'p_teufel_', 'p_intro_teufel_'],
 };
 /** Welche Pakete ein Schauplatz braucht. In der Kerzenhöhle kämpfen Gegner aus Schloss und Stadt. */
-export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief', 'moor'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen', 'naschvolk'], theater: ['theater', 'naschvolk', 'burg'], stadt: ['stadt', 'stadtvolk'], winter: ['waldtief', 'winter'], hohlweg: ['hohlweg', 'burg', 'stadtvolk'], thronsaal: ['thronsaal', 'waldtief', 'burg', 'stadtvolk'], gruft: ['gruft', 'burg', 'stadtvolk', 'schlaf'], speicher: ['speicher', 'naschvolk', 'stadtvolk', 'schlaf'], dorn: ['waldtief', 'dorn'], birken: ['waldtief', 'birken'], teich: ['waldtief', 'teich'], hoehle: ['hoehle', 'burg', 'stadtvolk'], hoelle: ['hoelle', 'burg', 'schlaf'] };
+export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief', 'moor'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf'], lebkuchen: ['lebkuchen', 'naschvolk'], theater: ['theater', 'naschvolk', 'burg'], stadt: ['stadt', 'stadtvolk'], winter: ['waldtief', 'winter'], hohlweg: ['hohlweg', 'burg', 'stadtvolk'], thronsaal: ['thronsaal', 'waldtief', 'burg', 'stadtvolk'], gruft: ['gruft', 'burg', 'stadtvolk', 'schlaf'], ballsaal: ['ballsaal', 'burg', 'stadtvolk', 'schlaf'], speicher: ['speicher', 'naschvolk', 'stadtvolk', 'schlaf'], dorn: ['waldtief', 'dorn'], birken: ['waldtief', 'birken'], teich: ['waldtief', 'teich'], hoehle: ['hoehle', 'burg', 'stadtvolk'], hoelle: ['hoelle', 'burg', 'schlaf'] };
 /** Paket einer Datei oder null, wenn sie beim Start dabei ist. */
 export const paketVon = (datei: string): string | null => Object.keys(PAKETE).find(p => PAKETE[p]!.some(a => datei.startsWith(a))) ?? null;
