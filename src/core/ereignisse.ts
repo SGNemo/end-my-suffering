@@ -37,7 +37,7 @@ export const EVENTS: GameEvent[] = [
     { text: 'Dir etwas wünschen', preis: 6, chance: 1, win: [{ t: 'wunsch' }], lose: [], winText: 'Die Münze sinkt lange. „Sag es laut“, sagt das Wasser. „Und sag es richtig.“', loseText: '' },
     { text: 'Ihm die Münzen nehmen', chance: .5, win: [{ t: 'zaehne', n: 18 }], lose: [{ t: 'hurt', pct: .18 }], winText: 'Darunter liegen Zähne. Er blinzelt zum ersten Mal seit Jahren.', loseText: 'Er hat die Augen nur geschont. Den Rest von sich nicht.' },
     { text: 'Nur kurz trinken', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: 'Es schmeckt nach Eisen und altem Moos.', loseText: '' } ] },
-  { id: 'riesenkind', titel: 'Das schlafende Riesenkind', text: 'Sein Gesicht ist aus Porzellan und hat Sprünge bekommen. Unter seinen Fingern glimmt etwas.', wahl: [
+  { id: 'riesenkind', titel: 'Das schlafende Riesenkind', text: 'Seine Decke ist aus Feldern und Hügeln zusammengenäht. Unter seinen Fingern glimmt etwas.', wahl: [
     { text: 'Unter die Finger greifen', chance: .5, win: [{ t: 'card', ab: 1 }], lose: [{ t: 'hurt', pct: .22 }], winText: 'Du ziehst eine seltene Karte heraus. Ein Lid zuckt, mehr nicht.', loseText: 'Die Hand schließt sich im Schlaf. Du hörst deine Rippen.' },
     { text: 'Einen Milchzahn ziehen', chance: .75, win: [{ t: 'zaehne', n: 15 }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Er wackelte schon. Er wiegt so viel wie fünfzehn andere.', loseText: 'Er wackelte noch nicht.' },
     { text: 'Zudecken und danebenlegen', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: 'Es atmet einmal in der Stunde. Du schläfst besser als sonst.', loseText: '' } ] },

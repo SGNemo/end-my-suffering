@@ -132,18 +132,17 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
       const W: Record<string, number> = {}; type R = [string, number, string | null, number, number, number, number, number]; const L = RAEDER as unknown as R[]; for (const [n, z, an, wi] of L) { if (!an) W[n] = zahn * 6.28318 / z; else { const zz = L.find(q => q[0] === an)![1], a = wi * Math.PI / 180; W[n] = a + Math.PI - (.5 - (a - W[an]!) * zz / 6.28318) * 6.28318 / z; } }
       const Z = L.map((q, i) => [q, i] as const).sort((x, y) => y[0][7] - x[0][7]), dunkel = einmal('raederschatten', b.width / 2, b.height / 2, q => { q.drawImage(b, 0, 0, b.width / 2, b.height / 2); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#050201'; q.fillRect(0, 0, b.width, b.height); });
       const zelle = (i: number, x: number, y: number, k: number, a: number): void => { const cw = b.width / 5, ch = b.height / 3, u = i % 5 * cw, q = Math.floor(i / 5) * ch; g.save(); g.translate(x + 7, y + 10); g.rotate(a); g.globalAlpha = .55; g.drawImage(dunkel, u / 2, q / 2, cw / 2, ch / 2, -192 * k, -180 * k, 384 * k, 360 * k); g.restore(); g.save(); g.translate(x, y); g.rotate(a); g.drawImage(b, u, q, cw, ch, -192 * k, -180 * k, 384 * k, 360 * k); g.restore(); };
-      // Große Räder laufen im Dunkeln hinter dem Medaillon, kleine in der Kapsel an seiner Kette
+      // Große Räder laufen im Dunkeln hinter ihm, die kleinen in seiner Taschenuhr dreht der Shader
       g.save(); g.translate(960, 600); g.scale(2.1, 1.75); g.translate(-960, -600); for (const [q, i] of Z) zelle(i, q[4], q[5], q[6] / 162, -W[q[0]]!); g.restore();
       g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#060302b8'; g.fillRect(0, 0, 1920, 1080); g.globalCompositeOperation = 'destination-out';
-      let q = g.createRadialGradient(960, 479, 380, 960, 479, 500); q.addColorStop(0, '#000'); q.addColorStop(.72, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 1920, 1080); const o = g.createLinearGradient(0, 420, 0, 760); o.addColorStop(0, '#000'); o.addColorStop(1, '#0000'); g.fillStyle = o; g.fillRect(0, 0, 1920, 1080); g.globalCompositeOperation = 'source-over';
-      g.save(); g.beginPath(); g.ellipse(1066, 880, 47, 50, 0, 0, 7); g.clip(); g.fillStyle = '#0a0502'; g.fillRect(1000, 810, 140, 140); const w0 = zahn * 6.28318 / 26; zelle(0, 1050, 892, .20, -w0); zelle(1, 1080, 860, .135, w0 * 26 / 12); q = g.createRadialGradient(1066, 880, 10, 1066, 880, 50); q.addColorStop(0, '#ff8a3000'); q.addColorStop(1, '#0a0400d0'); g.fillStyle = q; g.fillRect(1000, 810, 140, 140); g.restore(); }
+      let q = g.createRadialGradient(960, 479, 380, 960, 479, 500); q.addColorStop(0, '#000'); q.addColorStop(.72, '#000'); q.addColorStop(1, '#0000'); g.fillStyle = q; g.fillRect(0, 0, 1920, 1080); const o = g.createLinearGradient(0, 420, 0, 760); o.addColorStop(0, '#000'); o.addColorStop(1, '#0000'); g.fillStyle = o; g.fillRect(0, 0, 1920, 1080); g.globalCompositeOperation = 'source-over'; }
     // Die Taschenuhr zeigt auf die Antwort, unter der Maus
-    const O4: P[] = [[270, 470], [1650, 470], [270, 870], [1650, 870]], zi = l.wahl >= 0 && O4[l.wahl] ? Math.atan2(O4[l.wahl]![0] - 1049, 636 - O4[l.wahl]![1]) / 6.28318 : null; let u = weich.u ?? 0; if (zi === null || s > .5) u += dt * v / 20; else { const d = ((zi - u) % 1 + 1.5) % 1 - .5; u += d * Math.min(1, dt * 7); } weich.u = u;
-    const he = s > 0 && s < .5 ? 0 : Math.pow(Math.max(0, Math.sin(l.t * 6.283)), 8); zeiger(g, 1049, 636, 58, u, zahn / 60, '#1a0c04'); licht(g, 1049, 636, 190, '255,170,70', .14 + .16 * he + (l.wahl >= 0 ? .12 : 0)); licht(g, 1066, 880, 120, '255,110,40', .20 + .25 * he);
+    const O4: P[] = [[270, 470], [1650, 470], [270, 870], [1650, 870]], zi = l.wahl >= 0 && O4[l.wahl] ? Math.atan2(O4[l.wahl]![0] - 1090, 754 - O4[l.wahl]![1]) / 6.28318 : null; let u = weich.u ?? 0; if (zi === null || s > .5) u += dt * v / 20; else { const d = ((zi - u) % 1 + 1.5) % 1 - .5; u += d * Math.min(1, dt * 7); } weich.u = u;
+    const he = s > 0 && s < .5 ? 0 : Math.pow(Math.max(0, Math.sin(l.t * 6.283)), 8); zeiger(g, 1090, 754, 54, u, zahn / 60, '#1a0c04'); licht(g, 1090, 754, 190, '255,170,70', .10 + .14 * he + (l.wahl >= 0 ? .12 : 0));
     // Der Sekundenzeiger auf dem großen Zifferblatt, das schräg an der Wand hängt, und ein langes Pendel
     g.save(); g.translate(379, 279); g.transform(.62, .16, 0, 1, 0, 0); g.rotate(zahn / 60 * 6.28318); g.fillStyle = '#ffd890'; g.beginPath(); g.moveTo(-3, 34); g.lineTo(-1.2, -150); g.lineTo(1.2, -150); g.lineTo(3, 34); g.fill(); g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); g.restore();
     { const a = .16 * pend * (l.ruhig ? 0 : 1); g.save(); g.translate(1510, -40); g.rotate(a); g.strokeStyle = '#6a4418'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 330); g.stroke(); g.strokeStyle = '#d8a04c'; g.lineWidth = 2; g.beginPath(); g.moveTo(-1.5, 0); g.lineTo(-1.5, 330); g.stroke(); const v = g.createRadialGradient(-20, 336, 4, 0, 356, 58); v.addColorStop(0, '#fff0b8'); v.addColorStop(.35, '#d8963a'); v.addColorStop(.85, '#5c340e'); v.addColorStop(1, '#1c0e04'); g.fillStyle = v; g.beginPath(); g.arc(0, 356, 52, 0, 7); g.fill(); g.strokeStyle = '#2a1606'; g.lineWidth = 3; g.beginPath(); g.arc(0, 356, 38, 0, 7); g.stroke(); g.restore(); }
-    if (s > .5) { spruehen(g, 1066, 880, 70, s - .5, '#ffb050', .8, 3); spruehen(g, 1049, 636, 50, s - .55, '#ffe0a0', .7, 8); }
+    if (s > .5) { spruehen(g, 1090, 754, 60, s - .5, '#ffb050', .8, 3); spruehen(g, 1090, 754, 50, s - .55, '#ffe0a0', .7, 8); }
     treiben(g, l, 46, '255,190,100', { vy: -10, a: .5, gr: 4 }); },
   hochzeit: (g, l) => { flammen(g, l, O.tafel ?? []); fallend(g, l, 7, ['#08040a', '#140810', '#0c060c'], 'feder', 1.5); treiben(g, l, 26, '255,90,50', { vy: -26, a: .5, gr: 4, flimmert: true }); dampf(g, l, 1510, 650, 260, 150, '220,150,140', .22, 5); fliegen(g, l, [[1740, 820], [160, 840]], 5); },
   brunnen: (g, l) => {
@@ -159,11 +158,11 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     nebel(g, l, 540, 700, '70,150,150', .16, 12); treiben(g, l, 22, '150,255,220', { vy: 3, a: .45, gr: 5, flimmert: true }); falter(g, l, [[330, 170], [1640, 890]], 2, '150,210,200'); },
   riesenkind: (g, l) => {
     // Es atmet: Jeder Atemzug bläst warmen Nebel übers Land, im Dorf rauchen die Schornsteine
-    const at = Math.sin(l.t * .75), aus = Math.max(0, Math.cos(l.t * .75)); for (let i = 0; i < 8; i++) { const u = (l.t * .16 + i / 8) % 1, w = 90 + 320 * u; g.globalAlpha = .34 * Math.sin(u * Math.PI) * (.35 + .65 * aus); g.drawImage(wolke('220,190,170'), 1080 + u * 420 - w / 2, 650 - u * 90 - w / 4, w, w * .55); } g.globalAlpha = 1;
+    const at = Math.sin(l.t * .75), aus = Math.max(0, Math.cos(l.t * .75)); for (let i = 0; i < 8; i++) { const u = (l.t * .16 + i / 8) % 1, w = 90 + 320 * u; g.globalAlpha = .34 * Math.sin(u * Math.PI) * (.35 + .65 * aus); g.drawImage(wolke('220,190,170'), 900 + u * 420 - w / 2, 560 - u * 90 - w / 4, w, w * .55); } g.globalAlpha = 1;
     for (const [x, y, s] of [[1471, 436, 1], [1621, 326, 4], [1843, 398, 7], [1746, 326, 9]] as const) dampf(g, l, x, y, 190, 46, '150,155,175', .34, 5, s);
-    licht(g, 1120, 760, 190 + 20 * at, '255,120,40', .22 + .10 * at + (l.wahl === 0 ? .2 : 0)); for (const [x, y] of DORF) licht(g, x, y, 34, '255,170,70', .30 + .35 * wob(l.t * 2.3, x));
-    for (let i = 0; i < 26; i++) { const d = 4 + n1(i) * 6, k = l.t / d + n1(i + 7), u = k % 1, s = Math.floor(k); licht(g, 860 + n1(i * 3 + s) * 480 + Math.sin(u * 7 + i) * 40, 850 - u * 640, 3 + 5 * n1(i + 2), '255,140,60', .85 * Math.sin(u * Math.PI) * (.4 + .6 * wob(l.t * 4, i))); }
-    schwarm(g, l, 7, 200, '#05070e', .7); treiben(g, l, 54, '200,215,255', { vy: 26, vx: 18, a: .5, gr: 4 });
+    licht(g, 905, 845, 170 + 20 * at, '255,120,40', .24 + .10 * at + (l.wahl === 0 ? .2 : 0)); for (const [x, y] of DORF) licht(g, x, y, 34, '255,170,70', .30 + .35 * wob(l.t * 2.3, x));
+    for (let i = 0; i < 26; i++) { const d = 4 + n1(i) * 6, k = l.t / d + n1(i + 7), u = k % 1, s = Math.floor(k); licht(g, 760 + n1(i * 3 + s) * 400 + Math.sin(u * 7 + i) * 40, 850 - u * 640, 3 + 5 * n1(i + 2), '255,140,60', .85 * Math.sin(u * Math.PI) * (.4 + .6 * wob(l.t * 4, i))); }
+    g.save(); g.beginPath(); g.rect(1040, 0, 880, 600); g.clip(); schwarm(g, l, 7, 200, '#05070e', .7); g.restore(); treiben(g, l, 54, '200,215,255', { vy: 26, vx: 18, a: .5, gr: 4 });
     if (l.ergebnis > 0) spruehen(g, 1120, 760, 60, l.seit, '#ffb060', .7, 5); },
   suppe: (g, l) => {
     const a = l.t * 1.35, X = 1010 + 150 * Math.cos(a), Y = 590 + 105 * Math.sin(a), b = bilder.get('zutat'), k = bilder.get('ruehrer');
@@ -203,7 +202,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     for (let i = 0; i < 34; i++) { const d = .5 + .5 * n1(i), q = l.t / d + n1(i), u = q % 1, s = Math.floor(q), Y = 900 + n1(i * 7 + s) ** 1.6 * 175, X = 480 + n1(i * 3 + s) * 1300, r = (3 + 20 * u) * (.5 + (Y - 880) / 200); g.globalAlpha = .55 * (1 - u); g.strokeStyle = '#bcd4ff'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(X, Y, r, r * .3, 0, 0, 7); g.stroke(); }
     g.strokeStyle = '#c8dcff'; for (let i = 0; i < 130; i++) { const v = 1700 + 900 * n1(i), y = (l.t * v + n1(i + 2) * 1300) % 1300 - 120, x = ((n1(i * 3) * 2200 + l.t * 40 - y * .16) % 2200 + 2200) % 2200 - 100; g.globalAlpha = .08 + .16 * n1(i + 8); g.lineWidth = 1 + n1(i); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12, y - 74); g.stroke(); } g.globalAlpha = 1;
     // Ein Glanz läuft über den Harnisch, nach der Wahl stampft er auf
-    const q = (l.t % 5) / .8; if (q < 1) licht(g, 1180 + 40 * q, 330 + 420 * q, 80, '200,225,255', .8 * Math.sin(q * 3.14)); if (l.ergebnis) spruehen(g, 1200, 1040, 70, l.seit, '#a8d0ff', 1.1, 5);
+    const q = (l.t % 5) / .8; if (q < 1) licht(g, 1230 + 40 * q, 380 + 300 * q, 70, '200,225,255', .8 * Math.sin(q * 3.14)); if (l.ergebnis) spruehen(g, 1200, 1050, 70, l.seit, '#a8d0ff', 1.1, 5);
     nebel(g, l, 1000, 220, '110,135,180', .34, 26); },  markt: (g, l) => {
     falter(g, l, [[190, 540], [1078, 250], [1350, 250], [1810, 300]], 5); dampf(g, l, 170, 560, 300, 130, '255,110,80', .20, 5, 1); dampf(g, l, 1790, 240, 170, 120, '120,255,200', .20, 5, 5);
     nebel(g, l, 900, 280, '110,100,140', .42, 14); treiben(g, l, 40, '255,200,150', { vy: -14, a: .4, gr: 4, flimmert: true }); flammen(g, l, O.markt ?? []); },
@@ -214,7 +213,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     const w = folge('wink', l.wahl === 0 ? 1 : .35, 3); hand(g, l, 975, 712 - hoehe, 250, .97, .10 + (.05 + .13 * w) * Math.sin(l.t * 3.4), false, '#ffa85030');
     dampf(g, l, 648, 310 - hoehe, 210, 50, '150,190,160', .16 + .5 * gruss, 7, 2); if (b) { g.save(); g.translate(650 + 34 * gruss, 300 - hoehe - 92 * gruss + 3 * Math.sin(l.t * 1.3)); g.rotate(-.05 + .34 * folge('hutdreh', gruss, 7) + .02 * hin(l.t, 2.1, 4)); g.drawImage(b, -106, -126, 212, 144); g.restore(); }
     flammen(g, l, (O.kutscher ?? []).map(([x, y, r]) => [x!, y! - hoehe, r!])); for (const [x, y] of O.kutscher ?? []) falter(g, l, [[x!, y! - 30]], 2);
-    if (l.ergebnis > 0) spruehen(g, 510, 330, 34, l.seit, '#ffc060', .7, 3);
+    if (l.ergebnis > 0) spruehen(g, 517, 326, 34, l.seit, '#ffc060', .7, 3);
     fliegen(g, l, [[250, 700], [960, 560], [820, 620], [1300, 200], [560, 900]], 13); treiben(g, l, 46, '200,220,160', { vy: -8, vx: -20, a: .4, gr: 4 }); nebel(g, l, 960, 280, '105,130,105', .42, 34); },
   kerze: (g, l) => {
     // Jede Antwort lässt andere Kerzen aufflammen
