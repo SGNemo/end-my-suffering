@@ -7,11 +7,11 @@ from schneiden import freistellen
 VON, NACH = sys.argv[1:3]; F = 1360 / 1400 * 2; L = 430  # Bildpunkte je Maß, Länge des angesetzten Stoffs
 # Blatt, linke oder rechte Hälfte, Enden des Schnitts A, B (Maß 1400), Länge
 TEILE = {'k1': ('kampf', 0, (388, 57), (560, 100), L), 'k2': ('kampf', 1, (1168, 112), (1310, 268), L), 'r1': ('reaktion', 0, (450, 73), (623, 125), 300), 'r2': ('reaktion', 1, (1144, 76), (1302, 182), L),
-         'a1': ('angriff', 0, (582, 114), (680, 284), L), 'a2': ('angriff', 1, (1166, 116), (1330, 234), L), 'g1': ('gesicht', 0, None, None, 0), 'g2': ('gesicht', 1, None, None, 0)}
+         'a1': ('angriff', 0, (582, 114), (680, 284), L), 'a2': ('angriff', 1, (1166, 116), (1330, 234), L), 'm1': ('moment', 0, (585, 111), (678, 283), L), 'm2': ('moment', 1, (1212, 106), (1337, 281), L), 'g1': ('gesicht', 0, None, None, 0), 'g2': ('gesicht', 1, None, None, 0)}
 for k, (blatt, rechts, A, B, lang) in TEILE.items():
     b = cv2.imread(f'{VON}/menschenfresser_{blatt}.jpg'); q = freistellen(b); h, w = q.shape[:2]; m = int(w * .505); q[:, :m] *= 1 - rechts; q[:, m:] *= rechts
     n, Lb, st, _ = cv2.connectedComponentsWithStats((q[..., 3] > 40).astype('u1')); q[~np.isin(Lb, [i for i in range(1, n) if st[i, 4] > 3000])] = 0  # Wasserzeichen und Krümel
-    if blatt == 'gesicht':  # Hintergrund zwischen den Haarsträhnen
+    if blatt in ('gesicht', 'moment'):  # Hintergrund zwischen den Haarsträhnen, im Ring der Finger
         gl = (np.abs(b.astype('i2') - np.median(b[:40].reshape(-1, 3), 0)).max(2) < 7).astype('u1'); n, Lb, st, _ = cv2.connectedComponentsWithStats(gl, connectivity=4); loch = np.isin(Lb, [i for i in range(1, n) if st[i, 4] > 700])
         q[..., 3] = np.minimum(q[..., 3], 255 - cv2.GaussianBlur(cv2.dilate(loch.astype('u1') * 255, np.ones((3, 3), 'u1')), (3, 3), 0))
     oben, seit = (int(lang * F),) * 2 if lang else (0, 0); Q = cv2.copyMakeBorder(q, oben, 0, 0, seit, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0)).astype('f')

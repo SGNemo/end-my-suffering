@@ -36,8 +36,10 @@ def freistellen(b):
     nah = nd.distance_transform_edt(vorn); a = np.where(nah > 2.2, 1, np.clip((d - rausch) / 60, 0, 1) * vorn).astype('f')
     rein = nah > 2.8; ort = nd.distance_transform_edt(~rein, return_distances=False, return_indices=True); innenfarbe = f[ort[0], ort[1]]
     c = np.where((a > .98)[..., None], f, np.clip((f - bg * (1 - a[..., None])) / np.maximum(a, .25)[..., None], 0, 255)); weich = np.clip(a, 0, 1)[..., None]; c = np.where((nah <= 2.2)[..., None], c * weich + innenfarbe * (1 - weich), c)
-    if 'schleier' in art:  # durchsichtiger Stoff vor dem Grund: dunkel und halb durchsichtig statt grau
-        g = f - bg; m = nd.binary_opening((g.max(2) - g.min(2) < 16) & (g.max(2) < 6) & (g.min(2) > -62) & (a > .5), iterations=2); FL, fn = nd.label(m); an = np.unique(FL[nd.binary_dilation(hinten, iterations=7) & m]); gr = np.bincount(FL.ravel()); m = np.isin(FL, [i for i in an if i and gr[i] > 400]); m = cv2.GaussianBlur(nd.binary_dilation(m, iterations=2).astype('f'), (0, 0), 1) * (g.min(2) > -75); c = c * (1 - .72 * m[..., None]); a = a * (1 - .42 * m)
+    if 'schleier' in art:  # durchsichtiger Stoff vor dem Grund: dunkel und halb durchsichtig statt grau, DICHT="x0,y0,x1,y1;…" bleibt fest (Schirm)
+        g = f - bg; m = nd.binary_opening((g.max(2) - g.min(2) < 16) & (g.max(2) < 6) & (g.min(2) > -62) & (a > .5), iterations=2)
+        for q in filter(None, os.environ.get('DICHT', '').split(';')): x0, y0, x1, y1 = map(int, q.split(',')); m[y0:y1, x0:x1] = False
+        FL, fn = nd.label(m); an = np.unique(FL[nd.binary_dilation(hinten, iterations=7) & m]); gr = np.bincount(FL.ravel()); m = np.isin(FL, [i for i in an if i and gr[i] > 400]); m = cv2.GaussianBlur(nd.binary_dilation(m, iterations=2).astype('f'), (0, 0), 1) * (g.min(2) > -75); c = c * (1 - .72 * m[..., None]); a = a * (1 - .42 * m)
     s = (schein > 0) & (a < .98); mix = np.maximum(a, schein); c = np.where(s[..., None], (c * a[..., None] + np.clip(bg + (f - bg) / np.maximum(schein, .02)[..., None], 0, 255) * (mix - a)[..., None]) / np.maximum(mix, .01)[..., None], c); a = np.where(s, mix, a)
     return np.dstack([c, a * 255]).clip(0, 255).astype('u1')
 

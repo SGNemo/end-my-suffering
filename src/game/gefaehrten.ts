@@ -79,9 +79,9 @@ function schwung(q: Schwung, pose: string, l: Lage, A: Art, vx: number, dt: numb
 const bild = async (n: string): Promise<HTMLImageElement> => { const i = new Image(); i.src = BILD[n]!; await i.decode(); return i; };
 /** Aussehen einer Figur: ihre Posen und der Körper daraus. */
 class Figur {
-  readonly id: string; readonly art: Art; readonly satz: Satz; readonly farbe: HTMLImageElement; readonly relief: Relief;
-  constructor(id: string, art: Art, satz: Satz, bilder: HTMLImageElement[]) { this.id = id; this.art = art; this.satz = satz; this.farbe = bilder[0]!; this.relief = new Relief(bilder, satz, satz.posen.ruhe!); }
-  static async lade(id: string, blatt: string): Promise<Figur> { return new Figur(id, ARTEN[id as TroopId], POSEN[blatt]!, await Promise.all(['', '_l', '_z', '_h'].map(q => bild(`p_pose_${blatt}${q}`)))); }
+  readonly id: string; readonly art: Art; readonly satz: Satz; readonly farbe: HTMLImageElement; readonly relief: Relief; /** Schlüssel in posen.json, mit `2` für das Aussehen nach dem Ausbau. */ readonly blatt: string;
+  constructor(id: string, blatt: string, art: Art, satz: Satz, bilder: HTMLImageElement[]) { this.id = id; this.blatt = blatt; this.art = art; this.satz = satz; this.farbe = bilder[0]!; this.relief = new Relief(bilder, satz, satz.posen.ruhe!); }
+  static async lade(id: string, blatt: string): Promise<Figur> { return new Figur(id, blatt, ARTEN[id as TroopId], POSEN[blatt]!, await Promise.all(['', '_l', '_z', '_h'].map(q => bild(`p_pose_${blatt}${q}`)))); }
   /** Wie der Körper jetzt steht. */
   steht(l: Lage, q: Schwung): Stand3 {
     const A = this.art, lebt = 1 - l.aus, wild = 1 + 1.4 * Math.max(l.los, l.au, l.moment), eng = (v: number, a: number, b: number) => v < 0 ? -a * Math.tanh(-v / a) : b * Math.tanh(v / b);
@@ -105,7 +105,7 @@ let laedt = false; const artVon = (a: Actor): Figur | undefined => {
 };
 /** Die leuchtende Stelle auf dem Schirm. */
 /** Posen, in denen die Zeichnung nach links schaut. Sie werden gespiegelt: Gefährten schauen immer nach rechts zum Gegner (Wunsch des Auftraggebers), nur auf dem Heimweg nicht. */
-const LINKS: Record<string, string[]> = { priesterin: ['ruhe', 'steht', 'rast', 'moment'], kraehe: ['ruhe', 'steht'] };
+const LINKS: Record<string, string[]> = { priesterin: ['ruhe', 'steht', 'rast', 'moment'], kraehe: ['ruhe', 'steht'], priesterin2: ['ruhe', 'holt'], maeher2: ['ruhe', 'holt'] };
 const herz = (a: Actor, i = 0): P => { const F = artVon(a), s = stand.get(a); if (!F || !s) return a.at(a.size * .6); const p = stelleVon(F, s, i) ?? stelleVon(F, s, 0)!; return [s.ort[0] + p[0] * s.flip * a.scale, s.ort[1] + p[1] * a.scale]; };
 
 function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
@@ -118,7 +118,7 @@ function zeichne(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose,
   const z0 = s.zerlegt === undefined ? 9 : t - s.zerlegt; if (z0 >= 1.5) delete s.zerlegt;
   const aus = a.dead ? stufe(0, .5, t - a.dead) ** 1.4 : z0 < 1.5 ? stufe(0, .16, z0) * (1 - stufe(1, 1.4, z0)) : 0, still0 = !!a.dead && t - a.dead > .9, l: Lage = { t: t + a.phase * 3, holt, los, au, aus, luft: o.z, moment: mo, lad: s.ladung, n: s.schwung.n, weh: s.schwung.weh, geht: Math.abs(vx) > .8 || o.z > .05, ...(s.moment ? { vor: (t - s.moment.t0) / s.moment.hit } : {}) };
   schwung(s.schwung, poseVon(F.id, l, F.satz), l, A, vx, dt);
-  const links = !!LINKS[F.id]?.includes(s.schwung.pose), flip = s.flip = links ? -schaut : schaut;
+  const links = !!(LINKS[F.blatt] ?? LINKS[F.id])?.includes(s.schwung.pose), flip = s.flip = links ? -schaut : schaut;
   // In Ruhe zwanzig Blätter je Sekunde, in schnellen Bewegungen dreißig. Bewusstlose werden nicht mehr neu gemalt.
   const neu = s.gezeigt !== s.schwung.pose, b = still0 ? -2 : Math.floor(t * (c || a.dead || mo || Math.abs(s.schwung.gier[1]) > .5 ? 30 : 20) + s.platz * .17 /* nicht alle im selben Bild */) * 2 + (c ? 1 : 0);
   if (b !== s.blatt || neu) {

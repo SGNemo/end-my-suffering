@@ -62,7 +62,7 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
         s = k * (reaktion * cv2.imread(blaetter[0]).shape[1] / cv2.imread(blaetter[1]).shape[1] if i else 1)
         for name, p in zip(PAAR[i] if zwei else NAMEN[i], t): a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
     for name, bild, nr, g in einzeln:
-        os.environ['LOCH'] = os.environ.get('LOCH_' + name, '')  # LOCH_steht="x,y": Lücken in einem Einzelblatt
+        os.environ['LOCH'] = os.environ.get('LOCH_' + name, ''); os.environ['DICHT'] = os.environ.get('DICHT2', '')  # LOCH_steht="x,y": Lücken in einem Einzelblatt
         if nr > 20:  # Blatt „moment“ mit zwei Figuren (Nummern 21 und 22), g ist hier der Maßstab selbst
             p = [ausschnitt(q) for q in reihe3(schneiden.freistellen(cv2.imread(bild)), 2)][nr - 21]; s = k * g if zwei else g  # bei `zwei` gegen das erste Blatt
         elif nr > 10:  # Seitenblatt mit drei Figuren (Nummern 11 bis 13): Die erste steht, nach ihr richtet sich die Größe
@@ -70,7 +70,7 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
         else: p = schneide(cv2.imread(bild), None, spiegeln)[nr - 1]; s = k * g * cv2.imread(blaetter[0]).shape[1] / cv2.imread(bild).shape[1]
         a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
     # Regalböden, die Hohen zuerst
-    B = max(1700 if zwei and len(P) > 5 else 1100, max(p.shape[1] for p in P.values()) + 2 * LUFT); x = y = zeile = 0; ort = {}
+    B = max((1400 if als != n else 1700) if zwei and len(P) > 3 else 1100, max(p.shape[1] for p in P.values()) + 2 * LUFT); x = y = zeile = 0; ort = {}
     for name in sorted(P, key=lambda q: -P[q].shape[0]):
         h, w = P[name].shape[:2]
         if x + w + 2 * LUFT > B: x = 0; y += zeile; zeile = 0
@@ -78,7 +78,7 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
     A = np.zeros((y + zeile, B, 4), 'u1'); L = np.zeros((y + zeile, B, 3), 'f'); E = {}
     for name, p in P.items():
         X, Y = ort[name]; h, w = p.shape[:2]; m, o, z = leuchten(n, p); a = p[..., 3] / 255.
-        if n == 'falada' and name == 'moment': m = m.copy(); m[int(h * .4):] = 0  # ohne Maske leuchten nur seine Augen, die Maske am Zügel nicht
+        if n == 'falada' and name == 'moment' and als == n: m = m.copy(); m[int(h * .4):] = 0  # ohne Maske leuchten nur seine Augen, die Maske am Zügel nicht
         A[Y:Y + h, X:X + w] = p; L[Y:Y + h, X:X + w] = np.dstack([z, o, m]); s = a.sum(0); mitte = (s * np.arange(w)).sum() / s.sum(); u = a[int(h * .85):].sum(0); fuss = (u * np.arange(w)).sum() / max(u.sum(), 1)
         E[name] = dict(r=[X, Y, w, h], fuss=[round(mitte if name in ('liegt', 'rast') or n == 'irrlicht' else .5 * mitte + .5 * fuss), round(h * (1 - C['unter']))], licht=stellen(m, h), weh=wehen(a, P['ruhe'].shape[0]))
     cv2.imwrite(R + f'assets/p_pose_{als}.webp', A, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(R + f'assets/p_pose_{als}_l.webp', (L * 255).clip(0, 255).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 86])

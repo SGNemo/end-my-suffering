@@ -5,7 +5,7 @@ import re, sys
 from pathlib import Path
 from PIL import Image, ImageOps
 SZENEN = {'szene_neue_bosse': '2_neue_bosse', 'szene_ende_lang': '5_ende_lang', 'ofenhueter_entwurf': 'ofenhueter',
-          **{f'szene_{n}': n for n in ('weg_moor', 'weg_schloss', 'weg_hoehle', 'meute', 'rast', 'zeit_zurueck')},
+          **{f'szene_{n}': n for n in ('weg_moor', 'weg_schloss', 'weg_hoehle', 'meute', 'meute_neu', 'rast', 'zeit_zurueck')},
           'szene_neue_bosse_3': '2_letzte_bosse', 'ende_prinz': 'ende_prinz', 'ende_totengraeber': 'ende_grab', 'ende_russgaenger': 'ende_russ', 'ende_schneider': 'ende_schneid'}  # eigene Namen im Bildpaket
 def ofenhueter(b):
     """Nur das Gesicht aus dem Entwurfsblatt (rechte Hälfte), rechts im Bild, links läuft es ins Dunkel aus: Dort steht der Text."""
@@ -20,5 +20,5 @@ for f in sorted(von.iterdir()):
     name = SZENEN.get(s) or m[1].lower(); titel = name == 'titelbild'  # steht hinter dem Hauptmenü (src/game/titelbild.ts) und lädt beim Start
     z = ziel / ('p_titelbild.webp' if titel else f'p_story_{name}.webp')
     if not titel and name not in SZENEN.values() and not z.exists(): print('kein Platz in der Geschichte:', f.name); continue
-    b = Image.open(f).convert('RGB'); b = ofenhueter(b) if name == 'ofenhueter' else b; ImageOps.fit(b, (1920, 1080), Image.LANCZOS).save(z, quality=78 if name[:4] == 'ende' or name == '2_letzte_bosse' else 88, method=6); print(f.name, b.size, '->', z.name); n += 1
+    b = Image.open(f).convert('RGB'); b = ofenhueter(b) if name == 'ofenhueter' else b; ImageOps.fit(b, (1920, 1080), Image.LANCZOS).save(z, quality=78 if name[:4] == 'ende' or name in ('2_letzte_bosse', 'meute_neu') else 88, method=6); print(f.name, b.size, '->', z.name); n += 1
 print(n, 'Bilder eingesetzt')
