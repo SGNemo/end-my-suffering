@@ -70,7 +70,8 @@ function tritt_(st: Stage, x: number, y: number, rot = 0): void { S.spuren.push(
 function dorf(st: Stage): void {
   const M = S; let zuvor = st.t; st.run(9e5, () => {
     if (M !== S) return; const dt = klemm(st.t - zuvor, 0, .1); zuvor = st.t; S.zeigt += (S.druck - S.zeigt) * Math.min(1, dt * 5); st.world.fenster = Math.max(0, S.fenster - S.ruck); S.ruck = 0;
-    if (!(st.r.impact[2] && !st.r.rest)) for (const s of S.spuren) { const k = klemm((st.t - s.t0) / .05); st.r.sprites.push({ atlas: 'hero', f: String(ABDRUCK), x: s.x, y: s.y, z: -9e3, rot: s.rot, sq: 1, scale: 1.12 * s.k, flip: 1, al: .92 * k, hi: .2, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: KNOCHEN[1], left: false, ghost: 0 }); }
+    const e = st.einschlag; if (!e || performance.now() - e.t0 > e.dur) for (const s of S.spuren) { // in Einschlagbildern stünden sie als schwarze Fetzen im Blatt
+      const k = klemm((st.t - s.t0) / .05); st.r.sprites.push({ atlas: 'hero', f: String(ABDRUCK), x: s.x, y: s.y, z: -9e3, rot: s.rot, sq: 1, scale: 1.12 * s.k, flip: 1, al: .92 * k, hi: .2, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: KNOCHEN[1], left: false, ghost: 0 }); }
   });
 }
 /** Der Schatten kommt zuerst: Er wird enger und dunkler, je näher das Ding ist, das ihn wirft. */
