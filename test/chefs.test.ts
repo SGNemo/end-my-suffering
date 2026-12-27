@@ -279,3 +279,18 @@ test('Einhorn: Ketten drängen es in die Birken, solange es steckt sitzt jeder S
     } }); assert.ok(birken === 0 && tief === E.speere && vorbei > 0 && b.dmg > dmg, `${birken} ${tief} ${vorbei}`);
   }
 });
+test('Froschkönig: Die Kugel wird nur schwerer, bis sie einen von beiden begräbt, deine Ketten stoßen sie zu ihm zurück', () => {
+  let ihn = 0, dich = 0; const K = B.froschkoenig;
+  for (const cards of [STARK, STARK.slice(0, 4), ['schleif']] as CardId[][]) for (let seed = 0; seed < 3; seed++) {
+    const c = zaeh(make('froschkoenig', { seed, cards, troops: cards.length > 1 ? DREI : [] })), b = c.enemies[0]!, dmg = b.dmg; let dort = true, wert = 0, voll = false;
+    lauf(c, 500, S => { for (const [i, s] of S.entries()) {
+      if (s.kind !== 'chef') continue; assert.ok(s.wert! >= wert && s.wert! <= 100, `${s.was} ${wert} ${s.wert}`); wert = s.wert!; assert.ok(s.von === 0 || s.von === 1);
+      if (s.was === 'kugelzu') { assert.ok(dort && s.von === 0); dort = false; }
+      if (s.was === 'kugelweg') { assert.ok(!dort && s.von === 1); assert.ok(S.some(x => x.by !== 'gegner' && x.kind !== 'chef' && x.i < s.i)); dort = true; voll = false; }
+      if (s.was === 'kugelvoll') { assert.equal(s.von, 0); assert.equal(s.wert, 100); dort = false; voll = true; }
+      if (s.was === 'kugelsturz') { assert.ok(dort && s.von === 1); assert.ok(s.hits[0]!.dmg > 0); assert.ok(b.next >= c.t + K.baff - 1e-6); wert = 0; ihn++; }
+      if (s.was === 'kugelgrab') { assert.ok(voll); assert.equal(S[i + 1]?.kind, 'angriff'); dort = true; voll = false; wert = 0; dich++; }
+    } assert.equal(b.dmg, dmg, 'seine Wucht ändert sich nur im Hieb'); });
+  }
+  assert.ok(ihn > 3 && dich > 0, `${ihn} ${dich}`);
+});

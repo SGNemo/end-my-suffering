@@ -42,6 +42,21 @@ def birken():
             for _ in range(3): B.append((tuple(Vector(P[k])+Vector((R.gauss(0,.35),0,R.gauss(-.2,.35)))),(R.gauss(0,.6),-1,R.gauss(.2,.5))))
     blaetter(B,L,R,(.34,.62),False); rohr([wo(1700,1180),wo(1760,900),wo(1800,760)],[.17,.17,.16],borke,4); t=glatt('vband',(.13,.016,.02),.85); tuch([wo(1796,775),wo(1690,800),wo(1660,960),wo(1770,890)],t,R,20,14,.3,.3,2.4,lambda u:.25+.3*abs(math.sin(u*9)))
     da('fern_02',120,1200,5.0,1); da('fern_02',1640,1210,5.0,3); da('fern_02',1880,1180,4.4,0)
+def brunnen():
+    """Verwilderte Kletterrosen hängen von oben links herein und kriechen rechts unten über eine umgestürzte Säule, dazwischen Farn."""
+    z=glatt('vrose',(.05,.07,.035),.6); L=blattstoff('vrosenblatt',(.04,.08,.03),(.05,.09,.03),.6); K=blattstoff('vbluete',(.42,.36,.32),(.24,.18,.15),.6); B=[]; C=[]
+    for P0,r in (([(-60,-30),(70,60),(150,40),(240,130),(215,250)],.17),([(-70,170),(40,200),(80,330),(50,460)],.14),([(120,-60),(260,30),(390,10),(470,95)],.10),([(1990,760),(1880,850),(1790,810),(1700,900),(1690,1010)],.15),([(1990,930),(1850,960),(1740,1050),(1600,1040),(1540,1130)],.13)):
+        P=[Vector(wo(*p)) for p in P0]; Q=[]
+        for i in range(len(P)-1):
+            for k in range(9): Q.append(P[i].lerp(P[i+1],k/9)+Vector((R.gauss(0,.05),0,.22*math.sin(k/9*math.pi)*(1 if i%2 else -1))))
+        n=len(Q); rohr(Q,[r*(1-.75*i/n) for i in range(n)],z,3)
+        for i in range(3,n):
+            for _ in range(3): B.append((tuple(Q[i]+Vector((R.gauss(0,.26),-.1,R.gauss(-.08,.26)))),(R.gauss(0,.6),-1,R.gauss(.2,.5))))
+            if i%9==5:
+                m=Q[i]+Vector((R.gauss(0,.2),-.35,R.gauss(-.1,.15)))
+                for a in range(11): w=a*2.4; q=.05+.026*a; C.append((tuple(m+Vector((q*math.cos(w),-.03*(11-a),q*math.sin(w)))),(math.cos(w)*.7,-1,math.sin(w)*.7)))
+    blaetter(B,L,R,(.24,.44),False); blaetter(C,K,R,(.17,.26),False)
+    rohr([wo(1590,1190),wo(1800,1130),wo(2010,1050)],[1.05,1.0,1.02],stei,20); da('fern_02',90,1200,5.0,1); da('fern_02',330,1220,4.2,0); da('fern_02',1470,1210,4.4,3)
 def moor():
     h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
     for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
