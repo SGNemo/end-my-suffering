@@ -8,7 +8,7 @@ import * as R from '../src/core/run.ts';
 import { auslosen, buildMap } from '../src/core/map.ts';
 
 const STARK: CardId[] = ['klinge', 'himmel', 'wunde', 'groll', 'funke', 'gewitter', 'schwung', 'haut', 'durst', 'adern', 'ansteckung', 'doppel', 'flink'];
-const make = (o: Partial<Setup> = {}) => { const c = new Combat({ hp: 99999, maxHp: 99999, cards: STARK, troops: [{ id: 'priesterin', hp: 30 }, { id: 'wolf', hp: 38 }], enemies: ['pfeifratte', 'pfeifratte', 'faenger'], tier: 26, seed: 3, ...o }); return c; };
+const make = (o: Partial<Setup> = {}) => { const c = new Combat({ hp: 99999, maxHp: 99999, cards: STARK, troops: [{ id: 'priesterin' }, { id: 'wolf' }], enemies: ['pfeifratte', 'pfeifratte', 'faenger'], tier: 26, seed: 3, ...o }); return c; };
 const zaeh = (c: Combat) => { const f = c.enemies.find(e => e.id === 'faenger')!; f.hp = f.maxHp = 1e6; return c; };
 const lauf = (c: Combat, n: number, f: (s: Step[], c: Combat) => void) => { for (let k = 0; k < n && !c.over; k++) f(c.next()!.steps, c); };
 

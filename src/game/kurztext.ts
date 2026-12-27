@@ -10,9 +10,9 @@ const KARTE = ['eine Karte dazu', 'eine seltene Karte oder besser', 'eine Karte,
 export function wirkung(e: R.Effect): string {
   switch (e.t) {
     case 'heal': return `${pz(e.pct)} Leben zurück`; case 'hurt': return `${pz(e.pct)} weniger Leben`; case 'maxHp': return `${Math.abs(e.n)} ${e.n > 0 ? 'mehr' : 'weniger'} Höchstleben`;
-    case 'zaehne': return `${e.n} Zähne`; case 'troopHeal': return 'deine Gefährten heilen'; case 'nothing': return 'nichts'; case 'card': return KARTE[e.ab ?? 0] ?? KARTE[0]!; case 'besser': return 'eine Karte verbessern';
+    case 'zaehne': return `${e.n} Zähne`; case 'nothing': return 'nichts'; case 'card': return KARTE[e.ab ?? 0] ?? KARTE[0]!; case 'besser': return 'eine Karte verbessern';
     case 'wunsch': return 'eine Karte der Art, die du dir wünschst'; case 'blick': return `${e.n}-mal fünf Karten zur Wahl statt drei`; case 'zaehneMal': return e.k > 1 ? 'doppelt so viele Zähne' : 'die Hälfte deiner Zähne ist weg';
-    case 'zurueck': return 'volles Leben, dafür ist deine letzte Karte weg'; case 'tausch': return 'eine Karte gegen eine seltenere'; case 'truppe': return 'ein Gefährte kommt mit'; case 'weg': return 'eine Karte ist weg'; case 'truppeWeg': return 'ein Gefährte bleibt zurück';
+    case 'zurueck': return 'volles Leben, dafür ist deine letzte Karte weg'; case 'tausch': return 'eine Karte gegen eine seltenere'; case 'truppe': return 'ein neuer Gefährte'; case 'weg': return 'eine Karte ist weg'; case 'truppeWeg': return 'ein Gefährte bleibt zurück';
     case 'pakt': return 'der nächste Kampf wird schwerer, bringt aber doppelt Zähne und verbessert eine Karte'; case 'kampf': return `ein Kampf${e.beute.length ? `, danach ${liste(e.beute)}` : ''}`;
     case 'relikt': return 'ein Relikt, eins aus dreien';
   }

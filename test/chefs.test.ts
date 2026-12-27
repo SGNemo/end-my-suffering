@@ -11,7 +11,7 @@ import * as R from '../src/core/run.ts';
 import { playRun } from '../sim/player.ts';
 
 const STARK: CardId[] = ['klinge', 'himmel', 'wunde', 'groll', 'funke', 'gewitter', 'schwung', 'haut', 'durst', 'adern', 'ansteckung', 'doppel', 'flink'];
-const DREI: { id: TroopId; hp: number }[] = [{ id: 'priesterin', hp: 30 }, { id: 'wolf', hp: 38 }, { id: 'knecht', hp: 40 }];
+const DREI: { id: TroopId }[] = [{ id: 'priesterin' }, { id: 'wolf' }, { id: 'knecht' }];
 const make = (id: EnemyId, o: Partial<Setup> = {}) => { const c = new Combat({ hp: 99999, maxHp: 99999, cards: STARK, troops: DREI, enemies: [id], tier: 26, seed: 3, boss: true, zaehne: 30, ...o }); return c; };
 const zaeh = (c: Combat, hp = 1e6) => { const b = c.enemies[0]!; b.hp = b.maxHp = hp; return c; };
 const lauf = (c: Combat, n: number, f: (s: Step[]) => void) => { for (let k = 0; k < n && !c.over; k++) f(c.next()!.steps); };
@@ -26,11 +26,11 @@ test('Wolf: Die Naht reißt Stich für Stich, geht auf und wird wieder geleckt',
 });
 test('Irrlicht: Köder gehen an, breite Ketten zeigen das echte, Truppen fallen auf Köder herein', () => {
   const c = zaeh(make('dasirrlicht')), b = c.enemies[0]!; let echt = 0, auf = 0; lauf(c, 500, S => { for (const s of S) { if (s.was === 'echt') { echt++; } if (s.was === 'lichter') auf++; } assert.ok(c.alive().filter(e => e.id === 'koeder').length <= B.irrchef.koeder); assert.equal(new Set(c.alive().map(e => e.slot)).size, c.alive().length); }); assert.ok(echt > 1 && auf > 1);
-  const d = make('dasirrlicht', { cards: ['schleif'], troops: [{ id: 'knecht', hp: 999 }] }); d.enemies[0]!.hp = 1e6; let koeder = 0; lauf(d, 12, S => { for (const s of S) if (s.by === 'knecht') koeder += s.hits.some(h => h.uid !== b.uid) ? 1 : 0; }); assert.ok(koeder > 0);
+  const d = make('dasirrlicht', { cards: ['schleif'], troops: [{ id: 'knecht' }] }); d.enemies[0]!.hp = 1e6; let koeder = 0; lauf(d, 12, S => { for (const s of S) if (s.by === 'knecht') koeder += s.hits.some(h => h.uid !== b.uid) ? 1 : 0; }); assert.ok(koeder > 0);
 });
 test('Hexe: Mästen macht stärker, aufgebrochen kommt die Truppe stark zurück, sonst ist sie weg', () => {
-  const c = zaeh(make('hexe', { kraft: { hp: 3, dmg: 1 } })); let frei = 0; lauf(c, 500, S => { for (const s of S) if (s.was === 'ofenfrei' && s.wen) { const x = c.troops.find(t => t.id === s.wen)!; frei++; assert.ok(!x.gelockt && x.stark! > 0 && x.hp > 0); } assert.ok(c.troops.filter(t => t.gelockt).length <= 1); }); assert.ok(frei > 0);
-  const d = zaeh(make('hexe', { cards: ['schleif'], tier: 26, kraft: { hp: 500, dmg: 1 } })); const m = arten(d, 300); assert.ok(m.get('frisst')!.some(s => s.wen && d.troops.find(t => t.id === s.wen)!.hp <= 0)); assert.ok(!d.alive().some(e => e.id === 'ofen') || d.alive().filter(e => e.id === 'ofen').length === 1);
+  const c = zaeh(make('hexe', { kraft: { hp: 3, dmg: 1 } })); let frei = 0; lauf(c, 500, S => { for (const s of S) if (s.was === 'ofenfrei' && s.wen) { const x = c.troops.find(t => t.id === s.wen)!; frei++; assert.ok(!x.gelockt && x.stark! > 0); } assert.ok(c.troops.filter(t => t.gelockt).length <= 1); }); assert.ok(frei > 0);
+  const d = zaeh(make('hexe', { cards: ['schleif'], tier: 26, kraft: { hp: 500, dmg: 1 } })); const m = arten(d, 300); assert.ok(m.get('frisst')!.some(s => s.wen && !d.troops.find(t => t.id === s.wen)!.stark)); assert.ok(!d.alive().some(e => e.id === 'ofen') || d.alive().filter(e => e.id === 'ofen').length === 1);
 });
 test('Rumpelstilzchen: Zähne gehen nie verloren, Krits reißen den Faden, Gold heilt', () => {
   const c = make('rumpel', { cards: ['schleif', 'auge'] }), b = c.enemies[0]!; b.maxHp = 1e6; b.hp = 5e5; let beute = 0; const w = new Set<string>(); lauf(c, 500, S => { for (const s of S) { if (s.was) w.add(s.was); if (s.was === 'klau') beute = s.wert!; if (s.was === 'fadenriss') { assert.ok(S.some(x => x.krit)); beute = 0; } if (s.was === 'gold') { assert.ok(s.amount > 0); assert.equal(s.hits[0]!.hp, b.hp); } } assert.ok(c.zaehne >= 0 && c.zaehne + beute <= 30); }); assert.deepEqual([...w].sort(), ['fadenriss', 'gold', 'klau']);
@@ -85,7 +85,7 @@ test('Sandmann: jedem höchstens ein Auge, wem eins fehlt, der trifft genau jede
   const c = zaeh(make('sandmann')); let sack: string[] = [], weg = 0, heim = 0; const fehl = new Map<string, boolean>();
   lauf(c, 700, S => { const s0 = S[0]; if (!s0) return; if (s0.parent < 0 && fehl.has(s0.by) && (s0.by !== 'irrlicht')) { const soll = !fehl.get(s0.by); assert.equal(!!s0.daneben, soll, s0.by); fehl.set(s0.by, soll); if (soll) { assert.equal(s0.hits.length, 0); assert.ok(S.every(s => s.by === 'gegner' || s === s0)); } } else assert.ok(!s0.daneben);
     for (const s of S) { if (s.was === 'augeweg') { weg++; const w = s.wen ?? 'main'; assert.ok(!sack.includes(w)); assert.equal(s.augen!.at(-1), w); fehl.set(w, false); } if (s.was === 'augeheim') { heim++; assert.equal(sack[0], s.wen ?? 'main'); fehl.delete(s.wen ?? 'main'); } if (s.was === 'sackriss') { assert.deepEqual(s.augen, sack); fehl.clear(); sack = []; } else if (s.augen) { sack = s.augen; assert.equal(s.wert, sack.length); } } });
-  assert.ok(weg > 5 && heim > 0, `${weg} ${heim}`); const k = zaeh(make('sandmann', { troops: [{ id: 'kroete', hp: 60 }] })); lauf(k, 200, S => { for (const s of S) assert.notEqual(s.wen, 'kroete'); });
+  assert.ok(weg > 5 && heim > 0, `${weg} ${heim}`); const k = zaeh(make('sandmann', { troops: [{ id: 'kroete' }] })); lauf(k, 200, S => { for (const s of S) assert.notEqual(s.wen, 'kroete'); });
 });
 test('Sandmann: der Sack reißt nach dem Schaden der ganzen Kette, danach ist er geblendet', () => {
   for (const [ax, reisst] of [[0, false], [20000, true]] as const) {
@@ -210,7 +210,7 @@ test('Hans: jeder Stachel steckt irgendwo, Ketten reißen sie heraus, ganz kahl 
   for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
     const c = zaeh(make('hans', o)), b = c.enemies[0]!, H = B.hans; let nackt = 0, kleid = 0, reiss = 0, salven = 0, liegt = false, dmg = b.dmg; const summe = (s: { stacheln?: object }) => Object.values(s.stacheln ?? {}).reduce((a: number, n) => a + (n as number), 0);
     lauf(c, 900, S => { let weg = 0; for (const [i, s] of S.entries()) {
-      if (s.kind === 'chef' && s.stacheln) { const n = summe(s); assert.ok(n <= H.kleid && Object.values(s.stacheln).every(x => x >= 0)); if (c.troops.every(t => t.hp > 0) && !liegt) assert.ok(n > 0); }
+      if (s.kind === 'chef' && s.stacheln) { const n = summe(s); assert.ok(n <= H.kleid && Object.values(s.stacheln).every(x => x >= 0)); if (!liegt && !S.slice(i).some(x => x.was === 'igelnackt')) assert.ok(n > 0); }
       if (s.was === 'gespickt') { assert.ok(!liegt); assert.ok(s.wert! >= 1 && s.wert! <= H.salve); assert.ok((s.stacheln![s.wen ?? 'main'] ?? 0) >= s.wert!); }
       if (s.was === 'salve') { salven++; assert.equal(S[i + 1]?.kind, 'angriff'); }
       if (s.was === 'rausgerissen') { reiss++; weg += s.wert!; assert.ok(s.hits[0]!.dmg > 0); }

@@ -52,6 +52,11 @@ export function geborsten(st: Stage, ofen: Actor, w: Actor | null, wieder: numbe
   if (!w) return; const dx = ofen.x - .5 - w.x, dy = ofen.y - 1.0 - w.y; w.al = 1; w.scale = wieder; st.mod(w, .85, (p, _, o) => { const k = 1 - weich(p); o.x += dx * k; o.y += dy * k; o.z += 1.7 * Math.sin(Math.min(1, p * 1.05) * Math.PI) + .4 * k; o.rot -= .5 * Math.sin(p * Math.PI); });
   st.after(.85, () => { st.dust(w.x, w.y, 0); st.heal(w, .05); });
 }
+/** Sie hat genug genascht: Die Truppe fliegt im Bogen von ihr zurück an ihren Platz, so dünn wie zuvor. */
+export function spuckt(st: Stage, hexe: Actor, w: Actor): void {
+  const dx = hexe.x - 1 - w.x, dy = hexe.y - w.y; w.al = 1; w.scale = 1; st.mod(w, .8, (p, _, o) => { const k = 1 - weich(p); o.x += dx * k; o.y += dy * k; o.z += 1.9 * Math.sin(Math.min(1, p * 1.05) * Math.PI) + .9 * k; o.rot -= 1.1 * Math.sin(p * Math.PI); });
+  const [x, y] = hexe.at(1.4); N.splitter(st, x, y, hexe.at(0)[1], 16, { stoff: 'krume', k: 1, kraft: .8 }); st.after(.8, () => st.dust(w.x, w.y, 0));
+}
 /** Nicht gerettet: Der Ofen geht auf, die Kraft der Truppe strömt in die Hexe. Einschlag nach vor Sekunden. */
 export function frisst(st: Stage, hexe: Actor, ofen: Actor, vor: number): void { satt(st, hexe, ofen, vor, 1); }
 /** Ohne Truppe isst sie nur, was sie für sich gebacken hat. */

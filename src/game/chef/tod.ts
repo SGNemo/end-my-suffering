@@ -41,7 +41,7 @@ export const TOD_BILD: Chefbild = {
   look: { sprite: 'tod', size: 5.4, scale: 1.5, shadow: 96 }, platz: id => id === 'tod' ? [9.2, .8] : undefined, intro: INTRO_TOD,
   async lade(st) { laedt ??= new Blattfigur('tod').lade(); const [h] = await Promise.all([laedt, ladeLichter(st.wer.bild)]); st.tod = h; },
   raeume() { void laedt?.then(h => h.frei()); },
-  aufbau(f) { antreten(f.st, 'tod'); stand = Math.random() < .5; const L = new Lichter(f.st, f.c.troops.filter(t => t.hp > 0).map(t => t.id), id => (f.hp.get(id)?.hp ?? 0) > 0); lichter.set(f, L); },
+  aufbau(f) { antreten(f.st, 'tod'); stand = Math.random() < .5; const L = new Lichter(f.st, f.c.troops.map(t => t.id)); lichter.set(f, L); },
   /** Ein stiller weißer Ring zieht sich um das Ziel zusammen. */
   schlag(f, A, ziel, hit) {
     const st = f.st, p = ziel.at(1.2); stand = st.tempo < 4 && !st.calm && !stand; sfx.loeschen(.6); if (stand) ueber(st, A, ziel, hit); else { zeige(st, A, takte([{ bis: .38, p: TOD_P.senkt }, { bis: .48, p: TOD_P.schwingt }, { bis: 1.0, p: TOD_P.loesch }], hit), [0, 0], .01); st.ring(p[0], p[1], 190, 16, [.78, .86, 1], hit + .1, .9, 1); }
@@ -56,7 +56,7 @@ export const TOD_BILD: Chefbild = {
     }
     if (s.was === 'licht') {
       zeige(st, A, [{ bis: vor * .6, p: TOD_P.treff2 }, { bis: vor + .5, p: TOD_P.taumelt }], [0, 0], .01); const i = L.finde(s.wen, true); L.zuendeAn(i, vor * .6); st.after(vor * .6, () => { st.krone = L.held(); sfx.zuenden(4); });
-      if (s.wen) { const b = f.hp.get(s.wen); verdunkle(st, s.wen, false, vor * .6); if (b) b.hp = Math.max(b.hp, Math.round(b.max / 2)); const a = st.actors.get(s.wen); if (a) { if (a.dead) { /* auch Gefallene kehren zurück */ a.dead = 0; a.clip = null; a.born = st.t + vor * .6; } st.after(vor, () => st.heal(a, .1)); } } else st.after(vor, () => st.heal(st.hero, .1)); return;
+      if (s.wen) { verdunkle(st, s.wen, false, vor * .6); const a = st.actors.get(s.wen); if (a) st.after(vor, () => st.heal(a, .1)); } else st.after(vor, () => st.heal(st.hero, .1)); return;
     }
     if (s.was === 'finster') { zeige(st, A, [{ bis: vor, p: TOD_P.haelt }, { bis: vor + .7, p: TOD_P.laeutet }, { bis: vor + 1.5, p: TOD_P.gebietet }], [0, 0], .01); flamme(st, fingerspitze(st, A), vor * .8, vor * .2); st.after(vor, () => { sfx.glocke(); st.dimTo = Math.max(st.dimTo, .35); f.ui.banner('Nur deine letzte Kerze brennt', 'Jetzt schlägt er härter zu.'); }); }
   },

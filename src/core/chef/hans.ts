@@ -26,7 +26,7 @@ export const HANS: Chefart = {
     const hieb = (n: number, kraft: number) => {
       const d = er.dmg, vor = c.letzter() + 1; er.dmg *= kraft * (1 + H.weh * draussen()); c.attack(er); er.dmg = d;
       const s = c.seit(vor).find(x => x.kind === 'angriff'); n = Math.min(n, da.er!); if (!s || !n || c.hp <= 0) return;
-      const wen = s.troop && s.troop.dmg ? s.troop.id : undefined; if (wen ? !s.troop!.hp : !s.onMain || s.onMain.guarded) return;
+      const wen = s.troop && s.troop.dmg ? s.troop.id : undefined; if (!wen && (!s.onMain || s.onMain.guarded)) return;
       da.er! -= n; da[wen ?? 'main'] = (da[wen ?? 'main'] ?? 0) + n; const ev = melde('gespickt', n, c.letzter()); if (wen) ev.step.wen = wen; c.push(ev);
     };
     return {
@@ -41,8 +41,6 @@ export const HANS: Chefart = {
       schaden: (e, dmg) => e !== er ? dmg : dmg * (c.t < nackt ? H.auf : H.zu + (1 - H.zu) * (1 - da.er! / H.kleid)),
       kette(S, cause) {
         if (er.hp <= 0) return false;
-        // Wer umfällt, verliert seine Stacheln: Sie zählen als heraus.
-        for (const k of Object.keys(da)) if (k !== 'er' && k !== 'main' && !c.troops.some(x => x.id === k && x.hp > 0)) delete da[k as TroopId];
         const glieder = S.filter(s => s.by !== 'gegner' && s.kind !== 'chef').length; let n = Math.min(H.jeKette, draussen(), cause === 'chef' || cause === 'gegner' ? glieder : Math.max(1, glieder - 1)); if (!glieder) return false; const wert = n;
         for (const k of Object.keys(da)) { if (k === 'er' || !n) continue; const w = Math.min(n, da[k as 'main']!); n -= w; if (!(da[k as 'main']! -= w)) delete da[k as 'main']; }
         if (wert) { const ev = melde('rausgerissen', wert, c.letzter()); c.hurt(ev, er, H.wurf * wert, false); c.push(ev); }

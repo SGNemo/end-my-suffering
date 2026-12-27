@@ -7,7 +7,7 @@ import type { TroopId } from '../src/core/data.ts';
 import { G, GEFAEHRTEN } from '../src/core/gefaehrten.ts';
 import * as R from '../src/core/run.ts';
 
-const kampf = (ids: TroopId[], o: Partial<Setup> = {}) => new Combat({ hp: 99999, maxHp: 99999, cards: ['klinge', 'gewitter', 'haut'], troops: ids.map(id => ({ id, hp: 9999 })), enemies: ['riese', 'riese', 'riese'], tier: 5, seed: 3, kraft: { hp: 200, dmg: .1 }, ...o });
+const kampf = (ids: TroopId[], o: Partial<Setup> = {}) => new Combat({ hp: 99999, maxHp: 99999, cards: ['klinge', 'gewitter', 'haut'], troops: ids.map(id => ({ id })), enemies: ['riese', 'riese', 'riese'], tier: 5, seed: 3, kraft: { hp: 200, dmg: .1 }, ...o });
 const lauf = (c: Combat, t: number, f: (i: Impulse) => void) => { while (c.t < t && !c.over) { const i = c.next(); if (!i) break; f(i); } };
 
 test('Kein Gefährte handelt nach der Uhr, jeder hat seinen großen Moment am Ende einer eigenen Kette', () => {
@@ -32,14 +32,15 @@ test('Kopf ab: tötet normale Gegner, Bosse nur hart getroffen', () => {
     const c = kampf(['knecht'], { cards: [], enemies: [boss ? 'altwolf' : 'riese'], boss }); c.troops[0]!.ladung = 99; let s; while (!s) s = c.next()!.steps.find(x => x.kind === 'gross'); assert.equal(s.hits[0]!.dead, !boss);
   }
 });
-test('Ohnmacht: fehlt im Kampf, behält den Ausbau, wacht am Lagerfeuer auf', () => {
-  const r = R.startRun(R.freshMeta(), 7); r.cards = ['klinge']; R.addTroop(r, 'egel'); R.addTroop(r, 'knecht'); assert.equal(R.ausbaubar(r).length, 4);
-  R.ausbauen(r, 'egel', 'passiv'); assert.equal(R.ausbaubar(r).length, 3);
-  const p = R.paths(r).find(n => n.kind === 'kampf')!; R.enter(r, p); const c = R.fight(r, p); c.troops[0]!.hp = 0; c.over = 'sieg'; const m = R.freshMeta();
-  assert.deepEqual(R.settle(r, p, c, m).fell, ['egel']); assert.deepEqual(R.wach(r).filter(t => t.id === 'egel'), []);
-  assert.ok(r.troops.find(t => t.id === 'egel')!.passiv); R.applyEffect(r, { t: 'troopHeal' }); assert.equal(r.troops[0]!.hp, 0);
-  assert.ok(!R.fight(r, p).troops.some(t => t.id === 'egel')); assert.deepEqual(R.wecken(r), ['egel']); assert.equal(r.troops[0]!.hp, TROOPS.egel.hp);
-  assert.ok(R.fight(r, p).troops.find(t => t.id === 'egel')!.passiv);
+test('Niemand fällt: Angriffe werden abgefangen, alle stehen bis zum Ende', () => {
+  const c = kampf(['egel', 'priesterin', 'wolf'], { cards: [], kraft: { hp: 5000, dmg: 50 } }); let ab = 0;
+  lauf(c, 300, i => { for (const s of i.steps) if (s.troop) { ab++; assert.ok(!s.onMain); } }); assert.ok(ab > 10); assert.ok(c.troops.every(t => !t.gelockt));
+});
+test('Volle Truppe: tauschen übernimmt Platz und Ausbau, oder einer wird besser', () => {
+  const r = R.startRun(R.freshMeta(), 7); r.troops = []; for (const id of ['egel', 'knecht', 'wolf'] as const) { assert.ok(!R.voll(r)); R.addTroop(r, id); } assert.ok(R.voll(r));
+  R.addTroop(r, 'kroete'); assert.equal(r.troops.length, 3); assert.equal(R.ausbaubar(r).length, 6); R.ausbauen(r, 'knecht', 'aktiv');
+  R.swapTroop(r, 'knecht', 'kroete'); assert.deepEqual(r.troops.map(t => t.id), ['egel', 'kroete', 'wolf']); assert.ok(r.troops[1]!.aktiv); assert.equal(R.ausbaubar(r).length, 5);
+  R.swapTroop(r, 'egel', 'wolf'); assert.deepEqual(r.troops.map(t => t.id), ['egel', 'kroete', 'wolf']);
 });
 test('Jeder Gefährte hat eine eigene Regel und einen eigenen großen Moment', () => {
   assert.equal(new Set(TROOP_IDS.map(id => GEFAEHRTEN[id].regel)).size, TROOP_IDS.length); assert.equal(new Set(TROOP_IDS.map(id => GEFAEHRTEN[id].aktiv.name)).size, TROOP_IDS.length);
@@ -49,12 +50,13 @@ test('Krähenhexe: Gift trifft manchmal kritisch, der Schwarm verdoppelt es auf 
   lauf(c, 200, i => { for (const s of i.steps) { for (const h of s.hits) if (h.krit) krit++; if (s.kind === 'gross') { schwarm++; assert.equal(s.hits.length, c.enemies.filter(e => e.hp > 0).length); for (const h of s.hits) assert.ok(h.gift >= Math.min(B.giftCap, Math.max(G.schwarm, 2 * (vorher.get(h.uid) ?? 0)))); } for (const h of s.hits) vorher.set(h.uid, h.gift); } if (i.steps.some(s => s.kind === 'gift')) ticks++; });
   assert.ok(krit > 0 && ticks > krit / 9 && schwarm > 0);
 });
-test('Knochenritter: setzt sich einmal je Kampf wieder zusammen, ausgebaut zweimal', () => {
-  for (const passiv of [false, true]) {
-    const c = new Combat({ hp: 99999, maxHp: 99999, cards: ['klinge'], troops: [{ id: 'knochen', hp: 5, passiv }], enemies: ['riese', 'riese', 'riese'], tier: 5, seed: 3, kraft: { hp: 200, dmg: 9 } }); let auf = 0;
-    lauf(c, 400, i => { for (const s of i.steps) if (s.troop?.id === 'knochen' && s.passiv?.includes('knochen')) { auf++; assert.ok(s.troop.hp > 0); } });
-    assert.equal(auf, passiv ? 2 : 1); assert.equal(c.troops[0]!.hp, 0);
-  }
+test('Knochenritter: wer ihn trifft, fängt Feuer, ausgebaut stärker', () => {
+  const heiss = [false, true].map(passiv => {
+    const c = new Combat({ hp: 99999, maxHp: 99999, cards: ['klinge'], troops: [{ id: 'knochen', passiv }], enemies: ['riese', 'riese', 'riese'], tier: 5, seed: 3, kraft: { hp: 200, dmg: 9 } }); let n = 0, erst = 0;
+    lauf(c, 200, i => { for (const s of i.steps) if (s.troop?.id === 'knochen') { n++; const f = i.steps.find(x => x.by === 'knochen' && x.kind === 'feuer'); assert.ok(f && s.passiv?.includes('knochen')); erst ||= f.hits[0]!.brand; } });
+    assert.ok(n > 3); return erst;
+  });
+  assert.ok(heiss[1]! > heiss[0]!);
 });
 test('Dornenhecke: jeder Gegner lässt einen Angriff aus', () => {
   const c = kampf(['ranke']); c.troops[0]!.ladung = 99; let vorher: number[] = [], nachher: number[] | null = null;
@@ -80,7 +82,7 @@ test('Falada: der Vorderste steckt mehr ein, die Wahrheit gilt vier Schläge', (
   const c = kampf(['falada'], { cards: [] }), z: boolean[] = []; c.troops[0]!.ladung = 99; lauf(c, 40, i => { if (i.cause === 'main') z.push(!!i.steps[0]!.passiv?.includes('falada')); }); assert.deepEqual(z.slice(0, 7), [false, true, true, true, true, false, false]);
 });
 test('Zinnsoldat: kein Angriff kostet mehr als seine Grenze, sein Schuss ist kritisch', () => {
-  for (const passiv of [false, true]) { const c = new Combat({ hp: 9999, maxHp: 9999, cards: [], troops: [{ id: 'zinn', hp: 9e6, passiv }], enemies: ['riese'], tier: 5, seed: 3, kraft: { hp: 200, dmg: 500 } }); assert.equal(bis(c, i => !!i.steps[0]!.onMain).steps[0]!.onMain!.dmg, Math.round(9999 * (passiv ? G.standhaftPlus : G.standhaft))); }
+  for (const passiv of [false, true]) { const c = new Combat({ hp: 9999, maxHp: 9999, cards: [], troops: [{ id: 'zinn', passiv }], enemies: ['riese'], tier: 5, seed: 3, kraft: { hp: 200, dmg: 500 } }); assert.equal(bis(c, i => !!i.steps[0]!.onMain).steps[0]!.onMain!.dmg, Math.round(9999 * (passiv ? G.standhaftPlus : G.standhaft))); }
   const c = kampf(['zinn']); assert.ok(bis(c, i => i.steps.some(s => s.kind === 'gross')).steps.find(s => s.kind === 'gross')!.krit);
 });
 test('Sensenscheuche: die Ernte fällt Schwache, Bosse nicht', () => {

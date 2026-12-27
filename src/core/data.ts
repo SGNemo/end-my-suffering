@@ -60,7 +60,7 @@ export const CARDS: Record<CardId, Card> = {
   gewitter:     { id: 'gewitter', name: 'Gewitterluft', stufe: 'common', wenn: 'der dritte Treffer sitzt', dann: 'schlägt ein Blitz ein', on: ['treffer'], makes: ['blitz'], farbe: 'blitz' },
   himmel:       { id: 'himmel', name: 'Roter Himmel', stufe: 'rare', wenn: 'ein Blutender getroffen wird', dann: 'schlagen Blitze in alle Blutenden ein', on: ['treffer', 'blutung'], makes: ['blitz'], farbe: 'blitz' },
   wunde:        { id: 'wunde', name: 'Brennende Wunde', stufe: 'rare', wenn: 'ein Blitz trifft', dann: 'blutet das Ziel', on: ['blitz'], makes: ['blutung'], farbe: 'blutung' },
-  groll:        { id: 'groll', name: 'Donnergroll', stufe: 'rare', wenn: 'ein Blitz trifft', dann: 'lädst du dich auf. Nach fünf Blitzen steckt alles in einem gewaltigen Hieb, der den Gegner betäubt', on: ['blitz'], makes: ['treffer'], farbe: 'blitz' },
+  groll:        { id: 'groll', name: 'Donnergroll', stufe: 'rare', wenn: 'ein Blitz trifft', dann: 'lädst du dich auf. Nach vier Blitzen steckt alles in einem gewaltigen Hieb, der den Gegner betäubt', on: ['blitz'], makes: ['treffer'], farbe: 'blitz' },
   funke:        { id: 'funke', name: 'Leichenfunke', stufe: 'common', wenn: 'ein Gegner stirbt oder ein Boss ein Fünftel Leben verliert', dann: 'trifft ein Blitz den nächsten', on: ['tod'], makes: ['blitz'], farbe: 'blitz' },
   rausch:       { id: 'rausch', name: 'Blutrausch', stufe: 'common', wenn: 'ein Gegner stirbt oder ein Boss ein Fünftel Leben verliert', dann: 'schlägst du sofort noch einmal zu', on: ['tod'], makes: ['treffer'], farbe: 'treffer' },
   ernte:        { id: 'ernte', name: 'Ernte', stufe: 'common', wenn: 'ein Gegner stirbt oder ein Boss ein Fünftel Leben verliert', dann: 'heilst du dich', on: ['tod'], makes: ['heilung'], farbe: 'heilung' },
@@ -72,7 +72,7 @@ export const CARDS: Record<CardId, Card> = {
   scherben:     { id: 'scherben', name: 'Scherbenhaut', stufe: 'rare', wenn: 'dein Schild bricht', dann: 'treffen Scherben alle Gegner. Je größer er war, desto härter', on: ['schild'], makes: ['tod'], farbe: 'schild' },
   // Ohne Element: Tempo, Wucht, Truppen
   flink:        { id: 'flink', name: 'Flinke Hände', stufe: 'common', wenn: '', dann: 'schlägst du ein Drittel schneller zu', on: [], makes: ['treffer'], farbe: 'treffer' },
-  schleif:      { id: 'schleif', name: 'Schleifstein', stufe: 'common', wenn: '', dann: 'machen deine Hiebe 10 Schaden mehr', on: [], makes: [], farbe: 'treffer' },
+  schleif:      { id: 'schleif', name: 'Schleifstein', stufe: 'common', wenn: '', dann: 'machen deine Hiebe 15 Schaden mehr', on: [], makes: [], farbe: 'treffer' },
   auge:         { id: 'auge', name: 'Scharfes Auge', stufe: 'common', wenn: '', dann: 'trifft fast jeder dritte Schlag kritisch, nach jedem Krit noch öfter. Der dritte in Folge trifft alle', on: [], makes: ['krit'], farbe: 'krit' },
   fell:         { id: 'fell', name: 'Dickes Fell', stufe: 'common', wenn: '', dann: 'tut dir jeder Treffer um 4 weniger weh', on: [], makes: [], farbe: 'schild' },
   trommel:      { id: 'trommel', name: 'Kriegstrommel', stufe: 'common', wenn: '', dann: 'treffen deine Gefährten 40 % härter und laden sich ein Drittel schneller auf', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
@@ -134,7 +134,7 @@ export const CARDS: Record<CardId, Card> = {
   leichengift:   { id: 'leichengift', name: 'Leichengift', stufe: 'common', wenn: 'ein Toter für dich zuschlägt', dann: 'vergiftet er das Ziel', on: ['tod'], makes: ['gift'], farbe: 'gift', eigen: 'tote' },
   faulboden:     { id: 'faulboden', name: 'Fauler Boden', stufe: 'rare', wenn: 'Gift zum zehnten Mal schadet', dann: 'schlägt ein Toter aus der Erde zu, je mehr Gift, desto härter', on: ['gift'], makes: ['trupp', 'treffer'], farbe: 'gift', eigen: 'tote' },
   massengrab:    { id: 'massengrab', name: 'Massengrab', stufe: 'rare', wenn: 'der dritte Tote für dich aufsteht', dann: 'greifen alle drei gemeinsam an', on: ['tod'], makes: ['trupp', 'treffer'], farbe: 'trupp', eigen: 'tote' },
-  keinerliegt:   { id: 'keinerliegt', name: 'Keiner bleibt liegen', stufe: 'epic', wenn: '', dann: 'stehen Gefährten dreimal je Kampf auf, jedes Mal stärker. Andere Tote schlagen zweimal zu', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', eigen: 'tote', staerkt: 'Gefährten' },
+  keinerliegt:   { id: 'keinerliegt', name: 'Keiner bleibt liegen', stufe: 'epic', wenn: '', dann: 'bleiben die ersten drei Besiegten bis zum Ende bei dir, statt nur einer', on: ['tod'], makes: ['trupp'], farbe: 'trupp', eigen: 'tote', staerkt: 'Tote' },
   feinenadel:    { id: 'feinenadel', name: 'Feine Nadel', stufe: 'common', wenn: 'dein zweiter Schlag sitzt', dann: 'bluten das Ziel und sein Nachbar doppelt', on: ['treffer'], makes: ['blutung'], farbe: 'blutung', eigen: 'faden' },
   flickwerk:     { id: 'flickwerk', name: 'Flickwerk', stufe: 'common', wenn: 'deine Schere schneidet', dann: 'bekommst du einen Schild', on: ['blutung'], makes: ['schild'], farbe: 'schild', eigen: 'faden' },
   doppelnaht:    { id: 'doppelnaht', name: 'Doppelte Naht', stufe: 'rare', wenn: 'ein Gegner blutet', dann: 'blutet ein zweiter mit. Ist keiner da, blutet er doppelt', on: ['blutung'], makes: ['blutung'], farbe: 'blutung', eigen: 'faden' },
@@ -149,23 +149,23 @@ export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut'
 
 export interface Troop {
   id: TroopId; name: string; /** Was er tut und wann er kommt. */ ruf: string;
-  on: Sig[]; makes: Sig[]; hp: number; /** Kommt bei jedem wievielten eigenen Schlag, 0: greift nicht an. */ every: number; unlock?: string; farbe: Sig;
+  on: Sig[]; makes: Sig[]; /** Kommt bei jedem wievielten eigenen Schlag, 0: greift nicht an. */ every: number; unlock?: string; farbe: Sig;
 }
 export const TROOPS: Record<TroopId, Troop> = {
-  egel:       { id: 'egel', name: 'Blutegel', ruf: 'Beißt bei jedem zweiten deiner Schläge und wenn du dich heilst. Das Ziel blutet.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'blutung'], hp: 40, every: 2, farbe: 'blutung' },
-  priesterin: { id: 'priesterin', name: 'Sturmpriesterin', ruf: 'Ruft bei jedem dritten deiner Schläge einen Blitz und schickt jedem deiner Blitze einen hinterher.', on: ['trupp', 'blitz'], makes: ['trupp', 'blitz'], hp: 40, every: 3, farbe: 'blitz' },
-  knecht:     { id: 'knecht', name: 'Henkersknecht', ruf: 'Schlägt bei jedem dritten deiner Schläge hart zu und immer, wenn ein Gegner fünf Blutungen hat.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer'], hp: 44, every: 3, farbe: 'treffer' },
-  kroete:     { id: 'kroete', name: 'Steinkröte', ruf: 'Gibt dir sofort einen neuen Schild, wenn deiner bricht.', on: ['trupp', 'schild'], makes: ['trupp', 'schild'], hp: 70, every: 0, farbe: 'schild' },
-  wolf:       { id: 'wolf', name: 'Wolfswelpe', ruf: 'Beißt bei jedem zweiten deiner Schläge. Stirbt ein Gegner oder verliert ein Boss ein Fünftel Leben, beißt er sofort noch einmal.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer'], hp: 38, every: 2, unlock: 'Besiege den Wolfswelpen im Wald.', farbe: 'treffer' },
-  irrlicht:   { id: 'irrlicht', name: 'Moorfunke', ruf: 'Wiederholt deine letzte Karte, bei jedem dritten deiner Schläge und wenn ein Gegner stirbt oder ein Boss ein Fünftel Leben verliert.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], hp: 34, every: 3, unlock: 'Besiege den Moorfunken im Moor.', farbe: 'heilung' },
-  kraehe:     { id: 'kraehe', name: 'Krähenhexe', ruf: 'Vergiftet bei jedem dritten deiner Schläge den vordersten Gegner.', on: ['trupp', 'gift'], makes: ['trupp', 'gift'], hp: 36, every: 3, unlock: 'Besiege 60 Gegner.', farbe: 'gift' },
-  ranke:      { id: 'ranke', name: 'Dornenranke', ruf: 'Schlägt zurück, wenn du getroffen wirst, und jedes Mal, wenn du dich heilst.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'schild'], hp: 48, every: 0, unlock: 'Stehe vor dem ersten Boss.', farbe: 'heilung' },
-  knochen:    { id: 'knochen', name: 'Knochenritter', ruf: 'Schlägt bei jedem vierten deiner Schläge zu und setzt das Ziel in Brand.', on: ['trupp', 'feuer'], makes: ['trupp', 'treffer', 'feuer'], hp: 42, every: 4, unlock: 'Besiege drei verschiedene Bosse.', farbe: 'feuer' },
-  schwan:     { id: 'schwan', name: 'Schwanenbruder', ruf: 'Schlägt bei jedem vierten deiner Schläge mit dem Flügel zu und gibt dir einen Schild.', on: ['trupp', 'schild'], makes: ['trupp', 'treffer', 'schild'], hp: 46, every: 4, unlock: 'Löse eine Kette mit 20 Gliedern aus.', farbe: 'schild' },
-  reh:        { id: 'reh', name: 'Rehbrüderchen', ruf: 'Stößt bei jedem dritten deiner Schläge mit dem Geweih zu.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], hp: 36, every: 3, unlock: 'Kaufe zehnmal im Shop ein.', farbe: 'heilung' },
-  falada:     { id: 'falada', name: 'Falada', ruf: 'Fährt bei jedem vierten deiner Schläge als Geist durch den vordersten Gegner.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], hp: 50, every: 4, unlock: 'Besiege fünf verschiedene Bosse.', farbe: 'treffer' },
-  zinn:       { id: 'zinn', name: 'Zinnsoldat', ruf: 'Stürmt bei jedem fünften deiner Schläge mit dem Bajonett vor.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], hp: 44, every: 5, unlock: 'Besiege 140 Gegner.', farbe: 'schild' },
-  maeher:     { id: 'maeher', name: 'Sensenscheuche', ruf: 'Mäht bei jedem fünften deiner Schläge durch alle Gegner. Die vorderen zwei bluten.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer', 'blutung'], hp: 42, every: 5, unlock: 'Besiege dreimal den ersten Boss.', farbe: 'feuer' },
+  egel:       { id: 'egel', name: 'Blutegel', ruf: 'Beißt bei jedem zweiten deiner Schläge und wenn du dich heilst. Das Ziel blutet.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'blutung'], every: 2, farbe: 'blutung' },
+  priesterin: { id: 'priesterin', name: 'Sturmpriesterin', ruf: 'Ruft bei jedem dritten deiner Schläge einen Blitz und schickt jedem deiner Blitze einen hinterher.', on: ['trupp', 'blitz'], makes: ['trupp', 'blitz'], every: 3, farbe: 'blitz' },
+  knecht:     { id: 'knecht', name: 'Henkersknecht', ruf: 'Schlägt bei jedem dritten deiner Schläge hart zu und immer, wenn ein Gegner fünf Blutungen hat.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer'], every: 3, farbe: 'treffer' },
+  kroete:     { id: 'kroete', name: 'Steinkröte', ruf: 'Gibt dir sofort einen neuen Schild, wenn deiner bricht.', on: ['trupp', 'schild'], makes: ['trupp', 'schild'], every: 0, farbe: 'schild' },
+  wolf:       { id: 'wolf', name: 'Wolfswelpe', ruf: 'Beißt bei jedem zweiten deiner Schläge. Stirbt ein Gegner oder verliert ein Boss ein Fünftel Leben, beißt er sofort noch einmal.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer'], every: 2, unlock: 'Besiege den Wolfswelpen im Wald.', farbe: 'treffer' },
+  irrlicht:   { id: 'irrlicht', name: 'Moorfunke', ruf: 'Wiederholt deine letzte Karte, bei jedem dritten deiner Schläge und wenn ein Gegner stirbt oder ein Boss ein Fünftel Leben verliert.', on: ['trupp', 'tod'], makes: ['trupp', 'treffer', 'blitz', 'blutung'], every: 3, unlock: 'Besiege den Moorfunken im Moor.', farbe: 'heilung' },
+  kraehe:     { id: 'kraehe', name: 'Krähenhexe', ruf: 'Vergiftet bei jedem dritten deiner Schläge den vordersten Gegner.', on: ['trupp', 'gift'], makes: ['trupp', 'gift'], every: 3, unlock: 'Besiege 60 Gegner.', farbe: 'gift' },
+  ranke:      { id: 'ranke', name: 'Dornenranke', ruf: 'Schlägt zurück, wenn du getroffen wirst, und jedes Mal, wenn du dich heilst.', on: ['trupp', 'heilung'], makes: ['trupp', 'treffer', 'schild'], every: 0, unlock: 'Stehe vor dem ersten Boss.', farbe: 'heilung' },
+  knochen:    { id: 'knochen', name: 'Knochenritter', ruf: 'Schlägt bei jedem vierten deiner Schläge zu und setzt das Ziel in Brand.', on: ['trupp', 'feuer'], makes: ['trupp', 'treffer', 'feuer'], every: 4, unlock: 'Besiege drei verschiedene Bosse.', farbe: 'feuer' },
+  schwan:     { id: 'schwan', name: 'Schwanenbruder', ruf: 'Schlägt bei jedem vierten deiner Schläge mit dem Flügel zu und gibt dir einen Schild.', on: ['trupp', 'schild'], makes: ['trupp', 'treffer', 'schild'], every: 4, unlock: 'Löse eine Kette mit 20 Gliedern aus.', farbe: 'schild' },
+  reh:        { id: 'reh', name: 'Rehbrüderchen', ruf: 'Stößt bei jedem dritten deiner Schläge mit dem Geweih zu.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], every: 3, unlock: 'Kaufe zehnmal im Shop ein.', farbe: 'heilung' },
+  falada:     { id: 'falada', name: 'Falada', ruf: 'Fährt bei jedem vierten deiner Schläge als Geist durch den vordersten Gegner.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], every: 4, unlock: 'Besiege fünf verschiedene Bosse.', farbe: 'treffer' },
+  zinn:       { id: 'zinn', name: 'Zinnsoldat', ruf: 'Stürmt bei jedem fünften deiner Schläge mit dem Bajonett vor.', on: ['trupp', 'treffer'], makes: ['trupp', 'treffer'], every: 5, unlock: 'Besiege 140 Gegner.', farbe: 'schild' },
+  maeher:     { id: 'maeher', name: 'Sensenscheuche', ruf: 'Mäht bei jedem fünften deiner Schläge durch alle Gegner. Die vorderen zwei bluten.', on: ['trupp', 'blutung'], makes: ['trupp', 'treffer', 'blutung'], every: 5, unlock: 'Besiege dreimal den ersten Boss.', farbe: 'feuer' },
 };
 export const TROOP_IDS = Object.keys(TROOPS) as TroopId[];
 export const BASE_TROOPS: TroopId[] = ['egel', 'priesterin', 'knecht', 'kroete'];
@@ -244,25 +244,25 @@ export const B = {
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
   boltDmg: 20.5, funke: 42, himmel: 8, zorn: 1.05, priestBolt: 10,
   /** Platzende Blutung: Schaden je Stapel, und um so viel wächst er mit jedem Stapel. Ab `urteil` Stapeln ist es ein Zündpunkt. */ burstPerStack: 5, burstMehr: .05, urteil: 5,
-  durst: .14, ernte: 22, /** Donnergroll: Ladung je Blitz, voll, und was der eine Hieb dann mehr macht. */ grollPer: 20, grollCap: 100, grollHieb: 650, /** Um diesen Anteil seines Abstands verspätet sich der Getroffene. */ grollStarr: .7,
+  durst: .1, ernte: 22, /** Donnergroll: Ladung je Blitz, voll, und was der eine Hieb dann mehr macht. */ grollPer: 30, grollCap: 100, grollHieb: 800, /** Um diesen Anteil seines Abstands verspätet sich der Getroffene. */ grollStarr: .7,
   haut: 6, kroeteSchild: 4, shieldCap: 45,
   /** Scherben: Schaden, dazu je Punkt des zerbrochenen Schilds, auch beim Funkenpanzer. Ab `schildGross` ist es ein Zündpunkt. */ scherben: 18, scherbenJe: .7, funkenJe: .8, schildGross: 20, ueberfluss: 2, schwer: .8,
   egel: 6, knecht: 18, wolf: 19, kraehe: 20, knochen: 7, knochenGlut: 1, ranke: 20, schwan: 12, schwanSchild: 4, reh: 9, falada: 17, zinn: 24, maeher: 9,
-  troopTarget: .28,
-  flink: .35, schleif: 10, fell: 4, trommel: 1.33, trommelHart: .4, leitHart: 1.5, fahrt: .1, fahrtMax: .8, gnade: .14,
+  troopTarget: .1,
+  flink: .35, schleif: 15, fell: 4, trommel: 1.33, trommelHart: .4, leitHart: 1.5, fahrt: .15, fahrtMax: 1.2, gnade: .14,
   /** Rußgänger: Chance auf Kopf beim Münzwurf vor jedem Kampf, Chance auf Krits bei Kopf, Aufschlag auf Chancen in Ereignissen und ihre Obergrenze. */
   glueck: { kopf: .5, krit: .15, ereignis: .1, hoechstens: .95 },
   /** Kerzenprinz: Kerzen der Krone, Hitze für alle, wenn sie voll brennt, und was die Karten daraus machen. Dochtschere: so viele Kerzen gehen an. Ewiges Licht: so viele bleiben an. Bei beiden: so viel stärker wird sein Feuer je brennender Kerze. */
   kerzen: { zahl: 5, hitze: 2, klinge: 2, wachs: 6, glas: 14, docht: 2, bleibt: 3, dochtHell: .08, ewigHell: .12 },
   /** Rußgänger: Gezinkte Münze (Chance auf Kopf, bei Kopf noch mehr und härtere Krits), Kehrseite (Aufschlag auf allen Schaden bei Zahl), Rußgewitter (beim wievielten Krit, Blitze, Schaden), Doppelt oder nichts (bei jedem wievielten Hieb, wie stark bei Kopf). */
-  muenze: { gezinkt: .75, krit: .3, wucht: 1.5, zahl: 1, ab: 3, blitze: 3, blitz: 16, wurf: 5, mal: 3 },
-  /** Totengräber: So oft steht jeder Gefährte je Kampf wieder auf, mit diesem Anteil Leben. Schlag eines Toten, und wie er mit der Stärke der Gegner wächst. Frische Erde: Anteil der Ladung. Leichengift: Gift. Fauler Boden: nach so vielen Gifttreffern. Massengrab: beim wievielten Toten, wie viele, wie hart. Keiner bleibt liegen: so oft, und um so viel stärker je Mal. */
-  tote: { auf: 1, leben: .2, hieb: 4, waechst: .6, erde: .6, gift: 20, boden: 10, gaert: 10, grabAb: 3, grabHiebe: 3, grab: 45, aufPlus: 3, stark: .75 },
+  muenze: { gezinkt: .75, krit: .38, wucht: 1.5, zahl: 1, ab: 3, blitze: 3, blitz: 16, wurf: 5, mal: 3 },
+  /** Totengräber: Wer bei ihm bleibt, schlägt bei jedem so vielten eigenen Schlag mit, so hart, und so viele bleiben mit „Keiner bleibt liegen“. Schlag eines Toten, der gerade aufsteht, und wie er mit der Stärke der Gegner wächst. Frische Erde: Anteil der Ladung. Leichengift: Gift. Fauler Boden: nach so vielen Gifttreffern. Massengrab: beim wievielten Toten, wie viele, wie hart. */
+  tote: { takt: 2, dient: 24, mehr: 3, hieb: 4, waechst: .9, erde: .6, gift: 20, boden: 10, gaert: 10, grabAb: 3, grabHiebe: 3, grab: 45 },
   /** Schneider: Stiche bis zum Schnitt, Schaden des Schnitts, dazu je Blutung. Flickwerk: Schild. Kupferfaden: Blitz. Meisterschere: Stiche. Feine Nadel: Blutungen. */
   faden: { stiche: 10, schnitt: 30, je: 4, flick: 10, blitz: 30, meister: 6, scharf: 1.5, nadel: 2 },
-  krit: 2, kritScharf: 3, auge: .26, /** Serie: so viel wahrscheinlicher je kritischem Treffer in Folge, höchstens, und beim wievielten er durch alle geht und wie stark. */ serie: .08, serieMax: .4, serieAb: 3, serieMal: 1.25, kritKarte: .1, scharf: .15,
+  krit: 2, kritScharf: 3, auge: .32, /** Serie: so viel wahrscheinlicher je kritischem Treffer in Folge, höchstens, und beim wievielten er durch alle geht und wie stark. */ serie: .08, serieMax: .4, serieAb: 3, serieMal: 1.25, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1.4, giftCap: 100, giftklinge: 3, krallen: 8, eiter: 5, /** Anteil des Gifts, den ein Boss beim Verlust eines Fünftels an alle verteilt, auch an sich. */ sporen: .5,
-  tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 24, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 19, pestAb: 10, pestbombe: 12, zweites: .5,
+  tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 18, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 19, pestAb: 10, pestbombe: 12, zweites: .5,
   brandTick: 2.4, lunte: 3, brandCap: 30, hitze: 2, fackel: 5, kurz: 1.5, brandDmg: 2.2, feuerstoss: 15, stossNachbar: .5, /** Ab so viel Brand ist der Feuerstoß ein Zündpunkt. */ brandGross: 6, stichflamme: 6, phoenix: 16,
   glockeEvery: 10, glocke: 14,
   /** Spiegelkönigin: Glieder für einen Riss (doppelt so viele machen zwei), Risse bis zum Bruch, Sekunden ohne Spiegel, Schaden mit und ohne Spiegel, Scherben beim Bruch. */
@@ -273,8 +273,8 @@ export const B = {
   wolfchef: { stiche: 14, jeKette: 4, offen: 9, zu: .75, auf: 1.6, schnell: .45, biss: .7, heilt: .03 },
   /** Irrlicht: Köder, so viele Lichter muss eine Kette treffen, Sekunden entdeckt; Schaden versteckt und entdeckt; Chance des Helden auf das echte Licht mit und ohne Truppen; Zorn je Runde. */
   irrchef: { koeder: 4, treffer: 3, offen: 5, zu: .42, auf: 1.5, held: .5, allein: .4, zorn: 1.1 },
-  /** Knusperhexe: Sekunden bis zum ersten Füttern, Abstand, Pause nach dem Ofen, Backzeit; Bissen bis zum Ofen; Stärke und Leben je Bissen; Heilung mit und ohne Truppe; Schaden auf sie bei Ofen und benommen. */
-  hexe: { erstes: 3, abstand: 3.5, pause: 6, backzeit: 11, gaenge: 2, stark: .3, leben: 10, heilt: .12, selbst: .07, zorn: 1.15, zu: .7, auf: 1.5, benommen: 5 },
+  /** Knusperhexe: Sekunden bis zum ersten Füttern, Abstand, Pause nach dem Ofen, Backzeit; Bissen bis zum Ofen; Stärke je Bissen; Heilung mit und ohne Truppe; Schaden auf sie bei Ofen und benommen. */
+  hexe: { erstes: 3, abstand: 3.5, pause: 6, backzeit: 11, gaenge: 2, stark: .3, heilt: .12, selbst: .07, zorn: 1.15, zu: .7, auf: 1.5, benommen: 5 },
   /** Rumpelstilzchen: Sekunden bis zum ersten Griff, Spinnzeit, Pause; Anteil der Zähne und mindestens; Heilung mit Stroh, je Zahn, höchstens; Chance auf Krits gegen ihn und wie viele den Faden reißen; Sekunden baff und Schaden dann. */
   rumpel: { erstes: 4, dauer: 4.5, pause: 3, anteil: .34, mindestens: 3, stroh: .02, jeZahn: .006, hoechstens: .12, krit: .06, faden: 2, baff: 4, auf: 1.5 },
   /** Zahnfee: Karten am Halsband (höchstens, und nie mehr als ein Drittel), Sekunden bis zur ersten Zange, Abstand, Pause nach dem Riss; Halt des Halsbands, so viel nehmen Hieb und Klick; Schaden auf sie mit Halsband und baff, Sekunden baff, Zorn je Karte. */
@@ -323,8 +323,8 @@ export const B = {
   langweg: { tempo: .6, tod: .21, wucht: 1.08, eile: 1.06 },
   maxReactions: 20, /** In so viele Teile zerfällt das Leben eines Bosses für alles, was sonst auf einen Tod wartet. */ kerben: 5, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [1.3, 1.76, 2.28, 2.67, 3.05, 3.67, 4.2, 1, 5.15, /* zweite Etappe */ 7.61, 8.18, 8.85, 9.4, 10.05, 10.95, 11.75, 1, 13.3, /* dritte Etappe */ 18.59, 19.77, 21.23, 22.43, 23.86, 25.34, 27.25, 1, 37.22, /* Kerzenhöhle */ 35.33, 38.06, 40.77, 1, 46.74],
-  tierDmg: [1.25, 1.64, 1.88, 2.08, 2.34, 2.54, 2.74, 1, 2.34, 3.54, 3.69, 3.83, 3.91, 4.06, 4.22, 4.38, 1, 6.62, 6.87, 7.24, 7.62, 8, 8.07, 8.36, 8.74, 1, 10.22, 9.72, 10.1, 10.48, 1, 13.22],
+  tierHp: [1.3, 1.9, 2.46, 2.88, 3.29, 3.96, 4.54, 1, 5.56, /* zweite Etappe */ 8.22, 8.83, 9.56, 10.15, 10.85, 11.83, 12.69, 1, 14.36, /* dritte Etappe */ 19.89, 21.15, 22.72, 24, 25.53, 27.11, 29.16, 1, 39.83, /* Kerzenhöhle */ 37.8, 40.72, 43.62, 1, 50.01],
+  tierDmg: [1.25, 1.74, 1.99, 2.2, 2.48, 2.69, 2.9, 1, 2.48, 3.72, 3.87, 4.02, 4.11, 4.26, 4.43, 4.6, 1, 6.95, 7.14, 7.53, 7.92, 8.32, 8.39, 8.69, 9.09, 1, 10.63, 10.11, 10.5, 10.9, 1, 13.75],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
