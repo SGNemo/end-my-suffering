@@ -33,6 +33,7 @@ export const STUECKE = {
   geist: { ab: 26.112993, lang: 99.310998, ein: [0], g: .78, weiter: false },
   maus: { ab: 16.817007, lang: 115.2, ein: [0], g: .78, weiter: false },
   kater: { ab: 17.030998, lang: 115.2, ein: [0], g: .78, weiter: false },
+  machandel: { ab: 12.162993, lang: 90, ein: [0], g: .78, weiter: false },
   einhorn: { ab: 14.158005, lang: 109.713991, ein: [0], g: .78, weiter: false },
   teufel: { ab: 10.878005, lang: 98.665986, ein: [0], g: .78, weiter: false },
   zahnfee: { ab: 11.330998, lang: 76.8, ein: [0], g: .78, weiter: false },

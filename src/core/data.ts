@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'machandel' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -192,6 +192,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   kater:      { id: 'kater', name: 'Der Gestiefelte Kater', hp: 700, dmg: 11, every: 4.2, hinweis: 'Wettet, dass du deine längste Kette nicht wiederholst. Schaffst du es doch, ist er schutzlos. Und trau ihm nicht, wenn er tot aussieht' },
   nixe:       { id: 'nixe', name: 'Die Nixe im Teich', hp: 785, dmg: 17.5, every: 4.8, hinweis: 'Zieht dich an ihrem Haken in den Teich. Ketten ziehen dagegen, bis sie selbst an Land liegt' },
   maus:       { id: 'maus', name: 'Der Mausekönig', hp: 745, dmg: 12, every: 4.4, hinweis: 'Jeder wache Kopf auf seinen Schultern frisst ein Glied deiner Kette und schläft dann satt ein. Schlafen alle, fällt seine Krone' },
+  machandel:  { id: 'machandel', name: 'Der Vogel vom Machandelbaum', hp: 1050, dmg: 23, every: 4.6, hinweis: 'Singt drei Strophen, dann fällt der Mühlstein. Jede andere Art von Treffer setzt eine Feder in Brand. Brennen alle sechs, stürzt er ab' },
   einhorn:    { id: 'einhorn', name: 'Das Schwarze Einhorn', hp: 900, dmg: 21.5, every: 4.6, hinweis: 'Nimmt Anlauf auf dich. Deine Ketten drängen es zu einer Birke hin, dort rennt es sich fest. Dann treibt jede Kette einen Speer tiefer' },
   koeder:     { id: 'koeder', name: 'Kleines Licht', hp: 34, dmg: 5.8, every: 6.4, hinweis: 'Lockt deine Gefährten an. Echt ist es nicht' },
   ofen:       { id: 'ofen', name: 'Der Ofen', hp: 160, dmg: 0, every: 99, hinweis: 'Brich ihn auf, bevor es gar ist', fireRes: .5 },
@@ -248,6 +249,7 @@ export const B = {
   /** Nixe: Sekunden bis zum ersten Haken, Pause bis zum nächsten; wo der Held am Anfang steht (0: sie liegt an Land, 100: er ist im Teich); Abstand ihrer Rucke und wie weit jeder zieht, Zorn je neuem Haken; so weit zieht jedes Glied einer eigenen Kette zurück, höchstens so weit je Kette; Schaden auf sie im Wasser und an Land, Sekunden an Land; ihr Hieb unter Wasser und wie viel sie dabei trinkt. */
   nixe: { erstes: 3, pause: 2.5, anfang: 50, takt: 2, ruck: 10.5, zorn: 1.08, jeGlied: 3, jeKette: 13, zu: .75, auf: 1.5, liegt: 4, unter: 1.5, trinkt: .05 },
   /** Schwarzes Einhorn: Sekunden bis zum ersten Anlauf, Abstand danach, ohne Birken; so lange nimmt es Anlauf; so viele Glieder drängen es bis zur Birke; Birken, Sekunden, die es steckt, Pause danach; Speere, Schaden je Speer als Anteil seines Lebens, je tiefem Speer so viel verwundbarer; Wucht des Sturms auf den ersten und auf den zweiten; Schaden auf es sonst und solange es steckt; ins Leere gerannt so lange benommen; Zorn nach der letzten Birke. */
+  machandel: { erstes: 2.4, strophen: 3, dauer: 3.1, pause: 3.2, federn: 6, jeStrophe: 2, restMax: 3, sturz: .06, liegt: 3.2, wucht: 1.6, zweiter: .8, zu: .8, auf: 1.45 },
   einhorn: { erstes: 3, abstand: 5, eilig: 3.5, anlauf: 3.6, weg: 12, muede: 3, wegMin: 3, birken: 3, steckt: 3.6, pause: 3, speere: 3, stich: .04, jeSpeer: .08, sturm: 1.35, zweiter: .7, zu: .75, auf: 1.4, baff: 2, zorn: 1.12 },
   /** Eiserner Heinrich: Bänder; Anteil des Schadens, den eins auffängt; bei so viel Aufgefangenem (Anteil seines Lebens) springt es; mal so viel davon trifft ihn dann. Ab dieser Hitze (Prozent) legt er sie ins Rad, sein Hieb wächst bei voller Hitze um so viel, so viel bleibt danach im Eisen, und um so viel spröder wird es; sichtbare Stufen der Hitze. Schaden auf ihn kurz nach einem Bruch und ohne Bänder, Sekunden schutzlos; Abstand seiner Hiebe je gesprungenem Band. Ohne Bänder: Zorn, Sekunden zwischen zwei Herzschlägen, Leben je Schlag. */
   heinrich: { baender: 3, faengt: .4, band: .07, zurueck: 1.5, spuerbar: 12, rad: .8, rest: .35, sproede: .93, stufe: 25, auf: 1.4, ohne: 1.1, baff: 3, schnell: .9, wut: 1.2, puls: 2.5, bricht: .015 },

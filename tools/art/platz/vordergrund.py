@@ -42,6 +42,24 @@ def birken():
             for _ in range(3): B.append((tuple(Vector(P[k])+Vector((R.gauss(0,.35),0,R.gauss(-.2,.35)))),(R.gauss(0,.6),-1,R.gauss(.2,.5))))
     blaetter(B,L,R,(.34,.62),False); rohr([wo(1700,1180),wo(1760,900),wo(1800,760)],[.17,.17,.16],borke,4); t=glatt('vband',(.13,.016,.02),.85); tuch([wo(1796,775),wo(1690,800),wo(1660,960),wo(1770,890)],t,R,20,14,.3,.3,2.4,lambda u:.25+.3*abs(math.sin(u*9)))
     da('fern_02',120,1200,5.0,1); da('fern_02',1640,1210,5.0,3); da('fern_02',1880,1180,4.4,0)
+def machandel():
+    """Wacholderzweige mit blauen Beeren hängen oben herein, unten eine Wurzel und Gras."""
+    z=glatt('vzweig',(.05,.035,.03),.6); L=blattstoff('vnadel',(.03,.06,.05),(.08,.13,.10),.6); beere=glatt('vbeere',(.05,.07,.15),.45); B=[]
+    for x0,y0,x1,l in ((30,-50,230,300),(130,-60,380,210),(-20,-30,90,440),(1900,-50,1700,330),(1960,-40,1850,470),(1780,-60,1560,190)):
+        P=[wo(x0+(x1-x0)*min(1,k/6),y0+l*(k/9)**1.4+9*R.gauss(0,1)) for k in range(10)]; rohr(P,[.10*(1-k/11) for k in range(10)],z,2)
+        for k in range(2,10):
+            for _ in range(3):
+                q=Vector(P[k]); d=Vector((R.gauss(0,.7),0,R.gauss(-.25,.45))); rohr([q,q+d],[.022,.006],z,2)
+                for i in range(34): u=i/34; n=Vector((R.gauss(0,1),-.3,R.gauss(0,1))).normalized(); a=q+d*u; e=a+(d.normalized()*.8+n*.7)*.17; rohr([a,e],[.030,.008],L,1)
+                if R.random()<.5: kugel(*(q+d*.6+Vector((0,-.05,-.07))),.075,beere,1,10)
+    def wurzel(P,r0,r1):
+        P=[Vector(wo(*p)) for p in P]; P=[P[0]*2-P[1]]+P+[P[-1]*2-P[-2]]; Q=[]
+        for i in range(1,len(P)-2):
+            a,b,c,d=P[i-1:i+3]
+            for k in range(8): t=k/8; Q.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
+        n=len(Q); rohr(Q,[(r0+(r1-r0)*i/n)*(1+.22*math.sin(i*.9)*R.random()) for i in range(n)],borke,7)
+    wurzel([(1990,900),(1900,985),(1790,1000),(1690,1052),(1570,1060),(1450,1130)],.85,.22); wurzel([(1960,1010),(1840,1060),(1740,1130)],.8,.5); wurzel([(-40,1010),(60,1040),(170,1035),(280,1110)],.55,.2)
+    da('fern_02',1620,1200,4.6,2); da('fern_02',60,1190,5.2,1); da('fern_02',300,1220,4.4,3)
 def moor():
     h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
     for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)

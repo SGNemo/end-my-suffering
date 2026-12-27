@@ -175,3 +175,16 @@ export const KATER_P = satz({
 });
 /** Ruhe: Er langweilt sich. Lange dasselbe Gewicht, dann mustert er dich, lauscht oder wiegt sich, als hätte er alle Zeit. */
 export function katerRuhe(t: number): Blattpose { const u = t % 11.3, P = KATER_P; return u > 2.6 && u < 4.4 ? P.mustert : u > 5.6 && u < 6.5 ? P.lauscht : u > 8.1 && u < 10.2 ? P.wiegt : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
+
+/** Vogel vom Machandelbaum: k1 sitzt mit halb offenen Schwingen (Ruhe, singt), k2 stürzt im Flug herab, a1 geduckt, eine Schwinge schlägt nach unten, a2 rüttelt mit gesenktem Kopf in der Luft, r1 im Flug getroffen, r2 liegt mit geschlossenen Augen. Die Schwingen schlagen einzeln über `glied` (`nah`, `fern`). */
+export const MACHANDEL_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .984, sx: 1.006 }, singt: { b: 'k1', kopf: -7, sy: 1.012, glied: { nah: -.09 } }, singt2: { b: 'k1', kopf: 5, sy: .992, glied: { nah: .07 } }, horcht: { b: 'k1', kopf: 11, dreh: 5 }, plustert: { b: 'k1', sx: 1.03, sy: 1.0, glied: { nah: -.13 } }, neigt: { b: 'k1', lehn: -.07, kopf: -9, sy: .975 },
+  geht: { b: 'a1' }, duckt: { b: 'a1', sy: .91, sx: 1.03, lehn: .04, glied: { nah: .10, fern: -.08 } }, breitet: { b: 'a1', sy: 1.03, lehn: .05, glied: { nah: -.13, fern: .10 } }, fegt: { b: 'a1', lehn: -.10, dreh: -13, sy: .97, glied: { nah: .13, fern: -.10 } }, hackt: { b: 'a1', rot: -.30, lehn: -.12, dreh: -10 }, hackt2: { b: 'a1', rot: -.38, lehn: -.16, sy: .97, dreh: -14 }, landet: { b: 'a1', sy: .88, sx: 1.05 },
+  hebtab: { b: 'a2', glied: { nah: .40, fern: -.40 }, sy: 1.02 }, ruettelt: { b: 'a2' }, schlagauf: { b: 'a2', glied: { nah: -.32, fern: .32 } }, schlagab: { b: 'a2', glied: { nah: .36, fern: -.36 } },
+  stuerzt: { b: 'k2', glied: { nah: -.30, fern: .28 }, rot: -.16 }, gleitet: { b: 'k2' }, fliegt: { b: 'k2', glied: { nah: .34, fern: -.30 } }, steil: { b: 'k2', rot: .55, glied: { nah: .30, fern: -.26 } }, reisst: { b: 'k2', rot: -.08, lehn: -.06, dreh: -10, glied: { nah: .22, fern: -.2 } },
+  treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .975, rot: .03, glied: { nah: .18, fern: -.18 } }, trudelt: { b: 'r1', rot: -.42, glied: { nah: -.25, fern: .25 } }, trudelt2: { b: 'r1', rot: -.85, glied: { nah: .2, fern: -.2 } }, matt: { b: 'r2' }, matt2: { b: 'r2', sy: .972, sx: 1.008 }, liegt: { b: 'r2', sy: .96 },
+});
+/** Er singt: Auf jeden zweiten Schlag hebt sich der Hals, dazwischen sinkt er zurück. Ohne Lied steht er still, plustert sich oder horcht. */
+export function machandelRuhe(t: number, singt: boolean): Blattpose { const P = MACHANDEL_P; if (singt) { const u = t % 2.24; return u < .8 ? P.singt : u < 1.12 ? P.atmet : u < 1.8 ? P.singt2 : P.neigt; } const u = t % 9.4; return u > 3.0 && u < 4.3 ? P.horcht : u > 6.4 && u < 7.1 ? P.plustert : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }
+/** Flügelschlag im Rütteln: `w` läuft im Bogenmaß, die ferne Schwinge kommt eine Spur später. */
+export const machandelSchlag = (w: number, k = 1): Blattpose => ({ b: 'a2', sy: 1 + .012 * Math.cos(w), glied: { nah: .36 * k * Math.sin(w), fern: -.34 * k * Math.sin(w - .35) } });

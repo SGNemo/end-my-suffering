@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, schaedel: 30 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, muehlstein: 35, schaedel: 30 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -167,6 +167,13 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float loch=1.-sst(26.,34.,r+20.*(rb(p*2.)-.5));
     if(ph<1.5){ x=mix(PAPIER,TINTE,sp*(1.-.0*ring)); x=mix(x,PAPIER*.92,sp*ring*.55); x=mix(x,TINTE,fig); x=mix(x,C,loch*(1.-fig)); }
     else { x=mix(TINTE,C*(.25+.75*g),sst(.55,.62,rr(vec2(A*900.,R*.05))+.25*g-.05)*(1.-sp)*.6); x=mix(x,mix(C,TINTE,.0),sp); x=mix(x,PAPIER,sp*ring); x=mix(x,TINTE,fig*.95); x=mix(x,kontur,rand); x=mix(x,PAPIER,loch*(1.-fig)); } }
+  else if(uArt==35){ // Mühlstein: eine schwere Scheibe mit geschwungenen Mahlfurchen, Loch in der Mitte, darunter reißt der Hof auf
+    vec2 b=d*vec2(1.,1.42); float R=length(b), A=atan(b.y,b.x)+hz(3.)*.5, W=ph<1.5?270.:430.+130.*gross, rau=(rr(p*.8+s*140.)-.5)*16., stein=1.-sst(-2.,2.,R-W*(1.-.05*step(.72,rb(vec2(A*160.+s*70.,40.))))+rau), auge=1.-sst(-2.,2.,R-W*.27+rau*.5), rille=0.;
+    float a=A/.7854+R/W*.75, c=floor(a), f=fract(a); for(int i=0;i<3;i++){ float n=float(i), k=abs(f-.10-.30*n)*.7854*R; rille=max(rille,(1.-sst(1.,3.,k-W*(.020-.004*n)+rau*.16))*step(W*(.36+.17*n),R)*step(R,W*.93)); }
+    float rand_=1.-sst(1.,3.,abs(R-W*.96)-3.5), sprung=(1.-sst(1.,3.,abs(b.x+.25*b.y+(knick(b.y/46.,5.)-.5)*58.)-3.-5.*gross))*step(1.5,ph)*step(0.,b.y), riss=zacken(vec2(d.x,d.y*1.9),13.,ph<1.5?13.:26.+16.*gross,.75,1500.)*(1.-stein); vec2 st=brocken(d+vec2(0.,-40.),ph<1.5?.8:1.15+.4*gross,-3.0,-.14)*(1.-stein);
+    float kerbe=max(max(rille,sprung),max(auge,rand_*.0)), licht=sst(.35,.62,rb(p*.45+s*60.)+.30*dot(normalize(b+.01),vec2(-.55,.6)));
+    if(ph<1.5){ x=mix(PAPIER,TINTE,max(riss,st.x)); x=mix(x,PAPIER,st.x*st.y); x=mix(x,TINTE,fig); x=mix(x,TINTE,stein); x=mix(x,PAPIER,stein*max(rille,rand_)); x=mix(x,C,auge); }
+    else { x=mix(TINTE,C*(.22+.7*g),sst(.56,.63,rr(vec2(an*2048.,r*.03))+.22*g)*.75); x=mix(x,PAPIER,riss); x=mix(x,C*.9,st.x); x=mix(x,TINTE,st.x*(1.-st.y)); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); x=mix(x,mix(PAPIER*.74,PAPIER,licht),stein); x=mix(x,TINTE,stein*kerbe); x=mix(x,C,stein*(auge*.9+rand_*.9)); } }
   else { // Tusche: Strahlen auf Papier, dann umgekehrt in der Farbe des Elements
     float n=rb(vec2(an*1024.+s*300.,r*.045+50.+s*90.))*.55+rr(vec2(an*2048.+600.,r*.02))*.22, strich=sst(.52,.57,n+.30*g-.02), kern=1.-sst(90.,150.,r+130.*(n-.4));
     if(ph<1.5){ x=mix(PAPIER,TINTE,max(strich*(1.-kern),0.)); x=mix(x,TINTE,fig); x=mix(x,PAPIER,clamp(m*.9-.5,0.,1.)*(1.-fig)); }
