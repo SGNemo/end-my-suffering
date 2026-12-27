@@ -33,7 +33,7 @@ export function verbund(id: CardId, eigene: (CardId | TroopId)[]): string {
 const TRAEGER: Record<Spielweise, string> = { kerzen: 'Kerzenprinz', glueck: 'Rußgänger', tote: 'Totengräber', faden: 'Schneider' };
 export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false, /** Schon verbessert (`ist`) oder gerade zur Wahl (`wird`). */ plus?: 'ist' | 'wird' | false): string {
   const c = CARDS[id], s = syn ? [...syn.cards, ...syn.troops] : [];
-  const passt = !syn ? '' : s.length ? verbund(id, s) : first ? 'damit beginnt deine Kette' : c.wenn || c.makes.length ? 'eröffnet einen neuen Weg' : 'hilft jedem Build';
+  const passt = !syn ? '' : s.length ? verbund(id, s) : first ? c.eigen ? '' : 'damit beginnt deine Kette' : c.wenn || c.makes.length ? 'eröffnet einen neuen Weg' : 'hilft jedem Build';
   return kartenBild(id, `<span class="kt">${zeichenHtml(id)}<h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${(c.wenn ? `Wenn ${c.wenn}, ${c.dann}.` : `Immer ${c.dann}.`).replaceAll(' %', '\u00a0%')}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}<span class="kf"><b>${c.eigen ? `Nur ${TRAEGER[c.eigen]}` : STUFEN[c.stufe].name}</b>${passt ? `<i>${passt}</i>` : ''}</span></span>`);
 }
 /** Zeichen je Relikt. Platzhalter, bis die echten Gegenstände gezeichnet sind. */
@@ -91,7 +91,7 @@ export class UI {
   tafeln(r: Run, chef: { id: string; name: string } | null): void {
     const bau = (): string => balken(1, '', ZUSTAND);
     $('#heldtafel').innerHTML = `${gesicht(TRAEGERBILD[r.spiel ?? 'kerzen'])}${bau()}<span class="gf">${r.troops.map(t => `<i data-id="${t.id}" title="${TROOPS[t.id].name}"><img src="${BILD['p_' + t.id] ?? ''}" alt=""></i>`).join('')}</span><button id="karten" class="deck platte">Karten<b>${r.cards.length}</b></button>`;
-    const c = $('#cheftafel'); c.hidden = !chef; c.innerHTML = chef ? `${gesicht(chef.id)}<h3>${chef.name}</h3>${bau()}` : '';
+    const c = $('#cheftafel'); c.hidden = !chef; c.innerHTML = chef ? `${gesicht(chef.id)}<h3 style="font-size:${Math.min(52, Math.round(52 * 28 / chef.name.length))}px">${chef.name}</h3>${bau()}` : '';
   }
   frame(f: Fight, ready: boolean): void {
     const seen = new Set<string>();
@@ -112,8 +112,14 @@ export class UI {
     const t = performance.now(), frei = (u: number, v: number) => this.zuletzt.every(z => Math.abs(z.x - u) > 118 || Math.abs(z.y - v) > 52); this.zuletzt = this.zuletzt.filter(z => t - z.t < 700 / this.v);
     let u = x, v = Math.max(70, y); for (let k = 1; k < 14 && !frei(u, v); k++) { u = x + (k % 2 ? 1 : -1) * 126 * Math.ceil(k % 6 / 2); v = Math.max(70, y - 34 * Math.floor(k / 2)); } this.zuletzt.push({ x: u, y: v, t }); return [u, v];
   }
+  /** Steht oben gerade eine Meldung, weicht ein Wort oder eine Zahl nach unten aus, sonst liest man beides nicht. */
+  private unterMeldung(e: HTMLElement): void {
+    const b = $('#banner'), s = b.lastElementChild as HTMLElement | null; if (!s || !b.getAnimations().some(a => a.playState === 'running')) return;
+    const x = parseFloat(e.style.left), y = parseFloat(e.style.top), unten = b.offsetTop + b.offsetHeight, H = e.offsetHeight / 2;
+    if (y + H > b.offsetTop && y - H < unten && Math.abs(x - b.offsetWidth / 2) < (Math.max(s.offsetWidth, 900) + e.offsetWidth) / 2 + 20) e.style.top = `${unten + H + 6}px`;
+  }
   pop(at0: [number, number], text: string, l: Label, big: boolean): void { const at = this.platz(at0);
-    const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 14}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 10)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
+    const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 14}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 10)}px`; this.pops.append(e); this.unterMeldung(e); setTimeout(() => e.remove(), 950 / this.v);
   }
   bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   /** Neuer Run: Mitschrift leeren. */
@@ -136,8 +142,8 @@ export class UI {
     const s = this.sheet(`<h2>Kampf-Log</h2><div class="prot"><div class="kopf"><b class="aus">Du teilst aus</b><b class="ein">Du steckst ein</b></div><div class="lauf">${this.log.kaempfe.map(k => `<section><h3>${k.titel}<small>${k.aus} ausgeteilt, ${k.ein} eingesteckt</small></h3>${k.zeilen.map(z => `<div class="zl ${z.seite}">${zeileHtml(z)}</div>`).join('')}</section>`).join('')}</div></div>`, onClose);
     const l = s.querySelector('.lauf')!; l.scrollTop = l.scrollHeight;
   }
-  chainSum(n: number, links: number): void { const e = $('#sum'); /* Steht gerade eine Meldung da, rückt die Summe darunter */ e.style.top = $('#banner').getAnimations().length ? '310px' : ''; e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500 / this.v ** .5, easing: 'ease-out' }); }
-  banner(a: string, b: string): void { if ($('#sum').getAnimations().length) $('#sum').style.top = '310px'; const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); }
+  chainSum(n: number, links: number): void { const e = $('#sum'); /* Steht gerade eine Meldung da, rückt die Summe darunter */ e.style.top = $('#banner').getAnimations().length ? '390px' : ''; e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500 / this.v ** .5, easing: 'ease-out' }); }
+  banner(a: string, b: string): void { if ($('#sum').getAnimations().length) $('#sum').style.top = '390px'; const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); for (const p of this.pops.children) this.unterMeldung(p as HTMLElement); }
   /** `sacht`: nur ein Hauch Rot, damit das Licht des Hiebs zu sehen bleibt. */ hurt(p: number, sacht = false): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) * (sacht ? .45 : 1) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); if (!sacht || p > .05) $('#heldtafel .gesicht')?.animate([{ transform: 'translate(-7px,4px) rotate(-3deg)', filter: 'brightness(2.2) saturate(1.6)' }, { transform: 'translate(6px,-3px) rotate(2deg)', offset: .3 }, { transform: 'none', filter: 'none' }], { duration: 340, easing: 'ease-out' }); }
   hint(t: string): void { const e = $('#hint'); e.textContent = t; e.hidden = !t; }
   route(stage: number, n: number): void { $('#route').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < stage ? 'done' : i === stage ? 'now' : ''} ${i === n - 1 ? 'boss' : i === n - 2 ? 'fire' : ''}"></i>`).join(''); }

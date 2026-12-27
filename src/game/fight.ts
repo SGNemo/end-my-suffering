@@ -302,10 +302,15 @@ export class Fight {
   }
 
   /** Lebensleisten für die Anzeige. */
+  /** Die Leiste geht mit, wenn einer zum Schlag losläuft, statt allein auf seinem Platz stehen zu bleiben. Weich, damit sie beim Zucken nicht zittert. */
+  private leistenort(a: Actor): [number, number] {
+    const o = a.dead ? a.leiste ?? [a.x, a.y] : a.ort ?? [a.x, a.y], l = a.leiste, k = 1 - Math.exp(-Math.min(.2, Math.max(0, this.st.t - a.leisteT)) * 16); a.leisteT = this.st.t;
+    return a.leiste = l ? [l[0] + (o[0] - l[0]) * k, l[1] + (o[1] - l[1]) * k] : [o[0], o[1]];
+  }
   bars(): { key: string; x: number; y: number; w: number; p: number; sh: number; bleed: number; gift: number; brand: number; zunder: number; left: boolean; boss: boolean }[] {
     const out = [], st = this.st, h = w2s(-5 + st.zug, -.3);
     out.push({ key: 'main', x: h[0], y: h[1] + 40, w: 150, p: this.mainHp / this.mainMax, sh: this.mainShield / this.c.shieldCap(), bleed: 0, gift: 0, brand: 0, zunder: 0, left: true, boss: false });
-    for (const [k, b] of this.hp) { const a = st.actors.get(k); if (!a || !a.al || b.hp <= 0) continue; const L = this.bild?.leiste?.(a); if (L === null) continue; const [x, y] = L?.p ?? w2s(a.x, a.y), chef = a.sprite === this.bild?.look.sprite, big = chef || a.size > 3; out.push({ key: k, x, y: L ? y : y + (big ? 34 : 20), w: L ? L.w : big ? 190 : b.left ? 84 : 96, p: b.hp / b.max, sh: 0, bleed: b.bleed, gift: b.gift, brand: b.brand, zunder: b.zunder, left: b.left, boss: !!L || a.sprite === 'gloeckner' || a.sprite === 'koenigin' || a.sprite === 'faenger' || chef }); }
+    for (const [k, b] of this.hp) { const a = st.actors.get(k); if (!a || !a.al || b.hp <= 0) continue; const L = this.bild?.leiste?.(a); if (L === null) continue; const [x, y] = L?.p ?? w2s(...this.leistenort(a)), chef = a.sprite === this.bild?.look.sprite, big = chef || a.size > 3; out.push({ key: k, x, y: L ? y : y + (big ? 34 : 20), w: L ? L.w : big ? 190 : b.left ? 84 : 96, p: b.hp / b.max, sh: 0, bleed: b.bleed, gift: b.gift, brand: b.brand, zunder: b.zunder, left: b.left, boss: !!L || a.sprite === 'gloeckner' || a.sprite === 'koenigin' || a.sprite === 'faenger' || chef }); }
     return out;
   }
 }
