@@ -11,6 +11,7 @@ import { GOLD, LEAF, RED, TEAL } from './stage.ts';
 import { K } from './shaders.ts';
 import * as N from './natur.ts';
 import { entladung } from './blitz.ts';
+import { schereZu } from './naht.ts';
 import { pinselhieb } from './pinsel.ts';
 import { leuchte } from './schein.ts';
 import { BLUT, DONNER, KRIT } from './fx.ts';
@@ -91,7 +92,7 @@ const BILD: Record<Zuend, Bild> = {
   // Schneider: Alle Fäden stehen einen Augenblick straff, zwei Klingen schließen sich, dann springt jede Naht auf
   schere: (st, T) => {
     const P = T.map(mitte), x0 = Math.min(...P.map(p => p[0])) - 260, x1 = Math.max(...P.map(p => p[0])) + 260, y = P[0]![1];
-    st.run(.34, q => { const zu = Math.min(1, q / .07), al = q < .1 ? 1 : (1 - (q - .1) / .24) ** 2, h = 150 * (1 - zu); for (const s of [-1, 1]) st.r.lines.seg(K.LINE, x0, y + s * (h + 6), x1, y - s * h * .25, 1 + 1.2 * al, 20 * al, [1, .93, .9], BLUT[1], BLUT[2], 1.7 * al); });
+    schereZu(st, (x0 + x1) / 2, y, .07, Math.min(1100, (x1 - x0) * 1.1), BLUT, .4);
     P.forEach(([x, py, b], i) => { for (const dir of [1, -1]) N.spritzer(st, x, py, { r: 120, farbe: [.36, .01, .02], dir, boden: b, dur: .7, delay: .08 + .03 * i }); N.funken(st, x, py, 14, { pal: BLUT, tempo: [260, 1200], boden: b, delay: .07 }); });
     leuchte(st, 'schlag', (x0 + x1) / 2, y, BLUT, { r: 1600, s: 2, lang: 1.3, delay: .05 }); st.shake(12);
   },

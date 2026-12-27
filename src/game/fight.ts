@@ -200,7 +200,7 @@ export class Fight {
         if (s.by === 'toter' || s.by === 'massengrab') { // Gefallene schlagen für den Totengräber zu, je einer neben seinem Ziel. TON: Erde bricht auf, ein Toter ächzt
           const auf = Math.min(.14, vor * .35), hit = vor - auf, look = (id: EnemyId) => LOOK[id]; T.forEach((a, k) => { const d = T.length > 1 ? .1 * k : 0; st.after(d, () => {
             const w = REGEL.steigtAuf(st, s.tote?.[k] ?? null, look, Math.max(-2.6, a.x - 3 - .5 * k), a.y + [.5, -.9, 1.2][k % 3]!); st.after(auf, () => { if (!anlauf(st, w, a, hit, sp)) st.lunge(w, a, hit, .4 / sp, 1); });
-            st.after(vor, () => { if (!trifft(st, w, a)) { st.slash(a, false); } fx.treffer(st, a, { big: k === 0, power: .8, pal: fx.GEIST }); sfx.hieb(true); st.flinch(a, 1.2); this.apply(s, k); }); REGEL.sinktEin(st, w, vor + .32 / sp); }); }); break;
+            st.after(vor, () => { if (!trifft(st, w, a)) { st.slash(a, false); } fx.treffer(st, a, { big: k === 0, power: .8, pal: REGEL.GEIST }); sfx.hieb(true); st.flinch(a, 1.2); this.apply(s, k); }); REGEL.sinktEin(st, w, vor + .32 / sp); }); }); break;
         }
         if (s.actor === 'main') {
           const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, s.zuend === 'groll' ? SPIEL[st.waffe].sonder : -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);

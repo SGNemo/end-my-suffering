@@ -106,7 +106,7 @@ async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.
 /** Münzwurf des Rußgängers. Das Ergebnis bleibt den Kampf über oben stehen. */
 async function muenzwurf(c: Combat): Promise<void> {
   const m = c.muenze!, e = $('#glueck'); if (save.set.speed < 4 && !dbg.auto) { await sleep(.25); await wirf($<HTMLCanvasElement>('#muenze'), m, save.set.speed, save.set.calm, sleep); }
-  e.className = m; e.textContent = m === 'kopf' ? `Kopf: ${Math.round(B.glueck.krit * 100)} % mehr kritische Treffer` : 'Zahl: dieser Kampf läuft wie immer'; e.hidden = false;
+  e.className = m; e.textContent = m === 'kopf' ? `Kopf: ${Math.round((B.glueck.krit + (c.has('gezinkt') ? B.muenze.krit : 0)) * 100)} % mehr kritische Treffer` : c.has('kehrseite') ? 'Zahl: Alles trifft doppelt so hart' : 'Zahl: dieser Kampf läuft wie immer'; e.hidden = false;
 }
 /** Erst weiter, wenn das Fenster den Klick auch gezeigt hat, danach darf es kurz rechnen. */
 const gezeichnet = (): Promise<void> => new Promise(gut => requestAnimationFrame(() => setTimeout(gut)));

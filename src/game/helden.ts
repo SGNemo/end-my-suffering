@@ -48,7 +48,7 @@ export const HELDEN = {
   },
   schneid: {
     name: 'Der Schneider', tat: { text: 'Besiege zwei verschiedene Bosse.', ziel: 2, stand: m => m.chefs.length }, satz: 'Jede Blutung ist ein Stich. Beim zehnten schneidet seine Schere alle Angenähten auf einmal.', spiel: 'faden', farbe: '#ff3a50', bild: 'p_wahl_schneid', karte: 'p_heldkarte_schneid', figur: () => ALT ? new Schneid3D() : new SchneidBlatt(), waffe: 'schere', augen: ART_SCHNEID, intro: INTRO_SCHNEID,
-    nah: [null, { bild: 'p_nah_schneid_1', ort: [440, 330], hoehe: 1.18, augen: [[428, 99], [466, 105]], klinge: [[470, 262], [775, 200]] }, { bild: 'p_nah_schneid_2', ort: [700, 330], hoehe: 1.05, augen: [[636, 343], [684, 349]], klinge: [[650, 160], [1015, 125]] }],
+    nah: [null, { bild: 'p_nah_schneid_1', ort: [440, 240], hoehe: 1.18, augen: [[428, 99], [466, 105]], klinge: [[470, 262], [775, 200]] }, { bild: 'p_nah_schneid_2', ort: [700, 340], hoehe: 1.5, augen: [[636, 343], [684, 349]], klinge: [[650, 160], [1015, 125]] }],
     schein: { hieb: [[1, 1, 1], [1, .24, .32], [.72, .02, .08]], aura: [1.7, .3, .28, 0, .16, 0, .02, 0, .085], auge: [[1, .08, .14], [1, .66, .62]], klinge: [[1, .94, .94], [1, .26, .32], [.6, .02, .08]], licht: [1, .28, .32], rauch: ['190,10,40', '255,40,60', '255,214,205', '255,90,90'], hof: ['255,110,100', '255,40,60', '170,10,40', '255,100,100'] },
   },
 } satisfies Record<string, HeldEintrag>;

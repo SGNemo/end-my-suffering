@@ -6,10 +6,11 @@ import type { Step } from '../core/combat.ts';
 import * as N from './natur.ts';
 import { K } from './shaders.ts';
 import { leuchte } from './schein.ts';
-import { bahn, garn, reisst, ROT, saum } from './naht.ts';
+import { bahn, garn, ladeSchere, reisst, ROT, saum } from './naht.ts';
 import { Actor, type Pal, type Stage } from './stage.ts';
 import type { V3 } from './gl.ts';
-const KERZE: Pal = [[1, .92, .66], [1, .58, .16], [.6, .2, .03]], GEIST: Pal = [[.9, .97, 1], [.30, .55, 1], [.06, .16, .6]], GOLD: Pal = [[1, .95, .7], [1, .70, .24], [.6, .3, .05]], ERDE: V3 = [N.ERDE[0] * 1.4, N.ERDE[1] * 1.4, N.ERDE[2] * 1.4];
+const KERZE: Pal = [[1, .92, .66], [1, .58, .16], [.6, .2, .03]], /** Die Flamme steht vor heller Aura, deshalb kaum Blau. */ DOCHT: Pal = [[1, .78, .28], [1, .42, .05], [.7, .14, .01]], GOLD: Pal = [[1, .95, .7], [1, .70, .24], [.6, .3, .05]], ERDE: V3 = [N.ERDE[0] * 1.4, N.ERDE[1] * 1.4, N.ERDE[2] * 1.4];
+export const GEIST: Pal = [[.9, .97, 1], [.30, .55, 1], [.06, .16, .6]];
 const uid = (u: number): string => `e${u}`, klemm = (x: number): number => Math.min(1, Math.max(0, x)), rnd = (a: number, b: number): number => a + (b - a) * Math.random();
 /** Aussehen eines Gegners (LOOK in fight.ts). */
 export type Aussehen = (id: EnemyId) => { sprite: string; size: number; scale?: number; shadow?: number; float?: boolean };
@@ -21,7 +22,7 @@ export const neueRegel = (spiel: Spielweise): Regel => ({ spiel, kerzen: 0, an: 
 export function beginnt(st: Stage, spiel: Spielweise | undefined, schluessel: (u: number) => string = uid): void {
   st.regel = spiel ? neueRegel(spiel) : null; const R = st.regel; if (!R) return;
   if (spiel === 'kerzen') { R.kerzen = 5; st.after(.85, () => { if (R.n) return; R.kerzen = 0; if (!st.calm) for (const [x, y] of st.kerzenOrte()) rauchfaden(st, x, y); }); }
-  if (spiel === 'faden') st.run(1e9, () => naehte(st, R, schluessel));
+  if (spiel === 'faden') { void ladeSchere(st.r); st.run(1e9, () => naehte(st, R, schluessel)); }
 }
 const rauchfaden = (st: Stage, x: number, y: number): void => N.rauch(st, x, y - 6, { r: 9, weit: 5, n: 1, al: .7, dur: .8, steig: 55, farbe: [.5, .47, .55] });
 
@@ -51,7 +52,7 @@ function kerzen(st: Stage, R: Regel, n: number): void {
 /** Eine Flamme der Krone. i zählt von vorn, die sechste Kerze einer Zeichnung gehört zur fünften. Je mehr brennen, desto höher stehen alle. */
 export function flamme(st: Stage, i: number, x: number, y: number): void {
   const R = st.regel!, k = Math.min(i, 4); if (k >= R.kerzen) return; const q = klemm((st.t - R.an[k]!) / .3), auf = q < 1 ? 1 + 1.5 * Math.sin(Math.PI * q) : 1, f = (st.calm ? 1 : .88 + .08 * Math.sin(st.t * 11 + i * 2.1) + .05 * Math.sin(st.t * 23 + i * 4.7)) * auf, h = (13 + 2.6 * R.kerzen) * f, A = st.r.add, weh = st.calm ? 0 : 2.2 * Math.sin(st.t * 5 + i * 1.7);
-  A.glow(x, y - 4, 25 * f, KERZE[1], .6, .7); st.r.lines.seg(K.FUNKE, x, y + 2, x + weh, y - h, 3.4, 5, ...KERZE, 1.25); A.glow(x, y - 3, 6, KERZE[0], 1.6);
+  A.glow(x, y - 4, 30 * f, KERZE[1], .55, .7); st.r.lines.seg(K.FUNKE, x + weh, y - h, x, y + 1, 4.6, 4, ...DOCHT, 1.5); A.glow(x, y - 2, 7, DOCHT[1], 1.2);
   if (k === 0) st.r.lights.push({ x: x + 10, y: y - 10, r: 200 + 55 * R.kerzen, s: .10 * R.kerzen, c: KERZE[1] });
 }
 

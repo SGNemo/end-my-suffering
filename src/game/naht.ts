@@ -1,5 +1,8 @@
 /** Was nur dem Schneider gehört: roter Faden, Nadelwurf, Nähte in der Luft und die zufallende Schere.
  *  Der Faden ist aus drei Fasern gedreht, Licht läuft in Punkten darüber. Durchgeschnitten schnurrt er zu beiden Seiten weg und fällt. */
+import { BILD } from './assets.ts';
+import { HB } from './gl.ts';
+import type { Zeichnung } from './heldlicht.ts';
 import * as N from './natur.ts';
 import { K } from './shaders.ts';
 import { leuchte } from './schein.ts';
@@ -35,11 +38,19 @@ export function saum(st: Stage, x: number, y: number, w: number, len: number, n:
   for (let i = 0; i < n; i++) { const u = ((i + .5) / n * 2 - 1) * len, k = klemm(da * n - i); if (k <= 0) continue; const h = 17 * dick * k, weg = auf * (30 + 40 * Math.abs(Math.sin(i * 7.3)));
     for (const r of [-1, 1]) { if (auf <= 0) { const A = O(u - r * 9 * dick, -h), B = O(u + r * 9 * dick, h); st.r.lines.seg(K.LINE, ...A, ...B, 1.5 * dick, 7, ...ROT, al); } else for (const v of [-1, 1]) { const A = O(u + v * r * 9 * dick, v * (h + weg)), B = O(u + v * r * (9 * dick + 6 * auf), v * (h * .45 + weg)); st.r.lines.seg(K.LINE, ...A, ...B, 1.3 * dick, 6, ...ROT, al * (1 - auf)); } } }
 }
-/** Zwei Klingen aus Licht fallen zu. (x, y): wo sie sich treffen, w Richtung, len Länge ab dem Gelenk. */
+const SCHERE = HB.n + 340; let laedt: Promise<void> | null = null, bereit = false;
+/** Die echte Schere (`tools/art/quellen/schere.py`): zwei Hälften, die sich um ihre Schraube drehen. Vor dem Kampf laden. */
+export const ladeSchere = (r: Stage['r']): Promise<void> => laedt ??= (async () => { for (const [i, n] of ['p_schere_a', 'p_schere_b'].entries()) { const b = new Image(); b.src = BILD[n]!; await b.decode(); const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d')!.drawImage(b, 0, 0); (c as Zeichnung).gemalt = true; r.heroPic(SCHERE + i, c); } bereit = true; })();
+/** Eine Hälfte: (x, y) die Schraube, `len` von dort bis zur Spitze. */
+function haelfte(st: Stage, i: 0 | 1, x: number, y: number, rot: number, len: number, al: number, hell: number): void {
+  const k = len / 382, c = Math.cos(rot), s = Math.sin(rot), u = 70 * k, v = 170 * k;
+  st.r.sprites.push({ atlas: 'hero', f: String(SCHERE + i), x: x + c * u - s * v, y: y + s * u + c * v, z: 1e4 + i, rot, sq: 1, scale: k, flip: 1, al, hi: hell, wh: 0, die: 0, tint: [0, 0, 0, 0], rim: [0, 0, 0], left: false, ghost: 0 });
+}
+/** Die Schere fährt von der Seite herein, an der der Held nicht steht, und fällt zu. (x, y): wo sie schneidet, w Richtung, len Länge der Klingen. */
 export function schereZu(st: Stage, x: number, y: number, w: number, len: number, pal: Pal, dauer = .34, delay = 0): void {
-  const zuT = .075;
-  st.run(dauer, q => { const zu = klemm(q / zuT) ** 2, al = q < .12 ? 1 : (1 - (q - .12) / (dauer - .12)) ** 2, off = .62 * (1 - zu) + .012, gx = x - Math.cos(w) * len * .62, gy = y - Math.sin(w) * len * .62;
-    for (const s of [-1, 1]) { const r = w + s * off, c = Math.cos(r), d = Math.sin(r), nx = -d * s, ny = c * s, Q: [P2, P2][] = Array.from({ length: 13 }, (_, i): [P2, P2] => { const u = i / 12, b = 46 * (1 - u) ** .75 * (.4 + .6 * al); return [[gx + c * len * u, gy + d * len * u], [gx + c * len * u + nx * b, gy + d * len * u + ny * b]]; });
-      st.r.front.band(K.HIEB, Q, [3.1 * s, 1 - al, .1, .25], [.95, .97, 1], [.62, .66, .74], [.05, .03, .05], al); st.r.lines.seg(K.LINE, gx, gy, gx + c * len, gy + d * len, 1 + 1.4 * al, 16 * al + 3, [1, .97, .95], pal[1], pal[2], 1.5 * al); } }, delay);
+  if (st.heldOrt[0] < x) w += Math.PI; const zuT = .10, c = Math.cos(w), s = Math.sin(w);
+  st.run(dauer, q => { const zu = klemm(q / zuT) ** 2.4, prallt = q > zuT ? .05 * Math.exp(-(q - zuT) * 22) * Math.abs(Math.sin((q - zuT) * 60)) : 0, off = .52 * (1 - zu) + prallt, al = Math.min(klemm(q / .03), klemm((dauer - q) / (dauer * .4)));
+    const vor = 90 * (zu - 1), gx = x + c * (vor - len * .55), gy = y + s * (vor - len * .55); if (!bereit) return;
+    haelfte(st, 0, gx, gy, w - off, len, al, 1.1); haelfte(st, 1, gx, gy, w + off, len, al, 1.1); st.r.lights.push({ x: x - 200 * c, y: y - 260, r: 900, s: .9 * al, c: [.85, .92, 1] }); }, delay);
   st.after(delay + zuT, () => { N.funken(st, x, y, 26, { pal, tempo: [300, 1500], winkel: [w - .5, w + .5], leben: [.12, .5] }); leuchte(st, 'schlag', x, y, pal, { r: 900, s: 1.1, lang: .8 }); });
 }
