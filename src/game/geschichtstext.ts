@@ -1,6 +1,7 @@
 /** Die Geschichte in Worten: Anime-Helden kommen in eine fotorealistische Welt, um sie von den Anime-Bossen zu retten. Jemand hat sie durch Zeit und Dimensionen geschickt (hier: der Alte am Feuer).
  *  Sterben sie, dreht er die Zeit zurück, und sie versuchen es mit neuem Wissen noch einmal. Hier stehen nur Texte und Bildnamen, gezeigt wird sie von `geschichte.ts`. */
 import type { Schauplatz } from '../core/map.ts';
+import type { HeldId } from './helden.ts';
 type P = [number, number];
 /** Ein Bild der Geschichte, Datei `assets/p_story_<bild>.webp`. Alle Orte in Punkten eines Bilds von 1920 × 1080. */
 export interface Seite {
@@ -13,6 +14,7 @@ export const ANFANG: Seite[] = [
   { bild: '1_welt_bricht', text: 'Eines Nachts riss auf dem Marktplatz die Wirklichkeit ein. Es klang wie Papier.<br>Heraus lief Tinte, und was sie berührte, war danach nur noch gezeichnet.', fahrt: [1.02, [960, 545], 1.14, [1110, 560]], licht: [{ x: 1130, y: 340, r: 430, f: [150, 95, 255], k: .22 }, { x: 1110, y: 860, r: 340, f: [130, 90, 230], k: .10 }], nebel: .12, glut: [12, [160, 120, 255], '#e6dcff'] },
   { bild: '2_bosse', text: 'Mit der Tinte kamen sie. Gefragt haben sie niemanden.<br>Jeder nahm sich ein Stück der Welt: das Moor, das Schloss, die Stadt.', fahrt: [1.24, [760, 630], 1.01, [960, 540]], licht: [{ x: 1345, y: 110, r: 190, f: [230, 60, 190], k: .12 }, { x: 930, y: 380, r: 260, f: [170, 180, 210], k: .08 }], nebel: .2 },
   { bild: '2_neue_bosse', text: 'Danach kam noch jemand. Und noch jemand.<br>Sogar der Teufel war dabei. Er wirkte selbst überrascht.', fahrt: [1.2, [960, 400], 1.01, [960, 540]], licht: [{ x: 1185, y: 255, r: 440, f: [160, 90, 255], k: .2 }, { x: 1415, y: 735, r: 130, f: [90, 210, 255], k: .3 }], nebel: .14, glut: [10, [160, 120, 255], '#e6dcff'] },
+  { bild: '2_letzte_bosse', text: 'Zuletzt kam der Rest. Einer davon war größer als die Häuser.<br>Im Dorf löschte man alle Lichter und war sehr still. Nur ein Fenster hat jemand vergessen.', fahrt: [1.4, [1180, 320], 1.01, [960, 540]], licht: [{ x: 96, y: 548, r: 190, f: [255, 165, 70], k: .26 }, { x: 600, y: 862, r: 170, f: [255, 200, 90], k: .22 }, { x: 860, y: 150, r: 420, f: [150, 180, 220], k: .12 }], nebel: .16 },
   { bild: '3_ankunft', text: 'Was gezeichnet ist, lässt sich nur von Gezeichneten vertreiben.<br>Also schickte ein Alter am Feuer Helden durch Zeit und Dimensionen. Er sagte, es eilt.', fahrt: [1.02, [960, 550], 1.14, [1000, 560]], licht: [{ x: 1038, y: 470, r: 250, f: [255, 150, 60], k: .30 }], nebel: .16, glut: [16, [255, 170, 80], '#ffe2b0'] },
 ];
 export const SIEG: Seite[] = [
@@ -24,6 +26,15 @@ export const SIEG_LANG: Seite[] = [
   SIEG[0]!,
   { bild: '5_ende_lang', text: 'In der Nacht danach sitzen sie noch einmal am Feuer. Zu vertreiben ist niemand mehr.<br>Der Kerzenprinz hat die Krone abgenommen. Sie war schwerer, als sie aussah.', fahrt: [1.4, [960, 694], 1.08, [960, 580]], licht: [{ x: 960, y: 905, r: 320, f: [255, 130, 50], k: .34 }, { x: 805, y: 595, r: 110, f: [255, 170, 80], k: .24 }, { x: 1305, y: 220, r: 460, f: [255, 190, 100], k: .1 }], nebel: .12, glut: [8, [255, 150, 60], '#ffe2b0'] },
 ];
+/** Letztes Bild nach jedem Sieg: was der Held tut, mit dem man gespielt hat. Im Dunkel der Bilder steht der Text. */
+export const ENDE: Record<HeldId, Seite> = {
+  prinz: { bild: 'ende_prinz', text: 'In jedem Fenster brennt wieder ein Licht. Der Kerzenprinz hat nachgezählt.<br>Das letzte aus seiner Krone gibt er einer Statue. Sie hat nicht darum gebeten.', fahrt: [1.03, [960, 545], 1.24, [1080, 470]], licht: [{ x: 1162, y: 440, r: 230, f: [255, 175, 80], k: .3 }, { x: 990, y: 255, r: 130, f: [255, 170, 80], k: .2 }], nebel: .1, glut: [5, [255, 170, 80], '#ffe9c0'] },
+  grab: { bild: 'ende_grab', text: 'Ein Loch hat der Totengräber noch gegraben. Diesmal kommt ein Baum hinein.<br>Er bleibt sitzen, bis sich das erste Blatt rührt. Eilig hat er es nicht.', fahrt: [1.3, [700, 430], 1.02, [960, 540]], licht: [{ x: 1350, y: 520, r: 460, f: [255, 185, 95], k: .16 }, { x: 640, y: 278, r: 80, f: [80, 170, 255], k: .26 }], nebel: .18 },
+  russ: { bild: 'ende_russ', text: 'Der Rußgänger sitzt auf dem höchsten Dach und hält seine Münze in der Hand.<br>Geworfen hat er sie heute nicht. Er will den Tag nicht verderben.', fahrt: [1.28, [820, 400], 1.02, [960, 540]], licht: [{ x: 872, y: 658, r: 100, f: [255, 200, 90], k: .34 }, { x: 1300, y: 290, r: 620, f: [215, 130, 200], k: .14 }], nebel: .1 },
+  schneid: { bild: 'ende_schneid', text: 'Einer musste den Riss wieder zunähen. Der Schneider hat rotes Garn genommen.<br>Man soll ruhig sehen, dass hier einmal etwas offen war.', fahrt: [1.5, [1000, 400], 1.03, [960, 540]], licht: [{ x: 930, y: 420, r: 420, f: [190, 205, 255], k: .22 }], glut: [6, [200, 210, 255], '#ffffff'] },
+};
+/** Alle Seiten nach einem Sieg. */
+export const nachSieg = (lang: boolean, held: HeldId): Seite[] => [...(lang ? SIEG_LANG : SIEG), ENDE[held]];
 /** Unterwegs, jedes Bild nur einmal überhaupt: zwischen zwei Etappen und wenn zum ersten Mal drei Gefährten mitziehen. Wann welches kommt, sagt `unterwegs()`. */
 export const UNTERWEGS = {
   steg: { bild: 'weg_moor', text: 'Weiter geht es über einen Steg. Wer ihn gebaut hat, ist nicht zurückgekommen.<br>Der Rußgänger geht voran. Er sagt, er habe Glück.', fahrt: [1.3, [820, 470], 1.04, [1000, 540]], licht: [{ x: 1066, y: 310, r: 230, f: [255, 180, 80], k: .22 }, { x: 1060, y: 1020, r: 160, f: [255, 150, 60], k: .14 }], nebel: .24 },

@@ -138,13 +138,13 @@ bewegt('fee', {
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, tot = a.dead ? t - a.dead : 0, stellt = !!c && q >= 0 && q < c.hit + c.hold + c.back * .6, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen, flucht = t < s.fluchBis;
   const J = jetzt(st, a), da = J?.sicht ?? 1, b = J?.key ?? String(Math.floor(t * (stellt || a.dead ? 24 : 12)) * 8 + (a.dead ? 5 : matt ? 1 : flucht ? 2 : stellt ? 3 : zuckt ? 4 : 0)); if (b !== blatt) {
-    blatt = b; if (t > laune + 11) laune = t; const P = a.dead ? DP.steht : matt ? DP.matt : flucht ? DP.fluch : stellt ? DP.stell : zuckt ? DP.zuck : !st.calm && t - laune > 7.4 && t - laune < 9.4 ? DP.spiegelt : DP.ruhe;
+    blatt = b; if (t > laune + 11) laune = t; const P = a.dead ? DP.steht : matt ? DP.matt : flucht ? DP.verflucht : stellt ? DP.stell : zuckt ? DP.zuck : !st.calm && t - laune > 7.4 && t - laune < 9.4 ? DP.spiegelt : DP.ruhe;
     st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB) : F.male(P, x, y, 1 / 12, t, Math.max(.6, 1.5 * st.r.quality), HB)); augen = F.augen();
   }
   if (a.dead && !s.fort) { s.fort = true; st.after(2.2, () => { const [u, v] = a.at(0); blaetterfall(st, u, v, 330 * a.scale, 190, 44, .78); N.staub(st, u, v, { r: 260, al: .45, farbe: STAUB }); }); }
   const weg = klemm((tot - 2.0) / 1.9), m = a.scale * (J?.gross ?? 1), puls = st.calm ? 1 : .86 + .14 * Math.sin(t * 1.9);
   if (!matt && !weg) for (const [u, v] of augen) { st.r.add.glow(x + u * m, y + v * m, 10, [1, .42, .10], .6 * puls, .45); st.r.add.glow(x + u * m, y + v * m, 3, [1, .84, .60], 1.4 * puls, .7); }
-  kranz(st, a, x, y, sy, m, a.al * born * (1 - weg), a.dead ? klemm((tot - .5) / 1.8) : matt ? .28 : 0, flucht ? 1 : J && !zuckt && [DP.heb, DP.kipp, DP.offen, DP.zu].includes(J.s.p as never) ? 1 : 0);
+  kranz(st, a, x, y, sy, m, a.al * born * (1 - weg), a.dead ? klemm((tot - .5) / 1.8) : matt ? .28 : 0, flucht ? 1 : J && !zuckt && [DP.heb, DP.kipp, DP.offen, DP.zu, DP.verflucht, DP.wirft].includes(J.s.p as never) ? 1 : 0);
   st.r.lights.push({ x: x - 60, y: y - 190, r: 470, s: .34 * born * (1 - weg), c: ABEND });
   ding(st, FIGUR, x, y, sy, m, a.dead ? 0 : o.rot * .4, a.al * born * da, Math.max(o.hi, .5), 1 + (o.sq - 1) * .4); const S = st.r.sprites.at(-1)!; if (S.f === String(FIGUR)) Object.assign(S, { wh: o.wh, tint: o.tint, rim: TIEF, aura: a.dead ? .72 * nachglut(st, a) : matt ? .1 : .72 + (flucht ? .4 : 0), auraM: AURA });
   if (!a.dead) schlafende(st, a, born);
@@ -180,7 +180,7 @@ export const DREIZEHN_BILD: Chefbild = {
     });
     if (s.was === 'fluch') {
       const K = s.karten ?? []; S.fluchBis = st.t + vor + .8;
-      spiele(st, A, [{ bis: vor * .6, p: DP.heb }, { bis: vor * .6 + .07, p: DP.fluch, wisch: true }, { bis: vor + .9, p: DP.fluch }]);
+      spiele(st, A, [{ bis: vor * .6, p: DP.heb }, { bis: vor * .6 + .07, p: DP.fluch, wisch: true }, { bis: vor + .9, p: DP.verflucht, gross: 1.03 }]);
       if (w) {
         const id = K.at(-1)!, platz = Array.from({ length: PLAETZE }, (_, p) => p).find(p => !S.karten.some(k => k.platz === p)) ?? 0, c = karten.get(id), zur = .62, da = st.t + vor + .55 + zur; if (c) st.r.heroPic(KARTE + platz, c); S.karten.push({ id, platz, da });
         // Die Karte steigt aus der Brust, Dornen schließen sich darum, dann steht sie auf der Tafel
@@ -188,7 +188,7 @@ export const DREIZEHN_BILD: Chefbild = {
         st.dimTo = Math.max(st.dimTo, .45); st.after(vor + .5, () => { st.dimTo = 0; });
         sfx.schlaeft(vor / st.tempo); st.after(vor, () => { const a = brust(st.hero), p: P2 = [a[0] + 240, a[1] - 40], b = st.hero.at(0)[1]; st.welle(p[0], p[1], 340, 6, .5); N.splitter(st, p[0], p[1], b, 9, { stoff: 'holz', r: [3, 9], kraft: .6 }); N.staub(st, p[0], p[1] + 60, { r: 120, al: .4, farbe: STAUB, k: .7 }); st.licht(p[0], p[1], 620, TIEF, 1, .7); });
         f.ui.banner(`„${CARDS[id].name}“ schläft ein`, 'Deck den nächsten dreizehnten Teller, dann wacht sie auf.');
-      } else { st.after(vor, () => { const [x, y] = A.at(2.4); st.licht(x, y, 900, TIEF, 1.4, 1.1); N.glut(st, x, y + 60, 30, { pal: GLUT, steig: 160 }); st.shake(5); }); f.ui.banner('Der Fluch macht sie zorniger', 'Es schlafen schon genug Karten, dafür schlägt sie jetzt härter zu.'); }
+      } else { spiele(st, A, [{ bis: vor * .6, p: DP.heb }, { bis: vor, p: DP.wirft, zittert: .5 }, { bis: vor + .9, p: DP.verflucht, wisch: true, gross: 1.04 }]); st.after(vor, () => { const [x, y] = A.at(2.4); st.licht(x, y, 900, TIEF, 1.4, 1.1); N.glut(st, x, y + 60, 30, { pal: GLUT, steig: 160 }); st.shake(5); }); f.ui.banner('Der Fluch macht sie zorniger', 'Es schlafen schon genug Karten, dafür schlägt sie jetzt härter zu.'); }
     }
     if (s.was === 'rueckfall') st.after(vor, () => {
       const alt = S.karten.map((k, i) => ({ ...k, p: stelle(i, S.karten.length) })), [x, y] = A.at(2.2); S.karten = []; S.fluchBis = -1; A.benommen = st.t + B.fee.baff * WAIT; A.clip = null; sfx.wacht();
@@ -199,6 +199,9 @@ export const DREIZEHN_BILD: Chefbild = {
       });
       f.ui.banner('Der Fluch fällt auf sie zurück', w ? `${w === 1 ? 'Deine Karte ist wach und zündet' : `${w} Karten sind wach und zünden`} sofort. Sie ist benommen, jetzt trifft alles härter.` : 'Sie ist benommen, jetzt trifft alles härter.');
     });
-    if (s.was === 'abraeumen') st.after(vor, () => { st.world.gedeck.leer = st.t; });
+    if (s.was === 'abraeumen') { // Sie reißt den letzten Teller hoch und schleudert ihn auf die Tafel
+      if (!A.dead && !st.calm && !((A.benommen ?? 0) > st.t)) { spiele(st, A, [{ bis: vor * .7, p: DP.heb }, { bis: vor, p: DP.wirft, gross: 1.03 }, { bis: vor + .5, p: DP.kipp, wisch: true, gross: 1.04 }]); st.after(vor + .16, () => { const [x, y] = st.world.teller(9); N.splitter(st, x, y - 6, y + 30, 14, { stoff: 'blech', kraft: .8, r: [3, 10] }); N.staub(st, x, y, { r: 90, al: .4, farbe: STAUB, k: .7 }); st.licht(x, y - 20, 460, ABEND, .8, .4); st.shake(5); }); } // TON: Zinnteller scheppern
+      st.after(vor, () => { st.world.gedeck.leer = st.t; });
+    }
   },
 };

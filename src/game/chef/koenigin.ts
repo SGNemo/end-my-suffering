@@ -16,9 +16,9 @@ const boden = (a: Actor): number => w2s(a.x, a.y)[1];
 /** Glas bricht an (x, y): Splitter, Glasstaub, ein rotes Licht. */
 const bricht = (st: Stage, x: number, y: number, b: number, k: number, licht = 1): void => { N.splitter(st, x, y, b, 16, { stoff: 'glas', k, r: [6, 26], liegt: 1.1 }); N.funken(st, x, y, 12, { pal: EIS, boden: b, k, leben: [.15, .6] }); if (licht) st.licht(x, y, 520 * Math.sqrt(k) + 200, ROT, 1.3 * licht, .4); };
 /** Sie beschwört: Arme weit, Krone und Saum lösen sich. */
-export const beschwoert = (st: Stage, dauer: number): void => { const A = [...st.actors.values()].find(a => a.sprite === 'koenigin'); if (A && !A.dead) spiele(st, 'koenigin', A, [{ bis: .1, b: 'sammelt' }, { bis: Math.max(.3, dauer - .3), b: 'faecher', z: .35, sq: 1.05 }], [0, 0], .4); };
+export const beschwoert = (st: Stage, dauer: number, /** Der Spiegel steht wieder, sie ist wütender. */ zorn = false): void => { const A = [...st.actors.values()].find(a => a.sprite === 'koenigin'); if (A && !A.dead) spiele(st, 'koenigin', A, zorn ? [{ bis: .12, b: 'tobt2', sq: 1.04, zittert: 1 }, { bis: Math.max(.6, dauer - .3), b: 'tobt', zittert: .4 }, { bis: dauer, b: 'faecher', z: .25 }] : [{ bis: .1, b: 'sammelt' }, { bis: Math.max(.3, dauer - .3), b: 'faecher', z: .35, sq: 1.05 }], [0, 0], .4); };
 /** Sie wirft den Hieb zurück: hält dir den Handspiegel vor. */
-export const spiegelt = (st: Stage, dauer: number): void => { const A = [...st.actors.values()].find(a => a.sprite === 'koenigin'); if (A && !A.dead) spiele(st, 'koenigin', A, [{ bis: .12, b: 'spiegelt', sq: 1.04 }, { bis: Math.max(.3, dauer), b: 'haelt' }], [0, 0], .3); };
+export const spiegelt = (st: Stage, dauer: number): void => { const A = [...st.actors.values()].find(a => a.sprite === 'koenigin'); if (A && !A.dead) spiele(st, 'koenigin', A, [{ bis: .10, b: 'spiegelt', sq: 1.04 }, { bis: .22, b: 'haeltvor2', sq: 1.03 }, { bis: Math.max(.4, dauer), b: 'haeltvor' }], [0, 0], .3); };
 /** Ihr Spiegel ist zerbrochen (schutzlos) oder wieder heil. */
 export const schutzlos = (st: Stage, k: boolean): void => { const F = FIGUR.koenigin; if (!!F.wild === k) return; F.wild = k ? 1 : 0; F.seit = st.t; };
 /** Ein neuer Riss im Spiegel. */

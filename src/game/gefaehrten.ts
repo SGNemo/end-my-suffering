@@ -56,7 +56,7 @@ function poseVon(id: string, l: Lage, S: Satz): string {
   }
   /* Mit den Seitenblättern hat ein Schlag vier Zeichnungen: Auftakt, Ausholen, Schlag, Nachschwung */
   const zwei = (l.n ?? 0) % 2 === 1; if (l.los > .4) return zwei ? da('los2', 'los') : da('los'); if (l.luft > .25 && l.holt > .1 && S.posen['sprung']) return 'sprung';
-  return l.los > .08 && l.holt < .15 && S.posen['nach'] ? 'nach' : l.holt > .55 ? da('holt') : l.holt > .1 ? da('auftakt', 'holt') : l.au > .5 ? (l.weh ?? 0) % 2 ? da('treff2', 'treff', 'holt') : da('treff', 'holt') : l.au > .04 ? da('matt') : l.geht ? da('nach', 'ruhe') : nebenbei(l, S);
+  return l.los > .08 && l.holt < .15 && S.posen['nach'] ? 'nach' : l.holt > .55 ? da('holt', 'auftakt') : l.holt > .1 ? da('auftakt', 'holt') : l.au > .5 ? (l.weh ?? 0) % 2 ? da('treff2', 'treff', 'holt') : da('treff', 'holt') : l.au > .04 ? da('matt') : l.geht ? da('nach', 'ruhe') : nebenbei(l, S);
 }
 /** Gezeichnete Kleinigkeiten in der Ruhe (`geste1`, …): alle paar Sekunden eine andere. Die erste ist kurz (Blinzeln, Zucken), die übrigen hält er. */
 function nebenbei(l: Lage, S: Satz): string {
