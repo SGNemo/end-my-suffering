@@ -105,6 +105,18 @@ def ort_speicher():
     g = (c.astype(np.float32), a[1], a[2]*.6+(to-.5)*.06-.16*fug)
     d = [('wooden_crate_01', 1.7, 2, 'rand'), ('wooden_crate_02', 1.5, 2, 'rand'), ('treasure_chest', 1.9, 1, 'rand'), ('decorative_book_set_01', 1.8, 2, 'rand'), ('cannon_01', .7, 1, 'rand'), ('wicker_basket_01', 1.6, 2, 'rand'), ('spinning_wheel_01', 1.1, 1, 'rand')]
     return g, d, dict(sonne=('#a9c8f0', 2.4, 28, 128), himmel=('#16202e', .30), kerzen=8, fenster=[('#9cc4ff', 4.2, 1.6)])
+def ort_ballsaal():
+    # Parkett im Fischgrät, darin die Kreise der Tänzerin, am Rand umgestürzte Stühle und der Leuchter
+    a = tex('dark_wood', 4.2, 45, (.92, .74, .58), .05, .7); b = tex('dark_wood', 4.2, -45, (.86, .70, .56), .05, .7); r = np.random.default_rng(4); w, l = .30, 5; an = math.radians(22)
+    U, V = (X*math.cos(an)+Y*math.sin(an))/w+400, (-X*math.sin(an)+Y*math.cos(an))/w+400; i, j = np.floor(U), np.floor(V); k = (i-j) % (2*l); quer = k < l  # Fischgrät: abwechselnd liegende und stehende Stäbe
+    ia, ja = np.where(quer, i-k, i), np.where(quer, j, j-(2*l-1-k)); to = r.random((997,))[((ia*131+ja*317) % 997).astype(int)]; pu, pv = np.where(quer, U-ia, V-ja), np.where(quer, V-j, U-i); d = np.minimum(np.minimum(pu, l-pu), np.minimum(pv, 1-pv)); fug = 1-sst(.02, .09, d)
+    q_ = quer[..., None]; c = np.where(q_, a[0], b[0])*(.45+.85*to)[..., None]*(1-.8*fug)[..., None]; h = np.where(quer, a[2], b[2])*.5+(to-.5)*.04-.10*fug; ri = np.zeros_like(X)
+    for x0, y0, g_ in ((-3.6, 1.5, 1.5), (2.9, -1.3, 1.9), (6.0, 2.6, 1.1), (-6.1, -2.4, 1.2)):
+        rr, w_ = np.hypot(X-x0, Y-y0), np.arctan2(Y-y0, X-x0)
+        for _ in range(26): r1 = g_*r.choice((.42, .66, .83, 1.))+r.normal(0, .03); a0, br = r.uniform(-3.14, 3.14), r.uniform(.5, 3.2); ri = np.maximum(ri, (1-sst(.004, .017, np.abs(rr-r1)))*(1-sst(br*.8, br, np.abs((w_-a0+np.pi) % (2*np.pi)-np.pi)))*r.uniform(.4, 1))
+    c = c*(1-.80*ri)[..., None]; h = h-.05*ri; staub = sst(.5, .9, fbm(33, 4)+.35*sst(5.0, 8.0, np.abs(X)))[..., None]*.35; c = c*(1-staub)+np.array((.14, .14, .16), np.float32)*staub
+    d = [('Chandelier_03', 3.2, 1, 'rand'), ('WoodenChair_01', 1.9, 4, 'rand'), ('brass_candleholders', 1.3, 3, 'rand'), ('fancy_picture_frame_01', 1.8, 1, 'rand'), ('brass_goblets', 1.1, 3, 'rand')]
+    return (c.astype(np.float32), a[1], h), d, dict(sonne=('#a9c0ff', 2.4, 28, 128), himmel=('#181c2e', .30), kerzen=26, fenster=[('#a0bcff', 4.2, 1.6), ('#a0bcff', -4.6, -.4)])
 def ort_gruft():
     # Feuchte Kellerplatten, in der Ecke bricht Erde durch, darüber die Wurzeln der Eiche
     a = tex('monastery_stone_floor', 5.2, 4, (.60, .58, .72), .16, .4); b = tex('brown_mud_leaves_01', 4.4, -18, (.46, .42, .50), .22, .45); g = misch(a, b, fbm(41, 3)*.85-.12+.30*sst(5.0, 8.2, X+Y*.5)+.18*sst(6.2, 8, -X))

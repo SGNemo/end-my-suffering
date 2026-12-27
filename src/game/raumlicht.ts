@@ -22,6 +22,7 @@ const RAUM: Partial<Record<string, Raum>> = {
   marionette: { pal: [[.92, 1, .97], [.26, .94, .68], [.03, .32, .25]], licht: 'schild', schwebt: 'licht', wind: [0, -58], n: 70, dunst: [.12, .26, .23] },
   frost: { pal: [[.94, .99, 1], [.34, .74, 1], [.05, .18, .42]], licht: 'schild', schwebt: 'licht', wind: [-90, 46], schwer: 30, n: 120, dunst: [.36, .46, .58] },
   // Laub, das es vom Boden hebt, im Schein eines Meilers
+  taenzerin: { pal: [[1, .93, .90], [1, .12, .10], [.38, .0, .03]], licht: 'schlag', schwebt: 'licht', wind: [60, -34], n: 80, dunst: [.26, .13, .14] },
   // Blütenblätter und Schnee in rosigem Licht
   schwestern: { pal: [[1, .93, .96], [1, .30, .50], [.40, .04, .14]], licht: 'schlag', schwebt: 'licht', wind: [-52, 34], schwer: 30, n: 80, farbe: [.86, .60, .68], dunst: [.26, .20, .24] },
   kater: { pal: [[1, .96, .82], [1, .66, .16], [.40, .18, .02]], licht: 'schlag', schwebt: 'licht', wind: [40, -26], n: 70, dunst: [.28, .22, .12] },
@@ -81,6 +82,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   marionette: { fadenab: [.6, 'er'], knoten: [.44, 'er'], sturz: [1.2, 'er'], aufzug: [1, 'er'] },
   zahnfee: { zange: [.95, 'opfer'], locker: [.36, 'er'], perlen: [1.15, 'er'] },
   frost: { einfrieren: [.7, 'opfer'], erstarrt: [.3, 'mitte'], tauen: [.25, 'mitte'], zapfenhieb: [.45, 'er'], eissturz: [1.2, 'er'] },
+  taenzerin: { dreht: [.35, 'er'], aufspitze: [.4, 'er'], wankt: [.25, 'er'], gestuerzt: [1.4, 'er'], hochgerissen: [1.1, 'er'], reigen: [1.0, 'er'] },
   schwestern: { wankt: [.3, 'er'], getauscht: [.6, 'er'], reigen: [.7, 'er'], rankeriss: [1.3, 'er'], verbunden: [.9, 'er'] },
   kater: { wette: [.7, 'er'], mitgehalten: [.35, 'er'], verspielt: [1.3, 'er'], kassiert: [.7, 'er'], totgestellt: [.4, 'er'], aufgesprungen: [1.1, 'er'] },
   froschkoenig: { kugelzu: [.45, 'mitte'], kugelweg: [.4, 'mitte'], kugelschwer: [.25, 'mitte'], kugelvoll: [.8, 'opfer'], kugelsturz: [1, 'er'], kugelgrab: [1, 'opfer'] },

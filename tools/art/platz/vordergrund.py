@@ -181,6 +181,14 @@ def gruft():
         while y<l: w=w*.7+R.gauss(0,9); x+=w; y+=R.uniform(26,44); P.append(Vector(wo(x,y)))
         n=len(P); rohr(P,[r*(1-.9*k/n)*(1+.18*noise.noise(Vector((k*.6,px,0))))+.012 for k in range(n)],borke,5)
         for k in range(2,n,2): d_=Vector((R.gauss(0,.8),0,-R.uniform(.5,1.6))); rohr([P[k],P[k]+d_*.5+Vector((R.gauss(0,.16),0,0)),P[k]+d_],[r*.28,r*.16,.01],borke,2)
+def ballsaal():
+    # Umgestürzter Stuhl links, Arm eines gestürzten Leuchters rechts, oben schwere Vorhänge
+    st=glatt('stl',(.16,.12,.09),.5); neuerstoff('WoodenChair_01',st); gd=glatt('gd',(.40,.29,.10),.35,.8); wx=glatt('wx',(.46,.36,.22),.5); do=glatt('do',(.02,.02,.02),.9); t=glatt('vh',(.07,.055,.10),.9)
+    da('WoodenChair_01',40,1050,3.7,2.5,None,(1.35,.30))
+    def arm(w,l): rohr([(0,0,0),(l*.35*math.cos(w),-.1,l*.35*math.sin(w)-.25),(l*.8*math.cos(w),0,l*.8*math.sin(w)-.10),(l*math.cos(w),.1,l*math.sin(w)+.12)],[.13,.10,.08,.06],gd,4); x,z=l*math.cos(w),l*math.sin(w)+.12; walze(x,.1,z,.10,.12,gd,20,.32); walze(x,.1,z+.12,.12,.55,wx,18)
+    um(lambda:[arm(w,l) for w,l in ((2.75,3.6),(2.2,3.1),(1.6,2.6),(1.0,2.8))],1850,1130,1.15,0,(.1,-.12)); um(lambda:kugel(0,0,0,.62,gd),1850,1140)
+    for x0,b,L_ in ((-60,150,(430,300,190)),(1985,-150,(520,330,210))):
+        for j,l in enumerate(L_): a=x0+b*j*.72; tuch((wo(a,-80),wo(a+b,-80),wo(a+b*.86,l),wo(a+b*.12,l*R.uniform(.9,1.12))),t,R,14,26,.26,.0,2.0)
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))

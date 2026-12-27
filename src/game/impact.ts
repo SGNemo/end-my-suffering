@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, schaedel: 30, schwestern: 32, kugel: 31 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, kreise: 34, schaedel: 30, schwestern: 32, kugel: 31 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -168,6 +168,12 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float weg_=1.-sst(180.,330.+90.*gross,r+120.*(rb(p*.6)-.5)), loch=1.-sst(22.,30.,r+14.*(rb(p*2.)-.5));
     if(ph<1.5){ x=mix(PAPIER,TINTE,kn*(1.-dreh)); x=mix(x,TINTE,fig); x=mix(x,C,loch*(1.-fig)); }
     else { x=mix(TINTE,mix(PAPIER*.86,TINTE,kerb),st*(1.-weg_)); x=mix(x,C,weg_*(1.-st)*.55*sst(.30,.62,rb(vec2(an*900.,r*.03)))); x=mix(x,PAPIER,kn); x=mix(x,TINTE,kn*dreh*.94); x=mix(x,TINTE,fig*.95); x=mix(x,kontur,rand); x=mix(x,PAPIER,loch*(1.-fig)); } }
+  else if(uArt==34){ // Tänzerin: Ihre Kreise schleifen sich Bahn um Bahn ins Papier, eine Sichel schlägt hindurch
+    vec2 b=vec2(d.x,d.y*1.9+60.); float R=length(b), A=atan(b.y,b.x)/6.2832+.5, weit=ph<1.5?330.:760.+240.*gross, ri=0., lauf=0.;
+    for(int i=0;i<8;i++){ float n=float(i), rad_=weit*(.16+.115*n)+9.*sin(A*12.6+n*2.), von=hz(n+2.), la=.45+.5*hz(n+12.), w=fract(A-von), an_=step(w,la), dick=(3.+13.*hz(n+22.))*(ph<1.5?1.:1.8)*pow(max(0.,1.-w/la),.45), rau=(rr(vec2(A*1500.+n*70.,R*.9))-.5)*9.; ri=max(ri,an_*(1.-sst(-1.5,1.5,abs(R-rad_)-dick+rau))); lauf=max(lauf,an_*exp(-abs(R-rad_)/34.)*(1.-w/la)); }
+    vec2 u=vec2(l,h); float sich=length(u-vec2(-150.,0.))-(ph<1.5?250.:520.), k2=length(u-vec2(-215.,18.))-(ph<1.5?262.:535.), si=(1.-sst(-1.5,1.5,sich))*sst(-1.5,1.5,k2)*step(-40.,u.x), dreh_=sst(.56,.63,rr(vec2(A*1024.+R*.10+s*200.,R*.05))*.8+.24*g);
+    if(ph<1.5){ x=mix(PAPIER,C,clamp(lauf*.35,0.,1.)); x=mix(x,TINTE,ri); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); x=mix(x,C,si); }
+    else { x=mix(TINTE,C*.55,dreh_*.8); x=mix(x,C,clamp(lauf*.8,0.,1.)); x=mix(x,PAPIER,ri*(1.-fig)); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); x=mix(x,PAPIER,si); } }
   else if(uArt==32){ // Schwestern: Weiß und Schwarz drehen sich umeinander, jede Hälfte trägt die Blütenblätter der anderen
     float R=length(d), A=atan(d.y,d.x)+s*.6, weit=ph<1.5?330.:760.+200.*gross, dr=A+uWinkel+2.6*(1.-exp(-R/300.))-(ph<1.5?0.:.9), w=mod(dr,6.2832)-3.1416, rauh=(rb(vec2(R*.02+s*80.,A*3.))-.5)*.16, halb=smoothstep(-.012,.012,sin(w+rauh)), blatt=0., kante=0.;
     for(int i=0;i<3;i++){ float r0=(ph<1.5?.42:.55)*(110.+130.*float(i)), n=5.+2.*float(i), a=A*n/6.2832+hz(float(i)+4.)*3.+R*.0016, c=floor(a), u=(fract(a)-.5)*6.2832*R/n, v=R-r0*(1.5+.5*hz(c+float(i)*13.)), g_=26.+12.*float(i), q=length(vec2(u*1.1+v*.35,v*.8-abs(u)*.35))/(g_*(.8+.5*hz(c+7.))); blatt=max(blatt,1.-smoothstep(.94,1.,q)); kante=max(kante,(1.-smoothstep(.06,.12,abs(q-.72)))*step(q,1.)*step(0.,u)); }
