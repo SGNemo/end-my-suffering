@@ -32,7 +32,7 @@ import { Wegboden } from './wegboden.ts';
 import { Orte } from './orte.ts';
 import { Szenen } from './szenen.ts';
 import { Geschichte } from './geschichte.ts';
-import { ANFANG, GEFALLEN, nachSieg, NIEDERLAGE, UNTERWEGS, unterwegs, type Seite } from './geschichtstext.ts';
+import { ANFANG, GEFALLEN, meute, nachSieg, NIEDERLAGE, UNTERWEGS, unterwegs, type Seite } from './geschichtstext.ts';
 import { antwort, antwortHtml, fest, liste } from './kurztext.ts';
 import { CHEFBILD } from './chef/index.ts';
 import { CHEFTEXT, ORTTEXT, bilanz } from './chef/texte.ts';
@@ -253,7 +253,7 @@ async function weiter(r: Run): Promise<void> {
     R.enter(r, p);
     if (p.kind === 'ereignis') await (p.event ? event(r, p) : hinterhalt(r, p)); else if (p.kind === 'feuer') await fireplace(r); else if (p.kind === 'shop') await shop(r);
     else await kampf(r, p);
-    if (!r.done && !dbg.auto) { if (p.kind === 'boss') await zeige(unterwegs(r.akt, R.etappe(R.chef(r)).ort, r.akt === r.route.length - 1)); else if (r.troops.length >= MAX_TROOPS) await zeige('meute'); }
+    if (!r.done && !dbg.auto) { if (p.kind === 'boss') await zeige(unterwegs(r.akt, R.etappe(R.chef(r)).ort, r.akt === r.route.length - 1)); else if (r.troops.length >= MAX_TROOPS) await zeige(meute(r.troops.map(t => t.id))); }
   }
   await finish(r);
 }

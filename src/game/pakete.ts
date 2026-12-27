@@ -26,7 +26,7 @@ export const PAKETE: Record<string, string[]> = {
   // Fotos der Builds im Herdfeuer (`herdBilder`)
   herd: ['p_build_'],
   // Zweites Aussehen der Gefährten, sobald sie ausgebaut sind (gefaehrten.ts), und ihre Einblendungen (ruf.ts)
-  ausbau: ['p_pose_egel2', 'p_pose_knecht2', 'p_pose_kroete2', 'p_pose_wolf2', 'p_priesterin2', 'p_wolf2', 'p_ruf_'],
+  ausbau: ['p_pose_egel2', 'p_pose_knecht2', 'p_pose_kroete2', 'p_pose_wolf2', 'p_pose_priesterin2', 'p_pose_irrlicht2', 'p_priesterin2', 'p_wolf2', 'p_irrlicht2', 'p_schwan2', 'p_reh2', 'p_falada2', 'p_zinn2', 'p_maeher2', 'p_ruf_'],
   // Anfang, Sieg und Niederlage (geschichte.ts)
   geschichte: ['p_story_'],
   // Bosse: Intro und eigene Gegenstände
