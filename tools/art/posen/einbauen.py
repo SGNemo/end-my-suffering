@@ -69,7 +69,7 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
         else: p = schneide(cv2.imread(bild), None, spiegeln)[nr - 1]; s = k * g * cv2.imread(blaetter[0]).shape[1] / cv2.imread(bild).shape[1]
         a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
     # Regalböden, die Hohen zuerst
-    B = max(1100, max(p.shape[1] for p in P.values()) + 2 * LUFT); x = y = zeile = 0; ort = {}
+    B = max(1700 if zwei and len(P) > 5 else 1100, max(p.shape[1] for p in P.values()) + 2 * LUFT); x = y = zeile = 0; ort = {}
     for name in sorted(P, key=lambda q: -P[q].shape[0]):
         h, w = P[name].shape[:2]
         if x + w + 2 * LUFT > B: x = 0; y += zeile; zeile = 0
