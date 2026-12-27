@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'froschkoenig' | 'kuechenjunge' | 'wachhund' | 'koch' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'froschkoenig' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -169,6 +169,10 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   kuechenjunge: { id: 'kuechenjunge', name: 'Küchenjunge', hp: 36, dmg: 4.5, every: 3.9, hinweis: 'Schläft im Stehen. Die Dornen auf ihm brennen gut', fireRes: 1.4 },
   wachhund:   { id: 'wachhund', name: 'Schlafender Wachhund', hp: 112, dmg: 8, every: 4.6, hinweis: 'Knurrt im Traum: Blitze wirken nur halb, dafür blutet er stark', boltRes: .5, bleedRes: 1.4 },
   koch:       { id: 'koch', name: 'Der Koch', hp: 195, dmg: 17, every: 7.2, hinweis: 'Holt seit hundert Jahren zur Ohrfeige aus. Sie kommt selten, aber sie kommt', armor: 2, giftRes: 1.4 },
+  // Nach Fotos des Auftraggebers, geliehen von vielen Orten
+  roggenmuhme: { id: 'roggenmuhme', name: 'Roggenmuhme', hp: 104, dmg: 8, every: 5.2, hinweis: 'Holt Kinder aus dem Kornfeld. Gift wirkt nur halb, dafür brennt ihr Strohkleid lichterloh', giftRes: .5, fireRes: 1.5 },
+  spindelspinne: { id: 'spindelspinne', name: 'Spindelspinne', hp: 122, dmg: 6, every: 3.2, hinweis: 'Schnell auf acht Beinen. Aus Holz: blutet nur halb, aber Blitze spalten sie', bleedRes: .5, boltRes: 1.4 },
+  butzemann:  { id: 'butzemann', name: 'Butzemann', hp: 160, dmg: 12, every: 5.6, hinweis: 'Seine Lumpen dämpfen jeden Hieb, aber Gift zieht tief hinein', armor: 2, giftRes: 1.4 },
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
@@ -201,19 +205,19 @@ export const B = {
   mainHp: 82, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
-  boltDmg: 17, funke: 36, himmel: 8, zorn: 1.05, priestBolt: 10,
+  boltDmg: 18.5, funke: 42, himmel: 8, zorn: 1.05, priestBolt: 10,
   /** Platzende Blutung: Schaden je Stapel, und um so viel wächst er mit jedem Stapel. Ab `urteil` Stapeln ist es ein Zündpunkt. */ burstPerStack: 5, burstMehr: .05, urteil: 5,
-  durst: .14, ernte: 22, /** Donnergroll: Ladung je Blitz, voll, und was der eine Hieb dann mehr macht. */ grollPer: 20, grollCap: 100, grollHieb: 205, /** Um diesen Anteil seines Abstands verspätet sich der Getroffene. */ grollStarr: .7,
+  durst: .14, ernte: 22, /** Donnergroll: Ladung je Blitz, voll, und was der eine Hieb dann mehr macht. */ grollPer: 20, grollCap: 100, grollHieb: 360, /** Um diesen Anteil seines Abstands verspätet sich der Getroffene. */ grollStarr: .7,
   haut: 6, kroeteSchild: 4, shieldCap: 45,
   /** Scherben: Schaden, dazu je Punkt des zerbrochenen Schilds, auch beim Funkenpanzer. Ab `schildGross` ist es ein Zündpunkt. */ scherben: 18, scherbenJe: .7, funkenJe: .8, schildGross: 20, ueberfluss: 2, schwer: .8,
-  egel: 6, knecht: 18, wolf: 15, kraehe: 14, knochen: 7, knochenGlut: 1, ranke: 20, schwan: 12, schwanSchild: 4, reh: 11, falada: 18, zinn: 24, maeher: 9,
+  egel: 6, knecht: 18, wolf: 15, kraehe: 14, knochen: 7, knochenGlut: 1, ranke: 20, schwan: 12, schwanSchild: 4, reh: 9, falada: 17, zinn: 24, maeher: 9,
   troopTarget: .28,
   flink: .35, schleif: 10, fell: 4, trommel: 1.33, trommelHart: .3, leitHart: .5, fahrt: .1, fahrtMax: .8, gnade: .14,
   /** Rußgänger: Chance auf Kopf beim Münzwurf vor jedem Kampf, Chance auf Krits bei Kopf, Aufschlag auf Chancen in Ereignissen und ihre Obergrenze. */
   glueck: { kopf: .5, krit: .15, ereignis: .1, hoechstens: .95 },
   krit: 2, kritScharf: 3, auge: .26, /** Serie: so viel wahrscheinlicher je kritischem Treffer in Folge, höchstens, und beim wievielten er durch alle geht und wie stark. */ serie: .08, serieMax: .4, serieAb: 3, serieMal: 1.25, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1.4, giftCap: 60, giftklinge: 3, krallen: 8, eiter: 3, /** Anteil des Gifts, den ein Boss beim Verlust eines Fünftels an alle verteilt, auch an sich. */ sporen: .5,
-  tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 24, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 17, pestAb: 10, pestbombe: 5.5, zweites: .5,
+  tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 24, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 19, pestAb: 10, pestbombe: 5.5, zweites: .5,
   brandTick: 2.4, lunte: 3, brandCap: 20, hitze: 2, fackel: 5, kurz: 1.5, brandDmg: 2.2, feuerstoss: 13.5, stossNachbar: .5, /** Ab so viel Brand ist der Feuerstoß ein Zündpunkt. */ brandGross: 6, stichflamme: 6, phoenix: 16,
   glockeEvery: 10, glocke: 14,
   /** Spiegelkönigin: Glieder für einen Riss (doppelt so viele machen zwei), Risse bis zum Bruch, Sekunden ohne Spiegel, Schaden mit und ohne Spiegel, Scherben beim Bruch. */
@@ -274,7 +278,7 @@ export const CHANCE: Record<Stufe, [number, number]> = { common: [68, 34], rare:
 /** Herdfeuer: dauerhafte Upgrades in kleinen Stufen, `kosten` je Stufe in Glut, `wert` je Stufe dazu. */
 export type StufenId = 'leben' | 'hieb' | 'beutel' | 'weitblick' | 'rast';
 export const HERD: Record<StufenId, { name: string; /** Was eine Stufe bringt, `#` ist der Wert. */ text: string; kosten: number[]; wert: number[] }> = {
-  leben:     { name: 'Zähes Leben', text: '+# Leben', kosten: [8, 15, 25, 38, 55, 78, 110, 155, 215, 290], wert: [16, 18, 24, 28, 30, 28, 24, 20, 20, 18] },
+  leben:     { name: 'Zähes Leben', text: '+# Leben', kosten: [8, 15, 25, 38, 55, 78, 110, 155, 215, 290], wert: [16, 18, 24, 28, 30, 26, 20, 16, 14, 12] },
   hieb:      { name: 'Harte Hand', text: '+# Schaden je Hieb', kosten: [11, 22, 36, 56, 84, 126, 185, 270], wert: [1, 1, 1, 2, 2, 2, 1, 1] },
   beutel:    { name: 'Volle Taschen', text: 'Du beginnst mit # Zähnen mehr', kosten: [14, 40, 90], wert: [5, 5, 6] },
   weitblick: { name: 'Weitblick', text: 'Zu Beginn # Mal fünf statt drei Karten zur Wahl', kosten: [20, 62, 140], wert: [1, 1, 1] },

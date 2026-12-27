@@ -1,0 +1,124 @@
+"""Vom Foto zur 3D-Figur: legt die Form aus der freien 3D-KI (TripoSG, MIT) genau auf das Foto des Auftraggebers, merkt sich für jeden Punkt seine Stelle im Foto, setzt die Gelenke und verteilt die Knochen.
+python aus_foto.py <name> <roh.glb> <foto_rgba.png> <ziel.npz> [prüfbild.jpg]   (Angaben je Figur in aus_foto.json, Ablauf in LIES.md)
+Heraus kommen Punkte in Metern der Figur (x zur Seite, -y vorn, z hoch), Fotostelle, Sicht (1 = im Foto zu sehen), Farbe für Verdecktes, Gelenke und Gewichte."""
+import sys,json,os,numpy as np,trimesh,cv2,fast_simplification
+from scipy import ndimage as nd, sparse as sp
+from scipy.optimize import minimize
+from scipy.spatial import cKDTree
+from scipy.sparse.csgraph import dijkstra
+name,roh,foto,ziel=sys.argv[1:5]; A=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/aus_foto.json'))[name]
+m=trimesh.load(roh,force='mesh',process=False); V=np.asarray(m.vertices)[:,[0,2,1]]*[1,-1,1]; F=np.asarray(m.faces)
+V,F=fast_simplification.simplify(V.astype(np.float32),F.astype(np.int32),target_count=A.get('dreiecke',110000),agg=3); m=trimesh.Trimesh(V,F,process=True); V,F=np.asarray(m.vertices).astype(float),np.asarray(m.faces); N=np.asarray(m.vertex_normals); print('Punkte',len(V),'Dreiecke',len(F),V.min(0),V.max(0))
+B=cv2.imread(foto,-1); a=B[...,3]>110; H,W=a.shape; ys,xs=np.nonzero(a)
+# ---- Kamera des Fotos: Drehung, Neigung, Größe, Lage, Fluchtung
+def kam(p,P):
+    y,n,s,tx,ty,f=p; c,q=np.cos(y),np.sin(y); X=c*P[:,0]-q*P[:,1]; Y=q*P[:,0]+c*P[:,1]; c,q=np.cos(n),np.sin(n); Z=c*P[:,2]+q*Y; T=c*Y-q*P[:,2]; k=s/(1+f*T); return np.stack([tx+X*k,ty-Z*k,T],1)   # T: Tiefe, klein = nah
+S,_=trimesh.sample.sample_surface(m,160000,seed=1); K=5; ziel_=cv2.resize(a.astype('f'),(W//K,H//K),interpolation=cv2.INTER_AREA)>.5
+def deckt(p):
+    q=kam(p,S); i=np.clip((q[:,1]/K).astype(int),0,H//K-1); j=np.clip((q[:,0]/K).astype(int),0,W//K-1); b=np.zeros((H//K,W//K),bool); b[i,j]=True; return nd.binary_closing(b,iterations=1)
+def fehler(p): b=deckt(p); return 1-(b&ziel_).sum()/(b|ziel_).sum()+3*max(0,abs(p[5])-.6)
+fern_=nd.distance_transform_edt(~ziel_)/20
+def genau(p): b=deckt(p); return fehler(p)+(np.minimum(nd.distance_transform_edt(~b)[ziel_],40).mean()/20+np.minimum(fern_[b],2).mean() if b.any() else 9)   # Abstände helfen dünnen Beinen, sich zu finden
+best=None; fl=A.get('flucht',.12)
+for nei in A.get('neigung',[0]):
+  for dre in A.get('drehung',[0]):
+    q=kam([dre,nei,1,0,0,fl],V); s=(ys.max()-ys.min())/(np.ptp(q[:,1])); q=kam([dre,nei,s,0,0,fl],V); p0=[dre,nei,s,(xs.min()+xs.max())/2-(q[:,0].min()+q[:,0].max())/2,(ys.min()+ys.max())/2-(q[:,1].min()+q[:,1].max())/2,fl]
+    r=minimize(genau if 'drehung' in A else fehler,p0,method='Nelder-Mead',options=dict(maxiter=420,initial_simplex=np.array([p0]+[np.add(p0,d) for d in np.diag([.08,.06,s*.03,12,12,.08])]))); print('Neigung',nei,'Drehung',dre,'Fehler',round(r.fun,3),'Deckung',round(1-fehler(r.x),3),np.round(r.x,3),flush=True)
+    if best is None or r.fun<best.fun: best=r
+p=best.x; Q=kam(p,V)
+# ---- Was vorn liegt
+def tiefe(Q):
+    t=np.full((H,W),9e9); P=Q[F]; n=cv2.setNumThreads(1); ord_=np.argsort(-P[:,:,2].mean(1)); im=np.full((H,W),9.,np.float32)
+    for i in ord_: cv2.fillConvexPoly(im,np.round(P[i,:,:2]).astype(np.int32),float(P[i,:,2].mean()))
+    return im
+D=tiefe(Q); da=D<8
+# ---- Umrisse und Zeichnung angleichen: sanftes Verschieben der Fotostellen, die Form bleibt
+g=lambda x:cv2.GaussianBlur((x*255).astype(np.uint8),(0,0),4); f=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); f.setFinestScale(2); f.setPatchSize(16); w=f.calc(g(da),g(a),None); w=cv2.GaussianBlur(w,(0,0),14); w*=np.minimum(1,A.get('weg',30)/np.maximum(np.linalg.norm(w,axis=-1,keepdims=True),1e-3))
+at=lambda b,q,o=1: np.stack([nd.map_coordinates(b[...,i].astype('f'),[q[:,1],q[:,0]],order=o,mode='nearest') for i in range(b.shape[2])],1)
+U=Q[:,:2]+at(w,Q); innen=nd.binary_erosion(a,iterations=2); ix=nd.distance_transform_edt(~innen,return_distances=False,return_indices=True)
+C=B[ix[0],ix[1],:3].astype(np.float32)   # Farbe über den Rand hinaus weitergezogen
+l_=(C/255)**2.2@np.array([.1,.6,.3],np.float32); wm=innen.astype('f'); gr=cv2.GaussianBlur(l_*wm,(0,0),A.get('licht',45))/(cv2.GaussianBlur(wm,(0,0),A.get('licht',45))+1e-3); gr=gr[ix[0],ix[1]]; C=(np.clip((C/255)**2.2*((np.median(gr[innen])+.004)/(gr+.004))[...,None]**A.get('entlicht',.4)*A.get('hell',2.),0,1)**(1/2.2)*255)   # das Licht des Fotos zum Teil herausrechnen, das Spiel beleuchtet selbst
+for x_,y_,r_ in A.get('loch',[]):   # leere Augenlöcher bleiben schwarz
+    yy,xx=np.mgrid[:H,:W]; q=np.clip(1.25-np.hypot(xx-x_,yy-y_)/r_,0,.3)/.3*np.clip((60-B[...,:3].max(-1).astype('f'))/25,0,1); C*=(1-.97*cv2.GaussianBlur(q.astype('f'),(0,0),1))[...,None]
+hd=nd.map_coordinates(nd.minimum_filter(D,3),[Q[:,1],Q[:,0]],order=0,mode='nearest'); R=np.array([np.sin(p[0])*np.cos(p[1]),np.cos(p[0])*np.cos(p[1]),-np.sin(p[1])]); blick=-(N@R); sicht=np.clip((blick-.10)/.25,0,1)*np.clip(1-(Q[:,2]-hd-.03)/.04,0,1)
+G=sp.coo_matrix((np.ones(len(F)*6),(F[:,[0,1,1,2,2,0]].ravel(),F[:,[1,0,2,1,0,2]].ravel())),(len(V),)*2).tocsr(); G.data[:]=1; gl=sp.diags(1/np.maximum(np.asarray(G.sum(1)).ravel(),1))@G
+def streue(X,n):
+    for _ in range(n): X=.5*X+.5*(gl@X)
+    return X
+# Die Rückseite nimmt die Farbe der Vorderseite an derselben Stelle, solange dort dasselbe Teil vorn liegt; sonst die Farbe der nächsten sichtbaren Punkte
+farbe=at(C,U)[:,::-1]/255.; gut=sicht>.6
+for x_,y_,r_ in A.get('nur_vorn',[]): gut&=np.hypot(U[:,0]-x_,U[:,1]-y_)>r_+8
+k=cKDTree(V[gut]*[1,.55,1]); d,i=k.query(V*[1,.55,1],k=24); r=np.random.default_rng(3); fern=farbe[gut][i]; w_=1/(d+.02)[...,None]; fern=(fern*w_).sum(1)/w_.sum(1); fern=streue(fern,6)
+durch=np.clip(1-(Q[:,2]-hd-A.get('dick',.35))/.15,0,1)*(1-0*blick)   # so tief unter der Vorderseite gilt das Foto noch
+ohne=np.clip((blick+.45)/.35,0,1)   # nur bei Rückseiten, streifend gesehene Flächen würden Schlieren ziehen
+hinten=np.clip((-blick-.25)/.25,0,1)*durch; 
+for x_,y_,r_ in A.get('nur_vorn',[]): hinten*=np.clip((np.hypot(U[:,0]-x_,U[:,1]-y_)-r_)/15,0,1)   # Gesicht: darf nicht auf der Rückseite erscheinen
+sicht=streue(np.maximum(sicht,hinten*.9),1)
+# ---- Gelenke: im Foto gezeigt, die Tiefe ist die Mitte des Körpers dort
+rm=trimesh.ray.ray_triangle.RayMeshIntersector(m)
+def raum(q,tief=None):
+    """Bildpunkt -> Raum: Strahl durch die Form, Mitte zwischen Ein- und Austritt."""
+    q=np.array(q,float); q=q-w[int(np.clip(q[1],0,H-1)),int(np.clip(q[0],0,W-1))]; y,n,s,tx,ty,f_=p
+    def welt(T): k=s/(1+f_*T); X=(q[0]-tx)/k; Z=(ty-q[1])/k; c,z=np.cos(n),np.sin(n); Y=c*T+z*Z; Z2=c*Z-z*T; c,z=np.cos(y),np.sin(y); return np.array([c*X+z*Y,-z*X+c*Y,Z2])
+    if tief is not None: return welt(tief)
+    o=welt(-1.8); e=welt(1.8); r_=(e-o)/np.linalg.norm(e-o); h,_,_=rm.intersects_location([o],[r_])
+    if len(h)<2: j=np.argmin(np.linalg.norm(Q[:,:2]-q,axis=1)); print('neben der Figur',q,flush=True); return V[j]
+    t=np.sort((h-o)@r_); t=t[np.r_[True,np.diff(t)>.004]]; return o+r_*(t[0]+t[1])/2 if len(t)>1 else o+r_*t[0]
+E={}
+for n_,(ka,kb,eltern) in A['knochen'].items():
+    def ort(k):
+        if isinstance(k,str): b_,e_=k.split(':'); return np.array(E[b_][0 if e_=='a' else 1])
+        if isinstance(k[0],list): return (raum(k[0])+raum(k[1]))/2
+        return raum(k[:2],k[2] if len(k)>2 else None)
+    E[n_]=(ort(ka).tolist(),ort(kb).tolist(),eltern)
+fuss=np.percentile(V[:,2],.05); mitte=np.mean([E[k][0] for k in E if k.startswith('becken') or k=='leib'][:1],0); ver=np.array([mitte[0],mitte[1],fuss]);
+for n_,(ka,kb) in A.get('fest',{}).items(): E[n_]=((np.array(ka)+ver).tolist(),(np.array(kb)+ver).tolist(),E[n_][2])   # Gelenke, die man im Foto nicht zeigen kann: Ort in der fertigen Figur
+# ---- Gewichte: Weg durch den Körper zum nächsten Knochen, damit Ärmel nicht am Rock kleben
+h=A.get('zelle',.014); lo=V.min(0)-3*h; dim=np.ceil((V.max(0)-lo)/h).astype(int)+3; vol=np.zeros(dim,bool); vol[tuple(((np.r_[S,V]-lo)/h).astype(int).T)]=True
+for z in range(dim[2]): vol[:,:,z]=nd.binary_fill_holes(vol[:,:,z])
+nr=np.full(dim,-1); J=np.argwhere(vol); nr[tuple(J.T)]=np.arange(len(J)); K_=[]
+for o in np.argwhere(np.ones((3,3,3)))-1:
+    if tuple(o)<=(0,0,0): continue
+    n=nr[tuple(np.clip(J+o,0,dim-1).T)]; q=n>=0; K_.append((np.flatnonzero(q),n[q],np.full(q.sum(),np.linalg.norm(o)*h)))
+x,y,z=[np.concatenate(q) for q in zip(*K_)]; Gv=sp.coo_matrix((z,(x,y)),(len(J),)*2).tocsr(); kd=cKDTree(J*h+lo+h/2); nam=[n for n in E if n not in A.get('ohne',[])]+[f'{t}{i}.{s_}' for s_ in 'RL' for i in range(1,A.get('beine',{}).get('je',0)+1) for t in 'hks']; vi=kd.query(V)[1]; W_=np.zeros((len(V),len(nam)))
+bein=np.full(len(J),-1)   # Spinnenbeine: von jeder Fußspitze aus am Bein entlang bis zum Leib, daraus Gelenke und Zugehörigkeit
+if 'beine' in A:
+    z=A['beine']; PJ=J*h+lo+h/2-ver; tief=np.flatnonzero(PJ[:,2]<z['spitze']); _,l_=sp.csgraph.connected_components(Gv[tief][:,tief]); sp_=[tief[l_==i][PJ[tief[l_==i],2].argmin()] for i in range(l_.max()+1)]; sp_=[i for i in sp_ if PJ[i,2]<z['spitze']*.9]; print('Fußspitzen',len(sp_)); LI=[]; radj=np.zeros(len(J),bool)
+    for y in A.get('scheibe',[]): c=np.array(E[y['knochen']][0])-ver; n_=np.array(E[y['knochen']][1])-ver-c; n_/=np.linalg.norm(n_); d=(PJ-c)@n_; radj|=(np.abs(d)<y['dick'])&(np.linalg.norm(PJ-c-d[:,None]*n_,axis=1)<y['r'])
+    for i in sp_:
+        d=dijkstra(Gv,directed=False,indices=i,limit=1.8); c=[PJ[i]]; t=.03; teil=[(np.flatnonzero(d<.016),.03)]
+        while t<1.7:
+            q=np.flatnonzero((d>=t-.015)&(d<t+.015)&~radj); q=q[np.linalg.norm(PJ[q]-c[-1],axis=1)<.085]
+            if len(q)<3 or np.linalg.norm((PJ[q].mean(0)-np.array(z['leib']))[:2]*[1,z.get('schmal',.5)])<z['breit'] : break
+            teil.append((q,t)); c.append(PJ[q].mean(0)); t+=.03
+        LI.append((np.array(c),teil))
+    for s_ in 'RL':
+        for nr_,(c,teil) in enumerate(sorted([l for l in LI if (l[0][0][0]<z['leib'][0])==(s_=='R')],key=lambda l:l[0][0][1]),1):
+            kn=int(c[:,2].argmax()); kn=min(kn,len(c)-2); an=int(round(kn*z.get('knoechel',.5))); print(f'Bein {nr_}.{s_}',len(c),np.round(c[[0,an,kn,-1]],2).tolist())
+            if c[-1][2]>.55: c=np.r_[c[:kn+1],[[z['leib'][0]+(-.17 if s_=='R' else .17),.12,.44]]]   # hinten verdeckt das Rad die Hüfte
+            for t_,(a_,b_,e_) in {'h':(-1,kn,'leib'),'k':(kn,an,f'h{nr_}.{s_}'),'s':(an,0,f'k{nr_}.{s_}')}.items(): E[f'{t_}{nr_}.{s_}']=((c[a_]+ver).tolist(),(c[b_]+ver).tolist(),e_)
+            for q,t in teil: k=t/.03; bein[q]=nam.index(('s' if k<an else 'k' if k<kn else 'h')+f'{nr_}.{s_}')
+    ja=np.flatnonzero(bein>=0); frei=np.flatnonzero((bein<0)&~radj&(np.linalg.norm((PJ-np.array(z['leib']))[:,:2]*[1,.6],axis=1)>z['breit'])); d,i=cKDTree(PJ[ja]).query(PJ[frei]); bein[frei[d<.09]]=bein[ja[i[d<.09]]]   # Garnreste und Lücken hängen am nächsten Bein
+for j,n in enumerate(nam): i=np.unique(kd.query(np.linspace(E[n][0],E[n][1],30))[1]); q=dijkstra(Gv,directed=False,indices=i,min_only=True)[vi]; q[~np.isfinite(q)]=9; W_[:,j]=q/A.get('staerke',{}).get(n,A.get('staerke',{}).get(n.split('.')[0],1))
+print('Netzstücke',sp.csgraph.connected_components(Gv)[0]); 
+if 'beine' in A:
+    fest_=bein[vi]; W_[:,[j for j,n in enumerate(nam) if n[1:2].isdigit()]]=99; W_[fest_>=0]=99; W_[fest_>=0,fest_[fest_>=0]]=0   # wer zu keinem Bein gehört, gehört zum Leib
+W_=np.eye(len(nam))[W_.argmin(1)]; W_=streue(W_,A.get('weich',14))
+for z in A.get('rock',[]):   # Rock und Schöße: hängen an der Hüfte und folgen beiden Beinen
+    ob,un=(raum(z[k_])[2] for k_ in ('oben','unten')); b_=z.get('breit',.2); q=(V[:,2]<ob+.03)&(V[:,2]>un); arm=sum(W_[:,j] for j,n in enumerate(nam) if n.startswith(('arm','elle','hand','finger','klaue'))); q=q&(arm<.4)
+    if 'innen' in z:   # unter dem Saum schauen Beine heraus: nur die äußere Hülle gehört zum Rock
+        q&=~((np.min([np.linalg.norm(V-a_-np.clip((V-a_)@(b_2-a_)/((b_2-a_)@(b_2-a_)),0,1.2)[:,None]*(b_2-a_),axis=1) for a_,b_2 in [map(np.array,E['bein.'+s_][:2]) for s_ in 'LR']],0)<z.get('bein',.075))&(V[:,2]<raum(z['innen'])[2]))
+    q=streue(q.astype(float),8)[:,None]; mx=V[:,0]-(E['schenkel.L'][0][0]+E['schenkel.R'][0][0])/2; L=np.clip(mx/b_+.5,0,1); L=L*L*(3-2*L); t=np.clip((V[:,2]-un)/(ob-un),0,1); hf=.30+.70*t**.8; Z=np.zeros_like(W_); Z[:,nam.index('becken')]=hf
+    for s_,g_ in (('L',L),('R',1-L)): Z[:,nam.index('schenkel.'+s_)]=(1-hf)*g_*.75; Z[:,nam.index('bein.'+s_)]=(1-hf)*g_*.25
+    W_=W_*(1-q)+Z*q
+for z in A.get('scheibe',[]):   # starre Scheibe (Rad): alles darin gehört nur zu diesem Knochen
+    c=np.array(E[z['knochen']][0]); n_=np.array(E[z['knochen']][1])-c; n_/=np.linalg.norm(n_); d=(V-c)@n_; r_=np.linalg.norm(V-c-d[:,None]*n_,axis=1); q=(np.abs(d)<z['dick'])&(r_<z['r'])|(r_<z.get('nabe',0))&(d>0)&(d<.2); W_[q]=np.eye(len(nam))[nam.index(z['knochen'])]; k=~q&(W_[:,nam.index(z['knochen'])]>0); W_[k,nam.index(z['knochen'])]=0; W_[k&(W_.sum(1)<.02),nam.index('leib')]=1; W_/=W_.sum(1,keepdims=True); F=F[q[F].all(1)|~q[F].any(1)]   # was sich dreht, darf nirgends angewachsen sein
+V=V-ver; E={k:((np.array(a_)-ver).tolist(),(np.array(b_)-ver).tolist(),e) for k,(a_,b_,e) in E.items()}
+np.savez_compressed(ziel,V=V.astype('f'),F=F,uv=np.stack([U[:,0]/W,1-U[:,1]/H],1).astype('f'),sicht=sicht.astype('f'),farbe=fern.astype('f'),W=W_.astype('f'),namen=nam,knochen=json.dumps(E)); cv2.imwrite(ziel[:-4]+'_farbe.jpg',C.astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,96])
+if len(sys.argv)>5:
+    b=np.clip(B[...,:3]*1.7,0,255).astype(np.uint8).copy(); co,_=cv2.findContours(da.astype('u1'),cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE); cv2.drawContours(b,co,-1,(255,200,0),1)
+    for n_,(x_,y_,_) in E.items():
+        q=kam(p,np.array([x_,y_])+ver)[:,:2]; q=q+at(w,q); cv2.line(b,*[tuple(int(v) for v in z) for z in q],(80,255,80),2); cv2.circle(b,tuple(int(v) for v in q[0]),5,(80,80,255),-1); cv2.putText(b,n_,tuple(int(v) for v in q.mean(0)),0,.45,(255,255,255),1)
+    r=np.random.default_rng(5).random((len(nam),3)); f3=W_@r; o=np.zeros_like(b); P=Q[F]
+    for i in np.argsort(-P[:,:,2].mean(1)): cv2.fillConvexPoly(o,np.round(P[i,:,:2]).astype(np.int32),tuple((f3[F[i]].mean(0)*255*(.35+.65*max(0,blick[F[i]].mean()))).tolist()))
+    j=[max(0,xs.min()-60),min(W,xs.max()+60)]; cv2.imwrite(sys.argv[5],np.hstack([b[:,j[0]:j[1]],o[:,j[0]:j[1]]]))

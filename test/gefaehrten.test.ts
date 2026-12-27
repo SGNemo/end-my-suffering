@@ -70,10 +70,10 @@ const bis = (c: Combat, f: (i: Impulse) => boolean): Impulse => { for (;;) { con
 test('Schwanenbruder: was der Schild abfängt, fliegt zurück', () => {
   const c = kampf(['schwan']); c.shield = 45; const i = bis(c, x => (x.steps[0]!.onMain?.blocked ?? 0) > 0), s = i.steps.find(x => x.by === 'schwan' && x.kind === 'strahl')!; assert.equal(s.hits[0]!.uid, i.steps[0]!.by === 'gegner' ? i.steps[0]!.actor : -1); assert.ok(s.hits[0]!.dmg > 0);
 });
-test('Rehbrüderchen: nimmt nie Schaden, die Quelle halbiert den Abstand von vier Schlägen', () => {
+test('Rehbrüderchen: nimmt nie Schaden, die Quelle halbiert den Abstand von drei Schlägen', () => {
   const c = kampf(['reh'], { cards: [] }), t: number[] = []; let an = -1, weich = 0;
   lauf(c, 200, i => { if (i.steps[0]!.troop?.id === 'reh') { weich++; assert.equal(i.steps[0]!.troop.dmg, 0); assert.ok(!i.steps[0]!.onMain); } if (i.cause === 'main') t.push(i.t); if (an < 0 && i.steps.some(s => s.kind === 'gross')) an = t.length; });
-  assert.ok(weich > 5); const d = t.slice(1).map((x, i) => x - t[i]!); assert.ok(d.slice(an - 1, an + 3).every(x => Math.abs(x - B.mainEvery / 2) < .01)); assert.ok(Math.abs(d[an + 3]! - B.mainEvery) < .01);
+  assert.ok(weich > 5); const d = t.slice(1).map((x, i) => x - t[i]!); assert.ok(d.slice(an - 1, an - 1 + G.quelle).every(x => Math.abs(x - B.mainEvery / 2) < .01)); assert.ok(Math.abs(d[an - 1 + G.quelle]! - B.mainEvery) < .01);
 });
 test('Falada: der Vorderste steckt mehr ein, die Wahrheit gilt vier Schläge', () => {
   const erste = (ids: TroopId[]) => kampf(ids, { cards: [] }).next()!.steps[0]!.hits.map(h => h.dmg), a = erste([]), b = erste(['falada']); assert.ok(b[0]! > a[0]!); assert.equal(b[1], a[1]);
