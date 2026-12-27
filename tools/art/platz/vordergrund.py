@@ -221,6 +221,20 @@ def ballsaal():
     um(lambda:[arm(w,l) for w,l in ((2.75,3.6),(2.2,3.1),(1.6,2.6),(1.0,2.8))],1850,1130,1.15,0,(.1,-.12)); um(lambda:kugel(0,0,0,.62,gd),1850,1140)
     for x0,b,L_ in ((-60,150,(430,300,190)),(1985,-150,(520,330,210))):
         for j,l in enumerate(L_): a=x0+b*j*.72; tuch((wo(a,-80),wo(a+b,-80),wo(a+b*.86,l),wo(a+b*.12,l*R.uniform(.9,1.12))),t,R,14,26,.26,.0,2.0)
+def dorf():
+    """Links unten ein Stück zertretenes Schieferdach mit gebrochenen Sparren, rechts unten ein umgeknickter Zaun und Bruchstein, oben links hängt eine Dachkante herein."""
+    sch=stoff('roof_slates_02',1.6,(.8,.9,1),.5,sat=.4); hl=stoff('medieval_wood',1.3,sat=.4)
+    def platten(P0,P1,reihen,k):
+        a,b=Vector(wo(*P0)),Vector(wo(*P1)); d=(b-a); n=int(d.length/.62)
+        for j in range(reihen):
+            for i in range(n+1):
+                if R.random()<.10: continue
+                p=a+d*(i+.5*(j%2))/n; o=kiste(p.x+R.gauss(0,.05),p.y-.05*j,p.z-k*.5*j,.72,.10,.78,sch,0,.03); o.rotation_euler=(R.gauss(.25,.05),math.atan2(-d.z,d.x)+R.gauss(0,.06),0)
+    platten((-120,790),(330,1090),3,1); platten((-80,-70),(330,-40),2,1)
+    for p,q_,r in (((60,1120),(210,690),.17),((250,1160),(420,880),.13),((-20,900),(-10,560),.15),((330,-60),(352,70),.13),((180,-60),(196,48),.12)): rohr([Vector(wo(*p)),Vector(wo((p[0]+q_[0])/2+R.gauss(0,8),(p[1]+q_[1])/2)),Vector(wo(*q_))],[r,r*.92,r*.35],hl,3)
+    for x,h_,k in ((1600,900,.10),(1700,840,-.05),(1800,800,.16),(1890,745,-.10)): rohr([Vector(wo(x,1130)),Vector(wo(x+k*260,h_))],[.22,.19],hl,2)
+    rohr([Vector(wo(1540,1010)),Vector(wo(1960,870))],.13,hl,2)
+    for x,y,g_ in ((1480,1090,1.3),(1590,1110,1.6),(1720,1100,1.5),(1850,1090,1.8),(1930,1000,1.4)): X,Y,Z=wo(x,y,-16.6); block(E,X,Y,Z-g_/2,g_*1.4,g_,g_,R,R.random(),(R.gauss(0,.3),R.gauss(0,.3)))
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))

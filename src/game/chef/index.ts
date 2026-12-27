@@ -22,13 +22,14 @@ import { TAENZERIN_BILD } from './taenzerin.ts';
 import { FROSCH_BILD } from './froschkoenig.ts';
 import { KATER_BILD } from './kater.ts';
 import { SCHWESTERN_BILD } from './schwestern.ts';
+import { FRESSER_BILD } from './menschenfresser.ts';
 import { MACHANDEL_BILD } from './machandel.ts';
 import { EINHORN_BILD } from './einhorn.ts';
 import { HANS_BILD } from './hans.ts';
 import { NIXE_BILD } from './nixe.ts';
 import { FEE_BILD } from './zahnfee.ts';
 
-export const NEUE = { ilsebill: ILSEBILL_BILD, altwolf: WOLF_BILD, blaubart: BLAUBART_BILD, dasirrlicht: IRRLICHT_BILD, hexe: HEXE_BILD, marionette: MARIONETTE_BILD, rumpel: RUMPEL_BILD, sandmann: SAND_BILD, tod: TOD_BILD, zahnfee: FEE_BILD, fee: DREIZEHN_BILD, teufel: TEUFEL_BILD, frost: FROST_BILD, heinrich: HEINRICH_BILD, geist: GEIST_BILD, hans: HANS_BILD, kater: KATER_BILD, schwestern: SCHWESTERN_BILD, froschkoenig: FROSCH_BILD, nixe: NIXE_BILD, maus: MAUS_BILD, machandel: MACHANDEL_BILD, einhorn: EINHORN_BILD, taenzerin: TAENZERIN_BILD } as const satisfies Partial<Record<ChefId, Chefbild>>;
+export const NEUE = { ilsebill: ILSEBILL_BILD, altwolf: WOLF_BILD, blaubart: BLAUBART_BILD, dasirrlicht: IRRLICHT_BILD, hexe: HEXE_BILD, marionette: MARIONETTE_BILD, rumpel: RUMPEL_BILD, sandmann: SAND_BILD, tod: TOD_BILD, zahnfee: FEE_BILD, fee: DREIZEHN_BILD, teufel: TEUFEL_BILD, frost: FROST_BILD, heinrich: HEINRICH_BILD, geist: GEIST_BILD, hans: HANS_BILD, kater: KATER_BILD, schwestern: SCHWESTERN_BILD, froschkoenig: FROSCH_BILD, nixe: NIXE_BILD, maus: MAUS_BILD, machandel: MACHANDEL_BILD, einhorn: EINHORN_BILD, taenzerin: TAENZERIN_BILD, menschenfresser: FRESSER_BILD } as const satisfies Partial<Record<ChefId, Chefbild>>;
 /** Gegenstände in Bosskämpfen, die Leben haben. */
 export const DINGE = { koeder: LICHT_LOOK, ofen: { sprite: 'ofen', size: 2.6, shadow: 95 } } as const satisfies Record<string, Look>;
 export const CHEFBILD: Partial<Record<string, Chefbild>> = { ...NEUE, gloeckner: GLOECKNER_BILD, koenigin: KOENIGIN_BILD, faenger: FAENGER_BILD };

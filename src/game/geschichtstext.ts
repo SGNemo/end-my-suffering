@@ -61,6 +61,7 @@ export const GEFALLEN: Record<Schauplatz, string> = {
   schlaf: 'Die Dornen schließen sich, und es ist wieder Abend, wie seit hundert Jahren.',
   winter: 'Über deinen Spuren liegt schon neuer Schnee. Neben seinen liegt nie welcher.',
   hohlweg: 'Auf der Straße dreht sich ein Rad, ganz langsam, und bleibt dann stehen.',
+  dorf: 'Er macht einen einzigen Schritt und ist sieben Meilen weiter. Im letzten Haus löscht jemand schnell das Licht.',
   dorn: 'In den Dornen hängt eine Laterne mehr. Weiter hinten spielt wieder jemand Dudelsack.',
   rosen: 'Im Garten blühen zwei Rosenbüsche. An einem hängt jetzt eine Blüte mehr.',
   brunnen: 'Er nimmt die goldene Kugel auf den Arm und klopft noch einmal an die Tür. Niemand macht auf.',

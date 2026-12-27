@@ -34,6 +34,7 @@ export const LUFT: Record<string, Luft> = {
   hoelle: L({ warm: 1.25, mond: 2.6, ton: [.96, .94, 1.14], dunst: [.034, .012, .012], dicht: .30, hoch: 4, zug: 4, strahl: [.110, .150, .250], neig: .10, mitte: 235, breit: 120 }),
   // Kaltes Mondlicht durch kahle Buchen, tief im Weg steht roter Dunst
   hohlweg: L({ warm: 1.5, mond: 4.4, ton: [.84, .95, 1.24], dunst: [.036, .014, .018], dicht: .42, hoch: 2.8, zug: 7, strahl: [.250, .300, .430], neig: .34, mitte: 1190, breit: 360 }),
+  dorf: L({ warm: 1.6, mond: 4.3, ton: [.80, .97, 1.22], dunst: [.020, .026, .040], dicht: .40, hoch: 2.4, zug: 6, strahl: [.200, .270, .410], neig: .30, mitte: 860, breit: 330 }),
   // Ein einziger Mondstrahl fällt durch das Loch im Gewölbe auf die Wurzeln
   thronsaal: L({ warm: 1.35, mond: 2.4, ton: [.94, .98, 1.10], dunst: [.034, .026, .014], dicht: .36, hoch: 4, zug: 4, strahl: [.300, .200, .075], neig: .20, mitte: 700, breit: 190 }),
   ballsaal: L({ warm: 1.35, mond: 2.0, ton: [.90, .98, 1.20], dunst: [.016, .021, .044], dicht: .32, hoch: 4, zug: 2.5, strahl: [.130, .175, .330], neig: .16, mitte: 1010, breit: 210 }),
@@ -43,7 +44,7 @@ export const LUFT: Record<string, Luft> = {
 };
 
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */
-export const WIEGT: Record<string, number> = { birken: 4, brunnen: 4, machandel: 4, teich: 6, wald: 5, moor: 9, lebkuchen: 3, winter: 2, rosen: 2, hohlweg: 4, dorn: 4 };
+export const WIEGT: Record<string, number> = { birken: 4, brunnen: 4, machandel: 4, teich: 6, wald: 5, moor: 9, lebkuchen: 3, winter: 2, rosen: 2, hohlweg: 4, dorn: 4, dorf: 2 };
 const KOPF = `#version 300 es
 precision highp float; float sst(float a,float b,float x){ return smoothstep(a,b,x); }
 uniform sampler2D uLa; vec3 hell(vec2 p){ vec3 L=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; return L/(1.+.45*max(L.r,max(L.g,L.b))); }

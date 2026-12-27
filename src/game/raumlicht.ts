@@ -8,6 +8,8 @@ import type { Actor, Pal, Stage } from './stage.ts';
 
 interface Raum { /** heiß, Farbe, tief */ pal: Pal; licht: Stoff; /** Was danach in der Luft treibt */ schwebt: Stoffart; wind: [number, number]; n: number; schwer?: number; farbe?: V3; /** Dunst, in dem das Licht steht */ dunst?: V3; /** Sein eigener Stoff am Ort des Treffers */ am?: (st: Stage, x: number, y: number, b: number, k: number) => void; hell?: number }
 const RAUM: Partial<Record<string, Raum>> = {
+  // Zu groß für den Platz: Mörtel und Schieferstaub rieseln von oben durch blasses Licht
+  menschenfresser: { pal: [[1, .96, .88], [.88, .70, .48], [.20, .12, .07]], licht: 'schlag', schwebt: 'sand', wind: [-26, 8], schwer: 70, n: 90, farbe: [.40, .40, .42], dunst: [.24, .23, .23] },
   // Bronze: goldgrünes Licht, Funken prasseln auf den Boden, Staub steht im Schein
   gloeckner: { pal: [[1, .97, .78], [.96, .78, .30], [.36, .30, .06]], licht: 'feuer', schwebt: 'glut', wind: [-20, -70], n: 90, dunst: [.40, .38, .28], am: (st, x, y, b, k) => N.funken(st, x, y, 40 * k, { pal: [[1, .97, .80], [1, .72, .26], [.5, .26, .04]], tempo: [160, 900], boden: b, leben: [.5, 1.3] }) },
   // Glas: Lichtflecken drehen sich langsam durch den Saal
@@ -87,6 +89,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   frost: { einfrieren: [.7, 'opfer'], erstarrt: [.3, 'mitte'], tauen: [.25, 'mitte'], zapfenhieb: [.45, 'er'], eissturz: [1.2, 'er'] },
   taenzerin: { dreht: [.35, 'er'], aufspitze: [.4, 'er'], strauchelt: [.25, 'er'], gestuerzt: [1.4, 'er'], hochgerissen: [1.1, 'er'], wirbeltanz: [1.0, 'er'] },
   schwestern: { wankt: [.3, 'er'], getauscht: [.6, 'er'], reigen: [.7, 'er'], rankeriss: [1.3, 'er'], verbunden: [.9, 'er'] },
+  menschenfresser: { teilweh: [.28, 'er'], handweg: [.9, 'er'], stiefelweg: [1.2, 'er'], augezu: [.45, 'er'], gepackt: [.6, 'opfer'], siebenmeilen: [.7, 'mitte'] },
   kater: { wette: [.7, 'er'], mitgehalten: [.35, 'er'], verspielt: [1.3, 'er'], kassiert: [.7, 'er'], totgestellt: [.4, 'er'], aufgesprungen: [1.1, 'er'] },
   froschkoenig: { kugelzu: [.45, 'mitte'], kugelweg: [.4, 'mitte'], kugelschwer: [.25, 'mitte'], kugelvoll: [.8, 'opfer'], kugelsturz: [1, 'er'], kugelgrab: [1, 'opfer'] },
   hans: { gespickt: [.3, 'opfer'], sackpfeife: [.7, 'er'], salve: [.4, 'er'], rausgerissen: [.55, 'er'], igelnackt: [1.2, 'er'], stachelkleid: [.9, 'er'] },

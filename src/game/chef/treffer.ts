@@ -10,6 +10,7 @@ export interface Treffer {
 }
 export const TREFFER: Partial<Record<string, Treffer>> = {
   gloeckner: { pal: [[.96, 1, .80], [.74, .80, .20], [.26, .28, .04]], blut: .7, funken: 1.5 },
+  menschenfresser: { pal: [[1, .95, .86], [.86, .62, .38], [.24, .13, .06]], blut: .5, funken: .4 },
   koenigin: { pal: [[1, .96, .96], [1, .30, .34], [.55, .02, .08]], striche: [[-1.15, -34, 300], [-.75, 6, 380], [-1.45, 44, 240]], funken: .6 },
   faenger: { pal: [[.88, 1, .94], [.20, .92, .52], [.03, .40, .22]], blut: .4, funken: .7 },
   hexe: { pal: [[1, .90, .84], [.94, .42, .40], [.42, .12, .12]], blut: .5, funken: .5 },

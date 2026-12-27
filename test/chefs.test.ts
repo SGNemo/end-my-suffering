@@ -322,6 +322,23 @@ test('Froschkönig: Die Kugel wird nur schwerer, bis sie einen von beiden begrä
   }
   assert.ok(ihn > 3 && dich > 0, `${ihn} ${dich}`);
 });
+test('Menschenfresser: erst die Hand, dann der Stiefel, dann das Gesicht, und wer zu langsam ist, wird gepackt oder überschritten', () => {
+  let sturz = 0, schritt = 0, griff = 0; const K = B.menschenfresser;
+  for (const cards of [STARK, STARK.slice(0, 4), ['schleif']] as CardId[][]) for (let seed = 0; seed < 3; seed++) {
+    const c = zaeh(make('menschenfresser', { seed, cards, troops: cards.length > 1 ? DREI : [] })), b = c.enemies[0]!, dmg = b.dmg; let teil = 0, wert = 0;
+    lauf(c, 500, S => { for (const [i, s] of S.entries()) {
+      if (s.kind !== 'chef') continue; assert.ok(s.wert! >= 0 && s.wert! <= 100);
+      if (s.was === 'teilweh') { assert.equal(s.von, teil); assert.ok(teil < 2 && s.wert! > wert); wert = s.wert!; continue; }
+      if (s.was === 'handweg') { assert.ok(teil === 0 && s.von === 1); assert.ok(S.some(x => x.by !== 'gegner' && x.kind !== 'chef' && x.i < s.i)); }
+      if (s.was === 'stiefelweg') { assert.ok(teil === 1 && s.von === 2); assert.ok(s.hits[0]!.dmg > 0); assert.ok(b.next >= c.t + K.baff - 1e-6); sturz++; }
+      if (s.was === 'augezu') assert.ok(teil === 2 && s.von === 0);
+      if (s.was === 'gepackt') { assert.ok(teil === 0 && s.von === 0); assert.equal(S[i + 1]?.kind, 'angriff'); griff++; continue; }
+      if (s.was === 'siebenmeilen') { assert.ok(teil === 1 && s.von === 0); assert.equal(S[i + 1]?.kind, 'angriff'); schritt++; }
+      teil = s.von!; wert = 0;
+    } assert.equal(b.dmg, dmg, 'seine Wucht ändert sich nur im Hieb'); });
+  }
+  assert.ok(sturz > 3 && schritt > 0 && griff > 0, `${sturz} ${schritt} ${griff}`);
+});
 test('Frau des Fischers: Jede Kette füttert ihren Wunsch, drei Kronen machen sie am stärksten, der vierte Wunsch nimmt ihr alles', () => {
   const I = B.ilsebill; for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
     const c = zaeh(make('ilsebill', o)), b = c.enemies[0]!; let kronen = 1, liegt = false, faelle = 0, dmg = b.dmg;

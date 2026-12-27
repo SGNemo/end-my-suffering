@@ -52,6 +52,14 @@ const HOHLWEG: EnemyId[][][] = [
   [['ritter', 'ritter'], ['butzemann', 'waechter'], ['waechter', 'roggenmuhme', 'scheuche']],
   [['ritter', 'ritter', 'ratte'], ['butzemann', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme']],
 ];
+/** Zweite Etappe, anderer Weg: das geduckte Dorf. Der Nachtwächter ist geblieben, sonst nur, was auf den Feldern steht und in leeren Kammern wohnt. Gleiche Stärken wie im Hohlweg. */
+const DORF: EnemyId[][][] = [
+  [['scheuche', 'scheuche'], ['waechter', 'ratte'], ['roggenmuhme', 'ratte', 'ratte']],
+  [['butzemann', 'ratte'], ['waechter', 'roggenmuhme'], ['scheuche', 'scheuche', 'ratte']],
+  [['butzemann', 'scheuche'], ['waechter', 'waechter'], ['roggenmuhme', 'scheuche', 'ratte', 'ratte']],
+  [['musikanten', 'waechter'], ['butzemann', 'roggenmuhme'], ['waechter', 'roggenmuhme', 'scheuche']],
+  [['butzemann', 'butzemann', 'ratte'], ['musikanten', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme']],
+];
 /** Zweite Etappe, anderer Weg: der Saal des Zauberers. Sein Hofstaat dient jetzt dem Kater, die Ratten stehen auf dem Speiseplan. Gleiche Stärken wie im Schloss. */
 const THRONSAAL: EnemyId[][][] = [
   [['kerze', 'kerze'], ['ratte', 'ratte', 'ratte'], ['kerze', 'ratte', 'ratte']],
@@ -131,7 +139,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'kueste' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'ballsaal' | 'rosen' | 'brunnen' | 'machandel';
+export type Schauplatz = 'wald' | 'kueste' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'ballsaal' | 'rosen' | 'brunnen' | 'machandel' | 'dorf';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -157,6 +165,7 @@ export const BOSSE = {
   blaubart:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['blaubart'], bereit: true },
   marionette:  { stufe: 1, name: 'Das verlassene Theater', ort: 'theater', fights: THEATER, boss: ['marionette'], bereit: true },
   heinrich:    { stufe: 1, name: 'Der Hohlweg', ort: 'hohlweg', fights: HOHLWEG, boss: ['heinrich'], bereit: true },
+  menschenfresser: { stufe: 1, name: 'Das geduckte Dorf', ort: 'dorf', fights: DORF, boss: ['menschenfresser'], bereit: true },
   kater:       { stufe: 1, name: 'Der Saal des Zauberers', ort: 'thronsaal', fights: THRONSAAL, boss: ['kater'], bereit: true },
   froschkoenig: { stufe: 1, name: 'Der Brunnengarten', ort: 'brunnen', fights: BRUNNEN, boss: ['froschkoenig'], bereit: true },
   faenger:     { stufe: 2, name: 'Die stille Stadt', ort: 'stadt', fights: STADT, boss: ['pfeifratte', 'pfeifratte', 'faenger'], bereit: true },
