@@ -2,6 +2,7 @@
  *  Solange es steckt, treibt jede Kette einen der drei alten Jagdspeere in seinem Rücken tiefer. Dann reißt es sich los, und der Baum fällt wirklich um. Nie ein Balken: Die Spur und die Länge der Speere sagen alles.
  *  Birken sind echt (`tools/art/quellen/birke.py`), die Speere sind aus den Bildern des Auftraggebers geschnitten (`tools/art/posen/speere.py`) und werden hier auf die Figur gemalt. Hufspuren, fallende Bäume und der Sturmlauf durch alle hindurch gehören nur ihm. */
 import { B } from '../../core/data.ts';
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { EINHORN_P, einhornRuhe } from '../bossposen.ts';
@@ -20,6 +21,7 @@ import { w2s } from '../stage.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 /** Blasses Mondlicht mit einem Hauch Rosa: so glühen Augen, Hufspuren und Wunden. */ const MOND: Pal = [[1, .97, .95], [1, .68, .74], [.36, .12, .18]], LAUB: readonly [V3, V3] = [[.24, .14, .03], [.72, .50, .14]], HOLZ: readonly [V3, V3] = [[.30, .19, .09], [.86, .64, .36]], ERDE: V3 = [.36, .31, .26];
@@ -150,13 +152,13 @@ const ladeBild = async (n: string): Promise<HTMLImageElement> => { const i = new
 export const EINHORN_BILD: Chefbild = {
   hit: .5, abschied: 5.6,
   look: { sprite: 'einhorn', size: 3.9, scale: 1.22, shadow: 170 }, platz: id => id === 'einhorn' ? [8.2, .3] : undefined, intro: INTRO_EINHORN,
-  lade: st => laedt ??= (async () => {
+  lade: st => laedt ??= (async () => { toeneLaden('einhorn');
     const [f, s, h] = await Promise.all([new Blattfigur('einhorn').lade(), ladeBild('p_einhorn_speer'), ladeBild('p_einhorn_birke')]); figur = f; schaft = s; holz = h;
     dunkel.width = s.width; dunkel.height = s.height; const g = dunkel.getContext('2d')!; g.clearRect(0, 0, s.width, s.height); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(110,190,225)'; /* zeigt nach oben und zum Betrachter */ g.fillRect(0, 0, s.width, s.height); g.globalCompositeOperation = 'source-over';
     st.maler.set('einhorn', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born));
   })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = schaft = holz = null; blatt = ''; papier.width = papier.height = richtung.width = richtung.height = 1; },
-  aufbau(f) {
+  aufbau(f) { toeneLaden('einhorn');
     const st = f.st; S = neu(); S.zeit = st.t; blatt = ''; art = Math.random() < .5 ? 1 : 0; legeBirken(st); antreten(st, 'einhorn'); const M = S, A = [...st.actors.values()].find(a => a.sprite === 'einhorn'); let atem = st.t + 1.2;
     st.run(1e6, () => { if (M !== S) return; birken(st); if (!A) return; spur(st, A); if (!A.dead && st.t > atem && !st.calm) { const eil = S.lauf >= 0 || !!S.fest; atem = st.t + (eil ? .7 : 2.7); const [x, y] = ort(A, figur?.hat('maul') ? figur.ort('maul', [-124, -202]) : [-124, -202]); N.rauch(st, x - 12, y + 6, { r: eil ? 40 : 30, weit: 30, n: 3, al: .34, steig: 10, zieht: eil ? -90 : -46, dur: 1.4, farbe: [.80, .70, .76], sanft: true }); } });
   },
@@ -164,6 +166,7 @@ export const EINHORN_BILD: Chefbild = {
     const st = f.st; S.lauf = -1; if (st.t < S.stuermt) stuermt(st, A, ziel, hit, S.treffer++ === 0); else { art = 1 - art; if (art) stampft(st, A, ziel, hit); else sticht(st, A, ziel, hit); }
     st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, MOND[1], 'horn', Math.PI + (st.t < S.stuermt ? 0 : .22)); });
   },
+  toene: { verrannt: 'einhorn.baum', speertief: 'einhorn.speer' },
   schritt(f, s, A, vor) {
     const st = f.st, P = EINHORN_P, stehen = s.von ?? 0; S.naechste = 3 - stehen;
     if (s.was === 'anlauf') { S.fest = null; S.lauf = st.t; S.bahn = S.bahnSoll = 0; st.after(.42, () => { const [x, y] = ort(A, [-90, 0]); if (!st.calm) st.shake(3); N.staub(st, x, y, { r: 90, al: .45, farbe: ERDE }); laub(st, x, y, 10, .8); }); if (!S.erklaert) { S.erklaert = true; f.ui.banner('Es nimmt Anlauf', 'Die Hufspuren zielen auf dich. Jede Kette biegt sie zur Birke.'); } } // TON: Wiehern, Scharren
@@ -172,12 +175,12 @@ export const EINHORN_BILD: Chefbild = {
     if (s.was === 'verrannt') {
       const n = S.naechste, W: P2 = [BAUM[n]![0] + reich(A) - .15 - A.x, BAUM[n]![1] + .06 - A.y], v = Math.max(.3, vor), T: Satz[] = [{ bis: v * .16, p: P.baeumt }, { bis: v * .42, p: P.galopp, weg: .36, fliegt: true, wisch: true }, { bis: v * .72, p: P.galopp2, weg: .74, fliegt: true }, { bis: v, p: P.galopp, weg: 1, fliegt: true }, { bis: v + .1, p: P.galopp, weg: 1 }], F: Satz[] = [{ bis: .34, p: P.steckt, sq: .94, wisch: true }]; S.bahnSoll = 1; A.mods = []; S.fest = W; for (let i = 0; i < 40; i++) F.push({ bis: F.at(-1)!.bis + (i % 3 ? .20 : .52), p: i % 3 === 1 ? P.zerrt : i % 3 === 2 ? P.zerrt2 : P.steckt, zittert: i % 3 ? .8 : 0 });
       zeige(st, A, T, W, .05); huftritte(st, A, [v * .3, v * .5, v * .7, v * .9]); hornzug(st, A, v * .3, v * .7);
-      st.after(v, () => { S.lauf = -1; if (A.dead || S.fest !== W) return; A.x += W[0]; A.y += W[1]; S.dort = true; A.mods = []; zeige(st, A, F, [0, 0], .02); /* solange es steckt, steht es wirklich dort: Treffer, Zahlen und Leiste gehören zum Baum */ const [x, y] = w2s(...BAUM[n]!), h = y - 159; S.birken[n]!.bebt = st.t; if (!st.calm) st.shake(13); st.halt(.09); st.stoss(.05, x, h); leuchte(st, 'schlag', x + 20, h, MOND, { r: 900, s: 1.5 }); N.splitter(st, x + 14, h, y + 6, 26, { stoff: 'holz', farbe: HOLZ, kraft: 1.1, r: [5, 18], winkel: [-1.9, .5] }); N.splitter(st, x, h, y + 6, 12, { stoff: 'fetzen', farbe: [[.30, .28, .28], [.92, .88, .85]], kraft: .8 }); N.funken(st, x, h, 14, { pal: MOND, tempo: [90, 520], boden: y }); regnet(st, x, y, 34); st.welle(x, h, 480, 13, .4); f.ui.banner('Es steckt fest', 'Jetzt treibt jede Kette einen Speer tiefer.'); }); // TON: Horn schlägt ins Holz
+      st.after(v, () => { S.lauf = -1; if (A.dead || S.fest !== W) return; A.x += W[0]; A.y += W[1]; S.dort = true; A.mods = []; zeige(st, A, F, [0, 0], .02); /* solange es steckt, steht es wirklich dort: Treffer, Zahlen und Leiste gehören zum Baum */ const [x, y] = w2s(...BAUM[n]!), h = y - 159; S.birken[n]!.bebt = st.t; if (!st.calm) st.shake(13); st.halt(.09); st.stoss(.05, x, h); leuchte(st, 'schlag', x + 20, h, MOND, { r: 900, s: 1.5 }); N.splitter(st, x + 14, h, y + 6, 26, { stoff: 'holz', farbe: HOLZ, kraft: 1.1, r: [5, 18], winkel: [-1.9, .5] }); N.splitter(st, x, h, y + 6, 12, { stoff: 'fetzen', farbe: [[.30, .28, .28], [.92, .88, .85]], kraft: .8 }); N.funken(st, x, h, 14, { pal: MOND, tempo: [90, 520], boden: y }); regnet(st, x, y, 34); st.welle(x, h, 480, 13, .4); f.ui.banner('Es steckt fest', 'Jetzt treibt jede Kette einen Speer tiefer.'); });
     }
     if (s.was === 'speertief') st.after(vor, () => {
       S.soll = Math.max(S.soll, s.tuer ?? 0); S.stiess = st.t; const q = S.speer[S.soll - 1]; if (!q) return; const an = ort(A, q.an), aus = ort(A, q.aus), w = Math.atan2(aus[1] - an[1], aus[0] - an[0]), b = A.at(0)[1]; st.flinch(A, .8); st.stoss(.03, ...an); leuchte(st, 'blut', ...an, [[1, .92, .90], [1, .36, .44], [.4, .04, .08]], { r: 620, s: 1.3 }); bluten(st, A, .7, 1, 1); N.funken(st, ...an, 16, { pal: MOND, tempo: [120, 640], winkel: [w - .5, w + .5], boden: b });
       st.run(.22, (_, u) => { const l = 210 * (1 - u); st.r.lines.seg(K.FUNKE, aus[0] + Math.cos(w) * (l + 90), aus[1] + Math.sin(w) * (l + 90), aus[0] + Math.cos(w) * l * .3, aus[1] + Math.sin(w) * l * .3, 7 * (1 - u) + 1, 12, MOND[0], MOND[1], MOND[2], 1.2 * (1 - u)); }); st.welle(...an, 220, 6, .25);
-    }); // TON: Speer
+    });
     if (s.was === 'losgerissen') {
       const n = Math.max(0, 2 - stehen), W = S.fest ?? [0, 0]; S.fest = null; const dort = S.dort; S.dort = false; S.lauf = -1; A.mods = []; const v = Math.max(.24, vor); const heim = (): void => { if (dort) { A.x -= W[0]; A.y -= W[1]; } A.mods = []; zeige(st, A, [{ bis: .20, p: P.reisst, weg: .94, wisch: true }, { bis: .46, p: P.baeumt, weg: .66, z: .3, wisch: true, fliegt: true }, { bis: .72, p: P.galopp2, weg: .28, fliegt: true }, { bis: .95, p: P.landet, weg: 0, fliegt: true }], W, .02); };
       if (dort) zeige(st, A, [{ bis: v * .5, p: P.zerrt2, zittert: 1.2 }, { bis: v + .05, p: P.zerrt, zittert: 1.4 }], [0, 0], .02);

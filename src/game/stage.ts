@@ -1,4 +1,5 @@
 /** Bühne: Figuren, Posen und Effekte über der Zeit. Kennt keine Spielregeln. */
+import { sfx } from './audio.ts';
 import { Schwung } from './schwung.ts';
 import { lid, lidWeg, lidstand } from './lid.ts';
 import type { Blinzeln } from './lid.ts';
@@ -209,7 +210,7 @@ export class Stage {
   /** Spielt etwas aus spiel.ts. Ein Hieb oder Treffer bricht es ab, nur sein Fall bleibt. */
   spiele(art: SpielArt, wartet = false): void {
     if (this.spiel?.art === 'fall' || art === 'auftritt' && (this.calm || this.tempo > 2.5)) return; if (art === 'geste') { if (this.move || this.treff || this.spiel || !this.heroAlive || this.calm || this.t - this.gesteT < .8) return; this.gesteT = this.t; }
-    if (art === 'auftritt' && this.spiel?.wartet) { this.spiel.wartet = false; this.spiel.t0 = this.t; return; } this.spiel = { art, t0: this.t, n: ++this.spielN, wartet }; this.gezeigt = '';
+    if (art === 'auftritt' && this.spiel?.wartet) { this.spiel.wartet = false; this.spiel.t0 = this.t; sfx.held(this.waffe, art); return; } this.spiel = { art, t0: this.t, n: ++this.spielN, wartet }; this.gezeigt = ''; if (!wartet) sfx.held(this.waffe, art);
   }
   /** Er fällt, jeder auf seine Art. */ faellt(): void { if (!this.heroAlive) return; this.heroAlive = false; this.move = null; this.treff = null; this.spiele('fall'); this.after(1.2, () => { this.dimTo = 1; }); }
   private spielZeit(): Stand | null {

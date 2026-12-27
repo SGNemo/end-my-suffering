@@ -3,6 +3,7 @@
  *  Kugel, brechendes Pflaster und das Brunnenwasser unter den Füßen gehören nur ihm. Die Kugel ist echt gerendert (`tools/art/quellen/goldkugel.py`, 24 Drehungen), die Figur gezeichnet (`FROSCH_P`). Eigene Töne fehlen noch (Ton-KI des Auftraggebers), die Stellen sind mit TON markiert. */
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { FROSCH_P as P, froschRuhe } from '../bossposen.ts';
@@ -20,6 +21,7 @@ import { w2s } from '../stage.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 const MOOS: Pal = [[.90, 1, .80], [.40, .94, .32], [.05, .26, .05]], GOLD: Pal = [[1, .96, .78], [1, .74, .22], [.46, .24, .03]], STEIN: V3 = [.30, .32, .27], WASSER: V3 = [.05, .13, .08], SCHWARZ: V3 = [.006, .012, .009];
@@ -83,12 +85,14 @@ function kugelt(st: Stage): void {
 function los(st: Stage, dur: number, f: (q: number) => Ort): void { S.flug = { t0: st.t, dur, f }; }
 /** Sie rollt über das Pflaster und wird langsamer. Schwer springt Stein unter ihr weg. */
 function rollt(st: Stage, a: P2, b: P2, dur: number, danach?: () => void): void {
+  ton(st, 'froschkoenig.rollt');
   const s = S.zeigt, M = S; let n = 0; los(st, dur, q => { const u = aus(q / dur), x = mix(a[0], b[0], u), y = mix(a[1], b[1], u), huepft = Math.abs(Math.sin(u * 19)) * 5 * (1 - s) * (1 - u);
     if (q - n > .045) { n = q; staub(st, x, y, { r: 26 + 26 * s, al: .20 + .2 * s, dur: .6, farbe: STEIN }); if (Math.random() < .3 + .7 * s) splitter(st, x, y - 2, y + 6, 1 + Math.round(2 * s), { kraft: .3 + .4 * s, r: [2, 6] }); if (s > .4) st.shake(1.5 + 2 * s); } return { x, y: y - huepft, boden: y }; });
   st.after(dur, () => { if (M === S) danach?.(); });
 }
 /** Gold trifft Fleisch oder Stein: ein schwerer, stumpfer Schlag. */
 function wuchtig(st: Stage, x: number, y: number, boden: number, k: number): void {
+  ton(st, 'froschkoenig.trifft');
   funken(st, x, y, 14 + Math.round(16 * k), { pal: GOLD, tempo: [160, 900], boden, leben: [.25, .8] }); splitter(st, x, boden - 4, boden + 8, 6 + Math.round(12 * k), { kraft: .7 + .6 * k, r: [3, 11] }); staub(st, x, boden, { r: 110 + 120 * k, al: .5, farbe: STEIN }); druck(st, x, boden, 260 + 340 * k, .45 + .6 * k, STEIN); st.shake(6 + 9 * k); st.stoss(.03 + .03 * k, x, y);
 }
 
@@ -145,7 +149,7 @@ function wurf(st: Stage, A: Actor, z: Actor, hit: number): void {
       const u = q / T, x = mix(a[0], e[0], Math.min(1, u)), b = mix(g, zb, Math.min(1, u)); if (u >= A1 && n < 1 || u >= A2 && n < 2) { n++; funken(st, x, b - 4, 10, { pal: GOLD, tempo: [220, 1000], winkel: [-2.9, -1.9], boden: b + 4 }); splitter(st, x, b - 4, b + 6, 4 + Math.round(6 * k), { kraft: .6 + .4 * k, winkel: [-2.9, -.9] }); staub(st, x, b, { r: 60 + 50 * k, al: .4, farbe: STEIN }); bricht(x, b, .14 + .34 * k); st.shake(3 + 4 * k); /* TON: Gold schlägt auf Stein, zweimal */ }
       if (u < 1) { const y = u < A1 ? mix(a[1], b, (u / A1) ** 2) : u < A2 ? b - 74 * Math.sin((u - A1) / (A2 - A1) * Math.PI) : mix(b, e[1], Math.sin((u - A2) / (1 - A2) * Math.PI / 2)); return { x, y, boden: b }; }
       const p = q - T, ziel: P2 = [A.at(0)[0] - 85 * A.scale, g], faellt = .30, r = aus((p - .12) / (heim - .12)), hx = mix(e[0] + 40 * klemm(p / .2), ziel[0], r), hb = mix(zb, g, r), hoch = p < faellt ? mix(e[1], hb, (p / faellt) ** 2) - 90 * Math.sin(p / faellt * Math.PI) : hb - 16 * Math.abs(Math.sin((p - faellt) * 13)) * Math.exp(-(p - faellt) * 7); return { x: hx, y: hoch, boden: hb }; }); });
-  st.after(hit, () => wuchtig(st, zx, zy, zb, .25 + .6 * k)); /* TON: stumpfer Einschlag */
+  st.after(hit, () => wuchtig(st, zx, zy, zb, .25 + .6 * k));
 }
 /** Satz: Er drückt sich tief in die Knie, springt höher, als ein Mensch springen kann, und schlägt sie mit beiden Händen von oben auf sein Opfer. */
 function satz(st: Stage, A: Actor, z: Actor, hit: number): void {
@@ -161,7 +165,7 @@ function taucht(st: Stage, A: Actor, z: Actor, hit: number): void {
   st.run(ende + .3, q => { if (M !== S) return; if (A.dead) { S.tief = 0; return; }
     S.tief = q < T0 ? 0 : q < weg ? ((q - T0) / (weg - T0)) ** 1.6 : q < raus ? 1 : q < hit + .02 ? 1 - weich((q - raus) / (hit + .02 - raus)) : q < ab ? 0 : q < heim ? weich((q - ab) / (heim - ab)) : 1 - weich((q - heim) / (ende - heim - .04)); if (q >= ende) S.tief = 0;
     brunnen(st, ax, ay + 2, 118, q < weg + .1 ? klemm(q / (T0 + .05)) : q < heim - .12 ? 1 - klemm((q - weg - .1) / .16) : q < ende ? klemm((q - heim + .12) / .1) : 1 - klemm((q - ende) / .28)); const p = q < heim ? klemm((q - hit * .40) / (hit * .4)) : 1 - klemm((q - heim) / .22); brunnen(st, zx + W0, zb + 2, 124, p); });
-  const W0 = 14; st.after(weg, () => { schwappt(st, ax, ay, .35); /* TON: taucht ein */ }); st.after(hit - .02, () => { schwappt(st, zx + W0, zb, 1); st.shake(8); st.stoss(.04, zx, zb - 90); /* TON: bricht aus dem Wasser, Griff */ }); st.after(heim, () => { if (!A.dead) schwappt(st, zx + W0, zb, .3); }); st.after(heim + .1, () => { if (!A.dead) schwappt(st, ax, ay, .35); });
+  const W0 = 14; st.after(weg, () => { schwappt(st, ax, ay, .35); ton(st, 'froschkoenig.taucht'); }); st.after(hit - .02, () => { schwappt(st, zx + W0, zb, 1); st.shake(8); st.stoss(.04, zx, zb - 90); ton(st, 'froschkoenig.greift'); }); st.after(heim, () => { if (!A.dead) schwappt(st, zx + W0, zb, .3); }); st.after(heim + .1, () => { if (!A.dead) schwappt(st, ax, ay, .35); });
 }
 /** Unter dir ist der Boden gebrochen: Er springt mit beiden Füßen auf die Kugel und tritt sie dir in den Leib, dann hebt er sie auf und nimmt sie wieder mit. */
 function stampft(st: Stage, A: Actor, z: Actor, hit: number): void {
@@ -174,19 +178,19 @@ function stampft(st: Stage, A: Actor, z: Actor, hit: number): void {
 export const FROSCH_BILD: Chefbild = {
   hit: .5, abschied: 5.7,
   look: { sprite: 'froschkoenig', size: 3.4, scale: 1.16, shadow: 88 }, platz: id => id === 'froschkoenig' ? [7.5, .25] : undefined, intro: INTRO_FROSCHKOENIG,
-  lade: st => laedt ??= (async () => { figur = await new Blattfigur('froschkoenig').lade(); bild = new Image(); bild.src = BILD.p_frosch_kugel!; await bild.decode(); st.maler.set('froschkoenig', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { toeneLaden('froschkoenig'); figur = await new Blattfigur('froschkoenig').lade(); bild = new Image(); bild.src = BILD.p_frosch_kugel!; await bild.decode(); st.maler.set('froschkoenig', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = null; bild = null; leinwand = null; grube = null; blatt = ''; kugelKey = ''; },
-  aufbau(f) { const st = f.st; S = neu(); blatt = ''; kugelKey = ''; antreten(st, 'froschkoenig'); kugelt(st); },
+  aufbau(f) { toeneLaden('froschkoenig'); const st = f.st; S = neu(); blatt = ''; kugelKey = ''; antreten(st, 'froschkoenig'); kugelt(st); },
   schlag(f, A, ziel, hit) {
     const st = f.st, gegen = ziel === st.hero; if (S.grab && gegen) stampft(st, A, ziel, hit); else if (S.da && !S.flug) { if (S.grab) { S.grab = false; S.wert = 0; } S.art ^= 1; if (S.art || st.tempo >= 4 || st.calm) wurf(st, A, ziel, hit); else satz(st, A, ziel, hit); } else taucht(st, A, ziel, hit);
     st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, S.da ? GOLD[1] : MOOS[1], 'kugel', S.da ? 1.4 : -1.5); });
   },
   schritt(f, s, A, vor) {
     const st = f.st, M = S, wert = (s.wert ?? 0) / 100, frei = !st.calm && !A.clip, sag = (t: string): void => f.ui.pop([S.o.x, S.o.y - D - 26], t, { name: '', icon: '', col: '#ffd05a' }, false);
-    const hin = (): void => { const a: P2 = [S.o.x, S.o.boden]; S.da = false; zeige(st, A, [{ bis: vor * .30, p: P.spannt }, { bis: vor * .30 + .10, p: P.schiebt, wisch: true, sq: .97 }, { bis: vor + .10, p: P.schiebt }, { bis: vor + .34, p: P.duckt }], [0, 0], .12); st.after(vor * .30, () => { if (M === S) rollt(st, a, beiDir(st), vor * .70 + .08, () => { st.shake(3 + 5 * S.wert); staub(st, S.o.x, S.o.boden, { r: 80, al: .4, farbe: STEIN }); }); /* TON: Kugel rollt über Pflaster, bleibt liegen */ }); };
+    const hin = (): void => { const a: P2 = [S.o.x, S.o.boden]; S.da = false; zeige(st, A, [{ bis: vor * .30, p: P.spannt }, { bis: vor * .30 + .10, p: P.schiebt, wisch: true, sq: .97 }, { bis: vor + .10, p: P.schiebt }, { bis: vor + .34, p: P.duckt }], [0, 0], .12); st.after(vor * .30, () => { if (M === S) rollt(st, a, beiDir(st), vor * .70 + .08, () => { st.shake(3 + 5 * S.wert); staub(st, S.o.x, S.o.boden, { r: 80, al: .4, farbe: STEIN }); }); }); };
     if (s.was === 'kugelzu') { S.wert = wert; hin(); if (!S.erklaert) { S.erklaert = true; st.after(vor + .1, () => f.ui.banner('Die goldene Kugel', 'Jedes Glied macht sie schwerer. Stoß sie mit deinen Ketten zu ihm zurück.')); } }
     if (s.was === 'kugelweg') { // deine Kette tritt sie zurück, er fängt sie im Hocken
-      S.wert = wert; S.voll = false; const [x, y] = beiDir(st), dur = .44; st.after(vor, () => { if (M !== S) return; S.da = true; funken(st, x, y - 40, 16, { pal: GOLD, tempo: [180, 860], winkel: [-1.2, .1], boden: y }); splitter(st, x, y, y + 6, 3 + Math.round(8 * S.zeigt), { kraft: .7 }); st.shake(4 + 5 * S.zeigt); leuchte(st, 'schlag', x, y - 40, GOLD, { r: 460, s: .7 }); rollt(st, [x, y], [A.at(0)[0] - 85 * A.scale, w(A) + 6], dur, () => { st.shake(3 + 5 * S.wert); }); /* TON: Tritt gegen Gold, Rollen, er fängt sie */ });
+      S.wert = wert; S.voll = false; const [x, y] = beiDir(st), dur = .44; st.after(vor, () => { if (M !== S) return; S.da = true; funken(st, x, y - 40, 16, { pal: GOLD, tempo: [180, 860], winkel: [-1.2, .1], boden: y }); splitter(st, x, y, y + 6, 3 + Math.round(8 * S.zeigt), { kraft: .7 }); st.shake(4 + 5 * S.zeigt); leuchte(st, 'schlag', x, y - 40, GOLD, { r: 460, s: .7 }); rollt(st, [x, y], [A.at(0)[0] - 85 * A.scale, w(A) + 6], dur, () => { st.shake(3 + 5 * S.wert); }); });
       zeige(st, A, [{ bis: vor + dur * .5, p: P.blaeht }, { bis: vor + dur + .04, p: P.duckt }, { bis: vor + dur + .30, p: P.faengt, sq: .95 }, { bis: vor + dur + .5, p: P.streicht }], [0, 0], .15); }
     if (s.was === 'kugelschwer') st.after(vor, () => { if (M !== S) return; S.wert = wert; st.shake(2 + 4 * wert); splitter(st, S.o.x, S.o.boden - 2, S.o.boden + 6, 4 + Math.round(6 * wert), { kraft: .4, r: [2, 7] }); staub(st, S.o.x, S.o.boden, { r: 60 + 50 * wert, al: .35, farbe: STEIN }); funken(st, S.o.x, S.o.boden - 8, 6, { pal: GOLD, tempo: [60, 320], boden: S.o.boden + 4 }); if (S.da && !S.flug && frei) zeige(st, A, [{ bis: .34, p: P.streicht, sq: .96 }], [0, 0], .1); /* TON: Stein knirscht */ });
     if (s.was === 'kugelvoll') { S.wert = 1; if (S.da) hin(); st.after(S.da ? vor : vor + .1, () => { if (M !== S) return; S.voll = true; st.shake(8); const [x, y] = beiDir(st); splitter(st, x, y - 2, y + 8, 14, { kraft: .8 }); druck(st, x, y, 320, .7, STEIN); f.ui.banner('Der Boden bricht', 'Sie liegt bei dir. Eine Kette noch, dann ist sie bei ihm.'); /* TON: Stein reißt, tiefes Knirschen */ }); }

@@ -1,6 +1,7 @@
 /** Erzählt die Geschichte in ganzen Bildern: Anfang, Sieg, Niederlage. Texte und Fahrten stehen in `geschichtstext.ts`.
  *  Jede Seite bleibt stehen, bis jemand klickt. Bewegt werden nur Ausschnitt, Licht, Nebel und Glut, das Bild selbst bleibt unverändert. */
 import { BILD } from './assets.ts';
+import { sfx } from './audio.ts';
 import { glut, nebel, schein, type Ctx } from './intro.ts';
 import { RUECKWAERTS, type Seite } from './geschichtstext.ts';
 import type { UI } from './ui.ts';
@@ -20,7 +21,7 @@ export class Geschichte {
   }
   /** Die Zeit dreht sich zurück: Die Bilder ziehen rückwärts vorbei, eine Uhr aus Glut läuft gegen den Zeiger, Funken fallen ins Feuer zurück. Ein Klick überspringt, im ruhigen Modus entfällt es. */
   async zurueck(ruhig: boolean): Promise<void> {
-    if (ruhig) return; const b = RUECKWAERTS.map(n => { const i = new Image(); i.src = BILD[`p_story_${n}`] ?? ''; return i; }); await Promise.all(b.map(i => i.decode().catch(() => {})));
+    if (ruhig) return; sfx.geschichte('zurueck'); const b = RUECKWAERTS.map(n => { const i = new Image(); i.src = BILD[`p_story_${n}`] ?? ''; return i; }); await Promise.all(b.map(i => i.decode().catch(() => {})));
     this.jetzt = this.davor = null; this.steht = false; this.an = true; this.c.hidden = false; await new Promise<void>(gut => { this.spult = { b, t: 0, fertig: gut }; this.c.onclick = gut as () => void; this.spule(); }); this.spult = null; this.c.onclick = null;
   }
   private spule(): void {

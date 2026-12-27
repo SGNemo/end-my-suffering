@@ -4,6 +4,7 @@
 import type { CardId } from '../../core/data.ts';
 import { B, CARDS } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
+import { toeneLaden } from '../audio.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { FROST_P } from '../bossposen.ts';
 import { ding, ladeDinge, legeDinge } from '../dinge.ts';
@@ -19,6 +20,7 @@ import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { w2s } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 import { karte, karten } from './zahnfee.ts';
 
 type P2 = [number, number];
@@ -86,6 +88,7 @@ const lodern = (st: Stage, A: Actor, vor: number): void => { S.lodert = st.t + v
 
 /** Angriff 1: Er stößt den Stab auf, und eine Spur aus Eisspitzen bricht auf das Opfer zu aus dem Boden, bis sie es von unten trifft. */
 function spitzen(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'frost.spitzen', hit);
   const s = hit / .5, los = .20 * s, [ax, ay] = A.at(0), a: P2 = [ax - 14, ay + 6], e = z.at(0), n = 11, L: { p: P2; t: number; h: number; w: number; f: number }[] = [];
   zeige(st, A, takte([{ bis: .05, p: FROST_P.holt }, { bis: .15, p: FROST_P.hebt, z: .10, gross: 1.02 }, { bis: .20, p: FROST_P.stoesst, z: 0, wisch: true, gross: 1.04 }, { bis: .34, p: FROST_P.stoesst, sq: .95, zittert: .7, gross: 1.04 }, { bis: 1.0, p: FROST_P.greift, gross: 1.04 }], hit));
   for (let i = 0; i < n; i++) { const u = (i + 1) / n, t = los + (hit - los) * u ** 1.35; for (const d of i === n - 1 ? [-1, 0, 1] : [i % 2 ? .5 : -.5]) L.push({ p: [a[0] + (e[0] - a[0]) * u + d * 46, a[1] + (e[1] - a[1]) * u + (i === n - 1 ? 8 * Math.abs(d) : 16 * d)], t, h: i === n - 1 ? (d ? 190 : 270) : 90 + 80 * u + 50 * hash(i * 3), w: i === n - 1 ? d * .32 : (hash(i * 9) - .5) * .5 - .18, f: i === n - 1 ? (d ? 1 : 2) : i < 4 ? 0 : 1 }); }
@@ -117,6 +120,7 @@ bewegt('frost', {
   treff: () => [{ bis: .13, p: FROST_P.treff1, sq: 1.03, zittert: .6 }, { bis: .32, p: FROST_P.treff2 }],
   /** Die Flamme seiner Laterne flackert und geht aus. Ohne sie ist er nur Schnee, und der Wind nimmt ihn mit. */
   stirbt(st, a) {
+    ton(st, 'frost.ende');
     zeige(st, a, [{ bis: .2, p: FROST_P.treff1, zittert: 1.2 }, { bis: .42, p: FROST_P.treff2, rot: .02 }, { bis: 1.2, p: FROST_P.matt }, { bis: 9, p: FROST_P.sinkt }]); S.platten = []; S.eis = 0; for (const z of S.zapfen) springt(st, z.x, z.y, a.at(0)[1], .5, farbe(z.k)); S.zapfen = []; S.hand = null;
     st.run(1.5, (_, p) => { const [x, y] = laterne(a), k = (1 - p) * (.6 + .4 * Math.sin(st.t * 31) * Math.sin(st.t * 17)); st.r.add.glow(x, y, 90, EIS[1], .8 * k); st.r.add.glow(x, y, 26, EIS[0], k); st.r.lights.push({ x, y, r: 620, s: .9 * k, c: EIS[1] }); });
     zerfaellt(st, a, { stoff: 'sand', pal: [[1, 1, 1], [.70, .88, 1], [.20, .34, .50]], ab: 1.5, dur: 2.2, zieht: [.4, -.92], wind: [-230, -30], schwer: 40, rauch: ATEM, hell: 1.3, eigen: .12, n: 1150 });
@@ -140,13 +144,14 @@ let art = 0;
 export const FROST_BILD: Chefbild = {
   hit: .5, abschied: 4.6,
   look: { sprite: 'frost', size: 4.2, scale: 1.24, shadow: 96 }, platz: id => id === 'frost' ? [8.4, .2] : undefined, intro: INTRO_FROST,
-  lade: st => laedt ??= (async () => { const [f] = await Promise.all([new Blattfigur('frost').lade(), ladeDinge('eis')]); figur = f; st.maler.set('frost', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { toeneLaden('frost'); const [f] = await Promise.all([new Blattfigur('frost').lade(), ladeDinge('eis')]); figur = f; st.maler.set('frost', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = null; blatt = ''; },
-  aufbau(f) { const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'frost'); S = neu(); blatt = ''; art = Math.random() < .5 ? 1 : 0; legeDinge(st, 'eis'); antreten(st, 'frost'); for (const c of f.c.cards) void karte(c); if (A) haengt(st, A); },
+  aufbau(f) { toeneLaden('frost'); const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'frost'); S = neu(); blatt = ''; art = Math.random() < .5 ? 1 : 0; legeDinge(st, 'eis'); antreten(st, 'frost'); st.after(.35, () => ton(st, 'frost.stab')); for (const c of f.c.cards) void karte(c); if (A) haengt(st, A); },
   schlag(f, A, ziel, hit) {
     const st = f.st; if (S.hand) wurf(st, A, ziel, hit); else { art = 1 - art; if (art && st.tempo < 4 && !st.calm) hauch(st, A, ziel, hit); else spitzen(st, A, ziel, hit); }
     st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .55); bossbild(st, x, y, EIS[1], 'eis', -1.57); });
   },
+  toene: { einfrieren: 'frost.friert', erstarrt: 'frost.funke', eissturz: 'frost.sturz' },
   schritt(f, s, A, vor) {
     const st = f.st, t = st.t; S.ganz = Math.max(1, s.von ?? S.ganz);
     if (s.was === 'einfrieren') {

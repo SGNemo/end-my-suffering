@@ -3,6 +3,7 @@
  *  Figur: gezeichnete Posen (`HEINRICH_P`), Bänder als Flicken darauf (`tools/art/posen/baender.py`). Das Rad in der Luft ist echt gerendert (`tools/art/quellen/wagenrad.py`), es gehört nur ihm. Eigene Töne fehlen noch (Ton-KI des Auftraggebers), die Stellen sind mit TON markiert. */
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import BAENDER from '../blatt/heinrich_baender.json' with { type: 'json' };
@@ -19,6 +20,7 @@ import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 const ROT: Pal = [[1, .90, .74], [1, .24, .08], [.42, .03, .02]], EISEN: Pal = [[1, .94, .78], [1, .48, .16], [.46, .07, .02]], ROST: Pal = [[1, .72, .48], [.74, .26, .10], [.26, .07, .03]];
@@ -73,9 +75,9 @@ function wurf(st: Stage, A: Actor, z: Actor, hit: number, heiss: number): void {
       const u = klemm((q - hit) / heim), h = ort(A, von(A).nabe), n: P2 = [ax + v[0] * A.scale - 8, h[1]], e = u ** .92, x = b[0] + (n[0] - b[0]) * e, y = b[1] + (a[1] - b[1]) * e - (190 + 40 * heiss) * Math.sin(u * Math.PI), al = A.dead ? 1 - klemm(u * 2) : 1; rad(st, x, y, zb + (ay - zb) * u + 1, D, weg / (Math.PI * D) - u * 2.6, heiss * (1 - .8 * u), al); if (Math.random() < dt * 26 * heiss) glut(st, x, y, 2, { weit: 40, steig: 60 });
     }
   });
-  st.after(los + (hit - los) * .24, () => { const x = a[0] + (b[0] - a[0]) * .2; staub(st, x, ay, { r: 80, al: .45 }); splitter(st, x, ay - 4, ay + 8, 5, { kraft: .45, winkel: [-2.9, -.8] }); st.shake(4); /* TON: Aufprall, Rollen */ });
+  st.after(los + (hit - los) * .24, () => { const x = a[0] + (b[0] - a[0]) * .2; staub(st, x, ay, { r: 80, al: .45 }); splitter(st, x, ay - 4, ay + 8, 5, { kraft: .45, winkel: [-2.9, -.8] }); st.shake(4); ton(st, 'heinrich.rollt'); });
   einschlag(st, z, hit, heiss, [b[0] - 20, b[1]]);
-  st.after(hit + heim, () => { if (A.dead) return; von(A).rad = 0; const [x, y] = ort(A, von(A).hand); funken(st, x, y, 8, { pal: EISEN, tempo: [80, 420], leben: [.2, .5] }); staub(st, ax + 40, ay + 6, { r: 55, al: .35 }); st.shake(3); /* TON: Fangen */ });
+  st.after(hit + heim, () => { if (A.dead) return; von(A).rad = 0; const [x, y] = ort(A, von(A).hand); funken(st, x, y, 8, { pal: EISEN, tempo: [80, 420], leben: [.2, .5] }); staub(st, ax + 40, ay + 6, { r: 55, al: .35 }); st.shake(3); ton(st, 'heinrich.faengt'); });
 }
 /** Holz und Eisen treffen: Späne, Funken, bei Glut schlägt sie als Feuer aus dem Reif. */
 function einschlag(st: Stage, z: Actor, hit: number, heiss: number, wo?: P2): void {
@@ -110,7 +112,7 @@ function halbeBaender(st: Stage, x: number, y: number, boden: number, heiss: num
 /** Ein Band springt: Alles, was es gehalten hat, bricht auf einmal aus ihm heraus. */
 function springt(st: Stage, A: Actor, i: number): void {
   const [x, y] = ort(A, von(A).brust[i]!), b = A.at(0)[1]; halbeBaender(st, x, y, b + 10, 1); funken(st, x, y, 60, { pal: EISEN, tempo: [240, 1500], leben: [.3, 1.3], boden: b + 6 }); splitter(st, x, y, b + 10, 9, { stoff: 'blech', kraft: 1.1, r: [3, 9], glut: EISEN[1] });
-  st.licht(x, y, 900, EISEN[1], 2, .9); if (st.darfBlitzen()) st.flash(x, y, 240, EISEN[1], 1.2, .4, 1.6); st.welle(x, y, 680, 15, .5); st.stoss(.055, x, y); st.shake(15); st.halt(.13); glut(st, x, y, 26, { weit: 110, steig: 120 }); /* TON: Eisen reißt */
+  st.licht(x, y, 900, EISEN[1], 2, .9); if (st.darfBlitzen()) st.flash(x, y, 240, EISEN[1], 1.2, .4, 1.6); st.welle(x, y, 680, 15, .5); st.stoss(.055, x, y); st.shake(15); st.halt(.13); glut(st, x, y, 26, { weit: 110, steig: 120 });
 }
 /** Die Glut läuft von der Brust über den Arm ins Rad. */
 function insRad(st: Stage, A: Actor, vor: number, k: number): void {
@@ -144,9 +146,10 @@ bewegt('heinrich', {
   geht: 4.6, augenAus: 1.7,
   treff: () => [{ bis: .14, p: P.treff1, sq: 1.02 }, { bis: .34, p: P.treff2 }],
   stirbt(st, a) {
+    ton(st, 'heinrich.herz');
     const s = von(a), [x, y] = a.at(0); zeige(st, a, [{ bis: .30, p: P.treff1 }, { bis: 1.1, p: P.matt }, { bis: 9, p: P.sinkt }]); st.after(.28, () => { st.shake(8); staub(st, x, y + 6, { r: 130, al: .5 }); });
     if (s.da) st.after(.34, () => { if (s.da) springt(st, a, 3 - s.da); s.da = 0; s.ziel = s.heiss = 0; }); // was noch hielt, hält nicht mehr
-    for (const q of [.55, 1.15]) st.after(q, () => { s.schlag = st.t; const [u, v] = ort(a, s.mitte); st.licht(u, v, 620, ROT[1], 1.1, .5); st.welle(u, v, 420, 6, .5); /* TON: letzter Herzschlag */ });
+    for (const q of [.55, 1.15]) st.after(q, () => { s.schlag = st.t; const [u, v] = ort(a, s.mitte); st.licht(u, v, 620, ROT[1], 1.1, .5); st.welle(u, v, 420, 6, .5); });
     zerfaellt(st, a, { stoff: 'glut', pal: ROST, ab: 1.8, dur: 2.3, zieht: [0, -1], wind: [-54, 26], schwer: 60, rauch: [.16, .08, .06], hell: 1.35, eigen: .45, n: 760 });
   },
 });
@@ -156,23 +159,24 @@ const sage = (f: Parameters<NonNullable<Chefbild['schritt']>>[0], k: string, a: 
 export const HEINRICH_BILD: Chefbild = {
   hit: .5, abschied: 5.1,
   look: { sprite: 'heinrich', size: 3.6, scale: 1.30, shadow: 110 }, platz: id => id === 'heinrich' ? [7.4, .1] : undefined, intro: INTRO_HEINRICH,
-  lade: st => laedt ??= (async () => {
+  lade: st => laedt ??= (async () => { toeneLaden('heinrich');
     const hol = async (n: string) => { const i = new Image(); i.src = BILD[n]!; await i.decode(); return i; }; [figur, flicken, radBild] = await Promise.all([new Blattfigur('heinrich').lade(), hol('p_heinrich_baender'), hol('p_heinrich_rad')]); const g = await hol('p_heinrich_rad_g');
     // Die Glut liegt als helles Bild auf Schwarz: Ihre Helligkeit wird zur Deckung
     const c = radGlut = document.createElement('canvas'); c.width = g.width; c.height = g.height; const o = c.getContext('2d', { willReadFrequently: true })!; o.drawImage(g, 0, 0); const D = o.getImageData(0, 0, c.width, c.height), d = D.data; for (let i = 0; i < d.length; i += 4) { const m = Math.max(d[i]!, d[i + 1]!, d[i + 2]!); d[i + 3] = m; if (m) { const f = 255 / m; d[i]! *= f; d[i + 1]! *= f; d[i + 2]! *= f; } } o.putImageData(D, 0, 0);
     st.maler.set('heinrich', (a, x, y, sy, p, die, born) => male(st, a, x, y, sy, p, die, born));
   })(),
-  aufbau(f) { blatt = bemalt = radKey = ''; gesagt = new Set(); antreten(f.st, 'heinrich'); for (const a of f.st.actors.values()) if (a.sprite === 'heinrich') stand.delete(a); },
+  aufbau(f) { toeneLaden('heinrich'); blatt = bemalt = radKey = ''; gesagt = new Set(); antreten(f.st, 'heinrich'); for (const a of f.st.actors.values()) if (a.sprite === 'heinrich') stand.delete(a); },
   schlag(f, A, ziel, hit) {
     const st = f.st, s = von(A), n = s.n++, heiss = s.rad, art = heiss > .04 ? 'wurf' : !s.da ? n % 3 === 1 ? 'wurf' : 'zorn' : n % 2 ? 'ramme' : 'wurf'; if (art === 'wurf') wurf(st, A, ziel, hit, heiss); else if (art === 'ramme') ramme(st, A, ziel, hit); else hiebImZorn(st, A, ziel, hit);
     st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, EISEN[1], 'rad', 3.1416); });
   },
+  toene: { eisenglut: 'heinrich.glueht', bandbruch: 'heinrich.band', herzschlag: 'heinrich.herz' },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), w = (s.wert ?? 0) / 100;
     if (s.was === 'eisenglut') { if (!A.dead && !st.calm && !((A.benommen ?? 0) > st.t) && !jetzt(st, A)) zeige(st, A, [{ bis: vor + .5, p: P.entbloesst }]); st.after(vor, () => { S.ziel = w; const [x, y] = ort(A, S.brust[Math.min(2, 3 - Math.max(1, s.von ?? 3))]!); funken(st, x, y, 6 + Math.round(12 * w), { pal: EISEN, tempo: [70, 420], leben: [.25, .8] }); }); sage(f, 'glut', 'Drei Eisenbänder', 'Sie fangen einen Teil deines Schadens auf und glühen. Triff schnell genug, dann springt eins.'); }
     if (s.was === 'radlast') { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor * .55, p: P.entbloesst2, zittert: .4 }, { bis: vor + .12, p: P.tobt }]); insRad(st, A, vor, .5 + .5 * w); st.after(vor * .5, () => { S.ziel = w * B.heinrich.rest; }); st.after(vor, () => { S.rad = Math.max(.3, w); }); sage(f, 'rad', 'Glut im Rad', 'Er legt den aufgefangenen Schaden in seinen nächsten Hieb. Das Eisen kühlt dabei ab.'); }
     if (s.was === 'bandbruch') st.after(vor, () => { springt(st, A, Math.min(2, 2 - (s.von ?? 0))); S.da = s.von ?? 0; S.ziel = S.heiss = S.rad = 0; A.clip = null; A.benommen = st.t + B.heinrich.baff * WAIT; st.flinch(A, 1.5); f.ui.banner(S.da ? 'Ein Eisenband springt' : 'Das letzte Eisenband springt', S.da ? 'Alles, was es aufgefangen hat, trifft ihn auf einmal. Er ist kurz schutzlos.' : 'Jetzt hält nichts mehr sein Herz.'); });
     if (s.was === 'herzbruch') { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor, p: P.tobt2, zittert: .8 }, { bis: vor + .25, p: P.stemmt2, wisch: true, sq: 1.05, gross: 1.05 }, { bis: vor + 1.0, p: P.stemmt, zittert: .5, gross: 1.05 }]); st.after(vor, () => { S.da = 0; S.herz = S.schlag = st.t; const [x, y] = ort(A, S.mitte), b = A.at(0)[1]; st.welle(x, y, 760, 14, .6); st.licht(x, y, 900, ROT[1], 1.9, 1.2); st.shake(12); staub(st, x, b, { r: 200, al: .5 }); glut(st, x, y, 34, { pal: ROT, weit: 160, steig: 200 }); f.ui.banner('Sein Herz bricht', 'Er wütet und trifft härter, aber jeder schwere Herzschlag kostet ihn selbst Leben.'); }); }
-    if (s.was === 'herzschlag') st.after(vor, () => { S.schlag = st.t; const [x, y] = ort(A, S.mitte); st.welle(x, y, 380, 6, .45); st.licht(x, y, 520, ROT[1], .9, .5); glut(st, x, y, 9, { pal: ROT, weit: 50, steig: -40 }); /* TON: Herzschlag */ });
+    if (s.was === 'herzschlag') st.after(vor, () => { S.schlag = st.t; const [x, y] = ort(A, S.mitte); st.welle(x, y, 380, 6, .45); st.licht(x, y, 520, ROT[1], .9, .5); glut(st, x, y, 9, { pal: ROT, weit: 50, steig: -40 }); });
   },
 };

@@ -4,7 +4,7 @@ import { ladeDinge, legeDinge } from '../dinge.ts';
 import { B, TROOPS } from '../../core/data.ts';
 import type { TroopId } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
-import { sfx } from '../audio.ts';
+import { sfx, toeneLaden } from '../audio.ts';
 import type { Fight } from '../fight.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { HEXE_P as P } from '../bossposen.ts';
@@ -20,7 +20,7 @@ import type { Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
 
 let laedt: Promise<Blattfigur> | undefined;
-const lade = async (st: Stage): Promise<void> => { st.hexe = await (laedt ??= new Blattfigur('hexe').lade()); };
+const lade = async (st: Stage): Promise<void> => { st.hexe = await (laedt ??= (toeneLaden('hexe'), new Blattfigur('hexe').lade())); };
 /** Größe einer Truppe nach ihrer Stärke in Prozent. */
 const dick = (wert: number) => 1 + .09 * Math.min(5, wert / 30);
 /** Der Ofen dieses Kampfs und wie dick die Truppen schon sind. */
@@ -59,7 +59,7 @@ export const HEXE_BILD: Chefbild = {
   look: { sprite: 'hexe', size: 3.75, scale: 1.5, shadow: 82 }, platz: id => id === 'hexe' ? [7.5, -.6] : id === 'ofen' ? [4.7, 1.2] : undefined,
   intro: INTRO_HEXE, lade: async st => { await Promise.all([lade(st), ladeDinge('herz')]); },
   raeume() { void laedt?.then(h => h.frei()); },
-  aufbau(f) { antreten(f.st, 'hexe'); art = 1; legeDinge(f.st, 'herz'); stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
+  aufbau(f) { toeneLaden('hexe'); antreten(f.st, 'hexe'); art = 1; legeDinge(f.st, 'herz'); stand.set(f, { ofen: null, dick: new Map() }); void vorbacken(f.st, f.c.troops.map(t => t.id)); },
   hit: .5, abschied: 4.1,
   schlag(f, A, ziel, hit) {
     const st = f.st; sfx.figur(hit); art = st.tempo < 4 && !st.calm ? 1 - art : 0; if (art) return huschen(st, A, ziel, hit);

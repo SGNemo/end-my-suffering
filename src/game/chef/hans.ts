@@ -5,6 +5,7 @@ import type { TroopId } from '../../core/data.ts';
 import { B } from '../../core/data.ts';
 import type { Stacheln } from '../../core/chef/hans.ts';
 import { WAIT } from '../../core/pace.ts';
+import { toeneLaden } from '../audio.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { HANS_P, hansKugel, hansRuhe } from '../bossposen.ts';
 import { ding, ladeDinge, legeDinge } from '../dinge.ts';
@@ -21,6 +22,7 @@ import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number]; type Wer = 'main' | TroopId;
 /** Bernstein: so glühen seine Augen und die Spitzen der Stacheln. */ const GLUT: Pal = [[1, .90, .70], [1, .50, .14], [.42, .12, .02]], LAUB: readonly [V3, V3] = [[.10, .035, .02], [.42, .17, .08]], ERDE: V3 = [.34, .27, .22];
@@ -101,6 +103,7 @@ bewegt('hans', {
   geht: 5.2, augenAus: 1.5,
   treff: () => [{ bis: .16, p: HANS_P.treff1, sq: 1.02 }, { bis: .40, p: HANS_P.treff2 }],
   stirbt(st, a) {
+    ton(st, 'hans.ende');
     zeige(st, a, [{ bis: .30, p: HANS_P.treff1 }, { bis: .85, p: HANS_P.taumelt, sq: .98 }, { bis: 1.5, p: HANS_P.matt }, { bis: 9, p: HANS_P.liegt }]); const [x, y] = a.at(0); S.blaest = S.schiesst = -9; S.steckt.clear(); S.brennt = st.t + 1.15; S.er = VIELE;
     st.after(.86, () => { st.shake(6); N.staub(st, x, y + 4, { r: 170, al: .5, farbe: ERDE }); N.splitter(st, x, y - 20, y, 16, { stoff: 'fetzen', farbe: LAUB, kraft: .7 }); });
     for (let i = 0; i < 11; i++) { const X = x + (i % 2 ? 1 : -1) * (90 + 34 * i * hash(i + 4)) + rnd(-20, 20), Y = y - 24 + 62 * hash(i * 7), r = rnd(-.45, .45); faellt(st, X, Y, r, .5 + .16 * i, 4.6); }
@@ -118,6 +121,7 @@ const brust = (z: Actor): P2 => z.at(z.size * .55);
 /** Wenn er landet oder losrennt, fliegt Laub auf. */ const laub = (st: Stage, x: number, y: number, n: number, kraft = .7, winkel?: [number, number]): void => { N.splitter(st, x, y - 8, y + 6, n, { stoff: 'fetzen', farbe: LAUB, kraft, r: [4, 10], ...(winkel ? { winkel } : {}) }); N.staub(st, x, y + 2, { r: 30 + 4 * n, al: .36, farbe: ERDE }); };
 /** Aus dem Kauern springt er im flachen Bogen über das Feld, die Krallen voraus, und stößt sich vom Opfer wieder ab. */
 function krallen(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'hans.krallen', hit);
   const P = HANS_P, W = bis(A, z, 1.7, -.05), s = hit / .5; zeige(st, A, takte([{ bis: .16, p: P.duckt }, { bis: .26, p: P.springt, weg: .34, z: 1.1, wisch: true }, { bis: .40, p: P.springt, weg: .80, z: 1.25, gross: 1.06 }, { bis: .50, p: P.reisst, weg: 1, z: .55, wisch: true, gross: 1.10 }, { bis: .74, p: P.reisst, weg: 1.05, z: .10, gross: 1.10 }, { bis: .90, p: P.zurueck, weg: .55, z: 1.0, wisch: true }, { bis: 1.02, p: P.zurueck, weg: .12, z: .5 }, { bis: 1.3, p: P.landet }], hit), W, .02);
   const [x, y] = A.at(0); st.after(.17 * s, () => laub(st, x + 20, y, 12, .8, [-2.2, -.2])); st.after(1.03 * s, () => { if (!A.dead) laub(st, x, y, 8, .5); });
   // Vier Risse, einer je Kralle, von oben rechts nach unten links, an den Rändern glüht es nach
@@ -125,6 +129,7 @@ function krallen(st: Stage, A: Actor, z: Actor, hit: number): void {
 }
 /** Er rollt sich ein und kommt als Kugel aus Stacheln, prallt vom Opfer ab, springt zurück und rollt sich auf. */
 function kugel(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'hans.rollt', hit);
   const P = HANS_P, W = bis(A, z, 1.25, -.02), s = hit / .5, T: Satz[] = [{ bis: .10, p: P.duckt }]; for (let i = 0; i < 8; i++) { const u = (i + 1) / 8; T.push({ bis: .10 + .40 * u, p: hansKugel(-1.15 * (i + 1) - .5 * i * u), weg: u ** 1.7, z: .12 * Math.abs(Math.sin(i * 1.7)), wisch: i > 1, gross: 1 + .08 * u }); }
   for (let i = 0; i < 6; i++) { const u = (i + 1) / 6; T.push({ bis: .50 + .60 * u, p: hansKugel(-12 + 1.05 * i), weg: 1 - u, z: 1.5 * Math.sin(Math.PI * (.12 + .88 * u)), wisch: i < 2, gross: 1.06 - .06 * u }); } T.push({ bis: 1.35, p: P.landet }); zeige(st, A, takte(T, hit), W, .02);
   const [x, y] = A.at(0), [zx, zy] = z.at(0); let vor = -1; st.run(.42 * s, (_, u) => { const f = u ** 1.7, X = x + (zx + 80 - x) * f, n = Math.floor(u * 9); if (n !== vor) { vor = n; laub(st, X + 50, y + (zy - y) * f, 4 + n, .5 + .06 * n, [-1.5, -.1]); } st.r.arena.qualm('staub', X + 60, y - 20, 70, .02); }, .10 * s);
@@ -132,6 +137,7 @@ function kugel(st: Stage, A: Actor, z: Actor, hit: number): void {
 }
 /** Nach dem Dudelsack: Er dreht sich ein, reißt die Arme auf, und das Kleid schießt. Es kommt auf einmal, nicht in einer Reihe. */
 function salve(st: Stage, A: Actor, z: Actor, hit: number, n: number): void {
+  ton(st, 'hans.salve', hit);
   const P = HANS_P, d = Math.min(.26, hit * .55); zeige(st, A, takte([{ bis: .20, p: P.spannt, sq: .97 }, { bis: .26, p: P.straeubt, gross: 1.05 }, { bis: .62, p: P.schleudert, weg: .06, gross: 1.07, wisch: true }, { bis: 1.05, p: P.haelt, weg: .05 }, { bis: 1.25, p: P.duckt }], hit), bis(A, z, 0), .02); S.schiesst = st.t + hit;
   const Z = [z, ...[...st.actors.values()].filter(a => a.left && a !== z && !a.dead)];
   for (let i = 0; i < Math.max(5, n) + 4; i++) { const sp = S.spitzen[i % Math.max(1, S.spitzen.length)] ?? [30, -190], trifft = i < n, e = trifft ? z : Z[i % Z.length]!, a = .5 * hash(i * 5), dx = trifft ? 40 * (hash(i) - .5) : -120 - 160 * hash(i), dy = trifft ? 70 * (hash(i * 3) - .5) : 60; fliegt(st, () => ort(A, sp), () => { const [x, y] = brust(e); return [x + dx, y + dy]; }, d + .04 * a, { delay: hit - d - .04 * a, bogen: 24 + 60 * hash(i * 9), gross: 124, ...(trifft ? {} : { an: (x: number, y: number) => { const r = -1.05 + .3 * hash(i); faellt0(st, x, y, r); } }) }); }
@@ -151,24 +157,25 @@ function blaest(st: Stage, A: Actor, dauer: number): void {
 export const HANS_BILD: Chefbild = {
   hit: .5, abschied: 5.4,
   look: { sprite: 'hans', size: 3.6, scale: 1.24, shadow: 104 }, platz: id => id === 'hans' ? [7.7, .25] : undefined, intro: INTRO_HANS,
-  lade: st => laedt ??= (async () => { const [f] = await Promise.all([new Blattfigur('hans').lade(), ladeDinge('stacheln')]); figur = f; st.maler.set('hans', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { toeneLaden('hans'); const [f] = await Promise.all([new Blattfigur('hans').lade(), ladeDinge('stacheln')]); figur = f; st.maler.set('hans', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = null; blatt = ''; },
-  aufbau(f) { const st = f.st; S = neu(); S.zeit = st.t; blatt = ''; art = Math.random() < .5 ? 1 : 0; legeDinge(st, 'stacheln'); antreten(st, 'hans'); const M = S; st.run(1e6, () => { if (M === S) steckenZeigen(st); }); },
+  aufbau(f) { toeneLaden('hans'); const st = f.st; S = neu(); S.zeit = st.t; blatt = ''; art = Math.random() < .5 ? 1 : 0; legeDinge(st, 'stacheln'); antreten(st, 'hans'); const M = S; st.run(1e6, () => { if (M === S) steckenZeigen(st); }); },
   schlag(f, A, ziel, hit) {
     const st = f.st, n = S.schiesst > st.t ? Math.max(1, Math.min(S.er, B.hans.salve)) : 0; S.blaest = -9; if (n) salve(st, A, ziel, hit, n); else { art = 1 - art; if (art && st.tempo < 4 && !st.calm) kugel(st, A, ziel, hit); else krallen(st, A, ziel, hit); }
-    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], 'stachel', n ? 3.0 : 2.4); }); // TON: Sprung und Krallen, Rollen und Aufprall, Salve
+    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], 'stachel', n ? 3.0 : 2.4); });
   },
+  toene: { sackpfeife: 'hans.sack', igelnackt: 'hans.bricht', stachelkleid: 'hans.wachsen' },
   schritt(f, s, A, vor) {
     const st = f.st;
     if (s.was === 'gespickt') st.after(vor, () => { stimmt(st, s.stacheln); if (!S.erklaert) { S.erklaert = true; f.ui.banner('Gespickt', 'Je mehr Stacheln in euch stecken, desto härter trifft er. Ketten reißen sie heraus.'); } }); // TON: Einstich
-    if (s.was === 'sackpfeife') { stimmt(st, s.stacheln); zeige(st, A, [{ bis: .22, p: HANS_P.setztan }], [0, 0], .02); blaest(st, A, 6); f.ui.banner('Er spielt', 'Sein Kleid sträubt sich. Gleich fliegen die Stacheln.'); } // TON: Dudelsack
+    if (s.was === 'sackpfeife') { stimmt(st, s.stacheln); zeige(st, A, [{ bis: .22, p: HANS_P.setztan }], [0, 0], .02); blaest(st, A, 6); f.ui.banner('Er spielt', 'Sein Kleid sträubt sich. Gleich fliegen die Stacheln.'); }
     if (s.was === 'salve') { S.schiesst = st.t + 3; zeige(st, A, [{ bis: .32, p: HANS_P.igelt, wisch: true, zittert: .6 }, { bis: 2, p: HANS_P.spannt }]); }
     if (s.was === 'rausgerissen') {
       // Erst zittern sie, dann drehen sie sich in der Luft um und fliegen heim
       const da = s.stacheln ?? {}; let i = 0; for (const [w, L] of S.steckt) { const a = actor(st, w), weg = L.splice(Math.max(0, da[w] ?? 0)); for (const q of weg) { if (!a) continue; const j = i++, p = stelle(st, a, q), d = Math.max(.24, vor) + .05 * j; N.funken(st, p[0], p[1], 6, { pal: GLUT, tempo: [60, 300], leben: [.1, .3] }); fliegt(st, () => p, () => { const [x, y] = A.at(A.size * .5); return [x + 60 * (hash(j * 3) - .5), y + 70 * (hash(j * 5) - .5)]; }, d, { wendet: d * .42, bogen: 34 + 22 * (j % 3), gross: 118, an: (x, y) => { N.funken(st, x, y, 12, { pal: GLUT, tempo: [100, 560], boden: A.at(0)[1] }); N.splitter(st, x, y, A.at(0)[1], 4, { stoff: 'holz', farbe: [[.06, .04, .03], [.62, .48, .32]], kraft: .6, r: [2, 6] }); leuchte(st, 'schlag', x, y, GLUT, { r: 420, s: .6 }); st.flinch(A, .5); } }); } } // TON: Herausreißen, Einschlag bei ihm
       S.er = da.er ?? S.er;
     }
-    if (s.was === 'igelnackt') { S.blaest = S.schiesst = -9; zeige(st, A, [{ bis: vor, p: HANS_P.treff1 }, { bis: vor + .22, p: HANS_P.taumelt }, { bis: vor + .85, p: HANS_P.nackt }, { bis: vor + 1.3, p: HANS_P.nackt2 }], [0, 0], .02); st.after(vor, () => { stimmt(st, s.stacheln); A.clip = null; A.benommen = st.t + B.hans.nackt * WAIT; const [x, y] = A.at(1.4), b = A.at(0)[1]; N.splitter(st, x, y, b, 18, { stoff: 'holz', farbe: [[.05, .035, .03], [.44, .33, .22]], kraft: .9, r: [2, 7], liegt: 1.6 }); leuchte(st, 'schlag', x, y, GLUT, { r: 900, s: 1.2 }); st.shake(9); st.after(.35, () => laub(st, ...A.at(0), 12, .6)); f.ui.banner('Kein Stachel mehr', 'Sein Kleid ist leer. Jetzt ist er kurz schutzlos.'); }); } // TON: letzter Stachel reißt
-    if (s.was === 'stachelkleid') { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor * .4, p: HANS_P.duckt }, { bis: vor, p: HANS_P.igelt2, zittert: .6 }, { bis: vor + .5, p: HANS_P.igelt, sq: 1.05, gross: 1.06 }, { bis: vor + .6, p: HANS_P.straeubt, wisch: true, gross: 1.06 }, { bis: vor + .75, p: HANS_P.duckt }]); st.after(vor, () => { stimmt(st, s.stacheln); S.zorn = Math.min(1, S.zorn + .5); const [x, y] = A.at(1.7); N.glut(st, x, y, 26, { pal: GLUT, weit: 130 }); leuchte(st, 'feuer', x, y, GLUT, { r: 780, s: 1 }); st.shake(5); laub(st, ...A.at(0), 10, .7); }); } // TON: Stacheln schieben sich heraus
+    if (s.was === 'igelnackt') { S.blaest = S.schiesst = -9; zeige(st, A, [{ bis: vor, p: HANS_P.treff1 }, { bis: vor + .22, p: HANS_P.taumelt }, { bis: vor + .85, p: HANS_P.nackt }, { bis: vor + 1.3, p: HANS_P.nackt2 }], [0, 0], .02); st.after(vor, () => { stimmt(st, s.stacheln); A.clip = null; A.benommen = st.t + B.hans.nackt * WAIT; const [x, y] = A.at(1.4), b = A.at(0)[1]; N.splitter(st, x, y, b, 18, { stoff: 'holz', farbe: [[.05, .035, .03], [.44, .33, .22]], kraft: .9, r: [2, 7], liegt: 1.6 }); leuchte(st, 'schlag', x, y, GLUT, { r: 900, s: 1.2 }); st.shake(9); st.after(.35, () => laub(st, ...A.at(0), 12, .6)); f.ui.banner('Kein Stachel mehr', 'Sein Kleid ist leer. Jetzt ist er kurz schutzlos.'); }); }
+    if (s.was === 'stachelkleid') { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor * .4, p: HANS_P.duckt }, { bis: vor, p: HANS_P.igelt2, zittert: .6 }, { bis: vor + .5, p: HANS_P.igelt, sq: 1.05, gross: 1.06 }, { bis: vor + .6, p: HANS_P.straeubt, wisch: true, gross: 1.06 }, { bis: vor + .75, p: HANS_P.duckt }]); st.after(vor, () => { stimmt(st, s.stacheln); S.zorn = Math.min(1, S.zorn + .5); const [x, y] = A.at(1.7); N.glut(st, x, y, 26, { pal: GLUT, weit: 130 }); leuchte(st, 'feuer', x, y, GLUT, { r: 780, s: 1 }); st.shake(5); laub(st, ...A.at(0), 10, .7); }); }
   },
 };
