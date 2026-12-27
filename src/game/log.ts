@@ -8,7 +8,7 @@ import { chefEigen, chefText } from '../core/chef/index.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
 import { CARD_ICONS, COL, TROOP_ICON } from './icons.ts';
 
-export interface Label { name: string; icon: string; col: string; zwei?: string; }
+export interface Label { name: string; icon: string; col: string; zwei?: string; /** Bild im Medaillon: Karte oder Gefährte. */ bild?: string; }
 /** Zwei Zeichen und eine Farbe je Fusion. */
 const FUSION_BILD: Record<FusionId, [string, string, string]> = {
   roterblitz: ['blitz', 'feuer', '#ff4526'], pestblitz: ['blitz', 'gift', '#c77dff'], blutfeuer: ['feuer', 'tropfen', '#ff3a1c'], pestfeuer: ['feuer', 'gift', '#d45cff'],
@@ -21,8 +21,8 @@ export function label(by: Source): Label {
   if (by === 'feuertakt') return { name: 'Feuer', icon: 'feuer', col: COL.feuer }; if (by === 'feuerstoss') return { name: 'Feuerstoß', icon: 'feuer', col: COL.feuer };
   if (by === 'krone') return { name: 'Lichterkrone', icon: 'kerze', col: COL.feuer }; if (by === 'toter') return { name: 'Ein Toter steht auf', icon: 'grab', col: '#7fb0ff' }; if (by === 'schere') return { name: 'Die Schere', icon: 'schere', col: COL.blutung };
   if (by === 'gegner') return { name: 'Getroffen', icon: 'getroffen', col: '#b9672f' };
-  if (by in TROOPS) { const t = TROOPS[by as TroopId]; return { name: t.name, icon: TROOP_ICON[t.id], col: COL[t.farbe] }; }
-  const c = CARDS[by as CardId]; return { name: c.name, icon: CARD_ICONS[c.id][1], col: COL[c.farbe] };
+  if (by in TROOPS) { const t = TROOPS[by as TroopId]; return { name: t.name, icon: TROOP_ICON[t.id], col: COL[t.farbe], bild: `p_${t.id}` }; }
+  const c = CARDS[by as CardId]; return { name: c.name, icon: CARD_ICONS[c.id][1], col: COL[c.farbe], bild: `karte_${c.id}` };
 }
 
 export interface Link { l: Label; krit: boolean; mods: Label[]; }

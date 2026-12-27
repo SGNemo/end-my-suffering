@@ -2,9 +2,10 @@
 import { TROOPS } from '../core/data.ts';
 import type { Run } from '../core/run.ts';
 import { BILD } from './assets.ts';
+import { balken, gesicht, TRAEGERBILD } from './eisen.ts';
 import { icon } from './icons.ts';
 
 export const leisteHtml = (r: Run, deck = true): string => {
   const p = Math.max(0, Math.min(1, r.hp / r.maxHp));
-  return `<div class="leiste"><span class="lz" title="Leben">${icon('herz')}<span class="lb"><i style="width:${p * 100}%"></i></span><b>${r.hp}</b><small>von ${r.maxHp}</small></span><span class="lz" title="Zähne"><b class="zz">${r.zaehne}</b>${icon('milchzahn')}</span>${r.troops.length ? `<span class="gf">${r.troops.map(t => `<i data-id="${t.id}" title="${TROOPS[t.id].name}"><img src="${BILD['p_' + t.id] ?? ''}" alt=""></i>`).join('')}</span>` : ''}${deck ? `<button class="deck">Karten<b>${r.cards.length}</b></button>` : ''}</div>`;
+  return `<div class="leiste">${gesicht(TRAEGERBILD[r.spiel ?? 'kerzen'])}<span class="lz leben" title="Leben">${balken(p, `${r.hp}<small> von ${r.maxHp}</small>`)}</span><span class="lz" title="Zähne"><b class="zz">${r.zaehne}</b>${icon('milchzahn')}</span>${r.troops.length ? `<span class="gf">${r.troops.map(t => `<i data-id="${t.id}" title="${TROOPS[t.id].name}"><img src="${BILD['p_' + t.id] ?? ''}" alt=""></i>`).join('')}</span>` : ''}${deck ? `<button class="deck platte">Karten<b>${r.cards.length}</b></button>` : ''}</div>`;
 };

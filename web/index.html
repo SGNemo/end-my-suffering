@@ -19,11 +19,10 @@
       <div id="blick" hidden><canvas width="1920" height="380"></canvas></div>
       <canvas id="muenze" width="1920" height="1080" hidden></canvas><div id="bars"></div><div id="pops"></div><canvas id="nah" hidden></canvas>
       <div id="oben"><span id="ort"></span><span id="route"></span><span id="glueck" hidden></span></div>
-      <div id="tempo"><small>Tempo</small><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button><button data-v="8">8×</button><button class="ende">Kampf überspringen</button></div>
+      <div id="heldtafel" class="stand"></div><div id="cheftafel" class="stand" hidden></div>
+      <div id="tempo"><span><button data-v="1" title="Tempo">1×</button><button data-v="2" title="Tempo">2×</button><button data-v="4" title="Tempo">4×</button><button data-v="8" title="Tempo">8×</button></span><button class="ende platte">Überspringen</button><button id="pause" class="platte">Pause</button></div>
       <div id="relikte"></div><div id="banner"></div><div id="sum"></div><div id="hint" hidden></div>
-      <button id="karten" class="ecke">Karten</button>
-      <button id="chainbox" aria-label="Ganzes Kampf-Log ansehen"><span class="spalte aus"><span class="titel">Du teilst aus<i class="neu-txt">Neue Kette</i></span><span class="rolle"></span></span><span class="spalte ein"><span class="titel">Du steckst ein<i class="mehr">Log ansehen</i></span><span class="rolle"></span></span></button>
-      <button id="pause" class="ecke">Pause</button>
+      <button id="chainbox" aria-label="Ganzes Kampf-Log ansehen"><span class="spalte aus"><span class="titel">Du teilst aus<i class="neu-txt">Neue Kette</i><i class="mehr">Alles ansehen</i></span><span class="rolle"></span></span><span class="spalte ein"><span class="titel">Du steckst ein</span><span class="rolle"></span></span></button>
     </div>
     <canvas id="gegen" width="900" height="1080" hidden></canvas><canvas id="gross" width="900" height="1080" hidden></canvas><canvas id="menue" width="1920" height="1080" hidden></canvas><canvas id="story" width="1920" height="1080" hidden></canvas><div id="screens"></div><canvas id="auftritt" width="1920" height="1080" hidden></canvas>
   </div>
