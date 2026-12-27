@@ -7,6 +7,8 @@ import { Buch } from './log.ts';
 import type { Label, Zeile } from './log.ts';
 import { BILD } from './assets.ts';
 import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
+import { TRAEGERBILD, balken, gesicht, schmiede } from './eisen.ts';
+import type { Run } from '../core/run.ts';
 import { kartenBild, zeichenHtml } from './kartenbild.ts';
 import { PLUS, RELIKTE } from '../core/relikte.ts';
 import type { RelikId } from '../core/relikte.ts';
@@ -55,18 +57,26 @@ export function troopHtml(id: TroopId, syn?: CardId[]): string {
 export const stufeCls = (id: CardId): string => `st-${CARDS[id].stufe}`;
 export interface Opt { html: string; col?: string; cls?: string; off?: boolean; /** Eigene Karten und Gefährten, die damit zusammenspielen. */ passt?: (CardId | TroopId)[]; }
 
+/** Medaillon eines Glieds: Bild der Karte oder des Gefährten, sonst sein Zeichen. */
+const medaillon = (l: Label): string => { const b = l.bild && BILD[l.bild]; return `<span class="med${l.bild?.startsWith('p_') ? ' wer' : ''}"${b ? ` style="background-image:url(${b})"` : ''}>${b ? '' : icon(l.icon) + (l.zwei ? icon(l.zwei) : '')}</span>`; };
+/** Drei Zustände an jeder Leiste: Blutung, Gift, Brand. */
+const ZUSTAND = `<span class="zst">${['tropfen', 'gift', 'feuer'].map((k, i) => `<span class="bl${['', ' gi', ' fe'][i]}" style="display:none">${icon(k)}<b></b></span>`).join('')}</span>`;
 /** Eine Zeile des Logs. Links die Kette mit Schaden, rechts wer wen trifft. */
 function zeileHtml(z: Zeile): string {
   const mal = z.mal > 1 ? `<i class="mal">${z.mal}. Mal</i>` : '';
   if (z.seite === 'ein') return `${mal}<span class="wer">${z.text}</span>${z.tot ? `<em class="tot">${z.tot}</em>` : ''}${z.block ? `<span class="plus sch">${icon('schild')}${z.block}</span>` : ''}${z.dmg ? `<b class="zahl">−${z.dmg}</b>` : ''}`;
-  const kette = z.links.map((k, i) => `<span class="link${i === z.an ? ' on' : ''}${k.l.zwei ? ' fusion' : ''}${k.krit ? ' krit' : ''}" style="--c:${k.krit ? COL.krit : k.l.col}">${icon(k.l.icon)}${k.l.zwei ? icon(k.l.zwei) : ''}<span>${k.l.name}</span>${k.mods.map(m => `<i class="mod" title="${m.name}">${icon(m.icon)}</i>`).join('')}</span>`).join('<i class="arr"></i>');
+  const kette = z.links.map((k, i) => `<span class="link${i === z.an ? ' on' : ''}${k.l.zwei ? ' fusion' : ''}${k.krit ? ' krit' : ''}" style="--c:${k.krit ? COL.krit : k.l.col}">${medaillon(k.l)}<span class="wie">${k.l.name}</span>${k.mods.map(m => `<i class="mod" title="${m.name}">${icon(m.icon)}</i>`).join('')}</span>`).join('<i class="arr"></i>');
   return `${mal}<span class="kette">${kette}</span>${z.heal ? `<span class="plus hei">${icon('herz')}+${z.heal}</span>` : ''}${z.schild ? `<span class="plus sch">${icon('schild')}+${z.schild}</span>` : ''}${z.dmg ? `<b class="zahl">${z.dmg}</b>` : ''}`;
 }
 
-/** Passt eine Kette nicht in die Zeile, verlieren von links her Glieder ihren Namen und behalten ihr Zeichen. */
-function passend(e: HTMLElement): void { const k = e.querySelector('.kette'); if (k) for (const l of k.querySelectorAll('.link:not(.on)')) { if (k.scrollWidth <= k.clientWidth) return; l.classList.add('kurz'); } if (k) k.scrollLeft = 1e5; }
+/** Je länger die Kette, desto kleiner ihre Medaillons: --gr für die Kette, die gerade läuft, --kl für die vergangenen. Passt sie gar nicht mehr, ist ihr Ende zu sehen. */
+function passend(e: HTMLElement): void {
+  const k = e.querySelector('.kette'), n = k?.querySelectorAll('.link').length ?? 0; if (!k || !n) return; const b = ((k.closest<HTMLElement>('.spalte')?.clientWidth ?? 0) || 900) - 150, m = (max: number, min: number): string => Math.max(min, Math.min(max, b / (n * 1.36 + .2))).toFixed(1) + 'px';
+  e.style.setProperty('--gr', m(86, 40)); e.style.setProperty('--kl', m(36, 24)); e.classList.toggle('weit', n < 6); k.classList.toggle('voll', b < n * 56); k.scrollLeft = 1e5;
+}
 
 export class UI {
+  constructor() { schmiede(); }
   root = $('#ui'); private bars = $('#bars'); private pops = $('#pops'); private barEls = new Map<string, HTMLElement>();
   /** Mitschrift des ganzen Runs. Unten im Kampf stehen die letzten Zeilen, auf Klick alles. */ log = new Buch(); private zeilen = new Map<Zeile, HTMLElement>();
   auto: () => boolean = () => false; delay = 60; /** Läuft für jeden neuen Auswahlbildschirm, bevor er erscheint. */ rahmen: (s: HTMLElement, opts: Opt[]) => void = () => {};
@@ -77,16 +87,23 @@ export class UI {
   speed(v: number): void { this.v = v; $('#spiel').style.setProperty('--v', String(v)); for (const b of document.querySelectorAll<HTMLElement>('#tempo [data-v]')) { b.classList.toggle('an', b.dataset.v === String(v)); b.setAttribute('aria-pressed', String(b.dataset.v === String(v))); } }
 
   // ---------- Kampf ----------
+  /** Tafeln oben: links der Held mit seinen Gefährten, rechts der Boss. `chef` nur im Bosskampf. */
+  tafeln(r: Run, chef: { id: string; name: string } | null): void {
+    const bau = (): string => balken(1, '', ZUSTAND);
+    $('#heldtafel').innerHTML = `${gesicht(TRAEGERBILD[r.spiel ?? 'kerzen'])}${bau()}<span class="gf">${r.troops.map(t => `<i data-id="${t.id}" title="${TROOPS[t.id].name}"><img src="${BILD['p_' + t.id] ?? ''}" alt=""></i>`).join('')}</span><button id="karten" class="deck platte">Karten<b>${r.cards.length}</b></button>`;
+    const c = $('#cheftafel'); c.hidden = !chef; c.innerHTML = chef ? `${gesicht(chef.id)}<h3>${chef.name}</h3>${bau()}` : '';
+  }
   frame(f: Fight, ready: boolean): void {
     const seen = new Set<string>();
     for (const b of f.bars()) {
       seen.add(b.key); let e = this.barEls.get(b.key);
-      if (!e) { e = el(`bar ${b.left ? 'l' : 'r'} ${b.key === 'main' ? 'm' : ''}`, `<i class="sh"></i><i class="lag"></i><i class="hp"></i><span class="zst"><span class="bl">${icon('tropfen')}<b></b></span><span class="bl gi">${icon('gift')}<b></b></span><span class="bl fe">${icon('feuer')}<b></b></span></span>${b.key === 'main' ? '<span class="num"></span>' : ''}`); e.style.width = b.w + 'px'; this.bars.append(e); this.barEls.set(b.key, e); }
-      e.style.transform = `translate(${Math.round(b.x - b.w / 2)}px,${Math.round(b.y)}px)`; const p = `${Math.max(0, b.p) * 100}%`; (e.children[2] as HTMLElement).style.width = p; (e.children[1] as HTMLElement).style.width = p; (e.children[0] as HTMLElement).style.width = `${b.sh * 100}%`;
+      if (!e) { const t = b.key === 'main' ? '#heldtafel' : b.boss && !$('#cheftafel').hidden && ![...this.barEls.values()].some(x => x.closest('#cheftafel')) ? '#cheftafel' : ''; if (t) { e = $(`${t} .balken`); this.barEls.set(b.key, e); } }
+      if (!e) { e = el(`bar ${b.left ? 'l' : 'r'}`, `<i class="lag"></i><i class="hp"></i><i class="sh"></i>${ZUSTAND}`); e.style.width = b.w + 'px'; this.bars.append(e); this.barEls.set(b.key, e); }
+      if (!e.closest('.stand')) e.style.transform = `translate(${Math.round(b.x - b.w / 2)}px,${Math.round(b.y)}px)`; const p = `${Math.max(0, b.p) * 100}%`; if ((e.children[1] as HTMLElement).style.width !== p) { (e.children[1] as HTMLElement).style.width = p; (e.children[0] as HTMLElement).style.width = p; } (e.children[2] as HTMLElement).style.width = `${b.sh * 100}%`;
       [b.bleed, b.gift, b.brand].forEach((v, k) => { const q = e.children[3]!.children[k] as HTMLElement, t = q.lastChild as HTMLElement; q.style.display = v ? '' : 'none'; if (t.textContent !== String(v)) t.textContent = String(v); if (k === 2) q.classList.toggle('bald', b.zunder === 1); });
-      if (b.key === 'main') { const n = e.children[4] as HTMLElement, t = `${Math.max(0, f.mainHp)}${f.mainShield ? ` + ${f.mainShield}` : ''}`; if (n.textContent !== t) n.textContent = t; }
+      if (b.key === 'main') { const n = e.children[4] as HTMLElement, t = `${Math.max(0, f.mainHp)}<small> von ${f.mainMax}</small>${f.mainShield ? `<em>${icon('schild')}${f.mainShield}</em>` : ''}`; if (n.dataset.t !== t) { n.dataset.t = t; n.innerHTML = t; } $('#heldtafel').classList.toggle('matt', b.p < .3); }
     }
-    for (const [k, e] of this.barEls) if (!seen.has(k)) { e.remove(); this.barEls.delete(k); }
+    for (const [k, e] of this.barEls) if (!seen.has(k)) { if (e.closest('.stand')) for (const i of [0, 1]) (e.children[i] as HTMLElement).style.width = '0'; else e.remove(); this.barEls.delete(k); }
     $('#strike').classList.toggle('ready', ready);
   }
   /** Mehrere Treffer kurz nacheinander am selben Ziel: Jede Zahl bekommt ihren eigenen Platz, abwechselnd links und rechts, damit man sie zählen kann. */
@@ -121,7 +138,7 @@ export class UI {
   }
   chainSum(n: number, links: number): void { const e = $('#sum'); /* Steht gerade eine Meldung da, rückt die Summe darunter */ e.style.top = $('#banner').getAnimations().length ? '310px' : ''; e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500 / this.v ** .5, easing: 'ease-out' }); }
   banner(a: string, b: string): void { if ($('#sum').getAnimations().length) $('#sum').style.top = '310px'; const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); }
-  /** `sacht`: nur ein Hauch Rot, damit das Licht des Hiebs zu sehen bleibt. */ hurt(p: number, sacht = false): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) * (sacht ? .45 : 1) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); }
+  /** `sacht`: nur ein Hauch Rot, damit das Licht des Hiebs zu sehen bleibt. */ hurt(p: number, sacht = false): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) * (sacht ? .45 : 1) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); if (!sacht || p > .05) $('#heldtafel .gesicht')?.animate([{ transform: 'translate(-7px,4px) rotate(-3deg)', filter: 'brightness(2.2) saturate(1.6)' }, { transform: 'translate(6px,-3px) rotate(2deg)', offset: .3 }, { transform: 'none', filter: 'none' }], { duration: 340, easing: 'ease-out' }); }
   hint(t: string): void { const e = $('#hint'); e.textContent = t; e.hidden = !t; }
   route(stage: number, n: number): void { $('#route').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < stage ? 'done' : i === stage ? 'now' : ''} ${i === n - 1 ? 'boss' : i === n - 2 ? 'fire' : ''}"></i>`).join(''); }
 
