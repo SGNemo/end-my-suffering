@@ -112,8 +112,14 @@ export class UI {
     const t = performance.now(), frei = (u: number, v: number) => this.zuletzt.every(z => Math.abs(z.x - u) > 118 || Math.abs(z.y - v) > 52); this.zuletzt = this.zuletzt.filter(z => t - z.t < 700 / this.v);
     let u = x, v = Math.max(70, y); for (let k = 1; k < 14 && !frei(u, v); k++) { u = x + (k % 2 ? 1 : -1) * 126 * Math.ceil(k % 6 / 2); v = Math.max(70, y - 34 * Math.floor(k / 2)); } this.zuletzt.push({ x: u, y: v, t }); return [u, v];
   }
+  /** Steht oben gerade eine Meldung, weicht ein Wort oder eine Zahl nach unten aus, sonst liest man beides nicht. */
+  private unterMeldung(e: HTMLElement): void {
+    const b = $('#banner'), s = b.lastElementChild as HTMLElement | null; if (!s || !b.getAnimations().some(a => a.playState === 'running')) return;
+    const x = parseFloat(e.style.left), y = parseFloat(e.style.top), unten = b.offsetTop + b.offsetHeight, H = e.offsetHeight / 2;
+    if (y + H > b.offsetTop && y - H < unten && Math.abs(x - b.offsetWidth / 2) < (Math.max(s.offsetWidth, 900) + e.offsetWidth) / 2 + 20) e.style.top = `${unten + H + 6}px`;
+  }
   pop(at0: [number, number], text: string, l: Label, big: boolean): void { const at = this.platz(at0);
-    const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 14}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 10)}px`; this.pops.append(e); setTimeout(() => e.remove(), 950 / this.v);
+    const e = el(`pop${big ? ' big' : ''}`, `${l.icon ? icon(l.icon) : ''}<b></b>`); e.lastElementChild!.textContent = text; e.style.color = big ? '#fff' : l.col; e.style.left = `${at[0] + (Math.random() - .5) * 14}px`; e.style.top = `${Math.max(70, at[1] + (Math.random() - .5) * 10)}px`; this.pops.append(e); this.unterMeldung(e); setTimeout(() => e.remove(), 950 / this.v);
   }
   bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   /** Neuer Run: Mitschrift leeren. */
@@ -137,7 +143,7 @@ export class UI {
     const l = s.querySelector('.lauf')!; l.scrollTop = l.scrollHeight;
   }
   chainSum(n: number, links: number): void { const e = $('#sum'); /* Steht gerade eine Meldung da, rückt die Summe darunter */ e.style.top = $('#banner').getAnimations().length ? '310px' : ''; e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500 / this.v ** .5, easing: 'ease-out' }); }
-  banner(a: string, b: string): void { if ($('#sum').getAnimations().length) $('#sum').style.top = '310px'; const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); }
+  banner(a: string, b: string): void { if ($('#sum').getAnimations().length) $('#sum').style.top = '310px'; const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); for (const p of this.pops.children) this.unterMeldung(p as HTMLElement); }
   /** `sacht`: nur ein Hauch Rot, damit das Licht des Hiebs zu sehen bleibt. */ hurt(p: number, sacht = false): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) * (sacht ? .45 : 1) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); if (!sacht || p > .05) $('#heldtafel .gesicht')?.animate([{ transform: 'translate(-7px,4px) rotate(-3deg)', filter: 'brightness(2.2) saturate(1.6)' }, { transform: 'translate(6px,-3px) rotate(2deg)', offset: .3 }, { transform: 'none', filter: 'none' }], { duration: 340, easing: 'ease-out' }); }
   hint(t: string): void { const e = $('#hint'); e.textContent = t; e.hidden = !t; }
   route(stage: number, n: number): void { $('#route').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < stage ? 'done' : i === stage ? 'now' : ''} ${i === n - 1 ? 'boss' : i === n - 2 ? 'fire' : ''}"></i>`).join(''); }

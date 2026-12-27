@@ -73,6 +73,7 @@ h2,h3{letter-spacing:.012em}
 .jetzt .link.on{animation:schlag .34s cubic-bezier(.2,1.4,.4,1) both}.jetzt .link.on .med{box-shadow:inset 0 0 calc(var(--s)*.1) #000,0 0 calc(var(--s)*.5) calc(var(--s)*.05) var(--c),0 0 calc(var(--s)*.12) #fff6}@keyframes schlag{from{transform:scale(1.55);filter:brightness(3)}}
 .zl.jetzt.zuend .kette{filter:drop-shadow(0 0 8px #ffb84d)}
 .pop{font:400 52px/1 'Pirata One',serif;-webkit-text-stroke:8px #0a0608;letter-spacing:.01em}.pop.big{font-size:78px}
+#banner{isolation:isolate}#banner:before{content:"";position:absolute;z-index:-1;left:50%;top:-50px;width:1500px;height:330px;translate:-50% 0;background:radial-gradient(closest-side,#050308b0,#05030870 50%,#0000)}
 #sum b{font:400 170px/1 'Pirata One',serif;color:#ffd27a}#banner b{font:400 96px/1.05 'Pirata One',serif}#banner b:after{content:"";display:block;width:900px;height:56px;margin:-4px auto 0;background:var(--ui-klinge) center/100% 100% no-repeat}
 #hint{border:solid #0000;border-width:22px 34px;border-radius:0;padding:0 12px;background:#0b090ce8 padding-box;border-image:var(--ui-rahmen) 260/70px stretch;bottom:296px}#hint.oben{top:210px}
 #ruf{top:196px}#leistung{top:206px}
