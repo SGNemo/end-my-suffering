@@ -14,7 +14,7 @@ export const PAKETE: Record<string, string[]> = {
   winter: ['platz_winter_', 'weg_winter_'], hohlweg: ['platz_hohlweg_', 'weg_hohlweg_'], heinrich: ['p_blatt_heinrich', 'p_heinrich_', 'p_intro_heinrich_'], frost: ['p_blatt_frost', 'p_intro_frost_', 'p_frost_eis'],
   dorn: ['platz_dorn_', 'weg_dorn_'], hans: ['p_blatt_hans', 'p_intro_hans_', 'p_hans_stacheln'],
   machandelhof: ['platz_machandel_'], machandel: ['p_blatt_machandel', 'p_intro_machandel_', 'p_machandel_'],
-  birken: ['platz_birken_'], einhorn: ['p_blatt_einhorn', 'p_intro_einhorn_', 'p_einhorn_'],
+  birken: ['platz_birken_'], rosen: ['platz_rosen_'], schwestern: ['p_blatt_schnee', 'p_blatt_rosenrot', 'p_intro_schwestern_', 'p_schwestern_'], einhorn: ['p_blatt_einhorn', 'p_intro_einhorn_', 'p_einhorn_'],
   teich: ['platz_teich_', 'weg_teich_'], nixe: ['p_blatt_nixe', 'p_intro_nixe_', 'p_nixe_'],
   // Schauplätze der Ereignisse (szenen.ts)
   ereignisse: ['p_ereignis_'],
@@ -29,12 +29,14 @@ export const PAKETE: Record<string, string[]> = {
   koenigin: ['p_blatt_koenigin', 'p_spiegel_', 'p_scherben', 'p_intro_koenigin_'], hexe: ['p_blatt_hexe', 'p_intro_hexe_', 'hfig_'], sandmann: ['p_blatt_sandmann', 'p_intro_sandmann_'], blaubart: ['p_blatt_blaubart', 'p_intro_blaubart_', 'gumg_', 'platz_gang_'],
   marionette: ['p_blatt_marionette', 'p_marionette_puppen', 'p_intro_marionette_'],
   faenger: ['p_blatt_faenger', 'p_intro_faenger_', 'p_noten'], rumpel: ['p_blatt_rumpel', 'p_intro_rumpel_'], zahnfee: ['p_blatt_zahnfee', 'p_intro_zahnfee_', 'p_fee_dinge'], fee: ['p_blatt_fee', 'p_intro_fee_', 'p_fee_rose'], tod: ['p_blatt_tod', 'p_intro_tod_'],
+  brunnen: ['platz_brunnen_'], froschkoenig: ['p_blatt_froschkoenig', 'p_intro_froschkoenig_', 'p_frosch_'],
   thronsaal: ['platz_thronsaal_', 'weg_thronsaal_'], kater: ['p_blatt_kater', 'p_intro_kater_'],
+  ballsaal: ['platz_ballsaal_', 'weg_ballsaal_'], taenzerin: ['p_blatt_taenzerin', 'p_intro_taenzerin_'],
   maus: ['p_blatt_maus', 'p_maus_', 'p_intro_maus_'],
   geist: ['p_blatt_geist', 'p_geist_', 'p_intro_geist_'],
   teufel: ['p_blatt_teufel', 'p_teufel_', 'p_intro_teufel_'],
 };
 /** Welche Pakete ein Schauplatz braucht. In der Kerzenhöhle kämpfen Gegner aus Schloss und Stadt. */
-export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief', 'moor', 'muhme'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf', 'spinne'], lebkuchen: ['lebkuchen', 'naschvolk'], theater: ['theater', 'naschvolk', 'burg', 'spinne'], stadt: ['stadt', 'stadtvolk', 'butze'], winter: ['waldtief', 'winter', 'muhme'], hohlweg: ['hohlweg', 'burg', 'stadtvolk', 'muhme', 'butze'], thronsaal: ['thronsaal', 'waldtief', 'burg', 'stadtvolk', 'butze'], gruft: ['gruft', 'burg', 'stadtvolk', 'schlaf', 'spinne', 'butze'], speicher: ['speicher', 'naschvolk', 'stadtvolk', 'schlaf', 'spinne', 'butze'], dorn: ['waldtief', 'dorn', 'muhme'], birken: ['waldtief', 'birken', 'muhme'], machandel: ['waldtief', 'machandelhof', 'muhme'], teich: ['waldtief', 'teich', 'muhme'], hoehle: ['hoehle', 'burg', 'stadtvolk'], hoelle: ['hoelle', 'burg', 'schlaf'] };
+export const ORTPAKETE: Record<string, string[]> = { wald: ['waldtief', 'moor', 'muhme'], schloss: ['burg', 'schloss'], dach: ['burg', 'dach'], schlaf: ['schlaf', 'spinne'], lebkuchen: ['lebkuchen', 'naschvolk'], theater: ['theater', 'naschvolk', 'burg', 'spinne'], stadt: ['stadt', 'stadtvolk', 'butze'], winter: ['waldtief', 'winter', 'muhme'], hohlweg: ['hohlweg', 'burg', 'stadtvolk', 'muhme', 'butze'], thronsaal: ['thronsaal', 'waldtief', 'burg', 'stadtvolk', 'butze'], gruft: ['gruft', 'burg', 'stadtvolk', 'schlaf', 'spinne', 'butze'], speicher: ['speicher', 'naschvolk', 'stadtvolk', 'schlaf', 'spinne', 'butze'], dorn: ['waldtief', 'dorn', 'muhme'], birken: ['waldtief', 'birken', 'muhme'], rosen: ['waldtief', 'rosen', 'winter', 'muhme'], machandel: ['waldtief', 'machandelhof', 'muhme'], teich: ['waldtief', 'teich', 'muhme'], hoehle: ['hoehle', 'burg', 'stadtvolk'], hoelle: ['hoelle', 'burg', 'schlaf'], brunnen: ['brunnen', 'waldtief', 'burg', 'stadtvolk', 'moor', 'teich'], ballsaal: ['ballsaal', 'burg', 'stadtvolk', 'schlaf'] };
 /** Paket einer Datei oder null, wenn sie beim Start dabei ist. */
 export const paketVon = (datei: string): string | null => Object.keys(PAKETE).find(p => PAKETE[p]!.some(a => datei.startsWith(a))) ?? null;
