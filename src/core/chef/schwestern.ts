@@ -25,7 +25,7 @@ export const SCHWESTERN: Chefart = {
       zeit: () => los || dreht,
       tu() {
         if (los) { los = 0; wickel = 0; vorn = 1 - vorn; halt = S.kette; dreht = c.t + S.dauer; sie.dmg *= S.zorn; sie.next = c.t + S.pause; melde('verbunden', halt); return; }
-        vorn = 1 - vorn; wickel = Math.max(0, wickel - 1); halt = S.kette; dreht = c.t + S.dauer; sie.next = Math.max(sie.next, c.t + S.danach); melde('reigen', halt); hieb(S.reigen); if (c.hp > 0) hieb(S.reigen);
+        vorn = 1 - vorn; wickel = Math.max(0, wickel - 1); halt = Math.min(S.kette, halt + S.faengt) /* ganz erholen sie sich nicht, so kommen auch kurze Ketten einmal durch */; dreht = c.t + S.dauer; sie.next = Math.max(sie.next, c.t + S.danach); melde('reigen', halt); hieb(S.reigen); if (c.hp > 0) hieb(S.reigen);
       },
       angriff(e) {
         if (los) { e.next = Math.max(e.next, los + S.pause); return true; }
