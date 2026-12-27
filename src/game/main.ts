@@ -32,7 +32,7 @@ import { Wegboden } from './wegboden.ts';
 import { Orte } from './orte.ts';
 import { Szenen } from './szenen.ts';
 import { Geschichte } from './geschichte.ts';
-import { ANFANG, GEFALLEN, NIEDERLAGE, SIEG, SIEG_LANG, UNTERWEGS, unterwegs, type Seite } from './geschichtstext.ts';
+import { ANFANG, GEFALLEN, nachSieg, NIEDERLAGE, UNTERWEGS, unterwegs, type Seite } from './geschichtstext.ts';
 import { antwort, antwortHtml, fest, liste } from './kurztext.ts';
 import { CHEFBILD } from './chef/index.ts';
 import { CHEFTEXT, ORTTEXT, bilanz } from './chef/texte.ts';
@@ -350,7 +350,7 @@ async function finish(r: Run): Promise<void> {
   vergiss(); const before = save.meta.glut, vorher = R.offeneGefaehrten(save.meta), heldenVor = offeneHelden(save.meta), finsterVor = R.finsterFrei(save.meta), lohnVor = save.meta.finster; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); const neueG = R.offeneGefaehrten(save.meta).filter(t => !vorher.includes(t)); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
   const m = save.meta, neuH = offeneHelden(m).filter(h => !heldenVor.includes(h)), kauf = R.angebot(m), geht = kauf.filter(a => a.preis <= m.glut), next = kauf[0] && { cost: kauf[0].preis }, nenn = (a: (typeof kauf)[number]): string => a.art === 'stufe' ? HERD[a.id as keyof typeof HERD].name : `Build ${BUILDS[a.id as keyof typeof BUILDS].name}`, dazu = [neuH.length ? `${neuH.map(h => HELDEN[h].name).join(' und ')} ${neuH.length > 1 ? 'ziehen' : 'zieht'} ab jetzt mit dir los.` : '', m.finster > lohnVor ? `Finsternis ${m.finster} geschafft: ${FINSTERNIS.stufen[m.finster - 1]!.lohn}` : !finsterVor && R.finsterFrei(m) ? 'Neu: Finsternis, schwerere Wege mit eigenem Lohn.' : ''].filter(Boolean), B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1), g = m.glut, k = next ? Math.min(1, g / next.cost) : 1;
   dbg.state = 'ende'; musik(r.won ? r.lang ? 'abspann' : 'sieg' : 'niederlage');
-  if (r.won) await erzaehle(r.lang ? SIEG_LANG : SIEG, r.lang ? 'Weiter' : 'Zurück ans Feuer'); else if (!giveUp) { await gleich(geschichtsBilder(true)); await geschichte.blatt(NIEDERLAGE[0]!, 0, save.set.calm); }
+  if (r.won) await erzaehle(nachSieg(!!r.lang, heldId(save.set.held)), r.lang ? 'Weiter' : 'Zurück ans Feuer'); else if (!giveUp) { await gleich(geschichtsBilder(true)); await geschichte.blatt(NIEDERLAGE[0]!, 0, save.set.calm); }
   await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ende ${r.won ? 'gut' : ''}`, sub: r.won || giveUp ? B_.text : `<em>${GEFALLEN[R.etappe(R.chef(r)).ort]}</em>${B_.text}`,
     extra: `<div class="werte"><span><b>${r.stage + (r.won ? 1 : 0)}<small> von ${R.stationen(r)}</small></b>Stationen</span><span><b>${r.longest}</b>längste Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut</span></div>
       <div class="herdstand"><p>${dazu.length ? `<b>${dazu.join(' ')}</b><br>` : ''}${!next ? 'Am Herdfeuer brennt alles, was brennen kann' : geht.length ? `<b>Am Herdfeuer kannst du dir etwas aussuchen:</b> ${[...new Set(geht.map(nenn))].slice(0, 2).join(', ')}${geht.length > 2 ? ' und mehr' : ''}` : `Noch <b>${next.cost - g} Glut</b> bis ${nenn(kauf[0]!)}`}</p><i ${geht.length || !next ? 'hidden' : ''} style="--v:${save.set.calm ? 0 : Math.max(0, next ? (g - r.glut) / next.cost : 1)};--n:${k}"></i></div>

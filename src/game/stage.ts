@@ -64,7 +64,7 @@ export interface Pose { x: number; y: number; z: number; rot: number; sq: number
 export class Actor {
   key: string; sprite: string; x: number; y: number; scale: number; flip: number; left: boolean; size: number; float: boolean;
   /** Anhaltende Zustände, nur für die Anzeige: Stapel Blutung und Gift, Hitze, Takte bis zum Feuerstoß. */
-  bleed = 0; gift = 0; brand = 0; zunder = 0; /** Henkerschlag steht kurz bevor. */ reif = false;
+  bleed = 0; gift = 0; brand = 0; zunder = 0; /** Henkerschlag steht kurz bevor. */ reif = false; /** Köhler: wann seine Kruste zuletzt aufbrach. */ offen?: number;
   /** Gefährte mit ausgebauter Fähigkeit, er sieht dann anders aus (`gefaehrten.ts`). */ stark = false;
   mods: Mod[] = []; /** So viele Sekunden bleibt er nach dem Tod zu sehen und zeichnet sein Ende selbst, ohne Zerfall. */ geht = 0; /** Läuft sein Zerfall (`zerfall.ts`)? `gemalt`: womit er zuletzt gezeichnet war. */ zerfall: Laeuft | null = null; gemalt: Sprite[] | null = null; /** Figur mit eigenem Zeichner statt Bildern aus dem Atlas (Bosse in `chef/`). */ zeichner: ((st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number) => void) | null = null; /** Festes Bild statt Bewegung, zum Beispiel der Spiegel mit seinen Rissen. */ fest = ''; /** Schein um die Figur. */ schein: V3 | null = null; /** Töne des Lieds, die über einer verführten Truppe kreisen. */ toene = 0; /** Rattenfänger: spielt bis, benommen bis. */ spielt = 0; benommen = 0; /** Ofen der Knusperhexe: jemand sitzt drin, letztes Klopfen. */ voll = false; klopft = 0; dead = 0; born = -9; phase = rnd(0, 6); al = 1; shadow: number; hi = 0; clip: Clip | null = null;
   constructor(o: { key: string; sprite: string; x: number; y: number; left: boolean; size?: number; scale?: number; flip?: number; float?: boolean; shadow?: number }) {
@@ -536,8 +536,10 @@ export class Stage {
     if (hexe) return this.drawHexe(a, x, y, sy, o, die, born);
     if (boss) return this.drawFaenger(a, x, y, sy, o, die, born);
     if (a.key === 'irrlicht' || a.sprite === 'irrlichtG') { const g = a.sprite === 'irrlichtG'; const c: V3 = g ? [.55, 1, .35] : [.35, .95, .85]; this.r.lights.push({ x, y: y - 60, r: 280, s: .4 * (1 - die), c }); this.r.add.glow(x, y - 70, 120, c, .38 * (1 - die)); }
+    // Köhler: Die Risse in seiner Kruste atmen, nach einem Hieb brechen sie weit auf und kühlen langsam wieder ab
+    const heiss = a.sprite === 'koehler' ? (.62 + .22 * Math.sin(t * 1.7 + a.phase * 6) + .10 * Math.sin(t * 7.3 + a.phase) + 3.4 * Math.exp(-Math.max(0, t - (a.offen ?? -9)) * 1.1)) * (a.dead ? Math.max(0, 1 - fall * .9) : 1) : 1; if (geg && heiss !== 1) geg.glut = heiss;
     const lampe = geg && gegnerLampe(geg), L = lampe && LAMPE[geg.n];   // was die Figur selbst leuchten lässt, geht mit ihr mit
-    if (lampe && L && (!a.dead || fall < .4)) { const u = x + lampe[0] * a.scale * a.flip * (o.dreh ?? 1), v = y + lampe[1] * a.scale, k = born * (1 + .08 * Math.sin(t * 15 + a.phase) + .05 * Math.sin(t * 23)) * (a.dead ? 1 - fall / .4 : 1); this.r.lights.push({ x: u, y: v + 20, r: L.r, s: L.s * k, c: L.c }); this.r.add.glow(u, v, L.r * .16, L.c, .5 * k); }
+    if (lampe && L && (!a.dead || fall < .4)) { const u = x + lampe[0] * a.scale * a.flip * (o.dreh ?? 1), v = y + lampe[1] * a.scale, k = born * (1 + .08 * Math.sin(t * 15 + a.phase) + .05 * Math.sin(t * 23)) * (a.dead ? 1 - fall / .4 : 1) * heiss; this.r.lights.push({ x: u, y: v + 20, r: L.r, s: L.s * k, c: L.c }); this.r.add.glow(u, v, L.r * .16, L.c, .5 * k); }
     else if (a.sprite === 'kerze' && !a.dead && !geg) { const [u, v] = w2s(o.x - .1, o.y, o.z + 2.35), k = born * (1 + .08 * Math.sin(t * 15 + a.phase)); this.r.lights.push({ x: u, y: v + 20, r: 300, s: .5 * k, c: [1, .66, .30] }); this.r.add.glow(u, v, 46, [1, .62, .24], .5 * k); }
     // Echte Figuren neigen und stauchen sich selbst, das ganze Bild kippt höchstens noch ein wenig.
     if (geg) { o.rot *= .22; o.sq = 1 + (o.sq - 1) * .3; }

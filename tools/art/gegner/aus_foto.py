@@ -104,8 +104,11 @@ print('Netzstücke',sp.csgraph.connected_components(Gv)[0]);
 if 'beine' in A:
     fest_=bein[vi]; W_[:,[j for j,n in enumerate(nam) if n[1:2].isdigit()]]=99; W_[fest_>=0]=99; W_[fest_>=0,fest_[fest_>=0]]=0   # wer zu keinem Bein gehört, gehört zum Leib
 W_=np.eye(len(nam))[W_.argmin(1)]; W_=streue(W_,A.get('weich',14))
+for n_,x0,y0,x1,y1,r_,weg_ in A.get('zu',[]):   # Kasten im Foto: Was darin weiter als r_ von den genannten Knochen entfernt ist, gehört nicht zu ihnen, sondern zu n_ (ein Rockzipfel, der hinter der Hand am Arm klebt)
+    ab_=lambda k: (lambda a_,b_2: np.linalg.norm(V-a_-np.clip((V-a_)@(b_2-a_)/((b_2-a_)@(b_2-a_)),0,1)[:,None]*(b_2-a_),axis=1))(*map(np.array,E[k][:2]))
+    d=np.min([ab_(k) for k in weg_],0); q=(U[:,0]>x0)&(U[:,0]<x1)&(U[:,1]>y0)&(U[:,1]<y1); print('zu',n_,q.sum(),(q&(d>r_)).sum(),np.round(np.percentile(d[q],[5,25,50,75,95]),3),{k:np.round(np.array(E[k][:2])-ver,2).tolist() for k in weg_}); q&=d>r_; W_[q]=np.eye(len(nam))[nam.index(n_)]; an_=~q&(W_[:,[nam.index(k) for k in weg_]].sum(1)>.4); F=F[~(q[F].any(1)&an_[F].any(1))]   # angewachsene Flächen dazwischen fallen weg, sonst ziehen sie sich wie ein Tuch
 for z in A.get('rock',[]):   # Rock und Schöße: hängen an der Hüfte und folgen beiden Beinen
-    ob,un=(raum(z[k_])[2] for k_ in ('oben','unten')); b_=z.get('breit',.2); q=(V[:,2]<ob+.03)&(V[:,2]>un); arm=sum(W_[:,j] for j,n in enumerate(nam) if n.startswith(('arm','elle','hand','finger','klaue'))); q=q&(arm<.4)
+    ob,un=(raum(z[k_])[2] for k_ in ('oben','unten')); b_=z.get('breit',.2); q=(V[:,2]<ob+.03)&(V[:,2]>un); arm=sum(W_[:,j] for j,n in enumerate(nam) if n.startswith(('arm','elle','hand','finger','klaue','stange'))); q=q&(arm<.4)
     if 'innen' in z:   # unter dem Saum schauen Beine heraus: nur die äußere Hülle gehört zum Rock
         q&=~((np.min([np.linalg.norm(V-a_-np.clip((V-a_)@(b_2-a_)/((b_2-a_)@(b_2-a_)),0,1.2)[:,None]*(b_2-a_),axis=1) for a_,b_2 in [map(np.array,E['bein.'+s_][:2]) for s_ in 'LR']],0)<z.get('bein',.075))&(V[:,2]<raum(z['innen'])[2]))
     q=streue(q.astype(float),8)[:,None]; mx=V[:,0]-(E['schenkel.L'][0][0]+E['schenkel.R'][0][0])/2; L=np.clip(mx/b_+.5,0,1); L=L*L*(3-2*L); t=np.clip((V[:,2]-un)/(ob-un),0,1); hf=.30+.70*t**.8; Z=np.zeros_like(W_); Z[:,nam.index('becken')]=hf
@@ -115,6 +118,10 @@ for z in A.get('scheibe',[]):   # starre Scheibe (Rad): alles darin gehört nur 
     c=np.array(E[z['knochen']][0]); n_=np.array(E[z['knochen']][1])-c; n_/=np.linalg.norm(n_); d=(V-c)@n_; r_=np.linalg.norm(V-c-d[:,None]*n_,axis=1); q=(np.abs(d)<z['dick'])&(r_<z['r'])|(r_<z.get('nabe',0))&(d>0)&(d<.2); W_[q]=np.eye(len(nam))[nam.index(z['knochen'])]; k=~q&(W_[:,nam.index(z['knochen'])]>0); W_[k,nam.index(z['knochen'])]=0; W_[k&(W_.sum(1)<.02),nam.index('leib')]=1; W_/=W_.sum(1,keepdims=True); F=F[q[F].all(1)|~q[F].any(1)]   # was sich dreht, darf nirgends angewachsen sein
 V=V-ver; E={k:((np.array(a_)-ver).tolist(),(np.array(b_)-ver).tolist(),e) for k,(a_,b_,e) in E.items()}
 np.savez_compressed(ziel,V=V.astype('f'),F=F,uv=np.stack([U[:,0]/W,1-U[:,1]/H],1).astype('f'),sicht=sicht.astype('f'),farbe=fern.astype('f'),W=W_.astype('f'),namen=nam,knochen=json.dumps(E)); cv2.imwrite(ziel[:-4]+'_farbe.jpg',C.astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,96])
+if 'glut' in A:   # glühende Risse leuchten selbst: was im Foto klar orange ist, etwas breiter, damit man es in Spielgröße noch sieht (Kreise: Lippen und Augen gehören nicht dazu)
+    f_=B[...,:3].astype('f'); q_=np.clip((f_[...,2]-1.4*np.maximum(f_[...,1],f_[...,0])-12)/34,0,1)*innen; h_=f_@np.array([.2,.6,.2],'f'); r_=np.clip((cv2.morphologyEx(h_,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11)))-h_-13)/22,0,1)*innen
+    for x_,y_,k_ in A['glut']: yy,xx=np.mgrid[:H,:W]; q_=q_*(np.hypot(xx-x_,(yy-y_)*1.6)>k_)
+    g_=np.clip(np.maximum(cv2.GaussianBlur(q_,(0,0),1.1)*2.2,cv2.GaussianBlur(r_*np.clip(cv2.GaussianBlur(q_,(0,0),13)*16,0,1),(0,0),.7)*.75),0,1); cv2.imwrite(ziel[:-4]+'_glut.png',(g_*255).astype(np.uint8))
 if len(sys.argv)>5:
     b=np.clip(B[...,:3]*1.7,0,255).astype(np.uint8).copy(); co,_=cv2.findContours(da.astype('u1'),cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE); cv2.drawContours(b,co,-1,(255,200,0),1)
     for n_,(x_,y_,_) in E.items():

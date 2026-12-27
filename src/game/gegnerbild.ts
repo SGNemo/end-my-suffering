@@ -8,7 +8,7 @@ export const GEGNER = daten as unknown as Record<string, GegAtlas>;
 /** Atlas zu einem Sprite: `ratte0` bis `ratte2` teilen sich `ratte`. */
 export const gegnerName = (s: string): string => GEGNER[s] ? s : s.replace(/\d$/, '');
 /** Bild a, nächstes Bild b, q dazwischen. */
-export interface GegBild { n: string; a: string; b: string; q: number; /** Wie viele Bilder weit die Blende offen steht: Schnelles verwischt wie auf einem Foto. */ schu?: number }
+export interface GegBild { n: string; a: string; b: string; q: number; /** Wie viele Bilder weit die Blende offen steht: Schnelles verwischt wie auf einem Foto. */ schu?: number; /** Wie stark leuchtet, was an ihm selbst glüht, 1 = wie gerechnet. */ glut?: number }
 const TODZEIT = FALL * 2;
 /** Ruhe in Sekunden je Schleife, wenn sie von `RUNDE` abweicht: Echte Figuren atmen langsamer als gezeichnete. */
 const RUHIG: Record<string, number> = { ratte: 3.4 };
@@ -16,7 +16,7 @@ export const ruheZeit = (sprite: string): number => RUHIG[gegnerName(sprite).rep
 /** Welches Bild des Angriffs im Flug steht: Tiere strecken sich, wer eine Waffe trägt, bleibt geduckt. */
 const SPRUNG: Record<string, number> = { ratte: .46, pfeifratte: .46, moorkroete: .47, gummi: .46, apfel: .46, wachhund: .47, spindelspinne: .47 };
 /** Figuren, die selbst Licht geben. */
-export const LAMPE: Record<string, { r: number; s: number; c: [number, number, number] }> = { kerze: { r: 300, s: .55, c: [1, .66, .30] }, waechter: { r: 220, s: .26, c: [.22, .95, .50] } };
+export const LAMPE: Record<string, { r: number; s: number; c: [number, number, number] }> = { kerze: { r: 300, s: .55, c: [1, .66, .30] }, waechter: { r: 220, s: .26, c: [.22, .95, .50] }, koehler: { r: 210, s: .22, c: [1, .40, .10] } };
 export function gegnerLampe(b: GegBild): [number, number] | null { const G = GEGNER[b.n]!, A = G.f[b.a]!, B = G.f[b.b]!; return A[6] === undefined || B[6] === undefined ? null : [A[6] + (B[6] - A[6]) * b.q, A[7]! + (B[7]! - A[7]!) * b.q]; }
 const stelle = (Z: number[] | undefined, u: number, N: number): number => { if (!Z) return u * (N - 1); let i = 0; while (i < N - 2 && u > Z[i + 1]!) i++; return i + (u - Z[i]!) / (Z[i + 1]! - Z[i]!); };
 /** Ruhe, Angriff, Treffer, Gang … und die Stelle darin, um Sprünge von Bewegung zu unterscheiden. */
