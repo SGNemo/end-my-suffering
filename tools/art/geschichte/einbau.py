@@ -20,5 +20,5 @@ for f in sorted(von.iterdir()):
     name = SZENEN.get(s) or m[1].lower(); titel = name == 'titelbild'  # steht hinter dem Hauptmenü (src/game/titelbild.ts) und lädt beim Start
     z = ziel / ('p_titelbild.webp' if titel else f'p_story_{name}.webp')
     if not titel and name not in SZENEN.values() and not z.exists(): print('kein Platz in der Geschichte:', f.name); continue
-    b = Image.open(f).convert('RGB'); b = ofenhueter(b) if name == 'ofenhueter' else b; ImageOps.fit(b, (1920, 1080), Image.LANCZOS).save(z, quality=88, method=6); print(f.name, b.size, '->', z.name); n += 1
+    b = Image.open(f).convert('RGB'); b = ofenhueter(b) if name == 'ofenhueter' else b; ImageOps.fit(b, (1920, 1080), Image.LANCZOS).save(z, quality=78 if name[:4] == 'ende' or name == '2_letzte_bosse' else 88, method=6); print(f.name, b.size, '->', z.name); n += 1
 print(n, 'Bilder eingesetzt')
