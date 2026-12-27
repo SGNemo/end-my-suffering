@@ -19,6 +19,7 @@ import * as KOENIGIN from './chef/koenigin.ts';
 import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, RED, Stage, TEAL, TROOP_POS, w2s } from './stage.ts';
 import * as fx from './fx.ts';
 import { SPIEL } from './spiel.ts';
+import * as REGEL from './heldregel.ts';
 import { zuendet } from './zuendpunkt.ts';
 import { WESEN, anlauf, trifft, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
@@ -72,7 +73,7 @@ const farbe = (h: string): [number, number, number] => /^#[0-9a-f]{6}$/i.test(h)
 function bildVon(s: Glied, st: Stage): Bild {
   if (s.fusion) return /feuer|flamme/.test(s.fusion) ? 'feuer' : 'blitz';
   switch (s.kind) {
-    case 'schlag': return s.actor === 'main' ? st.waffenbild : 'tusche'; case 'gnade': return st.waffenbild;
+    case 'schlag': return s.actor === 'main' ? st.waffenbild : s.by === 'toter' || s.by === 'massengrab' ? 'schaufel' : 'tusche'; case 'schere': return 'schere'; case 'gnade': return st.waffenbild;
     case 'blitz': case 'ladung': return 'blitz'; case 'feuer': case 'feuertakt': case 'feuerstoss': return 'feuer';
     case 'blutung': case 'takt': case 'platzen': case 'biss': return 'blut'; case 'gift': case 'gifttakt': case 'seuche': return 'gift'; default: return 'tusche';
   }
@@ -86,7 +87,7 @@ export class Fight {
     this.bild = this.all.map(e => CHEFBILD[e]).find(Boolean) ?? null; st.world.setze(this.all.includes('blaubart') ? 'gang' : ort && ort !== 'wald' ? ORT[ort] : this.all.some(e => SCHLAF.includes(e)) ? 'schlaf' : this.all.some(e => STADT.includes(e)) ? 'stadt' : this.all.some(e => SCHLOSS.includes(e)) ? 'schloss' : this.all.some(e => e === 'moorkroete' || e === 'irrlichtG' || e === 'dasirrlicht' || e === 'gloeckner') ? 'moor' : 'wald'); placeTroops(st, c.troops); for (const t of c.troops) this.hp.set(t.id, { hp: t.hp, max: t.maxHp, bleed: 0, gift: 0, brand: 0, zunder: 0, left: true });
     for (const e of c.enemies) this.enter(e, .12 * e.slot);
     if (this.all.includes('koenigin')) { const a = new Actor({ key: 'spiegel', sprite: 'spiegel', x: SPIEGEL[0], y: SPIEGEL[1], left: false, size: 3.8, shadow: 70 }); a.fest = 'spiegel_0'; a.born = st.t; st.actors.set('spiegel', a); }
-    this.bild?.aufbau?.(this); st.spiele('auftritt', true);
+    this.bild?.aufbau?.(this); st.spiele('auftritt', true); REGEL.beginnt(st, c.spiel, ek);
   }
   /** Darstellung des Bosses aus `chef/`. */ bild: Chefbild | null;
   enter(e: EnemyState, delay: number): void {
@@ -115,7 +116,7 @@ export class Fight {
       if (this.wantClick || (this.auto() && Math.random() < .3)) { if (c.canClickAt(at)) { imp = c.click(at); this.clicks++; } this.wantClick = false; }
       imp ??= c.next(); if (!imp) break; /* Ein Boss kann aussetzen, wenn er nichts zu tun findet. */ if (!imp.steps.length) continue; this.st.ready = c.canClick(); await this.show(imp);
     }
-    this.ended = true; this.st.ready = false; if (c.over === 'sieg') { this.st.dimTo = 0; this.st.siegt = true; } await this.sleep(c.over === 'sieg' ? Math.max(1.3, !this.skip && this.bild?.abschied || 0) : 1.1);
+    this.ended = true; this.st.ready = false; if (c.over === 'sieg') { this.st.dimTo = 0; this.st.siegt = true; if (this.st.regel) this.st.regel.kerzen = 5; } await this.sleep(c.over === 'sieg' ? Math.max(1.3, !this.skip && this.bild?.abschied || 0) : 1.1);
   }
 
   private async show(imp: Impulse): Promise<void> {
@@ -139,6 +140,7 @@ export class Fight {
   /** Zündpunkt des Builds auf dem Einschlag dieses Glieds, dazu die Serie des Scharfen Auges. */
   private zuende(g: Glied, vor: number): void {
     for (const s of g.parts ?? [g]) {
+      REGEL.schritt(this.st, s, vor, ek);
       if (s.serie !== undefined) this.st.after(vor, () => { this.st.serie = s.serie!; });
       const z = s.zuend; if (z) this.st.after(z === 'schild' ? 0 : vor, () => { if (z === 'schild' || z === 'meute') this.st.spiele('geste'); if (zuendet(this.st, z, s.hits.map(h => this.st.actor(ek(h.uid))))) sfx.bass(); });
     }
@@ -195,6 +197,11 @@ export class Fight {
     if (this.bild && /^(chef|ruf|bruch|spiegel|zurueck|lied|ton|befreit)$/.test(s.kind)) { const C = A?.sprite === this.bild.look.sprite ? A : [...st.actors.values()].find(a => a.sprite === this.bild!.look.sprite), w = s.wen ?? s.gelockt; if (C) faehigkeit(st, C, s.kind === 'chef' ? s.was ?? '' : s.kind, w ? st.actor(w) : st.hero, this.vor); }
     switch (s.kind) {
       case 'schlag': {
+        if (s.by === 'toter' || s.by === 'massengrab') { // Gefallene schlagen für den Totengräber zu, je einer neben seinem Ziel. TON: Erde bricht auf, ein Toter ächzt
+          const auf = Math.min(.14, vor * .35), hit = vor - auf, look = (id: EnemyId) => LOOK[id]; T.forEach((a, k) => { const d = T.length > 1 ? .1 * k : 0; st.after(d, () => {
+            const w = REGEL.steigtAuf(st, s.tote?.[k] ?? null, look, Math.max(-2.6, a.x - 3 - .5 * k), a.y + [.5, -.9, 1.2][k % 3]!); st.after(auf, () => { if (!anlauf(st, w, a, hit, sp)) st.lunge(w, a, hit, .4 / sp, 1); });
+            st.after(vor, () => { if (!trifft(st, w, a)) { st.slash(a, false); } fx.treffer(st, a, { big: k === 0, power: .8, pal: fx.GEIST }); sfx.hieb(true); st.flinch(a, 1.2); this.apply(s, k); }); REGEL.sinktEin(st, w, vor + .32 / sp); }); }); break;
+        }
         if (s.actor === 'main') {
           const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, s.zuend === 'groll' ? SPIEL[st.waffe].sonder : -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = st.winkel, viele = T.length > 3;
@@ -202,6 +209,8 @@ export class Fight {
         } else { const hit = .3 / sp; if (A.sprite === 'ranke') { st.jab(A, hit, .15); GEF.wurzeln(st, A, T[0]!, hit); } else if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { GEF.hieb(st, A, a); if (!trifft(st, A, a)) { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); } sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
       }
+      case 'schere': { // TON: große Schere fällt zu, Fäden reißen
+        each(vor, .03, (a, k) => { fx.treffer(st, a, { big: k === 0, power: 1.25, pal: fx.BLUT, winkel: -.1 }); st.flinch(a, 1.5); fx.bluten(st, a, 1); this.ui.bleedPulse(a.key); }); st.after(vor, () => { sfx.hieb(true); sfx.platzen(); }); break; }
       case 'biss': { const hit = .22 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .28 / sp, A.key === 'egel' ? 1.9 : 1.1); each(hit, 0, a => { GEF.hieb(st, A, a); if (!trifft(st, A, a)) { st.slash(a, false, A.key === 'egel' ? RED : GOLD); fx.treffer(st, a, { pal: A.key === 'egel' ? fx.BLUT : GOLD }); fx.bluten(st, a, .35, 1, .7); } sfx.biss(); st.flinch(a, .8); }); break; }
       case 'blitz': {
         if (s.by === 'priesterin') { st.priestCharge(A, .55 + .1 * T.length); st.arc(() => st.priestTip(A), T, .1, .3); T.forEach((a, k) => fx.funkenschlag(st, a, .13 + .1 * k)); each(.13, .1, a => { st.flinch(a, .5); }); T.forEach((_, k) => st.after(.13 + .1 * k, () => sfx.arc(n + k))); }
@@ -285,7 +294,7 @@ export class Fight {
     if (s.troop?.id === 'reh' && !s.troop.dmg) { GEF.weicht(st, tgt, hit); st.after(hit, () => { this.ui.pop(tgt.at(tgt.size + .3), 'weicht aus', { name: '', icon: '', col: '#5cf0b0' }, false); this.main(s); }); return; }
     st.after(hit, () => {
       const [x, y] = tgt.at(tgt.size * .5), om = s.onMain, art = karte ? undefined : TREFFER[A.sprite]; if (!chef && om?.dmg && !om.guarded && om.dmg >= this.c.maxHp * (st.ohneBildSeit > 4 ? .03 : .09)) fx.schwer(st, st.hero, 'tusche', [1, .24, .14], 2.9); /* auch er steckt sichtbar schwere Hiebe ein */ sfx.autsch(); if (trifft(st, A, tgt, !!om?.blocked)) st.flinch(tgt, big ? 1.1 : .6, false); else { st.shake(raum ? st.stark ? 14 : 6 : big ? 14 : 7); if (raum) { /* Licht und Stoff kommen aus raumlicht.ts */ } else if (!art?.still) { st.flash(x, y, 150, om?.blocked ? [.2, .95, .9] : art?.pal[1] ?? [1, .42, .22], 1.3, .3, 1.1); st.sparks(x, y, Math.round((big ? 34 : 16) * (om?.blocked ? 1 : art?.funken ?? 1)), om?.blocked ? TEAL : art?.pal ?? GOLD, { sp: [160, 800], ang: [2.2, 4.2] }); } st.flinch(tgt, raum && !st.stark ? .5 : big ? 1.1 : .6); }
-      if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; if (s.troop.dmg) this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.troop.hp <= 0) { st.die(tgt, .1); if (tgt.geht) st.after(.1, () => GEF.ohnmacht(st, tgt)); this.ui.banner(`${TROOPS[s.troop.id].name} ist ohnmächtig`, 'Wieder dabei ab dem nächsten Lagerfeuer.'); } }
+      if (s.troop) { const b = this.hp.get(s.troop.id)!; b.hp = s.troop.hp; if (s.troop.dmg) this.ui.pop(tgt.at(tgt.size + .3), String(s.troop.dmg), { name: '', icon: '', col: '#ff9a6a' }, false); if (s.auf) { REGEL.stehtAuf(st, tgt); this.ui.banner(`${TROOPS[s.auf].name} steht wieder auf`, 'Der Totengräber lässt niemanden liegen.'); } else if (s.troop.hp <= 0) { st.die(tgt, .1); if (tgt.geht) st.after(.1, () => GEF.ohnmacht(st, tgt)); this.ui.banner(`${TROOPS[s.troop.id].name} ist ohnmächtig`, 'Wieder dabei ab dem nächsten Lagerfeuer.'); } }
       if (om && !om.guarded) { if (om.dmg) this.ui.pop(st.hero.at(3.3), `−${om.dmg}`, { name: '', icon: '', col: '#ff6a4a' }, big); else this.ui.pop(st.hero.at(3.3), 'Schild', { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } fx.heldTreffer(st, Math.min(1, om.dmg / this.c.maxHp * 5 + (big ? .35 : 0)), !om.dmg, art, raum && !st.stark); if (om.dmg) this.ui.hurt(om.dmg / this.c.maxHp, raum && !st.stark); }
       this.main(s);
     });

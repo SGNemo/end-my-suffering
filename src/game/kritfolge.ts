@@ -1,9 +1,10 @@
 /** Was ein kritischer Treffer in der Welt anrichtet, sobald die Impact-Frames aufbrechen. Bis dahin steht alles still, dann entlädt es sich auf einmal.
- *  Je Waffe ein eigener Ablauf: Das Schwert reißt die Luft entlang seiner Schnitte auf, die Schaufel lässt den Boden in einer Reihe aufbrechen, der Besen wirft einen Wirbel aus Ruß an.
+ *  Je Waffe ein eigener Ablauf: Das Schwert reißt die Luft entlang seiner Schnitte auf, die Schaufel lässt den Boden in einer Reihe aufbrechen, der Besen wirft einen Wirbel aus Ruß an, die Schere näht das Ziel in der Luft zu und schneidet alles auf.
  *  Bausteine nur aus natur.ts, Licht nur über schein.ts. Im ruhigen Modus und ab Tempo 4× bleibt es beim einfachen Treffer. */
 import * as N from './natur.ts';
 import { K } from './shaders.ts';
 import { leuchte } from './schein.ts';
+import { reisst, ROT, saum, schereZu } from './naht.ts';
 import { AURA, type Actor, type Pal, type Riss, type Stage } from './stage.ts';
 import type { V3 } from './gl.ts';
 
@@ -14,7 +15,7 @@ export function kritfolge(st: Stage, a: Actor, pal: Pal, w: number, g: number): 
   st.after((bild?.halt ?? 0) * .1 + .004, () => {
     const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); st.traege(.22); st.shake(30 * g); st.gegenlicht(x, y); st.welle(gx, gy - 30, 1500, 30, .75);
     leuchte(st, 'schlag', x, y - 60, pal, { r: 1750 * g, s: 2.1, lang: 2.4, h: gy - y + 60, wetter: .9 });
-    if (st.waffe === 'schaufel') beben(st, gx, gy, pal, g); else if (st.waffe === 'besen') wirbel(st, gx, gy, pal, g); else spalt(st, L.slice(0, 3), x, y, gy, pal, g);
+    if (st.waffe === 'schaufel') beben(st, gx, gy, pal, g); else if (st.waffe === 'besen') wirbel(st, gx, gy, pal, g); else if (st.waffe === 'schere') naehte(st, L, x, y, gy, pal, g); else spalt(st, L.slice(0, 3), x, y, gy, pal, g);
   });
 }
 
@@ -29,6 +30,16 @@ function spalt(st: Stage, L: Riss[], mx: number, my: number, gy: number, pal: Pa
     leuchte(st, 'schlag', l.x - c * 600, l.y - s * 600, pal, { r: 900, s: 1.3, vx: c * 7000, vy: s * 7000, lang: 1.6, delay: .05 * j }); });
   // Zum Schluss läuft alles im Ziel zusammen
   st.after(.30, () => { st.shake(24 * g); st.stoss(.045, mx, my); st.welle(mx, my, 1000, 26, .5); N.explosion(st, mx, my, { r: 215 * g, pal, rauch: [.20, .13, .19], dur: 1.15, dunkel: true }); N.funken(st, mx, my, 70 * g, { pal, tempo: [400, 2200], winkel: [-3.6, .5], leben: [.25, 1], boden: gy, w: 3 }); N.splitter(st, mx, gy - 10, gy, 12 * g, { kraft: 1.3, glut: pal[1], liegt: .3 }); leuchte(st, 'schlag', mx, my, pal, { r: 1500 * g, s: 2, lang: 1.6, h: gy - my, wetter: .7 }); });
+}
+
+/** Schere: Aus jedem Schnitt wird eine Naht, Stich für Stich in der Luft. Dann fallen zwei Klingen zu, und alle Nähte springen auf einmal auf. */
+function naehte(st: Stage, L: Riss[], mx: number, my: number, gy: number, pal: Pal, g: number): void {
+  const T = .30, S = (L.length > 1 ? L : [L[0]!, { ...L[0]!, w: L[0]!.w + 1.3 }]).slice(0, 4).map((l, j) => ({ x: mx + (l.x - mx) * .4, y: my + (l.y - my) * .4 + 12 * j, w: l.w, n: 13 - j }));
+  S.forEach((l, j) => { st.run(T + .42, q => { const auf = Math.max(0, (q - T) / .42); saum(st, l.x, l.y, l.w, 330 * g, l.n, Math.min(1, (q - .03 * j) / (T * .62)), auf ** .6, 1.3, 1.25); });
+    for (let i = 0; i < 5; i++) { const u = (i / 2 - 1) * 300 * g, X = l.x + Math.cos(l.w) * u, Y = l.y + Math.sin(l.w) * u; if (Y < 40 || Y > 980) continue; for (const s of [-1, 1]) N.funken(st, X, Y, 8 * g, { pal: ROT, tempo: [240, 1300], winkel: [l.w + s * 1.57 - .4, l.w + s * 1.57 + .4], leben: [.2, .8], boden: gy + 40, delay: T + .05 + .01 * i }); } });
+  schereZu(st, mx, my, -.10, 860 * g, pal, .46, T - .06);
+  st.after(T + .02, () => { st.shake(26 * g); st.stoss(.045, mx, my); st.welle(mx, my, 1000, 26, .5); for (const dir of [1, -1]) N.spritzer(st, mx, my, { r: 190 * g, farbe: [.36, .01, .02], dir, boden: gy, dur: .8 }); N.explosion(st, mx, my, { r: 150 * g, pal: ROT, rauch: [.18, .07, .08], dur: 1, dunkel: true }); st.r.arena.spur('blut', mx, gy, 90 * g, 1); leuchte(st, 'schlag', mx, my, pal, { r: 1550 * g, s: 2, lang: 1.6, h: gy - my, wetter: .7 }); });
+  for (const s of [-1, 1]) reisst(st, [mx + s * 420, my - 260], [mx - s * 60, my + 40], T);
 }
 
 /** Schaufel: Der Schlag läuft unter dem Boden weiter. Links und rechts vom Ziel bricht nacheinander die Erde auf, Licht schießt aus den Löchern, zuletzt regnet alles herunter. */

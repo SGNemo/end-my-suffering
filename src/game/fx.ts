@@ -68,7 +68,7 @@ export const faellt = (st: Stage, a: Actor, bild: Bild, c: V3): void => { const 
 // ---------- Hieb ----------
 export interface Hieb { power?: number; big?: boolean; krit?: boolean; pal?: Pal; winkel?: number; /** Hieb des Helden: bricht durch, 0..1 nach Stärke des Builds */ held?: number; }
 export function treffer(st: Stage, a: Actor, o: Hieb = {}): void {
-  const stumpf = o.held !== undefined && st.waffe !== 'schwert' && st.waffe !== 'axt'; // Schaufel und Besen schneiden nicht
+  const stumpf = o.held !== undefined && !st.schneidet; // Schaufel und Besen schneiden nicht
   const { power = 1, big = false, krit = false } = o, pal = krit ? KRIT : o.pal ?? STAHL, [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0), w = o.winkel ?? rnd(-.9, .5), k = big ? Math.min(1.45, .9 + .25 * power) : .55;
   if (big) { einschlag(st, x, y, o.held !== undefined && pal === STAHL ? AURA[1] : pal[1], o.held !== undefined ? .09 : .05 * power, o.held !== undefined ? st.waffenbild : 'tusche', w); st.gegenlicht(x, y); if (o.held !== undefined && !st.calm && st.tempo < 2.5) st.kamera.ruck(st.t, w, krit ? 40 : 26); st.welle(x, y, 520 * k, 20 * k, .38); st.stoss(krit ? .055 : .04, x, y); }
   st.shake(big ? 17 * power : 6);
