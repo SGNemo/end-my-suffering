@@ -75,9 +75,9 @@ function holt(st: Stage, A: Actor, ab: number): void {
 /** Der Schatten des Steins über dem Helden: ein dunkles Rund mit Loch, durch das ein Fleck Licht fällt. Am Rand glimmt es, damit man ihn auch im Dunkeln sieht. */
 function schwebt(st: Stage, dt: number): void {
   const ziel = S.strophe / B.machandel.strophen; S.schatten += (ziel - S.schatten) * Math.min(1, dt * (ziel > S.schatten ? 3 : 14)); const k = S.schatten; if (k < .02 || imBild(st)) return;
-  const [x, y] = st.hero.at(0), r = SCHATTEN * (.42 + .58 * k), beb = st.calm ? 0 : Math.sin(st.t * 2.8) * 3 * k, D: V3 = [.004, .004, .006]; for (let i = 0; i < 3; i++) st.r.img.box(K.FLECK, x + beb, y + 6, r, r * .42, 1, 1, [i * 3.7], D, D, D, .55 * k);
-  st.r.add.box(K.RING, x + beb, y + 6, r * 1.2, r * .5, 1.2, 1.2, [.05], GLUT[1], undefined, undefined, .55 * k); st.r.add.box(K.RING, x + beb, y + 6, r * .32, r * .135, 1.2, 1.2, [.09], GLUT[1], undefined, undefined, .4 * k); st.r.add.glow(x + beb, y + 6, r * .24, [.66, .76, .95], .30 * k, .42);
-  if (k > .55 && !st.calm && Math.random() < dt * 14 * k) { const px = x + rnd(-1, 1) * r * .8, py = y + rnd(-.3, .3) * r; st.run(.5, (_, u) => st.r.img.seg(K.LINE, px, py - 620 * (1 - u * u) - 9, px, py - 620 * (1 - u * u), 2.4, 5, MEHL, MEHL, MEHL, .5)); } // Mahlstaub rieselt voraus
+  const [x, y] = st.hero.at(0), r = SCHATTEN * (.42 + .58 * k), beb = st.calm ? 0 : Math.sin(st.t * 2.8) * 3 * k, D: V3 = [.004, .004, .006]; for (let i = 0; i < 3; i++) st.r.img.box(K.FLECK, x + beb, y + 6, r * 1.95, r * .82, 1, 1, [i * 3.7], D, D, D, .8 * k);
+  st.r.add.box(K.RING, x + beb, y + 6, r * 1.2, r * .5, 1.2, 1.2, [.075], GLUT[1], undefined, undefined, 1.25 * k); st.r.add.box(K.RING, x + beb, y + 6, r * .32, r * .135, 1.2, 1.2, [.12], GLUT[1], undefined, undefined, .9 * k); st.r.add.glow(x + beb, y + 6, r * .24, [.66, .76, .95], .30 * k, .42);
+  if (k > .55 && !st.calm && Math.random() < dt * 14 * k) { const px = x + rnd(-1, 1) * r * .8, py = y + rnd(-.3, .3) * r; st.run(.5, (_, u) => st.r.img.seg(K.LINE, px, py - 620 * (1 - u * u) - 30, px, py - 620 * (1 - u * u), 1.1, 4, MEHL, MEHL, MEHL, .22)); } // Mahlstaub rieselt voraus
 }
 /** Sein Ruf läuft als Welle aus Glut und warmer Luft über den Hof, je Strophe weiter. */
 function ruft(st: Stage, A: Actor, n: number): void {
@@ -93,7 +93,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
     blatt = b; const P = MACHANDEL_P, M = Math.max(.6, 1.5 * st.r.quality), R = matt ? Math.floor(t * 1.4) % 2 ? P.matt : P.matt2 : hoch ? machandelSchlag(t * 7.4, st.calm ? .4 : 1) : zuckt ? P.treff2 : st.calm ? P.ruhe : machandelRuhe(t, singt);
     const c = J ? maleSatz(F, J, x, y, 1 / 12, t, M, HB) : F.male(R, x, y, 1 / 12, t, M, HB); S.augen = F.augen(); S.schnabel = F.ort(singt ? 'maul' : 'spitze', S.schnabel); S.hals = F.ort('stein', S.hals); S.federn = [0, 1, 2, 3, 4, 5].map(i => F.ort('f' + i, S.federn[i] ?? [0, -160])); st.r.heroPic(FIGUR, c);
   }
-  if (eigen) die = 0; const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * da, rot = J ? o.rot : o.rot * .3, Y = y - S.hoch * (74 + (st.calm ? 0 : 12 * Math.sin(t * 3.7 + 1))), voll = S.strophe / B.machandel.strophen, brennt = S.glut.reduce((p, q) => p + q, 0) / 6;
+  if (eigen) die = 0; const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * da, rot = J ? o.rot : o.rot * .3, Y = y - S.hoch * (34 + (st.calm ? 0 : 12 * Math.sin(t * 3.7 + 1))), voll = S.strophe / B.machandel.strophen, brennt = S.glut.reduce((p, q) => p + q, 0) / 6;
   if (wach(st, a)) for (const [u, v] of S.augen) { st.r.add.glow(x + u * m, Y + v * m, 11 + 5 * voll, GLUT[1], (matt ? .2 : .6 + .5 * voll) * k, .6); st.r.add.glow(x + u * m, Y + v * m, 3, GLUT[0], (matt ? .3 : 1.0) * k, .8); }
   if (k > .1 && !imBild(st)) S.federn.forEach(([u, v], i) => { const g = S.glut[i]! * (a.dead ? nachglut(st, a) : 1); if (g < .03) return; const X = x + u * m, Z = Y + v * m, h = (124 + 18 * (i % 3)) * g * k; N.feuer(st, X, Z + 12, h, { breite: h * .40, pal: GLUT, saat: .13 + i * .157, amp: .95 * g, neigung: .12 }); st.r.add.glow(X, Z, 74 * g, GLUT[1], .42 * g * k); if (!st.calm && Math.random() < dt * 4 * g) N.glut(st, X, Z - 10, 1, { pal: GLUT, weit: 14, steig: 90, dur: 1.2 }); });
   st.r.lights.push({ x, y: Y - 160, r: 430 + 160 * brennt, s: (.38 + .22 * voll + .55 * brennt * (st.calm ? 1 : .92 + .08 * Math.sin(t * 17))) * k, c: [1, .62, .32] });
@@ -110,7 +110,7 @@ bewegt('machandel', {
     st.after(1.03, () => { if (!st.calm) st.shake(8); N.staub(st, x, y + 4, { r: 210, al: .55, farbe: MEHL }); federn(st, x, y - 60, 26, .8, y + 10); N.glut(st, x, y - 70, 30, { pal: GLUT, weit: 190, steig: 190, dur: 2.4 }); });
     st.after(1.5, () => leuchte(st, 'feuer', x, y - 80, GLUT, { r: 1300, s: 1.25, lang: 2.6 })); zerfaellt(st, a, { stoff: 'glut', pal: GLUT, ab: 1.7, dur: 2.1, zieht: [.5, -.86], wind: [-54, -120], rauch: [.20, .19, .21], hell: 1.4, eigen: .3, n: 820 });
     // Der Stein: rollt aus der Glut nach links, wird langsamer, kippt
-    st.run(3.75, q => { if (n !== S.lauf) return; const d = 158, u = klemm(q / 1.7), w = 1 - (1 - u) ** 2.2, X = x - 60 - 330 * w, kipp = klemm((q - 1.62) / .62), s = S.s ??= { x: X, y, boden: y + 16, lage: 4, rot: 0, d, al: 0 }; s.x = X; s.al = klemm(q * 2.6); s.rot = kipp > 0 ? s.rot * .9 : -(330 * w) / (d / 2); s.lage = 4 + 4 * kipp ** 1.8; s.y = s.boden - d * (.49 - .36 * kipp ** 1.8); }, 1.85);
+    st.run(3.75, q => { if (n !== S.lauf) return; const d = 158, u = klemm(q / 1.7), w = 1 - (1 - u) ** 2.2, X = x - 60 - 330 * w, kipp = klemm((q - 1.62) / .62), s = S.s ??= { x: X, y, boden: y + 16, lage: 5, rot: 0, d, al: 0 }; s.x = X; s.al = klemm(q * 2.6); s.rot = kipp > 0 ? s.rot * .9 : -(330 * w) / (d / 2); s.lage = 5 + 3 * kipp ** 1.6; s.y = s.boden - d * (.49 - .36 * kipp ** 1.8); }, 1.85);
     st.after(4.1, () => { if (n !== S.lauf || !S.s) return; if (!st.calm) st.shake(5); N.staub(st, S.s.x, S.s.boden, { r: 130, al: .5, farbe: MEHL }); N.splitter(st, S.s.x, S.s.boden - 6, S.s.boden + 4, 8, { kraft: .5 }); }); // TON: letzter Ruf, Verglühen, Stein rollt und kippt
   },
 });
@@ -147,7 +147,7 @@ export const MACHANDEL_BILD: Chefbild = {
   },
   schlag(f, A, ziel, hit) {
     const st = f.st, fall = st.t < S.stein; if (fall) { if (S.treffer++) springt(st, ziel, hit); else { S.strophe = 0; faellt(st, ziel, hit); } holt(st, A, hit + (S.treffer > 1 ? .55 : 1.9)); } else { art = (art + 1) % 3; [hackt, taucht, fegt][art]!(st, A, ziel, hit); }
-    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], fall ? 'muehlstein' : 'kralle', fall ? Math.PI / 2 : Math.PI); });
+    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], fall ? 'muehlstein' : 'schwinge', fall ? Math.PI / 2 : Math.PI); });
   },
   schritt(f, s, A, vor) {
     const st = f.st, P = MACHANDEL_P, brennt = s.von ?? 0;

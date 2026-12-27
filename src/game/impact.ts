@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, muehlstein: 35, schaedel: 30 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, muehlstein: 35, schwinge: 38, schaedel: 30 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -167,6 +167,11 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float loch=1.-sst(26.,34.,r+20.*(rb(p*2.)-.5));
     if(ph<1.5){ x=mix(PAPIER,TINTE,sp*(1.-.0*ring)); x=mix(x,PAPIER*.92,sp*ring*.55); x=mix(x,TINTE,fig); x=mix(x,C,loch*(1.-fig)); }
     else { x=mix(TINTE,C*(.25+.75*g),sst(.55,.62,rr(vec2(A*900.,R*.05))+.25*g-.05)*(1.-sp)*.6); x=mix(x,mix(C,TINTE,.0),sp); x=mix(x,PAPIER,sp*ring); x=mix(x,TINTE,fig*.95); x=mix(x,kontur,rand); x=mix(x,PAPIER,loch*(1.-fig)); } }
+  else if(uArt==38){ // Schwinge: ein Fächer aus Schwungfedern schlägt quer übers Bild, ihre Spitzen brennen
+    vec2 q=vec2(l+640.,h+430.); float R=length(q), A=atan(q.y,q.x)+(ph<1.5?.10:0.), B=.118, a=A/B, c=floor(a), f=abs(fract(a)-.5)*B*R, W=(ph<1.5?980.:1240.+90.*gross)+150.*sin(c*.9+.6)-60.*hz(c+3.), u=R/W, br=.046*R*sqrt(max(0.,1.-u*u*u*u))*sst(120.,420.,R)+(rr(vec2(R*1.4,c*70.+s*90.))-.5)*12.;
+    float feder=(1.-sst(-1.5,1.5,f-br))*step(-.35,A)*step(A,1.35)*step(R,W), kiel=1.-sst(1.,3.,f-4.5*(1.-u)), fahne=step(.80,fract((R-f*1.5)/27.+.4*rb(vec2(c*50.,R*.3))))*step(.22,f/max(br,1.)), brand=sst(.62,.70,u+.20*(rr(vec2(R*.8,f*3.+c*60.))-.5));
+    if(ph<1.5){ x=mix(TINTE,C*.5,sst(.60,.66,rr(vec2(R*.05+s*300.,A*900.))*.8+.3*g)*.6); x=mix(x,PAPIER,feder); x=mix(x,TINTE,feder*max(kiel,fahne)); x=mix(x,C,feder*brand*.9); x=mix(x,TINTE*.4,fig); x=mix(x,kontur,rand); }
+    else { x=mix(PAPIER,C,sst(.60,.66,rr(vec2(R*.05+s*300.,A*900.))*.8+.3*g)*.8); x=mix(x,TINTE,feder); x=mix(x,PAPIER,feder*max(kiel,fahne)*(1.-brand)); x=mix(x,C,feder*brand); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); } }
   else if(uArt==35){ // Mühlstein: eine schwere Scheibe mit geschwungenen Mahlfurchen, Loch in der Mitte, darunter reißt der Hof auf
     vec2 b=d*vec2(1.,1.42); float R=length(b), A=atan(b.y,b.x)+hz(3.)*.5, W=ph<1.5?270.:430.+130.*gross, rau=(rr(p*.8+s*140.)-.5)*16., stein=1.-sst(-2.,2.,R-W*(1.-.05*step(.72,rb(vec2(A*160.+s*70.,40.))))+rau), auge=1.-sst(-2.,2.,R-W*.27+rau*.5), rille=0.;
     float a=A/.7854+R/W*.75, c=floor(a), f=fract(a); for(int i=0;i<3;i++){ float n=float(i), k=abs(f-.10-.30*n)*.7854*R; rille=max(rille,(1.-sst(1.,3.,k-W*(.020-.004*n)+rau*.16))*step(W*(.36+.17*n),R)*step(R,W*.93)); }
