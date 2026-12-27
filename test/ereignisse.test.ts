@@ -47,7 +47,7 @@ test('Jede Karte lässt sich genau einmal verbessern, und kein Kampf hängt sich
   }
 });
 test('Relikte ändern Regeln: Kerzenstummel, Sargnagel, Strohpuppe, Maske, Kinderschuh', () => {
-  const zweite = (relikte?: typeof RELIK_IDS) => { const c = kampf({ axt: 200, ...(relikte && { relikte }) }); c.click(); return c.enemies.filter(e => e.hp <= 0).length; };
+  const zweite = (relikte?: typeof RELIK_IDS) => { const c = kampf({ axt: 215, ...(relikte && { relikte }) }); c.click(); return c.enemies.filter(e => e.hp <= 0).length; };
   assert.ok(zweite(['stummel']) > zweite()); assert.equal(kampf({ relikte: ['nagel'] }).click()!.steps[0]!.krit, true);
   const p = kampf({ relikte: ['puppe'], hp: 100, maxHp: 100, kraft: { hp: 50, dmg: 50 } }); let i = p.next(); while (i && i.cause !== 'gegner') i = p.next(); assert.equal(p.hp, 100); while (!p.over) p.next(); assert.equal(p.over, 'niederlage');
   const m = kampf({ relikte: ['maske'], cards: ['haut'] }); for (let k = 0; k < 20; k++) m.next(); assert.equal(m.shield, 0);

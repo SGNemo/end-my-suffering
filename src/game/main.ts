@@ -2,7 +2,7 @@ import { Anzeige, LANG, type Lage } from './leistung.ts';
 import * as natur from './natur.ts';
 import * as fx from './fx.ts';
 import { Combat } from '../core/combat.ts';
-import { B, CARDS, ENEMIES, CARD_IDS, FINSTERNIS, HERD, LADEN, MAX_TROOPS, STUFEN, TROOPS } from '../core/data.ts';
+import { B, CARDS, ENEMIES, CARD_IDS, FINSTERNIS, HERD, LADEN, MAX_TROOPS, NACH_KAMPF, STUFEN, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
@@ -27,6 +27,7 @@ import { Renderer } from './gl.ts';
 import { CARD_ICONS, COL, icon } from './icons.ts';
 import { muenzeHtml, showMap } from './mapview.ts';
 import { Lager } from './lager.ts';
+import { heilt } from './leiste.ts';
 import { kleinbild, rahmen } from './wahlplatz.ts';
 import { Wegboden } from './wegboden.ts';
 import { Orte } from './orte.ts';
@@ -263,9 +264,9 @@ const zeige = (was: keyof typeof UNTERWEGS): Promise<void> => erzaehle([UNTERWEG
 async function kampf(r: Run, p: R.Path, beute: R.Effect[] = []): Promise<void> {
       if (p.kind === 'boss' && r.map.some(n => n.tarnung)) await erwachen(r);
       const vorher = r.zaehne, c = await battle(r, p), res = R.settle(r, p, c, save.meta), f = fight!; fight = null; if (res.unlocked) keep();
-      if (r.done) return; camp(r);
-      if (p.kind === 'boss') { keep(); sfx.sieg(); const o = ORTTEXT[R.etappe(R.chef(r)).ort]; await ui.choose({ title: CHEFTEXT[r.route[r.akt - 1]!].sieg, sub: o.text, cls: 'ergebnis gut', opts: [{ html: o.los, cls: 'btn' }], foot: `Du hast dich ausgeruht: Leben ${r.hp} von ${r.maxHp}.` }); }
-      const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [`+${r.zaehne - vorher} Zähne.`, long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
+      if (r.done) return; heilt(res.geheilt); camp(r);
+      if (p.kind === 'boss') { keep(); sfx.sieg(); const o = ORTTEXT[R.etappe(R.chef(r)).ort]; await ui.choose({ title: CHEFTEXT[r.route[r.akt - 1]!].sieg, sub: o.text, cls: 'ergebnis gut', opts: [{ html: o.los, cls: 'btn' }], foot: `Du hast dich ausgeruht und bist wieder bei vollem Leben: ${r.hp} von ${r.maxHp}.` }); }
+      const long = c.longest.length >= 3 ? `Längste Kette: ${c.longest.length} Glieder.` : ''; const sub = [`+${r.zaehne - vorher} Zähne.`, res.geheilt && p.kind !== 'boss' ? `+${res.geheilt} Leben.` : '', long, f.newChains ? `${f.newChains} neue ${f.newChains > 1 ? 'Ketten' : 'Kette'} entdeckt.` : ''].filter(Boolean).join(' ');
       if (res.joins && p.reward && (res.unlocked || !R.voll(r) || r.troops.some(t => t.id === res.joins))) { sfx.neu(); await ui.choose({ title: res.unlocked ? `Freigeschaltet: ${TROOPS[p.reward].name}` : `${TROOPS[p.reward].name} will mitkommen`, sub: res.unlocked ? 'Will sofort mitkommen und kann dir ab jetzt in jedem Run begegnen.' : 'Kämpft ab jetzt an deiner Seite.', cls: 'cards solo', opts: [{ html: troopHtml(p.reward, tsyn(r)(p.reward)), cls: TROOP_CLS, col: '#5fe0c8' }] }); placeTroops(stage, r.troops); }
       if (res.joins && !r.troops.some(t => t.id === res.joins)) await austausch(r, res.joins);
       if (res.lernt) await ausbauen(r, `${TROOPS[res.lernt].name} hat dazugelernt`, res.lernt);
@@ -434,8 +435,9 @@ async function zeigMenue(was: string, akt = 0, saat = 5): Promise<void> { geschi
   if (was !== 'karte') { r.cards = ['klinge', 'himmel', 'wunde', 'haut', 'groll', 'funke', ...(was === 'deck' ? ['rausch', 'henker', 'adern'] as CardId[] : [])]; r.troops = (['priesterin', 'wolf', 'egel'] as TroopId[]).map(id => ({ id })); r.hp = Math.round(r.maxHp * .6); placeTroops(stage, r.troops); }
   if (was === 'karte' || was === 'weg') { if (was === 'weg') for (let k = 0; k < 3; k++) { const n = R.paths(r)[0]!; r.way.push(n.id); r.stage++; } void showMap(r, { boden, ruhig: false, held: wer(), info: nodeHtml, karten: () => deck(r), auto: () => false, tick: f => ticks.push(f) }); return; }
   if (was === 'shopvoll') r.zaehne = 90;
-  if (was === 'zwischen') { const o = ORTTEXT[R.etappe(R.chef(r)).ort]; void ui.choose({ title: CHEFTEXT[r.route[r.akt]!].sieg, sub: o.text, cls: 'ergebnis gut', opts: [{ html: o.los, cls: 'btn' }], foot: `Du hast dich ausgeruht: Leben ${r.hp} von ${r.maxHp}.` }); return; }
-  void ({ erwachen: () => erwachen(r), wahl: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne. Längste Kette: 6 Glieder. 2 neue Ketten entdeckt.', R.offer(r).slice(0, 3)), wahl5: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne.', ['klinge', 'himmel', 'rausch', 'henker', 'adern']), shop: () => shop(r), shopvoll: () => shop(r), feuer: () => fireplace(r), deck: () => deck(r), besser: () => verbessern(r), ausbau: () => ausbauen(r), austausch: () => austausch(r, 'schwan'), ende: () => { r.done = true; r.killer = 'Moorkröte'; r.stage = 5; r.longest = 7; return finish(r); }, sieg: () => { r.done = r.won = true; r.stage = 26; r.longest = 14; return finish(r); }, unterwegs: async () => { for (const s of Object.values(UNTERWEGS)) await erzaehle([s], 'Weiter'); }, sieglang: () => { r.done = r.won = r.lang = true; r.stage = 26; r.longest = 14; return finish(r); } } as Record<string, () => unknown>)[was]?.();
+  if (was === 'wahl') heilt(Math.round(r.maxHp * NACH_KAMPF)); if (was === 'zwischen') { heilt(r.maxHp - r.hp); r.hp = r.maxHp; }
+  if (was === 'zwischen') { const o = ORTTEXT[R.etappe(R.chef(r)).ort]; void ui.choose({ title: CHEFTEXT[r.route[r.akt]!].sieg, sub: o.text, cls: 'ergebnis gut', opts: [{ html: o.los, cls: 'btn' }], foot: `Du hast dich ausgeruht und bist wieder bei vollem Leben: ${r.hp} von ${r.maxHp}.` }); return; }
+  void ({ erwachen: () => erwachen(r), wahl: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne. +12 Leben. Längste Kette: 6 Glieder. 2 neue Ketten entdeckt.', R.offer(r).slice(0, 3)), wahl5: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne.', ['klinge', 'himmel', 'rausch', 'henker', 'adern']), shop: () => shop(r), shopvoll: () => shop(r), feuer: () => fireplace(r), deck: () => deck(r), besser: () => verbessern(r), ausbau: () => ausbauen(r), austausch: () => austausch(r, 'schwan'), ende: () => { r.done = true; r.killer = 'Moorkröte'; r.stage = 5; r.longest = 7; return finish(r); }, sieg: () => { r.done = r.won = true; r.stage = 26; r.longest = 14; return finish(r); }, unterwegs: async () => { for (const s of Object.values(UNTERWEGS)) await erzaehle([s], 'Weiter'); }, sieglang: () => { r.done = r.won = r.lang = true; r.stage = 26; r.longest = 14; return finish(r); } } as Record<string, () => unknown>)[was]?.();
 }
 
 // ---------- Start ----------

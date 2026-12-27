@@ -1,5 +1,5 @@
 /** Ablauf eines Runs: Etappen, Angebote, Ereignisse, Belohnungen. Ohne Grafik. */
-import { B, CARDS, eigene, LADEN, ZAEHNE, CARD_IDS, CHANCE, FINSTERNIS, MAX_TROOPS, START_CARDS, STUFEN, TROOPS, TROOP_IDS } from './data.ts';
+import { B, CARDS, eigene, LADEN, ZAEHNE, CARD_IDS, CHANCE, FINSTERNIS, MAX_TROOPS, NACH_KAMPF, START_CARDS, STUFEN, TROOPS, TROOP_IDS } from './data.ts';
 import { BUILDS, gehoert, richtung } from './builds.ts';
 import type { Art } from './gefaehrten.ts';
 import type { CardId, Sig, Spielweise, Stufe, TroopId } from './data.ts';
@@ -224,12 +224,12 @@ export function kaufen(r: Run, w: Ware, m: Meta): boolean {
 
 const GLUT = [5, 6, 7, 8, 9, 10, 11, 0, 28, 2, 2, 2, 2, 2, 3, 3, 0, 10, 2, 2, 2, 2, 3, 3, 3, 0, 14, 3, 3, 3, 0, 20];
 /** Ergebnis eines Kampfs in den Run übernehmen. */
-export function settle(r: Run, p: Path, c: Combat, m: Meta): { unlocked: TroopId | null; joins: TroopId | null; /** Wer mitkommen wollte, ist schon dabei: Dafür wird er besser. */ lernt: TroopId | null; /** Es gibt einen Fund (Relikt oder verbesserte Karte, siehe `RELIKTE_AN`): nach einem Boss, einem besonderen Gegner oder einem erfüllten Pakt. */ relikt: boolean } {
+export function settle(r: Run, p: Path, c: Combat, m: Meta): { unlocked: TroopId | null; joins: TroopId | null; /** Wer mitkommen wollte, ist schon dabei: Dafür wird er besser. */ lernt: TroopId | null; /** Es gibt einen Fund (Relikt oder verbesserte Karte, siehe `RELIKTE_AN`): nach einem Boss, einem besonderen Gegner oder einem erfüllten Pakt. */ relikt: boolean; /** So viel Leben kam nach dem Kampf dazu. */ geheilt: number } {
   r.longest = Math.max(r.longest, c.longest.length); r.kills += c.enemies.filter(e => e.hp <= 0).length;
   if (c.revived) gibKarte(r, 'zweites');
   const ruhe = traegt(r, 'laterne') ? RB.ruhe : 1;
-  if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { unlocked: null, joins: null, lernt: null, relikt: false }; }
-  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * .1 * ruhe)); r.glut += GLUT[passend(r)]!; const pakt = paktGilt(r, p); r.zaehne += verdienst(r, { kind: p.kind, col: passend(r) }); if (pakt) delete r.pakt;
+  if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { unlocked: null, joins: null, lernt: null, relikt: false, geheilt: 0 }; }
+  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * NACH_KAMPF * ruhe)); r.glut += GLUT[passend(r)]!; const pakt = paktGilt(r, p); r.zaehne += verdienst(r, { kind: p.kind, col: passend(r) }); if (pakt) delete r.pakt;
   let unlocked: TroopId | null = null;
   if (p.kind === 'besonders' && p.reward) {
     r.glut += 4;
@@ -240,15 +240,15 @@ export function settle(r: Run, p: Path, c: Combat, m: Meta): { unlocked: TroopId
   if (p.reward && !r.troops.some(t => t.id === p.reward)) { addTroop(r, p.reward); joins = p.reward; }
   const lernt = p.reward && !joins && ausbaubar(r).some(a => a.id === p.reward) ? p.reward : null;
   if (p.kind === 'boss') { if (!m.chefs.includes(chef(r))) m.chefs.push(chef(r)); if (chef(r) === 'zahnfee') r.geschenk = true; if (r.akt === r.route.length - 1) { r.done = true; r.won = true; } else weiter(r, m); }
-  return { unlocked, joins, lernt, relikt: !r.done && (pakt || p.kind === 'boss' || p.kind === 'besonders') };
+  return { unlocked, joins, lernt, relikt: !r.done && (pakt || p.kind === 'boss' || p.kind === 'besonders'), geheilt: r.hp - Math.round(c.hp) };
 }
 /** Ereignisse, die noch nicht dran waren. Reichen sie nicht für eine Karte, beginnt es von vorn. */
 function neueEvents(r: Run): string[] {
   const neu = EVENTS.map(e => e.id).filter(e => !r.gesehen?.includes(e)); if (neu.length >= 5) return neu; r.gesehen = []; return EVENTS.map(e => e.id);
 }
-/** Nach einem Boss: neue Etappe mit eigener Karte. Eine Nacht Ruhe gibt es dazu. */
+/** Nach einem Boss: neue Etappe mit eigener Karte und wieder volles Leben. */
 export function weiter(r: Run, m: Meta): void {
-  r.akt++; r.way = []; r.map = buildMap(r.seed, r.pool, m.unlocked, neueEvents(r), chef(r), r.akt); r.hp = Math.max(r.hp, Math.round(r.maxHp * .8));
+  r.akt++; r.way = []; r.map = buildMap(r.seed, r.pool, m.unlocked, neueEvents(r), chef(r), r.akt); r.hp = r.maxHp;
 }
 /** `id` kommt an die Stelle von `out` und übernimmt dessen Ausbau, sonst lohnte sich ein Tausch nur am Anfang. */
 export function swapTroop(r: Run, out: TroopId, id: TroopId): void { if (!r.troops.some(t => t.id === id)) r.troops = r.troops.map(t => t.id === out ? { ...t, id } : t); }
