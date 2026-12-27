@@ -123,7 +123,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'ballsaal' | 'rosen' | 'brunnen';
+export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'machandel' | 'ballsaal' | 'rosen' | 'brunnen';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -140,6 +140,7 @@ export const BOSSE = {
   frost:       { stufe: 0, name: 'Das erfrorene Dorf', ort: 'winter', fights: FIGHTS, boss: ['frost'], bereit: true },
   hans:        { stufe: 0, name: 'Der Dornenwald', ort: 'dorn', fights: FIGHTS, boss: ['hans'], bereit: true },
   nixe:        { stufe: 0, name: 'Der stille Teich', ort: 'teich', fights: FIGHTS, boss: ['nixe'], bereit: true },
+  machandel:   { stufe: 0, name: 'Der Machandelhof', ort: 'machandel', fights: FIGHTS, boss: ['machandel'], bereit: true },
   einhorn:     { stufe: 0, name: 'Der Birkenwald', ort: 'birken', fights: FIGHTS, boss: ['einhorn'], bereit: true },
   schwestern:  { stufe: 0, name: 'Der Rosengarten', ort: 'rosen', fights: FIGHTS, boss: ['schwestern'], bereit: true },
   koenigin:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], bereit: true },

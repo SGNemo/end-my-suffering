@@ -61,6 +61,7 @@ export const GEFALLEN: Record<Schauplatz, string> = {
   winter: 'Über deinen Spuren liegt schon neuer Schnee. Neben seinen liegt nie welcher.',
   hohlweg: 'Auf der Straße dreht sich ein Rad, ganz langsam, und bleibt dann stehen.',
   dorn: 'In den Dornen hängt eine Laterne mehr. Weiter hinten spielt wieder jemand Dudelsack.',
+  machandel: 'In der Küche ist noch gedeckt. Ein Platz mehr, seit heute Nacht.',
   rosen: 'Im Garten blühen zwei Rosenbüsche. An einem hängt jetzt eine Blüte mehr.',
   brunnen: 'Er nimmt die goldene Kugel auf den Arm und klopft noch einmal an die Tür. Niemand macht auf.',
   birken: 'Im Zelt der Jäger brennt noch Licht. Eine Lanze mehr steckt im Boden.',

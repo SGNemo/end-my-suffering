@@ -42,6 +42,7 @@ export const STUECKE = {
   schwestern: { ab: 12.05, lang: 108.8, ein: [0], g: .78, weiter: false },
   froschkoenig: { ab: 7.78, lang: 128, ein: [0], g: .78, weiter: false },
   kater: { ab: 17.030998, lang: 115.2, ein: [0], g: .78, weiter: false },
+  machandel: { ab: 12.162993, lang: 90, ein: [0], g: .78, weiter: false },
   einhorn: { ab: 14.158005, lang: 109.713991, ein: [0], g: .78, weiter: false },
   teufel: { ab: 10.878005, lang: 98.665986, ein: [0], g: .78, weiter: false },
   zahnfee: { ab: 11.330998, lang: 76.8, ein: [0], g: .78, weiter: false },
@@ -51,7 +52,7 @@ export type Stueck = keyof typeof STUECKE;
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
 export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
 /** Orte, die sich ein Stück teilen. Wer hier nicht steht, nimmt `kampf_<ort>`, der Wald das allgemeine. */
-const TEILT: Record<string, Stueck> = { dach: 'kampf_schloss', teich: 'kampf_winter', birken: 'kampf_dorn', hohlweg: 'kampf_dorn', thronsaal: 'kampf_theater', speicher: 'kampf_gruft', schlaf: 'kampf_gruft', hoehle: 'kampf_hoelle', brunnen: 'kampf_schloss', ballsaal: 'kampf_schloss', rosen: 'kampf_winter' };
+const TEILT: Record<string, Stueck> = { dach: 'kampf_schloss', teich: 'kampf_winter', birken: 'kampf_dorn', hohlweg: 'kampf_dorn', thronsaal: 'kampf_theater', speicher: 'kampf_gruft', schlaf: 'kampf_gruft', hoehle: 'kampf_hoelle', brunnen: 'kampf_schloss', ballsaal: 'kampf_schloss', rosen: 'kampf_winter', machandel: 'kampf_dorn' };
 /** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine. */
 export const kampfMusik = (ort: string): Stueck => TEILT[ort] ?? (`kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf');
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */

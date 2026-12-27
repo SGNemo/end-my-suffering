@@ -26,6 +26,7 @@ import TAENZERIN from './blatt/taenzerin.json' with { type: 'json' };
 import FROSCH from './blatt/froschkoenig.json' with { type: 'json' };
 import KATER from './blatt/kater.json' with { type: 'json' };
 import EINHORN from './blatt/einhorn.json' with { type: 'json' };
+import MACHANDEL from './blatt/machandel.json' with { type: 'json' };
 import HANS from './blatt/hans.json' with { type: 'json' };
 import PRINZ from './blatt/prinz.json' with { type: 'json' };
 import RUSS from './blatt/russ.json' with { type: 'json' };
@@ -48,13 +49,14 @@ const ART: Record<string, Art> = { maus: { heb: .06, stoff: [.010, .010, .014], 
   froschkoenig: { heb: .012, klar: .6, stoff: [.034, .048, .036], bieg: .95, wiegt: .9, weh: 1.1, eil: .9, atem: 1.1, hell: .80, grund: .54 },
   kater: { heb: .01, klar: 1, stoff: [.060, .042, .018], bieg: 1.15, wiegt: 1.1, weh: 1.2, eil: 1.2, atem: 1, hell: .74, grund: .54 },
   schnee: { heb: 0, stoff: [.010, .012, .020], bieg: 1.05, wiegt: .6, weh: 3.2, eil: .8, atem: .8, hell: .70, grund: .70 }, rosenrot: { heb: .08, stoff: [.030, .010, .018], bieg: 1.05, wiegt: .7, weh: 3.2, eil: .9, atem: .8, hell: .78, grund: .74 },
+  machandel: { heb: .010, klar: .35, stoff: [.026, .032, .044], bieg: .8, wiegt: .6, weh: 4.2, eil: .8, atem: 1.6, hell: .66, grund: .62 },
   einhorn: { heb: .22, stoff: [.020, .014, .024], bieg: .7, wiegt: .5, weh: 3.2, eil: 1.1, atem: 1.7, hell: 1.5, grund: .54 },
   hans: { heb: .1, stoff: [.055, .030, .018], bieg: .85, wiegt: .7, weh: 1.4 /* Stacheln sind steif */, eil: 1.1, atem: 1.2, hell: 0.80, grund: 0.80 },
   teufel: { heb: .3, stoff: [.034, .016, .018], bieg: .5, wiegt: .2, weh: 1.8, eil: .7, atem: .6, hell: 0.70, grund: 0.74 },
   heinrich: { heb: .2, stoff: [.020, .010, .014], bieg: .6, wiegt: .45, weh: 2.6, eil: .7, atem: 1.4, hell: .72, grund: .81 },
   nixe: { heb: .30, stoff: [.012, .058, .064], bieg: 1.2, wiegt: 1, weh: 3.4, eil: .6, atem: .8, hell: 0.84, grund: 0.86 } };
-const BLATT: Record<string, Blatt> = { tod: TOD, hexe: HEXE, zahnfee: FEE, gloeckner: GLOCKE, koenigin: KOENIGIN, altwolf: WOLF, faenger: FAENGER, blaubart: BLAUBART, marionette: MARIONETTE, sandmann: SAND, rumpel: RUMPEL, fee: DREIZEHN, irrlicht: IRRLICHT, frost: FROST, geist: GEIST, hans: HANS, kater: KATER, schnee: SCHNEE, rosenrot: ROSENROT, froschkoenig: FROSCH, grab: GRAB, prinz: PRINZ, russ: RUSS, teufel: TEUFEL, heinrich: HEINRICH, nixe: NIXE, maus: MAUS, einhorn: EINHORN, taenzerin: TAENZERIN };
-export type Blattname = 'tod' | 'hexe' | 'zahnfee' | 'gloeckner' | 'koenigin' | 'altwolf' | 'faenger' | 'blaubart' | 'marionette' | 'sandmann' | 'rumpel' | 'fee' | 'irrlicht' | 'frost' | 'geist' | 'grab' | 'prinz' | 'russ' | 'teufel' | 'heinrich' | 'hans' | 'kater' | 'froschkoenig' | 'nixe' | 'maus' | 'einhorn' | 'schnee' | 'rosenrot' | 'taenzerin';
+const BLATT: Record<string, Blatt> = { tod: TOD, hexe: HEXE, zahnfee: FEE, gloeckner: GLOCKE, koenigin: KOENIGIN, altwolf: WOLF, faenger: FAENGER, blaubart: BLAUBART, marionette: MARIONETTE, sandmann: SAND, rumpel: RUMPEL, fee: DREIZEHN, irrlicht: IRRLICHT, frost: FROST, geist: GEIST, hans: HANS, kater: KATER, machandel: MACHANDEL, schnee: SCHNEE, rosenrot: ROSENROT, froschkoenig: FROSCH, grab: GRAB, prinz: PRINZ, russ: RUSS, teufel: TEUFEL, heinrich: HEINRICH, nixe: NIXE, maus: MAUS, einhorn: EINHORN, taenzerin: TAENZERIN };
+export type Blattname = 'tod' | 'hexe' | 'zahnfee' | 'gloeckner' | 'koenigin' | 'altwolf' | 'faenger' | 'blaubart' | 'marionette' | 'sandmann' | 'rumpel' | 'fee' | 'irrlicht' | 'frost' | 'geist' | 'grab' | 'prinz' | 'russ' | 'teufel' | 'heinrich' | 'hans' | 'kater' | 'machandel' | 'froschkoenig' | 'nixe' | 'maus' | 'einhorn' | 'schnee' | 'rosenrot' | 'taenzerin';
 
 /** Wie tief ein Körper ist (Kampfpunkte von ganz hinten bis ganz vorn), wie nah die Kamera steht, Maschenweite des Netzes (Bildpunkte im Blatt) und ab welchem Sprung (Anteil der Tiefe) es aufreißt. */ const TIEF = 100, NAH = 1 / 1100, MASCHE = 4, RISS = .08;
 /** Das Netz liegt über der Zeichnung und wird in die Tiefe gezogen (`uZ` oben). Wo ein Arm oder Stab vor etwas anderem steht, reißt es genau an der Tuschelinie auf: `uLage` 0 zeichnet alles samt der vorderen Seite solcher Risse, 1 ihre hintere Seite, 2 was dahinter liegt (`uH`, `uZ` unten). */
@@ -63,7 +65,7 @@ precision highp float; precision highp int; uniform highp sampler2D uF,uZ; unifo
 float tief(vec2 e){ vec2 u=(uR.xy+clamp(e,vec2(1.),uR.zw-1.))/uG; return textureLod(uZ,vec2(u.x,u.y*.5+(uLage==2?.5:0.)),0.).r; }
 void main(){ int c=gl_VertexID%6,k=gl_VertexID/6; vec2 m=vec2(k%uN.x,k/uN.x),ecke=vec2(c==1||c==2||c==4?1:0,c==2||c==4||c==5?1:0),ma=uR.zw/vec2(uN),e=(m+ecke)*ma; vE=e; float z=tief(e); vMitte=-1.;
  if(uLage<2){ float lo=9.,hi=-9.; for(int i=0;i<9;i++){ float d=tief((m+vec2(i%3,i/3)*.5)*ma); lo=min(lo,d); hi=max(hi,d); } if(hi-lo>${RISS}){ vMitte=(hi+lo)*.5; z=uLage==0?max(z,hi-${(RISS * .5).toFixed(4)}):min(z,lo+${(RISS * .5).toFixed(4)}); } else if(uLage==1){ gl_Position=vec4(9.,9.,9.,1.); return; } }
- vec2 u=(uR.xy+clamp(e,vec2(1.),uR.zw-1.))/uG,q=(e-uFuss)/uFein; vQ=q; for(int i=0;i<5;i++){ if(uGb[i].x<=0.) continue; vec2 a=uGa[i].xy,d=uGa[i].zw-a,v=q-a; float l=length(d); d/=l; float s=dot(v,d),w=smoothstep(-5.,9.,s)*smoothstep(uGb[i].x+7.,uGb[i].x,abs(d.x*v.y-d.y*v.x))*smoothstep(l+26.,l+12.,s)*uGb[i].y,C=cos(w),S=sin(w); q=a+vec2(v.x*C-v.y*S,v.x*S+v.y*C); }
+ vec2 u=(uR.xy+clamp(e,vec2(1.),uR.zw-1.))/uG,q=(e-uFuss)/uFein; vQ=q; for(int i=0;i<5;i++){ if(uGb[i].x<=0.) continue; vec2 a=uGa[i].xy,d=uGa[i].zw-a,v=q-a; float l=length(d); d/=l; float s=dot(v,d),R=max(0.,uGb[i].x-30.),w=smoothstep(-5.,9.+R*1.5,s)*smoothstep(uGb[i].x+7.+R*.5,uGb[i].x,abs(d.x*v.y-d.y*v.x))*smoothstep(l+26.,l+12.,s)*uGb[i].y,C=cos(w),S=sin(w); q=a+vec2(v.x*C-v.y*S,v.x*S+v.y*C); }
  float h=clamp(-q.y/240.,0.,1.2),w=textureLod(uF,u,0.).b,s=uT*uA.y*6.2831*.35,atem=sin(uT*1.55); z=(z-uAchse.y)*${TIEF.toFixed(1)}-(uLage==2?1.5:0.);
  q.y-=uA.z*atem*smoothstep(.25,.85,h); z+=uA.z*1.6*atem*smoothstep(.35,.6,h)*smoothstep(1.,.7,h);
  q-=vec2(sin(s-q.y*.030+q.x*.011)+.45*sin(s*1.7-q.y*.055+2.)-uWind*2.2,.35*sin(s*1.2-q.x*.04+1.)+abs(uWind)*-.5)*uA.x*w; z+=1.6*uA.x*w*sin(s*.9-q.y*.04+q.x*.02);
@@ -149,7 +151,7 @@ export class Blattfigur {
   /** Ein Punkt auf einem losen Glied dreht sich mit ihm, wie im Netz. */
   private amGlied(o: number[]): number[] {
     const st = (u: number, w: number, v: number) => { const k = Math.max(0, Math.min(1, (v - u) / (w - u))); return k * k * (3 - 2 * k); }; let [x, y] = o as [number, number];
-    for (const [n, [ax, ay, bx, by, r]] of Object.entries(this.B.posen[this.jetzt.b]!.glied ?? {}) as [string, [number, number, number, number, number]][]) { const l = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / l, dy = (by - ay) / l, vx = x - ax, vy = y - ay, s = vx * dx + vy * dy, w = st(-5, 9, s) * st(r + 7, r, Math.abs(dx * vy - dy * vx)) * st(l + 26, l + 12, s) * this.winkel(this.jetzt, n), C = Math.cos(w), S = Math.sin(w); x = ax + vx * C - vy * S; y = ay + vx * S + vy * C; }
+    for (const [n, [ax, ay, bx, by, r]] of Object.entries(this.B.posen[this.jetzt.b]!.glied ?? {}) as [string, [number, number, number, number, number]][]) { const l = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / l, dy = (by - ay) / l, vx = x - ax, vy = y - ay, s = vx * dx + vy * dy, R = Math.max(0, r - 30), w = st(-5, 9 + R * 1.5, s) * st(r + 7 + R * .5, r, Math.abs(dx * vy - dy * vx)) * st(l + 26, l + 12, s) * this.winkel(this.jetzt, n), C = Math.cos(w), S = Math.sin(w); x = ax + vx * C - vy * S; y = ay + vx * S + vy * C; }
     return [x, y, ...o.slice(2)];
   }
   /** Von der Zeichnung auf den Kampfplatz, mit derselben Drehung wie im Netz (`VS`). */

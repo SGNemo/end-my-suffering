@@ -28,7 +28,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koeder' | 'ofen';
+  | 'altwolf' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'machandel' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -192,6 +192,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   kater:      { id: 'kater', name: 'Der Gestiefelte Kater', hp: 700, dmg: 11, every: 4.2, hinweis: 'Wettet, dass du deine längste Kette nicht wiederholst. Schaffst du es doch, ist er schutzlos. Und trau ihm nicht, wenn er tot aussieht' },
   nixe:       { id: 'nixe', name: 'Die Nixe im Teich', hp: 785, dmg: 17.5, every: 4.8, hinweis: 'Zieht dich an ihrem Haken in den Teich. Ketten ziehen dagegen, bis sie selbst an Land liegt' },
   maus:       { id: 'maus', name: 'Der Mausekönig', hp: 745, dmg: 12, every: 4.4, hinweis: 'Jeder wache Kopf auf seinen Schultern frisst ein Glied deiner Kette und schläft dann satt ein. Schlafen alle, fällt seine Krone' },
+  machandel:  { id: 'machandel', name: 'Der Vogel vom Machandelbaum', hp: 1050, dmg: 23, every: 4.6, hinweis: 'Singt drei Strophen, dann fällt der Mühlstein. Jede andere Art von Treffer setzt eine Feder in Brand. Brennen alle sechs, stürzt er ab' },
   einhorn:    { id: 'einhorn', name: 'Das Schwarze Einhorn', hp: 900, dmg: 21.5, every: 4.6, hinweis: 'Nimmt Anlauf auf dich. Deine Ketten drängen es zu einer Birke hin, dort rennt es sich fest. Dann treibt jede Kette einen Speer tiefer' },
   taenzerin:  { id: 'taenzerin', name: 'Die Tänzerin in den roten Schuhen', hp: 900, dmg: 16, every: 4.2, hinweis: 'Dreht sich immer schneller. Steht sie auf der Spitze, bringen deine Ketten sie zu Fall: je schneller sie war, desto tiefer stürzt sie' },
   schwestern: { id: 'schwestern', name: 'Schneeweißchen und Rosenrot', hp: 850, dmg: 17, every: 4.4, hinweis: 'Zwei Schwestern, ein Leben. Vorn steht immer nur eine. Lange Ketten zwingen sie zum Tausch, beim dritten Mal reißt die Ranke, die sie verbindet' },
@@ -251,6 +252,7 @@ export const B = {
   /** Nixe: Sekunden bis zum ersten Haken, Pause bis zum nächsten; wo der Held am Anfang steht (0: sie liegt an Land, 100: er ist im Teich); Abstand ihrer Rucke und wie weit jeder zieht, Zorn je neuem Haken; so weit zieht jedes Glied einer eigenen Kette zurück, höchstens so weit je Kette; Schaden auf sie im Wasser und an Land, Sekunden an Land; ihr Hieb unter Wasser und wie viel sie dabei trinkt. */
   nixe: { erstes: 3, pause: 2.5, anfang: 50, takt: 2, ruck: 10.5, zorn: 1.08, jeGlied: 3, jeKette: 13, zu: .75, auf: 1.5, liegt: 4, unter: 1.5, trinkt: .05 },
   /** Schwarzes Einhorn: Sekunden bis zum ersten Anlauf, Abstand danach, ohne Birken; so lange nimmt es Anlauf; so viele Glieder drängen es bis zur Birke; Birken, Sekunden, die es steckt, Pause danach; Speere, Schaden je Speer als Anteil seines Lebens, je tiefem Speer so viel verwundbarer; Wucht des Sturms auf den ersten und auf den zweiten; Schaden auf es sonst und solange es steckt; ins Leere gerannt so lange benommen; Zorn nach der letzten Birke. */
+  machandel: { erstes: 2.4, strophen: 3, dauer: 3.1, pause: 3.2, federn: 6, jeStrophe: 2, restMax: 3, sturz: .06, liegt: 3.2, wucht: 1.6, zweiter: .8, zu: .8, auf: 1.45 },
   einhorn: { erstes: 3, abstand: 5, eilig: 3.5, anlauf: 3.6, weg: 12, muede: 3, wegMin: 3, birken: 3, steckt: 3.6, pause: 3, speere: 3, stich: .04, jeSpeer: .08, sturm: 1.35, zweiter: .7, zu: .75, auf: 1.4, baff: 2, zorn: 1.12 },
   /** Schneeweißchen und Rosenrot. kette: so viele Glieder zwingen sie zum Tausch, mit jeder zu kurzen Kette eins weniger, nie unter mindestens. erstes, dauer: so lange warten sie, bis sie von selbst tauschen. wickel: beim wievielten erzwungenen Tausch die Ranke reißt, getrennt: so lange sind sie dann schutzlos.
    *  zu, auf, los: Schaden im Stand, frisch nach dem Tausch (offen Sekunden) und getrennt. nadel (zweimal), sichel, reigen (beide): Anteil ihres Schadens. atem: Pause nach einem erzwungenen Tausch, danach: nach dem eigenen. */

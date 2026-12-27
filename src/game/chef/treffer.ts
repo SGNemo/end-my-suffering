@@ -31,6 +31,7 @@ export const TREFFER: Partial<Record<string, Treffer>> = {
   hans: { pal: [[1, .90, .70], [1, .50, .14], [.42, .12, .02]], blut: .9, funken: .8 },
   frost: { pal: [[.94, .99, 1], [.34, .74, 1], [.05, .18, .42]], blut: .3, funken: .5 },
   // Kaltes Wasser und Eisen: ein langer Riss, wo der Haken durchzieht
+  machandel: { pal: [[1, .96, .84], [1, .58, .24], [.34, .10, .03]], striche: [[.5, -12, 380], [.62, 16, 300]], blut: 1.0, funken: .7 },
   einhorn: { pal: [[1, .97, .96], [1, .70, .76], [.34, .10, .16]], striche: [[-.12, 0, 520]], blut: 1.1, funken: .5 },
   nixe: { pal: [[.90, 1, .97], [.12, .78, .74], [.01, .20, .24]], striche: [[.32, 0, 420]], blut: .8, funken: .7 },
   tod: { pal: [[1, 1, 1], [.7, .7, .7], [.2, .2, .2]], still: true },
