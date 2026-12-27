@@ -21,7 +21,7 @@ import * as fx from './fx.ts';
 import { SPIEL } from './spiel.ts';
 import * as REGEL from './heldregel.ts';
 import { zuendet } from './zuendpunkt.ts';
-import { WESEN, anlauf, trifft, wirkt } from './wesen.ts';
+import { WESEN, anlauf, trifft, verbrennt, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
 import { daneben } from './chef/sandmann.ts';
@@ -38,7 +38,7 @@ const LOOK: Record<EnemyId, Look> = {
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.8, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
   lebmann: { sprite: 'lebmann', size: 2.5, shadow: 54 }, gummi: { sprite: 'gummi', size: 2.8, shadow: 84 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
   altwolf: NEUE.altwolf.look, ilsebill: NEUE.ilsebill.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: NEUE.sandmann.look, fee: NEUE.fee.look, blaubart: NEUE.blaubart.look, marionette: NEUE.marionette.look, teufel: NEUE.teufel.look, geist: NEUE.geist.look, frost: NEUE.frost.look, heinrich: NEUE.heinrich.look, schwestern: NEUE.schwestern.look, hans: NEUE.hans.look, kater: NEUE.kater.look, froschkoenig: NEUE.froschkoenig.look, nixe: NEUE.nixe.look, maus: NEUE.maus.look, einhorn: NEUE.einhorn.look, taenzerin: NEUE.taenzerin.look, menschenfresser: NEUE.menschenfresser.look, machandel: NEUE.machandel.look,
-  kuechenjunge: { sprite: 'kuechenjunge', size: 2.6, shadow: 52 }, wachhund: { sprite: 'wachhund', size: 2.0, shadow: 70 }, koch: { sprite: 'koch', size: 3.4, shadow: 76 }, roggenmuhme: { sprite: 'roggenmuhme', size: 2.9, shadow: 62 }, spindelspinne: { sprite: 'spindelspinne', size: 1.9, shadow: 110 }, butzemann: { sprite: 'butzemann', size: 2.7, shadow: 66 }, ...DINGE,
+  kuechenjunge: { sprite: 'kuechenjunge', size: 2.6, shadow: 52 }, wachhund: { sprite: 'wachhund', size: 2.0, shadow: 70 }, koch: { sprite: 'koch', size: 3.4, shadow: 76 }, roggenmuhme: { sprite: 'roggenmuhme', size: 2.9, shadow: 62 }, spindelspinne: { sprite: 'spindelspinne', size: 1.9, shadow: 110 }, butzemann: { sprite: 'butzemann', size: 2.7, shadow: 66 }, koehler: { sprite: 'koehler', size: 2.8, shadow: 68 }, ...DINGE,
 };
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
   egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
@@ -264,6 +264,7 @@ export class Fight {
       case 'befreit': { const w = st.actor(s.gelockt!), p = A.at(2.2); st.after(this.vor, () => { A.spielt = 0; A.benommen = st.t + B.lied.benommen * WAIT; A.clip = null; this.heim(s.gelockt!, .1); if (st.darfBlitzen()) st.flash(p[0], p[1], 280, LIED[1], 1.4, .35, 1.8); st.zerreissen(p[0], p[1], LIED[1]); st.halt(.12); st.stoss(.045, p[0], p[1]); FAENGER.gebrochen(st, A); st.flinch(A, 2); st.after(1, () => st.heal(w, .3)); st.shake(13); sfx.befreit(); this.ui.banner('Das Lied ist gebrochen', `${TROOPS[s.gelockt!].name} ist wieder bei dir. Der Rattenfänger ist benommen, jetzt trifft alles härter.`); }); break; }
       case 'verklungen': this.heim(s.gelockt!, .1); st.noten(A.at(2.4), () => [A.at(2.4)[0], A.at(2.4)[1] - 260], 4, 1.1, LIED); break;
       case 'angriff': this.attack(s, A, sp); break;
+      case 'glut': { const hit = this.vor, om = s.onMain!; verbrennt(st, A, st.hero, hit); st.after(hit, () => { st.flinch(st.hero, .35); this.ui.pop(st.hero.at(3.3), om.dmg ? `−${om.dmg}` : 'Schild', om.dmg ? { name: '', icon: '', col: '#ff8a3a' } : { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } this.main(s); }); break; }
       case 'chef': {
         for (const e of s.spawned ?? []) this.enter(e, 0); for (const u of s.fort ?? []) { const a = st.actors.get(ek(u)); if (a) { st.die(a, this.vor); this.hp.delete(a.key); } }
         st.stark = true; this.bild?.schritt?.(this, s, A, this.vor); each(this.vor, .04, a => { if (s.amount) st.flinch(a, .8); }); st.after(this.vor, () => this.main(s)); break;

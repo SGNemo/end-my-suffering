@@ -149,3 +149,11 @@ test('Shop: auf jeder Map, bezahlt wird mit Zähnen aus Kämpfen, jede Ware nur 
   assert.equal(R.kaufen(r, ws[0]!, m), false); assert.equal(r.cards.length, 0); r.zaehne = 200; r.hp = 10;
   for (const w of ws) assert.ok(R.kaufen(r, w, m)); assert.equal(r.zaehne, 200 - ws.reduce((a, w) => a + w.preis, 0)); assert.equal(r.cards.length, 4); assert.equal(r.troops.length, 1); assert.ok(r.hp > 10); assert.equal(r.relikte, undefined); assert.equal(m.einkaeufe, 6);
 });
+
+test('Köhler: ein Hieb bricht seine Kruste auf, die Glut brennt einmal je Kette zurück und bringt nie um, Gift und Blutung lassen sie zu', () => {
+  const c = make({ cards: ['klinge', 'doppel'], enemies: ['koehler', 'koehler'], hp: 9999, maxHp: 9999 }); let mit = 0;
+  while (!c.over && c.t < 60) { const i = c.next()!; const g = i.steps.filter(s => s.kind === 'glut'), wer = g.map(s => s.actor); assert.equal(new Set(wer).size, wer.length, 'höchstens einmal je Köhler');
+    for (const s of g) { mit++; assert.ok(i.steps.some(x => x.i < s.i && ['schlag', 'biss'].includes(x.kind) && x.hits.some(h => h.uid === s.actor)), 'nur nach einem Hieb'); assert.ok(s.onMain!.dmg + s.onMain!.blocked > 0); }
+    if (['takt', 'gift', 'feuer'].includes(i.cause) && !i.steps.some(x => x.kind === 'schlag')) assert.equal(g.length, 0); }
+  assert.ok(mit > 5); const k = make({ enemies: ['koehler'], hp: 2, maxHp: 100 }); k.click(); k.click(); assert.ok(k.hp >= 1, 'die Glut bringt nicht um');
+});

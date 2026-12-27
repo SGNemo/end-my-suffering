@@ -14,8 +14,8 @@ const FIGHTS: EnemyId[][][] = [
   [['ratte', 'ratte'], ['scheuche'], ['ratte', 'ratte']],
   [['ratte', 'ratte', 'ratte'], ['scheuche', 'ratte'], ['moorkroete', 'ratte']],
   [['ratte', 'ratte', 'ratte', 'ratte'], ['scheuche', 'scheuche'], ['moorkroete', 'ratte', 'ratte'], ['roggenmuhme', 'ratte', 'ratte']],
-  [['ratte', 'ratte', 'ratte', 'ratte', 'ratte'], ['riese'], ['roggenmuhme', 'scheuche'], ['roggenmuhme', 'moorkroete']],
-  [['riese', 'ratte'], ['ratte', 'ratte', 'scheuche', 'scheuche'], ['moorkroete', 'moorkroete', 'ratte'], ['roggenmuhme', 'scheuche', 'ratte', 'ratte']],
+  [['ratte', 'ratte', 'ratte', 'ratte', 'ratte'], ['riese'], ['roggenmuhme', 'scheuche'], ['roggenmuhme', 'moorkroete'], ['koehler', 'ratte']],
+  [['riese', 'ratte'], ['ratte', 'ratte', 'scheuche', 'scheuche'], ['moorkroete', 'moorkroete', 'ratte'], ['roggenmuhme', 'scheuche', 'ratte', 'ratte'], ['koehler', 'scheuche', 'ratte']],
 ];
 /** Welche Kampfgruppe in welcher Spalte. */
 const GROUP = [0, 1, 2, 2, 3, 4, 4];
@@ -48,8 +48,8 @@ const THEATER: EnemyId[][][] = [
 const HOHLWEG: EnemyId[][][] = [
   [['scheuche', 'scheuche'], ['waechter', 'ratte'], ['scheuche', 'ratte', 'ratte']],
   [['ritter', 'ratte'], ['waechter', 'roggenmuhme'], ['roggenmuhme', 'scheuche', 'ratte']],
-  [['ritter', 'scheuche'], ['waechter', 'waechter'], ['scheuche', 'scheuche', 'ratte', 'ratte']],
-  [['ritter', 'ritter'], ['butzemann', 'waechter'], ['waechter', 'roggenmuhme', 'scheuche']],
+  [['ritter', 'scheuche'], ['koehler', 'scheuche'], ['scheuche', 'scheuche', 'ratte', 'ratte']],
+  [['ritter', 'ritter'], ['koehler', 'waechter'], ['waechter', 'roggenmuhme', 'scheuche']],
   [['ritter', 'ritter', 'ratte'], ['butzemann', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme']],
 ];
 /** Zweite Etappe, anderer Weg: das geduckte Dorf. Der Nachtwächter ist geblieben, sonst nur, was auf den Feldern steht und in leeren Kammern wohnt. Gleiche Stärken wie im Hohlweg. */
@@ -89,8 +89,8 @@ const HOELLE: EnemyId[][][] = [
   [['kerze', 'kerze', 'kerze'], ['wachhund', 'kerze'], ['wachhund', 'kuechenjunge', 'kuechenjunge']],
   [['koch'], ['wachhund', 'wachhund'], ['wachhund', 'kerze', 'kerze']],
   [['koch', 'kerze'], ['wachhund', 'wachhund', 'kerze'], ['kerze', 'kerze', 'kerze', 'kerze']],
-  [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kerze', 'kerze'], ['koch', 'kuechenjunge', 'kuechenjunge']],
-  [['koch', 'koch'], ['koch', 'wachhund', 'kerze'], ['wachhund', 'wachhund', 'wachhund']],
+  [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kerze', 'kerze'], ['koehler', 'koehler']],
+  [['koch', 'koch'], ['koch', 'koehler', 'kerze'], ['wachhund', 'wachhund', 'koehler']],
 ];
 /** Dritte Etappe, fünfter Weg: der alte Speicher. Seine Ratten, dazu Nussknacker, die übergelaufen sind, gleiche Stärken wie in der Stadt. */
 const SPEICHER: EnemyId[][][] = [
