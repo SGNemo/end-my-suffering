@@ -5,16 +5,17 @@ import glob, hashlib, io, os, re, sys
 from multiprocessing import Pool
 from PIL import Image
 
-GUETE, AB = 80, 60_000
+AB = 60_000
+GUETE = lambda name: 80 if re.match(r'geg_|p_blatt_|p_pose_', name) else 74  # Figuren im Kampf sieht man groß und hell, Orte und Szenenbilder vertragen etwas mehr
 NUR = re.compile(r'^(p_intro_|p_story_|p_ereignis_|p_ruf_|p_nah_|p_build_|karte_|geg_\w+_c$|platz_\w+_[cmfhpq]$|weg_\w+_[cm]$|p_blatt_(?!\w+_[zfh]$)|p_pose_(?!\w+_[zlh]$)|lager_)')
 ablage = sys.argv[1]
 
 
 def eins(f):
-    name = os.path.basename(f); roh = open(f, 'rb').read(); marke = f'{ablage}/{name}.{hashlib.sha256(roh).hexdigest()[:12]}-{GUETE}'
+    name = os.path.basename(f); guete = GUETE(name); roh = open(f, 'rb').read(); marke = f'{ablage}/{name}.{hashlib.sha256(roh).hexdigest()[:12]}-{guete}'
     if os.path.exists(marke): return
     for alt in glob.glob(f'{ablage}/{name}*'): os.remove(alt)
-    b = io.BytesIO(); Image.open(f).save(b, 'WEBP', quality=GUETE, method=6, alpha_quality=90, exact=True)
+    b = io.BytesIO(); Image.open(f).save(b, 'WEBP', quality=guete, method=6, alpha_quality=90, exact=True)
     if b.tell() < len(roh) * .95: open(f'{ablage}/{name}', 'wb').write(b.getvalue())
     open(marke, 'w').close()
 

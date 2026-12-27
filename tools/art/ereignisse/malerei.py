@@ -20,15 +20,22 @@ def lege(ziel,b,x,y,kx,ky=None):
     M=np.float32([[kx,0,x],[0,ky or kx,y]]); H,W=ziel.shape[:2]; a=b[...,3:]/255; v=cv2.warpAffine(np.dstack([b[...,:3]*a,a]),M,(W,H),flags=cv2.INTER_CUBIC if kx>1 else cv2.INTER_AREA); va=np.clip(v[...,3:],0,1); za=ziel[...,3:]/255; o=va+za*(1-va)
     return np.dstack([(np.clip(v[...,:3],0,255)+ziel[...,:3]*za*(1-va))/np.maximum(o,1e-4),o*255])
 leer=lambda: np.zeros((1080,1920,4),'f4')
+def neu(n,*mehr):
+    """Figuren des Auftraggebers (Lieferung 27.12.): Bild und zwei Umrisse aus freistellen.py, der Deckung nach vereint, `mehr` sind Flächen, die trotzdem dazugehören, in Punkten bei 2000 Höhe (Kind: 2000 Breite)"""
+    b=cv2.imread(V+f'neu-27-12/ereignis_{n}.jpg').astype('f4'); f=lambda w: cv2.imread(V+f'neu-27-12/m_{n}_{w}.png',0) if os.path.exists(V+f'neu-27-12/m_{n}_{w}.png') else None; m,i=f('b'),f('i'); k=b.shape[0 if n!='kind' else 1]/2000
+    m=i if m is None else m if i is None else np.maximum(m,i) if n=='ritter' else np.maximum(m,np.minimum(i,cv2.GaussianBlur(cv2.dilate((m>128).astype('u1')*255,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(45,45))),(0,0),8))); m=np.clip((m/255.-.08)/.84,0,1).astype('f4')  # feine Strähnen nur dicht an der Figur
+    if mehr: m=np.maximum(m,P(b.shape,[[(x*k,y*k) for x,y in L] for L in mehr],1.5))
+    return np.dstack([b,m*255])
+klein=lambda b,w,h: (lambda z: np.dstack([z[...,:3]/np.maximum(z[...,3:]/255,1e-3),z[...,3]]))(cv2.resize(np.dstack([b[...,:3]*b[...,3:]/255,b[...,3]]),(w,h),interpolation=cv2.INTER_AREA))
 def ritter():
-    b=schneide(lies('ritter'),[[(4,112),(60,100),(330,150),(560,150),(655,66),(662,72),(640,330),(676,600),(760,660),(815,735),(800,800),(826,870),(808,940),(829,1000),(815,1088),(12,1088),(26,1000),(8,930),(30,860),(14,780),(40,700),(24,620),(60,560),(34,420),(60,250)]],34,[[(170,330),(560,300),(600,1000),(130,1000)],[(275,235),(290,200),(410,200),(430,240),(400,290),(300,290)]]); schreib('ritter',b)
-    r=raum('reiter'); r[...,3]*=1-P(r.shape,[[(985,60),(1690,60),(1690,560),(1600,850),(1010,850)]],7); schreib('reiter',r,84)
+    b=neu('ritter',[(240,1060),(300,1100),(330,1500),(330,1700),(210,1720),(130,1590),(170,1400)],[(470,1420),(600,1200),(900,1100),(1080,1200),(1190,1560),(1290,1660),(1240,1780),(900,1790),(700,1800),(480,1650)]); W=b.shape[1]; x=np.arange(W)[None]/W; b[...,3]*=np.clip(np.minimum(x,1-x)/.05,0,1); schreib('ritter',klein(b,1152,1536),86)  # der Umhang läuft am Bildrand weich aus
 def rabe(): schreib('rabe',schneide(lies('rabe'),[[(0,420),(170,200),(260,80),(520,110),(560,440),(832,720),(832,1088),(330,1088),(290,930),(240,800),(150,650),(0,480)]],40,[[(330,130),(470,150),(450,312),(280,290)],[(230,340),(460,340),(520,520),(740,760),(832,980),(832,1088),(390,1088),(300,930),(245,800),(230,650)]]))
 def fuchs():
     schreib('fuchsmann',schneide(lies('fuchs'),[[(100,0),(730,0),(780,380),(700,600),(832,760),(832,1088),(20,1088),(80,600),(40,420)]],44,[[(150,300),(680,300),(600,560),(790,760),(800,1088),(60,1088),(120,680),(230,560)]],True)); r=raum('fuchs')
     schreib('fuchs',r[...,:3],84)
-def kutscher():
-    b=schneide(lies('kutscher'),[[(170,20),(270,20),(320,300),(380,270),(490,250),(780,350),(740,700),(720,1088),(60,1088),(150,850),(60,660),(200,520)]],36,[[(290,520),(370,300),(480,300),(620,430),(640,1088),(180,1088),(250,760)],[(230,450),(300,440),(330,700),(260,760),(215,600)],[(620,430),(700,440),(730,560),(660,740),(600,700)],[(80,650),(230,560),(280,720),(130,740)]]); schreib('kutschmann',b)
+def kutscher(): schreib('kutschmann',klein(neu('kutscher',[(366,262),(380,285),(385,325),(440,325),(438,292),(458,262),(444,262),(425,284),(400,284),(384,262)]),1024,1365)[:1050],88)
+def kutschraum():
+    """Karren und Hut aus dem alten Raum, danach immer wagen()"""
     r=raum('kutscher'); m=P(r.shape,[[(360,230),(845,230),(830,560),(815,672),(380,672),(345,560)]],5); m=np.maximum(m,P(r.shape,[[(262,362),(350,362),(350,492),(296,492)],[(1000,412),(1056,470),(1052,500),(1000,540),(978,610),(966,668),(926,664),(928,628),(944,570),(948,470)]],2)); r[...,3]*=1-m; schreib('kutscher',r,84)
     h=schneide(lies('hut'),[[(206,8),(430,8),(430,140),(372,146),(300,140),(262,150),(210,135)]],20,[[(270,20),(370,20),(372,95),(270,120)]]); schreib('kuthut',h[0:160,200:436])
 def braut():
@@ -42,37 +49,22 @@ def dreh(ziel,b,mitte,ort,k,grad):
     """b um mitte drehen und so legen, dass mitte auf ort liegt"""
     M=cv2.getRotationMatrix2D(mitte,grad,k); M[:,2]+=np.array(ort)-mitte; H,W=ziel.shape[:2]; a=b[...,3:]/255; v=cv2.warpAffine(np.dstack([b[...,:3]*a,a]),M,(W,H),flags=cv2.INTER_CUBIC if k>1 else cv2.INTER_AREA); va=np.clip(v[...,3:],0,1); za=ziel[...,3:]/255; o=va+za*(1-va)
     return np.dstack([(np.clip(v[...,:3],0,255)+ziel[...,:3]*za*(1-va))/np.maximum(o,1e-4),o*255])
-def hauschen(b,x,y,s,turm=0):
-    """kleines gemaltes Haus mit hellen Fenstern"""
-    q=lambda L,c: cv2.fillPoly(b,[(np.array([(x+u*s,y+v*s) for u,v in L])*8).astype('i4')],c,cv2.LINE_AA,3); h=1.+turm
-    q([(-.62,.12),(.62,.12),(.62,-h),(-.62,-h)],(10,8,8,255)); q([(-.54,.05),(.10,.05),(.10,-h),(-.54,-h)],(58,50,46,255)); q([(.14,.05),(.54,.05),(.54,-h),(.14,-h)],(34,30,30,255))
-    q([(-.85,-h+.08),(.85,-h+.08),(.05,-h-.95-turm*.6)],(8,7,8,255)); q([(-.70,-h),(.05,-h),(.02,-h-.80-turm*.5)],(50,38,36,255))
-    for u in (-.36,-.06): q([(u-.10,-.62),(u+.10,-.62),(u+.10,-.32),(u-.10,-.32)],(120,205,255,255))
-DORF=[(1500,662,30,0),(1582,590,36,0),(1745,442,38,0),(1830,368,36,0),(1662,522,44,1.6),(1690,622,40,0),(1800,520,40,0),(1880,446,34,0)]
 def kind():
-    b=lies('kind'); O=[(-20,1555),(85,1535),(76,1480),(65,1440),(80,1370),(120,1310),(180,1265),(230,1228),(330,1219),(420,1232),(510,1227),(560,1262),(610,1312),(640,1370),(652,1420),(690,1450),(715,1495),(760,1525),(800,1580),(840,1595),(880,1580),(940,1530),(1020,1440),(1110,1355),(1210,1328)]
-    m=P(b.shape,[[(x*1.02,y*1.02-1085) for x,y in O]+[(1300,900),(-20,900)]],1.); k=lege(leer(),np.dstack([b,m*255]),0,-120,1920/1216)
-    w=cv2.GaussianBlur(np.clip((k[...,2]-k[...,0])/70,0,1),(0,0),40)[...,None]; k[...,:3]*=np.array([.66,.58,.52])*(1-np.clip(w*2.2,0,1))+np.array([.84,.90,.95])*np.clip(w*2.2,0,1)
-    k=np.ascontiguousarray(np.clip(k,0,255).astype('u1'))
-    for h in DORF: hauschen(k,*h)
-    h=schneide(lies('handlang'),[[(20,340),(180,335),(270,300),(270,140),(330,140),(400,220),(530,0),(704,0),(704,500),(590,540),(380,585),(60,520),(20,460)]],50,[[(200,350),(300,310),(395,330),(420,560),(290,550),(190,520)]]); g=h[...,:3].mean(2,keepdims=True)
-    h[...,:3]=(h[...,:3]*.75+g*.25)*.88; k=dreh(k.astype('f4'),h,(120.,410.),(1140.,800.),1.12,-66); schreib('riese',k,86)
+    """Das Kind in seiner Flickendecke, vor der gemalten Landschaft (Ort decke). Der steile Hügel hinter seiner Hand fällt weg, die vorderen Falten laufen nach rechts gespiegelt weiter, das Dorf bleibt frei"""
+    b=neu('kind',[(0,640),(90,650),(160,700),(300,900),(700,1150),(1060,1100),(1100,900),(1180,740),(1290,790),(1370,890),(1410,995),(1440,985),(1600,935),(1770,958),(1870,915),(2000,895),(2000,1510),(0,1510)]); H,W=b.shape[:2]
+    y,x=np.mgrid[:H,:W].astype('f4')*2000/W; kante=cv2.GaussianBlur(np.interp(np.arange(W)*2000/W,[0,1420,1440,1600,1770,1870,2000],[0,0,985,935,958,915,895])[None].astype('f4'),(0,0),9); b[...,3]*=np.clip((y-kante)/4+.5,0,1)
+    z=lege(leer(),b,0,-140,1600/W).astype('f4'); Y,X=np.mgrid[:1080,:1920].astype('f4'); d=np.maximum(X-1594,0); z=cv2.remap(z,np.where(d>0,1594-d*.5,X),np.minimum(Y+34*np.sin(d/105)*np.clip(d/60,0,1),1055),cv2.INTER_CUBIC)
+    g=z[...,:3].mean(2,keepdims=True); d=np.clip((X-1230)/250,0,1)[...,None]*.45; z[...,:3]=z[...,:3]*(1-d)+(g*np.array([1.25,.86,1.0]))*d; schreib('riese',z,86)
 def hexe():
     b=lies('hexe2')  # Hand und Kelle in einem Bild, 896 x 1024 entspricht im Spiel dem Ausschnitt 790 bis 1750
     h=schneide(b,[[(335,0),(700,0),(715,480),(745,560),(765,740),(860,725),(865,785),(760,808),(735,860),(640,880),(580,868),(578,822),(520,812),(268,908),(255,985),(120,1020),(30,960),(30,860),(150,815),(250,862),(486,800),(500,775),(560,650),(540,570),(480,450),(400,300),(340,170)]],30,
         [[(450,0),(662,0),(666,300),(684,440),(705,540),(712,600),(730,730),(720,815),(690,835),(620,860),(590,850),(588,800),(560,790),(600,640),(575,585),(520,480),(470,340),(435,150)],[(55,930),(90,870),(170,840),(240,870),(250,930),(200,985),(110,1000)],[(260,875),(500,800),(505,815),(265,892)]],True)
     schreib('ruehrer',lege(leer(),np.dstack([h[...,:3]*1.16,h[...,3:]]),790,0,960/896,1080/1024))
 def uhrmacher():
-    """Das ganze Bild steht als dunkles Medaillon vor der alten Wand, die Zeiger der Taschenuhr und das Werk darunter malt leben.ts"""
-    b=lies('uhrmacher'); y,x=np.mgrid[:832,:832].astype('f4'); u=np.hypot(x-490,y-547); z=((u<37)&(b.max(2)<105)).astype('u1'); b=cv2.inpaint(b.astype('u1'),cv2.dilate(z,np.ones((5,5))),5,cv2.INPAINT_TELEA).astype('f4')
-    r=np.hypot(x-416,y-416)/416; schreib('uhrmacher',np.dstack([b,255*np.clip((1.-r)/.13,0,1)**.8]))
-    w=raum('uhr')[...,:3]; k=w.copy()
-    zack=lambda i,n: n-abs(i%(2*n)-n); m=np.zeros((1080,1920),'f4'); q=w.copy()  # der alte Uhrmacher weicht gespiegelten Brettern vom Bildrand
-    for i in range(320,1600):
-        links=i<960; j=5+zack(i-320,135) if links else 1914-zack(1600-i,125); q[:,i]=w[:,j]; m[int(np.interp(i,[320,392,396,700,701,1219,1220,1360,1525,1529,1600],[430,395,232,230,0,0,230,222,222,385,430])):,i]=1
-    fern=lambda z: cv2.GaussianBlur(z,(0,0),60); hell=np.interp(np.arange(1920),[0,330,560,1360,1590,1919],[0,1,1,1,1,0])[None,:,None]; ziel=np.interp(np.arange(1920),[330,1590],[w[60:85,330:400].mean(),w[60:85,1530:1590].mean()])[None,:,None]
-    q*=np.clip(ziel/np.maximum(fern(q.mean(2))[...,None],4),.6,2.2)*hell*np.interp(np.arange(1080),[0,250,700],[.95,.9,.55])[:,None,None]+(1-hell); m=cv2.GaussianBlur(m,(0,0),9)[...,None]; k=w*(1-m)+q*m
-    y=np.arange(1080)[:,None,None]; k*=1-np.clip((y-600)/110,0,1)*.97; schreib('uhr',k,84)
+    """Die gemalten Zeiger weichen, das Spiel malt eigene (leben.ts); die kleinen Räder im Zifferblatt dreht der Shader"""
+    b=neu('uhrmacher'); z=np.zeros(b.shape[:2],'u1'); f=lambda L,w: cv2.line(z,*[(round(1050+x/2.5),round(1440+y/2.5)) for x,y in L],255,w)
+    f([(435,408),(560,282)],12); f([(560,282),(592,254)],5); f([(435,408),(330,355)],12); f([(330,355),(272,327)],6); cv2.circle(z,(1224,1603),12,255,-1); cv2.circle(z,(1261,1563),11,255,-1); cv2.circle(z,(1183,1583),11,255,-1)
+    b[...,:3]=cv2.inpaint(b[...,:3].astype('u1'),z,5,cv2.INPAINT_TELEA); schreib('uhrmacher',klein(b,1366,1366),88)
 def ertrunkener():
     """mit Münzen auf den Augen (tief) und ohne (tief2), unter Wasser weich auslaufend. Die Fransen links und rechts treten zurück"""
     for quelle,ziel in(('ertrunkener','tief'),('ertrunkener_wach','tief2')):
@@ -135,12 +127,6 @@ def wagen(quelle=ZIEL+'kutscher.webp'):
     for p in ([(236,662),(1012,662),(1018,722),(970,726),(966,930),(236,930)],[(290,560),(368,560),(372,672),(290,672)],[(818,512),(950,512),(950,690),(818,690)],[(0,915),(1920,915),(1920,1080),(0,1080)]): cv2.fillPoly(m,[np.int32(p)],255)
     cv2.ellipse(m,(1000,925),(118,192),6,0,360,255,-1); m[925:985,1370:1920]=0; w=cv2.GaussianBlur(m,(0,0),1.5)/255.; a[...,3]*=w
     voll=np.zeros_like(m); cv2.fillPoly(voll,[np.int32([(292,706),(962,706),(962,985),(262,985)])],255); v=cv2.GaussianBlur(voll,(0,0),2)/255.; k=a[...,3]/255; n=np.maximum(k,v); a[...,:3]=(a[...,:3]*k[...,None]+np.array([6,8,12])*(n-k)[...,None])/np.maximum(n,.01)[...,None]; a[...,3]=255*n; schreib('kutscher',a,88)
-def riese(quelle=ZIEL+'riese.webp'):
-    """Nur das schlafende Kind: Hügel und Häuser gehören zur gemalten Decke dahinter (Ort decke)"""
-    a=cv2.imread(quelle,-1).astype('f4'); M=np.zeros((2160,3840),'u1')
-    P=[(60,0),(85,135),(105,235),(150,320),(165,370),(240,420),(290,465),(350,490),(450,475),(520,458),(600,440),(645,440),(690,560),(690,600),(1730,600),(1702,537),(1600,548),(1540,515),(1460,512),(1400,476),(1357,477),(1372,452),(1441,388),(1443,360),(1425,352),(1395,357),(1325,404),(1285,425),(1240,412),(1212,388),(1197,360),(1172,285),(1135,218),(1105,201),(1096,215),(1098,250),(1142,362),(1130,362),(1098,300),(1068,225),(1072,195),(1090,140),(1086,90),(1062,0),(1062,-500),(60,-500)]
-    for p,f in ((P,255),([(975,388),(988,420),(998,490),(965,522),(956,440)],0)): cv2.fillPoly(M,[np.int32([((x+50)*2,(y+500)*2) for x,y in p])],f)
-    a[...,3]*=cv2.resize(cv2.GaussianBlur(M,(0,0),2.4),(1920,1080),interpolation=cv2.INTER_AREA)/255.; schreib('riese',a,88)
 def kerze():
     """Letzte Kerze: Halle aus geschmolzenem Wachs (orte/wachshalle), davor die große Kerze und die kleinen Kerzen aus dem ersten gemalten Bild (orte/kerze_vorn)"""
     b=cv2.imread(V+'orte/wachshalle.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); a=cv2.imread(V+'orte/kerze_vorn.webp').astype('f4'); y,x=np.mgrid[:1080,:1920].astype('f4')
