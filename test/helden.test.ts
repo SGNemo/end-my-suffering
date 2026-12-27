@@ -7,7 +7,7 @@ import type { CardId, Spielweise } from '../src/core/data.ts';
 import { BUILDS, BUILD_IDS, gehoert } from '../src/core/builds.ts';
 import * as R from '../src/core/run.ts';
 
-const ALLE: Spielweise[] = ['kerzen', 'glueck', 'tote', 'faden'];
+const ALLE: Spielweise[] = ['kerzen', 'glueck', 'tote', 'faden', 'pelz'];
 const spiel = (o: Partial<Setup>, bis = 120): { l: Step[][]; c: Combat } => {
   const c = new Combat({ hp: 99999, maxHp: 99999, cards: [], troops: [], enemies: ['riese', 'riese'], tier: 8, seed: 5, ...o }), l: Step[][] = [];
   while (c.t < bis && !c.over) { const i = c.next(); if (i) l.push(i.steps); }
@@ -70,3 +70,20 @@ test('Mit allen Karten bleibt jede Kette endlich und die Regeln laufen durch', (
   for (const s of ALLE) for (const muenze of ['kopf', 'zahl'] as const) { const { l } = spiel({ spiel: s, muenze, cards: [...eigene(s), 'klinge', 'auge', 'funkenflug', 'nachhall', 'giftklinge', 'leitwolf', 'klingentanz'], troops: [{ id: 'wolf' }, { id: 'egel' }] }, 60); assert.ok(l.every(k => k.length <= B.maxReactions + 25), s); }
 });
 test('Die Spielweise bleibt beim Weiterspielen erhalten', () => { for (const s of ALLE) assert.equal(R.entpacke(R.packe(R.startRun(R.freshMeta(), 3, { spiel: s })))!.spiel, s); });
+test('Rotkappe: Das achte Glied weckt den Wolf, er beißt bei jedem vierten zu und geht nach einer kürzeren Kette', () => {
+  const cards: CardId[] = ['klinge', 'gewitter', 'giftklinge', 'doppel', 'eiter', 'wunde', 'himmel'], { l } = spiel({ spiel: 'pelz', cards }, 200); let an = 0, ab = 0, wolf = false;
+  for (const k of l) {
+    const eigen = k.filter(s => s.by !== 'gegner'), i = eigen.findIndex(s => s.pelz === 'an'), b = eigen.filter(s => s.kind === 'rachen');
+    if (i >= 0) { assert.equal(wolf, false); assert.ok(i >= B.pelz.ab - 1); assert.equal(eigen[i]!.zuend, 'wolf'); an++; wolf = true; }
+    if (!wolf) assert.equal(b.length, 0); else assert.ok(b.length <= eigen.length / B.pelz.takt + 1);
+    if (k.some(s => s.pelz === 'ab')) { assert.ok(wolf); assert.ok(eigen.length < B.pelz.ab); ab++; wolf = false; }
+    if (k.length) assert.equal(k.at(-1)!.main.wolf, wolf);
+  }
+  assert.ok(an > 1 && ab > 0);
+});
+test('Rotkappe: Als Wolf heilt sie sich nicht, der Korb heilt beim Absetzen, mit der Wolfsstunde bleibt sie Wolf', () => {
+  const cards: CardId[] = ['klinge', 'gewitter', 'giftklinge', 'doppel', 'eiter', 'wunde', 'himmel', 'durst'], o = { spiel: 'pelz' as const, hp: 9000 };
+  const a = alle({ ...o, cards: [...cards, 'korb'] }, 200), korb = a.filter(s => s.by === 'korb'); assert.ok(korb.length > 0 && korb.every(s => s.pelz === 'ab' && s.amount === B.pelz.korb)); assert.ok(a.filter(s => s.kind === 'heilung').every(s => !s.main.wolf));
+  const w = alle({ ...o, cards: [...cards, 'wolfsstunde'] }, 200), i = w.findIndex(s => s.pelz === 'an'); assert.ok(i >= 0); assert.ok(w.slice(i).every(s => s.main.wolf && s.pelz !== 'ab'));
+  const g = alle({ ...o, cards: [...cards, 'grossezaehne', 'reisszahn'] }, 200); assert.ok(g.some(s => s.by === 'grossezaehne' && s.kind === 'rachen')); assert.ok(g.filter(s => s.kind === 'rachen').some(s => s.hits.length === 2));
+});
