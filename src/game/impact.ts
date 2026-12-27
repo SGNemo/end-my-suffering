@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, schaedel: 30 } as const;
+export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, schaedel: 30, kugel: 31 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -144,6 +144,13 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float rau=rr(p*.6+s*90.), riss=bein*(1.-sst(1.,3.,abs(rb(vec2(u.x*.55+s*300.,u.y*.5))-.5)*90.)), schatt=step(.56,rau*.5+.5*sst(260.,760.,abs(u.y)));
     if(ph<1.5){ x=mix(TINTE,C*.42,step(.6,rau)*g*(1.-bein)); x=mix(x,PAPIER,zahn); x=mix(x,mix(PAPIER,C*.5,schatt),bein); x=mix(x,TINTE,max(riss,furche)); x=mix(x,C,fig*(1.-max(zahn,bein))); x=mix(x,TINTE,fig*max(zahn,bein)); }
     else { x=mix(C,PAPIER,step(.52,rau*.6+.4*g)*(1.-bein)); x=mix(x,TINTE,zahn); x=mix(x,mix(TINTE,C*.36,1.-schatt),bein); x=mix(x,PAPIER,max(riss*.8,furche)); x=mix(x,TINTE,fig); x=mix(x,PAPIER,rand); } }
+  else if(uArt==31){ // Froschkönig: Die goldene Kugel steht riesig im Bild und drückt sich in den Stein, der Boden springt in Schollen auseinander
+    float W=ph<1.5?210.:lang?300.+(auf?90.*gross:0.):265.; vec2 u=d+vec2(0.,ph<1.5?70.:40.); float R=length(u), ball=1.-sst(-1.5,1.5,R-W), n1=(u.x*-.56+u.y*-.66)/W, tiefk=sqrt(max(0.,1.-min(1.,R*R/(W*W)))), hell=n1+.55*tiefk, rau=rr(p*.6+s*90.);
+    float band=ball*(1.-sst(3.,5.,abs(abs(u.y*.94+u.x*.34-.00055*u.x*u.x+W*.16)-W*.10))), glanz=ball*(1.-sst(.0,.02,length((u+vec2(W*.42,W*.46))*vec2(1.,1.5)/W)-.17));
+    float sek=floor(an*13.), rr1=hz(sek*3.+1.), rad_=abs(fract(an*13.)-.5), boden=sst(-.12,.10,d.y/(R+1.)+.06), spalt=(1.-sst(1.5,3.5,rad_*R*.483-(2.+7.*rr1)*clamp((R-W)/300.,0.,1.)-.6))*boden;
+    float ring_=W*(1.25+.75*rr1), quer=(1.-sst(2.,4.5,abs(R-ring_-60.*rad_)))*boden, quer2=(1.-sst(1.5,3.5,abs(R-ring_*1.75+80.*rad_)))*boden, bruch=max(spalt,max(quer,quer2))*(1.-ball)*step(R,ph<1.5?700.:1500.), scholle=step(.5,hz(sek+floor((R-ring_)/170.)*7.+4.)*.8+.25*rau)*boden;
+    if(ph<1.5){ x=mix(TINTE,C*.40,scholle*step(.35,g)); x=mix(x,PAPIER,bruch); x=mix(x,C,fig*(1.-ball)); vec3 gold=mix(TINTE,C,step(.28,hell+.10*(rau-.5))); gold=mix(gold,PAPIER,step(.92,hell+.06*(rau-.5))); x=mix(x,gold,ball); x=mix(x,TINTE,max(band*.9,fig*ball*.92)); x=mix(x,PAPIER,glanz); }
+    else { x=mix(PAPIER,C,scholle*step(.4,g)*.75); x=mix(x,TINTE,bruch); vec3 gold=mix(PAPIER,C*.8,step(.30,hell)); gold=mix(gold,TINTE,step(.86,hell)); x=mix(x,gold,ball); x=mix(x,TINTE,band*.6); x=mix(x,TINTE,fig); x=mix(x,PAPIER,max(rand,glanz*.8)); x=mix(x,TINTE,(1.-sst(3.,6.,abs(R-W)))*(1.-fig)); } }
   else if(uArt==21){ // Eis: Ein Kristall mit sechs Armen schießt durchs Bild, dazwischen friert es in Platten zu
     float R=length(d), A=atan(d.y,d.x)+.35, w=abs(mod(A,1.0472)-.5236), u=R*cos(w), v=R*sin(w), weit=ph<1.5?430.:1250., arm=1.-sst(1.5,3.5,v-(ph<1.5?9.:15.)*max(0.,1.-u/weit)), ast=0.;
     float z=(u-v*.62)/74., fz=abs(fract(z)-.5)*74., lang=(1.-u/weit)*(46.+150.*hz(floor(z)+3.)); if(v<lang&&u<weit) ast=1.-sst(1.5,3.5,fz-(ph<1.5?4.:7.)*(1.-v/max(1.,lang))); float fein=1.-sst(1.,2.5,abs(fract((u+v*.62)/19.)-.5)*19.-1.6*(1.-min(1.,abs(v-lang*.5)/60.))); float kr=max(arm,max(ast,fein*step(v,lang*.8)*step(u,weit*.8)*.6));

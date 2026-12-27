@@ -23,6 +23,8 @@ const RAUM: Partial<Record<string, Raum>> = {
   frost: { pal: [[.94, .99, 1], [.34, .74, 1], [.05, .18, .42]], licht: 'schild', schwebt: 'licht', wind: [-90, 46], schwer: 30, n: 120, dunst: [.36, .46, .58] },
   // Laub, das es vom Boden hebt, im Schein eines Meilers
   kater: { pal: [[1, .96, .82], [1, .66, .16], [.40, .18, .02]], licht: 'schlag', schwebt: 'licht', wind: [40, -26], n: 70, dunst: [.28, .22, .12] },
+  // Blütenblätter der verwilderten Rosen im Schein aus dem Brunnen
+  froschkoenig: { pal: [[1, .96, .76], [.96, .74, .24], [.08, .26, .07]], licht: 'schild', schwebt: 'sand', wind: [34, 22], schwer: 30, n: 80, farbe: [.44, .10, .14], dunst: [.14, .24, .16] },
   hans: { pal: [[1, .90, .70], [1, .52, .16], [.40, .12, .03]], licht: 'feuer', schwebt: 'sand', wind: [-70, -30], schwer: 40, n: 90, farbe: [.44, .20, .09], dunst: [.30, .24, .20] },
   // Mondstaub zwischen den Stämmen, fast weiß
   einhorn: { pal: [[1, .97, .96], [.96, .70, .78], [.26, .12, .18]], licht: 'schild', schwebt: 'sand', wind: [-60, -14], schwer: 24, n: 80, farbe: [.62, .50, .26], dunst: [.26, .20, .25] },
@@ -78,6 +80,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   zahnfee: { zange: [.95, 'opfer'], locker: [.36, 'er'], perlen: [1.15, 'er'] },
   frost: { einfrieren: [.7, 'opfer'], erstarrt: [.3, 'mitte'], tauen: [.25, 'mitte'], zapfenhieb: [.45, 'er'], eissturz: [1.2, 'er'] },
   kater: { wette: [.7, 'er'], mitgehalten: [.35, 'er'], verspielt: [1.3, 'er'], kassiert: [.7, 'er'], totgestellt: [.4, 'er'], aufgesprungen: [1.1, 'er'] },
+  froschkoenig: { kugelzu: [.45, 'mitte'], kugelweg: [.4, 'mitte'], kugelschwer: [.25, 'mitte'], kugelvoll: [.8, 'opfer'], kugelsturz: [1, 'er'], kugelgrab: [1, 'opfer'] },
   hans: { gespickt: [.3, 'opfer'], sackpfeife: [.7, 'er'], salve: [.4, 'er'], rausgerissen: [.55, 'er'], igelnackt: [1.2, 'er'], stachelkleid: [.9, 'er'] },
   einhorn: { anlauf: [.7, 'er'], abgedraengt: [.25, 'er'], sturmlauf: [.5, 'er'], verrannt: [1.3, 'er'], speertief: [.7, 'er'], losgerissen: [.9, 'er'], vorbei: [.6, 'mitte'] },
   nixe: { hakenwurf: [.8, 'opfer'], zugruck: [.4, 'opfer'], gegenzug: [.3, 'mitte'], anland: [1.2, 'er'], untergang: [.6, 'opfer'] },
