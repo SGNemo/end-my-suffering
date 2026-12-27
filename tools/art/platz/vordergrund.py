@@ -57,6 +57,24 @@ def brunnen():
                 for a in range(11): w=a*2.4; q=.05+.026*a; C.append((tuple(m+Vector((q*math.cos(w),-.03*(11-a),q*math.sin(w)))),(math.cos(w)*.7,-1,math.sin(w)*.7)))
     blaetter(B,L,R,(.24,.44),False); blaetter(C,K,R,(.17,.26),False)
     rohr([wo(1590,1190),wo(1800,1130),wo(2010,1050)],[1.05,1.0,1.02],stei,20); da('fern_02',90,1200,5.0,1); da('fern_02',330,1220,4.2,0); da('fern_02',1470,1210,4.4,3)
+def machandel():
+    """Wacholderzweige mit blauen Beeren hängen oben herein, unten eine Wurzel und Gras."""
+    z=glatt('vzweig',(.05,.035,.03),.6); L=blattstoff('vnadel',(.03,.06,.05),(.08,.13,.10),.6); beere=glatt('vbeere',(.05,.07,.15),.45); B=[]
+    for x0,y0,x1,l in ((30,-50,230,300),(130,-60,380,210),(-20,-30,90,440),(1900,-50,1700,330),(1960,-40,1850,470),(1780,-60,1560,190)):
+        P=[wo(x0+(x1-x0)*min(1,k/6),y0+l*(k/9)**1.4+9*R.gauss(0,1)) for k in range(10)]; rohr(P,[.10*(1-k/11) for k in range(10)],z,2)
+        for k in range(2,10):
+            for _ in range(3):
+                q=Vector(P[k]); d=Vector((R.gauss(0,.7),0,R.gauss(-.25,.45))); rohr([q,q+d],[.022,.006],z,2)
+                for i in range(34): u=i/34; n=Vector((R.gauss(0,1),-.3,R.gauss(0,1))).normalized(); a=q+d*u; e=a+(d.normalized()*.8+n*.7)*.17; rohr([a,e],[.030,.008],L,1)
+                if R.random()<.5: kugel(*(q+d*.6+Vector((0,-.05,-.07))),.075,beere,1,10)
+    def wurzel(P,r0,r1):
+        P=[Vector(wo(*p)) for p in P]; P=[P[0]*2-P[1]]+P+[P[-1]*2-P[-2]]; Q=[]
+        for i in range(1,len(P)-2):
+            a,b,c,d=P[i-1:i+3]
+            for k in range(8): t=k/8; Q.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
+        n=len(Q); rohr(Q,[(r0+(r1-r0)*i/n)*(1+.22*math.sin(i*.9)*R.random()) for i in range(n)],borke,7)
+    wurzel([(1990,900),(1900,985),(1790,1000),(1690,1052),(1570,1060),(1450,1130)],.85,.22); wurzel([(1960,1010),(1840,1060),(1740,1130)],.8,.5); wurzel([(-40,1010),(60,1040),(170,1035),(280,1110)],.55,.2)
+    da('fern_02',1620,1200,4.6,2); da('fern_02',60,1190,5.2,1); da('fern_02',300,1220,4.4,3)
 def moor():
     h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
     for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
@@ -170,6 +188,20 @@ def speicher():
     um(kopf,1810,1100,1.35,.35,(.10,1.05)); um(lambda:kl(rt,1.3),1560,1165,1,.4,(.08,0))
     for px,py,qx,qy,r in ((-60,250,520,-90,.42),(1990,330,1500,-90,.40)): p=Vector(wo(px,py)); q=Vector(wo(qx,qy)); rohr([p.lerp(q,i/7)+Vector((R.gauss(0,.05),0,R.gauss(0,.05))) for i in range(8)],r,holz)
     x0,z0=wo(1700,-60)[0],wo(1700,-60)[2]; rohr([Vector((x0+.10*math.sin(i*.6),wo(1700,0)[1],z0-i*.28)) for i in range(11)],.05,holz)
+def kueste():
+    # Bug eines Kahns links unten, ein nasses Netz mit Korken oben rechts, Pfahl mit Tau rechts unten
+    hz=glatt('khz',(.15,.12,.09),.55); ta=glatt('kta',(.26,.21,.14),.9); ko=glatt('kko',(.34,.20,.10),.85); ga=glatt('kga',(.24,.21,.15),.9)
+    um(lambda:boot(hz,hz,R,3.6,1.4,.8),60,1120,2.5,.75,(.25,-.28))
+    um(lambda:walze(0,0,-2,.42,3.4,hz,18),1850,1080,1.35,0,(.05,.08))
+    for h in range(4): x,y,z=wo(1846,905+h*30); rohr([(x+.62*math.cos(a*.5),y+.62*math.sin(a*.5),z+.03*a+R.gauss(0,.015)) for a in range(14)],.11,ta,2)
+    def nk(px0,px1,h,s):
+        n,m=9,6; P=lambda i,j:Vector(wo(px0+(px1-px0)*i/n,-40+h*(j/m)*(.55+.45*math.sin(math.pi*min(1,.15+.8*i/n)))+22*math.sin(i*1.7+s)*(j/m)))
+        for j in range(m):
+            for i in range(n):
+                for d in ((0,1) if j%2 else (1,0)): rohr([P(i+d*.5,j),P(i+.5-d*.5+.5*(j%2),j+1)],.030,ga,1)
+        for i in range(n): rohr([P(i,m),P(i+1,m)],.075,ta,2)
+        for i in range(0,n+1,2): q_=P(i,m); gruppe(lambda:walze(0,0,-.22,.17,.46,ko,14),q_.x,q_.y,q_.z,R.random()*6,(1.3+R.gauss(0,.3),R.gauss(0,.5)))
+    nk(1420,2010,250,1); nk(-90,330,170,4)
 def gruft():
     # Bauchige Flaschen links und rechts, eine liegt, Eichenwurzeln hängen von oben herein
     gl=glatt('fgl',(.10,.12,.11),.10,.1); ko=glatt('fko',(.30,.20,.12),.9); PR=((0,.0),(0,.62),(.10,.74),(.45,.80),(.85,.76),(1.12,.52),(1.28,.27),(1.45,.22),(1.95,.21),(1.98,.29),(2.10,.29),(2.12,.18))
@@ -189,6 +221,20 @@ def ballsaal():
     um(lambda:[arm(w,l) for w,l in ((2.75,3.6),(2.2,3.1),(1.6,2.6),(1.0,2.8))],1850,1130,1.15,0,(.1,-.12)); um(lambda:kugel(0,0,0,.62,gd),1850,1140)
     for x0,b,L_ in ((-60,150,(430,300,190)),(1985,-150,(520,330,210))):
         for j,l in enumerate(L_): a=x0+b*j*.72; tuch((wo(a,-80),wo(a+b,-80),wo(a+b*.86,l),wo(a+b*.12,l*R.uniform(.9,1.12))),t,R,14,26,.26,.0,2.0)
+def dorf():
+    """Links unten ein Stück zertretenes Schieferdach mit gebrochenen Sparren, rechts unten ein umgeknickter Zaun und Bruchstein, oben links hängt eine Dachkante herein."""
+    sch=stoff('roof_slates_02',1.6,(.8,.9,1),.5,sat=.4); hl=stoff('medieval_wood',1.3,sat=.4)
+    def platten(P0,P1,reihen,k):
+        a,b=Vector(wo(*P0)),Vector(wo(*P1)); d=(b-a); n=int(d.length/.62)
+        for j in range(reihen):
+            for i in range(n+1):
+                if R.random()<.10: continue
+                p=a+d*(i+.5*(j%2))/n; o=kiste(p.x+R.gauss(0,.05),p.y-.05*j,p.z-k*.5*j,.72,.10,.78,sch,0,.03); o.rotation_euler=(R.gauss(.25,.05),math.atan2(-d.z,d.x)+R.gauss(0,.06),0)
+    platten((-120,790),(330,1090),3,1); platten((-80,-70),(330,-40),2,1)
+    for p,q_,r in (((60,1120),(210,690),.17),((250,1160),(420,880),.13),((-20,900),(-10,560),.15),((330,-60),(352,70),.13),((180,-60),(196,48),.12)): rohr([Vector(wo(*p)),Vector(wo((p[0]+q_[0])/2+R.gauss(0,8),(p[1]+q_[1])/2)),Vector(wo(*q_))],[r,r*.92,r*.35],hl,3)
+    for x,h_,k in ((1600,900,.10),(1700,840,-.05),(1800,800,.16),(1890,745,-.10)): rohr([Vector(wo(x,1130)),Vector(wo(x+k*260,h_))],[.22,.19],hl,2)
+    rohr([Vector(wo(1540,1010)),Vector(wo(1960,870))],.13,hl,2)
+    for x,y,g_ in ((1480,1090,1.3),(1590,1110,1.6),(1720,1100,1.5),(1850,1090,1.8),(1930,1000,1.4)): X,Y,Z=wo(x,y,-16.6); block(E,X,Y,Z-g_/2,g_*1.4,g_,g_,R,R.random(),(R.gauss(0,.3),R.gauss(0,.3)))
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))

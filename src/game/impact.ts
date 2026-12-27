@@ -1,7 +1,7 @@
 /** Impact-Frames: je Waffe und je Element ein eigenes Bild, gerechnet im letzten Durchgang (FS_POST).
  *  Blatt (uImpact.z): 1 und 2 zeigt jeder schwere Treffer. 3 (steht) und 4 (frisst sich weiter, uHiebT 0..1) kommen nur beim Finale dazu: kritischer Hieb, letztes Glied einer langen Kette.
  *  Der Held bleibt farbig, alle anderen Figuren sind Silhouetten. uWinkel ist die Richtung des Hiebs. */
-export const BILD = { tusche: 0, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, kreise: 34, schaedel: 30, schwestern: 32, kugel: 31, schere: 40 } as const;
+export const BILD = { tusche: 0, schere: 40, netz: 37, schwert: 1, schaufel: 2, besen: 3, blitz: 4, feuer: 5, blut: 6, gift: 7, glocke: 8, glas: 9, lebkuchen: 10, noten: 11, gold: 12, sand: 13, schloss: 14, stille: 15, rose: 16, zange: 17, kralle: 18, gas: 19, faden: 22, dreizack: 20, eis: 21, haken: 24, rad: 23, flasche: 27, striche: 28, horn: 29, stachel: 33, kreise: 34, muehlstein: 35, schwinge: 38, schaedel: 30, schwestern: 32, kugel: 31, riese: 36 } as const;
 export type Bild = keyof typeof BILD;
 
 export const SCHLAG = `
@@ -137,6 +137,12 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     float drall=sst(.62,.68,rr(vec2((an+.22*log(r/90.+.2))*1024.+s*200.,r*.04))+.18*g);
     if(ph<1.5){ x=mix(TINTE,C*.55,drall); x=mix(x,mix(PAPIER,C,rauch*.8),in_); x=mix(x,TINTE,fig*in_); x=mix(x,kontur,rand*(1.-in_)); x=mix(x,TINTE,max(wand,spr)); x=mix(x,PAPIER,glanz); }
     else { x=mix(PAPIER,C,drall*.8); x=mix(x,mix(TINTE,C*.6,rauch),in_); x=mix(x,mix(TINTE,C,in_),fig); x=mix(x,PAPIER,max(wand*in_,spr)); x=mix(x,PAPIER,glanz); } }
+  else if(uArt==37){ // Netz: Maschen schlagen über dem Einschlag zusammen, zur Mitte hin zieht es sich eng, an den Kreuzungen sitzen Knoten
+    float R=length(d*vec2(1.,1.18)), A=atan(d.y*1.18,d.x), weit=ph<1.5?470.:1500., zug=ph<1.5?.62:auf?.40-.08*gross:.48, u=pow(R/weit,zug)*(ph<1.5?9.:15.), w=A/6.2832*(ph<1.5?22.:30.)+.25*sin(A*3.+s*20.);
+    vec2 n=vec2(w+u,w-u)+.16*vec2(rb(d*.7+s*300.)-.5,rr(d*.6+s*170.)-.5), f=abs(fract(n)-.5), gr=vec2(length(vec2(dFdx(n.x),dFdy(n.x))),length(vec2(dFdx(n.y),dFdy(n.y)))); vec2 px_=(.5-f)/max(gr,vec2(1e-4)); float dick=(ph<1.5?3.2:5.)*(.75+.5*rb(d*1.3+90.)), da=step(R,weit*(.72+.3*hz(floor(w)))), faser=step(.30,rr(vec2(px_.x*20.,R*2.)));
+    float netz=max(1.-sst(dick-1.2,dick+1.2,px_.x),1.-sst(dick-1.2,dick+1.2,px_.y))*da, kn=(1.-sst(dick*2.-1.,dick*2.+1.5,length(px_)))*da, schwung=sst(.56,.64,rr(vec2(dot(d,nr)*1.6+s*400.,l*.10))*.75+.30*g); netz=max(netz*max(faser,.55),kn);
+    if(ph<1.5){ x=mix(PAPIER,C,schwung*.35); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); x=mix(x,mix(TINTE,PAPIER,fig),step(.5,netz)); }
+    else { x=mix(TINTE,C*.5,schwung*.8); x=mix(x,C,exp(-R/150.)*.8); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); x=mix(x,mix(PAPIER,C,.12+.5*sst(300.,1200.,R)),step(.5,netz)); x=mix(x,PAPIER,kn); } }
   else if(uArt==30){ // Mausekönig: Ein riesiges Gebiss klappt um das Opfer zu, oben und unten eine Reihe Zähne, dahinter Knochen mit Rissen
     vec2 u=vec2(d.x*.985+d.y*.17,d.y*.985-d.x*.17); float weit=ph<1.5?250.:ph<2.5?165.:auf?132.-60.*gross:132., zahn=0., bein=0., furche=0.;
     for(int i=0;i<2;i++){ float sg=i==0?-1.:1., T=i==0?92.:80., b=u.x+(i==0?0.:38.), n=floor(b/T), xi=(b/T-n)*2.-1., eck=step(.5,abs(abs(n+.5)-2.)*-1.+1.), lang=(96.+26.*hz(n+40.+sg*9.)+46.*eck), kante=weit-.00034*u.x*u.x+8.*hz(n*3.+sg), v=u.y*sg-kante, spitz=mix(pow(abs(xi),4.)*26.,abs(xi)*46.,eck);
@@ -193,6 +199,26 @@ vec3 schlag(vec3 bild,vec4 I,float m,vec2 p,vec2 q){
     if(ph<1.5){ x=mix(PAPIER,C,.92*sst(.60,.66,rr(vec2(l*.04+s*500.,h*2.4))+.34*(1.-clamp(abs(h)/260.,0.,1.))-.08)); x=mix(x,TINTE,fig); x=mix(x,TINTE,max(kl,gr)); x=mix(x,PAPIER,licht); }
     else if(!lang){ x=mix(TINTE,C*.55,.5*g); x=mix(x,TINTE*.4,fig); x=mix(x,kontur,rand); x=mix(x,PAPIER,max(kl,gr)); x=mix(x,TINTE,licht*.85); x=mix(x,C,stich*(1.-kl)); }
     else { x=TINTE*.6+C*.35*exp(-abs(h)/(auf?190.:80.))*sp; x=mix(x,TINTE*.35,fig); x=mix(x,kontur,rand*clamp(.35+1.4*g,0.,1.)); if(auf){ x=mix(x,mix(C,PAPIER,sst(1.,.2,abs(h)/(kante+1.))),spalt*step(abs(l),1390.)); } else x=mix(x,PAPIER,(1.-sst(1.5,3.5,abs(h)))*sp); x=mix(x,mix(C,PAPIER,auf?.75:.35),stich); } }
+  else if(uArt==36){ // Menschenfresser: Von oben kommt etwas, das größer ist als das Bild. Winkel über 0: eine Stiefelsohle mit Profil, sonst eine Hand, deren Finger sich schließen
+    float rau=rr(p*.7+s*90.), K_=ph<1.5?.92:lang?1.18+.22*gross:1.06; vec2 u=d/K_; float sohle=0.,profil=0.;
+    if(uWinkel>0.){ vec2 v=mat2(.93,-.37,.37,.93)*u; float b=150.+42.*sin(clamp((v.x+520.)/1040.,0.,1.)*6.2832+2.6), vorn=max(abs(v.x+150.)-370.,abs(v.y)-b), hacke=max(abs(v.x-400.)-120.,abs(v.y)-128.); vorn=max(vorn,length((v+vec2(330.,0.))*vec2(1.,1.12))-240.-step(-330.,v.x)*900.);
+      float w=min(vorn,hacke)+10.*(rau-.5); sohle=1.-sst(-2.,2.,w); float zick=abs(fract((v.x+abs(abs(v.y)-60.)*.55)/62.)-.5); profil=sohle*sst(.17,.21,zick)*step(w,-16.); }
+    else for(int i=0;i<5;i++){ float n=float(i), a=i==4?2.2:-2.35+.42*n, L=i==4?380.:560.-40.*abs(n-1.4); vec2 f=vec2(cos(a),sin(a)), sp=f*(ph<1.5?70.:36.); vec2 w=u-sp-vec2(40.,-30.); float t=clamp(dot(w,f),0.,L*1.9); vec2 k=w-f*t; k+=vec2(-f.y,f.x)*46.*sin(min(t/L,1.)*3.1)*(i==4?-1.:1.); float br=30.+44.*sst(0.,L*.8,t)+8.*sin(t/70.); float q_=1.-sst(-2.,2.,length(k)-br+5.*(rau-.5)); sohle=max(sohle,q_); profil=max(profil,q_*(1.-sst(1.5,3.5,abs(abs(k.x*f.y-k.y*f.x)-br*.55)))*step(rau,.62)); }
+    float sek=floor(an*17.), spalt=(1.-sst(1.5,3.5,abs(fract(an*17.)-.5)*r*.37-(1.+6.*hz(sek))*clamp((r-240.)/420.,0.,1.)))*(1.-sohle)*step(260.,r), staubk=step(.60,rr(vec2(an*700.,r*.03+s*40.))+.35*g-.05)*(1.-sohle);
+    if(ph<1.5){ x=mix(PAPIER,C*.75,staubk*.55); x=mix(x,TINTE,spalt); x=mix(x,TINTE,sohle); x=mix(x,C,profil); x=mix(x,TINTE*.2,fig*(1.-sohle)); x=mix(x,PAPIER,rand*sohle); }
+    else { x=mix(TINTE,C*.55,staubk*(.35+.5*g)); x=mix(x,PAPIER,spalt*.9); x=mix(x,PAPIER,sohle); x=mix(x,TINTE,profil); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); } }
+  else if(uArt==38){ // Schwinge: ein Fächer aus Schwungfedern schlägt quer übers Bild, ihre Spitzen brennen
+    vec2 q=vec2(l+640.,h+430.); float R=length(q), A=atan(q.y,q.x)+(ph<1.5?.10:0.), B=.118, a=A/B, c=floor(a), f=abs(fract(a)-.5)*B*R, W=(ph<1.5?980.:1240.+90.*gross)+150.*sin(c*.9+.6)-60.*hz(c+3.), u=R/W, br=.046*R*sqrt(max(0.,1.-u*u*u*u))*sst(120.,420.,R)+(rr(vec2(R*1.4,c*70.+s*90.))-.5)*12.;
+    float feder=(1.-sst(-1.5,1.5,f-br))*step(-.35,A)*step(A,1.35)*step(R,W), kiel=1.-sst(1.,3.,f-4.5*(1.-u)), fahne=step(.80,fract((R-f*1.5)/27.+.4*rb(vec2(c*50.,R*.3))))*step(.22,f/max(br,1.)), brand=sst(.62,.70,u+.20*(rr(vec2(R*.8,f*3.+c*60.))-.5));
+    if(ph<1.5){ x=mix(TINTE,C*.5,sst(.60,.66,rr(vec2(R*.05+s*300.,A*900.))*.8+.3*g)*.6); x=mix(x,PAPIER,feder); x=mix(x,TINTE,feder*max(kiel,fahne)); x=mix(x,C,feder*brand*.9); x=mix(x,TINTE*.4,fig); x=mix(x,kontur,rand); }
+    else { x=mix(PAPIER,C,sst(.60,.66,rr(vec2(R*.05+s*300.,A*900.))*.8+.3*g)*.8); x=mix(x,TINTE,feder); x=mix(x,PAPIER,feder*max(kiel,fahne)*(1.-brand)); x=mix(x,C,feder*brand); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); } }
+  else if(uArt==35){ // Mühlstein: eine schwere Scheibe mit geschwungenen Mahlfurchen, Loch in der Mitte, darunter reißt der Hof auf
+    vec2 b=d*vec2(1.,1.42); float R=length(b), A=atan(b.y,b.x)+hz(3.)*.5, W=ph<1.5?270.:430.+130.*gross, rau=(rr(p*.8+s*140.)-.5)*16., stein=1.-sst(-2.,2.,R-W*(1.-.05*step(.72,rb(vec2(A*160.+s*70.,40.))))+rau), auge=1.-sst(-2.,2.,R-W*.27+rau*.5), rille=0.;
+    float a=A/.7854+R/W*.75, c=floor(a), f=fract(a); for(int i=0;i<3;i++){ float n=float(i), k=abs(f-.10-.30*n)*.7854*R; rille=max(rille,(1.-sst(1.,3.,k-W*(.020-.004*n)+rau*.16))*step(W*(.36+.17*n),R)*step(R,W*.93)); }
+    float rand_=1.-sst(1.,3.,abs(R-W*.96)-3.5), sprung=(1.-sst(1.,3.,abs(b.x+.25*b.y+(knick(b.y/46.,5.)-.5)*58.)-3.-5.*gross))*step(1.5,ph)*step(0.,b.y), riss=zacken(vec2(d.x,d.y*1.9),13.,ph<1.5?13.:26.+16.*gross,.75,1500.)*(1.-stein); vec2 st=brocken(d+vec2(0.,-40.),ph<1.5?.8:1.15+.4*gross,-3.0,-.14)*(1.-stein);
+    float kerbe=max(max(rille,sprung),max(auge,rand_*.0)), licht=sst(.35,.62,rb(p*.45+s*60.)+.30*dot(normalize(b+.01),vec2(-.55,.6)));
+    if(ph<1.5){ x=mix(PAPIER,TINTE,max(riss,st.x)); x=mix(x,PAPIER,st.x*st.y); x=mix(x,TINTE,fig); x=mix(x,TINTE,stein); x=mix(x,PAPIER,stein*max(rille,rand_)); x=mix(x,C,auge); }
+    else { x=mix(TINTE,C*(.22+.7*g),sst(.56,.63,rr(vec2(an*2048.,r*.03))+.22*g)*.75); x=mix(x,PAPIER,riss); x=mix(x,C*.9,st.x); x=mix(x,TINTE,st.x*(1.-st.y)); x=mix(x,TINTE,fig); x=mix(x,kontur,rand); x=mix(x,mix(PAPIER*.74,PAPIER,licht),stein); x=mix(x,TINTE,stein*kerbe); x=mix(x,C,stein*(auge*.9+rand_*.9)); } }
   else { // Tusche: Strahlen auf Papier, dann umgekehrt in der Farbe des Elements
     float n=rb(vec2(an*1024.+s*300.,r*.045+50.+s*90.))*.55+rr(vec2(an*2048.+600.,r*.02))*.22, strich=sst(.52,.57,n+.30*g-.02), kern=1.-sst(90.,150.,r+130.*(n-.4));
     if(ph<1.5){ x=mix(PAPIER,TINTE,max(strich*(1.-kern),0.)); x=mix(x,TINTE,fig); x=mix(x,PAPIER,clamp(m*.9-.5,0.,1.)*(1.-fig)); }
