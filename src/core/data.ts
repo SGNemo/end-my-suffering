@@ -36,7 +36,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'ilsebill' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'machandel' | 'menschenfresser' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koeder' | 'ofen';
+  | 'altwolf' | 'ilsebill' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'machandel' | 'menschenfresser' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koehler' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -174,6 +174,7 @@ export const MAX_TROOPS = 3;
 export interface Enemy {
   id: EnemyId; name: string; hp: number; dmg: number; every: number; hinweis: string;
   bleedRes?: number; fireRes?: number; giftRes?: number; boltRes?: number; armor?: number;
+  /** Trifft ihn ein Hieb, bricht seine Kruste auf: So viel Schaden brennt am Ende der Kette zurück, einmal je Kette, nie tödlich. Gift, Blutung, Blitz und Feuer lassen sie zu. */ glut?: number;
 }
 export const ENEMIES: Record<EnemyId, Enemy> = {
   ratte:      { id: 'ratte', name: 'Topfdeckelratte', hp: 36, dmg: 4, every: 4.4, hinweis: 'Klein, schnell, kommt nie allein' },
@@ -205,6 +206,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   roggenmuhme: { id: 'roggenmuhme', name: 'Roggenmuhme', hp: 104, dmg: 8, every: 5.2, hinweis: 'Holt Kinder aus dem Kornfeld. Gift wirkt nur halb, dafür brennt ihr Strohkleid lichterloh', giftRes: .5, fireRes: 1.5 },
   spindelspinne: { id: 'spindelspinne', name: 'Spindelspinne', hp: 122, dmg: 6, every: 3.2, hinweis: 'Schnell auf acht Beinen. Aus Holz: blutet nur halb, aber Blitze spalten sie', bleedRes: .5, boltRes: 1.4 },
   butzemann:  { id: 'butzemann', name: 'Butzemann', hp: 160, dmg: 12, every: 5.6, hinweis: 'Seine Lumpen dämpfen jeden Hieb, aber Gift zieht tief hinein', armor: 2, giftRes: 1.4 },
+  koehler:    { id: 'koehler', name: 'Köhler', hp: 130, dmg: 9, every: 5.6, hinweis: 'Unter der Kruste glüht er noch. Jede Kette mit einem Hieb gegen ihn verbrennt dich, Gift, Blutung und Blitze nicht. Feuer wirkt kaum', fireRes: .4, glut: 1.6 },
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },

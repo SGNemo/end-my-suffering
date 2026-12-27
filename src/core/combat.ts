@@ -27,6 +27,8 @@ export type StepKind =
   | 'feuer' | 'feuertakt' | 'feuerstoss'
   /** Spiegelkönigin. riss: eine lange Kette macht Risse. bruch: der Spiegel zerspringt. spiegel: er setzt sich neu zusammen. zurueck: sie heilt sich oder flickt den Spiegel mit deiner Karte. */
   | 'riss' | 'bruch' | 'spiegel' | 'zurueck'
+  /** Köhler: Ein Hieb hat seine Kruste aufgebrochen, die Glut darin verbrennt den Helden. */
+  | 'glut'
   /** Rattenfänger. lied: er spielt und lockt eine Truppe oder Ratten an. ton: eine lange Kette übertönt einen Ton. befreit: der letzte Ton fällt, die Truppe kommt zurück. verklungen: es endet von selbst. */
   | 'lied' | 'ton' | 'befreit' | 'verklungen'
   /** Eigener Schritt eines Bosses aus `chef/`, was genau steht in `was`. */
@@ -227,7 +229,7 @@ export class Combat {
   }
 
   private run(cause: Impulse['cause'], dt: number, start: () => void): Impulse {
-    this.steps = []; this.queue = []; this.used.clear(); this.straehne = false; this.verdoppelt = false;
+    this.steps = []; this.queue = []; this.offenGlut.clear(); this.used.clear(); this.straehne = false; this.verdoppelt = false;
     const hadBleed = this.alive().some(e => e.bleed > 0), hadGift = this.alive().some(e => e.gift > 0), hadFire = this.alive().some(e => e.brand > 0);
     start();
     const settle = () => { while (this.queue.length && this.steps.length < B.maxReactions && this.hp > 0) this.react(this.queue.shift()!); }; settle();
@@ -236,7 +238,7 @@ export class Combat {
     // Taschenuhr: Eine lange Kette zieht den nächsten Schlag vor. Der so ausgelöste Schlag zieht keinen weiteren nach, sonst liefe die Uhr endlos.
     const glieder = own.filter(s => s.by !== 'gegner').length; if (this.traegt('uhr') && glieder >= RB.uhrAb && !(this.uhrLief && cause === 'main') && this.targets().length) { this.nextMain = this.t; this.uhrDran = true; }
     if (glieder > 1 && cause !== 'gegner') this.ketten++;
-    if (this.crack()) settle();
+    if (this.crack()) settle(); if (this.glueht()) settle();
     this.brechen(own); if (this.hp > 0 && this.chef?.kette?.(own, cause)) settle();
     if (!hadBleed && this.alive().some(e => e.bleed > 0)) this.nextTick = this.t + this.tickEvery();
     if (!hadGift && this.alive().some(e => e.gift > 0)) this.nextGift = this.t + B.giftTick;
@@ -273,11 +275,21 @@ export class Combat {
   /** Werte eines Gegners nach einem Treffer. */
   private stand(e: EnemyState, dmg: number): Hit { return { uid: e.uid, dmg, hp: e.hp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, dead: e.hp <= 0, ...(e.hp > 0 && e.bleed > 0 && this.has('henker') && e.hits >= this.ab('henker', 5) - 1 && { reif: true }) }; }
   private kerben = new Map<number, number>();
+  /** Köhler, deren Kruste in dieser Kette aufgebrochen ist. */ private offenGlut = new Set<number>();
+  /** Die Glut schlägt zurück, zuerst gegen den Schild. Sie bringt nie um und zählt nicht als Treffer eines Gegners. */
+  private glueht(): boolean {
+    let ja = false;
+    for (const uid of this.offenGlut) {
+      const e = this.enemy(uid); if (e.hp <= 0 || this.hp <= 1) continue; const d = Math.max(1, Math.round(ENEMIES[e.id].glut! * this.kraft.dmg)), had = this.shield, blocked = Math.min(had, d), dmg = Math.min(d - blocked, Math.ceil(this.hp) - 1);
+      this.shield -= blocked; this.hp -= dmg; const ev = this.ev('glut', 'gegner', uid, this.steps.length - 1); ev.broke = had > 0 && this.shield === 0; ev.step.onMain = { dmg, blocked, broke: ev.broke, guarded: false }; ev.step.amount = d; this.push(ev); ja = true;
+    }
+    return ja;
+  }
   hurt(ev: Ev, e: EnemyState, dmg: number, physical: boolean): number {
     if (e.hp <= 0) return 0;
     dmg *= this.power(ev) * (1 + (this.troops.find(x => x.id === ev.step.by)?.stark ?? 0) + (ev.step.by in TROOPS || ev.step.by === 'toter' || ev.step.by === 'massengrab' ? (this.has('trommel') ? B.trommelHart : 0) + (this.has('leitwolf') ? B.leitHart : 0) : 0)); if (e.id === 'koenigin') dmg *= this.offen ? B.spiegel.auf : B.spiegel.zu; if (e.id === 'faenger') dmg *= this.t < this.benommen ? B.lied.auf : this.gelockt() ? B.lied.zu : 1; if (this.chef?.schaden) dmg = this.chef.schaden(e, dmg, ev.step);
     if (this.traegt('zeigt') && e.uid === this.targets()[0]?.uid) dmg *= 1 + this.mehr('zeigt', G.zeigt, G.zeigtPlus);
-    if (physical) dmg = Math.max(1, dmg - e.armor);
+    if (physical) { dmg = Math.max(1, dmg - e.armor); if (ENEMIES[e.id].glut) this.offenGlut.add(e.uid); }
     dmg = Math.max(1, Math.round(dmg));
     const real = Math.min(dmg, e.hp);
     this.damageBy[ev.step.by] = (this.damageBy[ev.step.by] ?? 0) + real;
