@@ -83,7 +83,7 @@ h2,h3{letter-spacing:.012em}
 #ruf{top:200px;width:640px;height:267px} /* endet vor dem Helden: Ihn verdeckt nie etwas */ #leistung{top:206px}
 
 /* Stand des Runs in den Menüs, dieselben Teile */
-.leiste{right:48px;top:22px;gap:22px}.leiste .gesicht{width:98px;height:98px;margin-right:-44px;z-index:2}.leiste .leben{gap:0}.leiste .balken{width:318px;height:50px}.leiste .balken .num{font-size:27px}.leiste .zz{font:400 38px/1 'Pirata One',serif;color:#fff}.leiste .lz .i{font-size:40px}
+.leiste{right:48px;top:22px;gap:22px}.leiste .gesicht{width:98px;height:98px;margin-right:-44px;z-index:2}.leiste .leben{gap:0}.leiste .balken{width:318px;height:50px}.leiste .balken .num{font-size:27px}/* Der helle Strich am Ende sähe neben der Zahl wie eine 1 aus */.leiste .balken>i.hp:after{display:none}.leiste .zz{font:400 38px/1 'Pirata One',serif;color:#fff}.leiste .lz .i{font-size:40px}
 .leiste .deck{display:block;padding:0 6px 2px;border-bottom:0;height:70px;font:400 30px/1 'Pirata One',serif}.leiste .deck:hover{border-color:#0000}
 .hand i{border-radius:3px;box-shadow:0 0 0 2px #0a080c,0 0 0 4px color-mix(in srgb,var(--st) 40%,#4a474b),0 6px 14px #000;margin:0 7px}
 

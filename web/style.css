@@ -127,6 +127,8 @@ em{font-style:normal;color:#ffc98a}
 .cards:not(.viele) .opts:has(.card[class*=st-]){align-items:center;gap:66px}.cards:not(.viele) .opts:has(.card[class*=st-]:nth-child(4)){gap:30px}.cards:not(.viele) .opts:has(.card:nth-child(4)) .card[class*=st-]{width:420px;padding:0}.cards:not(.viele) .opts:has(.card:nth-child(5)){gap:18px}.cards:not(.viele) .opts:has(.card:nth-child(5)) .card[class*=st-]{width:358px}
 .cards:not(.viele) .opts:has(.card:nth-child(4)) .card>.kt h3{font-size:10cqw}
 .klein[class*=st-]{width:330px;aspect-ratio:auto;height:384px}.eng .klein[class*=st-]{width:310px;padding:0;height:330px}.klein[class*=st-] .kt h3{font-size:9.6cqw;margin-top:2cqw}.eng .klein[class*=st-] .kt p{font-size:20px;line-height:1.15}.klein .kf{margin-top:1.6cqw}
+/* Lange Fußzeilen stehen in zwei Zeilen, sonst stoßen sie an den Rahmen */
+.kf.zwei i{display:block}.kf.zwei b+i:before{content:none}
 .cards:not(.viele) .opts:has(.card:nth-child(5)) .kf{text-align:center}.cards:not(.viele) .opts:has(.card:nth-child(5)) .kf i{display:block}.cards:not(.viele) .opts:has(.card:nth-child(5)) .kf i:before{content:none}
 /* Auch bei kurzen Impact-Frames liegt kein dunkles Feld über dem Bild */
 #hud.einschlagbild>#chainbox{opacity:0!important;transition:none!important}
@@ -165,6 +167,8 @@ em{font-style:normal;color:#ffc98a}
 
 /* Nachtkiosk: oben Held und Zahnfee, unten die Theke. Links echte Karten, rechts die Dinge, an jeder Ware ein Preisschild */
 #gross,#gegen{transform-origin:0 0}.im-laden #gross{left:330px;top:-6px;transform:scale(.6);-webkit-mask:linear-gradient(90deg,#0000 2%,#000 26%);mask:linear-gradient(90deg,#0000 2%,#000 26%)}.im-laden #gegen{left:1010px;top:104px;transform:scale(.58)}
+/* Beide enden an der Kante der Theke, sonst hängen beim Einblenden kurz lose Arme in der Luft */
+.im-laden #gross{clip-path:inset(0 0 calc(100% - 815px) 0)}.im-laden #gegen{clip-path:inset(0 0 calc(100% - 650px) 0)}
 .laden.rund.ueber{background:linear-gradient(0deg,#040209 30%,#04020900 58%)}.laden header p{text-wrap:pretty;position:absolute;left:0;top:104px;width:286px;font-size:31px;color:#ece4d6}.laden header small{display:block;font-size:25px;color:#ff8acb;margin-bottom:4px}
 .theke{position:absolute;left:0;top:470px;width:1920px;height:604px;pointer-events:none;filter:brightness(.78)}.theke+*{z-index:1}
 .laden .opts{position:absolute;inset:0;display:block}.laden .ware{position:absolute;text-align:center}.laden .opt.ware:not(:disabled):hover{transform:none;box-shadow:none}.laden .opt.ware:disabled{opacity:1}
@@ -216,7 +220,7 @@ em{font-style:normal;color:#ffc98a}
 .sheet .liste{display:flex;flex-wrap:wrap;justify-content:center;gap:20px 24px}.sheet .liste .klein[class*=st-]{width:330px;height:412px}.nix{font-size:30px;color:#a79e96}.sheet.voll .fuss{margin-top:auto}
 .tliste{display:flex;gap:26px}.tliste>div{flex:1 1 0;display:flex;gap:20px;padding:22px;border-radius:6px;background:radial-gradient(60% 90% at 14% 30%,color-mix(in srgb,var(--c) 22%,transparent),#0006);box-shadow:inset 0 0 0 1px #c9a97033;font-size:24px;line-height:1.24;color:#cfc6ba}.tliste>div>i{flex:none;width:132px}.tliste img{width:132px;height:132px;object-fit:contain;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--c) 50%,transparent))}.tliste h3{font-size:36px;color:#fff}.tliste p{margin-top:6px}.tliste .aus{filter:grayscale(.8) brightness(.7)}
 .zug{position:absolute;left:0;right:0;top:590px;text-align:center;font-size:26px;color:#c9c0b4;text-shadow:0 0 8px #000}.zug .hand{position:static;margin-top:18px}.zug .hand i{width:104px;height:128px}
-.laden .kf i{display:none}.laden .karte:hover .kf i{display:inline}
+.laden .kf i{display:none}.laden .karte:hover .kf i{display:block}.laden .karte .kf b+i:before{content:none}
 /* Runde zwei: Licht liegt in Flecken auf der Theke, die Kante wirft Schatten, unter der gezeigten Ware wird es hell */
 .laden .opts:before{content:"";position:absolute;left:0;top:486px;width:1920px;height:594px;pointer-events:none;background:radial-gradient(860px 420px at 1500px 60px,#05020a00 20%,#05020a90 100%),radial-gradient(1300px 620px at 600px 330px,#05020a00 30%,#05020a70 100%),linear-gradient(0deg,#05020a 60px,#05020a00 150px)}
 .laden .theke+*,.laden .theke~*{z-index:1}.laden .ware:before{content:"";position:absolute;z-index:-1;inset:-120px -150px;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 62%,#fff2),#0000);mix-blend-mode:screen;opacity:0;transition:opacity .25s;pointer-events:none}.laden .ware:not(:disabled):hover:before{opacity:.75}
