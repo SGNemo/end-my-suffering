@@ -564,7 +564,7 @@ export class Combat {
   private verrat(x: TroopState): void { const f = this.faenger(); if (f) this.attack({ ...f, dmg: B.lied.verrat * this.kraft.dmg }, undefined, x.id); }
   attack(e: EnemyState, spiegelt?: CardId, verrat?: TroopId): void {
     const ev = this.ev('angriff', 'gegner', verrat ?? e.uid, -1); if (verrat) ev.step.gelockt = verrat; const living = this.troops.filter(x => !x.gelockt); if (spiegelt) ev.step.spiegelt = spiegelt;
-    const dmg = Math.max(1, Math.round(e.dmg * this.rng.range(.85, 1.15) * (this.wolf && this.has('wolfsstunde') ? 1 + this.w('wolfsstunde', B.pelz.weh) : 1))), fell = this.has('fell') ? Math.max(1, dmg - this.w('fell', B.fell)) : dmg, grenze = this.traegt('standhaft') ? Math.max(1, Math.round(this.maxHp * this.mehr('standhaft', G.standhaft, G.standhaftPlus))) : Infinity, own = Math.min(fell, grenze);
+    const dmg = Math.max(1, Math.round(e.dmg * this.rng.range(.85, 1.15) * (this.wolf && this.has('wolfsstunde') ? 1 + B.pelz.weh : 1))), fell = this.has('fell') ? Math.max(1, dmg - this.w('fell', B.fell)) : dmg, grenze = this.traegt('standhaft') ? Math.max(1, Math.round(this.maxHp * this.mehr('standhaft', G.standhaft, G.standhaftPlus))) : Infinity, own = Math.min(fell, grenze);
     // Das Reh lockt Angriffe auf sich und weicht jedem aus, auch dem, der ihm ohnehin galt.
     const reh = verrat ? undefined : this.troop('reh'); const flink = () => { this.wirkt(ev, 'lockt'); ev.step.troop = { id: 'reh', dmg: 0 }; ev.step.amount = 0; this.push(ev); };
     if (reh && this.rng.chance(this.mehr('lockt', G.lockt, G.locktPlus))) { flink(); return; }
@@ -823,7 +823,7 @@ export class Combat {
   }
   private beisst(by: Source, p: number, dmg: number, wach = false): void {
     const a = this.targets()[0]; if (!a || this.steps.length >= B.maxReactions) { if (wach) this.steps[p]!.pelz = 'an'; return; }
-    const n = this.has('reisszahn') ? this.naechste(a.slot).filter(e => e !== a)[0] : undefined, i = this.steps.length, d = (dmg + this.axt) * Math.max(1, this.kraft.hp) ** B.pelz.waechst * (this.has('wolfsstunde') ? B.pelz.scharf : 1);
+    const n = this.has('reisszahn') ? this.naechste(a.slot).filter(e => e !== a)[0] : undefined, i = this.steps.length, d = (dmg + this.axt) * Math.max(1, this.kraft.hp) ** B.pelz.waechst * (this.has('wolfsstunde') ? this.w('wolfsstunde', B.pelz.scharf) : 1);
     this.strike('rachen', by, 'main', p, [{ e: a, dmg: d }, ...n ? [{ e: n, dmg: d * this.w('reisszahn', B.pelz.nachbar) }] : []], n ? ['reisszahn'] : []); const s = this.steps[i]; if (!s) return;
     if (wach) { s.pelz = 'an'; s.zuend = 'wolf'; }
   }

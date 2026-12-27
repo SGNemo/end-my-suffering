@@ -16,8 +16,8 @@ test('Herdfeuer: Stufen kosten Glut, werden teurer und wirken sofort im nächste
 test('Herdfeuer: Erst wenn alles gekauft ist, nimmt es ewige Glut', () => {
   assert.equal(R.kaufeEwig(reich()), false); const m = alles(), hp = R.metaHp(m), k = R.ewigPreis(m)!; assert.ok(R.kaufeEwig(m)); assert.ok(R.metaHp(m) > hp); assert.ok(R.ewigPreis(m)! > k); assert.deepEqual(R.angebot(m), []);
 });
-test('Builds: vier gehören dir, die anderen fünf bringen ihre Karten erst nach dem Kauf', () => {
-  const m = reich({ runs: 99, best: 27, wins: 9 }), vorher = R.openCards(m); assert.equal(BUILD_IDS.filter(b => !(b in R.GEKAUFT)).length, 4);
+test('Builds: vier gehören dir (dazu die Jagd der Rotkappe), die anderen fünf bringen ihre Karten erst nach dem Kauf', () => {
+  const m = reich({ runs: 99, best: 27, wins: 9 }), vorher = R.openCards(m); assert.equal(BUILD_IDS.filter(b => !(b in R.GEKAUFT) && b !== 'jagd').length, 4); assert.ok(!('jagd' in R.GEKAUFT));
   for (const b of R.KAUF_BUILDS) for (const c of R.GEKAUFT[b]) { assert.ok(!vorher.includes(c)); assert.equal(R.heim(c), b); assert.ok(CARDS[c]); }
   assert.ok(R.kaufeBuild(m, 'brand')); assert.equal(R.kaufeBuild(m, 'brand'), false); for (const c of R.GEKAUFT.brand) assert.ok(R.openCards(m).includes(c)); assert.ok(!R.openCards(m).includes('auge'));
   const neu = R.openCards(R.freshMeta()); for (const b of BUILD_IDS) if (!(b in R.GEKAUFT)) assert.ok(BUILDS[b].karten.slice(0, 6).filter(c => neu.includes(c)).length >= 2, b); // damit geht es schon im ersten Run

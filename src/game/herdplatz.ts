@@ -19,10 +19,10 @@ const SPIELT: Record<BuildId, [string, string]> = {
   henker: ['#ff4a50', 'Blutung sammeln, dann platzt sie.'], blutpanzer: ['#ff7d6a', 'Blut heilt, Heilung wird zum Schild.'],
   ruestung: ['#1fd0c0', 'Einstecken, bis es zurückblitzt.'], meute: ['#f0c48a', 'Deine Gefährten greifen vereint an.'],
   klingen: ['#ff6fae', 'Schnell und fast immer kritisch.'], brand: ['#ff8a3a', 'Alles anzünden, dann warten.'],
-  seuche: ['#b06bff', 'Gift stapeln, bis es überspringt.'],
+  seuche: ['#b06bff', 'Gift stapeln, bis es überspringt.'], jagd: ['#ff8a3c', 'Lange Ketten wecken den Wolf.'],
 };
 /** Ausschnitt des Fotos (`p_build_<id>`, vom Auftraggeber) auf der Kachel: Breite in Prozent, dann welcher Teil zu sehen ist (x, y in Prozent). */
-const SITZ: Record<BuildId, string> = { gewitter: '150% auto;50% 12%', donner: '150% auto;50% 26%', henker: '118% auto;50% 45%', blutpanzer: '165% auto;50% 44%', ruestung: '145% auto;50% 42%', meute: '135% auto;40% 32%', klingen: '112% auto;50% 62%', brand: '140% auto;48% 74%', seuche: '165% auto;52% 64%' };
+const SITZ: Record<BuildId, string> = { gewitter: '150% auto;50% 12%', donner: '150% auto;50% 26%', henker: '118% auto;50% 45%', blutpanzer: '165% auto;50% 44%', ruestung: '145% auto;50% 42%', meute: '135% auto;40% 32%', klingen: '112% auto;50% 62%', brand: '140% auto;48% 74%', seuche: '165% auto;52% 64%', jagd: '140% auto;50% 40%' };
 /** Wo im Bild das Feuer brennt, und wo die abgetrennte Flamme sitzt (Zeile von `tools/art/titel/herdfeuer.py`). */
 const FEUER = { x: 1531, y: 650 }, FLAMME = { x: 1368, y: 394, b: 326, h: 397 };
 export interface Herdwahl { meta: Meta; ruhig: boolean; /** Text des Knopfs, der hier wegführt. */ los: string; seite?: Seite; /** Nach jedem Kauf, zum Speichern. */ gekauft: () => void; tick: (f: (dt: number) => boolean) => void; }
@@ -59,7 +59,7 @@ export function herdplatz(o: Herdwahl): Promise<void> {
     for (let y = 0; y < FLAMME.h; y += 3) { const h = 1 - y / FLAMME.h, w = o.ruhig ? 0 : h ** 1.4 * (15 * Math.sin(t * 5.1 + ph - h * 5.5) + 7 * Math.sin(t * 9.7 + ph * 2 - h * 11)); bg.drawImage(flamme, 0, y, FLAMME.b, 3, 30 + w, y, FLAMME.b, 3); }
     g.save(); g.globalAlpha = a; g.translate(FEUER.x, FLAMME.y + FLAMME.h); g.scale(seite * (.72 + .28 * s), s); g.drawImage(blatt, FLAMME.x - FEUER.x - 30, -FLAMME.h); g.restore();
   };
-  const fuss = (): string => seite === 'taten' ? H.nextUnlock(m) : seite === 'builds' ? (H.buildPreis(m) === null ? 'Alle neun Builds gehören dir.' : 'Du kaufst sie in deiner Reihenfolge. Der nächste kostet immer mehr als der davor.') : seite === 'staerke' ? 'Bleibt für immer, in jedem Run.' : '';
+  const fuss = (): string => seite === 'taten' ? H.nextUnlock(m) : seite === 'builds' ? (H.buildPreis(m) === null ? 'Alle zehn Builds gehören dir.' : 'Du kaufst sie in deiner Reihenfolge. Der nächste kostet immer mehr als der davor.') : seite === 'staerke' ? 'Bleibt für immer, in jedem Run.' : '';
   const zeig = (): void => {
     q('.hat').innerHTML = `${icon('glut')}<b>${m.glut}</b> Glut`; q('nav').innerHTML = (Object.keys(NAMEN) as Seite[]).map(s => `<button data-s="${s}" class="${s === seite ? 'an' : ''} ${lockt(m, s) ? 'lockt' : ''}">${NAMEN[s]}</button>`).join('');
     q('section').className = seite; q('section').innerHTML = SEITEN[seite](m); q('footer').textContent = fuss();

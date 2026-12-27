@@ -21,6 +21,12 @@ def taschen(p, bg, wo):
         m &= k
     L, n = nd.label(m); g = np.bincount(L.ravel()); weg = g > 14 * (p.shape[0] / 640) ** 2; weg[0] = False; w = cv2.dilate(weg[L].astype('u1'), np.ones((3, 3), 'u1')); w = cv2.GaussianBlur(w.astype('f'), (0, 0), .7); p = p.copy(); p[..., 3] = (p[..., 3] * (1 - np.clip(w * 1.15, 0, 1))).astype('u1'); return p
 
+def dicht(p, wo):
+    """Graues Fell oder Metall, das fast wie der Grund aussieht und beim Freistellen ein Loch bekam: In diesen Kästen bleibt es unverändert aus dem Blatt stehen."""
+    p = p.copy()
+    for x0, y0, x1, y1 in wo: p[y0:y1, x0:x1, 3] = 255
+    return p
+
 def glanz(p, bg, wo):
     """Schein einer Flamme oder leuchtender Splitter: So deckend, wie er sich vom grauen Grund abhebt."""
     p = p.copy()
@@ -130,7 +136,7 @@ def blaetter(n, ordner):
         if 'schein' in B[n]: q = mitschein(q, b, bg, B[n]['schein'], B[n].get('fest', {}).get(blatt, []))
         for x0, y0, x1, y1 in B[n].get('trenn', []) if blatt == 'kampf' else []: cv2.line(z := q[..., 3].copy(), (x0, y0), (x1, y1), 0, 3); q[..., 3] = z
         for k, p in zip(namen, zwei(q) if len(namen) == 2 and blatt != 'paar' else teilen(q, B[n].get('breit', False)) if len(namen) == 4 else reihe(q, len(namen))):
-            p = ausschnitt(p); H = B[n].get('loecher', {}); p = taschen(p, bg, H if H == 'alle' else H.get(k, [])); p = glanz(p, bg, B[n].get('glanz', {}).get(k, []))
+            p = ausschnitt(p); H = B[n].get('loecher', {}); p = taschen(p, bg, H if H == 'alle' else H.get(k, [])); p = dicht(p, B[n].get('dicht', {}).get(k, [])); p = glanz(p, bg, B[n].get('glanz', {}).get(k, []))
             for x0, y0, x1, y1 in B[n].get('weg', {}).get(k, []): p[y0:y1, x0:x1, 3] = 0
             p = kerzenschein(p, B[n].get('kerzen', {}).get(k, []))
             for art in ('schatten', 'rot', 'weiss'): p = dunst(p, bg, W, art, B[n].get('innen', {}).get(k, []) if art == 'rot' else ()) if (W := B[n].get(art, {}).get(k)) else p

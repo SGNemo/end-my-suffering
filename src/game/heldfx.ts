@@ -2,6 +2,7 @@
 import * as N from './natur.ts';
 import { risse } from './fx.ts';
 import { nadelwurf, reisst, garn, bahn, ROT, type P2 } from './naht.ts';
+import { BERNSTEIN, FELL, laub } from './rachen.ts';
 import type { Zeichen } from './ablauf.ts';
 import type { V3 } from './gl.ts';
 import { AURA, w2s, type Actor, type Pal, type Stage } from './stage.ts';
@@ -32,6 +33,10 @@ export function zeichen(st: Stage, was: Zeichen, von: { x: number; y: number }, 
     case 'faden': { const [zx, zy] = w2s(bis.x, bis.y); reisst(st, [x + 50, y - 150], Math.abs(zx - x) > 120 ? [zx, zy - 140] : [x + 380, y - 190]); break; }
     case 'schnapp': N.funken(st, x + 90, y - 175, 14, { pal: ROT, tempo: [180, 900], winkel: [-1, .5], leben: [.1, .4] }); st.licht(x + 90, y - 175, 360, [1, .8, .75], .9, .25); break;
     case 'abseilen': st.run(dauer + .5, q => { const [u, v] = st.heldOrt, los = Math.max(0, q - dauer), al = 1 - los / .5; garn(st, bahn([u + 14, -40], [u + 14 + 30 * Math.sin(los * 14) * al, v - 215 - 500 * los], 0, 3, q), al); }); st.licht(x, y - 160, 420, ROT[1], .7, .5); break;
+    // Rotkappe: Ihre Axt schleift hinter ihr über den Boden, Laub fliegt auf
+    case 'schleift': mit((u, v) => { N.funken(st, u - 92, v - 4, 7, { pal: BERNSTEIN, tempo: [160, 820], winkel: [-3.1, -2.2], boden: v, leben: [.12, .42] }); laub(st, u - 70, v, 2, .8, [-2.7, -1.7]); st.r.lights.push({ x: u - 92, y: v - 10, r: 260, s: .8, c: BERNSTEIN[1] }); }); break;
+    case 'laub': laub(st, x, y, st.inKette ? 6 : 11); N.staub(st, x, y, { r: 150, al: .6, dur: .9, farbe: HELL }); break;
+    case 'pelz': N.rauch(st, x + 10, y - 200, { r: 60, weit: 30, n: 2, al: .7, dur: .9, steig: 60, farbe: FELL }); N.glut(st, x + 14, y - 205, 10, { pal: BERNSTEIN, weit: 34, steig: 90, dur: 1 }); st.licht(x + 30, y - 200, 520, BERNSTEIN[1], 1, .5); break;
     case 'russ': st.inKette ? wolke(st, x, oben, .7, .5) : wolke(st, x, oben); break;
     case 'russbahn': entlang((u, v, k) => N.rauch(st, u, v - 80 - 110 * Math.sin(Math.PI * k), { r: 52, weit: 18, n: 1, al: .8, dur: .65, steig: 20, farbe: RUSS })); break;
     case 'russspur': for (let i = 0; i < n * 2; i++) st.after(.09 * i, () => { const [u, v] = st.heldOrt; if (st.unterwegs) { N.rauch(st, u + 50, v - 95, { r: 46, weit: 14, n: 1, al: .8, dur: .8, steig: 16, farbe: RUSS }); N.glut(st, u + 60, v - 95, 2, { pal: AURA, weit: 16, steig: 30, dur: .7 }); } }); break;
@@ -43,6 +48,11 @@ export function schaufelt(st: Stage, a: Actor, pal: Pal, k: number, krit: boolea
   /* hinter ihm hoch, nie davor: Sonst steht statt des Getroffenen ein brauner Klumpen da */ for (const [d, h, r] of [[0, 14, .9], [.05, 60, .7], [.11, 120, .5]] as const) N.rauch(st, x + 95 * k, y - h * k, { r: 95 * r * k, weit: 46, n: 2, al: .62, dur: 1.3, steig: 95, zieht: 30, farbe: HELL, delay: d });
   st.fleck(x, y, 95 * k, 2, 0); st.after(.34, () => N.splitter(st, x + 30, my - 170, y, 9 * k, { k: .7, kraft: .3, winkel: [-2.2, -.9] })); // was hochflog, prasselt nieder
   st.shake(24 * k);
+}
+/** Rotkappe: Der Hieb spaltet wie Holz. Splitter und Laub fliegen nach beiden Seiten weg, der Boden reißt in einer Linie auf. */
+export function gespalten(st: Stage, a: Actor, pal: Pal, k: number, krit: boolean): void {
+  const [x, y] = a.at(0), my = a.at(a.size * .5)[1]; risse(st, x, y, 170 * k, pal[1], krit ? 1 : .6); N.druck(st, x, y, 460 * k, .9 * k); for (const s of [[-2.9, -2.0], [-1.1, -.25]] as [number, number][]) N.splitter(st, x, my, y, 9 * k, { stoff: 'holz', k: .75, kraft: 1.2, winkel: s }); laub(st, x, y, 14 * k, 1.3, [-2.9, -.25]);
+  N.staub(st, x, y, { r: 300 * k, al: .8, dur: 1.2, farbe: HELL }); N.funken(st, x, my, 16 * k, { pal: BERNSTEIN, tempo: [240, 1200], winkel: [-1.4, .4], leben: [.15, .6], boden: y }); st.shake(15 * k);
 }
 export function verrusst(st: Stage, a: Actor, pal: Pal, k: number, krit: boolean, rot: number): void {
   if (st.inKette) k *= .6; const [x0, y] = a.at(a.size * .5), [gx, gy] = a.at(0), x = x0 + (Math.cos(rot) < 0 ? -1 : 1) * (st.inKette ? 60 : 20); /* der Ruß zieht vom Helden weg, sonst verschwindet er darin */ for (let i = 0; i < (krit ? 5 : 4); i++) N.rauch(st, x + Math.cos(rot) * 62 * i * k, y + Math.sin(rot) * 40 * i + 6, { r: (112 - 14 * i) * k, weit: 72 * k, n: 2, al: 1, dur: 1.4 + .1 * i, steig: 38, zieht: 80 - 12 * i, farbe: RUSS, delay: .035 * i });

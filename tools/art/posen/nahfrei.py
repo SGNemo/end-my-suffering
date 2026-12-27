@@ -1,0 +1,6 @@
+"""Stellt eine Figur aus einem Posenblatt mit grauem Grund für die Nahaufnahme frei: python3 nahfrei.py <blatt> <x0> <x1> <anime.onnx> <ziel.png>, danach nah.py krit <held>_1 <ziel.png>."""
+import cv2, sys, numpy as np, onnxruntime as ort
+blatt, x0, x1, modell, ziel = sys.argv[1:]; o = ort.SessionOptions(); o.intra_op_num_threads = 2; s = ort.InferenceSession(modell, o); c = cv2.imread(blatt)[:, int(x0):int(x1)].astype('f'); H, W = c.shape[:2]
+k = 1024 / max(H, W); r = cv2.resize(c[..., ::-1] / 255, (int(W * k), int(H * k)), interpolation=cv2.INTER_AREA); q = np.zeros((1024, 1024, 3), 'f'); h, w = r.shape[:2]; y, x = (1024 - h) // 2, (1024 - w) // 2; q[y:y + h, x:x + w] = r
+a = s.run(None, {s.get_inputs()[0].name: (q - [.485, .456, .406]).transpose(2, 0, 1)[None].astype('f')})[0].squeeze(); a = (a - a.min()) / (a.max() - a.min()); a = cv2.resize(a[y:y + h, x:x + w], (W, H), interpolation=cv2.INTER_CUBIC).clip(0, 1); a[a < .02] = 0
+bg = np.median(c[:40], axis=(0, 1)); f = (c - bg * (1 - a[..., None])) / np.maximum(a[..., None], .05); ys, xs = np.where(a > .1); q = np.dstack([f, a * 255]).clip(0, 255).astype('u1')[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; cv2.imwrite(ziel, q); print(q.shape)

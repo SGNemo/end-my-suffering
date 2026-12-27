@@ -21,8 +21,8 @@ export const PAKETE: Record<string, string[]> = {
   ereignisse: ['p_ereignis_'],
   // Gefährten, die erst nach einigen Runs frei werden (gefaehrten.ts)
   freunde: ['p_pose_kraehe', 'p_pose_knochen', 'p_pose_ranke', 'p_pose_schwan', 'p_pose_reh', 'p_pose_falada', 'p_pose_zinn', 'p_pose_maeher'],
-  // Der Schneider wird erst nach zwei Bossen frei, die eigenen Karten der Helden braucht erst ein Run (`heldenBilder`)
-  helden: ['p_blatt_schneid', 'p_intro_schneid_', 'p_nah_schneid_', 'p_schere_', 'wahl_schneid', 'wahlort_schneid', ...['wachsklinge', 'heisseswachs', 'laternenglas', 'dochtschere', 'ewigeslicht', 'gezinkt', 'kehrseite', 'straehne', 'russgewitter', 'doppeltnichts', 'frischeerde', 'leichengift', 'faulerboden', 'massengrab', 'keinerliegt', 'feinenadel', 'flickwerk', 'doppelnaht', 'kupferfaden', 'meisterschere'].map(k => `karte_${k}.`)],
+  // Schneider und Rotkappe werden erst nach zwei und drei Bossen frei, die eigenen Karten der Helden braucht erst ein Run (`heldenBilder`)
+  helden: ['p_blatt_schneid', 'p_intro_schneid_', 'p_nah_schneid_', 'p_schere_', 'p_blatt_rot', 'p_intro_rot_', 'p_nah_rot_', 'p_rachen_', 'wahl_rot', 'wahlort_rot', 'wahl_schneid', 'wahlort_schneid', ...['wachsklinge', 'heisseswachs', 'laternenglas', 'dochtschere', 'ewigeslicht', 'gezinkt', 'kehrseite', 'straehne', 'russgewitter', 'doppeltnichts', 'frischeerde', 'leichengift', 'faulerboden', 'massengrab', 'keinerliegt', 'feinenadel', 'flickwerk', 'doppelnaht', 'kupferfaden', 'meisterschere', 'reisszahn', 'korb', 'vomweg', 'grossezaehne', 'wolfsstunde'].map(k => `karte_${k}.`)],
   // Fotos der Builds im Herdfeuer (`herdBilder`)
   herd: ['p_build_'],
   // Zweites Aussehen der Gefährten, sobald sie ausgebaut sind (gefaehrten.ts), und ihre Einblendungen (ruf.ts)

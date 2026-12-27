@@ -1,7 +1,7 @@
 /** Was die Helden außer Hieb und Treffer noch spielen, je Waffe (also je Held) als Blätter wie in ablauf.ts, Zeiten in Sekunden, w in Schritten neben dem Standplatz:
  *  auftritt (Beginn jedes Kampfs), sieg, fall (statt umzukippen), geste (eine Karte wirkt, ohne dass er selbst zuschlägt) und matt (Haltung, wenn er fast besiegt ist).
  *  Prinz: alles an ihm sind Kerzen und Klinge. Totengräber: kommt aus der Erde und geht dorthin zurück. Rußgänger: kommt auf dem Besen, bleibt nur als Hut. */
-import { C_FADEN, C_NADEL, C_SPRUNG, WAFFEN, mische, type Pose, type Waffe, type WaffenId } from './haltung.ts';
+import { C_FADEN, C_NADEL, C_SPRUNG, X_BILD, X_HOCH, X_PELZ, X_RENNT, X_SCHULTER, WAFFEN, mische, type Pose, type Waffe, type WaffenId } from './haltung.ts';
 import type { Blatt, Weg } from './ablauf.ts';
 export interface Spielblatt extends Blatt { /** Anteil der Kerzen, die brennen. */ kerzen?: Weg; /** Stärke seines Leuchtens. */ aura?: Weg; /** Nur der Hut ist noch da. */ nurHut?: boolean; }
 export type SpielArt = 'auftritt' | 'sieg' | 'fall' | 'geste';
@@ -52,4 +52,14 @@ const SCHNEIDER: Spiel = {
   geste: [{ bis: .44, p: C_NADEL, tut: 'zeigt' }, { bis: .56, p: C_FADEN }],
   sonder: 4, matt: { ...C, ruhe: { ...CT[1]!, h: [0, -.12, -.02], wut: .3 }, leben: [.010, 3.2, 4, .008, 1.8] },
 };
-export const SPIEL: Record<WaffenId, Spiel> = { schwert: PRINZ, axt: PRINZ, schaufel: GRAEBER, besen: RUSS, schere: SCHNEIDER };
+// ---------- Rotkappe ----------
+const X = WAFFEN.axt, XT = X.treff, XZ = X.zurueck;
+const ROT: Spiel = {
+  // Sie kommt aus dem Dunkel angerannt und bremst auf dem Knie
+  auftritt: [{ bis: .40, p: X_RENNT, w: [-7, -1.2], strich: true, tut: 'schleift' }, { bis: .60, p: XZ[3]!, w: [-1.2, 0], tut: 'rutscht' }, { bis: .78, p: X_SCHULTER, w: 0 }, { bis: .96, p: XZ[4]!, w: 0, tut: 'staub' }],
+  sieg: [{ bis: .30, p: X_BILD.X_TIEF, tut: 'aufprall' }, { bis: 1.05, p: X_BILD.X_KNIET }, { bis: BLEIBT, p: X_PELZ, tut: 'pelz' }],
+  fall: [{ bis: .20, p: XT[0]!, w: [0, -.6], strich: true }, { bis: .62, p: XT[1]!, w: [-.6, -.9], tut: 'staub' }, { bis: 1.25, p: XT[4]!, w: -.9, aura: [1, .55], tut: 'rutscht' }, { bis: 1.7, p: X_BILD.X_LIEGT, w: -1.0, aura: [.55, .08], tut: 'staub' }, { bis: BLEIBT, p: X_BILD.X_LIEGT, w: -1.0, aura: 0 }],
+  geste: [{ bis: .40, p: X_HOCH, tut: 'zeigt' }, { bis: .52, p: XZ[4]! }],
+  sonder: 4, matt: { ...X, ruhe: { ...XT[4]!, wut: .4 }, leben: [.014, 4.2, 5, .012, 2.1] },
+};
+export const SPIEL: Record<WaffenId, Spiel> = { schwert: PRINZ, axt: ROT, schaufel: GRAEBER, besen: RUSS, schere: SCHNEIDER };

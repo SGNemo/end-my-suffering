@@ -1,6 +1,6 @@
 /** Die eigene Regel des Helden im Kampf, gelesen nur aus den Schritten. Kein Balken, kein Zähler: Der Stand steht immer an der Figur selbst.
  *  Kerzenprinz: So viele Flammen, wie in seiner Krone brennen. Schneider: rote Fäden von seiner Hand zu jedem Angenähten, straffer und dichter bis zum Schnitt.
- *  Totengräber: Gefallene steigen blau aus der Erde und schlagen zu, der erste bleibt bis zum Ende bei ihm stehen. Rußgänger: Die Münze fliegt vor dem Hieb. Noch stumm (TON): Kerze geht an, Nadelstich, Toter steigt auf. */
+ *  Totengräber: Gefallene steigen blau aus der Erde und schlagen zu, der erste bleibt bis zum Ende bei ihm stehen. Rußgänger: Die Münze fliegt vor dem Hieb. Rotkappe: Sie trägt den Wolfskopf, seine Augen glühen. Noch stumm (TON): Kerze geht an, Nadelstich, Toter steigt auf. */
 import type { EnemyId, Spielweise } from '../core/data.ts';
 import type { Step } from '../core/combat.ts';
 import { sfx } from './audio.ts';
@@ -8,6 +8,7 @@ import * as N from './natur.ts';
 import { K } from './shaders.ts';
 import { leuchte } from './schein.ts';
 import { bahn, garn, ladeSchere, reisst, ROT, saum } from './naht.ts';
+import { BERNSTEIN, ladeRachen, setztAb, verwandelt } from './rachen.ts';
 import { Actor, type Pal, type Stage } from './stage.ts';
 import type { V3 } from './gl.ts';
 const KERZE: Pal = [[1, .92, .66], [1, .58, .16], [.6, .2, .03]], /** Die Flamme steht vor heller Aura, deshalb kaum Blau. */ DOCHT: Pal = [[1, .78, .28], [1, .42, .05], [.7, .14, .01]], GOLD: Pal = [[1, .95, .7], [1, .70, .24], [.6, .3, .05]], ERDE: V3 = [N.ERDE[0] * 1.4, N.ERDE[1] * 1.4, N.ERDE[2] * 1.4];
@@ -16,13 +17,14 @@ const uid = (u: number): string => `e${u}`, klemm = (x: number): number => Math.
 /** Aussehen eines Gegners (LOOK in fight.ts). */
 export type Aussehen = (id: EnemyId) => { sprite: string; size: number; scale?: number; shadow?: number; float?: boolean };
 /** Stand der Regel, solange der Kampf läuft. */
-export interface Regel { spiel: Spielweise; kerzen: number; an: number[]; stiche: number; naht: Map<number, number>; n: number; }
-export const neueRegel = (spiel: Spielweise): Regel => ({ spiel, kerzen: 0, an: [-9, -9, -9, -9, -9, -9], stiche: 0, naht: new Map(), n: 0 });
+export interface Regel { spiel: Spielweise; kerzen: number; an: number[]; stiche: number; naht: Map<number, number>; n: number; /** Rotkappe trägt den Wolfskopf, `seit` wann. */ wolf: boolean; seit: number; }
+export const neueRegel = (spiel: Spielweise): Regel => ({ spiel, kerzen: 0, an: [-9, -9, -9, -9, -9, -9], stiche: 0, naht: new Map(), n: 0, wolf: false, seit: -9 });
 
 /** Beginn des Kampfs. Beim Prinzen brennt die Krone im Auftritt, dann weht sie aus und wartet auf den ersten Hieb. */
 export function beginnt(st: Stage, spiel: Spielweise | undefined, schluessel: (u: number) => string = uid): void {
   st.regel = spiel ? neueRegel(spiel) : null; const R = st.regel; if (!R) return;
   if (spiel === 'kerzen') { R.kerzen = 5; st.after(.85, () => { if (R.n) return; R.kerzen = 0; if (!st.calm) for (const [x, y] of st.kerzenOrte()) rauchfaden(st, x, y); }); }
+  if (spiel === 'pelz') void ladeRachen(st.r);
   if (spiel === 'faden') { void ladeSchere(st.r); st.run(1e9, () => naehte(st, R, schluessel)); }
 }
 const rauchfaden = (st: Stage, x: number, y: number): void => N.rauch(st, x, y - 6, { r: 9, weit: 5, n: 1, al: .7, dur: .8, steig: 55, farbe: [.5, .47, .55] });
@@ -39,6 +41,7 @@ export function schritt(st: Stage, s: Step, vor: number, schluessel: (u: number)
       for (const u of naht) if (!R.naht.has(u)) { R.naht.set(u, st.t); if (!st.calm) sticht(st, st.actor(schluessel(u))); }
       R.stiche = n; });
   }
+  if (R.spiel === 'pelz' && s.main.wolf !== undefined && s.main.wolf !== R.wolf) { const an = s.main.wolf; /* Sie zieht ihn über, bevor er zubeißt, und setzt ihn erst nach dem Glied ab */ st.after(an ? Math.max(0, vor - .22) : vor + .12, () => wolf(st, R, an)); }
   if (s.wurf) muenze(st, s.wurf === 'kopf', vor);
 }
 
@@ -55,6 +58,15 @@ export function flamme(st: Stage, i: number, x: number, y: number): void {
   const R = st.regel!, k = Math.min(i, 4); if (k >= R.kerzen) return; const q = klemm((st.t - R.an[k]!) / .3), auf = q < 1 ? 1 + 1.5 * Math.sin(Math.PI * q) : 1, f = (st.calm ? 1 : .88 + .08 * Math.sin(st.t * 11 + i * 2.1) + .05 * Math.sin(st.t * 23 + i * 4.7)) * auf, h = (13 + 2.6 * R.kerzen) * f, A = st.r.add, weh = st.calm ? 0 : 2.2 * Math.sin(st.t * 5 + i * 1.7);
   A.glow(x, y - 4, 30 * f, KERZE[1], .55, .7); st.r.lines.seg(K.FUNKE, x + weh, y - h, x, y + 1, 4.6, 4, ...DOCHT, 1.5); A.glow(x, y - 2, 7, DOCHT[1], 1.2);
   if (k === 0) st.r.lights.push({ x: x + 10, y: y - 10, r: 200 + 55 * R.kerzen, s: .10 * R.kerzen, c: KERZE[1] });
+}
+
+// ---------- Rotkappe ----------
+function wolf(st: Stage, R: Regel, an: boolean): void { if (R.wolf === an) return; R.wolf = an; R.seit = st.t; if (st.calm || st.tempo >= 4) return; if (an) verwandelt(st); else setztAb(st); }
+/** Die Augen des Wolfskopfs. Beim Überziehen lodern sie auf, bei Bewegung ziehen sie eine Spur aus Licht. */
+export function wolfsaugen(st: Stage, O: [number, number][], x: number, y: number): void {
+  const R = st.regel, seit = R ? st.t - R.seit : 9, f = (st.calm ? 1 : .9 + .1 * Math.sin(st.t * 3.1)) * (1 + 1.6 * Math.exp(-seit * 5)), A = st.r.add;
+  for (const [u, v] of O) { A.glow(x + u, y + v, 21 * f, BERNSTEIN[1], .95, .5); A.glow(x + u, y + v, 6, BERNSTEIN[0], 1.7, .8); if (st.unterwegs && !st.calm) st.r.lines.seg(K.FUNKE, x + u - 74, y + v + 10, x + u, y + v, 3.4, 5, ...BERNSTEIN, .9); }
+  if (O[0]) st.r.lights.push({ x: x + O[0][0] + 60, y: y + O[0][1] + 10, r: 260, s: .10 * f, c: BERNSTEIN[1] });
 }
 
 // ---------- Schneider ----------
