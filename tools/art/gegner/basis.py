@@ -103,7 +103,7 @@ class Skelett:
         """H: {knochen: (rx,ry,rz[,dx,dy,dz])} in Grad und Einheiten der Figur; 'ik:<knochen>': Stärke 0..1."""
         if ZUSATZ: H=plus(H,ZUSATZ)
         for b in s.o.pose.bones:
-            r=H.get(b.name,(0,0,0)); B=s.B[b.name]; R=Euler([math.radians(x) for x in r[:3]],'XYZ').to_matrix(); q=(B.inverted()@R@B).to_quaternion()
+            r=H.get(b.name,(0,0,0)); B=s.B[b.name]; R=Matrix.Rotation(math.radians(r[2]),3,s.achse[b.name]) if b.name in getattr(s,'achse',{}) else Euler([math.radians(x) for x in r[:3]],'XYZ').to_matrix(); q=(B.inverted()@R@B).to_quaternion()
             k_=(s.o.name,b.name)
             if k_ in _Q and _Q[k_].dot(q)<0: q.negate()
             _Q[k_]=q.copy(); b.rotation_quaternion=q; b.keyframe_insert('rotation_quaternion',frame=f); b.location=B.inverted()@(V3(r[3:6])*s.grad) if len(r)>3 else (0,0,0); b.keyframe_insert('location',frame=f)

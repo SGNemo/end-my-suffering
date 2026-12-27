@@ -1,0 +1,22 @@
+{
+ "roggenmuhme": { "nur_vorn": [[978, 165, 62]],"neigung": [0], "knochen": {
+  "becken": [[1005,540],[1005,455],null], "bauch": ["becken:b",[1000,385],"becken"], "brust": ["bauch:b",[985,235],"bauch"], "hals": ["brust:b",[980,195],"brust"], "kopf": ["hals:b",[970,55],"hals"],
+  "schulter.R": [[950,265],[900,272],"brust"], "arm.R": ["schulter.R:b",[862,425],"schulter.R"], "elle.R": ["arm.R:b",[790,562],"arm.R"], "hand.R": ["elle.R:b",[762,632],"elle.R"], "klaue.R": ["hand.R:b",[765,715],"hand.R"],
+  "schulter.L": [[1045,255],[1108,262],"brust"], "arm.L": ["schulter.L:b",[1165,410],"schulter.L"], "elle.L": ["arm.L:b",[1215,562],"arm.L"], "hand.L": ["elle.L:b",[1228,635],"elle.L"], "klaue.L": ["hand.L:b",[1222,735],"hand.L"],
+  "schenkel.R": [[955,545],[945,800],"becken"], "bein.R": ["schenkel.R:b",[940,1020],"schenkel.R"], "fuss.R": ["bein.R:b",[865,1062],"bein.R"],
+  "schenkel.L": [[1060,545],[1085,800],"becken"], "bein.L": ["schenkel.L:b",[1102,1030],"schenkel.L"], "fuss.L": ["bein.L:b",[1106,1088],"bein.L"]},
+  "rock": [{"oben": [1005,450], "unten": [1005,965], "innen": [1005,900], "breit": 0.22}]},
+ "butzemann": { "loch": [[843, 188, 20], [896, 171, 22]], "staerke": {"kopf": 1.8, "hals": 0.8, "sack": 1.6, "arm.L": 0.75, "schulter.L": 0.8}, "neigung": [0], "knochen": {
+  "becken": [[1035,560],[1025,480],null], "bauch": ["becken:b",[1005,400],"becken"], "brust": ["bauch:b",[955,265],"bauch"], "hals": ["brust:b",[915,225],"brust"], "kopf": ["hals:b",[868,82],"hals"],
+  "schulter.R": [[930,290],[868,335],"brust"], "arm.R": ["schulter.R:b",[838,470],"schulter.R"], "elle.R": ["arm.R:b",[775,592],"arm.R"], "hand.R": ["elle.R:b",[765,700],"elle.R"],
+  "schulter.L": [[1015,250],[1095,250],"brust"], "arm.L": ["schulter.L:b",[1195,410],"schulter.L"], "elle.L": ["arm.L:b",[1212,575],"arm.L"], "hand.L": ["elle.L:b",[1212,690],"elle.L"],
+  "schenkel.R": [[975,590],[885,755],"becken"], "bein.R": ["schenkel.R:b",[895,985],"schenkel.R"], "fuss.R": ["bein.R:b",[795,1052],"bein.R"],
+  "schenkel.L": [[1100,590],[1105,780],"becken"], "bein.L": ["schenkel.L:b",[1160,1005],"schenkel.L"], "fuss.L": ["bein.L:b",[1168,1082],"bein.L"],
+  "sack": [[1130,200],[1250,440],"brust"]},
+  "rock": [{"oben": [1030,520], "unten": [1030,760], "innen": [1030,640], "breit": 0.2}]},
+ "spindelspinne": {"neigung": [0.2], "drehung": [-0.35], "flucht": 0.1, "weich": 4, "staerke": {"leib": 1.7, "kopf": 1.4, "rad": 0.3},
+  "fest": {"leib": [[0, 0, 0.42], [0, 0.3, 0.44]], "kopf": [[-0.06, -0.18, 0.46], [-0.06, -0.4, 0.42]], "rad": [[-0.0617, 0.2669, 0.67], [-0.0618, 0.23, 0.763]]},
+  "beine": {"je": 4, "spitze": 0.17, "leib": [-0.07, 0.0, 0.42], "breit": 0.22},
+  "scheibe": [{"knochen": "rad", "dick": 0.07, "r": 0.393, "nabe": 0.09}], "knochen": {
+  "leib": [[1050,600],[1060,440],null], "kopf": [[985,600],[965,560],"leib"], "rad": [[1060,420],[1060,300],"leib"]}}
+}
