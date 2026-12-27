@@ -84,11 +84,12 @@ h2,h3{letter-spacing:.012em}
 
 /* Hauptmenü: Tafeln hängen an Ketten vom Schriftzug, im Wind schwingen sie ein wenig */
 .herd .opts{left:204px;top:474px;width:640px;gap:22px;transform-origin:50% -60px;animation:haengt 7s ease-in-out infinite}@keyframes haengt{0%,to{rotate:-.28deg}50%{rotate:.28deg}}
-.punkt,.dicht .punkt{width:640px;height:124px;padding:0 24px 4px 34px;border:solid #0000;border-width:0 42px;border-image:var(--ui-schild) 0 128 fill stretch;isolation:isolate;gap:22px;transition:filter .2s}.dicht .opts{gap:14px}.dicht .punkt{height:102px}
+.punkt,.dicht .punkt{width:640px;height:124px;padding:0 24px 4px 34px;border:solid #0000;border-width:0 42px;border-image:var(--ui-schild) 0 128 fill stretch;isolation:isolate;gap:22px;transition:filter .2s}.dicht .opts{gap:10px;top:468px}.dicht .punkt{height:92px}
 .punkt b,.dicht .punkt b{font:400 50px/1 'Pirata One',serif;color:#d9cfbf}.punkt.erst b,.dicht .erst b{font-size:62px;color:#fff0d6;text-shadow:0 0 22px #ff8a2a,0 2px 4px #000}
 .punkt:before,.punkt:not(:disabled):hover:before{inset:20% -10px;z-index:-1;scale:none;-webkit-mask:none;mask:none;background:radial-gradient(60% 130% at 22% 100%,#ff8a2ae0,#c2410c70 45%,#7a200000);mix-blend-mode:screen}.punkt.erst:before{opacity:.62}
 .punkt:after,.punkt:not(:disabled):hover:after{content:"";position:absolute;z-index:-1;left:14px;right:14px;top:-46px;bottom:auto;width:auto;height:64px;opacity:1;scale:none;transition:none;background:var(--ui-kette) 0 0/16px 64px no-repeat,var(--ui-kette) 100% 0/16px 64px no-repeat}
 .punkt:not(:disabled):hover{filter:brightness(1.2)}.punkt:not(:disabled):hover b,.punkt:not(:disabled):hover small{translate:none}.punkt small{padding-top:6px;font-size:23px;white-space:nowrap;color:#c5b8a4}
+.dicht .punkt b{font-size:46px}.dicht .erst b{font-size:54px}
 .herd footer{left:96px;bottom:20px;width:860px;font-size:23px;color:#a0968a;text-shadow:0 0 6px #000}
 .wahl button,.wahl button:hover{font-family:'Pirata One',serif;font-weight:400}
 
