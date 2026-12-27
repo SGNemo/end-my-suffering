@@ -2,6 +2,7 @@
  *  Flasche, Korken und Scherben sind echt (`tools/art/quellen/flasche.py`), er selbst ist gezeichnet (`GEIST_P` in `bossposen.ts`). Glas, violetter Rauch und der Größenwechsel gehören nur ihm.
  *  Drei Angriffe: Er stürzt als Rauch durch das Opfer hindurch, er stülpt ihm eine Flasche über, und ganz groß rollt er als Woge über alle.
  *  Eigene Töne fehlen noch (Ton-KI des Auftraggebers), ihre Stellen sind mit TON markiert. */
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { GEIST_P as P } from '../bossposen.ts';
@@ -18,6 +19,7 @@ import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 const LILA: Pal = [[.96, .92, 1], [.52, .26, 1], [.13, .03, .44]], GRUEN: readonly [V3, V3] = [[.03, .16, .09], [.62, .92, .76]], QUALM: V3 = [.30, .20, .46], DUNKEL: V3 = [.15, .10, .24];
@@ -92,18 +94,20 @@ function sturz(st: Stage, A: Actor, z: Actor, hit: number): void {
 }
 /** Angriff 2, sein Zeichen: Das Opfer sitzt plötzlich selbst in einer Flasche. Sie füllt sich mit seinem Rauch, er reißt an den Ketten, und sie zerspringt. */
 function imGlas(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'geist.glas', hit * .48); ton(st, 'geist.zerspringt', hit);
   const s = hit / .5, da = .24 * s, h = Math.max(150, z.at(0)[1] - z.at(z.size * z.scale)[1]), m = klemm(h * 1.75 / HOCH, .46, .95); zeige(st, A, takte([{ bis: .13, p: P.breitet, z: .12, sq: 1.04 }, { bis: .36, p: P.breitet, z: .22, gross: 1.03 }, { bis: .43, p: P.reisst, wisch: true }, { bis: .80, p: P.reisst, sq: .97, zittert: .5 }, { bis: 1.1, p: P.zerrt }], hit));
   st.run(hit, q => { const [x, y] = z.at(0), u = klemm(q / da), fall = u * u, Y = y + 14 - 420 * (1 - fall), voll = weich((q - da) / (hit - da));
     stueck(st, q < hit * .82 ? 0 : 1, x, Y, m, { z: y + 40, al: klemm(u * 3), rot: .10 * (1 - fall) + (q > hit * .8 ? .012 * Math.sin(q * 90) : 0), hell: 1, rand: [.30, .16, .60] });
     if (voll > 0) { const t = st.t; for (let i = 0; i < 5; i++) { const w = i * 1.26 + t * 2.4; st.r.add.glow(x + Math.cos(w) * 58 * m, y - (40 + 210 * voll * ((i * .37 + t * .6) % 1)) * m, 74 * m, LILA[1], .34 * voll); } st.r.add.glow(x, y - 130 * m, 170 * m, LILA[2], .8 * voll); st.r.lights.push({ x, y: y - 100, r: 420, s: .9 * voll, c: LILA[1] }); } });
   st.mod(z, hit + .35, (_, q, o) => { const k = q < hit ? weich((q - da) / (hit - da)) : 1 - (q - hit) / .35; o.tint = [.13, .06, .28, Math.max(o.tint[3], .58 * k)]; });
-  st.after(da, () => { const [x, y] = z.at(0); staub(st, x, y + 8, { r: 150 * m, al: .5, farbe: [.36, .33, .44] }); st.shake(5); }); // TON: schweres Glas setzt auf
-  st.after(hit, () => { const [x, y] = z.at(0); klirrt(st, x, y - 120 * m, y + 6, 1.15); schwall(st, x, y - 110 * m, 1.3); st.shake(11); // TON: Flasche zerspringt
+  st.after(da, () => { const [x, y] = z.at(0); staub(st, x, y + 8, { r: 150 * m, al: .5, farbe: [.36, .33, .44] }); st.shake(5); }); 
+  st.after(hit, () => { const [x, y] = z.at(0); klirrt(st, x, y - 120 * m, y + 6, 1.15); schwall(st, x, y - 110 * m, 1.3); st.shake(11);
     // Der Hals fliegt davon und dreht sich, der Fuß bleibt kurz stehen
     st.run(.75, (q, p) => stueck(st, HALS, x - 60 * q - 40, y - 210 * m - 340 * q + 900 * q * q, m * .8, { rot: -5 * q, al: 1 - p ** 3, z: y + 50 })); st.run(1.1, (_, p) => stueck(st, FUSS, x, y + 14, m, { z: y + 40, al: 1 - weich((p - .5) * 2) })); });
 }
 /** Angriff 3, nur ganz groß: Er löst sich auf und rollt als dunkle Woge von rechts nach links über das ganze Feld. `n`: erster oder zweiter Treffer. */
 function woge(st: Stage, A: Actor, z: Actor, hit: number, erst: boolean): void {
+  if (erst) ton(st, 'geist.woge');
   const s = hit / .5, w = bis(A, z, -.4), [ax, ay] = A.at(1), e = z.at(z.size * .5), boden = z.at(0)[1], weg = ax - e[0] + 420;
   zeige(st, A, takte<Satz>(erst ? [{ bis: .14, p: P.waechst, gross: 1.08, z: .3 }, { bis: .50, p: P.durch, weg: .92, z: -.1, fliegt: true, gross: 1.1 }, { bis: .85, p: P.durch, weg: 1.35, z: .1, fliegt: true, gross: 1.14, sicht: [1, .15] }] : [{ bis: .12, p: P.haelt, weg: 1.2, z: .1, sicht: [.2, 1], gross: 1.15 }, { bis: .50, p: P.zerrt, weg: .72, z: 0, fliegt: true, gross: 1.12 }, { bis: .72, p: P.reisst, weg: .72, z: 0, gross: 1.12, sq: .96 }, { bis: 1.0, p: P.thront, sicht: [0, 1] }], hit), w, .3);
   if (erst) for (let i = 0; i < 13; i++) { const u = i / 12, x = ax + 60 - weg * u, d = (.12 + .46 * u) * s; for (const [y, r] of [[boden - 40, 120], [boden - 170, 96], [ay - 90, 70]] as const) rauch(st, x + rnd(-30, 30), y + rnd(-26, 26), { r, weit: 60, n: 2, al: .66, dur: 1.25, steig: 26, zieht: -260, farbe: (i + r) % 2 ? QUALM : DUNKEL, delay: d }); }
@@ -119,6 +123,7 @@ bewegt('geist', {
   treff: (st, a) => { stoesst(st, S.drin === null ? .75 : 1.1, S.drin === null ? 0 : 60); if (S.drin === null) { const [x, y] = a.at(1.9 * S.ist + 1); rauch(st, x + 10, y - 60, { r: 40, weit: 40, n: 2, al: .5, dur: .7, steig: 40, zieht: 120, farbe: QUALM }); } return [{ bis: .13, p: P.treff1, sq: 1.03, zittert: .5 }, { bis: .30, p: P.treff2 }]; },
   /** Er vergeht in seinem eigenen Rauch. Und in den Regalen springen die Korken: Alle, die noch in Flaschen saßen, ziehen als Lichter durch das Loch im Gewölbe davon. */
   stirbt(st, a) {
+    ton(st, 'geist.zerspringt');
     const [fx, fy] = flaschenort(st, a); if (S.drin !== null) { S.drin = null; S.raus = st.t; klirrt(st, fx, fy - 90, fy, 1); S.ist = MASS[1]!; } S.hin = true; S.sog = null;
     zeige(st, a, [{ bis: .22, p: P.treff1, zittert: 1.2, sq: 1.05 }, { bis: .9, p: P.zerrt }, { bis: 1.7, p: P.saugt }, { bis: 9, p: P.saugt2 }]); schwall(st, fx - 10, fy - 240, 1.2, .2); schwall(st, fx - 20, fy - 140, 1.4, .9);
     zerfaellt(st, a, { stoff: 'licht', pal: LILA, ab: 1.5, dur: 2.0, zieht: [0, 1], wind: [30, -170], rauch: QUALM, hell: 1.35, eigen: .25, n: 1000 });
@@ -166,12 +171,12 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
 export const GEIST_BILD: Chefbild = {
   hit: .5, abschied: 5.2,
   look: { sprite: 'geist', size: 4.4, scale: 1.12, shadow: 84 }, platz: id => id === 'geist' ? [8.7, .1] : undefined, intro: INTRO_GEIST,
-  lade: st => laedt ??= (async () => { const i = new Image(); i.src = BILD['p_geist_glas']!; const [f] = await Promise.all([new Blattfigur('geist').lade(), i.decode()]); figur = f; glas = i; st.maler.set('geist', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { toeneLaden('geist'); const i = new Image(); i.src = BILD['p_geist_glas']!; const [f] = await Promise.all([new Blattfigur('geist').lade(), i.decode()]); figur = f; glas = i; st.maler.set('geist', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = null; glas = null; blatt = ''; },
-  aufbau(f) {
+  aufbau(f) { toeneLaden('geist');
     const st = f.st; S = neu(); FL = KLEIN; blatt = ''; art = Math.random() < .5 ? 1 : 0; antreten(st, 'geist');
     // Auftritt: Die Flasche steht verkorkt da und klappert, der Korken schießt davon, er quillt heraus
-    for (const A of st.actors.values()) if (A.sprite === 'geist') { S.raus = st.t + .42; for (let i = 0; i < 4; i++) st.after(.04 + .1 * i, () => stoesst(st, (i % 2 ? .5 : -.5) * (1 + .3 * i), 20 * i)); zeige(st, A, [{ bis: .62, p: P.saugt2, sq: 1.15 }, { bis: .95, p: P.reckt, sq: 1.05 }, { bis: 1.5, p: P.breitet }]); st.after(.42, () => { ploppt(st); stoesst(st, .8, 150); const M = muendung(st, A); schwall(st, M[0], M[1] - 30, .8); schwall(st, M[0], M[1] - 120, .9, .1); st.licht(M[0], M[1] - 40, 620, LILA[1], 1.1, .5); }); } // TON: Glas klappert, Korken
+    for (const A of st.actors.values()) if (A.sprite === 'geist') { S.raus = st.t + .42; for (let i = 0; i < 4; i++) st.after(.04 + .1 * i, () => stoesst(st, (i % 2 ? .5 : -.5) * (1 + .3 * i), 20 * i)); zeige(st, A, [{ bis: .62, p: P.saugt2, sq: 1.15 }, { bis: .95, p: P.reckt, sq: 1.05 }, { bis: 1.5, p: P.breitet }]); ton(st, 'geist.plopp', .42); st.after(.42, () => { ploppt(st); stoesst(st, .8, 150); const M = muendung(st, A); schwall(st, M[0], M[1] - 30, .8); schwall(st, M[0], M[1] - 120, .9, .1); st.licht(M[0], M[1] - 40, 620, LILA[1], 1.1, .5); }); }
     const q = glas; if (!q) return;
     const w = q.width / 3, h = q.height / 2; for (let i = 0; i < 6; i++) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.drawImage(q, -(i % 3) * w, -Math.floor(i / 3) * h); (c as Zeichnung).gemalt = true; /* ohne Flächen: gilt als Foto */ st.r.heroPic(GLAS + i, c); }
   },
@@ -179,6 +184,7 @@ export const GEIST_BILD: Chefbild = {
     const st = f.st; if (S.woge > 0) woge(st, A, ziel, hit, S.woge-- === 2); else { art = 1 - art; if (art && st.tempo < 4) imGlas(st, A, ziel, hit); else sturz(st, A, ziel, hit); }
     const glasig = art === 1; st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .55); bossbild(st, x, y, LILA[1], 'flasche', glasig ? -1.57 : 2.9); });
   },
+  toene: { waechst: 'geist.waechst', eingesaugt: 'geist.sog', entkorkt: 'geist.plopp', zersprungen: 'geist.zerspringt' },
   schritt(f, s, A, vor) {
     const st = f.st, t = st.t, [bx, by] = A.at(0);
     if (s.was === 'waechst') { // Er holt Luft: Aus den Regalen zieht es fahles Licht in ihn hinein, dann ist er größer
@@ -192,8 +198,8 @@ export const GEIST_BILD: Chefbild = {
       S.gross = 1; S.drin = t; S.sog = { t0: t, dur: vor }; zeige(st, A, [{ bis: vor * .35, p: P.greift, zittert: .8 }, { bis: vor + .2, p: P.saugt2 }]); const M = muendung(st, A);
       for (let i = 0; i < 8; i++) { const w = i * .785, p: P2 = [M[0] + Math.cos(w) * 190, M[1] - 130 + Math.sin(w) * 130]; st.stream(p, () => muendung(st, A), LILA, 8, vor * .6, vor * .06 * i); }
       for (let i = 0; i < 6; i++) st.after(vor * (.2 + .13 * i), () => stoesst(st, (i % 2 ? .5 : -.5) * (1 + .1 * i), i > 3 ? 70 : 0));
-      st.run(vor, (_, p) => { const [x, y] = muendung(st, A); st.r.add.glow(x, y, 60 + 60 * p, LILA[1], .9 * p); st.r.lights.push({ x, y, r: 620, s: 1.1 * p, c: LILA[1] }); }); // TON: Sog in den Flaschenhals
-      st.after(vor, () => { S.sog = null; S.drin = st.t; S.kork = { wie: 'kommt', t0: st.t }; st.after(.16, () => { S.kork.wie = 'zu'; stoesst(st, .9, 120); const [x, y] = muendung(st, A); st.sparks(x, y, 10, LILA, { sp: [60, 320] }); st.shake(6); leuchte(st, 'schild', x, y + 60, LILA, { r: 700, s: 1.3 }); }); // TON: Korken
+      st.run(vor, (_, p) => { const [x, y] = muendung(st, A); st.r.add.glow(x, y, 60 + 60 * p, LILA[1], .9 * p); st.r.lights.push({ x, y, r: 620, s: 1.1 * p, c: LILA[1] }); });
+      ton(st, 'geist.korken', vor + .16); st.after(vor, () => { S.sog = null; S.drin = st.t; S.kork = { wie: 'kommt', t0: st.t }; st.after(.16, () => { S.kork.wie = 'zu'; stoesst(st, .9, 120); const [x, y] = muendung(st, A); st.sparks(x, y, 10, LILA, { sp: [60, 320] }); st.shake(6); leuchte(st, 'schild', x, y + 60, LILA, { r: 700, s: 1.3 }); });
         f.ui.banner('Er sitzt in der Flasche', S.erklaert ? 'Schlag zu, solange das Glas hält.' : 'Er kann nichts tun und steckt mehr ein, bis das Glas springt.'); S.erklaert = true; });
     }
     if (s.was === 'entkorkt' || s.was === 'zersprungen') {
@@ -201,7 +207,7 @@ export const GEIST_BILD: Chefbild = {
       st.after(vor, () => {
         const M = muendung(st, A); ploppt(st); stoesst(st, 1.3, 190); S.drin = null; S.sog = null; S.raus = st.t; S.gross = s.tuer ?? 4; S.ist = MASS[S.gross - 1]!; S.riss = ganz ? RISSIG : 1; zeige(st, A, [{ bis: .30, p: P.saugt2, sq: 1.2, z: .5 }, { bis: ganz ? .55 : 1.0, p: P.waechst, sq: 1.05, z: .1 }, { bis: 1.25, p: ganz ? P.rast : P.thront, zittert: ganz ? .6 : 0, wisch: ganz }]);
         for (let i = 0; i < 7; i++) schwall(st, M[0] - 4 * i + rnd(-24, 24), M[1] - 46 * i, .8 + .12 * i, .035 * i); st.world.seelen = 2;
-        if (ganz) { S.hin = true; klirrt(st, x, y - 90, y, 1.6); st.run(.8, (q, p) => stueck(st, HALS, x + 190 * q, y - 190 - 460 * q + 1000 * q * q, FL * .9, { rot: 6 * q, al: 1 - p ** 3 })); st.welle(x, y - 80, 700, 24, .55); st.shake(14); st.stoss(.04, x, y - 120); f.ui.banner('Die Flasche ist zerbrochen', 'Er ist zornig, aber jetzt kann er nicht mehr wachsen.'); } // TON: Flasche zerspringt
+        if (ganz) { S.hin = true; klirrt(st, x, y - 90, y, 1.6); st.run(.8, (q, p) => stueck(st, HALS, x + 190 * q, y - 190 - 460 * q + 1000 * q * q, FL * .9, { rot: 6 * q, al: 1 - p ** 3 })); st.welle(x, y - 80, 700, 24, .55); st.shake(14); st.stoss(.04, x, y - 120); f.ui.banner('Die Flasche ist zerbrochen', 'Er ist zornig, aber jetzt kann er nicht mehr wachsen.'); }
         else { splitter(st, M[0], M[1], y, 7, { stoff: 'glas', farbe: GRUEN, kraft: .8 }); st.welle(M[0], M[1], 420, 14, .4); st.shake(8); leuchte(st, 'schild', M[0], M[1], LILA, { r: 860, s: 1.5 }); }
       });
     }

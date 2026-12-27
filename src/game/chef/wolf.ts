@@ -1,6 +1,6 @@
 /** Der Lahme Wolf im Kampf: gezeichnete Posen (`WOLF_P` in `bossposen.ts`), dazu Augenglut, weißer Rauch, Wunde und seine drei eigenen Schritte. */
 import { zerfaellt } from '../zerfall.ts';
-import { sfx } from '../audio.ts';
+import { sfx, toeneLaden } from '../audio.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import type { Blattpose } from '../bossblatt.ts';
 import { WOLF_P as WP, wolfRuhe } from '../bossposen.ts';
@@ -111,9 +111,9 @@ function beisst(st: Stage, a: Actor, ziel: Actor, hit: number): void {
 
 export const WOLF_BILD: Chefbild = {
   look: { sprite: 'altwolf', size: 3.6, shadow: 150 }, platz: id => id === 'altwolf' ? [8.6, .8] : undefined, intro: INTRO_WOLF,
-  async lade(st) { laedt ??= new Blattfigur('altwolf').lade(); figur = await laedt; void st; },
+  async lade(st) { laedt ??= (toeneLaden('wolf'), new Blattfigur('altwolf').lade()); figur = await laedt; void st; },
   raeume() { figur?.frei(); },
-  aufbau(f) { auf = 0; riss = -9; offen = undefined; leckt = null; blatt = ''; lauf = null; spur = []; laune = f.st.t + 5; for (const a of f.st.actors.values()) if (a.sprite === 'altwolf') {
+  aufbau(f) { toeneLaden('wolf'); auf = 0; riss = -9; offen = undefined; leckt = null; blatt = ''; lauf = null; spur = []; laune = f.st.t + 5; for (const a of f.st.actors.values()) if (a.sprite === 'altwolf') {
     a.zeichner = zeichne; a.geht = GEHT; const st = f.st; let naechst = st.t + 1;
     // Sein Atem steht in der kalten Luft, mit offener Naht hechelt er
     st.run(1e9, () => { if (a.dead || st.t < naechst) return; const wild = offen !== undefined; naechst = st.t + (wild ? .85 : 2.3); const [x, y] = schnauze(a); N.rauch(st, x - 16, y + 4, { r: wild ? 50 : 40, weit: 38, n: 3, al: wild ? .46 : .36, steig: 16, zieht: wild ? -90 : -58, dur: wild ? 1.3 : 1.9, farbe: HAUCH, sanft: true }); st.licht(x - 60, y, 210, BLASS, .55, 1.2); });

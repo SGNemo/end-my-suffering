@@ -3,6 +3,7 @@
  *  Einmal stellt er sich tot, nur sein Auge verrät ihn. Kratzer, Strichliste und Degenstiche gehören nur ihm. Die Figur steckt allein in `male()`: Kommt ein 3D-Modell, wird nur sie getauscht, alles andere hängt an `spitze()` und den Orten im Feld. */
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
+import { toeneLaden } from '../audio.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { KATER_P, katerRuhe } from '../bossposen.ts';
 import { HB } from '../gl.ts';
@@ -17,6 +18,7 @@ import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 /** Bernstein, die Farbe seiner Augen. */ const GLUT: Pal = [[1, .96, .82], [1, .66, .16], [.44, .20, .02]], STAHL: Pal = [[1, 1, 1], [.86, .84, .78], [.34, .30, .24]], STAUB: V3 = [.34, .31, .26], TUSCHE: V3 = [.012, .010, .008];
@@ -83,6 +85,7 @@ bewegt('kater', {
   geht: 5.4, augenAus: 1.95,
   treff: () => [{ bis: .16, p: KATER_P.treff1, sq: 1.02 }, { bis: .36, p: KATER_P.treff2 }],
   stirbt(st, a) {
+    ton(st, 'kater.ende');
     const lag = S.tot; zeige(st, a, lag ? [{ bis: .12, p: KATER_P.liegt2, zittert: 1.5 }, { bis: 9, p: KATER_P.liegt }] : [{ bis: .28, p: KATER_P.treff1 }, { bis: .62, p: KATER_P.taumelt, z: .1 }, { bis: .74, p: KATER_P.liegt2, sq: .92 }, { bis: 9, p: KATER_P.liegt }]);
     const [x, y] = a.at(0); S.kassiert = 0; S.tot = false; S.S.forEach((s, i) => { s.zu = Math.min(s.zu, st.t + .3 + .05 * i); }); st.after(2.2, () => { S.S = []; });
     if (!lag) st.after(.64, () => { st.shake(7); N.staub(st, x - 40, y + 4, { r: 170, al: .5, farbe: STAUB }); });
@@ -99,22 +102,26 @@ function stich(st: Stage, von: () => P2, z: Actor, delay: number, winkel: number
 }
 /** Ausfall: Er zieht den Degen an, und im nächsten Bild steht er schon gestreckt vor dir. */
 function ausfall(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'kater.stich', hit);
   const P = KATER_P, W = bis(A, z, 2.35, -.04), s = hit / .5; zeige(st, A, takte([{ bis: .24, p: P.zieht }, { bis: .34, p: P.zieht, weg: .16 }, { bis: .44, p: P.sticht, weg: .72, wisch: true, gross: 1.04 }, { bis: .50, p: P.sticht, weg: 1, wisch: true, gross: 1.08 }, { bis: .74, p: P.sticht, weg: 1.04, gross: 1.08 }, { bis: .88, p: P.haelt, weg: 1.0 }, { bis: 1.0, p: P.zurueck, weg: .5, z: .8, wisch: true }, { bis: 1.1, p: P.zurueck, weg: .1, z: .3 }, { bis: 1.32, p: P.landet }], hit), W, .02);
   stich(st, () => spitze(A), z, hit - .02, 0, 300); const [x, y] = A.at(0); st.after(.35 * s, () => { N.staub(st, x + 30, y + 2, { r: 60, al: .42, farbe: STAUB }); }); st.after(1.12 * s, () => { if (!A.dead) N.staub(st, x, y + 2, { r: 40, al: .32, farbe: STAUB }); });
 }
 /** Satz von oben: Katzen springen höher, als man denkt. Er steht einen Augenblick in der Luft und fällt dann mit der Spitze voran. */
 function satz(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'kater.satz', hit);
   const P = KATER_P, W = bis(A, z, 1.75, -.03), s = hit / .5; zeige(st, A, takte([{ bis: .14, p: P.duckt }, { bis: .22, p: P.hebtab, weg: .30, z: 1.7, wisch: true }, { bis: .40, p: P.springt, weg: .72, z: 2.6, gross: 1.08 }, { bis: .50, p: P.stoesst, weg: 1, z: .55, wisch: true, gross: 1.12 }, { bis: .72, p: P.stoesst, weg: 1.02, z: .22, gross: 1.12 }, { bis: .90, p: P.zurueck, weg: .5, z: 1.5, wisch: true }, { bis: 1.02, p: P.zurueck, weg: .08, z: .6 }, { bis: 1.30, p: P.landet }], hit), W, .02);
   stich(st, () => spitze(A), z, hit - .02, -.72, 190, 1.15); const [x, y] = A.at(0), [zx, zy] = z.at(0); st.after(.15 * s, () => N.staub(st, x, y + 2, { r: 90, al: .5, farbe: STAUB })); st.after(hit + .02, () => { N.staub(st, zx + 30, zy + 4, { r: 100, al: .45, farbe: STAUB }); N.splitter(st, zx + 10, zy, zy + 6, 8, { kraft: .7, r: [3, 8] }); }); st.after(1.05 * s, () => { if (!A.dead) { N.staub(st, x, y + 2, { r: 50, al: .36, farbe: STAUB }); st.shake(2); } });
 }
 /** Drei Stiche: Zwei gehen absichtlich am Ohr vorbei, der dritte sitzt. */
 function dreiStiche(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'kater.drei', hit);
   const P = KATER_P, W = bis(A, z, 2.3, -.04); zeige(st, A, takte([{ bis: .10, p: P.zieht }, { bis: .20, p: P.stich2, weg: .92, wisch: true, gross: 1.05 }, { bis: .26, p: P.zieht, weg: .86, gross: 1.05 }, { bis: .34, p: P.stich3, weg: .96, wisch: true, gross: 1.06 }, { bis: .42, p: P.zieht, weg: .82, gross: 1.06 }, { bis: .50, p: P.sticht, weg: 1, wisch: true, gross: 1.10 }, { bis: .78, p: P.sticht, weg: 1.03, gross: 1.10 }, { bis: 1.02, p: P.grusst, weg: .55, wisch: true }, { bis: 1.18, p: P.zurueck, weg: .2, z: .5, wisch: true }, { bis: 1.34, p: P.landet }], hit), W, .02);
   const s = hit / .5; for (const [d, w, dy] of [[.18, .22, -70], [.32, -.16, 46]] as const) st.run(.2, (_, u) => { const [cx, cy] = brust(z), al = 1 - weich(u), a = spitze(A), e: P2 = [cx - 210 * Math.cos(w), cy + dy - 210 * Math.sin(w)]; st.r.lines.seg(K.LINE, ...a, ...e, 2.2 * al, 5, GLUT[0], GLUT[1], GLUT[2], .85 * al); st.r.add.seg(K.LINE, ...a, ...e, 2, 14, GLUT[1], GLUT[1], GLUT[2], .3 * al); }, d * s);
   stich(st, () => spitze(A), z, hit - .02, .05, 280);
 }
 /** Die Rechnung: Er huscht hindurch und schreibt seine Strichliste auf das Opfer, je mehr Striche offen waren, desto länger. Der letzte Strich geht quer. */
 function rechnung(st: Stage, A: Actor, z: Actor, hit: number, n: number): void {
+  ton(st, 'kater.rechnung', hit);
   const P = KATER_P, s = hit / .5, viele = Math.min(4, Math.max(1, n)), W = bis(A, z, 1.5, -.03);
   const T: Satz[] = [{ bis: .12, p: P.zieht }]; for (let i = 0; i < viele; i++) { const u = .12 + .30 * (i + 1) / viele; T.push({ bis: u, p: i % 2 ? P.stoesst : P.stich2, weg: .92 + .14 * (i % 2), z: i % 2 ? .75 : .05, wisch: true, gross: 1.07 }); }
   T.push({ bis: .50, p: P.sticht, weg: .98, wisch: true, gross: 1.14 }, { bis: .84, p: P.sticht, weg: 1.0, gross: 1.14 }, { bis: 1.05, p: P.verbeugt, weg: .7, wisch: true }, { bis: 1.24, p: P.zurueck, weg: .25, z: .7, wisch: true }, { bis: 1.40, p: P.landet }); zeige(st, A, takte(T, hit), W, .02);
@@ -126,25 +133,26 @@ function rechnung(st: Stage, A: Actor, z: Actor, hit: number, n: number): void {
 export const KATER_BILD: Chefbild = {
   hit: .5, abschied: 5.6,
   look: { sprite: 'kater', size: 3.4, scale: 1.16, shadow: 92 }, platz: id => id === 'kater' ? [7.5, .25] : undefined, intro: INTRO_KATER,
-  lade: st => laedt ??= (async () => { figur = await new Blattfigur('kater').lade(); st.maler.set('kater', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { toeneLaden('kater'); figur = await new Blattfigur('kater').lade(); st.maler.set('kater', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = null; blatt = ''; },
-  aufbau(f) { const st = f.st; S = neu(); blatt = ''; art = Math.floor(Math.random() * 3); antreten(st, 'kater'); const M = S; st.run(1e6, () => { if (M === S) wetteZeigen(st); }); },
+  aufbau(f) { toeneLaden('kater'); const st = f.st; S = neu(); blatt = ''; art = Math.floor(Math.random() * 3); antreten(st, 'kater'); const M = S; st.run(1e6, () => { if (M === S) wetteZeigen(st); }); },
   schlag(f, A, ziel, hit) {
     const st = f.st, n = S.kassiert; S.kassiert = 0; S.tot = false; if (n) rechnung(st, A, ziel, hit, n); else { art = (art + 1) % 3; if (art === 0 || st.tempo >= 4 || st.calm) ausfall(st, A, ziel, hit); else if (art === 1) satz(st, A, ziel, hit); else dreiStiche(st, A, ziel, hit); }
-    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], 'striche', n ? 2.3 : 3.1); }); // TON: Degenstich, Satz mit Landung, drei Stiche, Kratzer der Rechnung
+    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], 'striche', n ? 2.3 : 3.1); });
   },
+  toene: { mitgehalten: 'kater.verlischt', verspielt: 'kater.verloren', totgestellt: 'kater.tot' },
   schritt(f, s, A, vor) {
     const st = f.st, P = KATER_P, sag = (t: string): void => f.ui.pop([S.mitte[0], S.mitte[1] + 60 + 56 * Math.ceil(S.S.length / 15)], t, { name: '', icon: '', col: '#ffb63a' }, false);
     if (s.was === 'wette') {
-      const n = s.wert ?? 3, d = Math.min(.85, .16 + .05 * n); S.tot = false; zeige(st, A, [{ bis: .22, p: P.grusst }, { bis: vor + d * .6, p: P.lockt, wisch: true }, { bis: vor + d + .3, p: P.lockt2 }, { bis: vor + d + .7, p: P.verbeugt }], [0, 0], .02); setzeWette(st, A, n, st.t + .22, d); // TON: Kratzen, Strich für Strich
+      const n = s.wert ?? 3, d = Math.min(.85, .16 + .05 * n); S.tot = false; zeige(st, A, [{ bis: .22, p: P.grusst }, { bis: vor + d * .6, p: P.lockt, wisch: true }, { bis: vor + d + .3, p: P.lockt2 }, { bis: vor + d + .7, p: P.verbeugt }], [0, 0], .02); setzeWette(st, A, n, st.t + .22, d);
       st.after(.22 + d, () => { sag(`${n} Glieder`); if (!S.erklaert) { S.erklaert = true; f.ui.banner('Er wettet', `Schafft eine deiner Ketten ${n} Glieder, hat er verloren.`); } });
-      S.S.forEach(q => st.after(Math.max(0, q.ab - st.t), () => N.funken(st, q.x, q.y + 20, 3, { pal: GLUT, tempo: [80, 340], winkel: [.4, 2.6], boden: q.y + 300 })));
+      S.S.forEach((q, i) => st.after(Math.max(0, q.ab - st.t), () => { ton(st, i % 5 === 4 ? 'kater.quer' : 'kater.kerbe'); N.funken(st, q.x, q.y + 20, 3, { pal: GLUT, tempo: [80, 340], winkel: [.4, 2.6], boden: q.y + 300 }); }));
     }
-    if (s.was === 'mitgehalten') st.after(vor, () => { tilge(st, (s.von ?? 0) - (s.wert ?? 0)); sag(s.wert === 1 ? 'Noch einer' : `Noch ${s.wert}`); if (!st.calm && !A.clip) zeige(st, A, [{ bis: .5, p: P.mustert }]); }); // TON: Striche verlöschen
+    if (s.was === 'mitgehalten') st.after(vor, () => { tilge(st, (s.von ?? 0) - (s.wert ?? 0)); sag(s.wert === 1 ? 'Noch einer' : `Noch ${s.wert}`); if (!st.calm && !A.clip) zeige(st, A, [{ bis: .5, p: P.mustert }]); });
     if (s.was === 'verspielt') {
       tilge(st, 99); const L = S.S; zeige(st, A, [{ bis: Math.max(.1, vor - .02), p: P.lauscht }, { bis: vor + .22, p: P.treff1, sq: 1.04, zittert: 2 }, { bis: vor + .5, p: P.treff2, z: .12 }, { bis: vor + .62, p: P.taumelt, sq: .95 }, { bis: vor + 1.25, p: P.faucht }], [0, 0], .02);
       st.after(Math.max(0, vor - .16), () => { // alle Striche drehen sich zu ihm und fahren in ihn
-        S.S = []; L.forEach((q, i) => { const d = .006 * i, zx = rnd(-46, 46), zy = rnd(-90, 80); st.run(.22, (_, u) => { const [cx, cy] = brust(A), k = weich(u * 1.05) ** 1.6, X = q.x + (cx + zx - q.x) * k, Y = q.y + (cy + zy - q.y) * k, w = Math.atan2(cy + zy - q.y, cx + zx - q.x) - Math.PI / 2, [a, b] = enden({ ...q, x: X, y: Y, rot: q.rot + (w - q.rot) * weich(u * 3) }); kratz(st, a, b, 7, 1, 1, 1.5, STAHL, 0); }, d); }); }); // TON: Klingen drehen sich, Einschlag, Hut fällt
+        S.S = []; L.forEach((q, i) => { const d = .006 * i, zx = rnd(-46, 46), zy = rnd(-90, 80); st.run(.22, (_, u) => { const [cx, cy] = brust(A), k = weich(u * 1.05) ** 1.6, X = q.x + (cx + zx - q.x) * k, Y = q.y + (cy + zy - q.y) * k, w = Math.atan2(cy + zy - q.y, cx + zx - q.x) - Math.PI / 2, [a, b] = enden({ ...q, x: X, y: Y, rot: q.rot + (w - q.rot) * weich(u * 3) }); kratz(st, a, b, 7, 1, 1, 1.5, STAHL, 0); }, d); }); });
       st.after(vor, () => { A.clip = null; A.benommen = st.t + B.kater.baff * WAIT; const [x, y] = brust(A); N.funken(st, x, y, 34, { pal: STAHL, tempo: [200, 1000], boden: A.at(0)[1] }); N.druck(st, ...A.at(0), 420, .8, STAUB); leuchte(st, 'schlag', x, y, STAHL, { r: 1000, s: 1.4 }); st.shake(10); st.welle(x, y, 520, 14, .4); f.ui.banner('Wette gewonnen', 'Ohne Hut fehlt ihm die Haltung. Jetzt ist er kurz schutzlos.'); });
     }
     if (s.was === 'kassiert') { // die offenen Striche fliegen an die Spitze seines Degens
@@ -152,7 +160,7 @@ export const KATER_BILD: Chefbild = {
       O.forEach((q, i) => st.run(.3, (_, u) => { const [cx, cy] = spitze(A), k = weich(u) ** 1.8, X = q.x + (cx - q.x) * k, Y = q.y + (cy - q.y) * k + 40 * Math.sin(u * Math.PI), h = q.h * (1 - .8 * k), [a, b] = enden({ ...q, x: X, y: Y, h, rot: q.rot + 2.4 * k }); kratz(st, a, b, 6.2 * (1 - .6 * k), 1, 1, 1, GLUT, 0); }, .015 * i)); st.after(.32, () => { const [x, y] = spitze(A); leuchte(st, 'schlag', x, y, GLUT, { r: 520, s: .8 }); N.funken(st, x, y, 10, { pal: GLUT, tempo: [80, 420], boden: A.at(0)[1] }); }); // TON: Striche schnellen an den Degen
     }
     if (s.was === 'totgestellt') {
-      const [x, y] = A.at(0); A.benommen = 0; S.S.forEach((q, i) => { q.zu = Math.min(q.zu, st.t + .03 * i); }); const alt = S.S; st.after(1.4, () => { if (S.S === alt) S.S = []; }); zeige(st, A, [{ bis: vor + .1, p: P.treff1, zittert: 1.5 }, { bis: vor + .42, p: P.taumelt, z: .08 }, { bis: vor + .52, p: P.liegt2, sq: .92 }, { bis: vor + .62, p: P.liegt }], [0, 0], .02); // TON: Er fällt, danach Stille
+      const [x, y] = A.at(0); A.benommen = 0; S.S.forEach((q, i) => { q.zu = Math.min(q.zu, st.t + .03 * i); }); const alt = S.S; st.after(1.4, () => { if (S.S === alt) S.S = []; }); zeige(st, A, [{ bis: vor + .1, p: P.treff1, zittert: 1.5 }, { bis: vor + .42, p: P.taumelt, z: .08 }, { bis: vor + .52, p: P.liegt2, sq: .92 }, { bis: vor + .62, p: P.liegt }], [0, 0], .02);
       st.after(vor + .3, () => { S.tot = true; }); st.after(vor + .43, () => { st.shake(6); N.staub(st, x - 30, y + 4, { r: 150, al: .5, farbe: STAUB }); f.ui.banner('Er rührt sich nicht mehr', 'Oder?'); });
     }
     if (s.was === 'aufgesprungen') { S.tot = false; zeige(st, A, [{ bis: .10, p: P.liegt2, zittert: 1 }, { bis: vor * .8, p: P.faucht2, wisch: true, zittert: .5 }, { bis: vor + .12, p: P.springt, z: .9, wisch: true, gross: 1.05 }, { bis: vor + .4, p: P.landet, sq: .95 }], [0, 0], .02); st.after(vor, () => { const [x, y] = brust(A); leuchte(st, 'heil', x, y, GLUT, { r: 980, s: 1.2 }); N.glut(st, x, y, 26, { pal: GLUT, weit: 130 }); N.druck(st, ...A.at(0), 360, .6, STAUB); st.shake(6); f.ui.banner('Totgestellt!', 'Sein zweites Leben. Dieses ist das letzte.'); }); } // TON: Fauchen, Sprung

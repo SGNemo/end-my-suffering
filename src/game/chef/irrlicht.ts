@@ -7,7 +7,7 @@ import type { Actor, Pal, Selbstmaler, Stage } from '../stage.ts';
 import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
 import { INTRO_IRRLICHT } from '../intro_irrlicht.ts';
-import { sfx } from '../audio.ts';
+import { sfx, toeneLaden } from '../audio.ts';
 import { bewege, bis, takte } from '../posen.ts';
 import type { Ort } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
@@ -126,7 +126,7 @@ export const IRRLICHT_BILD: Chefbild = {
   look: LICHT_LOOK, intro: INTRO_IRRLICHT, hit: .5, abschied: 4.4,
   async lade(st) { if (!st.maler.has('licht')) st.maler.set('licht', maler(st, await new Blattfigur('irrlicht').lade())); },
   // Zu Beginn steht es allein und offen da, der erste Schritt teilt es auf
-  aufbau(f) { const e = f.c.enemies.find(e => e.id === 'dasirrlicht'), a = e && f.st.actors.get('e' + e.uid); boss = a; vollbild = wirbelt = 0; if (!a) return; [a.x, a.y] = MITTE; stelle(a, true, f.st); stand.get(a)!.von = 1;
+  aufbau(f) { toeneLaden('irrlicht'); const e = f.c.enemies.find(e => e.id === 'dasirrlicht'), a = e && f.st.actors.get('e' + e.uid); boss = a; vollbild = wirbelt = 0; if (!a) return; [a.x, a.y] = MITTE; stelle(a, true, f.st); stand.get(a)!.von = 1;
     // Unter jedem Licht brennt Sumpfgas auf dem Wasser, unter dem echten wie unter den Ködern gleich
     const st = f.st; let naechst = 0; st.run(1e9, () => { for (const l of st.actors.values()) { if (l.sprite === 'licht') l.geht = l === boss ? GEHT : GEHT_KLEIN; if (l.sprite !== 'licht' || l.dead || l.al < .05 || st.t < wirbelt) continue; const L = lauf.get(l), F = L && L.T.find(s => st.t - L.t0 < s.bis); if (F && (F.fliegt || (F.weg ?? 0) > .1)) continue; const [x, y] = l.at(0), w = weite(l, st.t), n = w > .35 ? 3 : 1, h = 150 + 190 * w, k = Math.min(1, Math.max(0, (st.t - l.born) * 2)) * l.al;
       for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) * 2 - 1 : 0, s = (i * .37 + l.phase * .16) % 1; N.feuer(st, x + u * 74, y - 16 - 26 * w - 6 * (1 - u * u), h * (.62 + .38 * (1 - Math.abs(u))) * (.9 + .16 * Math.sin(st.t * 3.1 + i * 2 + l.phase)), { pal: GAS, breite: h * .40, amp: .5 * k, saat: s, tempo: .8, neigung: .10 * u }); } }
