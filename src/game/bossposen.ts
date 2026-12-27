@@ -185,6 +185,7 @@ eng: { b: 'k1', sx: .52, sy: 1.02, lehn: .03, dreh: 9 }, hinten: { b: 'd3', sx: 
   springt: { b: 'a1' }, spagat: { b: 'a1', rot: -.10, sx: 1.05, sy: .97 }, schwebt: { b: 'a1', rot: .10, sy: 1.02 },
   kauert: { b: 'a2', sy: .97 }, fegt: { b: 'a2', sx: 1.06, sy: .95, lehn: -.07, dreh: -8 }, fegtaus: { b: 'a2', sx: 1.03, lehn: -.03, dreh: -14 },
   treff1: { b: 'r1', lehn: .06 }, treff2: { b: 'r1', sy: .97, rot: .05 }, kippt: { b: 'r1', rot: .22, lehn: .10 }, taumelt: { b: 'r1', rot: -.07, lehn: -.05 }, sitzt: { b: 'r2' }, sitzt2: { b: 'r2', sy: .975, sx: 1.01, kopf: 5 }, faellt: { b: 'r2', sy: .88, sx: 1.05 }, zuckt: { b: 'r2', sy: 1.05, sx: .97, rot: -.05 },
+  arabeske: { b: 'm1' }, arabeske2: { b: 'm1', rot: -.05, sx: 1.02 }, tobt: { b: 'm2' }, tobt2: { b: 'm2', sy: 1.02, lehn: -.04, kopf: -5 }, // Blatt _moment
 });
 const DREHUNG = ['ruhe', 'eng', 'hinten', 'eng2'] as const;
 /** Ansicht in einer Drehung, `u` ist die Zahl der Umdrehungen. */
@@ -196,11 +197,13 @@ export const SCHNEE_P = satz({
   ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .991, sx: 1.004 }, schaut: { b: 'k1', kopf: -5, dreh: -4 }, lehnt: { b: 'k1', lehn: .035, kopf: 4, dreh: 3 }, wankt: { b: 'k1', lehn: .10, rot: .04, sy: .97, kopf: 5 }, duckt: { b: 'k1', sy: .90, sx: 1.04, lehn: -.05, kipp: 6 }, wendet: { b: 'k1', dreh: 12, lehn: .04, sx: .94 },
   zieht: { b: 'k1', lehn: .11, dreh: 5, sy: .95, kipp: -3 }, sticht: { b: 'a2', sx: 1.03, lehn: -.04, dreh: -2 }, sticht2: { b: 'a2', sx: 1.05, rot: -.10, lehn: -.05, dreh: -3 },
   eins: { b: 'a1' }, eins2: { b: 'a1', sy: .992, lehn: -.012, kopf: -2 }, treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .04 }, kniet: { b: 'r2' }, kniet2: { b: 'r2', sy: .975, sx: 1.008, lehn: -.015 },
+  wirbelt: { b: 'm1' }, wirbelt2: { b: 'm1', lehn: -.04, sy: .985 }, droht: { b: 'm2' }, droht2: { b: 'm2', sy: 1.008, kopf: -4 }, // Blatt _moment
 });
 export const ROSENROT_P = satz({
   ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .989, sx: 1.005 }, schaut: { b: 'k1', kopf: -5, dreh: -5, lehn: -.02 }, lehnt: { b: 'k1', lehn: .045, kopf: -3, dreh: -2 }, wankt: { b: 'k1', lehn: .12, rot: .05, sy: .96, kopf: 5 }, duckt: { b: 'k1', sy: .86, sx: 1.06, lehn: -.08, kipp: 8 }, wendet: { b: 'k1', dreh: 13, lehn: .05, sx: .93 },
   holt: { b: 'k1', lehn: .13, dreh: 7, sy: .94, kipp: -3 }, springt: { b: 'a2' }, springt2: { b: 'a2', rot: .20, lehn: .08, dreh: 5 }, schneidet: { b: 'k2', lehn: -.03, dreh: -2 },
   eins: { b: 'a1' }, eins2: { b: 'a1', sy: .992, lehn: .012, kopf: -2 }, treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .04 }, kniet: { b: 'r2' }, kniet2: { b: 'r2', sy: .975, sx: 1.008, lehn: -.015 },
+  wirbelt: { b: 'm1' }, wirbelt2: { b: 'm1', lehn: .04, sy: .985 }, droht: { b: 'm2' }, droht2: { b: 'm2', sy: 1.008, kopf: -4 }, // Blatt _moment
 });
 /** Ruhe der beiden: lange reglos, dann ein Blick. Wer `t` versetzt übergibt, lässt sie einander antworten. */
 export function schwesternRuhe(P: { ruhe: Blattpose; atmet: Blattpose; schaut: Blattpose; lehnt: Blattpose }, t: number): Blattpose { const u = t % 10.7; return u > 3 && u < 4.5 ? P.schaut : u > 7.2 && u < 8.9 ? P.lehnt : Math.floor(t * .85) % 2 ? P.atmet : P.ruhe; }
@@ -212,6 +215,7 @@ export const FROSCH_P = satz({
   lauert: { b: 'a1' }, lauert2: { b: 'a1', sy: .975, sx: 1.008 }, blaeht: { b: 'a1', sy: 1.045, sx: 1.03 }, aeugt: { b: 'a1', kopf: -8, lehn: -.03 }, duckt: { b: 'a1', sy: .85, sx: 1.07 },
   schlaegt: { b: 'a2', lehn: -.06, sy: .95, sx: 1.03 }, presst: { b: 'a2', sy: .93, sx: 1.04 }, haelt: { b: 'a2' }, zerrt: { b: 'a2', lehn: .10, sy: 1.02 }, zerrt2: { b: 'a2', lehn: .05, sy: .97 }, rutscht: { b: 'a2', kopf: -9, sy: .95, lehn: -.03 },
   treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .04 }, taumelt: { b: 'r1', rot: .10, lehn: .06, sy: .97 }, liegt: { b: 'r2' }, liegt2: { b: 'r2', sy: .95, sx: 1.01 },
+  stemmt: { b: 'm2' }, stemmt2: { b: 'm2', sy: 1.02, lehn: .04 }, wuchtet: { b: 'm2', lehn: -.10, rot: -.10 }, hockt: { b: 'm1' }, hockt2: { b: 'm1', sy: .95, sx: 1.03 }, // Blatt _moment
 });
 /** Mit der Kugel ist er ein König, ruhig und stolz. Ohne sie kauert er da wie ein Frosch, bläht sich und lässt sie nicht aus den Augen. */
 export function froschRuhe(t: number, kugel: boolean): Blattpose { const P = FROSCH_P; if (kugel) { const u = t % 10.7; return u > 2.4 && u < 3.9 ? P.schaut : u > 5.4 && u < 7.4 ? P.streicht : u > 8.6 && u < 9.7 ? P.horcht : Math.floor(t * .8) % 2 ? P.atmet : P.ruhe; } const u = t % 4.6; return u > 1.7 && u < 2.3 ? P.blaeht : u > 3.1 && u < 4.1 ? P.aeugt : Math.floor(t * 1.4) % 2 ? P.lauert2 : P.lauert; }
@@ -223,6 +227,7 @@ export const ILSE_P = satz({
   netz: { b: 'a1' }, netzholt: { b: 'a1', lehn: .10, dreh: 9, sy: .98 }, netzwirft: { b: 'a1', lehn: -.10, sx: 1.04, dreh: -8 }, netzaus: { b: 'a1', lehn: -.06, dreh: -5, sy: .985 },
   treff1: { b: 'r1', lehn: .04 }, treff2: { b: 'r1', sy: .975, rot: .03, lehn: .06 }, greift: { b: 'r1', sy: 1.02, lehn: -.03 }, greift2: { b: 'r1', sy: 1.0, lehn: .02, rot: .02 }, sinkt: { b: 'r1', sy: .90, rot: .05, lehn: .04 },
   kniet: { b: 'r2' }, kniet2: { b: 'r2', sy: .984, sx: 1.004 }, schaut: { b: 'r2', kopf: -7, lehn: -.02 },
+  beschwoert: { b: 'm1' }, beschwoert2: { b: 'm1', sy: 1.015, lehn: .02 }, faucht: { b: 'm2' }, faucht2: { b: 'm2', lehn: -.05, sy: .985 }, // Blatt _moment
 });
 /** Ruhe: Sie hält still wie auf einem Gemälde. Je mehr Kronen, desto länger und stolzer steht sie, mit einer schaut sie sich ständig nach mehr um. Je größer der Wunsch, desto öfter beugt sie sich vor. */
 export function ilseRuhe(t: number, kronen: number, gier: number): Blattpose {
@@ -249,6 +254,7 @@ export const FRESSER_P = satz({
   zuckt: { b: 'r2', rot: .05 }, zuckt2: { b: 'r2', rot: .14 }, flieht: { b: 'r2', rot: .20, sy: 1.03 },
   steht: { b: 'r1', rot: -.36 }, wippt: { b: 'r1', rot: -.20 }, stiefelhebt: { b: 'r1', rot: .04 }, stampft: { b: 'r1', rot: -.36, sy: .96, sx: 1.02 }, rutscht: { b: 'r1', rot: -.24 }, kippt: { b: 'r1', rot: .22 },
   blickt: { b: 'g1' }, blickt2: { b: 'g1', kopf: -5, dreh: -4 }, sucht: { b: 'g1', kopf: 6, dreh: 4 }, verzerrt: { b: 'g2' }, verzerrt2: { b: 'g2', rot: -.03, kopf: -5 },
+  klaubt: { b: 'm1' }, klaubt2: { b: 'm1', rot: .05 }, krallt: { b: 'm2' }, krallt2: { b: 'm2', rot: .06, sx: 1.02 }, // Blatt _moment
 });
 /** Die Hand trommelt mit den Fingern, wartet, trommelt wieder. Der Stiefel wippt, wie jemand, der es eilig hat. Das Gesicht sucht, was ihn da gestochen hat. */
 export function fresserRuhe(t: number, teil: number): Blattpose { const P = FRESSER_P; if (teil === 2) { const u = t % 3.1; return u < .7 ? P.verzerrt2 : u < 1.7 ? P.blickt : u < 2.5 ? P.blickt2 : P.sucht; } if (teil === 1) { const u = t % 3.4; return u > 1.5 && u < 2.9 && Math.floor(u * 5.6) % 2 ? P.wippt : P.steht; } const u = t % 5.2; return u < 1.5 ? [P.tippt, P.ruhe, P.tippt2, P.ruhe][Math.floor(u * 9) % 4]! : u < 3.3 ? P.ruhe : u < 4.3 ? P.lauert : P.kriecht; }
@@ -260,6 +266,7 @@ export const MACHANDEL_P = satz({
   hebtab: { b: 'a2', glied: { nah: .40, fern: -.40 }, sy: 1.02 }, ruettelt: { b: 'a2' }, schlagauf: { b: 'a2', glied: { nah: -.32, fern: .32 } }, schlagab: { b: 'a2', glied: { nah: .36, fern: -.36 } },
   stuerzt: { b: 'k2', glied: { nah: -.30, fern: .28 }, rot: -.16 }, gleitet: { b: 'k2' }, fliegt: { b: 'k2', glied: { nah: .34, fern: -.30 } }, steil: { b: 'k2', rot: .55, glied: { nah: .30, fern: -.26 } }, reisst: { b: 'k2', rot: -.08, lehn: -.06, dreh: -10, glied: { nah: .22, fern: -.2 } },
   treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .975, rot: .03, glied: { nah: .18, fern: -.18 } }, trudelt: { b: 'r1', rot: -.42, glied: { nah: -.25, fern: .25 } }, trudelt2: { b: 'r1', rot: -.85, glied: { nah: .2, fern: -.2 } }, matt: { b: 'r2' }, matt2: { b: 'r2', sy: .972, sx: 1.008 }, liegt: { b: 'r2', sy: .96 },
+  schmettert: { b: 'm1' }, schmettert2: { b: 'm1', kopf: -4, sy: 1.012, glied: { nah: -.08, fern: .06 } }, stoesst: { b: 'm2' }, stoesst2: { b: 'm2', glied: { nah: .16, fern: -.12 }, rot: -.05 }, // Blatt _moment
 });
 /** Er singt: Auf jeden zweiten Schlag hebt sich der Hals, dazwischen sinkt er zurück. Ohne Lied steht er still, plustert sich oder horcht. */
 export function machandelRuhe(t: number, singt: boolean): Blattpose { const P = MACHANDEL_P; if (singt) { const u = t % 2.24; return u < .8 ? P.singt : u < 1.12 ? P.atmet : u < 1.8 ? P.singt2 : P.neigt; } const u = t % 9.4; return u > 3.0 && u < 4.3 ? P.horcht : u > 6.4 && u < 7.1 ? P.plustert : Math.floor(t * .9) % 2 ? P.atmet : P.ruhe; }

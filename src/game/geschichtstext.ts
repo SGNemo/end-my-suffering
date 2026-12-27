@@ -1,6 +1,7 @@
 /** Die Geschichte in Worten: Anime-Helden kommen in eine fotorealistische Welt, um sie von den Anime-Bossen zu retten. Jemand hat sie durch Zeit und Dimensionen geschickt (hier: der Alte am Feuer).
  *  Sterben sie, dreht er die Zeit zurück, und sie versuchen es mit neuem Wissen noch einmal. Hier stehen nur Texte und Bildnamen, gezeigt wird sie von `geschichte.ts`. */
 import type { Schauplatz } from '../core/map.ts';
+import type { TroopId } from '../core/data.ts';
 import type { HeldId } from './helden.ts';
 type P = [number, number];
 /** Ein Bild der Geschichte, Datei `assets/p_story_<bild>.webp`. Alle Orte in Punkten eines Bilds von 1920 × 1080. */
@@ -42,7 +43,11 @@ export const UNTERWEGS = {
   rast: { bild: 'rast', text: 'Eine Nacht lang will niemand etwas von ihnen.<br>Der Egel sitzt ein Stück abseits. Gebeten hat ihn keiner darum, aber alle sind froh.', fahrt: [1.35, [970, 640], 1.02, [960, 545]], licht: [{ x: 970, y: 740, r: 380, f: [255, 140, 55], k: .28 }, { x: 770, y: 272, r: 110, f: [180, 90, 255], k: .22 }], nebel: .12, glut: [14, [255, 150, 60], '#ffe2b0'] },
   hoehle: { bild: 'weg_hoehle', text: 'Das hier ist die letzte Höhle. Drinnen brennt für jeden, der lebt, eine Kerze.<br>Der Kerzenprinz hat seine eigenen mitgebracht.', fahrt: [1.02, [960, 545], 1.2, [930, 430]], licht: [{ x: 880, y: 190, r: 260, f: [255, 180, 80], k: .26 }], nebel: .16, glut: [6, [255, 180, 90], '#ffe9c0'] },
   meute: { bild: 'meute', text: 'Drei sollten mitkommen.<br>Dass die anderen trotzdem nachlaufen, war nicht abgesprochen.', fahrt: [1.25, [960, 420], 1.01, [960, 540]], licht: [{ x: 1104, y: 90, r: 260, f: [170, 200, 240], k: .16 }, { x: 1416, y: 316, r: 130, f: [190, 90, 255], k: .26 }], nebel: .24 },
+  meute_neu: { bild: 'meute_neu', text: 'Einer hat nur einen Flügel, vom Pferd ist bloß der Kopf geblieben.<br>Über die Brücke wollten sie trotzdem alle mit.', fahrt: [1.28, [1120, 430], 1.01, [960, 540]], licht: [{ x: 715, y: 529, r: 120, f: [70, 235, 140], k: .24 }, { x: 1351, y: 219, r: 130, f: [255, 130, 40], k: .28 }, { x: 1260, y: 395, r: 110, f: [150, 210, 255], k: .22 }, { x: 490, y: 259, r: 150, f: [190, 205, 235], k: .16 }], nebel: .22 },
 } satisfies Record<string, Seite>;
+/** Beim dritten Gefährten: Ist einer von der Brücke dabei, kommt ihr Bild, sonst das der ersten neun. */
+const BRUECKE: readonly TroopId[] = ['falada', 'reh', 'schwan', 'zinn', 'maeher'];
+export const meute = (dabei: readonly TroopId[]): keyof typeof UNTERWEGS => dabei.some(t => BRUECKE.includes(t)) ? 'meute_neu' : 'meute';
 /** Welches Bild vor eine neue Etappe gehört: das letzte Stück zum Tod, das Schloss, sonst erst der Steg, später die Rast. */
 export const unterwegs = (akt: number, ort: Schauplatz, letzte: boolean): keyof typeof UNTERWEGS => letzte ? 'hoehle' : ort === 'schloss' || ort === 'dach' ? 'schloss' : akt === 1 ? 'steg' : 'rast';
 /** Beim ersten gescheiterten Run nach der Auswertung, danach dreht sich nur noch kurz die Zeit zurück. Ihr erstes Bild steht immer hinter der Auswertung. */

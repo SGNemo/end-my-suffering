@@ -325,8 +325,8 @@ export const B = {
   langweg: { tempo: .6, tod: .21, wucht: 1.08, eile: 1.06 },
   maxReactions: 20, /** In so viele Teile zerfällt das Leben eines Bosses für alles, was sonst auf einen Tod wartet. */ kerben: 5, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [1.3, 1.9, 2.46, 2.88, 3.29, 3.96, 4.54, 1, 5.56, /* zweite Etappe */ 8.22, 8.83, 9.56, 10.15, 10.85, 11.83, 12.69, 1, 14.36, /* dritte Etappe */ 19.89, 21.15, 22.72, 24, 25.53, 27.11, 29.16, 1, 39.83, /* Kerzenhöhle */ 37.8, 40.72, 43.62, 1, 50.01],
-  tierDmg: [1.25, 1.74, 1.99, 2.2, 2.48, 2.69, 2.9, 1, 2.48, 3.72, 3.87, 4.02, 4.11, 4.26, 4.43, 4.6, 1, 6.95, 7.14, 7.53, 7.92, 8.32, 8.39, 8.69, 9.09, 1, 10.63, 10.11, 10.5, 10.9, 1, 13.75],
+  tierHp: [1.33, 1.95, 2.52, 2.95, 3.37, 4.06, 4.65, 1, 5.7, /* zweite Etappe */ 8.8, 9.45, 10.23, 10.86, 11.61, 12.66, 13.58, 1, 15.37, /* dritte Etappe */ 21.28, 22.63, 24.31, 25.68, 27.32, 29.01, 31.2, 1, 42.62, /* Kerzenhöhle */ 40.45, 43.57, 46.67, 1, 53.51],
+  tierDmg: [1.28, 1.78, 2.04, 2.25, 2.54, 2.76, 2.97, 1, 2.54, 3.98, 4.14, 4.3, 4.4, 4.56, 4.74, 4.92, 1, 7.44, 7.64, 8.06, 8.47, 8.9, 8.98, 9.3, 9.73, 1, 11.37, 10.82, 11.24, 11.66, 1, 14.71],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
@@ -357,6 +357,9 @@ export const FINSTERNIS = {
     { regel: 'Bosse schlagen noch härter und schneller zu.', lohn: 'Du beginnst mit „Zweites Leben“.' },
   ],
 } as const;
+
+/** So viel vom Höchstleben heilt jeder gewonnene Kampf. Nach einem Boss ist das Leben immer voll (`weiter()` in `run.ts`). */
+export const NACH_KAMPF = .15;
 
 // ---------- Shop ----------
 /** Ab so vielen Einkäufen bei ihr, über alle Runs gezählt, kann die Zahnfee als Boss kommen. */

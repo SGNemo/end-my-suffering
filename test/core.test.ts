@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Combat } from '../src/core/combat.ts';
 import type { Impulse, Setup, Step } from '../src/core/combat.ts';
 import { FUSIONEN, fuse } from '../src/core/fusion.ts';
-import { B, CARDS, CARD_IDS, TROOP_IDS, TROOPS } from '../src/core/data.ts';
+import { B, CARDS, CARD_IDS, NACH_KAMPF, TROOP_IDS, TROOPS } from '../src/core/data.ts';
 import type { CardId } from '../src/core/data.ts';
 import * as R from '../src/core/run.ts';
 import { Rng } from '../src/core/rng.ts';
@@ -156,4 +156,11 @@ test('Köhler: ein Hieb bricht seine Kruste auf, die Glut brennt einmal je Kette
     for (const s of g) { mit++; assert.ok(i.steps.some(x => x.i < s.i && ['schlag', 'biss'].includes(x.kind) && x.hits.some(h => h.uid === s.actor)), 'nur nach einem Hieb'); assert.ok(s.onMain!.dmg + s.onMain!.blocked > 0); }
     if (['takt', 'gift', 'feuer'].includes(i.cause) && !i.steps.some(x => x.kind === 'schlag')) assert.equal(g.length, 0); }
   assert.ok(mit > 5); const k = make({ enemies: ['koehler'], hp: 2, maxHp: 100 }); k.click(); k.click(); assert.ok(k.hp >= 1, 'die Glut bringt nicht um');
+});
+
+test('Heilung: ein gewonnener Kampf gibt ein wenig Leben zurück, nie über das Höchstleben, ein Boss alles', () => {
+  const m = R.freshMeta(), nach = (kind: 'kampf' | 'boss', hp: number) => { const r = R.startRun(m, 4, { route: ['gloeckner', 'koenigin', 'rumpel', 'tod'] }), c = R.fight(r, { kind, enemies: [kind === 'boss' ? 'gloeckner' : 'ratte'] }); c.hp = hp; c.over = 'sieg'; const s = R.settle(r, { kind, enemies: [] }, c, m); return { r, s }; };
+  const a = nach('kampf', 20); assert.equal(a.r.hp, Math.round(20 + a.r.maxHp * NACH_KAMPF)); assert.equal(a.s.geheilt, a.r.hp - 20);
+  const b = nach('kampf', a.r.maxHp - 1); assert.equal(b.r.hp, b.r.maxHp); assert.equal(b.s.geheilt, 1);
+  const c = nach('boss', 5); assert.equal(c.r.hp, c.r.maxHp); assert.equal(c.s.geheilt, c.r.maxHp - 5);
 });
