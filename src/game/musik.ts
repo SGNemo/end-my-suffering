@@ -6,6 +6,7 @@ import { nachladen } from './assets.ts';
 import { beiStille, klangkasten, lauscher } from './audio.ts';
 /** ab: davor liegt ein Anfang, der nur einmal läuft. lang: Schleife danach in Sekunden. ein: mögliche Einstiege, reihum, damit nicht jeder Kampf gleich beginnt. g: Lautstärke am Ort. weiter: macht dort weiter, wo es aufgehört hat. */
 export const STUECKE = {
+  ilsebill: { ab: 10.867007, lang: 83.199977, ein: [0], g: .78, weiter: false },
   walzer: { ab: 4.2, lang: 135.664989, ein: [0], g: .9, weiter: true },
   nachtbeat: { ab: 14.735011, lang: 117.064989, ein: [0], g: .85, weiter: true },
   kampf: { ab: 21.76, lang: 147.2, ein: [0, 64, 118.4], g: .7, weiter: false },
@@ -52,7 +53,7 @@ export type Stueck = keyof typeof STUECKE;
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
 export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
 /** Orte, die sich ein Stück teilen. Wer hier nicht steht, nimmt `kampf_<ort>`, der Wald das allgemeine. */
-const TEILT: Record<string, Stueck> = { dach: 'kampf_schloss', teich: 'kampf_winter', birken: 'kampf_dorn', hohlweg: 'kampf_dorn', thronsaal: 'kampf_theater', speicher: 'kampf_gruft', schlaf: 'kampf_gruft', hoehle: 'kampf_hoelle', brunnen: 'kampf_schloss', ballsaal: 'kampf_schloss', rosen: 'kampf_winter', machandel: 'kampf_dorn' };
+const TEILT: Record<string, Stueck> = { dach: 'kampf_schloss', teich: 'kampf_winter', birken: 'kampf_dorn', hohlweg: 'kampf_dorn', thronsaal: 'kampf_theater', speicher: 'kampf_gruft', schlaf: 'kampf_gruft', hoehle: 'kampf_hoelle', brunnen: 'kampf_schloss', ballsaal: 'kampf_schloss', rosen: 'kampf_winter', kueste: 'kampf_gruft', machandel: 'kampf_dorn' };
 /** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine. */
 export const kampfMusik = (ort: string): Stueck => TEILT[ort] ?? (`kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf');
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */

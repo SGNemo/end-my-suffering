@@ -92,6 +92,14 @@ const SPEICHER: EnemyId[][][] = [
   [['koch', 'nussknacker'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['nussknacker', 'nussknacker', 'nussknacker']],
   [['koch', 'koch'], ['koch', 'spindelspinne', 'pfeifratte'], ['nussknacker', 'spindelspinne', 'butzemann', 'pfeifratte']],
 ];
+/** Dritte Etappe, siebter Weg: der Bootsschuppen. Ihr herbeigewünschter Hofstaat, Wächter, Köche und Musikanten, dazu die Ratten, die immer da waren. Gleiche Stärken wie in der Stadt. */
+const KUESTE: EnemyId[][][] = [
+  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'kuechenjunge', 'kuechenjunge']],
+  [['koch'], ['musikanten'], ['spindelspinne', 'waechter']],
+  [['koch', 'kuechenjunge'], ['musikanten', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte']],
+  [['koch', 'waechter'], ['musikanten', 'waechter'], ['spindelspinne', 'waechter', 'pfeifratte', 'pfeifratte']],
+  [['koch', 'koch'], ['musikanten', 'koch'], ['waechter', 'waechter', 'spindelspinne']],
+];
 /** Dritte Etappe, vierter Weg: die Flaschengruft. Was sich in alten Kellern hält, gleiche Stärken wie in der Stadt. */
 const GRUFT: EnemyId[][][] = [
   [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'kerze'], ['kerze', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
@@ -123,7 +131,7 @@ const HOEHLE: EnemyId[][][] = [
   [['ritter', 'ritter', 'kerze'], ['musikanten', 'kerze', 'kerze']],
 ];
 /** Schauplatz im Kampf und auf der Karte. */
-export type Schauplatz = 'wald' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'ballsaal' | 'rosen' | 'brunnen' | 'machandel';
+export type Schauplatz = 'wald' | 'kueste' | 'schloss' | 'stadt' | 'lebkuchen' | 'hoehle' | 'schlaf' | 'dach' | 'theater' | 'hoelle' | 'winter' | 'hohlweg' | 'gruft' | 'dorn' | 'teich' | 'thronsaal' | 'speicher' | 'birken' | 'ballsaal' | 'rosen' | 'brunnen' | 'machandel';
 interface Etappe {
   /** Welche Etappe des Runs er beenden kann (0 bis 3). */ stufe: 0 | 1 | 2 | 3;
   name: string; ort: Schauplatz; fights: EnemyId[][][]; boss: EnemyId[];
@@ -157,6 +165,7 @@ export const BOSSE = {
   fee:         { stufe: 2, name: 'Das schlafende Schloss', ort: 'schlaf', fights: DORNEN, boss: ['fee'], bereit: true },
   teufel:      { stufe: 2, name: 'Die Hölle', ort: 'hoelle', fights: HOELLE, boss: ['teufel'], bereit: true },
   geist:       { stufe: 2, name: 'Die Flaschengruft', ort: 'gruft', fights: GRUFT, boss: ['geist'], bereit: true },
+  ilsebill:    { stufe: 2, name: 'Der Bootsschuppen', ort: 'kueste', fights: KUESTE, boss: ['ilsebill'], bereit: true },
   maus:        { stufe: 2, name: 'Der alte Speicher', ort: 'speicher', fights: SPEICHER, boss: ['maus'], bereit: true },
   taenzerin:   { stufe: 2, name: 'Der verlassene Ballsaal', ort: 'ballsaal', fights: BALLSAAL, boss: ['taenzerin'], bereit: true },
   tod:         { stufe: 3, name: 'Die Kerzenhöhle', ort: 'hoehle', fights: HOEHLE, boss: ['tod'], felder: 5, bereit: true },

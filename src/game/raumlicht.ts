@@ -36,6 +36,8 @@ const RAUM: Partial<Record<string, Raum>> = {
   altwolf: { pal: [[1, 1, 1], [.70, .84, 1], [.14, .22, .40]], licht: 'schlag', schwebt: 'licht', wind: [-70, -20], n: 60, dunst: [.44, .50, .60] },
   licht: { pal: [[.90, 1, 1], [.20, .84, .92], [.03, .26, .50]], licht: 'blitz', schwebt: 'licht', wind: [0, -90], n: 110, hell: 1.1 },
   // Mausekönig: kaltes Stahlgrau, dazwischen schwarze Fetzen aus seinem Umhang
+  // Sturmgrün: Gischt treibt durch die offene Rückwand herein
+  ilsebill: { pal: [[.93, 1, .96], [.20, .90, .64], [.02, .24, .20]], licht: 'schild', schwebt: 'licht', wind: [-120, 34], schwer: 60, n: 90, dunst: [.14, .26, .25] },
   maus: { pal: [[1, .97, .84], [.86, .78, .46], [.20, .17, .10]], licht: 'schlag', schwebt: 'sand', wind: [-46, 18], schwer: 40, n: 80, farbe: [.16, .15, .18], dunst: [.20, .20, .22] },
   geist: { pal: [[.94, .88, 1], [.50, .24, 1], [.10, .02, .36]], licht: 'gift', schwebt: 'licht', wind: [-20, -60], n: 70, dunst: [.16, .09, .30] },
   teufel: { pal: [[1, .90, .70], [1, .28, .07], [.42, .03, .01]], licht: 'feuer', schwebt: 'glut', wind: [-10, -120], n: 100, dunst: [.22, .08, .06] },
@@ -93,6 +95,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   nixe: { hakenwurf: [.8, 'opfer'], zugruck: [.4, 'opfer'], gegenzug: [.3, 'mitte'], anland: [1.2, 'er'], untergang: [.6, 'opfer'] },
   altwolf: { offen: [1.1, 'er'], naht: [.6, 'er'], leckt: [.55, 'er'] },
   licht: { lichter: [.7, 'er'], echt: [.4, 'er'] },
+  ilsebill: { giert: [.24, 'er'], wunsch: [1.0, 'er'], zuviel: [1.35, 'er'], vonvorn: [.7, 'er'] },
   maus: { satt: [.22, 'er'], erwacht: [.34, 'er'], rudel: [.95, 'mitte'], entthront: [1.15, 'er'], gekroent: [1, 'er'] },
   geist: { waechst: [.40, 'er'], schrumpft: [.30, 'er'], woge: [.9, 'mitte'], eingesaugt: [.95, 'er'], entkorkt: [1, 'er'], zersprungen: [1.2, 'er'] },
   teufel: { hoellenfeuer: [.75, 'er'], hochmut: [.75, 'er'], zins: [.6, 'er'], flamme: [.8, 'opfer'], zinsen: [.7, 'er'], haarriss: [1.2, 'er'], kahl: [1.1, 'er'] },

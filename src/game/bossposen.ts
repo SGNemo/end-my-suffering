@@ -203,6 +203,20 @@ export const FROSCH_P = satz({
 });
 /** Mit der Kugel ist er ein König, ruhig und stolz. Ohne sie kauert er da wie ein Frosch, bläht sich und lässt sie nicht aus den Augen. */
 export function froschRuhe(t: number, kugel: boolean): Blattpose { const P = FROSCH_P; if (kugel) { const u = t % 10.7; return u > 2.4 && u < 3.9 ? P.schaut : u > 5.4 && u < 7.4 ? P.streicht : u > 8.6 && u < 9.7 ? P.horcht : Math.floor(t * .8) % 2 ? P.atmet : P.ruhe; } const u = t % 4.6; return u > 1.7 && u < 2.3 ? P.blaeht : u > 3.1 && u < 4.1 ? P.aeugt : Math.floor(t * 1.4) % 2 ? P.lauert2 : P.lauert; }
+/** Frau des Fischers: k1 steht mit dem Ruder wie mit einem Zepter, k2 schlägt damit tief von der Seite, a1 hält das Netz ausgebreitet, a2 holt über dem Kopf aus, r1 getroffen und greift nach der Krone, r2 kniet, alles liegt am Boden. Wie viele Kronen sie trägt, malt `kronen()` in `chef/ilsebill.ts` auf das Blatt. */
+export const ILSE_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .988, sx: 1.005 }, stolz: { b: 'k1', sy: 1.014, lehn: .03, kopf: 5 }, mustert: { b: 'k1', kopf: -9, dreh: -6 }, horcht: { b: 'k1', kopf: 9, dreh: 5, lehn: .02 }, will: { b: 'k1', lehn: -.05, kopf: -5, sy: .992 }, stampft: { b: 'k1', sy: .955, sx: 1.025, lehn: -.03 }, reckt: { b: 'k1', sy: 1.03, sx: .985, lehn: .04, kopf: 7 }, steht: { b: 'k1', sy: .93, sx: 1.02, lehn: -.06, kopf: -8 },
+  holt: { b: 'a2' }, holtweit: { b: 'a2', lehn: .10, rot: .05, dreh: 8, sy: 1.02 }, ruft: { b: 'a2', sy: 1.04, lehn: .05, kopf: 8 }, ruft2: { b: 'a2', sy: 1.02, lehn: .02, kopf: 5 }, eilt: { b: 'a2', lehn: -.12, rot: -.05, sy: .97 }, geht: { b: 'k2', rot: .07, lehn: .05, dreh: 8 },
+  fegt: { b: 'k2', lehn: -.08, sx: 1.05, sy: .96, dreh: -6 }, fegtaus: { b: 'k2', lehn: -.05, sy: .975 }, zieht: { b: 'k2', lehn: .09, dreh: 9, rot: .04 }, zieht2: { b: 'k2', lehn: .13, dreh: 11, rot: .07, sy: .97 },
+  netz: { b: 'a1' }, netzholt: { b: 'a1', lehn: .10, dreh: 9, sy: .98 }, netzwirft: { b: 'a1', lehn: -.10, sx: 1.04, dreh: -8 }, netzaus: { b: 'a1', lehn: -.06, dreh: -5, sy: .985 },
+  treff1: { b: 'r1', lehn: .04 }, treff2: { b: 'r1', sy: .975, rot: .03, lehn: .06 }, greift: { b: 'r1', sy: 1.02, lehn: -.03 }, greift2: { b: 'r1', sy: 1.0, lehn: .02, rot: .02 }, sinkt: { b: 'r1', sy: .90, rot: .05, lehn: .04 },
+  kniet: { b: 'r2' }, kniet2: { b: 'r2', sy: .984, sx: 1.004 }, schaut: { b: 'r2', kopf: -7, lehn: -.02 },
+});
+/** Ruhe: Sie hält still wie auf einem Gemälde. Je mehr Kronen, desto länger und stolzer steht sie, mit einer schaut sie sich ständig nach mehr um. Je größer der Wunsch, desto öfter beugt sie sich vor. */
+export function ilseRuhe(t: number, kronen: number, gier: number): Blattpose {
+  const P = ILSE_P, u = t % 9.7, i = Math.floor(t * .8) % 2; if (gier > .6 && t % 3.4 > 2.5) return P.will; if (kronen >= 3) return u > 6.2 && u < 7.6 ? P.mustert : i ? P.stolz : P.reckt; if (kronen === 2) return u > 2.6 && u < 4.4 ? P.stolz : u > 6.8 && u < 7.9 ? P.mustert : i ? P.atmet : P.ruhe;
+  return u > 1.8 && u < 3.1 ? P.horcht : u > 4.3 && u < 5.4 ? P.mustert : u > 7.4 && u < 8.7 ? P.will : i ? P.atmet : P.ruhe;
+}
 /** Gestiefelter Kater: k1 steht lässig mit gesenktem Degen, k2 Ausfall, a1 verbeugt sich mit dem Hut in der Hand (die Wette), a2 im Sprung, r1 getroffen und der Hut fliegt, r2 liegt lang da. Sein Rückgrat ist weich: Er kippt und dreht mehr als andere. */
 export const KATER_P = satz({
   ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .988, sx: 1.006 }, mustert: { b: 'k1', kopf: -8, dreh: -6 }, lauscht: { b: 'k1', kopf: 9, lehn: .03, dreh: 4 }, wiegt: { b: 'k1', lehn: -.05, kopf: 5, sy: .995 }, duckt: { b: 'k1', sy: .87, sx: 1.05, lehn: -.08, kipp: 7 }, landet: { b: 'k1', sy: .84, sx: 1.07, lehn: .04 }, fasst: { b: 'k1', lehn: .05, kopf: -5, sy: 1.015 },
