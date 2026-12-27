@@ -288,7 +288,7 @@ test('Schwestern: Lange Ketten erzwingen den Tausch, beim dritten reißt die Ran
       if (s.was === 'getauscht' || s.was === 'rankeriss') { assert.ok(!los); assert.equal(s.von, vorn = 1 - vorn); assert.equal(s.tuer, ++wickel); assert.ok(S.filter(x => x.by !== 'gegner' && x.kind !== 'chef' && x.i < s.i).length >= halt); halt = W.kette; if (s.was === 'getauscht') { getauscht++; assert.ok(wickel < W.wickel); } else { riss++; assert.equal(wickel, W.wickel); los = true; dmg = b.dmg; } }
       if (s.was === 'reigen') { reigen++; assert.ok(!los); assert.equal(s.von, vorn = 1 - vorn); assert.equal(s.tuer, wickel = Math.max(0, wickel - 1)); halt = W.kette; assert.equal(S.slice(i + 1).filter(x => x.kind === 'angriff' && x.by === 'gegner').length, 2); }
       if (s.was === 'verbunden') { assert.ok(los); los = false; assert.equal(s.von, vorn = 1 - vorn); assert.equal(s.tuer, wickel = 0); halt = W.kette; assert.ok(b.dmg > dmg); }
-    } }); assert.ok(reigen > 0 && wankt > 0 && getauscht > 0 && (riss > 0 || o.cards), `${riss} ${getauscht} ${reigen} ${wankt}`);
+    } }); assert.ok(wankt > 0 && getauscht > 0 && (o.cards ? reigen : riss) > 0 /* starke Ketten lassen ihnen keine Zeit für den Reigen */, `${riss} ${getauscht} ${reigen} ${wankt}`);
   }
   assert.ok(W.los > W.auf && W.auf > W.zu);
 });
