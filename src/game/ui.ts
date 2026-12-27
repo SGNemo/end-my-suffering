@@ -1,7 +1,7 @@
 /** Anzeige über der Bühne: Leisten, Kettenzeile, Karten und Auswahlbildschirme. Alles HTML, große Flächen, nur Klicks. */
 import type { Glied } from '../core/fusion.ts';
 import { CARDS, STUFEN, TROOPS } from '../core/data.ts';
-import type { CardId, EnemyId, Sig, TroopId } from '../core/data.ts';
+import type { CardId, EnemyId, Sig, Spielweise, TroopId } from '../core/data.ts';
 import type { Fight } from './fight.ts';
 import { Buch } from './log.ts';
 import type { Label, Zeile } from './log.ts';
@@ -27,10 +27,12 @@ export function verbund(id: CardId, eigene: (CardId | TroopId)[]): string {
   for (const trifft of [klar, irgend]) { const x = eigene.find(e => trifft(c.makes, von(e).on)); if (x) return satz(x); const y = eigene.find(e => trifft(c.on, von(e).makes)); if (y) return `folgt auf ${von(y).name}`; }
   return `passt zu ${von(eigene[0]!).name}`;
 }
+/** Wem die eigenen Karten gehören. */
+const TRAEGER: Record<Spielweise, string> = { kerzen: 'Kerzenprinz', glueck: 'Rußgänger', tote: 'Totengräber', faden: 'Schneider' };
 export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false, /** Schon verbessert (`ist`) oder gerade zur Wahl (`wird`). */ plus?: 'ist' | 'wird' | false): string {
   const c = CARDS[id], s = syn ? [...syn.cards, ...syn.troops] : [];
   const passt = !syn ? '' : s.length ? verbund(id, s) : first ? 'damit beginnt deine Kette' : c.wenn || c.makes.length ? 'eröffnet einen neuen Weg' : 'hilft jedem Build';
-  return kartenBild(id, `<span class="kt">${zeichenHtml(id)}<h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${c.wenn ? `Wenn ${c.wenn}, ${c.dann}.` : `Immer ${c.dann}.`}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}<span class="kf"><b>${STUFEN[c.stufe].name}</b>${passt ? `<i>${passt}</i>` : ''}</span></span>`);
+  return kartenBild(id, `<span class="kt">${zeichenHtml(id)}<h3>${c.name}${plus === 'ist' ? ' <i class="plus">+</i>' : ''}</h3><p>${c.wenn ? `Wenn ${c.wenn}, ${c.dann}.` : `Immer ${c.dann}.`}</p>${plus ? `<p class="plus">${plus === 'ist' ? 'Verbessert' : 'Danach'}: ${PLUS[id].text}.</p>` : ''}<span class="kf"><b>${STUFEN[c.stufe].name}${c.eigen ? `, nur ${TRAEGER[c.eigen]}` : ''}</b>${passt ? `<i>${passt}</i>` : ''}</span></span>`);
 }
 /** Zeichen je Relikt. Platzhalter, bis die echten Gegenstände gezeichnet sind. */
 const RELIK_ICON: Record<RelikId, string> = { uhr: 'tempo', stummel: 'feuer', schuh: 'zahn', fingerhut: 'tropfen', zahnrad: 'tempo', spiegel: 'scherben', pfeife: 'zahn', nagel: 'krit', puppe: 'schild', flakon: 'gift', zunder: 'feuer', gabel: 'blitz', beutel: 'milchzahn', laterne: 'glut', blatt: 'kette', wuerfel: 'krit', herz: 'herz', maske: 'schaedel', kranz: 'herzdunkel', augen: 'krit', blei: 'axt' };
