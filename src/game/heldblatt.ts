@@ -81,6 +81,7 @@ const SCHNEID: Muster = [
 // ---------- Rotkappe ----------
 /** r1 Knie (auch angeschlagen), r2 liegt, h1 quer durch, h2 hoch im Satz, b1 geduckter Lauf, b2 Lauf mit der Axt auf der Schulter, m1 Hand am Wolfskopf, m2 Ausfall. */
 const X = WAFFEN.axt, XM = SPIEL.axt;
+const RT = [q('k1', -.14, { kipp: -4 }), q('k2', -.06), q('b2', -.05), q('k1', -.24, { kipp: -6 }), q('r1'), q('h2', -.08, { kipp: -3 })];
 const ROT: Muster = [
   [X.ruhe, q('k1')], [X_BILD.X_TIEF, q('k2')], [X_BILD.X_QUER, q('h1')], [X_HOCH, q('h2')], [X_RENNT, q('b1', .02)], [X_SCHULTER, q('b2')], [X_BILD.X_STOSS, q('m2')], [X_PELZ, q('m1')], [X_BILD.X_KNIET, q('r1')], [X_BILD.X_LIEGT, q('r2')],
   ...hieb(X, 0, [q('r1', -.03), q('b2', .05), q('h2', -.05, { sy: 1.03 }), q('h2', .10), q('k2', .06, { sx: 1.04, kipp: 3 }), q('k2', .02, { sy: .98 }), q('r1')]),
@@ -88,12 +89,19 @@ const ROT: Muster = [
   ...hieb(X, 2, [q('b1', .06), q('b1', .10), q('b1', -.02), q('k2', .08), q('m2', .05, { sx: 1.04 }), q('h2', .02), q('h2', -.03)]),
   ...hieb(X, 3, [q('b1', .04), q('h2', .02), q('h2', -.08, { sy: 1.04 }), q('h2', .12), q('k2', .10, { sx: 1.05, kipp: 4 }), q('k2', .05, { sy: .97 }), q('r1')]),
   ...hieb(X, 4, [q('m1', .02), q('b1', .08), q('m2', -.05), q('m2', .03), q('m2', .12, { sx: 1.05 }), q('h1', .08), q('m2', -.02)]),
-  ...je(X.krit, [q('m1'), q('m2', .13, { sx: 1.07 }), q('k1', -.03)]), ...je(X.treff, [q('k1', -.14, { kipp: -4 }), q('k2', -.06), q('b2', -.05), q('k1', -.24, { kipp: -6 }), q('r1'), q('h2', -.08, { kipp: -3 })]),
+  ...je(X.krit, [q('m1'), q('m2', .13, { sx: 1.07 }), q('k1', -.03)]), ...je(X.treff, RT),
   ...je(X.zurueck, [q('r1', .02), q('b1', .05), q('b2', .03), q('r1', -.05), q('k2', -.03), q('k1')]), [XM.fall.at(-1)!.p as Pose, q('r2')],
 ];
-/** Mit dem Wolfskopf hat sie bisher zwei Zeichnungen: stehend (m1) und im Hieb (w1). Jede andere Zeichnung wird durch eine davon ersetzt, nur besiegt fällt der Kopf ab. Kommen eigene Bilder dazu, ändert sich nur diese Liste. */
-const WOLF: Record<string, Blattpose> = { k1: q('m1'), k2: q('w1', .10, { sy: .94, kipp: 4 }), h1: q('w1', .06), h2: q('w1', -.10, { sy: 1.05 }), b1: q('w1', .16, { sy: .93 }), b2: q('w1', .02), m2: q('w1', .03), r1: q('m1', .05, { sy: .90, kipp: 5 }) };
-const alsWolf = new Map<Blattpose, Blattpose>(), wolf = (b: Blattpose): Blattpose => { const W = WOLF[b.b]; if (!W) return b; let z = alsWolf.get(b); if (!z) { z = { ...b, ...W, lehn: (b.lehn ?? 0) + (W.lehn ?? 0) }; alsWolf.set(b, z); } return z; };
+/** Mit dem Wolfskopf hat sie eigene Zeichnungen: w1 lauert, w2 springt mit den Händen voran (Axt auf dem Rücken), w3 tiefer Hieb, w4 Satz mit der Axt, w5 heult, w6 getroffen, w7 zieht ihn über, w8 nimmt ihn ab. Nur besiegt (r2) fällt er ab. */
+const WOLF: Record<string, Blattpose> = { k1: q('w1'), k2: q('w3', .02), h1: q('w3'), h2: q('w4'), b1: q('w2'), b2: q('w2', .03), m1: q('w5'), m2: q('w3', .04), r1: q('w1', 0, { sy: .97 }) };
+const alsWolf = new Map<Blattpose, Blattpose>(), UEBER = q('w7'), HEULT = q('w5'), AB = q('w8');
+/** Zeichnungen, die für einen Augenblick dem Kopf weichen: Wer gerade zuschlägt oder rennt, tut das weiter. */ const RUHIG = new Set(['k1', 'r1', 'm1']);
+/** seit: Sekunden, seit sie ihn übergezogen oder abgesetzt hat. */
+function wolf(b: Blattpose, an: boolean, seit: number): Blattpose {
+  const T = RT.includes(b); if (!T && RUHIG.has(b.b)) { if (an && seit < .95) return seit < .3 ? UEBER : HEULT; if (!an && seit < .7) return AB; }
+  const W = an ? T ? q('w6') : WOLF[b.b] : undefined; if (!W) return b;
+  let z = alsWolf.get(b); if (!z) { z = { ...b, ...W, lehn: (T ? .5 : 1) * (b.lehn ?? 0) + (W.lehn ?? 0) }; alsWolf.set(b, z); } return z;
+}
 
 /** Zeichnungen, in denen er steht. */
 const LAUFT = new Set(['k1', 'k2', 'b3', 'r4', 'm1']);
@@ -111,7 +119,7 @@ type Bau = new () => Held3D;
 const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose, lauf: Blattpose = { b: 'b1', lehn: .05 }): Bau => { const Z = zahlen(M), links = new Set(LINKS[name]); return class extends Grund {
   F = new Blattfigur(name); steht: Blattpose | null = null; override readonly glanz = 1.6; private vorX = 0; private laufBis = -1;
   override async lade(buf: ArrayBuffer): Promise<void> { await Promise.all([super.lade(buf), this.F.lade()]); }
-  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, roh = this.steht = steigt && this.tief > .45 ? steigt : this.rennt(naechste(Z, p, this.steht), x, dt, t), b = this.wolf ? wolf(roh) : roh, c = this.F.male((p.y < HEIM) !== links.has(b.b) ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
+  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, roh = this.steht = steigt && this.tief > .45 ? steigt : this.rennt(naechste(Z, p, this.steht), x, dt, t), b = this.wolf || this.wolfSeit < 1 ? wolf(roh, this.wolf, this.wolfSeit) : roh, c = this.F.male((p.y < HEIM) !== links.has(b.b) ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
   /** Wer schnell nach vorn kommt, rennt: Aufrechte Zeichnungen würden sonst über den Boden gleiten. */
   private rennt(b: Blattpose, x: number, dt: number, t: number): Blattpose { const v = dt > 0 && dt < .2 ? (x - this.vorX) / dt : 0; this.vorX = x; if (v > 420) this.laufBis = t + .06; return t < this.laufBis && LAUFT.has(b.b) ? lauf : b; }
   override leuchten(): ReturnType<Held3D['leuchten']> { const F = this.F, [x0, y0] = F.ort('blatt', [0, -80]), [x1, y1] = F.ort('spitze', [30, -60]), k = Math.min(1, (Math.hypot(x1 - x0, y1 - y0) / 90) ** 2) /* kurze Köpfe wie der Besen glühen sonst weiß */, kerzen: [number, number][] = []; for (let i = 0; F.hat('kerze' + i); i++) kerzen.push(F.ort('kerze' + i, [0, 0])); return { kerzen, augen: F.augen(), schneide: Array.from({ length: 9 }, (_, i) => [x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, k]) }; }

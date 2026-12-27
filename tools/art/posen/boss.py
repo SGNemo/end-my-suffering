@@ -147,6 +147,7 @@ def blaetter(n, ordner):
             if k in B[n].get('flamme', {}): p = ohneflamme(p, *B[n]['flamme'][k])
             if k in B[n].get('schwarz', {}): p = dunkelhaar(p, B[n]['schwarz'][k]); p = goldhaar(p, [v for o, v in B[n]['posen'][k]['ort'].items() if o[:4] == 'haar'])
             if k in B[n].get('blind', {}): p = blind(p, [v for o, v in B[n]['posen'][k]['ort'].items() if o[0] == 's' and o[1].isdigit()], B[n]['blind'][k])
+            if f := B[n].get('fell'): v = p[..., :3].astype('f') / 255; c = v.max(-1); g = np.clip((.20 - (c - v.min(-1))) / .10, 0, 1) * np.clip((c - .25) / .15, 0, 1); p[..., :3] = (v * (1 - (1 - f) * g)[..., None] * 255).astype('u1')  # graues Fell dunkler: Der Zeichner hebt Grau an, sonst wird es im Kampf weiß
             P[k] = p
     for k in B[n].get('posen', {}):  # schon freigestellt mitgeliefert (<boss>_<pose>.png)
         if os.path.exists(f'{ordner}/{n}_{k}.png'): P[k] = cv2.imread(f'{ordner}/{n}_{k}.png', cv2.IMREAD_UNCHANGED)
@@ -175,7 +176,7 @@ def bauen(n, ordner):
     q0 = D['posen'].get('k1') or D['posen']['k0']; m0 = D['hoch'] / (q0['fuss'][1] - q0['kopf'][1]); teile = []; aus = {}
     for k, q in D['posen'].items():
         ref = 's1' if k[0] == 's' else D.get('aref', 'a1'); ms = D['hoch'] * D.get(k[0] + 'mass', 1) / (D['posen'][ref]['fuss'][1] - D['posen'][ref]['kopf'][1]) if k[0] in 'sa' else 0
-        m = ms if ms else (D['hochdreh'] if k[0] == 'd' and 'hochdreh' in D else D['hoch']) / (q['fuss'][1] - q['kopf'][1]) if k[0] == 'd' else m0 * (D.get('rmass', 1) if k[0] == 'r' else D.get('mass', {}).get(k[0], 1))
+        m = ms if ms else (D['hochdreh'] if k[0] == 'd' and 'hochdreh' in D else D['hoch']) / (q['fuss'][1] - q['kopf'][1]) if k[0] == 'd' else m0 * (D.get('rmass', 1) if k[0] == 'r' else D.get('mass', {}).get(k, D.get('mass', {}).get(k[0], 1)))
         if 'hoch' in q: m = q['hoch'] / (q['fuss'][1] - q['kopf'][1])
         f = m * FEIN; p = P[k].astype('f'); a = p[..., 3:] / 255; h0, w0 = p.shape[:2]; W, H = round(w0 * f), round(h0 * f); in_ = cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC
         z = cv2.resize(np.dstack([p[..., :3] * a, a * 255]), (W, H), interpolation=in_).clip(0, 255); z[..., :3] /= np.maximum(z[..., 3:] / 255, .03); z = z.clip(0, 255).astype('u1')
