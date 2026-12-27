@@ -2,6 +2,7 @@
  *  Solange es steckt, treibt jede Kette einen der drei alten Jagdspeere in seinem Rücken tiefer. Dann reißt es sich los, und der Baum fällt wirklich um. Nie ein Balken: Die Spur und die Länge der Speere sagen alles.
  *  Birken sind echt (`tools/art/quellen/birke.py`), die Speere sind aus den Bildern des Auftraggebers geschnitten (`tools/art/posen/speere.py`) und werden hier auf die Figur gemalt. Hufspuren, fallende Bäume und der Sturmlauf durch alle hindurch gehören nur ihm. */
 import { B } from '../../core/data.ts';
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { EINHORN_P, einhornRuhe } from '../bossposen.ts';
@@ -20,6 +21,7 @@ import { w2s } from '../stage.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 /** Blasses Mondlicht mit einem Hauch Rosa: so glühen Augen, Hufspuren und Wunden. */ const MOND: Pal = [[1, .97, .95], [1, .68, .74], [.36, .12, .18]], LAUB: readonly [V3, V3] = [[.24, .14, .03], [.72, .50, .14]], HOLZ: readonly [V3, V3] = [[.30, .19, .09], [.86, .64, .36]], ERDE: V3 = [.36, .31, .26];
@@ -150,13 +152,13 @@ const ladeBild = async (n: string): Promise<HTMLImageElement> => { const i = new
 export const EINHORN_BILD: Chefbild = {
   hit: .5, abschied: 5.6,
   look: { sprite: 'einhorn', size: 3.9, scale: 1.22, shadow: 170 }, platz: id => id === 'einhorn' ? [8.2, .3] : undefined, intro: INTRO_EINHORN,
-  lade: st => laedt ??= (async () => {
+  lade: st => laedt ??= (async () => { toeneLaden('einhorn');
     const [f, s, h] = await Promise.all([new Blattfigur('einhorn').lade(), ladeBild('p_einhorn_speer'), ladeBild('p_einhorn_birke')]); figur = f; schaft = s; holz = h;
     dunkel.width = s.width; dunkel.height = s.height; const g = dunkel.getContext('2d')!; g.clearRect(0, 0, s.width, s.height); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(110,190,225)'; /* zeigt nach oben und zum Betrachter */ g.fillRect(0, 0, s.width, s.height); g.globalCompositeOperation = 'source-over';
     st.maler.set('einhorn', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born));
   })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = schaft = holz = null; blatt = ''; papier.width = papier.height = richtung.width = richtung.height = 1; },
-  aufbau(f) {
+  aufbau(f) { toeneLaden('einhorn');
     const st = f.st; S = neu(); S.zeit = st.t; blatt = ''; art = Math.random() < .5 ? 1 : 0; legeBirken(st); antreten(st, 'einhorn'); const M = S, A = [...st.actors.values()].find(a => a.sprite === 'einhorn'); let atem = st.t + 1.2;
     st.run(1e6, () => { if (M !== S) return; birken(st); if (!A) return; spur(st, A); if (!A.dead && st.t > atem && !st.calm) { const eil = S.lauf >= 0 || !!S.fest; atem = st.t + (eil ? .7 : 2.7); const [x, y] = ort(A, figur?.hat('maul') ? figur.ort('maul', [-124, -202]) : [-124, -202]); N.rauch(st, x - 12, y + 6, { r: eil ? 40 : 30, weit: 30, n: 3, al: .34, steig: 10, zieht: eil ? -90 : -46, dur: 1.4, farbe: [.80, .70, .76], sanft: true }); } });
   },
@@ -164,6 +166,7 @@ export const EINHORN_BILD: Chefbild = {
     const st = f.st; S.lauf = -1; if (st.t < S.stuermt) stuermt(st, A, ziel, hit, S.treffer++ === 0); else { art = 1 - art; if (art) stampft(st, A, ziel, hit); else sticht(st, A, ziel, hit); }
     st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, MOND[1], 'horn', Math.PI + (st.t < S.stuermt ? 0 : .22)); });
   },
+  toene: { verrannt: 'einhorn.baum', speertief: 'einhorn.speer' },
   schritt(f, s, A, vor) {
     const st = f.st, P = EINHORN_P, stehen = s.von ?? 0; S.naechste = 3 - stehen;
     if (s.was === 'anlauf') { S.fest = null; S.lauf = st.t; S.bahn = S.bahnSoll = 0; st.after(.42, () => { const [x, y] = ort(A, [-90, 0]); if (!st.calm) st.shake(3); N.staub(st, x, y, { r: 90, al: .45, farbe: ERDE }); laub(st, x, y, 10, .8); }); if (!S.erklaert) { S.erklaert = true; f.ui.banner('Es nimmt Anlauf', 'Die Hufspuren zielen auf dich. Jede Kette biegt sie zur Birke.'); } } // TON: Wiehern, Scharren

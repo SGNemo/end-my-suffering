@@ -3,7 +3,7 @@
  * die paar Töne der Bedienung entstehen direkt hier.
  */
 import { nachladen } from './assets.ts';
-import { AUFNAHMEN, fassungen } from './aufnahmen.ts';
+import { AUFNAHMEN, fassungen, type Bosston } from './aufnahmen.ts';
 import type { Blatt } from './aufnahmen.ts';
 import { KLANG, SR, baue, raum } from './klang.ts';
 let ctx: AudioContext | null = null, out: GainNode, hall: GainNode, noise: AudioBuffer; let vol = .6;
@@ -50,7 +50,7 @@ function spiel(n: string, a: Art = {}): void {
   klingt.get(n)?.gain.setTargetAtTime(0, t + .02, .07);
   // Dicht aufeinander folgende gleiche Klänge werden leiser, damit schnelles Tempo nicht lärmt
   const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), st = a.streu ?? .04; s.buffer = b; s.playbackRate.value = (a.r ?? 1) * (1 + (Math.random() * 2 - 1) * st); g.gain.value = (a.g ?? 1) * (.45 + .55 * Math.min(1, her / (pause * 5))); p.pan.value = a.pan ?? .15;
-  s.connect(g); g.connect(p); p.connect(out); const h = ctx.createGain(); h.gain.value = a.nass ?? .12; p.connect(h); h.connect(hall); klingt.set(n, g); stimmen++; s.onended = () => { stimmen--; if (klingt.get(n) === g) klingt.delete(n); s.disconnect(); g.disconnect(); p.disconnect(); h.disconnect(); }; s.start(t, ab);
+  s.connect(g); g.connect(p); p.connect(out); const h = ctx.createGain(); h.gain.value = a.nass ?? .12; p.connect(h); h.connect(hall); klingt.set(n, g); stimmen++; s.onended = () => { stimmen--; if (klingt.get(n) === g) klingt.delete(n); s.disconnect(); g.disconnect(); p.disconnect(); h.disconnect(); }; if (ab) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((a.g ?? 1) * (.45 + .55 * Math.min(1, her / (pause * 5))), t + .012); } s.start(t, ab);
 }
 /** Aufnahme aus dem gemeinsamen Blatt `kampf`. Solange es lädt, springt der alte berechnete Klang ein (`sonst`), damit nichts stumm bleibt. */
 function auf(n: keyof typeof AUFNAHMEN.kampf, a: Art = {}, sonst?: () => void): void { if (fertig.has(`kampf.${n}`) || (globalThis as { __ton?: object[] }).__ton) spiel(`kampf.${n}`, a); else sonst?.(); }
@@ -79,6 +79,7 @@ const glas = (g: number, r = 1, at = 0) => auf('scherben', { g, r, at, nass: .22
 /** Der aufgenommene Flötenton liegt bei 437 Hz, das Motiv beginnt bei 587 Hz. */
 const NOTE = 1.343;
 export const sfx = {
+  /** Geräusch aus dem Blatt eines Bosses, siehe `chef/ton.ts`. */ chef: (n: Bosston, a: Art = {}) => spiel(n, { nass: .16, pause: .08, streu: .03, ...a }),
   schwung: () => auf('schwung', { pan: -.15, g: .8, schlag: .06, streu: .07 }, () => spiel('schwung', { pan: -.15, g: .9 })),
   hieb: (big: boolean, krit = false) => spiel(krit ? 'krit' : 'hieb', { g: big ? .9 : .6, nass: krit ? .22 : .12, pause: .06 }),
   /** Kritischer Hieb: Das Schwert tobt über dem stehenden Einschlagbild (`lang` nach einer Nahaufnahme), nach `offen` echten Sekunden bricht das Bild auf und der tiefe Schlag folgt. */

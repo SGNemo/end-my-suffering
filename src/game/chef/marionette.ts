@@ -3,6 +3,7 @@
  *  Noch ohne eigene Töne: Sobald ein Blatt `marionette` da ist, gehören sie an die mit TON markierten Stellen. */
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import type { Blattpose } from '../bossblatt.ts';
@@ -17,6 +18,7 @@ import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 import { finger, HANDBILD, handbild, neueHand } from './haende.ts';
 import type { Hand } from './haende.ts';
 import { ladePuppen, Puppen } from './puppen.ts';
@@ -138,6 +140,7 @@ bewegt('marionette', {
   treff: () => [{ bis: .10, p: P.treff1, zittert: 1, rot: .10 }, { bis: .30, p: P.treff2, rot: .05 }],
   geht: 5.2, augenAus: 1.15,
   stirbt(st, a) {
+    ton(st, 'marionette.ende');
     const s = von(a), [x, y] = a.at(0); for (let j = 0; j < 5; j++) if (j >= 5 - s.faeden) s.ab[j] = st.t; s.ruck = [st.t + .1, st.t + .1]; const lag = s.faeden === 0; s.faeden = 0;
     zeige(st, a, lag ? [{ bis: 9, p: P.haufen }] : [{ bis: .16, p: P.schlaff, z: .1 }, { bis: .32, p: P.knickt }, { bis: .62, p: P.kniet, sq: .9 }, { bis: 9, p: P.haufen, sq: .95 }]);
     if (!lag) st.after(.34, () => { N.staub(st, x + 20, y, { r: 170, al: .6, dur: 1.6, farbe: HOLZSTAUB }); st.shake(9); N.splitter(st, x + 30, y - 10, y, 6, { stoff: 'knochen', kraft: .5 }); });
@@ -150,13 +153,14 @@ bewegt('marionette', {
 export const MARIONETTE_BILD: Chefbild = {
   hit: .5, abschied: 4.9,
   look: { sprite: 'marionette', size: 4.0, scale: 1.18, shadow: 78 }, platz: id => id === 'marionette' ? [7.5, .2] : undefined, intro: INTRO_MARIONETTE,
-  lade: st => laedt ??= (async () => {
+  lade: st => laedt ??= (async () => { toeneLaden('marionette');
     const [F, H] = await Promise.all([new Blattfigur('marionette').lade(), ladeBild(BILD['p_blatt_marionette_haende']!)]); figur = F;
     haendeBild = H; await ladePuppen();
     st.maler.set('marionette', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born));
   })(),
-  aufbau(f) { blatt = ''; puppen = new Puppen(f.st); antreten(f.st, 'marionette'); art = Math.floor(Math.random() * 3); },
-  schlag(f, A, ziel, hit) { art = (art + 1) % 3; const S = von(A), st = f.st; S.auf = ziel; S.aufBis = st.t + hit + .35; [pendel, sturzflug, fuehrt][art]!(st, A, ziel, hit); st.after(hit * .5, () => puppen?.zuckt(1, -1, hit * .5 + .25)); /* TON: Fäden ziehen an */ },
+  aufbau(f) { toeneLaden('marionette'); blatt = ''; puppen = new Puppen(f.st); antreten(f.st, 'marionette'); art = Math.floor(Math.random() * 3); },
+  schlag(f, A, ziel, hit) { art = (art + 1) % 3; const S = von(A), st = f.st; S.auf = ziel; S.aufBis = st.t + hit + .35; [pendel, sturzflug, fuehrt][art]!(st, A, ziel, hit); st.after(hit * .5, () => puppen?.zuckt(1, -1, hit * .5 + .25)); ton(st, 'marionette.zieht', hit); ton(st, 'marionette.arm', hit); },
+  toene: { fadenab: 'marionette.faden', sturz: 'marionette.sturz', aufzug: 'marionette.straff' },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), M = B.marionette;
     if (s.was === 'fadenab') st.after(vor, () => { /* TON: Faden reißt */

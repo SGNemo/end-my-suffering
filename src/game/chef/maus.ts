@@ -2,6 +2,7 @@
  *  Totenköpfe und Krone sind echt gerendert (`tools/art/quellen/schaedel.py`), die Mäuse kommen aus dem Atlas `geg_ratte`, er selbst ist gezeichnet (`MAUS_P` in `bossposen.ts`). Schnappende Schädel, Mäuseflut und die liegende Krone gehören nur ihm.
  *  Drei Angriffe: Er sticht mit dem Säbel zu, seine wachen Köpfe lösen sich von den Schultern und beißen zu, und sind genug wach, rollt eine Flut aus Mäusen über alle hinweg.
  *  Eigene Töne fehlen noch (Ton-KI des Auftraggebers), ihre Stellen sind mit TON markiert. */
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { MAUS_P as P } from '../bossposen.ts';
@@ -19,6 +20,7 @@ import { w2s } from '../stage.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 const GELB: Pal = [[1, .97, .74], [1, .78, .22], [.40, .24, .03]], STAHL: Pal = [[1, 1, 1], [.74, .80, .92], [.12, .14, .22]], TUCH: V3 = [.07, .065, .085];
@@ -63,6 +65,7 @@ const fetzen = (st: Stage, x: number, y: number, k = 1): void => rauch(st, x, y,
 // ---------- Angriff 1: der Säbel ----------
 /** Ein Ausfallschritt quer über die Dielen, die Klinge zieht einen einzigen kalten Strich. */
 function sticht(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'maus.saebel', hit);
   const w = bis(A, z, 1.75), s = hit / .5; zeige(st, A, takte([{ bis: .17, p: P.holt, sq: .95 }, { bis: .24, p: P.lauert, weg: .06, sq: .97 }, { bis: .46, p: P.lauert, weg: .74, z: .16, fliegt: true, rot: -.05 }, { bis: .50, p: P.sticht, weg: 1, wisch: true }, { bis: .84, p: P.sticht, weg: 1, sq: .97 }, { bis: 1.04, p: P.zieht, weg: .97 }], hit), w, .34);
   const [bx, by] = A.at(0); st.after(.24 * s, () => { staub(st, bx + 20, by, { r: 90, al: .45, zieht: 60, farbe: [.40, .33, .26] }); fetzen(st, bx + 30, by - 130); }); for (let i = 0; i < 3; i++) st.after((.28 + .07 * i) * s, () => { const [x, y] = A.at(0); staub(st, x + 30, y, { r: 46, al: .35, dur: .7, zieht: 50, farbe: [.40, .33, .26] }); });
   const [ex, ey] = z.at(z.size * .56), b = z.at(0)[1]; // TON: Säbel zieht durch die Luft
@@ -96,6 +99,7 @@ function eine(st: Stage, m: Maus, q: number, blick: number, al = 1, hoch0 = 0): 
 }
 /** Unter seinem Umhang und aus allen Löchern strömen sie hervor, über alle hinweg und in die Dunkelheit links. */
 function flut(st: Stage, A: Actor, dauer: number): void {
+  ton(st, 'maus.flut');
   if (!st.r.hatGegner('ratte')) return; S.flut = st.t; const [hx, hy] = A.at(0), n = st.tempo >= 4 ? 14 : st.calm ? 22 : 62, M: Maus[] = Array.from({ length: n }, (_, i) => { const loch = i % 4 === 3, u = i / n; return { x: loch ? rnd(1180, 1700) : i % 4 === 1 ? 2010 + rnd(0, 120) : hx + rnd(-50, 90), y: loch ? rnd(566, 600) : hy + rnd(-175, 105), s: rnd(.44, .80), v: rnd(1050, 1500), los: u * dauer * .62 + rnd(0, .08), ph: rnd(0, 1), hat: Math.random() }; });
   for (const m of M) m.s *= .72 + .5 * klemm((m.y - 560) / 380); let zuvor = 0; // TON: tausend kleine Füße auf Holz
   st.run(dauer + 1.5, q => { const dt = Math.min(.05, q - zuvor); zuvor = q; for (const m of M) { if (q < m.los || m.x < -160) continue; m.x -= m.v * dt; m.y += Math.sin(q * 5 + m.ph * 9) * 34 * dt + (m.y < 640 ? 120 * dt : 0); eine(st, m, q, -1, klemm((q - m.los) * 9)); }
@@ -148,12 +152,12 @@ const stimmt = (soll: number): void => { let ist = S.wach.filter(Boolean).length
 export const MAUS_BILD: Chefbild = {
   hit: .5, abschied: 5.4,
   look: { sprite: 'maus', size: 3.9, scale: MASS, shadow: 92 }, platz: id => id === 'maus' ? [8.3, .1] : undefined, intro: INTRO_MAUS,
-  lade: st => laedt ??= (async () => {
+  lade: st => laedt ??= (async () => { toeneLaden('maus');
     const hol = async (n: string) => { const i = new Image(); i.src = BILD[n]!; await i.decode(); return i; }; const [F, q] = await Promise.all([new Blattfigur('maus').lade(), hol('p_maus_schaedel')]); figur = ausBlatt(F); knochen = q;
     st.maler.set('maus', (a, x, y, sy, p, die, born) => male(st, a, x, y, sy, p, die, born));
   })(),
   raeume() { laedt = null; figur = null; knochen = null; blatt = ''; leinwand = null; },
-  aufbau(f) {
+  aufbau(f) { toeneLaden('maus');
     const st = f.st; S = neu(); blatt = ''; art = Math.random() < .5 ? 1 : 0; antreten(st, 'maus');
     const q = knochen; if (q) for (let i = 0; i < 4; i++) { const c = document.createElement('canvas'); c.width = HB.w; c.height = HB.h; c.getContext('2d')!.drawImage(q, (i % 2) * 512, Math.floor(i / 2) * 512, 512, 512, 64, 34, 512, 512); if (i < 3) SCHAEDELAUGEN[i]!.forEach(([u, v], j) => glimmt(c.getContext('2d')!, 320 + u, 290 + v, j ? 11 : 17, 1)); (c as Zeichnung).gemalt = true; /* ohne Flächen: gilt als Foto */ st.r.heroPic(KOPF + i, c); }
     // Auftritt: Er steht mit geschlossenen Augen da, dann wacht ein Kopf nach dem anderen auf
@@ -164,6 +168,7 @@ export const MAUS_BILD: Chefbild = {
     if (S.rudel > 0) { S.rudel--; ueberrannt(st, ziel, hit); zeige(st, A, takte([{ bis: .5, p: P.hetzt }, { bis: .9, p: P.befiehlt }], hit)); } else { art = 1 - art; if (art && n >= 2 && st.tempo < 6) beisst(st, A, ziel, hit); else sticht(st, A, ziel, hit); }
     st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .55); bossbild(st, x, y, GELB[1], 'schaedel', 3.0); });
   },
+  toene: { satt: 'maus.satt', entthront: 'maus.krone' },
   schritt(f, s, A, vor) {
     const st = f.st, soll = s.wert ?? 0, n = s.tuer ?? 1, [bx, by] = A.at(0);
     if (s.was === 'satt') { // Der Kopf fängt das Glied im Flug und kaut darauf herum, dann fallen ihm die Augen zu

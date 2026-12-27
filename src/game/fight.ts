@@ -24,6 +24,7 @@ import { zuendet } from './zuendpunkt.ts';
 import { WESEN, anlauf, trifft, verbrennt, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
 import { CHEFBILD, DINGE, NEUE } from './chef/index.ts';
+import { ton } from './chef/ton.ts';
 import { daneben } from './chef/sandmann.ts';
 import type { Chefbild, Look } from './chef/art.ts';
 import { TREFFER } from './chef/treffer.ts';
@@ -267,7 +268,7 @@ export class Fight {
       case 'glut': { const hit = this.vor, om = s.onMain!; verbrennt(st, A, st.hero, hit); st.after(hit, () => { st.flinch(st.hero, .35); this.ui.pop(st.hero.at(3.3), om.dmg ? `−${om.dmg}` : 'Schild', om.dmg ? { name: '', icon: '', col: '#ff8a3a' } : { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } this.main(s); }); break; }
       case 'chef': {
         for (const e of s.spawned ?? []) this.enter(e, 0); for (const u of s.fort ?? []) { const a = st.actors.get(ek(u)); if (a) { st.die(a, this.vor); this.hp.delete(a.key); } }
-        st.stark = true; this.bild?.schritt?.(this, s, A, this.vor); each(this.vor, .04, a => { if (s.amount) st.flinch(a, .8); }); st.after(this.vor, () => this.main(s)); break;
+        st.stark = true; { const n = this.bild?.toene?.[s.was!]; if (n) ton(st, n, this.vor); } this.bild?.schritt?.(this, s, A, this.vor); each(this.vor, .04, a => { if (s.amount) st.flinch(a, .8); }); st.after(this.vor, () => this.main(s)); break;
       }
     }
     if (!['schlag', 'heilung', 'schild', 'ladung', 'angriff'].includes(s.kind) && s.by !== 'gegner') this.main(s);

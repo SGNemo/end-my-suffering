@@ -3,6 +3,7 @@
  *  Kugel, brechendes Pflaster und das Brunnenwasser unter den Füßen gehören nur ihm. Die Kugel ist echt gerendert (`tools/art/quellen/goldkugel.py`, 24 Drehungen), die Figur gezeichnet (`FROSCH_P`). Eigene Töne fehlen noch (Ton-KI des Auftraggebers), die Stellen sind mit TON markiert. */
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import { FROSCH_P as P, froschRuhe } from '../bossposen.ts';
@@ -20,6 +21,7 @@ import { w2s } from '../stage.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 const MOOS: Pal = [[.90, 1, .80], [.40, .94, .32], [.05, .26, .05]], GOLD: Pal = [[1, .96, .78], [1, .74, .22], [.46, .24, .03]], STEIN: V3 = [.30, .32, .27], WASSER: V3 = [.05, .13, .08], SCHWARZ: V3 = [.006, .012, .009];
@@ -83,12 +85,14 @@ function kugelt(st: Stage): void {
 function los(st: Stage, dur: number, f: (q: number) => Ort): void { S.flug = { t0: st.t, dur, f }; }
 /** Sie rollt über das Pflaster und wird langsamer. Schwer springt Stein unter ihr weg. */
 function rollt(st: Stage, a: P2, b: P2, dur: number, danach?: () => void): void {
+  ton(st, 'froschkoenig.rollt');
   const s = S.zeigt, M = S; let n = 0; los(st, dur, q => { const u = aus(q / dur), x = mix(a[0], b[0], u), y = mix(a[1], b[1], u), huepft = Math.abs(Math.sin(u * 19)) * 5 * (1 - s) * (1 - u);
     if (q - n > .045) { n = q; staub(st, x, y, { r: 26 + 26 * s, al: .20 + .2 * s, dur: .6, farbe: STEIN }); if (Math.random() < .3 + .7 * s) splitter(st, x, y - 2, y + 6, 1 + Math.round(2 * s), { kraft: .3 + .4 * s, r: [2, 6] }); if (s > .4) st.shake(1.5 + 2 * s); } return { x, y: y - huepft, boden: y }; });
   st.after(dur, () => { if (M === S) danach?.(); });
 }
 /** Gold trifft Fleisch oder Stein: ein schwerer, stumpfer Schlag. */
 function wuchtig(st: Stage, x: number, y: number, boden: number, k: number): void {
+  ton(st, 'froschkoenig.trifft');
   funken(st, x, y, 14 + Math.round(16 * k), { pal: GOLD, tempo: [160, 900], boden, leben: [.25, .8] }); splitter(st, x, boden - 4, boden + 8, 6 + Math.round(12 * k), { kraft: .7 + .6 * k, r: [3, 11] }); staub(st, x, boden, { r: 110 + 120 * k, al: .5, farbe: STEIN }); druck(st, x, boden, 260 + 340 * k, .45 + .6 * k, STEIN); st.shake(6 + 9 * k); st.stoss(.03 + .03 * k, x, y);
 }
 
@@ -161,7 +165,7 @@ function taucht(st: Stage, A: Actor, z: Actor, hit: number): void {
   st.run(ende + .3, q => { if (M !== S) return; if (A.dead) { S.tief = 0; return; }
     S.tief = q < T0 ? 0 : q < weg ? ((q - T0) / (weg - T0)) ** 1.6 : q < raus ? 1 : q < hit + .02 ? 1 - weich((q - raus) / (hit + .02 - raus)) : q < ab ? 0 : q < heim ? weich((q - ab) / (heim - ab)) : 1 - weich((q - heim) / (ende - heim - .04)); if (q >= ende) S.tief = 0;
     brunnen(st, ax, ay + 2, 118, q < weg + .1 ? klemm(q / (T0 + .05)) : q < heim - .12 ? 1 - klemm((q - weg - .1) / .16) : q < ende ? klemm((q - heim + .12) / .1) : 1 - klemm((q - ende) / .28)); const p = q < heim ? klemm((q - hit * .40) / (hit * .4)) : 1 - klemm((q - heim) / .22); brunnen(st, zx + W0, zb + 2, 124, p); });
-  const W0 = 14; st.after(weg, () => { schwappt(st, ax, ay, .35); /* TON: taucht ein */ }); st.after(hit - .02, () => { schwappt(st, zx + W0, zb, 1); st.shake(8); st.stoss(.04, zx, zb - 90); /* TON: bricht aus dem Wasser, Griff */ }); st.after(heim, () => { if (!A.dead) schwappt(st, zx + W0, zb, .3); }); st.after(heim + .1, () => { if (!A.dead) schwappt(st, ax, ay, .35); });
+  const W0 = 14; st.after(weg, () => { schwappt(st, ax, ay, .35); ton(st, 'froschkoenig.taucht'); }); st.after(hit - .02, () => { schwappt(st, zx + W0, zb, 1); st.shake(8); st.stoss(.04, zx, zb - 90); ton(st, 'froschkoenig.greift'); }); st.after(heim, () => { if (!A.dead) schwappt(st, zx + W0, zb, .3); }); st.after(heim + .1, () => { if (!A.dead) schwappt(st, ax, ay, .35); });
 }
 /** Unter dir ist der Boden gebrochen: Er springt mit beiden Füßen auf die Kugel und tritt sie dir in den Leib, dann hebt er sie auf und nimmt sie wieder mit. */
 function stampft(st: Stage, A: Actor, z: Actor, hit: number): void {
@@ -174,9 +178,9 @@ function stampft(st: Stage, A: Actor, z: Actor, hit: number): void {
 export const FROSCH_BILD: Chefbild = {
   hit: .5, abschied: 5.7,
   look: { sprite: 'froschkoenig', size: 3.4, scale: 1.16, shadow: 88 }, platz: id => id === 'froschkoenig' ? [7.5, .25] : undefined, intro: INTRO_FROSCHKOENIG,
-  lade: st => laedt ??= (async () => { figur = await new Blattfigur('froschkoenig').lade(); bild = new Image(); bild.src = BILD.p_frosch_kugel!; await bild.decode(); st.maler.set('froschkoenig', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  lade: st => laedt ??= (async () => { toeneLaden('froschkoenig'); figur = await new Blattfigur('froschkoenig').lade(); bild = new Image(); bild.src = BILD.p_frosch_kugel!; await bild.decode(); st.maler.set('froschkoenig', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
   raeume() { if (!laedt) return; laedt = null; figur?.frei(); figur = null; bild = null; leinwand = null; grube = null; blatt = ''; kugelKey = ''; },
-  aufbau(f) { const st = f.st; S = neu(); blatt = ''; kugelKey = ''; antreten(st, 'froschkoenig'); kugelt(st); },
+  aufbau(f) { toeneLaden('froschkoenig'); const st = f.st; S = neu(); blatt = ''; kugelKey = ''; antreten(st, 'froschkoenig'); kugelt(st); },
   schlag(f, A, ziel, hit) {
     const st = f.st, gegen = ziel === st.hero; if (S.grab && gegen) stampft(st, A, ziel, hit); else if (S.da && !S.flug) { if (S.grab) { S.grab = false; S.wert = 0; } S.art ^= 1; if (S.art || st.tempo >= 4 || st.calm) wurf(st, A, ziel, hit); else satz(st, A, ziel, hit); } else taucht(st, A, ziel, hit);
     st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, S.da ? GOLD[1] : MOOS[1], 'kugel', S.da ? 1.4 : -1.5); });

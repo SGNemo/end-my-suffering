@@ -1,6 +1,7 @@
 /** Wie ein Boss auf dem Bildschirm aussieht: je Boss eine Datei in diesem Ordner, eingetragen in `index.ts`. Die Regeln dazu stehen in `src/core/chef/`. */
 import type { EnemyId } from '../../core/data.ts';
 import type { Step } from '../../core/combat.ts';
+import type { Bosston } from '../aufnahmen.ts';
 import type { Fight } from '../fight.ts';
 import type { Intro } from '../intro.ts';
 import type { Actor, Stage } from '../stage.ts';
@@ -27,4 +28,5 @@ export interface Chefbild {
   ruf?(f: Fight, A: Actor, phase: boolean): void;
   /** Zeigt einen eigenen Schritt (`s.was`). `vor`: Sekunden bis zum Einschlag, `A`: wer sich bewegt. Nur lesen, was im Schritt steht. */
   schritt?(f: Fight, s: Step, A: Actor, vor: number): void;
+  /** Geräusch zu einem eigenen Schritt (`s.was`), der Einschlag liegt bei `vor`. */ toene?: Readonly<Record<string, Bosston>>;
 }

@@ -2,6 +2,7 @@
  *  Zwei Angriffe im Wechsel. Dreizack von unten: Er rammt ihn vor sich in den Stein, ein glühender Riss läuft auf das Opfer zu, dort stößt ein riesiger Dreizack heraus. Dreizackstoß: Er steht mit einem Satz vor dem Opfer, hinter ihm schießen drei Feuerstrahlen aus den Zinken. Papier und Bodenglut gehören nur ihm.
  *  Figur: gezeichnete Posen des Auftraggebers (`TEUFEL_P`), von fünf goldenen Strähnen sind genau drei übrig (`schwarz` in `boss.json`), `faerbe()` schaltet jede einzeln. Eigene Töne fehlen noch (Ton-KI des Auftraggebers). */
 import { B } from '../../core/data.ts';
+import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { WAIT } from '../../core/pace.ts';
 import { Blattfigur } from '../bossblatt.ts';
@@ -17,6 +18,7 @@ import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 const ROT: Pal = [[1, .88, .66], [1, .26, .05], [.46, .03, .01]], GOLD: Pal = [[1, .97, .80], [1, .74, .22], [.52, .26, .03]];
@@ -102,6 +104,7 @@ function eisen(st: Stage, x: number, b: number, h: number, k: number, heiss: num
   st.r.add.glow(x, b, h * .5, ROT[1], .6 * k, .3); st.r.lights.push({ x, y: b - h * .5 * k, r: 460, s: .6 + .8 * heiss, c: ROT[1] });
 }
 function dreizack(st: Stage, A: Actor, z: Actor, hit: number): void {
+  ton(st, 'teufel.riss'); ton(st, 'teufel.dreizack', hit);
   const [zx, zb] = z.at(0), [ax, ab] = A.at(0), eng = klemm(z.size / 3, .55, 1.1), HALT = .42, los = hit * .52, y = zb + 22, h = 330 * eng, x = zx + 26 * eng, R = risse([ax - 86 * A.scale, ab + 4], [x, y]), weite = 120 * eng;
   const stern = Array.from({ length: 7 }, (_, i): Riss => { const w = i * .9 + rnd(-.25, .25), n = 3, p: P2[] = [[x, y]]; for (let j = 1; j <= n; j++) p.push([x + Math.cos(w) * weite * j / n + rnd(-10, 10), y + Math.sin(w) * weite * .30 * j / n + rnd(-5, 5)]); return { p, w: [5, 3.4, 1.8, .8], ab: 0 }; });
   zeige(st, A, takte([{ bis: .12, p: P.holt }, { bis: .24, p: P.spannt, gross: 1.02 }, { bis: .34, p: P.rammt, sq: .94, gross: 1.03 }, { bis: 1.15, p: P.haelt, gross: 1.02 }], hit));
@@ -150,6 +153,7 @@ bewegt('teufel', {
   geht: 4.4, augenAus: 1.9,
   treff: () => [{ bis: .14, p: P.treff1, sq: 1.02 }, { bis: .38, p: P.treff2 }],
   stirbt(st, a) {
+    ton(st, 'teufel.ende');
     zeige(st, a, [{ bis: .40, p: P.treff1 }, { bis: 1.15, p: P.matt, sq: .95 }, { bis: 9, p: P.endet }]); const s = von(a), [x, y] = a.at(0); s.glueht = -1; const k0 = st.world.kamin;
     st.after(.35, () => { st.shake(8); funken(st, x, y - 180, 30, { pal: ROT, tempo: [100, 700], boden: y }); });
     st.run(4.4, q => { st.world.kamin = k0 * (1 - .9 * weich(klemm((q - .8) / 2.6))); }); // hinter ihm verlischt sein Feuer
@@ -162,13 +166,14 @@ let gesagt = new Set<string>(), sticht = false;
 export const TEUFEL_BILD: Chefbild = {
   hit: .5, abschied: 4.9,
   look: { sprite: 'teufel', size: 4.0, scale: 1.24, shadow: 100 }, platz: id => id === 'teufel' ? [7.6, .2] : undefined, intro: INTRO_TEUFEL,
-  lade: st => laedt ??= (async () => { figur = await new Blattfigur('teufel').lade(); const g = new Image(); g.src = BILD.p_teufel_dreizack!; await g.decode(); gabel = g; st.maler.set('teufel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
-  aufbau(f) {
+  lade: st => laedt ??= (async () => { toeneLaden('teufel'); figur = await new Blattfigur('teufel').lade(); const g = new Image(); g.src = BILD.p_teufel_dreizack!; await g.decode(); gabel = g; st.maler.set('teufel', (a, x, y, sy, o, die, born) => male(st, a, x, y, sy, o, die, born)); })(),
+  aufbau(f) { toeneLaden('teufel');
     blatt = ''; gesagt = new Set(); sticht = false; antreten(f.st, 'teufel'); papier(f.st); const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'teufel'); if (!A) return; stand.delete(A);
     // Der Kamin folgt ihm: Er lodert im Höllenfeuer und im Zorn, mit jedem verlorenen Haar brennt er sonst kleiner
     st.run(1e9, () => { if (A.dead) return; const s = von(A), n = s.da.filter(Boolean).length, ziel = s.glueht === 0 ? 1.7 : st.t > s.zorn ? 1.9 : .7 + .1 * n; st.world.kamin += (ziel - st.world.kamin) * .06; });
   },
   schlag(f, A, ziel, hit) { const st = f.st, vorn = sticht && st.tempo < 4 && !st.calm; sticht = !sticht; (vorn ? stoss : dreizack)(st, A, ziel, hit); st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, ROT[1], 'dreizack', vorn ? Math.PI : -1.5708); }); },
+  toene: { flamme: 'teufel.flammen', zinsen: 'teufel.papier', haarriss: 'teufel.haar' },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), i = (s.tuer ?? 1) - 1;
     if (NAME[s.was!]) { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor * .5, p: P.befiehlt }, { bis: vor + .12, p: P.entfacht2, wisch: true, sq: .96, gross: 1.02 }, { bis: vor + .75, p: P.entfacht, gross: 1.03 }]); st.after(vor, () => { S.glueht = i; S.seit = st.t; const [x, y] = ort(A, S.haar[i]!); funken(st, x, y, 16, { pal: GOLD, tempo: [60, 380], leben: [.4, 1.1] }); st.licht(x, y, 460, GOLD[1], 1.1, .7); }); if (!gesagt.has(s.was!)) { gesagt.add(s.was!); f.ui.banner(...NAME[s.was!]!); } }

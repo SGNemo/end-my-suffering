@@ -4,6 +4,7 @@
  *  Jede Schwester hat ihre eigene Spur (`Spur`), weil `posen.ts` nur eine Figur je Boss kennt. Ranke, Rosen und Blätter: `tools/art/quellen/rosen.py`. Regeln: `src/core/chef/schwestern.ts`. */
 import { B } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
+import { toeneLaden } from '../audio.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import type { Blattpose } from '../bossblatt.ts';
 import { ROSENROT_P, SCHNEE_P, schwesternRuhe } from '../bossposen.ts';
@@ -20,6 +21,7 @@ import { K } from '../shaders.ts';
 import type { Actor, Pal, Pose, Stage } from '../stage.ts';
 import { zerfaellt } from '../zerfall.ts';
 import type { Chefbild } from './art.ts';
+import { ton } from './ton.ts';
 
 type P2 = [number, number];
 /** Kaltes Rosa, die Farbe ihrer Augen. */ const ROSA: Pal = [[1, .92, .96], [1, .24, .46], [.44, .03, .14]], WEISS: Pal = [[1, 1, 1], [.80, .88, 1], [.30, .36, .50]], ROT: Pal = [[1, .84, .80], [1, .12, .16], [.40, .01, .04]], SCHNEE: V3 = [.62, .68, .78];
@@ -120,6 +122,7 @@ bewegt('schwestern', {
 // ---------- Angriffe ----------
 /** Schneeweißchens Nadel: ein Schritt, und sie steckt schon. Weiße Linie, kaum breiter als ein Haar, dahinter stäuben weiße Blütenblätter. */
 function nadel(st: Stage, z: Actor, hit: number, zwei: boolean): void {
+  ton(st, 'schwestern.nadel', hit);
   const s = SW?.[0]; if (!s) return; const P = SCHNEE_P, [zx, zy] = z.at(0), [ox, oy] = ort(st, s), m = s.da[2] || 1, [x0, y0] = [s.da[0] - 0, s.da[1]], k = hit / .5, w: P2 = [zx + 118 * m + (zwei ? 26 : 0) - (heim[0] + ox), zy + 6 - (heim[1] + oy)]; void x0; void y0;
   spiele(st, 0, takt([{ bis: .16, p: P.zieht, sq: .97 }, { bis: .30, p: P.zieht, weg: .12 }, { bis: .42, p: P.sticht, weg: .74, wisch: true, gross: 1.03, z: zwei ? .35 : 0 }, { bis: .50, p: zwei ? P.sticht2 : P.sticht, weg: 1, wisch: true, gross: 1.06, z: zwei ? .22 : 0 }, { bis: .74, p: zwei ? P.sticht2 : P.sticht, weg: 1.03, gross: 1.06, z: zwei ? .22 : 0 }, { bis: .92, p: P.wendet, weg: .45, wisch: true }, { bis: 1.12, p: P.ruhe }], k), w, .02);
   st.run(.28, (_, u) => { const [cx, cy] = brust(z), a = 1 - weich((u - .2) / .8), dy = zwei ? 26 : -8, e: P2 = [cx - 270 * weich(u * 5), cy + dy + (zwei ? 40 : -10)], v: P2 = u < .3 ? spitze(0) : [cx + 90, cy + dy]; st.r.lines.seg(K.LINE, ...v, ...e, 2.8 * a, 4, WEISS[0], WEISS[0], WEISS[1], a); st.r.add.seg(K.LINE, ...v, ...e, 2.4, 20, WEISS[1], ROSA[1], ROSA[2], .5 * a); }, Math.max(0, hit - .02));
@@ -140,16 +143,17 @@ function tausche(st: Stage, vorn: number, dauer: number): void { S.vorn = vorn; 
 export const SCHWESTERN_BILD: Chefbild = {
   hit: .5, abschied: 5.8,
   look: { sprite: 'schwestern', size: 3.6, scale: 1.12, shadow: 0 }, platz: id => id === 'schwestern' ? [7.6, .2] : undefined, intro: INTRO_SCHWESTERN,
-  lade: st => laedt ??= (async () => {
+  lade: st => laedt ??= (async () => { toeneLaden('schwestern');
     const [a, b] = await Promise.all([new Blattfigur('schnee').lade(), new Blattfigur('rosenrot').lade(), ladeDinge('rosen')]), eine = (F: Blattfigur, i: number): Schwester => ({ F, blatt: '', spur: null, von: PLATZ[i]!, zu: PLATZ[i]!, seit: -9, dauer: 1, da: [0, 0, 1], ranke: [0, -140], spitze: [-90, -100], augen: [] });
     SW = [eine(a, 0), eine(b, 1)]; st.maler.set('schwestern', (A, x, y, sy, o, die, born) => { heim = [x, y]; male(st, A, x, y, sy, o, die, born); });
   })(),
   raeume() { if (!laedt) return; laedt = null; SW?.forEach(s => s.F.frei()); SW = null; },
-  aufbau(f) { const st = f.st; S = neu(); legeDinge(st, 'rosen'); antreten(st, 'schwestern'); SW?.forEach((s, i) => { s.blatt = ''; s.spur = null; s.von = s.zu = PLATZ[i]!; s.seit = -9; }); },
+  aufbau(f) { toeneLaden('schwestern'); const st = f.st; S = neu(); legeDinge(st, 'rosen'); antreten(st, 'schwestern'); SW?.forEach((s, i) => { s.blatt = ''; s.spur = null; s.von = s.zu = PLATZ[i]!; s.seit = -9; }); },
   schlag(f, _A, ziel, hit) {
     const st = f.st, wer = S.reigen ? 2 - S.reigen : 1 - S.vorn; if (S.reigen) S.reigen--; S.ruck = st.t; if (wer) { S.schnitt++; sichel(st, ziel, hit, S.schnitt % 2 === 0 && st.tempo < 4 && !st.calm); } else { S.stich++; nadel(st, ziel, hit, S.stich % 2 === 0); }
     st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, ROSA[1], 'schwestern', wer ? 2.2 : 3.1); }); // TON: Nadelstich, Sichelhieb
   },
+  toene: { reigen: 'schwestern.spannt', verbunden: 'schwestern.waechst' },
   schritt(f, s, A, vor) {
     const st = f.st, v = s.von ?? 0, sag = (t: string): void => { const [x, y] = A.at(A.size + .95); f.ui.pop([x, y], t, { name: '', icon: '', col: '#ff5c8a' }, false); };
     if (s.was === 'wankt') st.after(vor, () => { const P = POSEN[v]!; if (!SW?.[v]!.spur) spiele(st, v, [{ bis: .34, p: P.wankt, zittert: .8 }], [0, 0], .15); S.ruck = st.t; sag(`Noch ${s.wert} Glieder`); });
