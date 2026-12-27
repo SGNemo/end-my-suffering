@@ -10,6 +10,8 @@ h2,h3{letter-spacing:.012em}
 .gesicht i{position:absolute;inset:15%;border-radius:50%;background:var(--ui-gesichter) 0 0/800% 400% no-repeat;box-shadow:inset 0 0 14px 4px #000}
 .gesicht:after{content:"";position:absolute;inset:-6%;background:var(--ui-fassung) center/100% 100% no-repeat;filter:drop-shadow(0 5px 8px #000)}
 .gf{display:flex;gap:6px}.gf>i,.tat i{position:relative;box-shadow:none;background:radial-gradient(circle at 45% 35%,#34303a,#08070b 72%);border-radius:50%;overflow:visible}.gf>i{width:62px;height:62px}.gf img{filter:brightness(1.7) contrast(1.05);width:50px;height:50px;border-radius:50%;object-fit:cover}
+/* Im kleinen Medaillon zählt nur das Gesicht: Ausschnitt je Gefährte. */
+.gf>[data-id=priesterin] img{object-view-box:inset(14% 22% 26% 18%)}.gf>[data-id=irrlicht] img{object-view-box:inset(16% 34% 32% 14%)}.gf>[data-id=egel] img{object-view-box:inset(4% 2% 42% 44%)}.gf>[data-id=wolf] img{object-view-box:inset(16% 16% 10% 10%)}.gf>[data-id=kroete] img{object-view-box:inset(8% 28% 26% 6%)}.gf>[data-id=knecht] img{object-view-box:inset(14% 26% 26% 14%)}.gf>[data-id=knochen] img{object-view-box:inset(10% 25% 34% 19%)}.gf>[data-id=kraehe] img{object-view-box:inset(18% 32% 26% 12%)}.gf>[data-id=schwan] img{object-view-box:inset(2% 22% 40% 20%)}.gf>[data-id=reh] img{object-view-box:inset(8% 24% 24% 8%)}.gf>[data-id=falada] img{object-view-box:inset(8% 14% 18% 12%)}.gf>[data-id=zinn] img{object-view-box:inset(14% 20% 26% 20%)}.gf>[data-id=maeher] img{object-view-box:inset(10% 14% 12% 8%)}.gf>[data-id=reh] img{filter:brightness(2.5)}.gf>[data-id=irrlicht] img{filter:brightness(1.2)}
 .gf>i:after,.med:after,.tat i:after{content:"";position:absolute;inset:-5%;background:var(--ui-ring) center/100% 100% no-repeat;pointer-events:none}
 .zeigt .gf i.passt{box-shadow:0 0 24px 4px #ff9a3a}
 
@@ -76,7 +78,7 @@ h2,h3{letter-spacing:.012em}
 .zl.jetzt.zuend .kette{filter:drop-shadow(0 0 8px #ffb84d)}
 .pop{font:400 52px/1 'Pirata One',serif;-webkit-text-stroke:8px #0a0608;letter-spacing:.01em}.pop.big{font-size:78px}
 #banner{isolation:isolate}#banner:before{content:"";position:absolute;z-index:-1;left:50%;top:-50px;width:1500px;height:330px;translate:-50% 0;background:radial-gradient(closest-side,#050308b0,#05030870 50%,#0000)}
-#sum b{font:400 170px/1 'Pirata One',serif;color:#ffd27a}#banner b{font:400 96px/1.05 'Pirata One',serif}#banner b:after{content:"";display:block;width:900px;height:56px;margin:-4px auto 0;background:var(--ui-klinge) center/100% 100% no-repeat}
+#sum b{font:400 170px/1 'Pirata One',serif;color:#ffd27a}#banner b{font:400 96px/1.05 'Pirata One',serif}#banner span{display:inline-block;max-width:860px;line-height:1.12;text-wrap:balance}#banner b:after{content:"";display:block;width:900px;height:56px;margin:-4px auto 0;background:var(--ui-klinge) center/100% 100% no-repeat}
 #hint{border:solid #0000;border-width:22px 34px;border-radius:0;padding:0 12px;background:#0b090ce8 padding-box;border-image:var(--ui-rahmen) 260/70px stretch;bottom:296px}#hint.oben{top:210px}
 #ruf{top:200px;width:640px;height:267px} /* endet vor dem Helden: Ihn verdeckt nie etwas */ #leistung{top:206px}
 

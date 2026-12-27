@@ -32,8 +32,8 @@ const klemm = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x)), 
 
 /** Wo die Kugel gerade ist: unterster Punkt, darunter der Boden. */ interface Ort { x: number; y: number; boden: number; al?: number; gross?: number }
 interface Riss { x: number; y: number; saat: number; /** Wie weit er offen ist. */ k: number; soll: number; glut: number }
-interface Stand { /** Gewicht 0 bis 1, Ziel und gezeigt. */ wert: number; zeigt: number; /** Hat er sie? */ da: boolean; voll: boolean; flug: { t0: number; dur: number; f: (q: number) => Ort } | null; o: Ort; dreh: number; /** Letzte Bruchstelle, dazu ältere. */ risse: Riss[]; tief: number; grab: boolean; art: number; nass: number; kugel: P2; augen: P2[]; fort: boolean; /** Wo er gerade gezeichnet wird, auch mitten im Sprung. */ steht: P2 | null; erklaert: boolean; begraben: number }
-const neu = (): Stand => ({ wert: 0, zeigt: 0, da: true, voll: false, flug: null, o: { x: 0, y: 0, boden: 0 }, dreh: 0, risse: [], tief: 0, grab: false, art: Math.floor(rnd(0, 2)), nass: 0, kugel: [-85, -31], augen: [], fort: false, steht: null, erklaert: false, begraben: -9 });
+interface Stand { /** Gewicht 0 bis 1, Ziel und gezeigt. */ wert: number; zeigt: number; /** Hat er sie? */ da: boolean; voll: boolean; flug: { t0: number; dur: number; f: (q: number) => Ort } | null; o: Ort; dreh: number; /** Letzte Bruchstelle, dazu ältere. */ risse: Riss[]; tief: number; grab: boolean; art: number; nass: number; kugel: P2; augen: P2[]; fort: boolean; /** Wo er gerade gezeichnet wird, auch mitten im Sprung. */ steht: P2 | null; /** Hält er sie, malt sie erst seine Figur: Sonst hinkt sie im Sprung ein Bild hinter seinen Händen her. */ halten: (() => void) | null; erklaert: boolean; begraben: number }
+const neu = (): Stand => ({ wert: 0, zeigt: 0, da: true, voll: false, flug: null, o: { x: 0, y: 0, boden: 0 }, dreh: 0, risse: [], tief: 0, grab: false, art: Math.floor(rnd(0, 2)), nass: 0, kugel: [-85, -31], augen: [], fort: false, steht: null, halten: null, erklaert: false, begraben: -9 });
 let S = neu(), laedt: Promise<void> | null = null, figur: Blattfigur | null = null, blatt = '', bild: HTMLImageElement | null = null, leinwand: Zeichnung | null = null, kugelKey = '', grube: Zeichnung | null = null;
 
 const er = (st: Stage): Actor | undefined => [...st.actors.values()].find(a => a.sprite === 'froschkoenig');
@@ -65,8 +65,9 @@ function bricht(x: number, y: number, k: number): Riss { const r: Riss = { x, y,
 /** Läuft den ganzen Kampf: Die Kugel folgt seiner Hand, fliegt, rollt oder liegt bei dir und wird schwerer. */
 function kugelt(st: Stage): void {
   let alt = st.t, liegt = 0; const M = S;
-  st.run(1e6, () => {
-    if (M !== S) return; const dt = klemm(st.t - alt, 0, .05), t = st.t; alt = t; const A = er(st); if (!A) return; const zu = begraben(st, A), schwer = zu ? 1 : S.wert; S.zeigt += (schwer - S.zeigt) * Math.min(1, dt * 7);
+  st.run(1e6, () => { if (M !== S) return; S.halten?.(); if (S.da && !S.flug && !S.fort) S.halten = zeichne; else zeichne(); });
+  const zeichne = (): void => {
+    S.halten = null; const dt = klemm(st.t - alt, 0, .05), t = st.t; alt = t; const A = er(st); if (!A) return; const zu = begraben(st, A), schwer = zu ? 1 : S.wert; S.zeigt += (schwer - S.zeigt) * Math.min(1, dt * 7);
     const vor = S.o, F = S.flug; let o: Ort; const [ax, ay] = S.steht ?? A.at(0), m = A.scale;
     if (F && t < F.t0 + F.dur) o = F.f(t - F.t0); else { if (F) S.flug = null; if (S.da) { const boden = A.dead ? ay : S.o.boden ? w(A) : ay, y = ay + S.kugel[1] * m + D / 2, hoch = Math.max(0, boden + 6 - y); o = { x: ax + S.kugel[0] * m, y: boden + 6 - hoch, boden: boden + 6 }; } else { const [x, y] = beiDir(st); o = { x, y, boden: y }; } }
     S.o = o; if (S.fort) return; const frei = o.boden - o.y, auf = frei < 5 && !S.flug, dx = o.x - vor.x; if (Math.abs(dx) < 200) S.dreh -= dx / (Math.PI * D);
@@ -78,7 +79,7 @@ function kugelt(st: Stage): void {
     kugel(st, o.x, o.y, z, S.dreh, sinkt, (o.al ?? 1) * (A.dead ? 1 : A.al), o.gross ?? 1, S.da && !S.flug && !liegtAufIhm ? 1.6 : 1.35);
     st.r.shadows.push([o.x + 4, o.boden + 1, D * .52 * (1 - klemm(frei / 520) * .5), klemm(1 - frei / 620) * .95 * (o.al ?? 1)]);
     st.r.add.glow(o.x, o.y - D * .5, D * (.95 + .3 * S.zeigt), GOLD[1], (.10 + .16 * S.zeigt) * (o.al ?? 1)); st.r.lights.push({ x: o.x, y: o.y - D * .4, r: 260 + 120 * S.zeigt, s: (.20 + .26 * S.zeigt) * (o.al ?? 1), c: GOLD[1] });
-  });
+  };
 }
 /** Sein Boden, auch während er springt. */ const w = (A: Actor): number => bodenVon.get(A) ?? A.at(0)[1], bodenVon = new WeakMap<Actor, number>();
 /** Die Kugel verlässt ihren Platz: `f` nennt für jede Sekunde ihren Ort. */
@@ -120,6 +121,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
     blatt = b; const R = matt ? Math.floor(t * 3.2) % 4 === 3 ? P.rutscht : Math.floor(t * 3.2) % 2 ? P.zerrt : P.zerrt2 : st.calm ? S.da ? P.ruhe : P.lauert : froschRuhe(t, S.da); let c = (J ? maleSatz(F, J, x, y, 1 / 12, t, M, HB) : F.male(R, x, y, 1 / 12, t, M, HB)) as Zeichnung;
     S.kugel = F.ort('kugel', S.kugel); S.augen = F.augen(); if (S.tief > .01) { c = versenkt(c, M, S.tief); S.augen = S.augen.map(([u, v]): P2 => [u, v + S.tief * 330]).filter(p => p[1] < -4); } st.r.heroPic(FIGUR, c);
   }
+  S.halten?.();
   if (eigen) die = 0; const m = a.scale * (J?.gross ?? 1), rot = J ? o.rot : o.rot * .3, da = (J?.sicht ?? 1) * (S.tief > .97 ? 0 : 1), k = (1 - die) * born * da;
   if (wach(st, a)) for (const [u, v] of S.augen) { const X = x + u * m, Y = y + v * m, p = (matt ? .4 : 1) * (st.calm ? 1 : .9 + .1 * Math.sin(t * 2.1)) * k; st.r.add.glow(X, Y, 13, MOOS[1], .74 * p, .55); st.r.add.glow(X, Y, 2.8, MOOS[0], 1.3 * p, .7); }
   st.r.lights.push({ x, y: y - 120, r: 400, s: .38 * k, c: [.46, 1, .38] }); if (da < .02) return;
