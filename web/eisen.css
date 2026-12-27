@@ -1,7 +1,7 @@
 /* Gemeinsame Sprache der Anzeige: geschmiedetes Eisen wie an den Karten, Glut für alles, was gerade zählt.
    Bausteine: .platte (Knopf), .gesicht und .gf>i (Medaillon), .balken (Leben), .link und .arr (Kette), .klinge (Trennlinie), .rahmen-eisen (Tafel).
    Farben: Schrift --hell, leiser --leise, Betontes --gold, Glut --glut. Teile: eisen.ts, gebaut mit tools/art/ui */
-#spiel{--hell:#efe6d4;--leise:#b0a698;--gold:#f0c983;--glut:#ff7a1f;--glutherz:hue-rotate(-118deg) saturate(1.5) brightness(1.15)}
+#spiel{font-variant-numeric:lining-nums;--hell:#efe6d4;--leise:#b0a698;--gold:#f0c983;--glut:#ff7a1f;--glutherz:hue-rotate(-118deg) saturate(1.5) brightness(1.15)}
 svg.i{background:var(--ui-zeichen) 0 0/1000% 400% no-repeat;filter:none;vertical-align:-.18em}
 h2,h3{letter-spacing:.012em}
 
@@ -104,7 +104,7 @@ h2,h3{letter-spacing:.012em}
 .build{border:solid #0000;border-width:0}.build:after{content:"";position:absolute!important;z-index:2;inset:0;border:solid #0000;border-width:44px;border-image:var(--ui-rahmen) 260 stretch;pointer-events:none}.build .kb{inset:6px}.build{padding:86px 24px 16px}.build small{left:26px;bottom:18px}.build .kosten{right:22px;bottom:auto;top:18px;padding:3px 12px 4px 8px;border-radius:4px;background:#050406c0}.build .kb:after{box-shadow:none}
 .stufe2>b{font-weight:400}
 /* Tafel über dem Spiel */
-.sheet:not(.haus):not(.voll) .blatt{border:solid #0000;border-width:34px;padding:22px 60px 40px;border-image:var(--ui-rahmen) 260/120px stretch;background:linear-gradient(#121014f5,#08070af5) padding-box}.sheet:not(.haus):not(.voll) .fuss{position:static;margin:-6px 0 -12px;padding:0;background:none}.haus .fuss{margin-left:-26px}.haus .blatt h2{text-align:left}.haus .blatt h2:after{margin-left:-26px}.sheet:not(.haus):not(.voll) .zeile{padding-bottom:8px}.zeile{border-bottom-color:#c9a97030}
+.sheet:not(.haus):not(.voll) .blatt{border:solid #0000;border-width:34px;padding:22px 60px 40px;border-image:var(--ui-rahmen) 260/120px stretch;background:linear-gradient(#121014f5,#08070af5) padding-box}.sheet:not(.haus):not(.voll) .fuss{position:static;margin:-10px 0 4px;padding:0;background:none}.haus .fuss{margin-left:-26px}.haus .blatt h2{text-align:left}.haus .blatt h2:after{margin-left:-26px}.sheet:not(.haus):not(.voll) .zeile{padding-bottom:8px}.zeile{border-bottom-color:#c9a97030}
 .wahl button:after,.wahl .an:after{height:14px;bottom:2px;clip-path:none;background:var(--ui-klinge) center/100% 100% no-repeat}.wahl .an:after{scale:1.25 1;filter:drop-shadow(0 0 6px #ff7a1a) brightness(1.4)}
 .lauf{border:solid #0000;border-width:16px;border-radius:0;border-image:var(--ui-rahmen) 260/70px stretch;background:#0b090d padding-box;scrollbar-color:#8a6a48 #0000}.lauf h3{background:#0b090d}.lauf .zl{--s:44px;border-radius:0;background:linear-gradient(90deg,#1b171c,#1b171c00)}.lauf .zl.ein{background:linear-gradient(270deg,#30120f,#30120f00)}.lauf .zl .kette{overflow:visible}.lauf .link .wie{display:none}
 .tliste>div{border-radius:0;box-shadow:none;border:solid #0000;border-width:18px;padding:10px;border-image:var(--ui-rahmen) 260/70px stretch}
