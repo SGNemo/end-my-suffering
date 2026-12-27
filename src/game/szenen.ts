@@ -1,7 +1,7 @@
 /** Der eigene Bildschirm jedes Ereignisses. Regeln und Texte stehen in `ereignisse.ts`, hier steht nur, wie es aussieht und sich bewegt:
  *  `SZENEN` nennt je Ereignis Bilder, Zusätze hinter der Schrift und was sich mit der Wahl bewegt. Wo die Antworten sitzen und wie die Schrift aussieht, steht in `web/szenen.css`. */
 import { BILD } from './assets.ts';
-import { gegnerPortraet } from './gegnerportraet.ts';
+import { Rotte } from './gegnerportraet.ts';
 import { Flaeche, LICHT, type LichtId } from './szenenlicht.ts';
 import { auge, augenart, irisAus } from './auge.ts';
 import { belebe, braut, kutte, ladeLeben, leereLeben } from './leben.ts';
@@ -69,11 +69,11 @@ const GARN = `<svg width="0" height="0" style="position:absolute"><defs>${faden(
 function naht(e: HTMLElement): void { const t = e.textContent ?? ''; e.setAttribute('aria-label', t); e.classList.add('naht'); e.innerHTML = `<svg><text class="loch" y="1em" dy="3">${t}</text><text class="garn" y="1em">${t}</text><text class="glanz" y="1em" dy="-1">${t}</text></svg>`; }
 
 export class Szenen {
-  /** Läuft gerade ein Ereignis? Solange wird der Wald dahinter nicht gezeichnet. */ an = false; private e: HTMLElement; private f: Flaeche | null = null; private id = ''; private z = 0; private g: G | null = null; private naechstes = 0; private wahlweich = 0; private b: G | null = null; private bald = 0;
+  /** Läuft gerade ein Ereignis? Solange wird der Wald dahinter nicht gezeichnet. */ an = false; private e: HTMLElement; private f: Flaeche | null = null; private id = ''; private z = 0; private g: G | null = null; private naechstes = 0; private wahlweich = 0; private b: G | null = null; private bald = 0; private rotte: Rotte | null = null; private geht = 0; private quality = 1;
   l: Lage = { wahl: -1, an: 0, maus: [960, 540], ziel: [960, 540], t: 0, ergebnis: 0, leben: 0, hoechst: 0, held: '', id: '', ruhig: false, seit: 0 };
   constructor(vor: Element) { this.e = document.createElement('div'); this.e.id = 'szene'; this.e.hidden = true; vor.before(this.e); addEventListener('pointermove', e => { if (!this.an) return; const b = this.e.getBoundingClientRect(); this.l.maus = [(e.clientX - b.left) / b.width * 1920, (e.clientY - b.top) / b.height * 1080]; }); }
   async auf(id: string, l: Partial<Lage>, quality = 1): Promise<void> {
-    const s = SZENEN[id]!; this.id = id; this.l = { ...this.l, wahl: -1, an: 0, t: 0, ergebnis: 0, seit: 0, ziel: [960, 540], ...l }; this.e.className = 's-' + id; this.e.innerHTML = ''; this.g = null; this.b = null; this.naechstes = 0; this.bald = 0; await ladeLeben(id);
+    if (this.geht) this.raeume(); this.quality = quality; const s = SZENEN[id]!; this.id = id; this.l = { ...this.l, wahl: -1, an: 0, t: 0, ergebnis: 0, seit: 0, ziel: [960, 540], ...l }; this.e.className = 's-' + id; this.e.innerHTML = ''; this.g = null; this.b = null; this.naechstes = 0; this.bald = 0; await ladeLeben(id);
     if (id in LICHT) { this.f ??= new Flaeche(quality); await this.f.nimm(id as LichtId, (s.bilder ?? []).map(b => BILD['p_ereignis_' + b]!)); this.e.append(this.f.canvas); }
     if (s.male) { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; this.g = c.getContext('2d')!; this.e.append(c); } if (s.dazu) this.e.insertAdjacentHTML('beforeend', s.dazu(this.l));
     // Lebendiges liegt über allen Bildern, außer eine Szene gibt ihm selbst einen Platz
@@ -89,13 +89,15 @@ export class Szenen {
   ergebnis(wahl: number, gut: boolean): void { this.l.wahl = wahl; this.l.ergebnis = gut ? 1 : -1; this.z = .35; this.e.dataset.wahl = String(wahl); this.l.seit = this.l.ruhig ? 9 : .001; this.e.classList.add('danach', gut ? 'gut' : 'schlecht'); if (!this.l.ruhig) this.e.classList.add('schlag'); SZENEN[this.id]!.zeigt?.(this.e, this.l); }
   takt(dt: number): void {
     if (!this.an) return; const l = this.l; if (!l.ruhig) l.t += dt; else l.t = Math.max(l.t, 6); if (l.ergebnis) l.seit += dt; l.an += (this.z - l.an) * Math.min(1, dt * 7); if (l.wahl >= 0) this.wahlweich = l.wahl; if (this.id in LICHT) this.f?.male(l.t, l.maus, l.ziel, l.an, this.wahlweich, l.ergebnis, l.seit);
+    if (this.id === 'hinterhalt') this.rotte?.male(l.ruhig ? 0 : dt, l.maus, l.an, l.ruhig);
     this.naechstes -= dt; if (this.g && this.naechstes <= 0) { this.naechstes = 1 / (SZENEN[this.id]!.takt ?? 24); SZENEN[this.id]!.male!(this.g, l); }
     this.bald -= dt; if (this.b && this.bald <= 0) { const d = 1 / (l.ruhig ? 8 : 30); belebe(this.b, this.id, l, d - this.bald); this.bald = Math.max(0, this.bald + d); }
   }
   /** Tritt zurück, solange davor noch Karten gewählt werden. */
   leise(): void { this.e.classList.add('leise'); }
-  /** Hinterhalt: Krallen reißen das Bild auf, dahinter stehen die Gegner. */
-  risse(gegner: string[], ids: string[] = []): void { const n = Math.min(4, Math.max(3, gegner.length)); for (let i = 0; i < n; i++) { const x = 560 + i * (1180 / n), b = 1080 / n + 40, form = (r: number): string => `polygon(${x + 330 - r}px ${-20 + i * 26}px,${x + 330 + b * .55 + r}px ${-20}px,${x + b * .82 + r}px 520px,${x - 60 + b * .30 + r * .2}px ${1110 - i * 34}px,${x - 20 - r}px 560px)`, g = gegner[i % gegner.length]!;
-    this.e.insertAdjacentHTML('beforeend', `<div class="riss" style="--i:${i};clip-path:${form(7)}"><div style="clip-path:${form(0)}">${g.replace('<img', `<img style="left:${x + b * .5 - 330}px;top:${i % 2 ? 250 : 170}px;width:720px;height:820px;object-fit:contain"`)}</div></div>`); const im = this.e.lastElementChild!.querySelector('img'); if (im && ids.length) void gegnerPortraet(ids[i % ids.length]!, im, i * .37); } }
-  weg(): void { if (!this.an) return; this.an = false; this.e.hidden = true; this.e.innerHTML = ''; delete this.e.dataset.wahl; this.g = null; this.b = null; leereLeben(); this.f?.leere(); }
+  /** Hinterhalt: Hinter den Stämmen treten die Gegner hervor. */
+  hervor(gegner: string[]): void { this.rotte ??= new Rotte(this.quality); this.e.querySelector('canvas.leben')!.before(this.rotte.canvas); void this.rotte.kommt(gegner).catch(e => console.warn('Hinterhalt', e)); }
+  /** `sanft`: Das Bild bleibt stehen und gibt den Kampfplatz dahinter langsam frei. */
+  weg(sanft = false): void { if (!this.an) return; this.an = false; delete this.e.dataset.wahl; if (sanft && !this.l.ruhig) { this.e.classList.add('geht'); this.geht = window.setTimeout(() => this.raeume(), 900); } else this.raeume(); }
+  private raeume(): void { clearTimeout(this.geht); this.geht = 0; this.e.hidden = true; this.e.classList.remove('geht'); this.e.innerHTML = ''; this.g = null; this.b = null; leereLeben(); this.f?.leere(); this.rotte?.leere(); }
 }

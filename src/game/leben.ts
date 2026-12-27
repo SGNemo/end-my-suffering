@@ -228,7 +228,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     dampf(g, l, 1345, 110, 200, 60, '170,130,100', .16, 6, 2);
     treiben(g, l, 50, '255,190,110', { vy: -8, a: .5, gr: 4 }); falter(g, l, [[302, 290], [1618, 290]], 4); dampf(g, l, 420, 1080, 700, 420, '190,120,80', .16, 6, 1); dampf(g, l, 1500, 1080, 700, 420, '190,120,80', .16, 6, 4); if (l.ergebnis) spruehen(g, 960, 760, 80, l.seit, '#ffd070', 1, 6); },
   hinterhalt: (g, l) => {
-    const E = art('#ff3a1a', 'schlitz'); for (let i = 0; i < 18; i++) { const x = 90 + n1(i * 3 + 1) * 1740, y = 330 + n1(i * 7 + 2) * 520, r = 7 + 11 * n1(i); paar(g, l, x, y, r, E, 1 - glatt(.2 + i * .07, .5 + i * .07, l.t), 3, i); } nebel(g, l, 760, 420, '150,24,20', .55, 40); treiben(g, l, 70, '255,70,30', { vy: -90, vx: 40, a: .9, gr: 6, flimmert: true }); },
+    const E = art('#ff3a1a', 'schlitz'); for (let i = 0; i < 9; i++) { /* nur an den Rändern: in der Mitte treten die Gegner hervor */ const x = i % 2 ? 1500 + n1(i * 3 + 1) * 340 : 70 + n1(i * 3 + 1) * 270, y = 330 + n1(i * 7 + 2) * 420, r = 7 + 11 * n1(i); paar(g, l, x, y, r, E, 1 - glatt(.2 + i * .07, .5 + i * .07, l.t), 3, i); } nebel(g, l, 760, 420, '150,24,20', .55, 40); treiben(g, l, 70, '255,70,30', { vy: -90, vx: 40, a: .9, gr: 6, flimmert: true }); },
 };
 /** Ein Bild der Zusätze. `d` Sekunden seit dem letzten. */
 export function belebe(g: G, id: string, l: Lage, d: number): void { dt = Math.min(.1, d); zeit = l.t; g.clearRect(0, 0, 1920, 1080); LEBEN[id]?.(g, l); }
