@@ -18,5 +18,8 @@ test('Bosse ohne eigenes Stück bekommen das allgemeine', () => { assert.equal(b
 /** Bosse ohne eigenes Stück, bei ihnen läuft das allgemeine (das des Glöckners). Neuer Boss: hier eintragen, bis sein Stück da ist, dann meldet der Test, dass der Eintrag weg muss. */
 const OHNE = ['gloeckner'];
 test('Jeder fertige Boss außer den offenen hat ein eigenes Stück unter seinem Namen', async () => { const { BOSSE } = await import('../src/core/map.ts'); for (const [b, e] of Object.entries(BOSSE)) if ('bereit' in e) assert.equal(bossMusik(b), OHNE.includes(b) ? 'boss' : b); });
-test('Jeder Ort hat Kampfmusik, eigene oder die allgemeine', () => { assert.equal(kampfMusik('wald'), 'kampf'); assert.equal(kampfMusik('hoehle'), 'kampf'); for (const o of ['schloss', 'stadt', 'lebkuchen']) assert.equal(kampfMusik(o), `kampf_${o}`); });
+test('Jeder Ort außer dem Wald hat eigene Kampfmusik, manche teilen sich ein Stück', async () => {
+  const { BOSSE } = await import('../src/core/map.ts'); for (const { ort } of Object.values(BOSSE)) assert.equal(kampfMusik(ort) === 'kampf', ort === 'wald', ort);
+  for (const o of ['schloss', 'stadt', 'lebkuchen', 'winter', 'dorn', 'theater', 'gruft', 'hoelle']) assert.equal(kampfMusik(o), `kampf_${o}`); assert.equal(kampfMusik('teich'), 'kampf_winter'); assert.equal(kampfMusik('hoehle'), 'kampf_hoelle');
+});
 test('Zu jedem Auftakt gibt es eine kurze Datei', () => { for (const n of AUFTAKTE) { const d = dauer(`auftakt_${n}`); assert.ok(d > 4 && d < 8, `${n}: ${d.toFixed(1)} s`); } });

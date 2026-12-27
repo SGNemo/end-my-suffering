@@ -42,6 +42,21 @@ def birken():
             for _ in range(3): B.append((tuple(Vector(P[k])+Vector((R.gauss(0,.35),0,R.gauss(-.2,.35)))),(R.gauss(0,.6),-1,R.gauss(.2,.5))))
     blaetter(B,L,R,(.34,.62),False); rohr([wo(1700,1180),wo(1760,900),wo(1800,760)],[.17,.17,.16],borke,4); t=glatt('vband',(.13,.016,.02),.85); tuch([wo(1796,775),wo(1690,800),wo(1660,960),wo(1770,890)],t,R,20,14,.3,.3,2.4,lambda u:.25+.3*abs(math.sin(u*9)))
     da('fern_02',120,1200,5.0,1); da('fern_02',1640,1210,5.0,3); da('fern_02',1880,1180,4.4,0)
+def brunnen():
+    """Verwilderte Kletterrosen hängen von oben links herein und kriechen rechts unten über eine umgestürzte Säule, dazwischen Farn."""
+    z=glatt('vrose',(.05,.07,.035),.6); L=blattstoff('vrosenblatt',(.04,.08,.03),(.05,.09,.03),.6); K=blattstoff('vbluete',(.42,.36,.32),(.24,.18,.15),.6); B=[]; C=[]
+    for P0,r in (([(-60,-30),(70,60),(150,40),(240,130),(215,250)],.17),([(-70,170),(40,200),(80,330),(50,460)],.14),([(120,-60),(260,30),(390,10),(470,95)],.10),([(1990,760),(1880,850),(1790,810),(1700,900),(1690,1010)],.15),([(1990,930),(1850,960),(1740,1050),(1600,1040),(1540,1130)],.13)):
+        P=[Vector(wo(*p)) for p in P0]; Q=[]
+        for i in range(len(P)-1):
+            for k in range(9): Q.append(P[i].lerp(P[i+1],k/9)+Vector((R.gauss(0,.05),0,.22*math.sin(k/9*math.pi)*(1 if i%2 else -1))))
+        n=len(Q); rohr(Q,[r*(1-.75*i/n) for i in range(n)],z,3)
+        for i in range(3,n):
+            for _ in range(3): B.append((tuple(Q[i]+Vector((R.gauss(0,.26),-.1,R.gauss(-.08,.26)))),(R.gauss(0,.6),-1,R.gauss(.2,.5))))
+            if i%9==5:
+                m=Q[i]+Vector((R.gauss(0,.2),-.35,R.gauss(-.1,.15)))
+                for a in range(11): w=a*2.4; q=.05+.026*a; C.append((tuple(m+Vector((q*math.cos(w),-.03*(11-a),q*math.sin(w)))),(math.cos(w)*.7,-1,math.sin(w)*.7)))
+    blaetter(B,L,R,(.24,.44),False); blaetter(C,K,R,(.17,.26),False)
+    rohr([wo(1590,1190),wo(1800,1130),wo(2010,1050)],[1.05,1.0,1.02],stei,20); da('fern_02',90,1200,5.0,1); da('fern_02',330,1220,4.2,0); da('fern_02',1470,1210,4.4,3)
 def moor():
     h=glatt('halm',(.16,.17,.08),.7); k=glatt('kolben',(.10,.05,.025),.9)
     for px,py,z,g in ((40,1120,16,2.6),(230,1150,10,2.0),(1650,1130,12,2.4),(1790,1120,16,3.4),(1890,1100,18,4.2),(1440,1170,7,1.9)): um(lambda:schilf(0,0,0,R,h,k,z,(1.2,2.2)),px,py,g)
@@ -71,6 +86,13 @@ def schlaf():
         for i in range(26): t=i/25; x=(1-t)**2*a[0]+2*t*(1-t)*b[0]+t*t*c[0]; y=(1-t)**2*a[1]+2*t*(1-t)*b[1]+t*t*c[1]; P.append(tuple(np.array(wo(x,y))+np.array((n2(t*4,x*.01,1.1),0,n2(t*5,3,1.3)))*.25))
         ranke(P,.15,d,d,R,.40,.42); blaetter([((p[0]+R.gauss(0,.25),p[1]-.2,p[2]+R.gauss(0,.25)),(R.gauss(0,.5),-1,R.gauss(0,.5))) for p in P for _ in range(5)],bl,R,(.2,.42),False)
         for p in P[4::9]: [kugel(p[0]+R.gauss(0,.12),p[1]-.4+.03*k,p[2]+.1+R.gauss(0,.08),.30-.05*k,ro,.8,12) for k in range(3)]
+def rosen():
+    """Rosenranken voller Dornen in den unteren Ecken und oben links, links mit weißen, rechts mit roten Blüten, Schnee auf den Trieben."""
+    from garten import busch,rose,rosenstoff
+    t=glatt('vtrieb',(.045,.032,.030),.55); d=glatt('vdorn',(.10,.035,.035),.4); L=blattstoff('vlaub',(.030,.055,.034),(.014,.03,.02),.45); S=blattstoff('vschnee',(.50,.58,.70),(.42,.50,.62),.7); wm=rosenstoff('vw',(.15,.15,.16),(.05,.05,.05)); rm=rosenstoff('vr',(.085,.08,.08),(.02,.02,.02))
+    for P,m,n in (([(-60,1000),(60,930),(190,985),(330,1075),(420,1130)],wm,2),([(-40,860),(50,900),(110,1010),(230,1100)],wm,1),([(1990,1010),(1860,925),(1720,975),(1590,1070),(1510,1130)],rm,2),([(1960,850),(1880,900),(1800,1020),(1680,1110)],rm,1),([(-40,60),(90,40),(230,-10),(330,-60)],wm,0),([(1960,120),(1850,50),(1700,20),(1560,-50)],rm,0)):
+        Q=[wo(*p) for p in P]; ranke(Q,.17,t,d,R,.36,.12); B=[(Vector(Q[k]).lerp(Vector(Q[k+1]),R.random())+Vector((R.gauss(0,.16),-.12,R.gauss(0,.16))),(R.gauss(0,.4),-1,.5)) for k in range(len(Q)-1) for _ in range(6)]; blaetter(B,L,R,(.26,.44),False); blaetter([(b[0]+Vector((0,0,.08)),(0,-.6,1)) for b in B[::3]],S,R,(.22,.36),False)
+        for k in range(n): rose(Vector(Q[1+k])+Vector((R.gauss(0,.1),-.35,.15)),R.uniform(.46,.60),m,R)
 def winter():
     eis=glatt('eisz',(.42,.62,.78),.12,0,.5,(.25,.6,1)); schn=glatt('schn',(.10,.12,.15),.8)
     da('wine_barrel_01',1900,1330,5.0,2.4)
@@ -173,6 +195,14 @@ def gruft():
         while y<l: w=w*.7+R.gauss(0,9); x+=w; y+=R.uniform(26,44); P.append(Vector(wo(x,y)))
         n=len(P); rohr(P,[r*(1-.9*k/n)*(1+.18*noise.noise(Vector((k*.6,px,0))))+.012 for k in range(n)],borke,5)
         for k in range(2,n,2): d_=Vector((R.gauss(0,.8),0,-R.uniform(.5,1.6))); rohr([P[k],P[k]+d_*.5+Vector((R.gauss(0,.16),0,0)),P[k]+d_],[r*.28,r*.16,.01],borke,2)
+def ballsaal():
+    # Umgestürzter Stuhl links, Arm eines gestürzten Leuchters rechts, oben schwere Vorhänge
+    st=glatt('stl',(.16,.12,.09),.5); neuerstoff('WoodenChair_01',st); gd=glatt('gd',(.40,.29,.10),.35,.8); wx=glatt('wx',(.46,.36,.22),.5); do=glatt('do',(.02,.02,.02),.9); t=glatt('vh',(.07,.055,.10),.9)
+    da('WoodenChair_01',40,1050,3.7,2.5,None,(1.35,.30))
+    def arm(w,l): rohr([(0,0,0),(l*.35*math.cos(w),-.1,l*.35*math.sin(w)-.25),(l*.8*math.cos(w),0,l*.8*math.sin(w)-.10),(l*math.cos(w),.1,l*math.sin(w)+.12)],[.13,.10,.08,.06],gd,4); x,z=l*math.cos(w),l*math.sin(w)+.12; walze(x,.1,z,.10,.12,gd,20,.32); walze(x,.1,z+.12,.12,.55,wx,18)
+    um(lambda:[arm(w,l) for w,l in ((2.75,3.6),(2.2,3.1),(1.6,2.6),(1.0,2.8))],1850,1130,1.15,0,(.1,-.12)); um(lambda:kugel(0,0,0,.62,gd),1850,1140)
+    for x0,b,L_ in ((-60,150,(430,300,190)),(1985,-150,(520,330,210))):
+        for j,l in enumerate(L_): a=x0+b*j*.72; tuch((wo(a,-80),wo(a+b,-80),wo(a+b*.86,l),wo(a+b*.12,l*R.uniform(.9,1.12))),t,R,14,26,.26,.0,2.0)
 globals()[ort]()
 L=[]
 for name,o,z,w,g in (('R',(-15,-19,8),(0,-16,-2),2600,1.5),('G',(16,-3,13),(6,-16,-4),5200,2),('B',(2,-22,16),(0,-16,-3),2600,3)): L.append(licht('AREA',o,(1,1,1),w,g,z,name))
