@@ -286,10 +286,10 @@ test('Tänzerin: sie wird mit jeder Drehung schneller, fällt nur auf der Spitze
     lauf(c, 400, S => { if (liegt) assert.ok(!S.some(s => s.kind === 'angriff')); for (const s of S) {
       if (s.was === 'aufspitze') { assert.ok(!steht && !liegt); steht = true; fehlt = s.wert!; assert.ok(fehlt >= T.mindestens); }
       if (s.was === 'dreht') { assert.ok(steht); steht = false; assert.equal(s.von, Math.min(T.max, v + 1)); v = s.von!; }
-      if (s.was === 'wankt') { assert.ok(steht && s.wert! > 0 && s.wert! < fehlt); fehlt = s.wert!; }
+      if (s.was === 'strauchelt') { assert.ok(steht && s.wert! > 0 && s.wert! < fehlt); fehlt = s.wert!; }
       if (s.was === 'gestuerzt') { assert.ok(steht); assert.equal(s.wert, v); assert.equal(s.tuer, ++n); tiefe.set(v, s.hits[0]!.dmg); steht = false; liegt = true; v = 0; faelle++; }
       if (s.was === 'hochgerissen') { assert.ok(liegt); liegt = false; v = s.von!; assert.equal(v, Math.min(T.max, n)); }
-      if (s.was === 'reigen') { assert.equal(v, T.max); assert.ok(S.filter(x => x.i > s.i && x.kind === 'angriff').length >= 1); reigen++; }
+      if (s.was === 'wirbeltanz') { assert.equal(v, T.max); assert.ok(S.filter(x => x.i > s.i && x.kind === 'angriff').length >= 1); reigen++; }
     } });
   }
   const T = [...tiefe].sort((a, b) => a[0] - b[0]); assert.ok(T.length > 2 && T.every((x, i) => !i || x[1] > T[i - 1]![1]), JSON.stringify(T)); assert.ok(faelle && reigen, `${faelle} ${reigen}`);

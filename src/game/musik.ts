@@ -51,7 +51,7 @@ export type Stueck = keyof typeof STUECKE;
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
 export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
 /** Orte, die sich ein Stück teilen. Wer hier nicht steht, nimmt `kampf_<ort>`, der Wald das allgemeine. */
-const TEILT: Record<string, Stueck> = { dach: 'kampf_schloss', teich: 'kampf_winter', birken: 'kampf_dorn', hohlweg: 'kampf_dorn', thronsaal: 'kampf_theater', speicher: 'kampf_gruft', schlaf: 'kampf_gruft', hoehle: 'kampf_hoelle', brunnen: 'kampf_schloss', ballsaal: 'kampf_schloss' };
+const TEILT: Record<string, Stueck> = { dach: 'kampf_schloss', teich: 'kampf_winter', birken: 'kampf_dorn', hohlweg: 'kampf_dorn', thronsaal: 'kampf_theater', speicher: 'kampf_gruft', schlaf: 'kampf_gruft', hoehle: 'kampf_hoelle', brunnen: 'kampf_schloss', ballsaal: 'kampf_schloss', rosen: 'kampf_winter' };
 /** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine. */
 export const kampfMusik = (ort: string): Stueck => TEILT[ort] ?? (`kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf');
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */

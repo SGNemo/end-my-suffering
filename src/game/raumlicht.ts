@@ -82,7 +82,7 @@ const FAEHIG: Partial<Record<string, Record<string, [number, 'er' | 'opfer' | 'm
   marionette: { fadenab: [.6, 'er'], knoten: [.44, 'er'], sturz: [1.2, 'er'], aufzug: [1, 'er'] },
   zahnfee: { zange: [.95, 'opfer'], locker: [.36, 'er'], perlen: [1.15, 'er'] },
   frost: { einfrieren: [.7, 'opfer'], erstarrt: [.3, 'mitte'], tauen: [.25, 'mitte'], zapfenhieb: [.45, 'er'], eissturz: [1.2, 'er'] },
-  taenzerin: { dreht: [.35, 'er'], aufspitze: [.4, 'er'], wankt: [.25, 'er'], gestuerzt: [1.4, 'er'], hochgerissen: [1.1, 'er'], reigen: [1.0, 'er'] },
+  taenzerin: { dreht: [.35, 'er'], aufspitze: [.4, 'er'], strauchelt: [.25, 'er'], gestuerzt: [1.4, 'er'], hochgerissen: [1.1, 'er'], wirbeltanz: [1.0, 'er'] },
   schwestern: { wankt: [.3, 'er'], getauscht: [.6, 'er'], reigen: [.7, 'er'], rankeriss: [1.3, 'er'], verbunden: [.9, 'er'] },
   kater: { wette: [.7, 'er'], mitgehalten: [.35, 'er'], verspielt: [1.3, 'er'], kassiert: [.7, 'er'], totgestellt: [.4, 'er'], aufgesprungen: [1.1, 'er'] },
   froschkoenig: { kugelzu: [.45, 'mitte'], kugelweg: [.4, 'mitte'], kugelschwer: [.25, 'mitte'], kugelvoll: [.8, 'opfer'], kugelsturz: [1, 'er'], kugelgrab: [1, 'opfer'] },
