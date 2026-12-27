@@ -279,20 +279,6 @@ test('Einhorn: Ketten drängen es in die Birken, solange es steckt sitzt jeder S
     } }); assert.ok(birken === 0 && tief === E.speere && vorbei > 0 && b.dmg > dmg, `${birken} ${tief} ${vorbei}`);
   }
 });
-test('Machandelvogel: Jede neue Art von Glied entzündet je Strophe eine Feder, sechs lassen ihn abstürzen, sonst fällt der Mühlstein', () => {
-  const M = B.machandel; let sterne = 0, stuerze = 0;
-  for (const o of [{}, { troops: [], cards: [] as CardId[] }]) {
-    const c = zaeh(make('machandel', o)), b = c.enemies[0]!; let strophe = 0, brennt = 0, frei = 0, neu = 0; const dmg = b.dmg;
-    lauf(c, 1500, S => { for (const [i, s] of S.entries()) {
-      if (c.t < frei - 1e-6 && s.kind !== 'chef') assert.ok(!(s.kind === 'angriff' && s.by === 'gegner'), 'am Boden greift er nicht an'); if (s.kind !== 'chef') continue; assert.ok(s.von! >= 0 && s.von! <= M.federn);
-      if (s.was === 'strophe') { assert.equal(s.wert, strophe + 1); strophe++; neu = 0; assert.equal(s.von, brennt); }
-      if (s.was === 'federbrand') { assert.ok(strophe > 0 && s.wert! > 0); neu += s.wert!; assert.ok(neu <= M.jeStrophe); assert.equal(s.von, brennt += s.wert!); }
-      if (s.was === 'absturz') { assert.ok(strophe > 0 && s.hits[0]!.dmg > 0); stuerze++; strophe = brennt = 0; frei = c.t + M.liegt; }
-      if (s.was === 'muehlstein') { assert.equal(strophe, M.strophen); sterne++; strophe = 0; brennt = s.von!; assert.ok(brennt <= M.restMax); assert.equal(S[i + 1]?.kind, 'angriff'); assert.equal(S[i + 2]?.kind, 'angriff'); }
-    } }); assert.equal(b.dmg, dmg);
-  }
-  assert.ok(sterne > 0 && stuerze > 3, `${sterne} ${stuerze}`);
-});
 test('Tänzerin: sie wird mit jeder Drehung schneller, fällt nur auf der Spitze, und je schneller, desto tiefer', () => {
   let faelle = 0, reigen = 0; const tiefe = new Map<number, number>();
   for (const cards of [STARK, STARK.slice(0, 5), ['schleif']] as CardId[][]) for (let seed = 0; seed < 4; seed++) {
@@ -335,4 +321,18 @@ test('Froschkönig: Die Kugel wird nur schwerer, bis sie einen von beiden begrä
     } assert.equal(b.dmg, dmg, 'seine Wucht ändert sich nur im Hieb'); });
   }
   assert.ok(ihn > 3 && dich > 0, `${ihn} ${dich}`);
+});
+test('Machandelvogel: Jede neue Art von Glied entzündet je Strophe eine Feder, sechs lassen ihn abstürzen, sonst fällt der Mühlstein', () => {
+  const M = B.machandel; let sterne = 0, stuerze = 0;
+  for (const o of [{}, { troops: [], cards: [] as CardId[] }]) {
+    const c = zaeh(make('machandel', o)), b = c.enemies[0]!; let strophe = 0, brennt = 0, frei = 0, neu = 0; const dmg = b.dmg;
+    lauf(c, 1500, S => { for (const [i, s] of S.entries()) {
+      if (c.t < frei - 1e-6 && s.kind !== 'chef') assert.ok(!(s.kind === 'angriff' && s.by === 'gegner'), 'am Boden greift er nicht an'); if (s.kind !== 'chef') continue; assert.ok(s.von! >= 0 && s.von! <= M.federn);
+      if (s.was === 'strophe') { assert.equal(s.wert, strophe + 1); strophe++; neu = 0; assert.equal(s.von, brennt); }
+      if (s.was === 'federbrand') { assert.ok(strophe > 0 && s.wert! > 0); neu += s.wert!; assert.ok(neu <= M.jeStrophe); assert.equal(s.von, brennt += s.wert!); }
+      if (s.was === 'absturz') { assert.ok(strophe > 0 && s.hits[0]!.dmg > 0); stuerze++; strophe = brennt = 0; frei = c.t + M.liegt; }
+      if (s.was === 'muehlstein') { assert.equal(strophe, M.strophen); sterne++; strophe = 0; brennt = s.von!; assert.ok(brennt <= M.restMax); assert.equal(S[i + 1]?.kind, 'angriff'); assert.equal(S[i + 2]?.kind, 'angriff'); }
+    } }); assert.equal(b.dmg, dmg);
+  }
+  assert.ok(sterne > 0 && stuerze > 3, `${sterne} ${stuerze}`);
 });

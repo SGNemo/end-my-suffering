@@ -42,7 +42,7 @@ export const LUFT: Record<string, Luft> = {
 };
 
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */
-export const WIEGT: Record<string, number> = { birken: 4, machandel: 4, brunnen: 4, teich: 6, wald: 5, moor: 9, lebkuchen: 3, winter: 2, rosen: 2, hohlweg: 4, dorn: 4 };
+export const WIEGT: Record<string, number> = { birken: 4, brunnen: 4, machandel: 4, teich: 6, wald: 5, moor: 9, lebkuchen: 3, winter: 2, rosen: 2, hohlweg: 4, dorn: 4 };
 const KOPF = `#version 300 es
 precision highp float; float sst(float a,float b,float x){ return smoothstep(a,b,x); }
 uniform sampler2D uLa; vec3 hell(vec2 p){ vec3 L=texture(uLa,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; return L/(1.+.45*max(L.r,max(L.g,L.b))); }

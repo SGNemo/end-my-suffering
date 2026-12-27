@@ -146,7 +146,7 @@ export const MACHANDEL_BILD: Chefbild = {
     st.run(1e6, () => { if (M !== S) return; const dt = klemm(st.t - vor, 0, .1); vor = st.t; schwebt(st, dt); if (S.s && !imBild(st)) maleStein(st, S.s); });
   },
   schlag(f, A, ziel, hit) {
-    const st = f.st, fall = st.t < S.stein; if (fall) { if (S.treffer++) springt(st, ziel, hit); else { S.strophe = 0; faellt(st, ziel, hit); } holt(st, A, hit + (S.treffer > 1 ? .55 : 1.9)); } else { art = (art + 1) % 3; [hackt, taucht, fegt][art]!(st, A, ziel, hit); }
+    const st = f.st, fall = st.t < S.stein; if (fall) { if (S.treffer++) springt(st, ziel, hit); else { faellt(st, ziel, hit); st.after(hit, () => { if (st.t < S.stein + 1) S.strophe = 0; }); } holt(st, A, hit + (S.treffer > 1 ? .55 : 1.9)); } else { art = (art + 1) % 3; [hackt, taucht, fegt][art]!(st, A, ziel, hit); }
     st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], fall ? 'muehlstein' : 'schwinge', fall ? Math.PI / 2 : Math.PI); });
   },
   schritt(f, s, A, vor) {
