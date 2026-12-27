@@ -165,6 +165,20 @@ export function hansKugel(w: number, k = 1): Blattpose { const x = -5, y = -68, 
 /** Er sitzt nie ganz still wie ein Mensch: lange lauern, dann ein kurzer Ruck des Kopfs, wie ein Tier, das etwas hört. */
 export function hansRuhe(t: number): Blattpose { const u = t % 9.1, P = HANS_P; return u > 3.2 && u < 4.1 ? P.wittert : u > 4.1 && u < 4.5 ? P.duckt : u > 6.9 && u < 8.2 ? P.horcht : Math.floor(t * 1.1) % 2 ? P.atmet : P.ruhe; }
 
+/** Schneeweißchen: k1 steht still, die Nadel an der Schulter, a1 hält die Ranke hoch, a2 Stich aus dem Knie, r1 getroffen, r2 kniet besiegt. Rosenrot dazu a2 im Sprung mit erhobener Sichel, k2 zieht sie durch. Beide mit denselben Namen, damit sie sich im Takt bewegen. */
+export const SCHNEE_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .991, sx: 1.004 }, schaut: { b: 'k1', kopf: -5, dreh: -4 }, lehnt: { b: 'k1', lehn: .035, kopf: 4, dreh: 3 }, wankt: { b: 'k1', lehn: .10, rot: .04, sy: .97, kopf: 5 }, duckt: { b: 'k1', sy: .90, sx: 1.04, lehn: -.05, kipp: 6 }, wendet: { b: 'k1', dreh: 12, lehn: .04, sx: .94 },
+  zieht: { b: 'k1', lehn: .11, dreh: 5, sy: .95, kipp: -3 }, sticht: { b: 'a2', sx: 1.03, lehn: -.04, dreh: -2 }, sticht2: { b: 'a2', sx: 1.05, rot: -.10, lehn: -.05, dreh: -3 },
+  eins: { b: 'a1' }, eins2: { b: 'a1', sy: .992, lehn: -.012, kopf: -2 }, treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .04 }, kniet: { b: 'r2' }, kniet2: { b: 'r2', sy: .975, sx: 1.008, lehn: -.015 },
+});
+export const ROSENROT_P = satz({
+  ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .989, sx: 1.005 }, schaut: { b: 'k1', kopf: -5, dreh: -5, lehn: -.02 }, lehnt: { b: 'k1', lehn: .045, kopf: -3, dreh: -2 }, wankt: { b: 'k1', lehn: .12, rot: .05, sy: .96, kopf: 5 }, duckt: { b: 'k1', sy: .86, sx: 1.06, lehn: -.08, kipp: 8 }, wendet: { b: 'k1', dreh: 13, lehn: .05, sx: .93 },
+  holt: { b: 'k1', lehn: .13, dreh: 7, sy: .94, kipp: -3 }, springt: { b: 'a2' }, springt2: { b: 'a2', rot: .20, lehn: .08, dreh: 5 }, schneidet: { b: 'k2', lehn: -.03, dreh: -2 },
+  eins: { b: 'a1' }, eins2: { b: 'a1', sy: .992, lehn: .012, kopf: -2 }, treff1: { b: 'r1', lehn: .05 }, treff2: { b: 'r1', sy: .97, rot: .04 }, kniet: { b: 'r2' }, kniet2: { b: 'r2', sy: .975, sx: 1.008, lehn: -.015 },
+});
+/** Ruhe der beiden: lange reglos, dann ein Blick. Wer `t` versetzt übergibt, lässt sie einander antworten. */
+export function schwesternRuhe(P: { ruhe: Blattpose; atmet: Blattpose; schaut: Blattpose; lehnt: Blattpose }, t: number): Blattpose { const u = t % 10.7; return u > 3 && u < 4.5 ? P.schaut : u > 7.2 && u < 8.9 ? P.lehnt : Math.floor(t * .85) % 2 ? P.atmet : P.ruhe; }
+
 /** Froschkönig: k1 sitzt in der Hocke, die Hand auf der Kugel, k2 springt mit gestrecktem Arm, a1 hockt ohne sie wie ein Frosch, a2 schlägt sie mit beiden Händen nach unten, r1 getroffen, r2 liegt, die Kugel auf der Brust. Die gemalte Kugel ist überall entfernt (`tools/art/posen/kugelfrei.py`), die echte kommt aus `chef/froschkoenig.ts`. */
 export const FROSCH_P = satz({
   ruhe: { b: 'k1' }, atmet: { b: 'k1', sy: .986, sx: 1.006 }, schaut: { b: 'k1', kopf: -8, dreh: -5 }, horcht: { b: 'k1', kopf: 9, lehn: .03, dreh: 5 }, streicht: { b: 'k1', lehn: -.05, kopf: -4, sy: .985 }, schiebt: { b: 'k1', lehn: -.13, sy: .95, sx: 1.03 }, spannt: { b: 'k1', sy: .84, sx: 1.06, lehn: .04 }, landet: { b: 'k1', sy: .82, sx: 1.08 }, faengt: { b: 'k1', lehn: .09, sy: .96 },

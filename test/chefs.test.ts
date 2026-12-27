@@ -279,6 +279,19 @@ test('Einhorn: Ketten drängen es in die Birken, solange es steckt sitzt jeder S
     } }); assert.ok(birken === 0 && tief === E.speere && vorbei > 0 && b.dmg > dmg, `${birken} ${tief} ${vorbei}`);
   }
 });
+test('Schwestern: Lange Ketten erzwingen den Tausch, beim dritten reißt die Ranke, getrennt schlagen sie nicht und stecken am meisten ein', () => {
+  const W = B.schwestern; for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
+    const c = zaeh(make('schwestern', o)), b = c.enemies[0]!; let vorn = 0, wickel = 0, halt: number = W.kette, los = false, riss = 0, getauscht = 0, reigen = 0, wankt = 0, dmg = b.dmg;
+    lauf(c, 900, S => { for (const [i, s] of S.entries()) {
+      if (los) assert.ok(!(s.kind === 'angriff' && s.by === 'gegner'), 'getrennt greifen sie nicht an'); if (s.kind !== 'chef') continue;
+      if (s.was === 'wankt') { wankt++; assert.equal(s.wert, --halt); assert.ok(halt >= W.mindestens); assert.equal(s.von, vorn); }
+      if (s.was === 'getauscht' || s.was === 'rankeriss') { assert.ok(!los); assert.equal(s.von, vorn = 1 - vorn); assert.equal(s.tuer, ++wickel); assert.ok(S.filter(x => x.by !== 'gegner' && x.kind !== 'chef' && x.i < s.i).length >= halt); halt = W.kette; if (s.was === 'getauscht') { getauscht++; assert.ok(wickel < W.wickel); } else { riss++; assert.equal(wickel, W.wickel); los = true; dmg = b.dmg; } }
+      if (s.was === 'reigen') { reigen++; assert.ok(!los); assert.equal(s.von, vorn = 1 - vorn); assert.equal(s.tuer, wickel = Math.max(0, wickel - 1)); assert.equal(s.wert, halt = Math.min(W.kette, halt + W.faengt)); assert.equal(S.slice(i + 1).filter(x => x.kind === 'angriff' && x.by === 'gegner').length, 2); }
+      if (s.was === 'verbunden') { assert.ok(los); los = false; assert.equal(s.von, vorn = 1 - vorn); assert.equal(s.tuer, wickel = 0); halt = W.kette; assert.ok(b.dmg > dmg); }
+    } }); assert.ok(wankt > 0 && getauscht > 0 && (o.cards ? reigen : riss) > 0 /* starke Ketten lassen ihnen keine Zeit für den Reigen */, `${riss} ${getauscht} ${reigen} ${wankt}`);
+  }
+  assert.ok(W.los > W.auf && W.auf > W.zu);
+});
 test('Froschkönig: Die Kugel wird nur schwerer, bis sie einen von beiden begräbt, deine Ketten stoßen sie zu ihm zurück', () => {
   let ihn = 0, dich = 0; const K = B.froschkoenig;
   for (const cards of [STARK, STARK.slice(0, 4), ['schleif']] as CardId[][]) for (let seed = 0; seed < 3; seed++) {
