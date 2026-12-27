@@ -60,7 +60,7 @@ h2,h3{letter-spacing:.012em}
 .zl .mal{flex:none;font-style:normal;font-weight:600;color:#ffe8b8;padding-left:4px}.zl .zahl{flex:none;margin-left:6px;font:400 34px/1 'Pirata One',serif;color:#ffd98a}.zl.jetzt .kette~.zahl{font-size:66px;color:#ffe2a0;text-shadow:0 0 24px #ff7a1a,0 0 6px #000}.ein .zahl,.zl.ein .zahl{color:#ff6f56}.tot{flex:none;color:#ff5a4a;font-weight:600}.plus{flex:none;display:flex;align-items:center;gap:4px;font-weight:600}.hei{color:#9df08c}.sch{color:#7fe6da}
 .strich{flex:none;display:flex;align-items:center;gap:16px;height:34px;font-size:23px;color:#8f877c}.strich:before,.strich:after{content:"";flex:1;height:1px;background:#8d846f50}
 /* Schein der Glieder darf über den Rand, nur zu lange Ketten werden links abgeschnitten */
-.rolle,.spalte{overflow:clip;overflow-clip-margin:44px}.zl.jetzt .kette:not(.voll){overflow:visible}
+.rolle,.spalte{overflow:clip;overflow-clip-margin:44px}.rolle{clip-path:inset(0 -44px -44px -44px)}.zl.jetzt .kette:not(.voll){overflow:visible}
 /* Kette: jedes Glied ein Medaillon, dazwischen echte Kettenglieder. --s ist sein Durchmesser */
 .zl{--s:var(--kl,36px)}.zl.jetzt{--s:var(--gr,86px)}
 .link{--c:#888;position:relative;z-index:1;flex:none;width:var(--s);height:var(--s)}.med{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:#0b090d 50% 26%/175% no-repeat;box-shadow:inset 0 0 calc(var(--s)*.2) calc(var(--s)*.06) #000,0 0 calc(var(--s)*.16) color-mix(in srgb,var(--c) 60%,#0000)}.med.wer{filter:brightness(1.25);background-size:88%;background-position:50% 40%;background-color:color-mix(in srgb,var(--c) 34%,#0b090d)}
@@ -76,7 +76,7 @@ h2,h3{letter-spacing:.012em}
 #banner{isolation:isolate}#banner:before{content:"";position:absolute;z-index:-1;left:50%;top:-50px;width:1500px;height:330px;translate:-50% 0;background:radial-gradient(closest-side,#050308b0,#05030870 50%,#0000)}
 #sum b{font:400 170px/1 'Pirata One',serif;color:#ffd27a}#banner b{font:400 96px/1.05 'Pirata One',serif}#banner b:after{content:"";display:block;width:900px;height:56px;margin:-4px auto 0;background:var(--ui-klinge) center/100% 100% no-repeat}
 #hint{border:solid #0000;border-width:22px 34px;border-radius:0;padding:0 12px;background:#0b090ce8 padding-box;border-image:var(--ui-rahmen) 260/70px stretch;bottom:296px}#hint.oben{top:210px}
-#ruf{top:196px}#leistung{top:206px}
+#ruf{top:200px;width:640px;height:267px} /* endet vor dem Helden: Ihn verdeckt nie etwas */ #leistung{top:206px}
 
 /* Stand des Runs in den Menüs, dieselben Teile */
 .leiste{right:48px;top:22px;gap:22px}.leiste .gesicht{width:98px;height:98px;margin-right:-44px;z-index:2}.leiste .leben{gap:0}.leiste .balken{width:318px;height:50px}.leiste .balken .num{font-size:27px}.leiste .zz{font:400 38px/1 'Pirata One',serif;color:#fff}.leiste .lz .i{font-size:40px}
