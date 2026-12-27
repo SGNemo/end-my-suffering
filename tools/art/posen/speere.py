@@ -21,4 +21,4 @@ for k, p in P.items():
 # Schaft: der mittlere Speer der Ruhepose; über dem Fell nur, was braun ist oder daran grenzt
 o = D['posen']['k1']['ort']; a = (*o['sp1'], *o['se1']); h, b = schaft.shape[:2]; t, v, l = abstand(h, b, a); c = cv2.GaussianBlur(schaft[..., :3], (0, 0), .8).astype('f'); m = ((c[..., 2] - c[..., 0] > 9) & (abs(v) < 70) & (t > -4) & (t < l + 30)).astype('u1'); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), 'u1')); n, L, st, _ = cv2.connectedComponentsWithStats(m); m = (L == 1 + np.argmax(st[1:, 4])).astype('u1'); m = cv2.dilate(m, np.ones((7, 7), 'u1')) * (schaft[..., 3] > 100)
 g = schaft.copy(); g[..., 3] = cv2.GaussianBlur(m.astype('f') * 255, (0, 0), 1); r = cv2.warpAffine(g, M, (int(l) + 50, 160), flags=cv2.INTER_CUBIC); cv2.imwrite(boss.R + 'assets/p_einhorn_speer.webp', r, [cv2.IMWRITE_WEBP_QUALITY, 90]); print('Schaft', r.shape, 'Einstich', (10, 60), 'lang', round(l))
-for n in ('kampf', 'reaktion', 'angriff'): shutil.copy(f'{q_}/einhorn_{n}.jpg', z_)
+for n in ('kampf', 'reaktion', 'angriff', 'moment'): shutil.copy(f'{q_}/einhorn_{n}.jpg', z_)

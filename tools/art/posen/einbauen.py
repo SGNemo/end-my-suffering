@@ -41,6 +41,7 @@ def stellen(m, h):
         y, x = np.unravel_index(g.argmax(), g.shape)
         if g[y, x] < .02: break
         aus.append([int(x), int(y), int(np.clip(h * (.06 + .3 * g[y, x]), 16, 90))]); Y, X = np.ogrid[:g.shape[0], :g.shape[1]]; g[(Y - y) ** 2 + (X - x) ** 2 < (h * .2) ** 2] = 0
+    if not aus and m.max() > .3: y, x = np.unravel_index(cv2.GaussianBlur(m.astype('f'), (0, 0), 6).argmax(), m.shape); return [[int(x), int(y), 32]]  # nur ein kleines Auge
     return aus or [[m.shape[1] // 2, m.shape[0] // 2, 40]]
 
 def wehen(a, k):
@@ -69,14 +70,16 @@ def baue(n, blaetter, spiegeln=False, gross=1., reaktion=1., breit=None, reihe='
         else: p = schneide(cv2.imread(bild), None, spiegeln)[nr - 1]; s = k * g * cv2.imread(blaetter[0]).shape[1] / cv2.imread(bild).shape[1]
         a = p[..., 3:] / 255.; q = cv2.resize(np.dstack([p[..., :3] * a, a * 255]).astype('f'), None, fx=s, fy=s, interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC); P[name] = np.dstack([np.clip(q[..., :3] / np.maximum(q[..., 3:] / 255, .02), 0, 255), np.clip(q[..., 3], 0, 255)]).astype('u1')
     # Regalböden, die Hohen zuerst
-    B = max(1100, max(p.shape[1] for p in P.values()) + 2 * LUFT); x = y = zeile = 0; ort = {}
+    B = max(1700 if zwei and len(P) > 5 else 1100, max(p.shape[1] for p in P.values()) + 2 * LUFT); x = y = zeile = 0; ort = {}
     for name in sorted(P, key=lambda q: -P[q].shape[0]):
         h, w = P[name].shape[:2]
         if x + w + 2 * LUFT > B: x = 0; y += zeile; zeile = 0
         ort[name] = (x + LUFT, y + LUFT); x += w + 2 * LUFT; zeile = max(zeile, h + 2 * LUFT)
     A = np.zeros((y + zeile, B, 4), 'u1'); L = np.zeros((y + zeile, B, 3), 'f'); E = {}
     for name, p in P.items():
-        X, Y = ort[name]; h, w = p.shape[:2]; m, o, z = leuchten(n, p); a = p[..., 3] / 255.; A[Y:Y + h, X:X + w] = p; L[Y:Y + h, X:X + w] = np.dstack([z, o, m]); s = a.sum(0); mitte = (s * np.arange(w)).sum() / s.sum(); u = a[int(h * .85):].sum(0); fuss = (u * np.arange(w)).sum() / max(u.sum(), 1)
+        X, Y = ort[name]; h, w = p.shape[:2]; m, o, z = leuchten(n, p); a = p[..., 3] / 255.
+        if n == 'falada' and name == 'moment': m = m.copy(); m[int(h * .4):] = 0  # ohne Maske leuchten nur seine Augen, die Maske am Zügel nicht
+        A[Y:Y + h, X:X + w] = p; L[Y:Y + h, X:X + w] = np.dstack([z, o, m]); s = a.sum(0); mitte = (s * np.arange(w)).sum() / s.sum(); u = a[int(h * .85):].sum(0); fuss = (u * np.arange(w)).sum() / max(u.sum(), 1)
         E[name] = dict(r=[X, Y, w, h], fuss=[round(mitte if name in ('liegt', 'rast') or n == 'irrlicht' else .5 * mitte + .5 * fuss), round(h * (1 - C['unter']))], licht=stellen(m, h), weh=wehen(a, P['ruhe'].shape[0]))
     cv2.imwrite(R + f'assets/p_pose_{als}.webp', A, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(R + f'assets/p_pose_{als}_l.webp', (L * 255).clip(0, 255).astype('u1'), [cv2.IMWRITE_WEBP_QUALITY, 86])
     sperre = open('/tmp/posen.sperre', 'w'); fcntl.flock(sperre, fcntl.LOCK_EX)  # mehrere Figuren dürfen gleichzeitig bauen
