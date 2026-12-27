@@ -86,7 +86,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
     }
     zielEl.classList.toggle('an', hot === boss || openIds.has(boss.id));
   };
-  await Promise.all([o.boden.show(WEG[etappe(c).ort] ?? 'wald', run.map.filter(n => n.id !== at).map((n): Muenze => { const [x, y] = pos(n); return { x, y, r: radius(n), art: STREIFEN.indexOf(art(n)) }; })), document.fonts.load("700 64px 'Grenze Gotisch'", '?')]); lights();
+  await Promise.all([o.boden.show(WEG[etappe(c).ort] ?? 'wald', run.map.filter(n => n.id !== at).map((n): Muenze => { const [x, y] = pos(n); return { x, y, r: radius(n), art: STREIFEN.indexOf(art(n)) }; })), document.fonts.load("700 64px 'Pirata One'", '?')]); lights();
   // Glut wandert auf den goldenen Wegen in Laufrichtung.
   const gl = el.querySelector<HTMLCanvasElement>('.glut')!.getContext('2d')!, funke = document.createElement('canvas'); funke.width = funke.height = 32; { const f = funke.getContext('2d')!, v = f.createRadialGradient(16, 16, 0, 16, 16, 16); v.addColorStop(0, '#fff3cf'); v.addColorStop(.18, '#ffb648'); v.addColorStop(.5, '#ff5a1440'); v.addColorStop(1, '#ff5a1400'); f.fillStyle = v; f.fillRect(0, 0, 32, 32); }
   const bunt = new Map<NodeKind, HTMLCanvasElement>(), funkeIn = (k: NodeKind): HTMLCanvasElement => { let b = bunt.get(k); if (!b) { b = document.createElement('canvas'); b.width = b.height = 32; const f = b.getContext('2d')!, v = f.createRadialGradient(16, 16, 0, 16, 16, 16), c = FARBE[k].map(z => z * 255 | 0).join(); v.addColorStop(0, '#fff'); v.addColorStop(.2, `rgb(${c})`); v.addColorStop(.5, `rgba(${c},.25)`); v.addColorStop(1, `rgba(${c},0)`); f.fillStyle = v; f.fillRect(0, 0, 32, 32); bunt.set(k, b); } return b; };

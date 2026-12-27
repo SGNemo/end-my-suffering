@@ -2,14 +2,14 @@ import { Anzeige, LANG, type Lage } from './leistung.ts';
 import * as natur from './natur.ts';
 import * as fx from './fx.ts';
 import { Combat } from '../core/combat.ts';
-import { B, CARDS, ENEMIES, CARD_IDS, FINSTERNIS, HERD, LADEN, MAX_TROOPS, STUFEN, TROOPS, TROOP_IDS } from '../core/data.ts';
+import { B, CARDS, ENEMIES, CARD_IDS, FINSTERNIS, HERD, LADEN, MAX_TROOPS, STUFEN, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import * as R from '../core/run.ts';
 import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
 import { auftakt, bossMusik, danach, kampfMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
-import { alles, ausbauBilder, brauche, ereignisBilder, freundeBilder, geschichtsBilder, heldenBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
+import { alles, ausbauBilder, brauche, ereignisBilder, freundeBilder, geschichtsBilder, heldenBilder, herdBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
 import { SCHRIFT, dauer, glut, nebel, spiele, zeichne } from './intro.ts';
 import type { Intro } from './intro.ts';
 import { Blattfigur } from './bossblatt.ts';
@@ -125,8 +125,8 @@ async function bereit(c: R.ChefId): Promise<void> {
 }
 async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   $('#glueck').hidden = true; stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1]; const chef = R.chef(r), B_ = CHEFTEXT[chef], E = R.etappe(chef), station = r.stage - r.akt * R.STAGES, eigen = c.enemies.map(e => CHEFBILD[e.id]).find(Boolean);
-  lager.hide(); await bereit(chef); if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); await eigen?.lade?.(stage); ui.show('hud', true); $('#relikte').innerHTML = reliktReihe(r.relikte ?? []); ui.route(station, R.felder(chef)); $('#ort').textContent = p.kind === 'boss' ? B_.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${E.name}: ${station + 1} von ${R.felder(chef)}`;
-  ui.logKampf($('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto, E.ort); dbg.state = 'kampf'; const lied = p.kind === 'boss' ? bossMusik(chef) : kampfMusik(E.ort), spaeter = lied === 'boss' && !!eigen?.intro; if (!spaeter) musik(lied); // Ein eigenes Stück beginnt schon unter dem Intro, das allgemeine erst danach
+  lager.hide(); await bereit(chef); if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); await eigen?.lade?.(stage); ui.show('hud', true); ui.tafeln(r, p.kind === 'boss' ? { id: chef, name: B_.name } : null); $('#relikte').innerHTML = reliktReihe(r.relikte ?? []); ui.route(station, R.felder(chef)); $('#ort').textContent = p.kind === 'boss' ? E.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${E.name}: ${station + 1} von ${R.felder(chef)}`;
+  ui.logKampf(p.kind === 'boss' ? B_.name : $('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto, E.ort); dbg.state = 'kampf'; const lied = p.kind === 'boss' ? bossMusik(chef) : kampfMusik(E.ort), spaeter = lied === 'boss' && !!eigen?.intro; if (!spaeter) musik(lied); // Ein eigenes Stück beginnt schon unter dem Intro, das allgemeine erst danach
   if (p.kind === 'boss') { if (chef === 'faenger') await vorstellen(INTRO_FAENGER); else if (eigen?.intro) { await vorstellen(eigen.intro); if (spaeter) musik(lied); } ui.banner(B_.name, B_.auftritt); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
   else if (r.stage === 1) hint('kette', 'Unten links steht, was du austeilst und was dabei was ausgelöst hat. Rechts steht, was du einsteckst. Ein Klick darauf zeigt das ganze Log.'); else if (p.kind === 'boss' && B_.tipp) { const f = fight; hint(chef, B_.tipp); void sleep(7 * save.set.speed).then(() => { if (fight === f) ui.hint(''); }); } else ui.hint('');
@@ -352,7 +352,7 @@ async function finish(r: Run): Promise<void> {
 
 // ---------- Herdfeuer ----------
 /** Der Ort, an dem man Glut ausgibt: aus dem Menü und nach jedem Run. */
-async function feuerstelle(los: string, seite?: Herdseite): Promise<void> { ui.show('hud', false); lager.hide(); dbg.state = 'feuerstelle'; musik('walzer'); await herdplatz({ meta: save.meta, ruhig: save.set.calm, los, seite, gekauft: keep, tick: f => ticks.push(f) }); }
+async function feuerstelle(los: string, seite?: Herdseite): Promise<void> { ui.show('hud', false); lager.hide(); dbg.state = 'feuerstelle'; musik('walzer'); await gleich(herdBilder(true)); await herdplatz({ meta: save.meta, ruhig: save.set.calm, los, seite, gekauft: keep, tick: f => ticks.push(f) }); }
 /** Die Szene hinter dem Hauptmenü, sie lebt, solange es offen ist. Im ruhigen Modus steht das Bild. */
 let menueAn = false;
 async function menue(an: boolean): Promise<void> {
@@ -361,19 +361,18 @@ async function menue(an: boolean): Promise<void> {
 /** Stellt vor jeden Menüpunkt eine Kerze. Der erste brennt, die anderen gehen an, wenn die Maus auf sie zeigt. */
 function kerzen(): void {
   const o = [...document.querySelectorAll<HTMLElement>('.herd:not(.weg) .opt')], r = $('#spiel').getBoundingClientRect(), k = 1920 / r.width; let auf = -1;
-  const stell = (): void => { titel.mass = o.length > 4 ? .74 : 1; titel.kerzen = o.map((b, i) => { const q = b.getBoundingClientRect(); return { x: (q.left - r.left) * k + 44, y: (q.top + q.height / 2 - r.top) * k - (o.length > 4 ? 6 : 12), an: i === auf ? 1 : i === 0 ? (auf < 0 ? .72 : .4) : 0 }; }); titel.regung = auf < 0 ? '' : (o[auf]!.querySelector<HTMLElement>('[data-r]')?.dataset.r ?? '') as Regung; };
+  const stell = (): void => { titel.mass = o.length > 4 ? .74 : 1; titel.kerzen = o.map((b, i) => { const q = b.getBoundingClientRect(); return { x: (q.left - r.left) * k - 34, y: (q.top + q.height / 2 - r.top) * k - (o.length > 4 ? 6 : 12), an: i === auf ? 1 : i === 0 ? (auf < 0 ? .72 : .4) : 0 }; }); titel.regung = auf < 0 ? '' : (o[auf]!.querySelector<HTMLElement>('[data-r]')?.dataset.r ?? '') as Regung; };
   o.forEach((b, i) => { b.addEventListener('pointerenter', () => { auf = i; stell(); }); b.addEventListener('pointerleave', () => { if (auf === i) { auf = -1; stell(); } }); }); stell();
 }
 async function home(): Promise<void> {
   for (;;) {
-    const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + 1.4 * R.herdGlanz(m); ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); void heldenBilder(false).catch(() => {}); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const geht = R.angebot(m).filter(a => a.preis <= m.glut).length;
-    const offen = R.offeneGefaehrten(m), tr = TROOP_IDS.map(t => { const free = offen.includes(t); return `<span class="${free ? '' : 'zu'}"><i>${bild(t)}</i><small>${free ? TROOPS[t].name : TROOPS[t].unlock}</small></span>`; }).join('');
+    const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + 1.4 * R.herdGlanz(m); ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); void heldenBilder(false).catch(() => {}); void herdBilder(false).catch(() => {}); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const geht = R.angebot(m).filter(a => a.preis <= m.glut).length;
     const punkt = (n: string, r: Regung = '', klein = ''): string => `<b data-r="${r}">${n}</b>${klein ? `<small>${klein}</small>` : ''}`;
-    const wahl = ui.choose({ title: 'End My Suffering', sub: 'Demo. Der Titel ist nur ein Platzhalter.', cls: `herd ${2 + (alt ? 1 : 0) + (R.langFrei(m) ? 1 : 0) > 3 ? 'dicht' : ''}`, extra: `<div class="truppen">${tr}<p>${offen.length === TROOP_IDS.length ? `Alle ${TROOP_IDS.length} Gefährten sind frei.` : `${offen.length} von ${TROOP_IDS.length} Gefährten frei. ${TROOPS[TROOP_IDS.find(t => !offen.includes(t))!].unlock}`}</p></div>`, opts: [
+    const wahl = ui.choose({ title: 'End My Suffering', sub: 'Demo', cls: `herd ${2 + (alt ? 1 : 0) + (R.langFrei(m) ? 1 : 0) > 3 ? 'dicht' : ''}`, opts: [
       ...(alt ? [{ html: punkt('Weiterspielen', 'los', R.etappe(R.chef(alt)).name), cls: 'punkt erst' }] : []),
       { html: punkt(m.runs || alt ? 'Neuer Run' : 'Run starten', 'los'), cls: `punkt ${alt ? '' : 'erst'}` },
       ...(R.langFrei(m) ? [{ html: punkt('Der lange Weg', 'lang', 'alle Bosse, über 30 Minuten'), cls: 'punkt' }] : []),
-      { html: `${punkt('Herdfeuer', 'herd', geht ? 'du kannst dir etwas aussuchen' : 'Stärke, Builds, Taten')}<span class="preis">${icon('glut')}${m.glut}</span>`, cls: `punkt feuer ${geht ? 'lockt' : ''}` },
+      { html: `${punkt('Herdfeuer', 'herd', geht ? 'du hast genug Glut' : 'Stärke, Builds, Taten')}<span class="preis">${icon('glut')}${m.glut}</span>`, cls: `punkt feuer ${geht ? 'lockt' : ''}` },
       { html: punkt('Einstellungen'), cls: 'punkt' }],
       foot: lahm ? 'Dein Browser spielt gerade ohne Grafikkarte, deshalb läuft alles langsamer und unschärfer. Schalte in seinen Einstellungen unter „System“ die Grafikbeschleunigung ein und starte ihn neu.' : alt ? '' : m.runs ? `${m.runs} ${m.runs === 1 ? 'Run' : 'Runs'}, ${m.wins} ${m.wins === 1 ? 'Sieg' : 'Siege'}, längste Kette ${m.bestChain} Glieder. Leben ${R.metaHp(m)}.<br>${R.openCards(m).length} von ${CARD_IDS.length} Karten frei. ${R.nextUnlock(m)}${saved ? '' : ' Achtung: Dein Browser speichert den Fortschritt nicht.'}` : `${altDa() ? 'Das Herdfeuer ist neu, deshalb fängst du neu an. Dein alter Spielstand liegt unberührt daneben.<br>' : ''}Dein erster Run wird vermutlich scheitern. Das ist so gedacht: Glut bekommst du trotzdem.` }); kerzen(); const i = await wahl;
     unlock(); speed(); const was = [...(alt ? ['alt'] : []), 'neu', ...(R.langFrei(m) ? ['lang'] : []), 'herd', 'set'][i];
@@ -394,7 +393,7 @@ function settings(done: () => void, head = '<h2>Einstellungen</h2>', withGiveUp 
   });
 }
 $('#tempo').onclick = e => {
-  const b = (e.target as HTMLElement).closest('button'); if (!b || !fight || paused) return; unlock();
+  const b = (e.target as HTMLElement).closest('button'); if (!b || b.id === 'pause' || !fight || paused) return; unlock();
   if (b.dataset.v) { speed(+b.dataset.v); keep(); } else { fight.skip = true; ui.hint(''); }
 };
 $('#pause').onclick = () => { if (!fight || paused) return; paused = true; settings(() => { paused = false; }, '<h2>Pause</h2>', true); };
@@ -405,7 +404,7 @@ function deck(r: Run): void {
   const S = Object.keys(STUFEN) as (keyof typeof STUFEN)[], zahl = S.map(k => [k, r.cards.filter(c => CARDS[c].stufe === k).length] as const).filter(x => x[1]);
   ui.sheet(`<div class="kopfzeile"><h2>Deine Karten</h2><p>${zahl.map(([k, n]) => `<span class="st-${k}">${n} ${STUFEN[k].name}</span>`).join('')}</p></div><div class="liste">${r.cards.map(c => `<div class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c, null, false, ist(r, c))}</div>`).join('') || '<p class="nix">Noch keine.</p>'}</div>${r.troops.length ? `<h2>Deine Gefährten</h2><div class="tliste">${r.troops.map(t => `<div class="${t.hp > 0 ? '' : 'aus'}" style="--c:${COL[TROOPS[t.id].farbe]}"><i>${bild(t.id)}</i><div><h3>${TROOPS[t.id].name}</h3>${t.hp > 0 ? '' : '<p class="haken">Ohnmächtig bis zum Lagerfeuer</p>'}<p>${TROOPS[t.id].ruf}</p><p>${gabe(t.id, 'passiv', t.passiv)}</p><p>${gabe(t.id, 'aktiv', t.aktiv)}</p></div></div>`).join('')}</div>` : ''}${r.relikte?.length ? `<div class="reihe-relikte">${r.relikte.map(id => `<p>${reliktIcon(id)}<span><b>${RELIKTE[id].name}</b><br>${reliktText(id)}</span></p>`).join('')}</div>` : ''}`, () => { paused = false; }).classList.add('voll');
 }
-$('#karten').onclick = () => { if (fight && run) deck(run); };
+$('#heldtafel').onclick = e => { if (fight && run && (e.target as HTMLElement).closest('#karten')) deck(run); };
 
 /** Nur für Tests und Screenshots: ein bestimmter Kampf. */
 async function testFight(o: { cards: CardId[]; troops: TroopId[]; enemies: EnemyId[]; tier: number; hp?: number; boss?: boolean; chef?: R.ChefId; zaehne?: number; seed?: number; relikte?: RelikId[]; besser?: CardId[] }): Promise<void> {

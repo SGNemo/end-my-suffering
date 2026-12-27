@@ -22,7 +22,7 @@ function seite(zeichen: (g: Ctx) => void): HTMLCanvasElement {
 /** Kopf: Gesicht im Schatten unter dem schiefen Zylinder. */
 const kopf = (g: Ctx): void => { g.save(); g.rotate(-.10); g.beginPath(); g.moveTo(-34, -72); g.quadraticCurveTo(0, -80, 40, -70); g.quadraticCurveTo(30, -44, 32, -18); g.lineTo(-30, -18); g.quadraticCurveTo(-26, -44, -34, -72); g.fill(); g.beginPath(); g.ellipse(0, -10, 58, 9, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(-31, 4); g.lineTo(-27, 34); g.quadraticCurveTo(-14, 60, 0, 64); g.quadraticCurveTo(14, 60, 27, 34); g.lineTo(31, 4); g.quadraticCurveTo(0, 12, -31, 4); g.fill(); g.restore(); };
 const augen = (g: Ctx): void => { g.fillStyle = '#2a1504'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 6 + 1, 24); g.quadraticCurveTo(s * 15, 15, s * 24, 19); g.quadraticCurveTo(s * 15, 27, s * 6 + 1, 24); g.fill(); } };
-const zahl = (g: Ctx): void => { g.font = "700 150px 'Grenze Gotisch',serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', 0, 6); for (const s of [-1, 1]) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = i % 2 ? 5 : 12; g.lineTo(s * 62 + r * Math.cos(a), r * Math.sin(a)); } g.fill(); } };
+const zahl = (g: Ctx): void => { g.font = "700 150px 'Pirata One',serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', 0, 6); for (const s of [-1, 1]) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = i % 2 ? 5 : 12; g.lineTo(s * 62 + r * Math.cos(a), r * Math.sin(a)); } g.fill(); } };
 let seiten: Record<Muenze, HTMLCanvasElement> | undefined;
 const lade = (): Record<Muenze, HTMLCanvasElement> => seiten ??= { kopf: ((): HTMLCanvasElement => { const c = seite(kopf), g = c.getContext('2d')!; g.setTransform(1, 0, 0, 1, R + 4, R + 4); g.rotate(-.05); augen(g); return c; })(), zahl: seite(zahl) };
 
@@ -39,7 +39,7 @@ export function male(g: Ctx, t: number, m: Muenze): void {
   g.save(); g.scale(1, h); if (!gut && t > STEHT) g.filter = `brightness(${1 - .35 * sanft(STEHT, STEHT + .3, t)}) saturate(${1 - .5 * sanft(STEHT, STEHT + .3, t)})`; g.drawImage(S[vorn], -r, -r, 2 * r, 2 * r); g.restore();
   // Glanz wandert über die Fläche, solange sie sich dreht
   g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * (.5 * (1 - h) + .35 * blitz); g.fillStyle = '#ffe6b0'; g.beginPath(); g.ellipse(0, 0, r, r * h, 0, 0, TAU); g.fill(); g.restore();
-  const w = sanft(STEHT, STEHT + .12, t) * (1 - sanft(GEHT, GEHT + .2, t)); if (w > 0) { g.globalAlpha = w; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.shadowColor = '#000'; g.shadowBlur = 14; g.font = "700 84px 'Grenze Gotisch',serif"; g.fillStyle = gut ? '#ff9ccf' : '#a9a2b8'; g.fillText(gut ? 'Kopf' : 'Zahl', OBEN[0] + 112, OBEN[1] + 26); g.shadowBlur = 0; } g.globalAlpha = 1;
+  const w = sanft(STEHT, STEHT + .12, t) * (1 - sanft(GEHT, GEHT + .2, t)); if (w > 0) { g.globalAlpha = w; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.shadowColor = '#000'; g.shadowBlur = 14; g.font = "700 84px 'Pirata One',serif"; g.fillStyle = gut ? '#ff9ccf' : '#a9a2b8'; g.fillText(gut ? 'Kopf' : 'Zahl', OBEN[0] + 112, OBEN[1] + 26); g.shadowBlur = 0; } g.globalAlpha = 1;
 }
 /** Spielt den Wurf ab, wartet bis er vorbei ist. ruhig: nur die liegende Münze, ohne Flug. */
 export async function wirf(c: HTMLCanvasElement, m: Muenze, tempo: number, ruhig: boolean, warte: (s: number) => Promise<void>): Promise<void> {

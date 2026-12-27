@@ -1,14 +1,16 @@
 /** Handgezeichnete Zeichen für Signale und Karten. */
 import type { CardId, Sig, TroopId } from '../core/data.ts';
+import Z from './zeichenorte.json' with { type: 'json' };
+/** Formen der Zeichen. Zu sehen sind sie als geschmiedete Reliefs (assets/ui_zeichen.webp): nach jeder Änderung hier tools/art/ui/zeichen.py laufen lassen. */
 const P: Record<string, string> = {
   kerze: '<path d="M24 2c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 4-7 7-13Z" fill="#ff9a35"/><path d="M24 10c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 2-3 3-6Z" fill="#fff0b8"/><path d="M16 25h16v17H16Z" fill="#efe4d0"/><path d="M16 25h16c0 4-3 3-4 6s-3 1-4-2-3 5-5 2-3-2-3-6Z" fill="#fffaf0"/><path d="M10 41h28v4H10Z" fill="#c79a3c"/>',
   muenze: '<circle cx="24" cy="24" r="19" fill="#d9b25a"/><circle cx="24" cy="24" r="14" fill="none" stroke="#7a5a22" stroke-width="2.6"/><path d="M24 13c5 0 8 3 8 8 0 3-1 4-3 5v5H19v-5c-2-1-3-2-3-5 0-5 3-8 8-8Z" fill="#fff1c4"/>',
   grab: '<path d="M12 42V19a12 12 0 0 1 24 0v23Z" fill="#8f9bb0"/><path d="M24 16v14M18 21h12" stroke="#20283a" stroke-width="3.400" stroke-linecap="round"/><path d="M4 40h40v5H4Z" fill="#4a3a2c"/>',
   schere: '<path d="M36 3 25 24l-3 7-4-2 3-7L31 2ZM12 3l11 21 3 7 4-2-3-7L17 2Z" fill="#dfe7f2"/><circle cx="15" cy="37" r="6" fill="none" stroke="#e3202c" stroke-width="4"/><circle cx="33" cy="37" r="6" fill="none" stroke="#e3202c" stroke-width="4"/>',
   axt: '<path d="M40 5 43 8 21 33 15 28Z" fill="#dfe7f2"/><path d="M43 8 21 33 18 30.500Z" fill="#9fb0c8"/><path d="M10 25 23 38 20 41 7 28Z" fill="#e0a83c"/><path d="M13 33 15 35 8 43 5 40Z" fill="#5a3f8a"/>',
-  tropfen: '<path d="M24 4c7 11 13 17 13 26a13 13 0 0 1-26 0C11 21 17 15 24 4Z" fill="#e3202c"/><path d="M17 30c0 5 3 8 7 9" fill="none" stroke="#ffc4b8" stroke-width="3" stroke-linecap="round"/>',
+  tropfen: '<path d="M24 4c7 11 13 17 13 26a13 13 0 0 1-26 0C11 21 17 15 24 4Z" fill="#b8101c"/>',
   blitz: '<path d="M28 3 10 27h11l-4 18 21-27H26Z" fill="#ffc533"/><path d="M28 3 26 18h12" fill="none" stroke="#fff3c4" stroke-width="2"/>',
-  herz: '<path d="M24 42C8 31 5 23 7 16c3-8 13-8 17 0 4-8 14-8 17 0 2 7-1 15-17 26Z" fill="#5fd65a"/><path d="M13 17c1-3 3-4 5-4" fill="none" stroke="#eaffdd" stroke-width="3" stroke-linecap="round"/>',
+  herz: '<path d="M24 42C8 31 5 23 7 16c3-8 13-8 17 0 4-8 14-8 17 0 2 7-1 15-17 26Z" fill="#3c9a4c"/>',
   schild: '<path d="M24 4 41 10c1 17-4 28-17 35C11 38 6 27 7 10Z" fill="#17b8ab"/><path d="M24 9v30M12 20h24" stroke="#d8fffa" stroke-width="2.5"/>',
   bruch: '<path d="M22 5 7 10c-1 15 3 25 12 32l3-13-7-7 9-6Z" fill="#17b8ab"/><path d="m28 6 13 4c1 13-2 23-11 30l-1-11 5-8-8-4Z" fill="#0f8f8a"/>',
   schaedel: '<path d="M24 5c11 0 18 7 18 17 0 6-3 9-6 11v8H12v-8c-3-2-6-5-6-11C6 12 13 5 24 5Z" fill="#e9e2cf"/><circle cx="17" cy="23" r="5" fill="#15111c"/><circle cx="31" cy="23" r="5" fill="#15111c"/><path d="M24 28v4M19 36v5M24 36v5M29 36v5" stroke="#15111c" stroke-width="2.4"/>',
@@ -20,7 +22,7 @@ const P: Record<string, string> = {
   zahn: '<path d="M6 12c10-6 26-6 36 0l-5 9-4-5-3 14-4-14h-4l-4 14-3-14-4 5Z" fill="#fff3d6"/>',
   egel: '<path d="M7 34c0-13 9-18 17-18 5 0 6-8 13-8 5 0 7 7 3 12-5 6-6 20-18 21C13 42 7 40 7 34Z" fill="#e0525e"/><circle cx="37" cy="13" r="3" fill="#15111c"/>',
   kroete: '<path d="M6 36c0-13 7-20 16-20 1-5 10-7 12 0 7 2 10 8 9 13-1 4-5 5-9 5l3 6H12Z" fill="#9aa0b0"/><circle cx="29" cy="16" r="4" fill="#15111c"/>',
-  gift: '<path d="M24 5c8 10 14 17 14 25a14 14 0 0 1-28 0C10 22 16 15 24 5Z" fill="#a24bff"/><circle cx="19" cy="29" r="3.4" fill="#170a26"/><circle cx="29" cy="29" r="3.4" fill="#170a26"/><path d="M20 37h8" stroke="#170a26" stroke-width="2.6"/><path d="M16 23c1-4 3-6 5-8" fill="none" stroke="#e9ccff" stroke-width="2.6" stroke-linecap="round"/>',
+  gift: '<path d="M18 3h12v5h-2v9l11 19c3 5 0 9-5 9H14c-5 0-8-4-5-9l11-19V8h-2Z" fill="#8f86a8"/><path d="M18 25h12l7 12c1 3 0 5-3 5H14c-3 0-4-2-3-5Z" fill="#a24bff"/><circle cx="20" cy="35" r="3" fill="#e9ccff"/><circle cx="28" cy="32" r="2.200" fill="#e9ccff"/>',
   feuer: '<path d="M22 2c3 9 15 14 15 28a13 13 0 0 1-26 0c0-6 3-9 5-13 2 2 3 4 4 7 3-6 4-14 2-22Z" fill="#ff5a14"/><path d="M25 20c3 5 6 8 6 13a7 7 0 0 1-14 0c0-4 3-5 4-8 2 1 3 2 3 4 1-3 1-6 1-9Z" fill="#ffd24a"/>',
   krit: '<path d="M24 2l4 16 16 6-16 6-4 16-4-16-16-6 16-6Z" fill="#ff6fae"/><circle cx="24" cy="24" r="5" fill="#fff"/>',
   tempo: '<path d="M6 10 22 24 6 38V28l5-4-5-4ZM24 10l18 14-18 14V28l5-4-5-4Z" fill="#f0b27a"/>',
@@ -38,7 +40,8 @@ const P: Record<string, string> = {
   herzdunkel: '<path d="M24 42C8 31 5 23 7 16c3-8 13-8 17 0 4-8 14-8 17 0 2 7-1 15-17 26Z" fill="#2a1230" stroke="#ff3d5a" stroke-width="3"/><path d="m24 14-4 8 7 4-4 9" fill="none" stroke="#ff3d5a" stroke-width="2.6"/>',
   glut: '<path d="M25 3c2 9 13 14 13 27a14 14 0 0 1-28 0c0-7 5-10 7-16 3 3 4 5 4 8 4-5 5-12 4-19Z" fill="#ff7a2a"/><path d="M24 24c4 5 6 8 6 12a6 6 0 0 1-12 0c0-4 4-6 6-12Z" fill="#ffe08a"/>',
 };
-export const icon = (k: string, cls = ''): string => `<svg class="i ${cls}" viewBox="0 0 48 48" aria-hidden="true">${P[k] ?? ''}</svg>`;
+const zeichenLage = (k: string): string => { const i = Z.namen.indexOf(k); return `${(i % Z.spalten) / (Z.spalten - 1) * 100}% ${Math.floor(i / Z.spalten) / (Z.zeilen - 1) * 100}%`; };
+export const icon = (k: string, cls = ''): string => P[k] ? `<svg class="i ${cls}" style="background-position:${zeichenLage(k)}" aria-hidden="true"></svg>` : '';
 /** Auslöser und Folge. Ohne Auslöser wirkt die Karte immer und zeigt nur ein Zeichen. */
 export const CARD_ICONS: Record<CardId, [string, string, string?, string?]> = {
   klinge: ['axt', 'tropfen'], adern: ['tropfen', 'tropfen', '', '+1'], durst: ['tropfen', 'herz'], henker: ['axt', 'tropfen', '5', '!'], ansteckung: ['schaedel', 'tropfen', '', '×2'], gewitter: ['axt', 'blitz', '3'],

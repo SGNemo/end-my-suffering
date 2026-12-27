@@ -60,12 +60,12 @@ void main(){ vec2 p=v*G, q=(p-G*.5)/1.022+G*.5; vec3 c;
   vec2 kd=q-kp; c+=vec3(1.,.46,.13)*kr*(.20*exp(-dot(kd,kd)/1500.)+.075*exp(-dot(kd,kd)/16000.));
   if(abs(kd.x)<60.&&kd.y<30.&&kd.y>-120.){ for(int i=0;i<6;i++){ vec2 k=i==0?vec2(1121.,495.):i==1?vec2(1131.,500.):i==2?vec2(1138.,487.):i==3?vec2(1147.,500.):i==4?vec2(1158.,491.):vec2(1168.,498.); c+=flamme(q-kp+vec2(1145.,495.),k+vec2(0.,5.),20.+30.*uR.x,float(i))*(.30+.5*uR.x); } }
   // Links ruht das Bild, damit das Menü lesbar bleibt
-  c*=mix(.40,1.,smoothstep(330.,1010.,p.x+(p.y-540.)*.12)); c*=.42+.58*smoothstep(1.32,.42,length((v-vec2(.56,.47))*vec2(1.3,1.35)));
+  c*=mix(.42,1.,smoothstep(330.,960.,p.x+(p.y-540.)*.12)); c*=1.28*(.55+.45*smoothstep(1.32,.42,length((v-vec2(.56,.47))*vec2(1.3,1.35))));
   // Kerzen des Menüs beleuchten Dunst und Schriftzug
   vec3 WA=vec3(1.,.50,.16); float ks=0.; for(int i=0;i<uZ;i++){ vec2 d=p-uL[i].xy+vec2(0.,24.); float g=uL[i].z*fk*uV; c+=WA*g*(.085*exp(-dot(d,d)/2600.)+.030*exp(-dot(d,d)/42000.)*(.6+.8*ne)); ks+=g*exp(-length(d*vec2(.6,1.))/360.); }
   // Schriftzug aus Eisen: kaltes Licht vom Himmel, warmes von den Kerzen, Glut in den Rissen
   vec2 su=(p-uP*vec2(5.,2.5)-uO.xy)/uO.zw; if(uV>.003&&su.x>-.05&&su.x<1.05&&su.y>-.05&&su.y<1.1){ float sch=textureLod(uS,su-vec2(.008,.020),3.).a; c*=1.-.72*sch*uV; vec4 s=texture(uS,su); vec4 sw=textureLod(uS,su,4.); float at=.55+.45*vn(vec2(su.x*5.-uT*.16,su.y*3.+uT*.22));
-    vec3 GL=vec3(1.,.24,.035); c+=GL*sw.b*at*(.16+.3*ks)*uV; if(s.a>.003){ vec3 t=pow(s.rgb/s.a,vec3(2.2)); vec2 md=(su-.5-uP*.5)*vec2(1.6,1.); float gl=exp(-dot(md,md)*7.); vec3 e=t.r*KA*(.30+.55*gl+uW.y*1.5+uW.w*2.6)+t.g*WA*(.16+1.5*ks+.25*gl)+GL*pow(t.b,1.2)*at*(1.7+2.*ks); e+=vec3(1.,.75,.4)*pow(t.b,3.)*at*.8; c=mix(c,e,s.a*uV); } }
+    vec3 GL=vec3(1.,.24,.035); c+=GL*sw.b*at*(.16+.3*ks)*uV; if(s.a>.003){ vec3 t=pow(s.rgb/s.a,vec3(2.2)); vec2 md=(su-.5-uP*.5)*vec2(1.6,1.); float gl=exp(-dot(md,md)*7.); vec3 e=t.r*mix(KA,vec3(.9,.92,1.),.4)*(.95+.8*gl+uW.y*1.5+uW.w*2.6)+t.g*WA*(.42+1.5*ks+.25*gl)+GL*pow(t.b,1.2)*at*(1.7+2.*ks); e+=vec3(1.,.75,.4)*pow(t.b,3.)*at*.8; c=mix(c,e,s.a*uV); } }
   // Kerzen selbst: Wachs leuchtet von innen
   for(int i=0;i<uZ;i++){ vec2 d=(p-uL[i].xy)/(.56*uG); float g=uL[i].z*uV; vec2 ku=(d+vec2(75.,60.))/vec2(150.,240.); if(ku.x>.01&&ku.x<.99&&ku.y>.01&&ku.y<.99){ vec4 k=textureLod(uK,vec2((ku.x+float(int(uL[i].w)%3))/3.,ku.y),.6); if(k.a>.003){ vec3 t=pow(k.rgb/k.a,vec3(2.2)); c=mix(c,t.r*vec3(1.,.56,.22)*g*fk*1.25+t.g*KA*(.13+uW.y*.5+uW.w*.8)+t.b*WA*.16*(ks+.3),k.a*uV); } c+=vec3(1.,.3,.05)*exp(-dot(d-vec2(1.,2.),d-vec2(1.,2.))/9.)*(1.-g)*.5*uV; }
     if(g>.02&&abs(d.x)<120.&&d.y<30.&&d.y>-190.) c+=flamme(p,uL[i].xy+vec2(1.,2.),(30.+30.*g)*uG*min(1.,g*3.),uL[i].w+9.)*min(1.,g*1.6); }
