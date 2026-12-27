@@ -14,6 +14,12 @@ STUECKE = {
     'kampf_schloss': dict(datei='Dance_of_the_Glass_Blade.mp3', art='ausklang', teile=[(0, 76.88), (83.28, 110.48), (123.28, 179.28)], ziel=6.48),   # 150/min
     'kampf_stadt': dict(datei='The_Quarrys_Last_Turn.mp3', art='ausklang', teile=[(0, 51.273), (57.673, 115.273), (128.073, 179.273)], ziel=0.073),   # 150/min
     'kampf_lebkuchen': dict(datei='Crown_of_Jagged_Steel.mp3', art='ausklang', teile=[(0, 51.28), (57.68, 76.88), (89.68, 177.68)], ziel=0.08),   # 150/min
+    'kampf_winter': dict(datei='Frozen_Blade.flac', art='blende', teile=[(0, 128.027)], ziel=9.627),   # 150/min
+    'kampf_dorn': dict(datei='Nightwood_Hunt.flac', art='ausklang', teile=[(1.1, 161.247)], ziel=20.447),   # 150/min
+    'kampf_theater': dict(datei='Grand_Ruin.flac', art='blende', teile=[(0, 128.08)], ziel=6.48),   # 150/min
+    'kampf_gruft': dict(datei='Shadowed_Shelves.flac', art='ausklang', teile=[(0, 121.66), (134.46, 185.66)], ziel=12.86),   # 150/min, der Einbruch bei 122 bis 134 s fehlt
+    'kampf_hoelle': dict(datei='Relentless_Flame.flac', art='blende', teile=[(.5, 154.22), (160.62, 179.82)], ziel=26.22),   # 150/min, der Einbruch bei 154 bis 160 s fehlt, Takt 112 klingt wie Takt 16
+    'abspann': dict(datei='New_Dawn.flac', art='ausklang', teile=[(.18, 104.2)], ziel=.229),   # 96/min, läuft bis zum Verklingen
     'ereignis': dict(datei='The_Midnight_Bargain.mp3', art='ausklang', teile=[(0, 116.973)], ziel=0.216),   # 74/min, 36 Takte
     'niederlage': dict(datei='Waltz_for_a_Broken_Shield.mp3', art='ausklang', teile=[(0, 117.478)], ziel=0.087),   # 92/min im Dreivierteltakt, läuft bis zum Verklingen
     'sieg': dict(datei='When_the_Candles_Burn_Low.mp3', art='ausklang', teile=[(0, 63.6)], ziel=.1),   # freies Tempo um 135/min, läuft bis zum Verklingen
@@ -37,6 +43,13 @@ STUECKE = {
     'einhorn': dict(datei='Cursed_Horn.flac', art='blende', teile=[(0.93, 124.702)], ziel=14.988),   # 175/min, der fast stumme Anfang fehlt
     'teufel': dict(datei='Fiends_Gambit.flac', art='blende', teile=[(0, 109.456)], ziel=10.79),   # 180/min, der Anfang mit seinen Pausen läuft nur einmal, die Schlussschläge fehlen
     'zahnfee': dict(datei='Tooth_Fairy.flac', art='blende', teile=[(0.17, 88.201)], ziel=11.401),   # 150/min
+    # Für Bosse, die noch nicht im Spiel sind. Geschnitten liegen sie im Projektordner toene/musik/kommende-bosse/, die Dateien kommen erst mit dem Boss nach assets/.
+    'froschkoenig': dict(datei='Crown_of_Stone.flac', art='blende', teile=[(.4, 136.08)], ziel=8.08),   # 150/min
+    'schwestern': dict(datei='Grim_Sisters.flac', art='ausklang', teile=[(.35, 117.2)], ziel=8.4),   # 150/min
+    'ilsebill': dict(datei='Avarice_Unbound.flac', art='ausklang', teile=[(.5, 90.567)], ziel=7.367),   # 150/min
+    'menschenfresser': dict(datei='Giants_Wake.flac', art='ausklang', teile=[(0, 72.956)], ziel=.956),   # 160/min
+    'taenzerin': dict(datei='Relentless_Pirouette.flac', art='ausklang', teile=[(.7, 141.593)], ziel=39.193),   # 150/min
+    'machandel': dict(datei='Fairytale_Justice.flac', art='blende', teile=[(1.45, 103.513)], ziel=13.513),   # 160/min, die Schlussschläge fehlen
     'tod': dict(datei='Patient_Shadow.flac', art='ausklang', teile=[(0, 157.714)], ziel=6.857, laut=-17.5),   # 70/min, mit Absicht ruhig
 }
 AUFTAKT = {   # schlag: wo er in der Quelle liegt, ende: Länge, aus: Ausblenden
