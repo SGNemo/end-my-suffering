@@ -9,7 +9,7 @@ import type { MapNode, Path, Run } from '../core/run.ts';
 import { sfx, unlock, volume } from './audio.ts';
 import { auftakt, bossMusik, danach, kampfMusik, musik, musikLaut, musikStand, musikWach, vorladen } from './musik.ts';
 import { ATLAS, BILD, datei, loadImages } from './assets.ts';
-import { alles, ausbauBilder, brauche, ereignisBilder, freundeBilder, geschichtsBilder, heldenBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
+import { alles, ausbauBilder, brauche, ereignisBilder, freundeBilder, geschichtsBilder, heldenBilder, herdBilder, istDa, nachschub, raeume, vorrat } from './nachschub.ts';
 import { SCHRIFT, dauer, glut, nebel, spiele, zeichne } from './intro.ts';
 import type { Intro } from './intro.ts';
 import { Blattfigur } from './bossblatt.ts';
@@ -362,7 +362,7 @@ async function finish(r: Run): Promise<void> {
 
 // ---------- Herdfeuer ----------
 /** Der Ort, an dem man Glut ausgibt: aus dem Menü und nach jedem Run. */
-async function feuerstelle(los: string, seite?: Herdseite): Promise<void> { ui.show('hud', false); lager.hide(); dbg.state = 'feuerstelle'; musik('walzer'); await herdplatz({ meta: save.meta, ruhig: save.set.calm, los, seite, gekauft: keep, tick: f => ticks.push(f) }); }
+async function feuerstelle(los: string, seite?: Herdseite): Promise<void> { ui.show('hud', false); lager.hide(); dbg.state = 'feuerstelle'; musik('walzer'); await gleich(herdBilder(true)); await herdplatz({ meta: save.meta, ruhig: save.set.calm, los, seite, gekauft: keep, tick: f => ticks.push(f) }); }
 /** Die Szene hinter dem Hauptmenü, sie lebt, solange es offen ist. Im ruhigen Modus steht das Bild. */
 let menueAn = false;
 async function menue(an: boolean): Promise<void> {
@@ -376,7 +376,7 @@ function kerzen(): void {
 }
 async function home(): Promise<void> {
   for (;;) {
-    const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + 1.4 * R.herdGlanz(m); ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); void heldenBilder(false).catch(() => {}); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const geht = R.angebot(m).filter(a => a.preis <= m.glut).length;
+    const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + 1.4 * R.herdGlanz(m); ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); void heldenBilder(false).catch(() => {}); void herdBilder(false).catch(() => {}); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const geht = R.angebot(m).filter(a => a.preis <= m.glut).length;
     const punkt = (n: string, r: Regung = '', klein = ''): string => `<b data-r="${r}">${n}</b>${klein ? `<small>${klein}</small>` : ''}`;
     const wahl = ui.choose({ title: 'End My Suffering', sub: 'Demo', cls: `herd ${2 + (alt ? 1 : 0) + (R.langFrei(m) ? 1 : 0) > 3 ? 'dicht' : ''}`, opts: [
       ...(alt ? [{ html: punkt('Weiterspielen', 'los', R.etappe(R.chef(alt)).name), cls: 'punkt erst' }] : []),

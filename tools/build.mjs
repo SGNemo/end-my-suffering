@@ -21,7 +21,7 @@ const ENTPACKER = `function __E(s,l){const w=c=>c>92?c-34:c>34?c-33:c-32,b=new U
 export async function make() {
   if (DEMO) execFileSync('python3', [root + 'tools/demobilder.py', ABLAGE], { stdio: 'inherit' }); // große Bilder kleiner, nur für den Link
   const namen = readdirSync(root + 'assets').filter(f => /\.(webp|glb|mp3|ogg|wav)$/.test(f) && !/^boden_/.test(f) /* alte Böden: jeder Ort ist jetzt eine gerechnete Szene (platz_), sie blieben ungenutzt */).sort(), teile = new Map(), pakete = {};
-  for (const f of namen) { const p = paketVon(f), teil = (statSync(root + 'assets/' + f).size < KLEIN || p === 'helden') && !SPAETER.test(f) ? (p ? `klein_${p}.js` : 'klein.js') : f.replaceAll('.', '_') + '.js'; if (p) (pakete[p] ??= new Set()).add(teil); teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]=${DEMO ? `__E("${dicht(roh(f))}",${roh(f).length})` : `"${b64(f)}"`};
+  for (const f of namen) { const p = paketVon(f), teil = (statSync(root + 'assets/' + f).size < KLEIN || p === 'helden' || p === 'herd') && !SPAETER.test(f) ? (p ? `klein_${p}.js` : 'klein.js') : f.replaceAll('.', '_') + '.js'; if (p) (pakete[p] ??= new Set()).add(teil); teile.set(teil, (teile.get(teil) ?? '') + `__D[${JSON.stringify(f)}]=${DEMO ? `__E("${dicht(roh(f))}",${roh(f).length})` : `"${b64(f)}"`};
 `); }
   const ziel = aus + 'spieldaten/'; rmSync(ziel, { recursive: true, force: true }); mkdirSync(ziel, { recursive: true }); let summe = 0;
   for (const [t, inhalt] of teile) { writeFileSync(ziel + t, inhalt); summe += Buffer.byteLength(inhalt); }
