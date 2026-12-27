@@ -18,7 +18,7 @@ const CHEFS = CHEF_IDS.filter(c => BOSSE[c].stufe === 0), pct = (x: number) => `
 function fest(b: { troops: TroopId[] }, cards: CardId[], enemies: EnemyId[], boss: boolean): [number, number, number] {
   let w = 0, left = 0, s = 0; const rng = new Rng(7), seen = new Set<string>();
   for (let i = 0; i < N; i++) {
-    const c = new Combat({ hp, maxHp: hp, cards, troops: b.troops.map(id => ({ id, hp: TROOPS[id].hp })), enemies: [...enemies], tier: boss ? STAGES - 1 : 5, seed: i * 7 + 1, boss, axt });
+    const c = new Combat({ hp, maxHp: hp, cards, troops: b.troops.map(id => ({ id })), enemies: [...enemies], tier: boss ? STAGES - 1 : 5, seed: i * 7 + 1, boss, axt });
     s += playFight(c, seen, rng, .6).screen; if (c.over === 'sieg') { w++; left += c.hp / hp; }
   }
   return [w / N, left / Math.max(1, w), s / N];

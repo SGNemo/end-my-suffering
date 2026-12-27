@@ -10,7 +10,7 @@ import { schritt } from './art.ts';
 
 type Wer = CardId | TroopId;
 /** Karten und Truppen, die im Kampf gegen ihn allein überhaupt etwas auslösen. Wer auf einen Tod wartet oder nur dauernd wirkt, öffnet nichts. */
-const helfer = (c: Combat): number => c.cards.filter(k => CARDS[k].wenn && !CARDS[k].on.includes('tod')).length + c.troops.filter(t => t.hp > 0 && TROOPS[t.id].every).length;
+const helfer = (c: Combat): number => c.cards.filter(k => CARDS[k].wenn && !CARDS[k].on.includes('tod')).length + c.troops.filter(t => TROOPS[t.id].every).length;
 export const BLAUBART: Chefart = {
   // tuerzu: er ist geschützt, die nächste Tür hat `wert` Riegel. Kommt gleich zu Beginn und nach jeder Tür außer der letzten.
   // riegel: ein Riegel springt auf, `wert` halten noch. Geöffnet hat ihn `karten[0]` oder die Truppe `wen`. Fehlt beides, ist er von selbst durchgerostet.

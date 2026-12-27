@@ -29,7 +29,7 @@ export interface Link { l: Label; krit: boolean; mods: Label[]; }
 export interface Zeile {
   seite: 'aus' | 'ein'; key: string; /** Wie oft dasselbe hintereinander kam. */ mal: number; neu: boolean;
   /** Links: die Kette. `an` ist das Glied, das gerade trifft. */ links: Link[]; an: number; dmg: number; heal: number; schild: number;
-  /** Rechts: wer wen trifft. */ text: string; block: number; tot: string;
+  /** Rechts: wer wen trifft. */ text: string; block: number;
 }
 export interface Kampf { titel: string; zeilen: Zeile[]; aus: number; ein: number; }
 
@@ -52,7 +52,7 @@ export class Buch {
     if (!z) {
       // Dasselbe noch einmal: Zeile hochzählen, statt andere wegzuschieben. Einzelne Treffer und Ticks auch, wenn ein, zwei Zeilen dazwischen liegen.
       const eigene = k.zeilen.filter(x => x.seite === 'aus'), alt = eigene.slice(this.key.includes('>') ? -1 : -3).reverse().find(x => x.key === this.key && !this.neu);
-      if (alt) { alt.mal++; alt.links = []; z = alt; } else k.zeilen.push(z = { seite: 'aus', key: this.key, mal: 1, neu: this.neu, links: [], an: -1, dmg: 0, heal: 0, schild: 0, text: '', block: 0, tot: '' });
+      if (alt) { alt.mal++; alt.links = []; z = alt; } else k.zeilen.push(z = { seite: 'aus', key: this.key, mal: 1, neu: this.neu, links: [], an: -1, dmg: 0, heal: 0, schild: 0, text: '', block: 0 });
       this.reihe = z; if (this.ausloeser) z.links.push({ l: label('gegner'), krit: false, mods: [] });
     }
     const v: Link = { l, krit, mods: [] }; z.links.push(v); // Jeder Treffer ist ein eigenes Glied, auch zweimal dasselbe
@@ -62,9 +62,9 @@ export class Buch {
   }
   private gegner(k: Kampf, g: Step): Zeile {
     const o = g.onMain, t = g.troop, wer = typeof g.actor === 'number' && this.namen.has(g.actor) ? ENEMIES[this.namen.get(g.actor)!].name : 'Gegner', wen = t ? TROOPS[t.id].name : 'dich';
-    const karte = g.spiegelt && CARDS[g.spiegelt].name, text = g.kind === 'chef' ? chefText(g) : g.kind === 'lied' ? g.gelockt ? `${TROOPS[g.gelockt].name} folgt seinem Lied` : 'Sein Lied ruft Ratten' : g.kind === 'verklungen' ? `${TROOPS[g.gelockt!].name} kommt zurück` : g.gelockt ? `${TROOPS[g.gelockt].name} greift dich an` : g.kind === 'spiegel' ? 'Der Spiegel ist wieder ganz' : g.kind === 'zurueck' ? `Sie spiegelt ${karte}` : karte ? `Spiegelbild trifft ${wen}` : g.kind === 'ruf' ? g.phase ? 'Zweite Phase' : 'Verstärkung kommt' : o?.guarded ? `${wer}: ${wen} fängt ab` : `${wer} trifft ${wen}`, tot = t && t.hp <= 0 ? `${wen} fällt` : '', d = (o?.dmg ?? 0) + (t?.dmg ?? 0);
+    const karte = g.spiegelt && CARDS[g.spiegelt].name, text = g.kind === 'chef' ? chefText(g) : g.kind === 'lied' ? g.gelockt ? `${TROOPS[g.gelockt].name} folgt seinem Lied` : 'Sein Lied ruft Ratten' : g.kind === 'verklungen' ? `${TROOPS[g.gelockt!].name} kommt zurück` : g.gelockt ? `${TROOPS[g.gelockt].name} greift dich an` : g.kind === 'spiegel' ? 'Der Spiegel ist wieder ganz' : g.kind === 'zurueck' ? `Sie spiegelt ${karte}` : karte ? `Spiegelbild trifft ${wen}` : g.kind === 'ruf' ? g.phase ? 'Zweite Phase' : 'Verstärkung kommt' : t || o?.guarded ? `${wer}: ${wen} fängt ab` : `${wer} trifft ${wen}`, d = o?.dmg ?? 0;
     k.ein += d; const letzte = k.zeilen.filter(x => x.seite === 'ein').at(-1); let z = letzte;
-    if (z && z.key === text && !z.tot && g.kind !== 'ruf') z.mal++; else k.zeilen.push(z = { seite: 'ein', key: text, mal: 1, neu: false, links: [], an: -1, dmg: 0, heal: 0, schild: 0, text, block: 0, tot: '' });
-    z.dmg += d; z.block += o?.blocked ?? 0; z.tot = tot; return z;
+    if (z && z.key === text && g.kind !== 'ruf') z.mal++; else k.zeilen.push(z = { seite: 'ein', key: text, mal: 1, neu: false, links: [], an: -1, dmg: 0, heal: 0, schild: 0, text, block: 0 });
+    z.dmg += d; z.block += o?.blocked ?? 0; return z;
   }
 }

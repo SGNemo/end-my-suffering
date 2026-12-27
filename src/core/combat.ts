@@ -40,7 +40,8 @@ export interface EnemyState {
   uid: number; id: EnemyId; slot: number; hp: number; maxHp: number; dmg: number;
   bleed: number; gift: number; brand: number; zunder: number; hits: number; next: number; safe: boolean; armor: number;
 }
-export interface TroopState { id: TroopId; hp: number; maxHp: number; next: number; /** Folgt gerade dem Lied des Rattenfängers und kämpft gegen dich, steckt im Ofen der Hexe oder hat kein Lebenslicht mehr. Sie hilft dir dann nicht. */ gelockt?: boolean; /** Gemästet: um diesen Anteil stärker. */ stark?: number; /** Gesammelte Ladung für den großen Moment. */ ladung: number; /** Ausgebaut. */ passiv?: boolean; aktiv?: boolean; }
+/** Gefährten haben kein Leben: Was sie trifft, wirft sie nur kurz zurück, sie kämpfen immer bis zum Schluss mit. */
+export interface TroopState { id: TroopId; next: number; /** Folgt gerade dem Lied des Rattenfängers und kämpft gegen dich, steckt im Ofen der Hexe oder hat kein Lebenslicht mehr. Sie hilft dir dann nicht. */ gelockt?: boolean; /** Gemästet: um diesen Anteil stärker. */ stark?: number; /** Gesammelte Ladung für den großen Moment. */ ladung: number; /** Ausgebaut. */ passiv?: boolean; aktiv?: boolean; }
 
 /** Wirkung auf eine Figur, mit den Werten NACH dem Schritt. */
 export interface Hit { uid: number; dmg: number; hp: number; bleed: number; gift: number;
@@ -59,7 +60,7 @@ export interface Step {
   /** Zündpunkt eines Builds: der seltene, große Moment, auf den man hinspielt. */ zuend?: Zuend;
   /** Kritische Treffer in Folge nach diesem Schlag (Scharfes Auge). */ serie?: number;
   main: { hp: number; shield: number; charge: number; /** Höchstleben, nur in Schritten eines Bosses aus `chef/`. */ max?: number; /** Kerzenprinz: so viele Kerzen brennen. */ kerzen?: number; /** Schneider: Stiche bis jetzt. */ stiche?: number };
-  troop?: { id: TroopId; dmg: number; hp: number };
+  /** Dieser Gefährte fängt den Angriff ab, `dmg` ist seine Wucht (0: ausgewichen oder geschluckt). */ troop?: { id: TroopId; dmg: number };
   onMain?: { dmg: number; blocked: number; broke: boolean; guarded: boolean };
   spawned?: EnemyState[];
   phase?: number;
@@ -69,7 +70,8 @@ export interface Step {
   /** Nur bei 'chef': was passiert, dazu ein Wert, die betroffene Truppe und Gegner, die verschwinden. */ was?: string; wert?: number; wen?: TroopId; fort?: number[]; /** Karten, um die es geht. */ karten?: CardId[]; /** Väterchen Frost: welche Karten eingefroren sind, und von welcher der Zapfen stammt, mit dem er zuschlägt. */ eis?: CardId[]; beute?: CardId; /** Hans mein Igel: wo seine Stacheln stecken. */ stacheln?: Stacheln; /** Wessen Augen im Sack liegen. */ augen?: ('main' | TroopId)[]; /** Welche Tür (1 bis 3), und wie viele Riegel sie insgesamt hat. */ tuer?: number; von?: number;
   /** Stand der Ladung (0 bis 1) der Gefährten, die dieses Glied aufgeladen hat. Nach dem großen Moment 0. */ ladung?: Partial<Record<TroopId, number>>;
   /** Gefährten, deren passive Fähigkeit in diesem Glied gewirkt hat. */ passiv?: TroopId[];
-  /** Totengräber: Dieser Gefährte ist gefallen und sofort wieder aufgestanden. */ auf?: TroopId; /** Totengräber: welcher Gefallene hier zuschlägt (null: einer aus der Erde), beim Massengrab mehrere. */ tote?: (EnemyId | null)[];
+  /** Totengräber: welcher Gefallene hier zuschlägt (null: einer aus der Erde), beim Massengrab mehrere. */ tote?: (EnemyId | null)[];
+  /** Totengräber: Dieser Tote bleibt bis zum Ende des Kampfs bei ihm (Platz 0 bis 2). `steigt`: Hier steht er gerade auf. */ diener?: number; steigt?: boolean;
   /** Doppelt oder nichts: So fiel die Münze vor diesem Hieb. */ wurf?: Muenze; /** Schneider: wer gerade angenäht ist. */ naht?: number[];
   /** Ein eigener Schlag, der nicht trifft: `hits` ist leer, nichts reagiert darauf. */ daneben?: true;
 }
@@ -79,7 +81,7 @@ export interface Impulse { dt: number; t: number; cause: 'main' | 'klick' | 'tru
 
 export type Muenze = 'kopf' | 'zahl';
 export interface Setup {
-  hp: number; maxHp: number; cards: CardId[]; troops: { id: TroopId; hp: number; passiv?: boolean; aktiv?: boolean }[];
+  hp: number; maxHp: number; cards: CardId[]; troops: { id: TroopId; passiv?: boolean; aktiv?: boolean }[];
   enemies: EnemyId[]; tier: number; seed: number; boss?: boolean; axt?: number;
   /** Gegnerstärke. Ohne Angabe die der Station `tier`. */ kraft?: { hp: number; dmg: number; /** So viel öfter greifen sie an. */ eile?: number }; zaehne?: number;
   /** Eigene Regel des Helden. */ spiel?: Spielweise; /** Münzwurf des Rußgängers vor dem Kampf, steht mit dem Kampf schon fest. */ muenze?: Muenze;
@@ -113,18 +115,16 @@ export class Combat {
 
   /** Eigene Regel des Helden. Kerzen: so viele brennen. Naht: Stiche bis jetzt und wer daran hängt. */
   readonly spiel: Spielweise | undefined; kerzen = 0; stiche = 0; naht = new Set<number>();
-  private krits = 0; private hiebe = 0; /** Glückssträhne: gilt für den Rest dieser Kette. */ private straehne = false; /** Doppelt oder nichts fiel auf Kopf: gilt für diese ganze Kette. */ private verdoppelt = false; private toteZahl = 0; private giftZahl = 0; private aufgestanden = new Map<TroopId, number>(); /** Die letzten Gefallenen, für das Massengrab. */ private gefallen: (EnemyId | null)[] = [];
+  private krits = 0; private hiebe = 0; /** Glückssträhne: gilt für den Rest dieser Kette. */ private straehne = false; /** Doppelt oder nichts fiel auf Kopf: gilt für diese ganze Kette. */ private verdoppelt = false; private toteZahl = 0; private giftZahl = 0; /** Die letzten Gefallenen, für das Massengrab. */ private gefallen: (EnemyId | null)[] = []; /** Totengräber: Tote, die bis zum Ende bei ihm bleiben. */ diener: (EnemyId | null)[] = [];
   readonly muenze: Muenze | undefined; readonly relikte: ReadonlySet<RelikId>; readonly besser: ReadonlySet<CardId>;
   /** Relikte: gezählte Blitze, schon getroffene Gegner, ob die erste Kette vorbei ist, ob die Uhr den nächsten Schlag auslöst oder gerade ausgelöst hat, Gifttakte. */
-  private blitze = 0; private geritzt = new Map<number, number>(); private ketten = 0; private uhrLief = false; private uhrDran = false; private giftTakte = 0; private puppe = 0; /** Wie oft sich der Knochenritter schon zusammengesetzt hat. */ private gebein = 0;
+  private blitze = 0; private geritzt = new Map<number, number>(); private ketten = 0; private uhrLief = false; private uhrDran = false; private giftTakte = 0; private puppe = 0;
   constructor(s: Setup) {
     this.spiel = s.spiel; this.muenze = s.muenze; this.relikte = new Set(s.relikte); this.besser = new Set(s.besser);
     this.hp = s.hp; this.maxHp = s.maxHp; this.cards = s.cards.slice(); this.rng = new Rng(s.seed);
     this.tier = s.tier; this.boss = !!s.boss; this.axt = s.axt ?? 0; this.zaehne = s.zaehne ?? 0; this.kraft = s.kraft ?? { hp: B.tierHp[s.tier]!, dmg: B.tierDmg[s.tier]! };
     for (const x of s.troops) {
-      const d = TROOPS[x.id];
-      const voll = Math.round(d.hp * (this.traegt('augen') ? .5 : 1));
-      this.troops.push({ id: x.id, hp: this.traegt('augen') ? Math.min(x.hp, voll) : x.hp, maxHp: voll, next: Infinity, ladung: 0, ...(x.passiv && { passiv: true }), ...(x.aktiv && { aktiv: true }) });
+      this.troops.push({ id: x.id, next: Infinity, ladung: 0, ...(x.passiv && { passiv: true }), ...(x.aktiv && { aktiv: true }) });
     }
     s.enemies.forEach((id, i) => this.spawn(id, i));
     if (this.boss) for (const e of this.enemies) if (e.id === 'gloeckner') { e.safe = true; e.armor = 0; }
@@ -150,7 +150,7 @@ export class Combat {
   alive(): EnemyState[] { return this.enemies.filter(e => e.hp > 0); }
   targets(): EnemyState[] { return this.alive().filter(e => !e.safe).sort((a, b) => a.slot - b.slot); }
   enemy(uid: number): EnemyState { return this.enemies.find(e => e.uid === uid)!; }
-  troop(id: TroopId): TroopState | undefined { return this.troops.find(x => x.id === id && x.hp > 0 && !x.gelockt); }
+  troop(id: TroopId): TroopState | undefined { return this.troops.find(x => x.id === id && !x.gelockt); }
 
   spawn(id: EnemyId, slot: number, weak = 1): EnemyState {
     const d = ENEMIES[id], k = this.kraft.hp, hp = Math.round(d.hp * k * weak);
@@ -162,7 +162,7 @@ export class Combat {
 
   // ---------- Werte aus Karten ----------
   mainEvery(): number {
-    const frei = this.traegt('schuh') ? RB.schuh * Math.max(0, MAX_TROOPS - this.troops.filter(x => x.hp > 0).length) : 0;
+    const frei = this.traegt('schuh') ? RB.schuh * Math.max(0, MAX_TROOPS - this.troops.length) : 0;
     return B.mainEvery * (this.traegt('blei') ? RB.blei : 1) * (this.quelle ? .5 : 1) / (1 + frei + (this.has('flink') ? this.w('flink', B.flink) : 0) + (this.has('fahrt') ? this.w('fahrt', Math.min(B.fahrtMax, this.swings * B.fahrt)) : 0));
   }
   clickEvery(): number { return this.traegt('zahnrad') ? RB.klick : B.clickEvery; }
@@ -183,7 +183,7 @@ export class Combat {
     if (this.alive().some(e => e.bleed > 0)) t = Math.min(t, this.nextTick);
     if (this.alive().some(e => e.gift > 0)) t = Math.min(t, this.nextGift);
     if (this.alive().some(e => e.brand > 0)) t = Math.min(t, this.nextFire);
-    for (const x of this.troops) if (x.hp > 0 && x.gelockt) t = Math.min(t, x.next);
+    for (const x of this.troops) if (x.gelockt) t = Math.min(t, x.next);
     for (const e of this.alive()) t = Math.min(t, e.next);
     return Math.max(t, this.t);
   }
@@ -218,7 +218,7 @@ export class Combat {
     if (this.nextFire <= at && this.alive().some(e => e.brand > 0)) { this.nextFire = at + B.brandTick; return this.run('takt', dt, () => this.fireTick()); }
     if (this.nextBell <= at) { this.nextBell = at + B.glockeEvery; return this.run('glocke', dt, () => this.strike('welle', 'glocke', 'main', -1, this.targets().map(e => ({ e, dmg: this.w('glocke', B.glocke) })))); }
     if (this.nextMain <= at) { if (this.quelle) this.quelle--; this.nextMain = at + this.mainEvery(); this.uhrLief = this.uhrDran; this.uhrDran = false; return this.run('main', dt, () => this.mainStrike('main', -1)); }
-    for (const x of this.troops) if (x.hp > 0 && x.gelockt && x.next <= at) { x.next = at + B.lied.alle * this.rng.range(.93, 1.07); return this.run('gegner', dt, () => this.verrat(x)); }
+    for (const x of this.troops) if (x.gelockt && x.next <= at) { x.next = at + B.lied.alle * this.rng.range(.93, 1.07); return this.run('gegner', dt, () => this.verrat(x)); }
     const e = this.alive().find(q => q.next <= at)!;
     this.starr.delete(e.uid);
     if (this.phase === 2 && e.id === 'gloeckner') e.dmg *= B.zorn; // Er wird wütender, Aussitzen lohnt nicht.
@@ -231,7 +231,7 @@ export class Combat {
     const hadBleed = this.alive().some(e => e.bleed > 0), hadGift = this.alive().some(e => e.gift > 0), hadFire = this.alive().some(e => e.brand > 0);
     start();
     const settle = () => { while (this.queue.length && this.steps.length < B.maxReactions && this.hp > 0) this.react(this.queue.shift()!); }; settle();
-    if (this.hp > 0 && this.steps[0]?.by !== 'gegner' && this.moment()) settle();
+    if (this.hp > 0 && this.steps[0]?.by !== 'gegner' && !this.steps[0]?.daneben && this.moment()) settle();
     const own = this.steps; if (own.length > this.longest.length) this.longest = own.slice();
     // Taschenuhr: Eine lange Kette zieht den nächsten Schlag vor. Der so ausgelöste Schlag zieht keinen weiteren nach, sonst liefe die Uhr endlos.
     const glieder = own.filter(s => s.by !== 'gegner').length; if (this.traegt('uhr') && glieder >= RB.uhrAb && !(this.uhrLief && cause === 'main') && this.targets().length) { this.nextMain = this.t; this.uhrDran = true; }
@@ -480,7 +480,7 @@ export class Combat {
     for (const q of this.targets()) this.hurt(ev, q, n * this.w('pestbombe', B.pestbombe) * (ENEMIES[q.id].giftRes ?? 1), false);
     if (ev.step.hits.length) this.push(ev);
   }
-  private kann(x: TroopState): boolean { return x.hp > 0 && !x.gelockt && (TROOPS[x.id].every > 0 || x.id === 'ranke'); }
+  private kann(x: TroopState): boolean { return !x.gelockt && (TROOPS[x.id].every > 0 || x.id === 'ranke'); }
   /** Irgendeine Truppe, die angreifen kann, möglichst nicht dieselbe. */
   private anyTroop(not: Source | null): TroopId | null {
     const c = this.troops.filter(x => this.kann(x)), o = c.filter(x => x.id !== not), l = o.length ? o : c;
@@ -523,12 +523,12 @@ export class Combat {
     this.attack(q, c ?? undefined);
   }
   // ---------- Rattenfänger ----------
-  gelockt(): TroopState | undefined { return this.troops.find(x => x.gelockt && x.hp > 0); }
+  gelockt(): TroopState | undefined { return this.troops.find(x => x.gelockt); }
   private faenger(): EnemyState | undefined { return this.alive().find(e => e.id === 'faenger'); }
   /** Er spielt: Eine Truppe läuft zu ihm über, bis das Lied bricht oder verklingt. Folgt ihm keine, kommen Ratten. */
   private spiele(): void {
     const f = this.faenger(); this.nextLied = this.t + B.lied.pause; if (!f) { this.nextLied = Infinity; return; }
-    f.dmg *= B.lied.zorn; f.next = Math.max(f.next, this.t + 2); const ev = this.ev('lied', 'gegner', f.uid, -1), da = this.troops.filter(x => x.hp > 0 && !x.gelockt);
+    f.dmg *= B.lied.zorn; f.next = Math.max(f.next, this.t + 2); const ev = this.ev('lied', 'gegner', f.uid, -1), da = this.troops.filter(x => !x.gelockt);
     if (da.length) { const x = this.rng.pick(da); x.gelockt = true; x.next = this.t + 1.3; this.liedEnde = this.t + B.lied.dauer; this.nextLied = Infinity; ev.step.gelockt = x.id; this.toene = ev.step.toene = B.lied.toene; }
     else { const frei = [0, 1, 2, 3].filter(s => !this.alive().some(e => e.slot === s)); if (!frei.length) return; ev.step.spawned = frei.slice(0, 2).map(s => ({ ...this.spawn('pfeifratte', s, .7) })); }
     this.push(ev);
@@ -546,27 +546,23 @@ export class Combat {
   /** Die verführte Truppe greift dich an. Was dich trifft, zählt wie ein Treffer vom Rattenfänger. */
   private verrat(x: TroopState): void { const f = this.faenger(); if (f) this.attack({ ...f, dmg: B.lied.verrat * this.kraft.dmg }, undefined, x.id); }
   attack(e: EnemyState, spiegelt?: CardId, verrat?: TroopId): void {
-    const ev = this.ev('angriff', 'gegner', verrat ?? e.uid, -1); if (verrat) ev.step.gelockt = verrat; const living = this.troops.filter(x => x.hp > 0 && !x.gelockt); if (spiegelt) ev.step.spiegelt = spiegelt;
+    const ev = this.ev('angriff', 'gegner', verrat ?? e.uid, -1); if (verrat) ev.step.gelockt = verrat; const living = this.troops.filter(x => !x.gelockt); if (spiegelt) ev.step.spiegelt = spiegelt;
     const dmg = Math.max(1, Math.round(e.dmg * this.rng.range(.85, 1.15))), fell = this.has('fell') ? Math.max(1, dmg - this.w('fell', B.fell)) : dmg, grenze = this.traegt('standhaft') ? Math.max(1, Math.round(this.maxHp * this.mehr('standhaft', G.standhaft, G.standhaftPlus))) : Infinity, own = Math.min(fell, grenze);
     // Das Reh lockt Angriffe auf sich und weicht jedem aus, auch dem, der ihm ohnehin galt.
-    const reh = verrat ? undefined : this.troop('reh'); const flink = () => { this.wirkt(ev, 'lockt'); ev.step.troop = { id: 'reh', dmg: 0, hp: reh!.hp }; ev.step.amount = 0; this.push(ev); };
+    const reh = verrat ? undefined : this.troop('reh'); const flink = () => { this.wirkt(ev, 'lockt'); ev.step.troop = { id: 'reh', dmg: 0 }; ev.step.amount = 0; this.push(ev); };
     if (reh && this.rng.chance(this.mehr('lockt', G.lockt, G.locktPlus))) { flink(); return; }
     if (!verrat && living.length && this.rng.chance(B.troopTarget)) {
-      const x = this.rng.pick(living); if (x === reh) { flink(); return; } x.hp = Math.max(0, x.hp - dmg);
-      if (!x.hp && x.id === 'knochen' && this.gebein < (x.passiv ? G.aufPlus : G.auf)) { this.gebein++; x.hp = Math.round(x.maxHp * G.gebein); (ev.step.passiv ??= []).push('knochen'); }
-      const auf = this.aufgestanden.get(x.id) ?? 0;
-      if (!x.hp && this.spiel === 'tote' && auf < (this.has('keinerliegt') ? B.tote.aufPlus : B.tote.auf)) {
-        this.aufgestanden.set(x.id, auf + 1); x.hp = Math.round(x.maxHp * B.tote.leben); ev.step.auf = x.id; if (this.has('keinerliegt')) { x.stark = (x.stark ?? 0) + this.w('keinerliegt', B.tote.stark); ev.step.mods.push('keinerliegt'); }
-      }
-      ev.step.troop = { id: x.id, dmg, hp: x.hp }; ev.step.amount = dmg; this.push(ev); return;
+      const x = this.rng.pick(living); if (x === reh) { flink(); return; } ev.step.troop = { id: x.id, dmg }; ev.step.amount = dmg; this.push(ev);
+      // Der Knochenritter fällt auseinander, setzt sich zusammen und steckt dabei den Angreifer an.
+      const z = x.id === 'knochen' && this.enemies.find(q => q.uid === e.uid && q.hp > 0 && !q.safe); if (z) { this.wirkt(ev, 'gebein'); this.ignite('knochen', null, ev.step.i, [{ e: z, n: this.mehr('gebein', G.gebein, G.gebeinPlus) }]); } return;
     }
     this.onMainCount++;
     // Großes Maul: Die Kröte schluckt den Angriff und spuckt ihn zurück. Er zählt trotzdem als Treffer gegen dich.
     if (this.schluckt > 0 && this.troop('kroete')) {
-      this.schluckt--; ev.step.troop = { id: 'kroete', dmg: 0, hp: this.troop('kroete')!.hp }; ev.step.onMain = { dmg: 0, blocked: 0, broke: false, guarded: true }; ev.step.amount = dmg; ev.mainHitBy = e.uid; this.push(ev);
+      this.schluckt--; ev.step.troop = { id: 'kroete', dmg: 0 }; ev.step.onMain = { dmg: 0, blocked: 0, broke: false, guarded: true }; ev.step.amount = dmg; ev.mainHitBy = e.uid; this.push(ev);
       const z = this.enemies.find(q => q.uid === e.uid && q.hp > 0 && !q.safe) ?? this.targets()[0]; if (z) { const s = this.ev('strahl', 'kroete', 'kroete', ev.step.i); this.hurt(s, z, dmg * G.spuckt, false); this.push(s); } return;
     }
-    if (this.traegt('puppe') && this.puppe++ < this.mehr('puppe', RB.puppe, G.abfangPlus)) { this.wirkt(ev, 'puppe'); const k = this.troop('kroete'); if (k) ev.step.troop = { id: 'kroete', dmg: 0, hp: k.hp }; ev.step.onMain = { dmg: 0, blocked: k ? 0 : own, broke: false, guarded: !!k }; } else {
+    if (this.traegt('puppe') && this.puppe++ < this.mehr('puppe', RB.puppe, G.abfangPlus)) { this.wirkt(ev, 'puppe'); const k = this.troop('kroete'); if (k) ev.step.troop = { id: 'kroete', dmg: 0 }; ev.step.onMain = { dmg: 0, blocked: k ? 0 : own, broke: false, guarded: !!k }; } else {
       if (own < fell) this.wirkt(ev, 'standhaft'); const had = this.shield, blocked = Math.min(this.shield, own); this.shield -= blocked; this.hp -= own - blocked;
       ev.broke = had > 0 && this.shield === 0; ev.step.onMain = { dmg: own - blocked, blocked, broke: ev.broke, guarded: false };
       if (this.hp <= 0 && this.has('zweites') && !this.revived) { this.revived = true; this.hp = 1; ev.step.amount = own; this.push(ev); this.heal('zweites', ev.step.i, this.maxHp * this.w('zweites', B.zweites)); return; }
@@ -594,11 +590,11 @@ export class Combat {
   // ---------- Große Momente der Gefährten ----------
   /** Wie oft jeder Gefährte seinen großen Moment hatte. */ momente: Partial<Record<TroopId, number>> = {};
   private schluckt = 0; /** Verwunschene Quelle: so viele schnelle Schläge noch. */ private quelle = 0; /** Die Wahrheit: gilt bis zu diesem eigenen Schlag. */ private wahrheit = -1; private letzteKarten: CardId[] = [];
-  private voll(x: TroopState): number { return Math.max(1, Math.round(GEFAEHRTEN[x.id].aktiv.voll * (x.aktiv ? G.schneller : 1) / (this.has('trommel') ? this.w('trommel', B.trommel) : 1))); }
+  private voll(x: TroopState): number { return Math.max(1, Math.round(GEFAEHRTEN[x.id].aktiv.voll * (this.traegt('augen') ? 2 : 1) * (x.aktiv ? G.schneller : 1) / (this.has('trommel') ? this.w('trommel', B.trommel) : 1))); }
   /** Was dieses Glied auflädt. Gegnerische Glieder laden nur die Kröte. */
   private laden(ev: Ev): void {
     const s = ev.step; if (s.kind === 'gross' || s.kind === 'chef') return;
-    for (const x of this.troops) if (x.hp > 0 && !x.gelockt && !(x.id === 'kroete' && this.schluckt)) {
+    for (const x of this.troops) if (!x.gelockt && !(x.id === 'kroete' && this.schluckt)) {
       const n = x.id === 'egel' ? ev.bleeds.length : x.id === 'priesterin' ? ev.bolts.length : x.id === 'knecht' ? +(s.kind === 'schlag' && s.actor === 'main') : x.id === 'kroete' ? +(ev.mainHitBy !== null)
         : x.id === 'kraehe' ? ev.gifts.length : x.id === 'knochen' ? ev.fires.length + ev.blasts.length : x.id === 'ranke' ? +(ev.mainHitBy !== null) + +(ev.heal > 0)
         : x.id === 'schwan' ? +(ev.shield > 0) + +((s.onMain?.blocked ?? 0) > 0) : x.id === 'reh' ? +(s.kind === 'schlag' && s.actor === 'main') + +(s.troop?.id === 'reh')
@@ -612,7 +608,7 @@ export class Combat {
   private moment(): boolean {
     const karten = [...new Set(this.steps.map(s => s.by).filter((b): b is CardId => b in CARDS))]; if (karten.length) this.letzteKarten = karten;
     const ts = this.targets(); if (!ts.length || this.steps.length >= B.maxReactions - 1) return false;
-    const x = this.troops.find(q => q.hp > 0 && !q.gelockt && q.ladung >= this.voll(q) && (q.id !== 'egel' || ts.some(e => e.bleed > 0)) && (q.id !== 'irrlicht' || this.letzteKarten.length > 0) && (q.id !== 'wolf' || this.troops.some(t => t.hp > 0 && !t.gelockt))); if (!x) return false;
+    const x = this.troops.find(q => !q.gelockt && q.ladung >= this.voll(q) && (q.id !== 'egel' || ts.some(e => e.bleed > 0)) && (q.id !== 'irrlicht' || this.letzteKarten.length > 0) && (q.id !== 'wolf' || this.troops.some(t => !t.gelockt))); if (!x) return false;
     const n = this.steps.length, ev = this.ev('gross', x.id, x.id, n - 1); x.ladung = 0; this.momente[x.id] = (this.momente[x.id] ?? 0) + 1; ev.step.ladung = { [x.id]: 0 };
     if (x.id === 'egel') {
       let summe = 0; for (const e of ts.filter(q => q.bleed > 0)) { const d = e.bleed * G.platzt * (ENEMIES[e.id].bleedRes ?? 1); e.bleed = 0; summe += this.hurt(ev, e, d, false); }
@@ -631,7 +627,7 @@ export class Combat {
     if (x.id === 'knochen') for (const e of ts) { ev.hits.push(e.uid); this.hurt(ev, e, G.flamme / Math.sqrt(ts.length), false); }
     this.push(ev); const p = ev.step.i; if (x.id === 'schwan') this.gainShield('schwan', null, p, G.schwingeSchild);
     if (x.id === 'knochen') for (const e of ts) if (e.hp > 0 && e.brand > 0) this.blast(p, e);
-    if (x.id === 'wolf') for (const t of this.troops) if (t.hp > 0 && !t.gelockt) { if (t.id === 'kroete') this.gainShield('kroete', 'kroete', p, B.kroeteSchild); else this.troopAct(t.id, p, null); }
+    if (x.id === 'wolf') for (const t of this.troops) if (!t.gelockt) { if (t.id === 'kroete') this.gainShield('kroete', 'kroete', p, B.kroeteSchild); else this.troopAct(t.id, p, null); }
     if (x.id === 'irrlicht') for (const c of this.letzteKarten.slice(0, G.echo)) if (this.steps.length < B.maxReactions) this.zuenden(c, p);
     return true;
   }
@@ -677,7 +673,7 @@ export class Combat {
     }
     if (ev.step.by === 'main') {
       // Gefährten kommen zu deinem Schlag. Versetzt gezählt, damit nicht alle auf einmal kommen.
-      this.troops.forEach((x, i) => { if (x.hp > 0 && !x.gelockt && TROOPS[x.id].every && (this.swings + i) % this.troopEvery(x.id) === 0 && this.once(x.id, -7)) this.troopAct(x.id, p, null, true); });
+      this.troops.forEach((x, i) => { if (!x.gelockt && TROOPS[x.id].every && (this.swings + i) % this.troopEvery(x.id) === 0 && this.once(x.id, -7)) this.troopAct(x.id, p, null, true); });
       if (this.has('fackel') && this.swings === 1 && this.once('fackel')) this.ignite('fackel', 'main', p, this.targets().map(e => ({ e, n: this.w('fackel', B.fackel) })));
       if (this.has('brandaxt') && this.swings % 2 === 0) { const on = this.mark('brandaxt', this.fresh('brandaxt', ev.hits)); if (on.length) this.ignite('brandaxt', null, p, on.map(e => ({ e, n: this.w('brandaxt', B.hitze) }))); }
       if (this.has('klingentanz') && this.once('klingentanz')) this.mainStrike('klingentanz', p, null, this.w('klingentanz', B.tanz));
@@ -779,13 +775,14 @@ export class Combat {
       if (this.has('russgewitter') && ++this.krits % B.muenze.ab === 0) { const ts = this.targets(); if (ts.length) this.bolt('russgewitter', 'main', p, Array.from({ length: B.muenze.blitze }, (_, i) => ts[i % ts.length]!), this.w('russgewitter', B.muenze.blitz)); }
     }
     if (this.spiel === 'tote') {
-      if (s.auf) { if (s.auf === 'kroete') this.gainShield('kroete', 'kroete', p, B.kroeteSchild); else this.troopAct(s.auf, p, null); }
-      for (let n = this.has('keinerliegt') ? 2 : 1; n; n--) { for (const d of ev.deaths) this.toter(this.enemy(d.uid).id, d.slot, p); for (const d of ev.kerben) this.toter(null, d.slot, p); }
+      for (const d of ev.deaths) this.toter(this.enemy(d.uid).id, d.slot, p); for (const d of ev.kerben) this.toter(null, d.slot, p);
+      if (s.by === 'main') this.diener.forEach((wer, i) => { if ((this.swings + i) % B.tote.takt === 0 && this.once('toter', i)) this.dient(wer, i, p); });
       if (s.kind === 'gifttakt' && this.has('faulboden')) { this.giftZahl += s.hits.length; const n = this.ab('faulboden', B.tote.boden); if (this.giftZahl >= n && this.once('faulboden')) { this.giftZahl %= n; this.toter(null, this.targets()[0]?.slot ?? 0, p, true); } }
       if (s.by === 'toter') {
         if (this.has('leichengift') && ev.hits.length) { const e = this.enemy(ev.hits[0]!); if (e.hp > 0) this.poison('leichengift', null, p, [{ e, n: Math.round(this.w('leichengift', B.tote.gift) * this.reife()) }]); }
-        if (this.has('frischeerde')) { const l: Partial<Record<TroopId, number>> = {}; for (const x of this.troops) if (x.hp > 0 && !x.gelockt) { const v = this.voll(x); if (x.ladung < v) { x.ladung = Math.min(v, x.ladung + v * this.w('frischeerde', B.tote.erde)); l[x.id] = x.ladung / v; } } if (Object.keys(l).length) { s.mods.push('frischeerde'); s.ladung = { ...s.ladung, ...l }; } }
-        if (this.has('massengrab') && this.toteZahl % B.tote.grabAb === 0) {
+        const neu = s.diener === undefined || !!s.steigt; // Wer schon bei ihm steht, steht nicht noch einmal auf
+        if (neu && this.has('frischeerde')) { const l: Partial<Record<TroopId, number>> = {}; for (const x of this.troops) if (!x.gelockt) { const v = this.voll(x); if (x.ladung < v) { x.ladung = Math.min(v, x.ladung + v * this.w('frischeerde', B.tote.erde)); l[x.id] = x.ladung / v; } } if (Object.keys(l).length) { s.mods.push('frischeerde'); s.ladung = { ...s.ladung, ...l }; } }
+        if (neu && this.has('massengrab') && this.toteZahl % B.tote.grabAb === 0) {
           const ts = this.targets(); if (ts.length) { this.strike('schlag', 'massengrab', null, p, Array.from({ length: B.tote.grabHiebe }, (_, i) => ({ e: ts[i % ts.length]!, dmg: this.w('massengrab', B.tote.grab) * this.reife() }))); const g = this.queue.at(-1); if (g?.step.by === 'massengrab') { g.step.tote = this.gefallen.slice(-B.tote.grabHiebe); g.step.zuend = 'grab'; } }
         }
       }
@@ -812,10 +809,16 @@ export class Combat {
   private hell(): number { return 1 + this.kerzen * ((this.has('dochtschere') ? B.kerzen.dochtHell : 0) + (this.has('ewigeslicht') ? B.kerzen.ewigHell : 0)); }
   /** Wer stärkere Gegner fällt, bekommt stärkere Tote. */
   private reife(): number { return Math.max(1, this.kraft.hp) ** B.tote.waechst; }
-  /** Ein Gefallener steht auf und schlägt einmal für dich zu, wie ein Gefährte. */
+  /** Ein Gefallener steht auf und schlägt für dich zu, wie ein Gefährte. Der erste (mit „Keiner bleibt liegen“ die ersten drei) bleibt bis zum Ende. */
   private toter(wer: EnemyId | null, slot: number, p: number, erde = false): void {
     const e = this.naechste(slot)[0]; if (!e || this.steps.length >= B.maxReactions) return; this.toteZahl++; this.gefallen.push(wer); if (this.gefallen.length > 3) this.gefallen.shift();
-    this.strike('schlag', 'toter', null, p, [{ e, dmg: B.tote.hieb * this.reife() + (erde ? e.gift * B.tote.gaert : 0) }]); const g = this.queue.at(-1); if (g?.step.by === 'toter') g.step.tote = [wer];
+    this.strike('schlag', 'toter', null, p, [{ e, dmg: B.tote.hieb * this.reife() + (erde ? e.gift * B.tote.gaert : 0) }]); const g = this.queue.at(-1); if (g?.step.by !== 'toter') return; g.step.tote = [wer];
+    if (!erde && this.diener.length < (this.has('keinerliegt') ? B.tote.mehr : 1)) { g.step.diener = this.diener.length; g.step.steigt = true; this.diener.push(wer); }
+  }
+  /** Einer, der bei ihm geblieben ist, schlägt mit. */
+  private dient(wer: EnemyId | null, i: number, p: number): void {
+    const e = this.targets()[0]; if (!e || this.steps.length >= B.maxReactions) return;
+    this.strike('schlag', 'toter', null, p, [{ e, dmg: B.tote.dient * this.reife() * (this.has('keinerliegt') ? this.w('keinerliegt', 1) : 1) }]); const g = this.queue.at(-1); if (g?.step.by === 'toter') { g.step.tote = [wer]; g.step.diener = i; }
   }
   /** Die Schere trifft alle Angenähten auf einmal. Sie bluten weiter. */
   private schneide(p: number): void {

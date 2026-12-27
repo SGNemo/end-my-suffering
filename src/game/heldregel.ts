@@ -1,6 +1,6 @@
 /** Die eigene Regel des Helden im Kampf, gelesen nur aus den Schritten. Kein Balken, kein Zähler: Der Stand steht immer an der Figur selbst.
  *  Kerzenprinz: So viele Flammen, wie in seiner Krone brennen. Schneider: rote Fäden von seiner Hand zu jedem Angenähten, straffer und dichter bis zum Schnitt.
- *  Totengräber: Gefallene steigen blau aus der Erde und schlagen zu. Rußgänger: Die Münze fliegt vor dem Hieb. Neue Töne fehlen (TON), bis dahin nur vorhandene Aufnahmen. */
+ *  Totengräber: Gefallene steigen blau aus der Erde und schlagen zu, der erste bleibt bis zum Ende bei ihm stehen. Rußgänger: Die Münze fliegt vor dem Hieb. Neue Töne fehlen (TON), bis dahin nur vorhandene Aufnahmen. */
 import type { EnemyId, Spielweise } from '../core/data.ts';
 import type { Step } from '../core/combat.ts';
 import * as N from './natur.ts';
@@ -77,8 +77,8 @@ function aufgetrennt(st: Stage, R: Regel, ziele: number[], schluessel: (u: numbe
 const NAMENLOS: EnemyId[] = ['butzemann', 'waechter', 'ritter', 'scheuche'];
 let zahl = 0;
 /** Ein Gefallener steigt aus der Erde. Liefert die Figur, die danach zuschlägt. */
-export function steigtAuf(st: Stage, wer: EnemyId | null, look: Aussehen, x: number, y: number): Actor {
-  const da = NAMENLOS.filter(id => st.r.hatGegner(look(id).sprite)), id = wer && !look(wer).float && st.r.hatGegner(wer === 'ratte' ? 'ratte0' : look(wer).sprite) ? wer : da[Math.floor(Math.random() * da.length)] ?? 'scheuche', l = look(id), a = new Actor({ key: `toter${zahl++}`, x, y, left: true, ...l, sprite: id === 'ratte' ? 'ratte0' : l.sprite, flip: -1 });
+export function steigtAuf(st: Stage, wer: EnemyId | null, look: Aussehen, x: number, y: number, key = `toter${zahl++}`): Actor {
+  const da = NAMENLOS.filter(id => st.r.hatGegner(look(id).sprite)), id = wer && !look(wer).float && st.r.hatGegner(wer === 'ratte' ? 'ratte0' : look(wer).sprite) ? wer : da[Math.floor(Math.random() * da.length)] ?? 'scheuche', l = look(id), a = new Actor({ key, x, y, left: true, ...l, sprite: id === 'ratte' ? 'ratte0' : l.sprite, flip: -1 });
   a.born = st.t - 1; st.actors.set(a.key, a); const [u, v] = a.at(0);
   st.mod(a, 1e9, (_, q, o) => { const p = klemm(q / .16); o.z -= (1 - p) ** 2 * a.size * .45; o.tint = [.10, .30, .95, .62]; o.hi = Math.max(o.hi, .5); });
   st.run(1.6, q => { if (!st.actors.has(a.key)) return; const [X, Y] = a.at(a.size * .5); a.al = Math.min(a.al, .92); st.r.lights.push({ x: X, y: Y, r: 330, s: .55 * klemm(q / .1), c: GEIST[1] }); });
@@ -90,11 +90,17 @@ export function sinktEin(st: Stage, a: Actor, delay: number): void {
   st.after(delay, () => { const [u, v] = a.at(0), h = a.size * 60; for (let i = 0; i < 3; i++) N.rauch(st, u + rnd(-20, 20), v - h * (.2 + .3 * i), { r: 46, weit: 30, n: 1, al: .8, dur: .8, steig: -20, farbe: ERDE }); N.glut(st, u, v - h * .5, 14, { pal: GEIST, weit: 50, steig: 170, dur: 1.1 }); });
   st.run(.28, q => { a.al = Math.max(0, 1 - q / .26); }, delay); st.after(delay + .3, () => st.actors.delete(a.key));
 }
-/** Ein Gefährte fällt und steht sofort wieder auf. */
-export function stehtAuf(st: Stage, a: Actor): void {
-  const [x, y] = a.at(0); st.mod(a, 1, (p, _, o) => { o.z -= a.size * .5 * Math.sin(Math.PI * klemm(p * 1.05)) ** .7; o.tint = [.12, .32, .95, .7 * Math.sin(Math.PI * p)]; });
-  N.staub(st, x, y, { r: 150, al: .7, dur: .9, farbe: ERDE }); st.after(.55, () => { N.splitter(st, x, y - 6, y, 12, { k: .8, kraft: 1.1, winkel: [-2.4, -.7], liegt: 1 }); st.run(.7, q => N.kegel(st, x, y + 6, x, y - 380, 90, GEIST[1], 1.5 * klemm(q / .06) * (1 - q / .7) ** 1.5)); N.glut(st, x, y - 40, 22, { pal: GEIST, weit: 80, steig: 170, dur: 1.4 }); leuchte(st, 'blitz', x, y - 80, GEIST, { r: 900, s: 1.2, lang: 1.2 }); });
+/** Wo die stehen, die bis zum Ende bei ihm bleiben: vor und neben ihm, frei von den Gefährten. */
+const WACHE: [number, number][] = [[-2.7, -2.6], [-3.6, 3.4], [-5.3, -4.7]];
+/** Einer bleibt: steht schon da, oder steigt jetzt an seinem Platz auf. */
+export function diener(st: Stage, platz: number, wer: EnemyId | null, look: Aussehen): Actor {
+  let funke = 0; const key = `diener${platz}`, da = st.actors.get(key); if (da) return da; const p = WACHE[platz] ?? WACHE[0]!, a = steigtAuf(st, wer, look, p[0], p[1], key);
+  st.run(1e9, () => { if (!st.actors.has(key)) return; const [x, y] = a.at(a.size * .5); a.al = Math.min(a.al, .92); st.r.lights.push({ x, y, r: 230, s: .5 + (st.calm ? 0 : .06 * Math.sin(st.t * 1.7 + platz)), c: GEIST[1] });
+    st.r.add.glow(x, y, a.size * 62, GEIST[1], .34 * a.al, .75); if (st.t > funke) { funke = st.t + .35; const [u, v] = a.at(0); N.glut(st, u, v - a.size * 20, 3, { pal: GEIST, weit: a.size * 16, steig: 110, dur: 1.2 }); } });
+  return a;
 }
+/** Der Kampf ist aus: Alle, die geblieben sind, sinken zurück in die Erde. */
+export function entlaesst(st: Stage): void { let n = 0; for (const [k, a] of [...st.actors]) if (k.startsWith('diener')) sinktEin(st, a, .5 + .25 * n++); }
 
 // ---------- Rußgänger ----------
 /** Doppelt oder nichts: Die Münze fliegt hoch, blitzt im Drehen und fällt auf den Hieb. */

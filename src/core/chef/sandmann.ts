@@ -22,7 +22,7 @@ export const SANDMANN: Chefart = {
         if (raus() <= c.t) { const a = sack.shift()!; fehl.delete(a.wer); eintrag(schritt(c, 'augeheim', er), a.wer); return; }
         next = c.t + S.abstand;
         // Truppen, die nie von selbst zuschlagen (Kröte), verlieren keins: Ihnen würde nichts fehlen.
-        const trupp = c.troops.filter(t => t.hp > 0 && !t.gelockt && TROOPS[t.id].every && !fehl.has(t.id)), wer: Wer | undefined = (held || !trupp.length) && !fehl.has('main') ? 'main' : trupp.length ? c.rng.pick(trupp).id : undefined;
+        const trupp = c.troops.filter(t => !t.gelockt && TROOPS[t.id].every && !fehl.has(t.id)), wer: Wer | undefined = (held || !trupp.length) && !fehl.has('main') ? 'main' : trupp.length ? c.rng.pick(trupp).id : undefined;
         if (!wer) return; held = wer !== 'main'; sack.push({ wer, bis: c.t + S.bleibt }); fehl.set(wer, false); eintrag(schritt(c, 'augeweg', er), wer);
       },
       daneben(wer) { const f = fehl.get(wer); if (f === undefined) return false; fehl.set(wer, !f); return !f; },

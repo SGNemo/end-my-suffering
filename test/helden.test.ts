@@ -43,13 +43,18 @@ test('Kerzenprinz: ein Treffer löscht eine Kerze, ein Schild schützt sie', () 
   assert.ok(geloescht > 0);
   const c = new Combat({ hp: 999, maxHp: 999, cards: [], troops: [], enemies: ['ratte'], tier: 0, seed: 1, spiel: 'kerzen' }); c.kerzen = 3; c.shield = 40; c.enemies[0]!.hp = 1e6; c.nextMain = Infinity; c.next(); assert.equal(c.kerzen, 3); c.shield = 0; c.next(); assert.equal(c.kerzen, 2);
 });
-test('Totengräber: Gefährten stehen einmal auf, mit der Karte dreimal, und schlagen sofort zu', () => {
-  const o = { spiel: 'tote' as const, troops: [{ id: 'wolf' as const, hp: 1 }] };
-  for (const [cards, n] of [[[], 1], [['keinerliegt'], 3]] as [CardId[], number][]) { const { l } = spiel({ ...o, cards }, 900), auf = l.filter(s => s.some(x => x.auf)); assert.equal(auf.length, n); assert.ok(auf.every(s => s.some(x => x.by === 'wolf' && x.actor === 'wolf'))); }
-  assert.ok(alle({ troops: o.troops }, 400).every(s => !s.auf));
+test('Totengräber: der erste Besiegte bleibt und schlägt bis zum Ende mit, mit der Karte die ersten drei', () => {
+  const o = { spiel: 'tote' as const, enemies: ['ratte', 'ratte', 'ratte', 'ratte', 'riese'] as const, tier: 0, kraft: { hp: 1, dmg: 1 } };
+  for (const [cards, n] of [[[], 1], [['keinerliegt'], 3]] as [CardId[], number][]) {
+    const { l, c } = spiel({ ...o, enemies: [...o.enemies], cards }, 400), s = l.flat(); assert.equal(s.filter(x => x.steigt).length, n); assert.deepEqual(c.diener, Array(n).fill('ratte'));
+    for (let i = 0; i < n; i++) assert.ok(s.filter(x => x.diener === i && !x.steigt && x.hits.length).length > 0, `Platz ${i}`);
+  }
+});
+test('Totengräber: bei einem Boss genügt ein Fünftel seines Lebens', () => {
+  const l = alle({ spiel: 'tote', enemies: ['frost'], boss: true, cards: ['klinge'], kraft: { hp: .3, dmg: 1 } }, 600), i = l.findIndex(s => s.steigt); assert.ok(i >= 0); assert.deepEqual(l[i]!.tote, [null]); assert.ok(l.slice(i).some(s => s.diener === 0 && !s.steigt));
 });
 test('Totengräber: jeder Gefallene schlägt einmal zu, der dritte öffnet das Massengrab', () => {
-  const l = alle({ spiel: 'tote', enemies: ['ratte', 'ratte', 'ratte', 'ratte', 'riese'], tier: 0, cards: ['massengrab'] }, 400), t = l.filter(s => s.by === 'toter');
+  const l = alle({ spiel: 'tote', enemies: ['ratte', 'ratte', 'ratte', 'ratte', 'riese'], tier: 0, cards: ['massengrab'] }, 400), t = l.filter(s => s.by === 'toter' && (s.diener === undefined || s.steigt));
   assert.equal(t.length, 4); assert.ok(t.every(s => s.tote![0] === 'ratte')); assert.equal(l.filter(s => s.by === 'massengrab').length, 1);
 });
 test('Schneider: zehn Stiche, dann trifft die Schere alle Angenähten, und sie bluten weiter', () => {
@@ -62,6 +67,6 @@ test('Rußgänger: Kopf öfter mit der gezinkten Münze, bei Zahl trifft Kehrsei
   const w = alle({ muenze: 'zahl', cards: ['doppeltnichts'] }).filter(s => s.by === 'main'); w.forEach((s, i) => assert.equal(!!s.wurf, (i + 1) % B.muenze.wurf === 0));
 });
 test('Mit allen Karten bleibt jede Kette endlich und die Regeln laufen durch', () => {
-  for (const s of ALLE) for (const muenze of ['kopf', 'zahl'] as const) { const { l } = spiel({ spiel: s, muenze, cards: [...eigene(s), 'klinge', 'auge', 'funkenflug', 'nachhall', 'giftklinge', 'leitwolf', 'klingentanz'], troops: [{ id: 'wolf', hp: 40 }, { id: 'egel', hp: 40 }] }, 60); assert.ok(l.every(k => k.length <= B.maxReactions + 25), s); }
+  for (const s of ALLE) for (const muenze of ['kopf', 'zahl'] as const) { const { l } = spiel({ spiel: s, muenze, cards: [...eigene(s), 'klinge', 'auge', 'funkenflug', 'nachhall', 'giftklinge', 'leitwolf', 'klingentanz'], troops: [{ id: 'wolf' }, { id: 'egel' }] }, 60); assert.ok(l.every(k => k.length <= B.maxReactions + 25), s); }
 });
 test('Die Spielweise bleibt beim Weiterspielen erhalten', () => { for (const s of ALLE) assert.equal(R.entpacke(R.packe(R.startRun(R.freshMeta(), 3, { spiel: s })))!.spiel, s); });

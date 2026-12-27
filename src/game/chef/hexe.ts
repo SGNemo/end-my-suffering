@@ -14,7 +14,7 @@ import * as N from '../natur.ts';
 import { antreten, bewegt, bis, takte, zeige } from '../posen.ts';
 import { bossbild } from '../puppenspiel.ts';
 import type { V3 } from '../gl.ts';
-import { ausgebacken, frisst, geborsten, maesten, ofenBild, schluckS, verschlucken, waechst } from '../ofen.ts';
+import { ausgebacken, frisst, geborsten, maesten, ofenBild, schluckS, spuckt, verschlucken, waechst } from '../ofen.ts';
 import { Actor } from '../stage.ts';
 import type { Stage } from '../stage.ts';
 import type { Chefbild } from './art.ts';
@@ -69,7 +69,7 @@ export const HEXE_BILD: Chefbild = {
   schritt(f, s, A, vor) {
     const st = f.st, M = stand.get(f)!, w = s.wen ? st.actor(s.wen) : null, name = s.wen ? TROOPS[s.wen].name : '';
     if (s.was === 'mast' && w) {
-      M.dick.set(s.wen!, dick(s.wert!)); zeige(st, A, [{ bis: vor * .35, p: P.schlingt, miene: 'mild' }, { bis: vor * .5, p: P.wirft, wisch: true, miene: 'mild' }, { bis: vor + .3, p: P.wirft, miene: 'lauer' }]); maesten(st, A, w, dick(s.wert!), vor); sfx.mast(vor); const b = f.hp.get(s.wen!); st.after(vor, () => { if (b && b.hp > 0) { b.max += B.hexe.leben; b.hp = Math.min(b.max, b.hp + 2 * B.hexe.leben); } });
+      M.dick.set(s.wen!, dick(s.wert!)); zeige(st, A, [{ bis: vor * .35, p: P.schlingt, miene: 'mild' }, { bis: vor * .5, p: P.wirft, wisch: true, miene: 'mild' }, { bis: vor + .3, p: P.wirft, miene: 'lauer' }]); maesten(st, A, w, dick(s.wert!), vor); sfx.mast(vor);
       st.after(vor, () => f.ui.pop(w.at(w.size + .5), `+${s.wert} %`, { name: '', icon: 'getroffen', col: '#ff8fb8' }, false)); if (s.wert === Math.round(B.hexe.stark * 100)) f.ui.banner('Lebkuchen', `${name} wird stärker. Und dicker.`);
     }
     if (s.was === 'ofen') {
@@ -83,9 +83,9 @@ export const HEXE_BILD: Chefbild = {
       f.ui.banner('Ofen aufgebrochen', w ? `${name} ist frei und bleibt stark. Die Hexe taumelt, jetzt trifft alles härter.` : 'Die Hexe taumelt, jetzt trifft alles härter.');
     }
     if (s.was === 'frisst') {
-      const o = M.ofen; M.ofen = null; zeige(st, A, [{ bis: vor * .5, p: P.duckt, miene: 'lauer' }, { bis: vor + .55, p: P.schlingt, miene: 'wut', zittert: 1 }, { bis: vor + 1.3, p: P.jubelt, miene: 'lauer', sq: 1.03 }]); if (w) w.al = 0; sfx.frisst(vor); if (o) { const r = rest(f, o, 'ofen_a1', 1.6); if (w) frisst(st, A, r, vor); else ausgebacken(st, A, r, vor); }
-      if (w) { w.dead = st.t - 9; const b = f.hp.get(s.wen!); if (b) b.hp = 0; } st.after(vor, () => { if (s.amount) f.ui.pop(A.at(3.6), `+${s.amount}`, { name: '', icon: 'herz', col: '#ff8fb8' }, true); });
-      f.ui.banner(w ? `${name} ist weg` : 'Sie hat aufgegessen', w ? 'Aufgefressen. Die Hexe hat sich damit geheilt.' : 'Die Hexe heilt sich und wird stärker.');
+      const o = M.ofen; M.ofen = null; zeige(st, A, [{ bis: vor * .5, p: P.duckt, miene: 'lauer' }, { bis: vor + .55, p: P.schlingt, miene: 'wut', zittert: 1 }, { bis: vor + 1.3, p: P.jubelt, miene: 'lauer', sq: 1.03 }]); sfx.frisst(vor); if (o) { const r = rest(f, o, 'ofen_a1', 1.6); if (w) frisst(st, A, r, vor); else ausgebacken(st, A, r, vor); }
+      if (w) { M.dick.delete(s.wen!); st.after(vor + .55, () => spuckt(st, A, w)); } st.after(vor, () => { if (s.amount) f.ui.pop(A.at(3.6), `+${s.amount}`, { name: '', icon: 'herz', col: '#ff8fb8' }, true); });
+      f.ui.banner(w ? `${name} ist zurück` : 'Sie hat aufgegessen', w ? 'Sie hat ihm alle Stärke weggenascht und sich damit geheilt.' : 'Die Hexe heilt sich und wird stärker.');
     }
   },
 };

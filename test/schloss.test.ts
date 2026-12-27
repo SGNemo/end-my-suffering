@@ -11,7 +11,7 @@ import { Buch } from '../src/game/log.ts';
 import { playRun } from '../sim/player.ts';
 
 const STARK: CardId[] = ['klinge', 'himmel', 'wunde', 'gewitter', 'adern', 'durst', 'haut', 'funkenpanzer'];
-const make = (o: Partial<Setup> = {}) => new Combat({ hp: 9999, maxHp: 9999, cards: STARK, troops: [{ id: 'priesterin', hp: 9999 }], enemies: ['kerze', 'kerze', 'koenigin'], tier: 17, seed: 3, ...o });
+const make = (o: Partial<Setup> = {}) => new Combat({ hp: 9999, maxHp: 9999, cards: STARK, troops: [{ id: 'priesterin' }], enemies: ['kerze', 'kerze', 'koenigin'], tier: 17, seed: 3, ...o });
 const alle = (c: Combat, max = 4000): Impulse[] => { const I: Impulse[] = []; while (!c.over && I.length < max) { const i = c.next(); if (!i) break; I.push(i); } return I; };
 const schritte = (I: Impulse[]): Step[] => I.flatMap(i => i.steps);
 
@@ -26,7 +26,7 @@ test('Spiegel: Risse wachsen nur durch lange Ketten, der letzte zerbricht ihn', 
   }
 });
 test('Kurze Ketten zerbrechen den Spiegel nie, besiegen kann man sie trotzdem', () => {
-  const c = make({ cards: [], troops: [], hp: 1e6, maxHp: 1e6 }), S = schritte(alle(c)); assert.ok(!S.some(s => s.kind === 'riss' || s.kind === 'bruch')); assert.equal(c.over, 'sieg');
+  const c = make({ cards: [], troops: [], hp: 1e6, maxHp: 1e6 }), S = schritte(alle(c, 8000)); assert.ok(!S.some(s => s.kind === 'riss' || s.kind === 'bruch')); assert.equal(c.over, 'sieg');
 });
 test('Der Spiegel wird wieder ganz, danach schlägt sie härter zu', () => {
   let gesehen = 0; for (let seed = 1; seed < 40 && gesehen < 3; seed++) { const c = make({ seed, tier: 17 }); const q = c.enemies.find(e => e.id === 'koenigin')!; q.hp = q.maxHp = 1e6; const d0 = q.dmg; let n = 0; while (n++ < 1500 && !c.over) { const offen = c.offen, i = c.next()!; if (offen) assert.ok(!i.steps.some(s => s.actor === q.uid && s.kind === 'angriff'), 'offen greift sie nicht an'); if (i.steps.some(s => s.kind === 'spiegel')) { assert.equal(c.risse, 0); assert.ok(q.dmg > d0); assert.ok(!c.offen); gesehen++; break; } } }
