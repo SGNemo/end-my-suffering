@@ -143,7 +143,7 @@ export class Fight {
     for (const s of g.parts ?? [g]) {
       REGEL.schritt(this.st, s, vor, ek);
       if (s.serie !== undefined) this.st.after(vor, () => { this.st.serie = s.serie!; });
-      const z = s.zuend; if (z) this.st.after(z === 'schild' ? 0 : vor, () => { if (z === 'schild' || z === 'meute') this.st.spiele('geste'); if (zuendet(this.st, z, s.hits.map(h => this.st.actor(ek(h.uid))))) sfx.bass(); });
+      const z = s.zuend; if (z) this.st.after(z === 'schild' ? 0 : vor, () => { if (z === 'schild' || z === 'meute') this.st.spiele('geste'); if (zuendet(this.st, z, s.hits.map(h => this.st.actor(ek(h.uid))))) { sfx.bass(); sfx.zuend(z); } });
     }
   }
   /** Volle Folge der Impact-Frames auf dem Einschlag dieses Glieds. Ein kritischer Hieb bringt sie schon selbst mit. */
@@ -173,7 +173,7 @@ export class Fight {
   /** Holt aus. Gibt zurück, ob davor eine Nahaufnahme läuft, dann steht das Einschlagbild länger. */
   private schwung(krit: boolean, hit: number): boolean { const nah = krit && this.st.nahNeu; if (this.st.stiller) { sfx.sog(hit * this.st.kritLos); sfx.klick(hit - .1); } else if (krit && this.st.nahNeu) sfx.blick(this.st.nahBlitz); if (krit && hit > .4) this.st.after(hit * this.st.kritLos, () => sfx.schwung()); else sfx.schwung(); return nah; }
   /** Klang des kritischen Einschlags: Schwert auf dem Schlag, tiefer Schlag, sobald das stehende Bild aufbricht. */
-  private kritton(nah: boolean, sp: number): void { dumpf((nah ? .45 : .2) / sp); sfx.bass(); sfx.krit(nah, (nah ? .45 : .2) / sp); }
+  private kritton(nah: boolean, sp: number): void { dumpf((nah ? .45 : .2) / sp); sfx.bass(); sfx.krit(nah, (nah ? .45 : .2) / sp); if (this.st.waffe === 'schere') sfx.scherenkrit(); }
   /** Sekunden bis zum Einschlag des laufenden Schritts. */ private vor = .35;
   /** Schritte überlappen sich. Ein älterer darf die Werte eines neueren nicht überschreiben. */
   private stand = new Map<string, number>();
@@ -206,12 +206,12 @@ export class Fight {
         if (s.actor === 'main') {
           const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, s.zuend === 'groll' ? SPIEL[st.waffe].sonder : -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);
           const pal = s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : s.mods.includes('schwer') ? TEAL : GOLD, w = st.winkel, viele = T.length > 3;
-          each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); if (s.krit) this.kritton(nah, sp); else { sfx.hieb(true); sfx.bass(); } if (HOLZ.has(a.sprite)) sfx.bruchholz(); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
+          each(hit, .03, (a, k) => { if (k === 0) { fx.treffer(st, a, { big: true, power: (s.mods.length ? 1.3 : 1) * (s.krit ? 1.2 : 1), krit: !!s.krit, pal: pal === GOLD ? fx.STAHL : pal, winkel: w, held: st.macht }); if (s.krit) this.kritton(nah, sp); else { sfx.waffe(st.waffe); sfx.bass(); } if (HOLZ.has(a.sprite)) sfx.bruchholz(); } else fx.treffer(st, a, { pal, winkel: w }); st.flinch(a, k ? .8 : 1.5); fx.bluten(st, a, k ? viele ? .2 : .4 : s.krit ? 1.4 : .9); }); st.after(hit, () => this.main(s));
         } else { const hit = .3 / sp; if (A.sprite === 'ranke') { st.jab(A, hit, .15); GEF.wurzeln(st, A, T[0]!, hit); } else if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .34 / sp, 1.6); sfx.schwung(); each(hit, 0, a => { GEF.hieb(st, A, a); if (!trifft(st, A, a)) { st.slash(a, false); fx.treffer(st, a, { big: true, power: .9 }); } sfx.hieb(true); st.flinch(a, 1.3); fx.bluten(st, a, .7); }); }
         break;
       }
-      case 'schere': { // TON: große Schere fällt zu, Fäden reißen
-        each(vor, .03, (a, k) => { fx.treffer(st, a, { big: k === 0, power: 1.25, pal: fx.BLUT, winkel: -.1 }); st.flinch(a, 1.5); fx.bluten(st, a, 1); this.ui.bleedPulse(a.key); }); st.after(vor, () => { sfx.hieb(true); sfx.platzen(); }); break; }
+      case 'schere': {
+        each(vor, .03, (a, k) => { fx.treffer(st, a, { big: k === 0, power: 1.25, pal: fx.BLUT, winkel: -.1 }); st.flinch(a, 1.5); fx.bluten(st, a, 1); this.ui.bleedPulse(a.key); }); sfx.schere(vor / st.tempo); st.after(vor, () => sfx.platzen()); break; }
       case 'biss': { const hit = .22 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .28 / sp, A.key === 'egel' ? 1.9 : 1.1); each(hit, 0, a => { GEF.hieb(st, A, a); if (!trifft(st, A, a)) { st.slash(a, false, A.key === 'egel' ? RED : GOLD); fx.treffer(st, a, { pal: A.key === 'egel' ? fx.BLUT : GOLD }); fx.bluten(st, a, .35, 1, .7); } sfx.biss(); st.flinch(a, .8); }); break; }
       case 'blitz': {
         if (s.by === 'priesterin') { st.priestCharge(A, .55 + .1 * T.length); st.arc(() => st.priestTip(A), T, .1, .3); T.forEach((a, k) => fx.funkenschlag(st, a, .13 + .1 * k)); each(.13, .1, a => { st.flinch(a, .5); }); T.forEach((_, k) => st.after(.13 + .1 * k, () => sfx.arc(n + k))); }
@@ -241,7 +241,7 @@ export class Fight {
       case 'gifttakt': each(.05, .03, (a, k) => fx.giftTakt(st, a, s.hits[k]!.gift)); sfx.giftTakt(); break;
       case 'seuche': fx.seuche(st, A); sfx.seuche(); each(.14, .04, a => { st.flinch(a, 1); fx.vergiften(st, a); }); break;
       case 'gnade': { const hit = st.strike(T[0]!, sp, this.vor, fx.KRIT); sfx.schwung(); each(hit, 0, a => { fx.treffer(st, a, { big: true, power: 1.4, krit: true, winkel: st.winkel }); st.flinch(a, 1.8); fx.bluten(st, a, 1.4, 1, 1.2); sfx.hieb(true, true); }); break; }
-      case 'gross': { const id = s.by as TroopId, T_ = TROOPS[id]; this.ui.pop(A.at(A.size + .9), GEFAEHRTEN[id].aktiv.name, { name: '', icon: '', col: COL[T_.farbe] }, true); sfx.neu(); GEF.moment(st, A, T, vor, (a, k) => { st.flinch(a, k ? 1.4 : 1.8); this.apply(s, k); }); break; }
+      case 'gross': { const id = s.by as TroopId, T_ = TROOPS[id]; this.ui.pop(A.at(A.size + .9), GEFAEHRTEN[id].aktiv.name, { name: '', icon: '', col: COL[T_.farbe] }, true); sfx.neu(); sfx.gefaehrte(id, vor / st.tempo); GEF.moment(st, A, T, vor, (a, k) => { st.flinch(a, k ? 1.4 : 1.8); this.apply(s, k); }); break; }
       case 'strahl': if (s.actor === 'schwan') { st.act(A, .12, .3); GEF.federn(st, A, T[0]!, .2); each(.2, 0, a => { st.flinch(a, .8); fx.treffer(st, a, { power: .6 }); }); sfx.schwung(); break; } if (s.actor === 'kroete') st.act(A, .1, .35); fx.strahl(st, s.actor === 'kroete' ? A : st.hero, T[0]!, .08); each(.10, 0, a => st.flinch(a, .8)); sfx.strahl(); break;
       case 'welle': { const p = st.hero.at(2.4); sfx.glocke(); fx.welle(st, p[0], p[1]); each(.3, .05, a => { fx.treffer(st, a); st.flinch(a, 1); }); break; }
       case 'feuer': { const sprung = typeof s.actor === 'number'; if (sprung) for (const a of T) st.stream(A.at(1), () => a.at(1), fx.FEUER, 16, .3); each(sprung ? .2 : .04, .04, (a, k) => { fx.brand(st, a, s.hits[k]!.brand, T.length); this.ui.bleedPulse(a.key, 'feuer'); }); st.after(sprung ? .2 : .04, () => sfx.feuer(n)); break; }
@@ -291,6 +291,7 @@ export class Fight {
     if (karte) { const m = st.actor('spiegel'), c = this.kartenfarbe(karte), p = m.at(2.1); st.act(A, hit * .5, .4); st.flash(p[0], p[1], 230, c, 1.5, .5, 1.6); KOENIGIN.spiegelt(st, hit + .5); KOENIGIN.riss(st, m); st.doppel(m, tgt, hit, c); sfx.spiegel(); st.after(hit * .75, () => sfx.schwung()); this.ui.pop(m.at(4.4), CARDS[karte].name, { name: '', icon: 'getroffen', col: COL[CARDS[karte].farbe] }, false); }
     else if (this.bild?.schlag && A.sprite === this.bild.look.sprite) this.bild.schlag(this, A, tgt, hit);
     else if (anlauf(st, A, tgt, hit, sp)) { /* eigener Anlauf */ } else if (far || A.sprite === 'koenigin') st.jab(A, hit, .5); else if (big) { st.lunge(A, tgt, hit, .4 / sp, .5, A.sprite === 'altwolf' ? 1.7 : 0); } else st.lunge(A, tgt, hit, .32 / sp, .8);
+    if (!karte && A.sprite !== 'altwolf' && !(chef && this.bild?.schlag)) sfx.ausholen(hit / st.tempo);
     if (A.sprite === 'altwolf') { sfx.knurrt(.7); st.after(hit, () => sfx.wolfsbiss()); } else if (far && !this.bild?.schlag && !WESEN[A.sprite]) st.stream(A.at(1.5), () => tgt.at(1.3), LEAF, 18, hit + .12);
     if (s.onMain?.guarded) { const p = st.hero; st.mod(tgt, .7, (_, q, o) => { const k = Math.min(1, q / .12) * (1 - Math.min(1, Math.max(0, (q - .35) / .3))); o.x += (p.x + 1.3 - tgt.x) * k; o.y += (p.y - .2 - tgt.y) * k; o.z += .8 * 4 * k * (1 - k); o.hi = 1; }); }
     if (s.troop?.id === 'reh' && !s.troop.dmg) { GEF.weicht(st, tgt, hit); st.after(hit, () => { this.ui.pop(tgt.at(tgt.size + .3), 'weicht aus', { name: '', icon: '', col: '#5cf0b0' }, false); this.main(s); }); return; }

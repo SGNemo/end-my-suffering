@@ -163,14 +163,14 @@ export const MARIONETTE_BILD: Chefbild = {
   toene: { fadenab: 'marionette.faden', sturz: 'marionette.sturz', aufzug: 'marionette.straff' },
   schritt(f, s, A, vor) {
     const st = f.st, S = von(A), M = B.marionette;
-    if (s.was === 'fadenab') st.after(vor, () => { /* TON: Faden reißt */
+    if (s.was === 'fadenab') st.after(vor, () => {
       const j = 4 - s.wert!, p = stelle(A, j); S.faeden = s.wert!; S.ab[j] = st.t; puppen?.haengt(s.wert! - 1); { const H = S.hand[FAEDEN[j]!.hand]; H.v[FAEDEN[j]!.finger] = -9; } S.vn += j % 2 ? .9 : -.9; S.vh -= 60; S.ruck[FAEDEN[j]!.hand] = st.t;
       st.licht(p[0], p[1] - 60, 380, MINT[1], 1.3, .45); N.funken(st, p[0], p[1] - 40, 16, { pal: MINT, tempo: [80, 420], winkel: [-2.6, -.5] }); st.halt(.05); if (s.wert) f.ui.pop([p[0], p[1] - 40], s.wert === 1 ? 'noch 1 Faden' : `noch ${s.wert} Fäden`, { name: '', icon: '', col: '#9df5d4' }, false); });
     if (s.was === 'knoten') { const j = 5 - s.wert!; st.after(Math.max(0, vor - .34), () => { S.faeden = s.wert!; S.an[j] = st.t; puppen?.haengt(s.wert! - 1); S.ruck[FAEDEN[j]!.hand] = st.t; }); st.after(vor, () => { S.vh += 90; S.vn -= .5; const p = stelle(A, j); st.licht(p[0], p[1], 260, MINT[1], .8, .35); /* TON: Knoten zieht fest */ }); }
-    if (s.was === 'sturz') st.after(vor, () => { /* TON: Porzellan auf Holz */
+    if (s.was === 'sturz') st.after(vor, () => {
       const [x, y] = A.at(0); S.faeden = 0; A.clip = null; A.benommen = st.t + (M.liegt + .2) * WAIT; S.weg = .28; S.zorn = 0; zeige(st, A, [{ bis: .10, p: P.schlaff }, { bis: .24, p: P.knickt }, { bis: .52, p: P.kniet, sq: .88, zittert: .5 }, { bis: .95, p: P.haufen, sq: .93 }], [0, 0], .05);
       st.after(.24, () => { st.shake(13); N.druck(st, x + 10, y, 460, .8, HOLZSTAUB); N.splitter(st, x + 30, y - 12, y, 9, { stoff: 'knochen', kraft: .6 }); N.splitter(st, x + 60, y - 6, y, 8, { stoff: 'holz', kraft: .7 }); st.licht(x + 20, y - 60, 620, MINT[1], 1.5, .8); }); st.after(.52, () => { st.shake(5); N.staub(st, x - 30, y, { r: 110, al: .45, farbe: HOLZSTAUB }); }); f.ui.banner('Kein Faden mehr', 'Sie liegt schutzlos da, bis die Hände neue herunterlassen.'); });
     if (s.was === 'aufzug') { S.weg = 0; st.after(Math.max(0, vor - .3), () => { S.faeden = s.wert!; puppen?.haengt(4); for (let j = 0; j < 5; j++) S.an[j] = st.t - .05 * (4 - j) + .1; });
-      st.after(vor, () => { /* TON: alle Fäden straffen sich */ const [x, y] = A.at(0); A.benommen = 0; S.ruck = [st.t, st.t]; S.zorn = Math.min(1, S.zorn + .5); S.vh += 240; zeige(st, A, [{ bis: .30, p: P.schlaff, z: .9, fliegt: true }, { bis: .62, p: P.hoch, z: 1.4, fliegt: true }, { bis: .74, p: P.wuetet2, z: .2, sq: .94, wisch: true, gross: 1.05 }, { bis: 1.5, p: P.wuetet, z: 0, zittert: .5, gross: 1.05 }, { bis: 1.75, p: P.haengt, z: .1, fliegt: true }], [0, 0], .3); N.staub(st, x + 60, y, { r: 150, al: .5, farbe: HOLZSTAUB }); st.licht(x, y - 160, 680, MINT[1], 1.5, .8); st.shake(6); }); }
+      st.after(vor, () => { const [x, y] = A.at(0); A.benommen = 0; S.ruck = [st.t, st.t]; S.zorn = Math.min(1, S.zorn + .5); S.vh += 240; zeige(st, A, [{ bis: .30, p: P.schlaff, z: .9, fliegt: true }, { bis: .62, p: P.hoch, z: 1.4, fliegt: true }, { bis: .74, p: P.wuetet2, z: .2, sq: .94, wisch: true, gross: 1.05 }, { bis: 1.5, p: P.wuetet, z: 0, zittert: .5, gross: 1.05 }, { bis: 1.75, p: P.haengt, z: .1, fliegt: true }], [0, 0], .3); N.staub(st, x + 60, y, { r: 150, al: .5, farbe: HOLZSTAUB }); st.licht(x, y - 160, 680, MINT[1], 1.5, .8); st.shake(6); }); }
   },
 };

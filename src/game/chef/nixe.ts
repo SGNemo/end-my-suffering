@@ -119,26 +119,26 @@ function wirft(st: Stage, A: Actor, z: Actor, los: number, hit: number, reisst: 
 /** Angriff 1: Haken. Sie schwingt ihn über dem Kopf, wirft und reißt ihn wieder heraus. */
 function hakenhieb(st: Stage, A: Actor, z: Actor, hit: number): void {
   ton(st, 'nixe.haken', hit);
-  zeige(st, A, takte([{ bis: .13, p: P.holt }, { bis: .28, p: P.schwingt }, { bis: .62, p: P.wirft, wisch: false, gross: 1.03 }, { bis: .92, p: P.reisst }, { bis: 1.15, p: P.haelt }], hit)); wirft(st, A, z, .29 * hit / .5, hit, true); /* TON: Kette fliegt, Haken schlägt ein */
+  zeige(st, A, takte([{ bis: .13, p: P.holt }, { bis: .28, p: P.schwingt }, { bis: .62, p: P.wirft, wisch: false, gross: 1.03 }, { bis: .92, p: P.reisst }, { bis: 1.15, p: P.haelt }], hit)); wirft(st, A, z, .29 * hit / .5, hit, true);
   st.after(hit + .10, () => { st.mod(z, .34, (p, _, o) => { o.x += .55 * Math.sin(Math.PI * p); o.rot -= .12 * Math.sin(Math.PI * p); }); });
 }
 /** Angriff 2: Woge. Eine Bewegung des Arms, und der Teich kommt über das Ufer. */
 function flut(st: Stage, A: Actor, z: Actor, hit: number): void {
   ton(st, 'nixe.woge', hit);
-  const s = hit / .5, a = A.at(0), e = z.at(0); zeige(st, A, takte([{ bis: .10, p: P.hebt, z: .06 }, { bis: .30, p: P.ruftflut2, z: .12, wisch: true, gross: 1.03 }, { bis: .66, p: P.wirft, sq: .97, wisch: true }, { bis: 1.0, p: P.streckt }], hit)); /* TON: Woge rollt */
+  const s = hit / .5, a = A.at(0), e = z.at(0); zeige(st, A, takte([{ bis: .10, p: P.hebt, z: .06 }, { bis: .30, p: P.ruftflut2, z: .12, wisch: true, gross: 1.03 }, { bis: .66, p: P.wirft, sq: .97, wisch: true }, { bis: 1.0, p: P.streckt }], hit));
   st.after(.10 * s, () => { ringe(st, a[0] - 60, a[1], 260, 2, .7); leuchte(st, 'schild', a[0] - 80, a[1] - 30, NASS, { r: 520, s: .9, lang: .4 }); }); woge(st, [a[0] - 90, a[1] + 8], [e[0] + 30, e[1] + 6], .12 * s, hit, 270); st.after(hit, () => { saeule(st, e[0], e[1] + 6, 260, .8, 1.05); N.druck(st, e[0], e[1], 380, .7, DUNST); });
 }
 /** Angriff 3, solange der Haken sitzt: Sie wirft sich in die Kette, der Held fliegt ihr entgegen und schlägt auf. */
 function reisstAn(st: Stage, A: Actor, z: Actor, hit: number): void {
   ton(st, 'nixe.ruck', hit);
-  const s = hit / .5; zeige(st, A, takte([{ bis: .20, p: P.wankt }, { bis: .28, p: P.stemmt }, { bis: .80, p: P.reisst, zittert: .5 }, { bis: 1.1, p: P.stemmt }], hit)); /* TON: Kette strafft sich, Aufprall */
+  const s = hit / .5; zeige(st, A, takte([{ bis: .20, p: P.wankt }, { bis: .28, p: P.stemmt }, { bis: .80, p: P.reisst, zittert: .5 }, { bis: 1.1, p: P.stemmt }], hit));
   st.after(.24 * s, () => { S.spann = 1; S.ruck = st.t; tropft(st, hand(A), mantel(st), 8, z.at(0)[1]); }); st.mod(z, hit + .5 * s, (_, q, o) => { const t = q / s, k = t < .24 ? 0 : t < .5 ? weich((t - .24) / .26) : 1 - weich((t - .56) / .4); o.x += 1.25 * k; o.z += t < .5 ? 1.1 * Math.sin(Math.PI * klemm((t - .24) / .26)) : 0; o.rot += .30 * k * (t < .5 ? 1 : .8); });
   st.after(hit, () => { const [x, y] = z.at(0); saeule(st, x + 70, y + 8, 170, .6, .85); N.staub(st, x + 40, y, { r: 100, al: .4, farbe: DUNST }); });
 }
 /** Angriff 4, nach dem Untergang: Unter Wasser schlägt sie zu, dann bricht der Spiegel. */
 function ertraenkt(st: Stage, A: Actor, hit: number): void {
   ton(st, 'nixe.bricht', hit);
-  zeige(st, A, takte([{ bis: .24, p: P.hebt, gross: 1.06 }, { bis: .48, p: P.gleitet, weg: .45, fliegt: true, gross: 1.12 }, { bis: .70, p: P.wirft, weg: .5, gross: 1.12 }, { bis: 1.1, p: P.streckt, weg: .1, fliegt: true }], hit), bis(A, st.hero, 1.8), .3); S.taucht = st.t + hit + .02; st.after(hit, () => auftauchen(st)); /* TON: Wasser bricht */
+  zeige(st, A, takte([{ bis: .24, p: P.hebt, gross: 1.06 }, { bis: .48, p: P.gleitet, weg: .45, fliegt: true, gross: 1.12 }, { bis: .70, p: P.wirft, weg: .5, gross: 1.12 }, { bis: 1.1, p: P.streckt, weg: .1, fliegt: true }], hit), bis(A, st.hero, 1.8), .3); S.taucht = st.t + hit + .02; st.after(hit, () => auftauchen(st));
 }
 
 // ---------- Figur ----------
@@ -150,7 +150,7 @@ bewegt('nixe', {
     ton(st, 'nixe.ende');
     const t = st.t; if (S.haken) { const h = hand(a), m = mantel(st); st.run(.7, (_, p) => { const v = p * p, b: P2 = [m[0] + 20 * p, Math.min(st.hero.at(0)[1] - 6, m[1] + 210 * v)]; kette(st, [h[0], h[1] + 150 * v], b, 40 * (1 - p), 10 * (1 - p), .3 * (1 - p), 1 - p ** 6); haken(st, b[0], b[1], Math.PI - .7 * p, 116, 1 - p ** 6); }); } S.haken = false; S.flug = null; auftauchen(st); void t;
     zeige(st, a, [{ bis: .22, p: P.treff1, zittert: 1.2 }, { bis: .55, p: P.faellt }, { bis: 1.7, p: P.liegt, sq: .92 }, { bis: 9, p: P.sinkt }]); const [x, y] = a.at(0); st.after(.55, () => { saeule(st, x, y, 150, .7, .9); ringe(st, x, y, 420, 4, .7); }); st.after(2.0, () => { ringe(st, x, y, 620, 4, .8); leuchte(st, 'heil', x, y - 60, NASS, { r: 900, s: 1.1, lang: 1.6 }); });
-    zerfaellt(st, a, { stoff: 'sand', pal: [[.92, 1, .98], [.34, .72, .72], [.02, .16, .20]], ab: 1.8, dur: 2.2, zieht: [.15, .98], wind: [-30, 60], schwer: 520, rauch: DUNST, hell: 1.2, eigen: .30, n: 1150 }); /* TON: Wasser fällt in Wasser */
+    zerfaellt(st, a, { stoff: 'sand', pal: [[.92, 1, .98], [.34, .72, .72], [.02, .16, .20]], ab: 1.8, dur: 2.2, zieht: [.15, .98], wind: [-30, 60], schwer: 520, rauch: DUNST, hell: 1.2, eigen: .30, n: 1150 });
   },
 });
 /** In der Ruhe wiegt sie sich langsam wie im Wasser, sitzt der Haken, stemmt sie sich in die Kette. */
@@ -179,10 +179,10 @@ export const NIXE_BILD: Chefbild = {
     const st = f.st, A = [...st.actors.values()].find(a => a.sprite === 'nixe'); if (!A) return; const M = B.nixe, wert = s.wert ?? S.wert;
     const sagt = (wen: Actor, text: string, col: string): void => f.ui.pop(wen.at(wen === A ? 4.6 : 3.5), text, { name: '', icon: '', col }, false);
     if (s.was === 'hakenwurf') {
-      S.zeigt = S.wert = wert; S.warnt = 0; zeige(st, A, takte([{ bis: .10, p: P.holt }, { bis: .28, p: P.schwingt }, { bis: .56, p: P.wirft }, { bis: .85, p: P.stemmt }], vor)); wirft(st, A, st.hero, vor * .58, vor, false); /* TON: Kette fliegt, Haken sitzt */
+      S.zeigt = S.wert = wert; S.warnt = 0; zeige(st, A, takte([{ bis: .10, p: P.holt }, { bis: .28, p: P.schwingt }, { bis: .56, p: P.wirft }, { bis: .85, p: P.stemmt }], vor)); wirft(st, A, st.hero, vor * .58, vor, false);
       st.after(vor, () => { S.haken = true; S.flug = null; S.spann = 1; S.ruck = st.t; st.shake(7); leuchte(st, 'schild', ...mantel(st), NASS, { r: 620, s: 1.1 }); f.ui.banner('Ihr Haken sitzt', S.erklaert ? 'Zieh dagegen: Jede Kette zählt.' : 'Sie zieht dich in den Teich. Jede Kette zieht dagegen, lange mehr.'); S.erklaert = true; });
     }
-    if (s.was === 'zugruck') { zeige(st, A, [{ bis: vor * .8, p: P.wankt }, { bis: vor + .10, p: P.schleppt, wisch: true }, { bis: vor + .50, p: P.schleppt2, zittert: .3 }, { bis: vor + .72, p: P.stemmt }], [0, 0], .15); st.after(vor * .8, () => { /* TON: Ruck an der Kette */ S.wert = wert; S.spann = 1; S.ruck = st.t; const [x, y] = st.hero.at(0); N.staub(st, x + 20, y, { r: 80, al: .5, farbe: [.22, .24, .20] }); tropft(st, hand(A), mantel(st), 5, y); if (wert >= 78) sagt(st.hero, 'gleich unter Wasser', '#ff9a8a'); }); }
+    if (s.was === 'zugruck') { zeige(st, A, [{ bis: vor * .8, p: P.wankt }, { bis: vor + .10, p: P.schleppt, wisch: true }, { bis: vor + .50, p: P.schleppt2, zittert: .3 }, { bis: vor + .72, p: P.stemmt }], [0, 0], .15); st.after(vor * .8, () => { S.wert = wert; S.spann = 1; S.ruck = st.t; const [x, y] = st.hero.at(0); N.staub(st, x + 20, y, { r: 80, al: .5, farbe: [.22, .24, .20] }); tropft(st, hand(A), mantel(st), 5, y); if (wert >= 78) sagt(st.hero, 'gleich unter Wasser', '#ff9a8a'); }); }
     if (s.was === 'gegenzug') st.after(vor, () => { /* TON: Kette knarrt */ S.wert = wert; S.spann = 1; S.ruck = st.t; const [x, y] = A.at(0); zeige(st, A, [{ bis: .16, p: P.wankt, zittert: .4 }, { bis: .34, p: P.haelt }], [0, 0], .12); N.spritzer(st, x - 40, y - 8, { r: 120, farbe: WASSER, durch: .7, dir: -1, boden: y }); ringe(st, x, y, 180, 1, .6); if (wert <= 22) sagt(A, 'gleich an Land', '#9df5ea'); });
     if (s.was === 'anland') {
       S.wert = 0; S.spann = 1; S.ruck = st.t; zeige(st, A, [{ bis: vor * .5, p: P.wankt, zittert: .8 }, { bis: vor + .12, p: P.gleitet }, { bis: vor + .30, p: P.faellt }], [0, 0], .1);
@@ -192,7 +192,7 @@ export const NIXE_BILD: Chefbild = {
       st.after(vor + (M.liegt - .1) * WAIT, () => { if (A.dead) return; zeige(st, A, [{ bis: .5, p: P.faellt }, { bis: .85, p: P.hebt, z: .1 }], [0, 0], .3); st.after(.35, () => { const [x, y] = A.at(0); saeule(st, x, y, 170, .7, .8); }); });
     }
     if (s.was === 'untergang') {
-      S.wert = 100; S.spann = 1; S.ruck = st.t; zeige(st, A, [{ bis: vor * .45, p: P.schleppt2, zittert: .6 }, { bis: vor + .2, p: P.ruftflut2, wisch: true, gross: 1.05 }, { bis: vor + .8, p: P.ruftflut, gross: 1.06 }], [0, 0], .3); /* TON: Untergehen, dann Stille */
+      S.wert = 100; S.spann = 1; S.ruck = st.t; zeige(st, A, [{ bis: vor * .45, p: P.schleppt2, zittert: .6 }, { bis: vor + .2, p: P.ruftflut2, wisch: true, gross: 1.05 }, { bis: vor + .8, p: P.ruftflut, gross: 1.06 }], [0, 0], .3);
       st.after(vor * .5, () => { const [x, y] = st.hero.at(0); saeule(st, x + 60, y + 6, 240, .7, 1); S.unten = st.t; S.taucht = st.t + 2.6; S.haken = false; dumpf(1.6); });
       st.after(vor, () => { st.stream(st.hero.at(1.5), () => A.at(2.2), NASS, 26, .5); if (s.amount) f.ui.pop(A.at(4.6), `+${s.amount}`, { name: '', icon: 'herz', col: '#9df5ea' }, false); });
     }

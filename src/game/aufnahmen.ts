@@ -19,6 +19,15 @@ export const AUFNAHMEN = {
   einhorn: { baum: [[0.05, 1.928, 0.08]], speer: [[2.098, 0.849, 0.08]] },
   froschkoenig: { rollt: [[0.05, 2.387, 0]], trifft: [[2.557, 0.787, 0.08]], taucht: [[3.464, 1.298, 0.15]], greift: [[4.882, 1.307, 0.1]] },
   schwestern: { nadel: [[0.05, 0.872, 0.38]], spannt: [[1.042, 1.289, 0]], waechst: [[2.451, 1.286, 1.1]] },
+  treffer: { ausholen: [[0.05, 0.8, 0.5]], gift: [[0.97, 1.439, 0]], gifttakt: [[2.529, 0.657, 0.2]], blut: [[3.306, 0.8, 0.08]], machthieb: [[4.226, 2.336, 0.45]], schild: [[6.682, 1.131, 0.06]], heil: [[7.934, 1.835, 0]], strahl: [[9.888, 1.73, 0.45]], hieb: [[11.738, 0.602, 0.12]], platzen: [[12.46, 1.675, 0.08]], klick: [[14.255, 0.419, 0.12]], henker: [[14.793, 1.137, 0.42]], licht: [[16.05, 2.048, 0.65]], aderlass: [[18.218, 1.389, 0.75]], echo: [[19.727, 1.528, 0.5]], schwarm: [[21.375, 2.4, 0]], boss: [[23.895, 2.541, 0.1]] },
+  helden: { schere_zu: [[0.05, 1.405, 0.42]], naht: [[1.575, 1.057, 0]], schere_hieb: [[2.751, 0.267, 0.1]], schere_krit: [[3.138, 1.801, 0.12]], kerze_aus: [[5.059, 0.748, 0.12]], prinz_auftritt: [[5.927, 1.385, 0.95]], prinz_sieg: [[7.432, 1.671, 0.5]], grab_auftritt: [[9.223, 1.388, 0.5]], grab_fall: [[10.731, 3.334, 0.1]], muenze: [[14.185, 0.584, 0.08]], besen: [[14.889, 0.77, 0.3]], russ_sieg: [[15.779, 0.955, 0.75]], russ_fall: [[16.854, 2.436, 0.15]] },
+  geschichte: { riss: [[0.05, 2.395, 0]], zurueck: [[2.565, 2.526, 2.25]], seite: [[5.211, 0.846, 0]] },
+  ereignis: { brunnen: [[0.05, 2.506, 0.15]], suppe: [[2.676, 2.73, 0]], grab: [[5.526, 2.3, 0]], ritter: [[7.946, 2.075, 0.1]], markt: [[10.141, 1.807, 0]], beichte: [[12.068, 2.217, 0]], karren: [[14.406, 3.296, 2.7]], kerze: [[17.822, 2.323, 0]], uhrmacher: [[20.264, 2.756, 2.4]] },
+  tod: { docht: [[0.05, 1.2, 0]] },
+  hexe: { lebkuchen: [[0.05, 0.992, 0.15]], biss: [[1.162, 1.109, 0.1]], schluck: [[2.391, 1.021, 0]], tuer: [[3.531, 1.195, 0.95]], ofen: [[4.847, 1.976, 1.45]] },
+  rumpel: { zupf: [[0.05, 1.699, 0.05]], spinnrad: [[1.869, 2.74, 0]] },
+  wolf: { knurrt: [[0.05, 2.2, 0]] },
+  irrlicht: { licht: [[0.05, 1.178, 0.15]] },
 } as const satisfies Record<string, Record<string, readonly Fassung[]>>;
 export type Blatt = keyof typeof AUFNAHMEN;
 /** Name eines Geräuschs mit seinem Blatt davor, etwa `nixe.haken`. */

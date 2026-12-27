@@ -18,6 +18,16 @@ FERTIG = {
     'maus': {'saebel': ('T68-a', -12, .2), 'flut': ('T70-a', -13, 0), 'satt': ('T71-a', -17, .1), 'krone': ('T73-c', -13, .08)},
     'einhorn': {'baum': ('T80-c', -9, .08), 'speer': ('T82-b', -12, .08)},
     'froschkoenig': {'rollt': ('T193-b', -14, 0), 'trifft': ('T196-a', -10, .08), 'taucht': ('T198-a', -17, .15), 'greift': ('T199-a', -10, .1)},
+    'treffer': {'ausholen': ('T174-b', -19, .5), 'gift': ('T163-a', -16, 0), 'gifttakt': ('T164-a', -20, .2), 'blut': ('T162-a', -14, .08), 'machthieb': ('T168-a', -9, .45), 'schild': ('T169-c', -14, .06), 'heil': ('T170-a', -17, 0), 'strahl': ('T171-a', -11, .45), 'hieb': ('T177-b', -11, .12), 'platzen': ('T176-a', -10, .08), 'klick': ('T161-a', -27, .12),
+                'henker': ('T87-a', -9, .42), 'licht': ('T94-a', -10, .65), 'aderlass': ('T95-a', -10, .75), 'echo': ('T100-c', -12, .5), 'schwarm': ('T101-c', -13, 0), 'boss': ('T110-a', -10, .1)},
+    'helden': {'schere_zu': ('T258-a', -9, .42), 'naht': ('T259-c', -14, 0), 'schere_hieb': ('T260-a', -15, .1), 'schere_krit': ('T263-c', -9, .12), 'kerze_aus': ('T266-a', -22, .12), 'prinz_auftritt': ('T112-c', -16, .95), 'prinz_sieg': ('T113-c', -14, .5), 'grab_auftritt': ('T115-b', -13, .5), 'grab_fall': ('T117-c', -13, .1), 'muenze': ('T119-c', -16, .08), 'besen': ('T120-c', -12, .3), 'russ_sieg': ('T122-b', -15, .75), 'russ_fall': ('T123-a', -14, .15)},
+    'geschichte': {'riss': ('T104-c', -14, 0), 'zurueck': ('T106-a', -13, 2.25), 'seite': ('T107-a', -20, 0)},
+    'ereignis': {'brunnen': ('T145-a', -15, .15), 'suppe': ('T147-c', -17, 0), 'grab': ('T151-a', -16, 0), 'ritter': ('T153-b', -15, .1), 'markt': ('T154-c', -17, 0), 'beichte': ('T155-b', -16, 0), 'karren': ('T156-c', -16, 2.7), 'kerze': ('T157-b', -17, 0), 'uhrmacher': ('T159-a', -17, 2.4)},
+    'tod': {'docht': ('T125-a', -20, 0)},
+    'hexe': {'lebkuchen': ('T127-a', -12, .15), 'biss': ('T129-b', -13, .1), 'schluck': ('T130-a', -14, 0), 'tuer': ('T131-b', -16, .95), 'ofen': ('T132-c', -11, 1.45)},
+    'rumpel': {'zupf': ('T135-a', -15, .05), 'spinnrad': ('T137-b', -17, 0)},
+    'wolf': {'knurrt': ('T139-a', -14, 0)},
+    'irrlicht': {'licht': ('T143-b', -18, .15)},
     'schwestern': {'nadel': ('T204-c', -12, .38), 'spannt': ('T207-b', -17, 0), 'waechst': ('T209-a', -16, 1.1)},
 }
 quelle, ziel = sys.argv[1:3]

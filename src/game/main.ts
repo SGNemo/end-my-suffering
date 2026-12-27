@@ -105,7 +105,7 @@ async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.
 }
 /** Münzwurf des Rußgängers. Das Ergebnis bleibt den Kampf über oben stehen. */
 async function muenzwurf(c: Combat): Promise<void> {
-  const m = c.muenze!, e = $('#glueck'); if (save.set.speed < 4 && !dbg.auto) { unterNamen($('#banner').getAnimations().length > 0); await sleep(.25); await wirf($<HTMLCanvasElement>('#muenze'), m, save.set.speed, save.set.calm, sleep); }
+  const m = c.muenze!, e = $('#glueck'); if (save.set.speed < 4 && !dbg.auto) { unterNamen($('#banner').getAnimations().length > 0); await sleep(.25); sfx.muenze((save.set.calm ? 0 : .82) / save.set.speed); await wirf($<HTMLCanvasElement>('#muenze'), m, save.set.speed, save.set.calm, sleep); }
   e.className = m; e.textContent = m === 'kopf' ? `Kopf: ${Math.round((B.glueck.krit + (c.has('gezinkt') ? B.muenze.krit : 0)) * 100)} % mehr kritische Treffer` : c.has('kehrseite') ? 'Zahl: Alles trifft doppelt so hart' : 'Zahl: dieser Kampf läuft wie immer'; e.hidden = false;
 }
 /** Erst weiter, wenn das Fenster den Klick auch gezeigt hat, danach darf es kurz rechnen. */
@@ -127,7 +127,7 @@ async function battle(r: Run, p: Path, c = R.fight(r, p)): Promise<Combat> {
   $('#glueck').hidden = true; stage.reset(); stage.macht = Math.min(1, r.cards.reduce((s, c) => s + { common: 1, rare: 2, epic: 4, legendary: 6, mythic: 8 }[CARDS[c].stufe], 0) / 40); stage.veil = 0; stage.stageTint = ([[1, 1, 1], [.95, 1.05, 1], [1.1, .95, 1], [.85, 1.05, 1.15], [1.1, 1, .8], [1, 1.05, 1.1], [1.1, .95, .95], [1, 1, 1], [1.1, .85, 1.1]] as const)[r.stage] ?? [1, 1, 1]; const chef = R.chef(r), B_ = CHEFTEXT[chef], E = R.etappe(chef), station = r.stage - r.akt * R.STAGES, eigen = c.enemies.map(e => CHEFBILD[e.id]).find(Boolean);
   lager.hide(); await bereit(chef); if (c.enemies.some(e => e.id === 'faenger')) await ladeFaenger(); await eigen?.lade?.(stage); ui.show('hud', true); ui.tafeln(r, p.kind === 'boss' ? { id: chef, name: B_.name } : null); $('#relikte').innerHTML = reliktReihe(r.relikte ?? []); ui.route(station, R.felder(chef)); $('#ort').textContent = p.kind === 'boss' ? E.name : p.kind === 'besonders' ? `Besonderer Gegner: ${ENEMIES[p.enemies.find(e => e === 'wolfG' || e === 'irrlichtG')!].name}` : `${E.name}: ${station + 1} von ${R.felder(chef)}`;
   ui.logKampf(p.kind === 'boss' ? B_.name : $('#ort').textContent!, c.enemies); fight = new Fight(c, stage, ui, r.seen, sleep, () => dbg.auto, E.ort); dbg.state = 'kampf'; const lied = p.kind === 'boss' ? bossMusik(chef) : kampfMusik(E.ort), spaeter = lied === 'boss' && !!eigen?.intro; if (!spaeter) musik(lied); // Ein eigenes Stück beginnt schon unter dem Intro, das allgemeine erst danach
-  if (p.kind === 'boss') { if (chef === 'faenger') await vorstellen(INTRO_FAENGER); else if (eigen?.intro) { await vorstellen(eigen.intro); if (spaeter) musik(lied); } ui.banner(B_.name, B_.auftritt); }
+  if (p.kind === 'boss') { if (chef === 'faenger') await vorstellen(INTRO_FAENGER); else if (eigen?.intro) { await vorstellen(eigen.intro); if (spaeter) musik(lied); } ui.banner(B_.name, B_.auftritt); sfx.boss(); }
   if (r.stage === 0) hint('klick', 'Du musst nichts tun, der Kampf läuft von selbst. Leuchtet der Ring unter deinem Helden, kannst du irgendwo ins Bild klicken: Er schlägt sofort extra zu.');
   else if (r.stage === 1) hint('kette', 'Unten links steht, was du austeilst und was dabei was ausgelöst hat. Rechts steht, was du einsteckst. Ein Klick darauf zeigt das ganze Log.'); else if (p.kind === 'boss' && B_.tipp) { const f = fight; hint(chef, B_.tipp); void sleep(7 * save.set.speed).then(() => { if (fight === f) ui.hint(''); }); } else ui.hint('');
   if (c.muenze) await muenzwurf(c);
@@ -242,7 +242,7 @@ async function playRun(alt: Run | null = null, lang = false): Promise<void> {
 }
 /** Ein Stück Geschichte. Mit `einmal` läuft es nur, solange es niemand gesehen hat. */
 async function erzaehle(seiten: Seite[], los: string, einmal = ''): Promise<void> {
-  if (einmal && save.set.intros.includes(einmal)) return; await gleich(geschichtsBilder(true)); await geschichte.erzaehle(ui, seiten, save.set.calm, los, sfx.karte); if (einmal) { save.set.intros.push(einmal); keep(); }
+  if (einmal && save.set.intros.includes(einmal)) return; await gleich(geschichtsBilder(true)); if (seiten === ANFANG) sfx.geschichte('riss'); await geschichte.erzaehle(ui, seiten, save.set.calm, los, () => sfx.geschichte('seite')); if (einmal) { save.set.intros.push(einmal); keep(); }
 }
 /** Der angefangene Run ist vorbei. */
 const vergiss = (): void => { delete save.run; delete save.runHeld; };
@@ -283,7 +283,7 @@ async function hinterhalt(r: Run, n: MapNode): Promise<void> {
 async function szene(r: Run, id: string): Promise<void> { await gleich(ereignisBilder(true)); await szenen.auf(id, { leben: r.hp, hoechst: r.maxHp, held: wer().name, id: heldId(save.set.held), ruhig: save.set.calm }, stage.r.quality); orte.hide(); }
 function schirm(id: string, o: { title: string; sub: string; opts: Parameters<UI['choose']>[0]['opts']; foot: string; extra?: string }, danach = ''): Promise<number> { const p = ui.choose({ ...o, cls: `szene s-${id} ${danach}` }), s = $('#screens').lastElementChild as HTMLElement; szenen.steht(s); return p; }
 async function event(r: Run, n: MapNode): Promise<void> {
-  const id = n.event!; camp(r); lager.hide(); musik('ereignis'); const e = R.EVENTS.find(x => x.id === id)!; await szene(r, id);
+  const id = n.event!; camp(r); lager.hide(); musik('ereignis'); const e = R.EVENTS.find(x => x.id === id)!; await szene(r, id); sfx.ereignis(id);
   const i = await schirm(id, { title: e.titel, sub: e.text, opts: e.wahl.map(w => ({ html: antwortHtml(antwort(r, w)), off: !!R.fehlt(r, w) })), foot: stand(r) });
   const w = e.wahl[i]!, ok = r.rng.chance(R.chance(r, w)), folgen = ok ? w.win : w.lose; r.zaehne -= w.preis ?? 0; if (ok) sfx.neu(); else sfx.autsch(); szenen.ergebnis(i, ok);
   for (const x of folgen) R.applyEffect(r, x);

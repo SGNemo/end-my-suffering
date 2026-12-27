@@ -138,21 +138,21 @@ export const KATER_BILD: Chefbild = {
   aufbau(f) { toeneLaden('kater'); const st = f.st; S = neu(); blatt = ''; art = Math.floor(Math.random() * 3); antreten(st, 'kater'); const M = S; st.run(1e6, () => { if (M === S) wetteZeigen(st); }); },
   schlag(f, A, ziel, hit) {
     const st = f.st, n = S.kassiert; S.kassiert = 0; S.tot = false; if (n) rechnung(st, A, ziel, hit, n); else { art = (art + 1) % 3; if (art === 0 || st.tempo >= 4 || st.calm) ausfall(st, A, ziel, hit); else if (art === 1) satz(st, A, ziel, hit); else dreiStiche(st, A, ziel, hit); }
-    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], 'striche', n ? 2.3 : 3.1); }); // TON: Degenstich, Satz mit Landung, drei Stiche, Kratzer der Rechnung
+    st.after(hit, () => { const [x, y] = brust(ziel); bossbild(st, x, y, GLUT[1], 'striche', n ? 2.3 : 3.1); });
   },
   toene: { mitgehalten: 'kater.verlischt', verspielt: 'kater.verloren', totgestellt: 'kater.tot' },
   schritt(f, s, A, vor) {
     const st = f.st, P = KATER_P, sag = (t: string): void => f.ui.pop([S.mitte[0], S.mitte[1] + 60 + 56 * Math.ceil(S.S.length / 15)], t, { name: '', icon: '', col: '#ffb63a' }, false);
     if (s.was === 'wette') {
-      const n = s.wert ?? 3, d = Math.min(.85, .16 + .05 * n); S.tot = false; zeige(st, A, [{ bis: .22, p: P.grusst }, { bis: vor + d * .6, p: P.lockt, wisch: true }, { bis: vor + d + .3, p: P.lockt2 }, { bis: vor + d + .7, p: P.verbeugt }], [0, 0], .02); setzeWette(st, A, n, st.t + .22, d); // TON: Kratzen, Strich für Strich
+      const n = s.wert ?? 3, d = Math.min(.85, .16 + .05 * n); S.tot = false; zeige(st, A, [{ bis: .22, p: P.grusst }, { bis: vor + d * .6, p: P.lockt, wisch: true }, { bis: vor + d + .3, p: P.lockt2 }, { bis: vor + d + .7, p: P.verbeugt }], [0, 0], .02); setzeWette(st, A, n, st.t + .22, d);
       st.after(.22 + d, () => { sag(`${n} Glieder`); if (!S.erklaert) { S.erklaert = true; f.ui.banner('Er wettet', `Schafft eine deiner Ketten ${n} Glieder, hat er verloren.`); } });
       S.S.forEach((q, i) => st.after(Math.max(0, q.ab - st.t), () => { ton(st, i % 5 === 4 ? 'kater.quer' : 'kater.kerbe'); N.funken(st, q.x, q.y + 20, 3, { pal: GLUT, tempo: [80, 340], winkel: [.4, 2.6], boden: q.y + 300 }); }));
     }
-    if (s.was === 'mitgehalten') st.after(vor, () => { tilge(st, (s.von ?? 0) - (s.wert ?? 0)); sag(s.wert === 1 ? 'Noch einer' : `Noch ${s.wert}`); if (!st.calm && !A.clip) zeige(st, A, [{ bis: .5, p: P.mustert }]); }); // TON: Striche verlöschen
+    if (s.was === 'mitgehalten') st.after(vor, () => { tilge(st, (s.von ?? 0) - (s.wert ?? 0)); sag(s.wert === 1 ? 'Noch einer' : `Noch ${s.wert}`); if (!st.calm && !A.clip) zeige(st, A, [{ bis: .5, p: P.mustert }]); });
     if (s.was === 'verspielt') {
       tilge(st, 99); const L = S.S; zeige(st, A, [{ bis: Math.max(.1, vor - .02), p: P.lauscht }, { bis: vor + .22, p: P.treff1, sq: 1.04, zittert: 2 }, { bis: vor + .5, p: P.treff2, z: .12 }, { bis: vor + .62, p: P.taumelt, sq: .95 }, { bis: vor + 1.25, p: P.faucht }], [0, 0], .02);
       st.after(Math.max(0, vor - .16), () => { // alle Striche drehen sich zu ihm und fahren in ihn
-        S.S = []; L.forEach((q, i) => { const d = .006 * i, zx = rnd(-46, 46), zy = rnd(-90, 80); st.run(.22, (_, u) => { const [cx, cy] = brust(A), k = weich(u * 1.05) ** 1.6, X = q.x + (cx + zx - q.x) * k, Y = q.y + (cy + zy - q.y) * k, w = Math.atan2(cy + zy - q.y, cx + zx - q.x) - Math.PI / 2, [a, b] = enden({ ...q, x: X, y: Y, rot: q.rot + (w - q.rot) * weich(u * 3) }); kratz(st, a, b, 7, 1, 1, 1.5, STAHL, 0); }, d); }); }); // TON: Klingen drehen sich, Einschlag, Hut fällt
+        S.S = []; L.forEach((q, i) => { const d = .006 * i, zx = rnd(-46, 46), zy = rnd(-90, 80); st.run(.22, (_, u) => { const [cx, cy] = brust(A), k = weich(u * 1.05) ** 1.6, X = q.x + (cx + zx - q.x) * k, Y = q.y + (cy + zy - q.y) * k, w = Math.atan2(cy + zy - q.y, cx + zx - q.x) - Math.PI / 2, [a, b] = enden({ ...q, x: X, y: Y, rot: q.rot + (w - q.rot) * weich(u * 3) }); kratz(st, a, b, 7, 1, 1, 1.5, STAHL, 0); }, d); }); });
       st.after(vor, () => { A.clip = null; A.benommen = st.t + B.kater.baff * WAIT; const [x, y] = brust(A); N.funken(st, x, y, 34, { pal: STAHL, tempo: [200, 1000], boden: A.at(0)[1] }); N.druck(st, ...A.at(0), 420, .8, STAUB); leuchte(st, 'schlag', x, y, STAHL, { r: 1000, s: 1.4 }); st.shake(10); st.welle(x, y, 520, 14, .4); f.ui.banner('Wette gewonnen', 'Ohne Hut fehlt ihm die Haltung. Jetzt ist er kurz schutzlos.'); });
     }
     if (s.was === 'kassiert') { // die offenen Striche fliegen an die Spitze seines Degens
@@ -160,7 +160,7 @@ export const KATER_BILD: Chefbild = {
       O.forEach((q, i) => st.run(.3, (_, u) => { const [cx, cy] = spitze(A), k = weich(u) ** 1.8, X = q.x + (cx - q.x) * k, Y = q.y + (cy - q.y) * k + 40 * Math.sin(u * Math.PI), h = q.h * (1 - .8 * k), [a, b] = enden({ ...q, x: X, y: Y, h, rot: q.rot + 2.4 * k }); kratz(st, a, b, 6.2 * (1 - .6 * k), 1, 1, 1, GLUT, 0); }, .015 * i)); st.after(.32, () => { const [x, y] = spitze(A); leuchte(st, 'schlag', x, y, GLUT, { r: 520, s: .8 }); N.funken(st, x, y, 10, { pal: GLUT, tempo: [80, 420], boden: A.at(0)[1] }); }); // TON: Striche schnellen an den Degen
     }
     if (s.was === 'totgestellt') {
-      const [x, y] = A.at(0); A.benommen = 0; S.S.forEach((q, i) => { q.zu = Math.min(q.zu, st.t + .03 * i); }); const alt = S.S; st.after(1.4, () => { if (S.S === alt) S.S = []; }); zeige(st, A, [{ bis: vor + .1, p: P.treff1, zittert: 1.5 }, { bis: vor + .42, p: P.taumelt, z: .08 }, { bis: vor + .52, p: P.liegt2, sq: .92 }, { bis: vor + .62, p: P.liegt }], [0, 0], .02); // TON: Er fällt, danach Stille
+      const [x, y] = A.at(0); A.benommen = 0; S.S.forEach((q, i) => { q.zu = Math.min(q.zu, st.t + .03 * i); }); const alt = S.S; st.after(1.4, () => { if (S.S === alt) S.S = []; }); zeige(st, A, [{ bis: vor + .1, p: P.treff1, zittert: 1.5 }, { bis: vor + .42, p: P.taumelt, z: .08 }, { bis: vor + .52, p: P.liegt2, sq: .92 }, { bis: vor + .62, p: P.liegt }], [0, 0], .02);
       st.after(vor + .3, () => { S.tot = true; }); st.after(vor + .43, () => { st.shake(6); N.staub(st, x - 30, y + 4, { r: 150, al: .5, farbe: STAUB }); f.ui.banner('Er rührt sich nicht mehr', 'Oder?'); });
     }
     if (s.was === 'aufgesprungen') { S.tot = false; zeige(st, A, [{ bis: .10, p: P.liegt2, zittert: 1 }, { bis: vor * .8, p: P.faucht2, wisch: true, zittert: .5 }, { bis: vor + .12, p: P.springt, z: .9, wisch: true, gross: 1.05 }, { bis: vor + .4, p: P.landet, sq: .95 }], [0, 0], .02); st.after(vor, () => { const [x, y] = brust(A); leuchte(st, 'heil', x, y, GLUT, { r: 980, s: 1.2 }); N.glut(st, x, y, 26, { pal: GLUT, weit: 130 }); N.druck(st, ...A.at(0), 360, .6, STAUB); st.shake(6); f.ui.banner('Totgestellt!', 'Sein zweites Leben. Dieses ist das letzte.'); }); } // TON: Fauchen, Sprung

@@ -1,8 +1,9 @@
 /** Die eigene Regel des Helden im Kampf, gelesen nur aus den Schritten. Kein Balken, kein Zähler: Der Stand steht immer an der Figur selbst.
  *  Kerzenprinz: So viele Flammen, wie in seiner Krone brennen. Schneider: rote Fäden von seiner Hand zu jedem Angenähten, straffer und dichter bis zum Schnitt.
- *  Totengräber: Gefallene steigen blau aus der Erde und schlagen zu, der erste bleibt bis zum Ende bei ihm stehen. Rußgänger: Die Münze fliegt vor dem Hieb. Neue Töne fehlen (TON), bis dahin nur vorhandene Aufnahmen. */
+ *  Totengräber: Gefallene steigen blau aus der Erde und schlagen zu, der erste bleibt bis zum Ende bei ihm stehen. Rußgänger: Die Münze fliegt vor dem Hieb. Noch stumm (TON): Kerze geht an, Nadelstich, Toter steigt auf. */
 import type { EnemyId, Spielweise } from '../core/data.ts';
 import type { Step } from '../core/combat.ts';
+import { sfx } from './audio.ts';
 import * as N from './natur.ts';
 import { K } from './shaders.ts';
 import { leuchte } from './schein.ts';
@@ -47,7 +48,7 @@ function kerzen(st: Stage, R: Regel, n: number): void {
   for (let i = alt; i < n; i++) R.an[i] = st.t + .05 * (i - alt);
   if (st.calm || st.tempo >= 4) return;
   if (n > alt) { const o = O[Math.min(n, O.length) - 1]; if (o) { N.glut(st, o[0], o[1], 6, { pal: KERZE, weit: 16, steig: 90, dur: .7 }); st.licht(o[0] + 20, o[1], 260 + 50 * n, KERZE[1], .35 + .12 * n, .45); } }
-  else for (let i = n; i < Math.min(alt, O.length); i++) rauchfaden(st, ...O[i]!);
+  else { sfx.kerzeaus(); for (let i = n; i < Math.min(alt, O.length); i++) rauchfaden(st, ...O[i]!); }
 }
 /** Eine Flamme der Krone. i zählt von vorn, die sechste Kerze einer Zeichnung gehört zur fünften. Je mehr brennen, desto höher stehen alle. */
 export function flamme(st: Stage, i: number, x: number, y: number): void {
@@ -108,5 +109,5 @@ function muenze(st: Stage, kopf: boolean, vor: number): void {
   if (st.tempo >= 4) return; const T = vor + .35;
   st.run(T, q => { const p = q / T, [hx, hy] = st.heldOrt, h = 4 * p * (1 - p) * 230, w = q * 26, X = hx + 70 + 40 * p, Y = hy - 190 - h, flach = p > .92 ? 1 : Math.abs(Math.cos(w)), b = 2 + 15 * flach;
     for (let i = -7; i <= 7; i++) { const l = b * Math.sqrt(1 - (i / 7.6) ** 2); st.r.lines.seg(K.LINE, X - l, Y + i * 2.1, X + l, Y + i * 2.1, 1.7, 2.4, ...GOLD, .95); } if (flach > .92) st.r.add.glow(X, Y, 60, GOLD[1], 1); st.r.lights.push({ x: X, y: Y, r: 260, s: .4 + .5 * flach, c: GOLD[1] }); });
-  st.after(T, () => { const [hx, hy] = st.heldOrt, x = hx + 110, y = hy - 190; if (kopf) { N.funken(st, x, y, 26, { pal: GOLD, tempo: [200, 1100], leben: [.2, .7] }); st.licht(x, y, 700, GOLD[1], 1.3, .5); } else N.rauch(st, x, y, { r: 40, weit: 16, n: 2, al: .8, dur: .7, steig: 30, farbe: [.17, .15, .20] }); });
+  sfx.muenze(T / st.tempo); st.after(T, () => { const [hx, hy] = st.heldOrt, x = hx + 110, y = hy - 190; if (kopf) { N.funken(st, x, y, 26, { pal: GOLD, tempo: [200, 1100], leben: [.2, .7] }); st.licht(x, y, 700, GOLD[1], 1.3, .5); } else N.rauch(st, x, y, { r: 40, weit: 16, n: 2, al: .8, dur: .7, steig: 30, farbe: [.17, .15, .20] }); });
 }

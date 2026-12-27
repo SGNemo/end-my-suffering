@@ -112,7 +112,7 @@ function halbeBaender(st: Stage, x: number, y: number, boden: number, heiss: num
 /** Ein Band springt: Alles, was es gehalten hat, bricht auf einmal aus ihm heraus. */
 function springt(st: Stage, A: Actor, i: number): void {
   const [x, y] = ort(A, von(A).brust[i]!), b = A.at(0)[1]; halbeBaender(st, x, y, b + 10, 1); funken(st, x, y, 60, { pal: EISEN, tempo: [240, 1500], leben: [.3, 1.3], boden: b + 6 }); splitter(st, x, y, b + 10, 9, { stoff: 'blech', kraft: 1.1, r: [3, 9], glut: EISEN[1] });
-  st.licht(x, y, 900, EISEN[1], 2, .9); if (st.darfBlitzen()) st.flash(x, y, 240, EISEN[1], 1.2, .4, 1.6); st.welle(x, y, 680, 15, .5); st.stoss(.055, x, y); st.shake(15); st.halt(.13); glut(st, x, y, 26, { weit: 110, steig: 120 }); /* TON: Eisen reißt */
+  st.licht(x, y, 900, EISEN[1], 2, .9); if (st.darfBlitzen()) st.flash(x, y, 240, EISEN[1], 1.2, .4, 1.6); st.welle(x, y, 680, 15, .5); st.stoss(.055, x, y); st.shake(15); st.halt(.13); glut(st, x, y, 26, { weit: 110, steig: 120 });
 }
 /** Die Glut läuft von der Brust über den Arm ins Rad. */
 function insRad(st: Stage, A: Actor, vor: number, k: number): void {
@@ -149,7 +149,7 @@ bewegt('heinrich', {
     ton(st, 'heinrich.herz');
     const s = von(a), [x, y] = a.at(0); zeige(st, a, [{ bis: .30, p: P.treff1 }, { bis: 1.1, p: P.matt }, { bis: 9, p: P.sinkt }]); st.after(.28, () => { st.shake(8); staub(st, x, y + 6, { r: 130, al: .5 }); });
     if (s.da) st.after(.34, () => { if (s.da) springt(st, a, 3 - s.da); s.da = 0; s.ziel = s.heiss = 0; }); // was noch hielt, hält nicht mehr
-    for (const q of [.55, 1.15]) st.after(q, () => { s.schlag = st.t; const [u, v] = ort(a, s.mitte); st.licht(u, v, 620, ROT[1], 1.1, .5); st.welle(u, v, 420, 6, .5); /* TON: letzter Herzschlag */ });
+    for (const q of [.55, 1.15]) st.after(q, () => { s.schlag = st.t; const [u, v] = ort(a, s.mitte); st.licht(u, v, 620, ROT[1], 1.1, .5); st.welle(u, v, 420, 6, .5); });
     zerfaellt(st, a, { stoff: 'glut', pal: ROST, ab: 1.8, dur: 2.3, zieht: [0, -1], wind: [-54, 26], schwer: 60, rauch: [.16, .08, .06], hell: 1.35, eigen: .45, n: 760 });
   },
 });
@@ -177,6 +177,6 @@ export const HEINRICH_BILD: Chefbild = {
     if (s.was === 'radlast') { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor * .55, p: P.entbloesst2, zittert: .4 }, { bis: vor + .12, p: P.tobt }]); insRad(st, A, vor, .5 + .5 * w); st.after(vor * .5, () => { S.ziel = w * B.heinrich.rest; }); st.after(vor, () => { S.rad = Math.max(.3, w); }); sage(f, 'rad', 'Glut im Rad', 'Er legt den aufgefangenen Schaden in seinen nächsten Hieb. Das Eisen kühlt dabei ab.'); }
     if (s.was === 'bandbruch') st.after(vor, () => { springt(st, A, Math.min(2, 2 - (s.von ?? 0))); S.da = s.von ?? 0; S.ziel = S.heiss = S.rad = 0; A.clip = null; A.benommen = st.t + B.heinrich.baff * WAIT; st.flinch(A, 1.5); f.ui.banner(S.da ? 'Ein Eisenband springt' : 'Das letzte Eisenband springt', S.da ? 'Alles, was es aufgefangen hat, trifft ihn auf einmal. Er ist kurz schutzlos.' : 'Jetzt hält nichts mehr sein Herz.'); });
     if (s.was === 'herzbruch') { A.benommen = 0; if (!A.dead) zeige(st, A, [{ bis: vor, p: P.tobt2, zittert: .8 }, { bis: vor + .25, p: P.stemmt2, wisch: true, sq: 1.05, gross: 1.05 }, { bis: vor + 1.0, p: P.stemmt, zittert: .5, gross: 1.05 }]); st.after(vor, () => { S.da = 0; S.herz = S.schlag = st.t; const [x, y] = ort(A, S.mitte), b = A.at(0)[1]; st.welle(x, y, 760, 14, .6); st.licht(x, y, 900, ROT[1], 1.9, 1.2); st.shake(12); staub(st, x, b, { r: 200, al: .5 }); glut(st, x, y, 34, { pal: ROT, weit: 160, steig: 200 }); f.ui.banner('Sein Herz bricht', 'Er wütet und trifft härter, aber jeder schwere Herzschlag kostet ihn selbst Leben.'); }); }
-    if (s.was === 'herzschlag') st.after(vor, () => { S.schlag = st.t; const [x, y] = ort(A, S.mitte); st.welle(x, y, 380, 6, .45); st.licht(x, y, 520, ROT[1], .9, .5); glut(st, x, y, 9, { pal: ROT, weit: 50, steig: -40 }); /* TON: Herzschlag */ });
+    if (s.was === 'herzschlag') st.after(vor, () => { S.schlag = st.t; const [x, y] = ort(A, S.mitte); st.welle(x, y, 380, 6, .45); st.licht(x, y, 520, ROT[1], .9, .5); glut(st, x, y, 9, { pal: ROT, weit: 50, steig: -40 }); });
   },
 };
