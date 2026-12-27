@@ -18,6 +18,7 @@ import type { Pose as Haltung, WaffenId } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
 import { HELDEN, type HeldEintrag } from './helden.ts';
 import { FAENGER_P, HEXE_P, TOD_P, faengerRuhe, hexeRuhe } from './bossposen.ts';
+import { flamme, type Regel } from './heldregel.ts';
 import { eigenesEnde, jetzt, maleSatz, wach, nachglut } from './posen.ts';
 import type { Blattfigur } from './bossblatt.ts';
 import { anhaltend } from './fx.ts';
@@ -106,7 +107,9 @@ export class Stage {
   blinzeln(b: Omit<Blinzeln, 't0'>): void { this.lidB = { ...b, t0: this.t }; }
   /** Bildpunkt eines Orts auf dem Boden. */ wo(x: number, y: number, z = 0): [number, number] { return w2s(x, y, z); }
   /** So weit zieht jemand den Helden gerade von seinem Platz (Nixe), in Metern. */ zug = 0;
-  reset(): void { this.zug = 0; this.fire = 1; const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.geplant = []; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  /** Stand der eigenen Regel des Helden (heldregel.ts). */ regel: Regel | null = null;
+  /** Kerzen seiner Krone auf dem Schirm, von vorn. */ kerzenOrte(): [number, number][] { const [x, y] = this.heldOrt; return this.glut.kerzen.map(([u, v]) => [x + u, y + v]); }
+  reset(): void { this.zug = 0; this.regel = null; this.fire = 1; const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.geplant = []; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -139,7 +142,7 @@ export class Stage {
     // Was der Plan der Kette nennt, darf sofort, alles andere nur, wenn kurz davor keins stand und gleich keins kommt
     if (!finale && !this.geplant.some(b => Math.abs(b - this.t) < .06 * Math.max(1, this.tempo)) && (this.tempo > 2.5 || t - this.vollT < 600 || this.geplant.some(b => b > this.t && b - this.t < .5 * this.tempo))) return false; if (!this.darfBlitzen()) return false; this.vollT = t; return true; }
   /** Echte Sekunden seit dem letzten ganzen Bild. */ get ohneBildSeit(): number { return (performance.now() - this.vollT) / 1000; }
-  /** Bild der Waffe des Helden. */ get waffenbild(): Bild { return this.waffe === 'schaufel' ? 'schaufel' : this.waffe === 'besen' ? 'besen' : 'schwert'; }
+  /** Bild der Waffe des Helden. */ get waffenbild(): Bild { return this.waffe === 'schaufel' ? 'schaufel' : this.waffe === 'besen' ? 'besen' : this.waffe === 'schere' ? 'schere' : 'schwert'; } /** Schaufel und Besen schneiden nicht. */ get schneidet(): boolean { return this.waffe !== 'schaufel' && this.waffe !== 'besen'; }
   /** Der Getroffene bebt, solange die Zeit steht. */ private bebt = new Map<string, { t0: number; dur: number; k: number }>();
   /** Zeitlupe nach dem letzten Gegner, in echten Sekunden. Farbe hat dann nur noch der Held. */ private lupe = 0; private lupeVon = 1;
   /** Kurze Zeitlupe nach einem kritischen Treffer, in echten Sekunden. */ traege(s: number): void { if (this.tempo < 2.5 && !this.calm && this.lupe <= 0) { this.lupe = s; this.lupeVon = 0; } }
@@ -191,7 +194,7 @@ export class Stage {
   private heroPose(): Stand {
     const s = this.blattPose(), dt = this.t - this.schwungT; this.schwungT = this.t; const F = this.schwung; if (this.tempo > 2.5 || s.weg || s.nurHut || dt > .2) { F.frei(); return s; } if (dt <= 0 && this.letzt) return this.letzt;
     const key = `${this.move?.t0 ?? 0}|${s.blatt}`, neu = key !== this.schwungB, art = this.move ? 0 : this.treff ? 1 : 2; this.schwungB = key; if (s.wisch && !neu) return this.letzt = s; const hart = neu && (!!s.wisch || !!s.strich || art === 1 && s.blatt % 20 === 0);
-    const T = this.waffe === 'schaufel' ? .72 : this.waffe === 'besen' ? 1.1 : 1, z0 = F.mit(s.z0, dt, art === 2 ? T * .7 : T, hart), [x, y, z, tief] = F.ort([s.x, s.y, s.z, s.tief ?? 0], dt, !!s.wisch || !!s.strich); return this.letzt = { ...s, z0, x, y, z, tief: tief > .03 ? tief : undefined };
+    const T = this.waffe === 'schaufel' ? .72 : this.waffe === 'besen' ? 1.1 : this.waffe === 'schere' ? 1.06 : 1, z0 = F.mit(s.z0, dt, art === 2 ? T * .7 : T, hart), [x, y, z, tief] = F.ort([s.x, s.y, s.z, s.tief ?? 0], dt, !!s.wisch || !!s.strich); return this.letzt = { ...s, z0, x, y, z, tief: tief > .03 ? tief : undefined };
   }
   private letzt: Stand | null = null;
   private blattPose(): Stand {
@@ -243,7 +246,7 @@ export class Stage {
     if (art === 2) { for (let i = 0; i < 7; i++) { const l = i < 2 ? L[i]! : { x: zx + rnd(-130, 130), y: zy + rnd(-70, 60), w: rnd(-1.3, 1.3) }; linie(l.x, l.y, l.w, los + rest * .72 * i / 7, rest * .1, i < 2 ? 2.8 : 1.6); } } else linie(L[0]!.x, L[0]!.y, L[0]!.w, STILLE ? hit - .1 : art === 1 ? hit - rest * .26 : los, STILLE ? .04 : rest * (art === 1 ? .2 : .3), STILLE ? 1.8 : 2.6);
     // Erst stehen die Impact-Frames, dann reißt das Bild auf und die Kamera fällt zurück. Während des Stillstands läuft die Uhr mit einem Zehntel.
     this.kritLinien = L; this.kritHalt = this.nahNeu ? KRIT_BILD : KRIT_BILD_KURZ; const steht = this.tempo < 2.5 ? this.kritHalt * .1 : 0;
-    if (!this.calm) { this.after(hit + steht, () => { if (this.waffe !== 'schwert' && this.waffe !== 'axt') { this.kamera.ruck(this.t, this.waffe === 'schaufel' ? 1.57 : -.5, 46); this.shake(22); return; } /* nur Klingen zerschneiden das Bild */ this.riss = { L, t0: this.t, c: pal[1], k: art === 2 ? .62 : 1 }; }); if (this.nahNeu) this.after(hit + steht, () => { this.stoss(.04, zx, zy); this.shake(20); this.welle(zx, zy, 760, 26, .42); }); }
+    if (!this.calm) { this.after(hit + steht, () => { if (!this.schneidet) { this.kamera.ruck(this.t, this.waffe === 'schaufel' ? 1.57 : -.5, 46); this.shake(22); return; } /* nur Klingen zerschneiden das Bild */ this.riss = { L, t0: this.t, c: pal[1], k: art === 2 ? .62 : 1 }; }); if (this.nahNeu) this.after(hit + steht, () => { this.stoss(.04, zx, zy); this.shake(20); this.welle(zx, zy, 760, 26, .42); }); }
   }
   private riss: { L: Riss[]; t0: number; c: V3; k: number } | null = null; private kritArt = 0; /** Steht vorher fest, weil die Augen mehr Zeit brauchen. */ private kritNaechste = Math.floor(Math.random() * ARTEN); /** Wie viele Abläufe es gibt. Den stillen Schnitt kann nur das Schwert. */ private get arten(): number { return this.waffe === 'schwert' ? ARTEN + 1 : ARTEN; } /** Der eben gestartete Hieb ist der stille Schnitt. */ get stiller(): boolean { return this.nahNeu && this.kritArt === STILL; } private los = KRIT_LOS;
   // Nahaufnahme vor dem kritischen Hieb, nur ab und zu, damit sie etwas Besonderes bleibt.
@@ -576,7 +579,8 @@ export class Stage {
     if (this.hero.al < .3) return; // ganz verdeckt, etwa in der Knospe der Fee
     if (p.wisch || p.strich || p.nurHut) return; const da = p.aura ?? 1, A = this.r.add, k = this.macht * da, zu = (1 - this.blink * .9) * da, G = this.glut, frei = (v: number) => !p.tief || v < -p.tief * PPU * CE, augen = G.augen.filter(e => frei(e[1])), s = G.schneide.map(([u, v, f]): [number, number, number] => [u, v, frei(v) ? f : 0]), kerzen = G.kerzen;
     if (this.waffe === 'besen' && !this.move && !this.treff && !this.spiel && !this.matt && !this.calm) this.muenze(x, y);
-    kerzen.forEach(([u, v], i) => { if (i >= Math.ceil(kerzen.length * Math.min(this.krone, p.kerzen ?? 1) - .01)) return; const seit = this.t - this.treffT; if (seit < .5 + i * .09 && this.treffN && !this.calm) { if (seit > .42 + i * .09) A.glow(x + u, y + v - 2, 15, [1, .8, .4], 1.6); return; } /* Ein Treffer bläst die Krone aus, die Kerzen gehen nacheinander wieder an */ const f = this.calm ? 1 : .86 + .09 * Math.sin(this.t * 11 + i * 2.1) + .05 * Math.sin(this.t * 23 + i * 4.7); A.glow(x + u, y + v - 2, 24 * f, [1, .5, .14], .55 * f, .6); A.glow(x + u, y + v - 2, 5.5, [1, .84, .45], 1.7 * f, .9); });
+    if (this.regel?.spiel === 'kerzen') kerzen.forEach(([u, v], i) => { if (Math.min(i, 4) < Math.ceil(5 * (p.kerzen ?? 1) - .01)) flamme(this, i, x + u, y + v); });
+    else kerzen.forEach(([u, v], i) => { if (i >= Math.ceil(kerzen.length * Math.min(this.krone, p.kerzen ?? 1) - .01)) return; const seit = this.t - this.treffT; if (seit < .5 + i * .09 && this.treffN && !this.calm) { if (seit > .42 + i * .09) A.glow(x + u, y + v - 2, 15, [1, .8, .4], 1.6); return; } /* Ein Treffer bläst die Krone aus, die Kerzen gehen nacheinander wieder an */ const f = this.calm ? 1 : .86 + .09 * Math.sin(this.t * 11 + i * 2.1) + .05 * Math.sin(this.t * 23 + i * 4.7); A.glow(x + u, y + v - 2, 24 * f, [1, .5, .14], .55 * f, .6); A.glow(x + u, y + v - 2, 5.5, [1, .84, .45], 1.7 * f, .9); });
     // Dünne graue Fahne, die beim Steigen breiter wird und verblasst
     if (this.dampf) for (let i = 0; i < 12; i++) { const z = (this.calm ? 0 : this.t * .26) + i / 12, q = z % 1, n = Math.floor(z) * 12 + i, r = 17 + 36 * q; this.r.front.box(K.SMOKE, x + this.dampf[0] + 30 * q + 9 * Math.sin(q * 6 + this.t * .9) * q, y + this.dampf[1] - 4 - 92 * q, r, r * 1.15, 1, 1, [n * 3.7 % 90], [.74, .71, .84], undefined, undefined, 1.25 * Math.min(1, q * 8) * (1 - q)); }
     for (const [u, v] of augen) { const g = this.waffe === 'schaufel' ? 1.7 : 1; /* Unter der Kapuze sind die Augen das Erste, was man von ihm sieht */ A.glow(x + u, y + v, (6 + 5 * k) * g, this.wer.schein.auge[0], (.3 + .3 * k) * zu * g, .45); A.glow(x + u, y + v, 1.8 * g, this.wer.schein.auge[1], .9 * zu, .7); }

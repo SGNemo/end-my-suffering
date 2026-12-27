@@ -2,11 +2,12 @@
  *  Jede Haltung, die `stage.ts` verlangt, wird der nächstliegenden Zeichnung zugeordnet (Listen je Waffe unten). Nahaufnahmen, Röntgen- und Lebkuchenbild nutzen weiter das 3D-Grundmodell. */
 import { Blattfigur, type Blattname, type Blattpose } from './bossblatt.ts';
 import { Graeber3D } from './graeber3d.ts';
-import { FELDER, WAFFEN, flach, haltung, type Pose, type Waffe } from './haltung.ts';
+import { C_FADEN, C_NADEL, C_SPRUNG, FELDER, WAFFEN, flach, haltung, type Pose, type Waffe } from './haltung.ts';
 import type { Held3D } from './held3d.ts';
 import type { Zeichnung } from './heldlicht.ts';
 import { Prinz3D } from './prinz3d.ts';
 import { Russ3D } from './russ3d.ts';
+import { Schneid3D } from './schneid3d.ts';
 import { SPIEL } from './spiel.ts';
 
 /** Wie schwer jeder Wert beim Vergleich zählt: Strecken in Metern, Winkel in Grad. Gewicht und Waffe entscheiden, die Drehung zum Betrachter kaum. */
@@ -63,6 +64,19 @@ const RUSS: Muster = [
   [BM.geste[1]!.p as Pose, q('r4')], [BM.sieg[2]!.p as Pose, q('m1', .02)], [BM.matt.ruhe, q('r2')], [BM.fall[3]!.p as Pose, q('r3', .04)],
 ];
 
+// ---------- Schneider ----------
+const C = WAFFEN.schere, CM = SPIEL.schere;
+const SCHNEID: Muster = [
+  [C.ruhe, q('k1')], [C_NADEL, q('k2', .02)], [C_FADEN, q('m1')], [C_SPRUNG, q('m2', .03)], ...je(C.kunst.slice(1).map(k => k[1]), [q('m1', -.01), q('m1', .01), q('m1'), q('h1'), q('h1'), q('k1')]),
+  ...hieb(C, 0, [q('k2', .03), q('m2', .04), q('k4', -.02), q('k4', .04), q('h2', .04, { sx: 1.03 }), q('h2', .01), q('h1')]),
+  ...hieb(C, 1, [q('k3', -.03), q('m2'), q('m2', -.05), q('k3', .10), q('k4', .13, { sy: .97 }), q('k4', .10, { sy: .96 }), q('b2')]),
+  ...hieb(C, 2, [q('h1'), q('k2', .05), q('k2', .05), q('k4'), q('k4', .05, { sx: 1.05 }), q('k4', .02), q('m1')]),
+  ...hieb(C, 3, [q('m1', -.03), q('m1', -.06), q('k3', -.04), q('k3', .08), q('h2', .07, { sx: 1.03 }), q('h2', .03), q('h1')]),
+  ...hieb(C, 4, [q('m1', -.04), q('m1', -.06), q('m2', -.05), q('m2', .06), q('m2', .14, { sx: 1.03 }), q('k4', .08), q('h1')]),
+  ...je(C.krit, [q('m1'), q('h2', .08, { sx: 1.06 }), q('h1')]), ...je(C.treff, [q('r1'), q('r2', .02), q('b1'), q('r1', -.16), q('b2'), q('m1', -.08, { kipp: -3 })]),
+  ...je(C.zurueck, [q('h1', .02), q('m2', .02), q('m2'), q('b2'), q('h1'), q('k1')]), [CM.sieg[1]!.p as Pose, q('r4')], [CM.matt.ruhe, q('r2')], [CM.fall.at(-1)!.p as Pose, q('r3')],
+];
+
 /** Zeichnungen, in denen er steht. */
 const LAUFT = new Set(['k1', 'k2', 'b3', 'r4', 'm1']);
 type Zahlen = [number[], Blattpose][];
@@ -71,21 +85,21 @@ const zahlen = (M: Muster): Zahlen => M.map(([z, b]) => [flach(gerade(z)), b]);
 function naechste(Z: Zahlen, z: Pose, alt: Blattpose | null): Blattpose { const a = flach(gerade(z)); let d = Infinity, b = Z[0]![1]; for (const [m, q] of Z) { let s = 0; for (let i = 0; i < m.length; i++) { const v = a[i]! - m[i]!; s += ((RUND[i] ? v - 360 * Math.round(v / 360) : v) * MASS[i]!) ** 2; } if (q === alt) s *= .7; if (s < d) { d = s; b = q; } } return b; }
 
 /** Zeichnungen, in denen er nach links schaut. Sie werden gespiegelt: Helden schauen immer nach rechts zum Gegner (Wunsch des Auftraggebers), nur wer nach Hause läuft oder reitet, schaut dorthin. */
-const LINKS: Partial<Record<Blattname, string[]>> = { prinz: ['k1', 'r2', 'r4'] };
+const LINKS: Partial<Record<Blattname, string[]>> = { prinz: ['k1', 'r2', 'r4'], schneid: ['k1', 'h1', 'r4'] };
 /** Ab dieser Drehung des Körpers (Grad) reitet er heim. Kleine Ausschläge der Federn drehen ihn nicht um. */ const HEIM = -40;
 
 type Bau = new () => Held3D;
-/** steigt: Zeichnung für alles, was halb im Boden steckt. */
-const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose): Bau => { const Z = zahlen(M), links = new Set(LINKS[name]); return class extends Grund {
+/** steigt: Zeichnung für alles, was halb im Boden steckt. lauf: womit er schnell nach vorn kommt. */
+const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose, lauf: Blattpose = { b: 'b1', lehn: .05 }): Bau => { const Z = zahlen(M), links = new Set(LINKS[name]); return class extends Grund {
   F = new Blattfigur(name); steht: Blattpose | null = null; override readonly glanz = 1.6; private vorX = 0; private laufBis = -1;
   override async lade(buf: ArrayBuffer): Promise<void> { await Promise.all([super.lade(buf), this.F.lade()]); }
   override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, b = this.steht = steigt && this.tief > .45 ? steigt : this.rennt(naechste(Z, p, this.steht), x, dt, t), c = this.F.male((p.y < HEIM) !== links.has(b.b) ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
   /** Wer schnell nach vorn kommt, rennt: Aufrechte Zeichnungen würden sonst über den Boden gleiten. */
-  private rennt(b: Blattpose, x: number, dt: number, t: number): Blattpose { const v = dt > 0 && dt < .2 ? (x - this.vorX) / dt : 0; this.vorX = x; if (v > 420) this.laufBis = t + .06; return t < this.laufBis && LAUFT.has(b.b) ? { b: 'b1', lehn: .05 } : b; }
+  private rennt(b: Blattpose, x: number, dt: number, t: number): Blattpose { const v = dt > 0 && dt < .2 ? (x - this.vorX) / dt : 0; this.vorX = x; if (v > 420) this.laufBis = t + .06; return t < this.laufBis && LAUFT.has(b.b) ? lauf : b; }
   override leuchten(): ReturnType<Held3D['leuchten']> { const F = this.F, [x0, y0] = F.ort('blatt', [0, -80]), [x1, y1] = F.ort('spitze', [30, -60]), k = Math.min(1, (Math.hypot(x1 - x0, y1 - y0) / 90) ** 2) /* kurze Köpfe wie der Besen glühen sonst weiß */, kerzen: [number, number][] = []; for (let i = 0; F.hat('kerze' + i); i++) kerzen.push(F.ort('kerze' + i, [0, 0])); return { kerzen, augen: F.augen(), schneide: Array.from({ length: 9 }, (_, i) => [x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, k]) }; }
   override rauch(): [number, number] | null { return this.nurHut || !this.F.hat('hut') ? super.rauch() : this.F.ort('hut', [0, -200]); }
   override knochen(n: string): [number, number] { return n === 'head' ? this.kopf() : /Hand|Arm/.test(n) ? this.F.ort('blatt', [0, -90]) : /Foot|Leg/.test(n) ? [0, -20] : [0, -110]; }
   override kopf(): [number, number] { const [u, v] = this.F.augen()[0] ?? [10, -130]; return [u, v - 6]; }
   override frei(): void { super.frei(); this.F.frei(); }
 }; };
-export const GraeberBlatt = gezeichnet(Graeber3D, 'grab', GRAEBER, STEIGT), PrinzBlatt = gezeichnet(Prinz3D, 'prinz', PRINZ), RussBlatt = gezeichnet(Russ3D, 'russ', RUSS);
+export const GraeberBlatt = gezeichnet(Graeber3D, 'grab', GRAEBER, STEIGT), PrinzBlatt = gezeichnet(Prinz3D, 'prinz', PRINZ), RussBlatt = gezeichnet(Russ3D, 'russ', RUSS), SchneidBlatt = gezeichnet(Schneid3D, 'schneid', SCHNEID, undefined, { b: 'm2', lehn: .05 });

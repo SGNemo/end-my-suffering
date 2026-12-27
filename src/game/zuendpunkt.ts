@@ -11,6 +11,7 @@ import { GOLD, LEAF, RED, TEAL } from './stage.ts';
 import { K } from './shaders.ts';
 import * as N from './natur.ts';
 import { entladung } from './blitz.ts';
+import { schereZu } from './naht.ts';
 import { pinselhieb } from './pinsel.ts';
 import { leuchte } from './schein.ts';
 import { BLUT, DONNER, KRIT } from './fx.ts';
@@ -75,6 +76,25 @@ const BILD: Record<Zuend, Bild> = {
     const [x, , b] = mitte(T[0]!), F = Array.from({ length: 14 }, (_, i) => { const d = Math.floor(i / 2) + 1, s = i % 2 ? 1 : -1; return { x: x + s * (58 * d + 14 * Math.random()), y: b + 16 * Math.sin(i * 2.7), t: .05 + .045 * d, h: (250 - 20 * d) * (.85 + .3 * Math.random()), s: Math.random(), n: s * .12, l: .75 + .3 * Math.random() }; }).sort((p, q) => p.y - q.y);
     st.run(1.5, q => { for (const f of F) { const p = (q - f.t) / f.l; if (p > 0 && p < 1) N.feuer(st, f.x, f.y, f.h * Math.min(1, p * 7) * (1 - .45 * p), { saat: f.s, neigung: f.n, amp: 1.05 * Math.min(1, (1 - p) * 2.6) }); } });
     st.after(.1, () => { for (const s of [-1, 1]) { st.r.arena.spur('glut', x + 230 * s, b, 150, .8); st.r.arena.spur('russ', x + 230 * s, b, 170, .5); } });
+  },
+  // Kerzenprinz: Aus der vollen Krone fällt das Licht auf alle, wo es landet, steht eine Kerzenflamme
+  krone: (st, T) => {
+    const [hx, hy] = st.hero.at(1.9), P = T.map(mitte); N.glut(st, hx, hy, 40, { pal: GOLD, weit: 90, steig: 320, dur: 1.6 });
+    P.forEach(([x, , b], i) => { const t0 = .1 + .06 * i; st.stream(st.hero.at(1.9), () => T[i]!.at(1), GOLD, 12, .24); st.run(1.3, q => { const p = (q - t0) / 1.1; if (p > 0 && p < 1) N.feuer(st, x, b, 330 * Math.min(1, p * 6) * (1 - .4 * p), { saat: .2 * i, neigung: 0, amp: 1.1 * Math.min(1, (1 - p) * 2.4) }); }); });
+    leuchte(st, 'feuer', hx, hy, GOLD, { r: 1800, s: 2, vx: 1400, lang: 1.7 }); st.shake(8);
+  },
+  // Massengrab: Drei Risse gehen auf, aus jedem schlägt kaltes Licht und Erde
+  grab: (st, T) => {
+    const [x, , b] = mitte(T[0]!), KALT: Pal = [[.9, .97, 1], [.3, .55, 1], [.06, .16, .6]];
+    [-190, 0, 190].forEach((d, i) => { const t0 = .05 * i; st.run(.9, q => { const p = (q - t0) / .8; if (p > 0 && p < 1) N.kegel(st, x + d, b + 10, x + d * .7, b - 420, 90, [.3, .55, 1], 1.3 * Math.min(1, p * 9) * (1 - p) ** 1.5); }); st.after(t0, () => { N.splitter(st, x + d, b, b, 10, { farbe: [[.05, .04, .035], [.3, .26, .22]], kraft: 1.2, liegt: 1.4 }); N.staub(st, x + d, b, { r: 170, al: .6, farbe: ERDE }); }); });
+    leuchte(st, 'blitz', x, b - 60, KALT, { r: 1500, s: 1.8, lang: 1.6 }); st.shake(12);
+  },
+  // Schneider: Alle Fäden stehen einen Augenblick straff, zwei Klingen schließen sich, dann springt jede Naht auf
+  schere: (st, T) => {
+    const P = T.map(mitte), x0 = Math.min(...P.map(p => p[0])) - 260, x1 = Math.max(...P.map(p => p[0])) + 260, y = P[0]![1];
+    schereZu(st, (x0 + x1) / 2, y, .07, Math.min(1100, (x1 - x0) * 1.1), BLUT, .4);
+    P.forEach(([x, py, b], i) => { for (const dir of [1, -1]) N.spritzer(st, x, py, { r: 120, farbe: [.36, .01, .02], dir, boden: b, dur: .7, delay: .08 + .03 * i }); N.funken(st, x, py, 14, { pal: BLUT, tempo: [260, 1200], boden: b, delay: .07 }); });
+    leuchte(st, 'schlag', (x0 + x1) / 2, y, BLUT, { r: 1600, s: 2, lang: 1.3, delay: .05 }); st.shake(12);
   },
   // Blutpanzer: Das Licht der Heilung bricht als Strahl von oben auf den Gegner
   licht: (st, T) => {

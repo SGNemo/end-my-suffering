@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Combat } from '../src/core/combat.ts';
+import type { Setup, Step } from '../src/core/combat.ts';
+import { B, CARDS, CARD_IDS, START_CARDS, eigene } from '../src/core/data.ts';
+import type { CardId, Spielweise } from '../src/core/data.ts';
+import { BUILDS, BUILD_IDS, gehoert } from '../src/core/builds.ts';
+import * as R from '../src/core/run.ts';
+
+const ALLE: Spielweise[] = ['kerzen', 'glueck', 'tote', 'faden'];
+const spiel = (o: Partial<Setup>, bis = 120): { l: Step[][]; c: Combat } => {
+  const c = new Combat({ hp: 99999, maxHp: 99999, cards: [], troops: [], enemies: ['riese', 'riese'], tier: 8, seed: 5, ...o }), l: Step[][] = [];
+  while (c.t < bis && !c.over) { const i = c.next(); if (i) l.push(i.steps); }
+  return { l, c };
+};
+const alle = (o: Partial<Setup>, bis?: number): Step[] => spiel(o, bis).l.flat();
+
+test('Jeder Held hat fünf eigene Karten: zwei gewöhnliche, zwei seltene, eine epische', () => {
+  for (const s of ALLE) assert.deepEqual(eigene(s).map(c => CARDS[c].stufe).sort(), ['common', 'common', 'epic', 'rare', 'rare'], s);
+  for (const c of CARD_IDS) if (CARDS[c].eigen) assert.equal(BUILD_IDS.filter(b => gehoert(b, c)).length, 1, c);
+});
+test('Jeder Build hat genau einen Helden, dessen Karten dazu gehören', () => {
+  for (const b of BUILD_IDS) assert.equal(new Set(BUILDS[b].eigen.map(c => CARDS[c].eigen)).size, 1, b);
+});
+test('Eigene Karten findet nur ihr Held, ab der ersten Wahl und etwa in jeder zweiten', () => {
+  for (const s of [undefined, ...ALLE]) {
+    let mit = 0, n = 0;
+    for (let i = 0; i < 300; i++) {
+      const r = R.startRun(R.freshMeta(), i * 31 + 7, { ...(s && { spiel: s }) }), erste = R.startOffer(r); assert.equal(erste.length, s ? 4 : 3); assert.equal(new Set(erste).size, erste.length);
+      assert.equal(erste.filter(c => CARDS[c].eigen).length, s ? 1 : 0); assert.ok(erste.every(c => CARDS[c].eigen === s || START_CARDS.includes(c)));
+      r.cards.push(erste.find(c => !CARDS[c].eigen)!); const o = R.offer(r); assert.equal(o.filter(c => !CARDS[c].eigen).length, 3); assert.ok(o.every(c => !CARDS[c].eigen || CARDS[c].eigen === s)); n++; if (o.some(c => CARDS[c].eigen)) mit++;
+    }
+    assert.ok(s ? Math.abs(mit / n - .5) < .1 : mit === 0, `${s}: ${mit / n}`);
+  }
+});
+test('Kerzenprinz: fünf Hiebe zünden die Krone, dann brennen alle Gegner', () => {
+  const l = alle({ spiel: 'kerzen' }, 300), k = l.filter(s => s.by === 'krone'); assert.ok(k.length > 1); assert.equal(k[0]!.hits.length, 2); assert.ok(k[0]!.hits.every(h => h.brand >= B.kerzen.hitze));
+  assert.ok(l.every(s => s.main.kerzen! >= 0 && s.main.kerzen! <= B.kerzen.zahl)); assert.equal(alle({}, 300).filter(s => s.by === 'krone').length, 0);
+});
+test('Kerzenprinz: ein Treffer löscht eine Kerze, ein Schild schützt sie', () => {
+  let geloescht = 0;
+  for (const steps of spiel({ spiel: 'kerzen' }).l) { const a = steps[0]!; if (a.kind === 'angriff' && a.onMain?.dmg && a.main.kerzen === 0) geloescht++; }
+  assert.ok(geloescht > 0);
+  const c = new Combat({ hp: 999, maxHp: 999, cards: [], troops: [], enemies: ['ratte'], tier: 0, seed: 1, spiel: 'kerzen' }); c.kerzen = 3; c.shield = 40; c.enemies[0]!.hp = 1e6; c.nextMain = Infinity; c.next(); assert.equal(c.kerzen, 3); c.shield = 0; c.next(); assert.equal(c.kerzen, 2);
+});
+test('Totengräber: Gefährten stehen einmal auf, mit der Karte dreimal, und schlagen sofort zu', () => {
+  const o = { spiel: 'tote' as const, troops: [{ id: 'wolf' as const, hp: 1 }] };
+  for (const [cards, n] of [[[], 1], [['keinerliegt'], 3]] as [CardId[], number][]) { const { l } = spiel({ ...o, cards }, 900), auf = l.filter(s => s.some(x => x.auf)); assert.equal(auf.length, n); assert.ok(auf.every(s => s.some(x => x.by === 'wolf' && x.actor === 'wolf'))); }
+  assert.ok(alle({ troops: o.troops }, 400).every(s => !s.auf));
+});
+test('Totengräber: jeder Gefallene schlägt einmal zu, der dritte öffnet das Massengrab', () => {
+  const l = alle({ spiel: 'tote', enemies: ['ratte', 'ratte', 'ratte', 'ratte', 'riese'], tier: 0, cards: ['massengrab'] }, 400), t = l.filter(s => s.by === 'toter');
+  assert.equal(t.length, 4); assert.ok(t.every(s => s.tote![0] === 'ratte')); assert.equal(l.filter(s => s.by === 'massengrab').length, 1);
+});
+test('Schneider: zehn Stiche, dann trifft die Schere alle Angenähten, und sie bluten weiter', () => {
+  const l = alle({ spiel: 'faden', cards: ['klinge'] }), s = l.filter(x => x.kind === 'schere'); assert.ok(s.length > 1); assert.ok(s[0]!.hits.length === 2 && s[0]!.hits.every(h => h.bleed > 0 || h.dead)); assert.ok(l.every(x => x.main.stiche! < B.faden.stiche + 5));
+  assert.ok(alle({ spiel: 'faden', cards: ['klinge', 'meisterschere'] }).filter(x => x.kind === 'schere').length > s.length);
+});
+test('Rußgänger: Kopf öfter mit der gezinkten Münze, bei Zahl trifft Kehrseite härter', () => {
+  const r = R.startRun(R.freshMeta(), 9, { spiel: 'glueck' }); r.cards.push('gezinkt'); let k = 0; for (let i = 0; i < 2000; i++) if (R.setup(r, { kind: 'kampf', enemies: ['ratte'] }).muenze === 'kopf') k++; assert.ok(Math.abs(k / 2000 - B.muenze.gezinkt) < .04);
+  const hieb = (cards: CardId[]) => alle({ muenze: 'zahl', cards }, 5).find(s => s.by === 'main')!.hits[0]!.dmg; assert.ok(hieb(['kehrseite']) > hieb([]));
+  const w = alle({ muenze: 'zahl', cards: ['doppeltnichts'] }).filter(s => s.by === 'main'); w.forEach((s, i) => assert.equal(!!s.wurf, (i + 1) % B.muenze.wurf === 0));
+});
+test('Mit allen Karten bleibt jede Kette endlich und die Regeln laufen durch', () => {
+  for (const s of ALLE) for (const muenze of ['kopf', 'zahl'] as const) { const { l } = spiel({ spiel: s, muenze, cards: [...eigene(s), 'klinge', 'auge', 'funkenflug', 'nachhall', 'giftklinge', 'leitwolf', 'klingentanz'], troops: [{ id: 'wolf', hp: 40 }, { id: 'egel', hp: 40 }] }, 60); assert.ok(l.every(k => k.length <= B.maxReactions + 25), s); }
+});
+test('Die Spielweise bleibt beim Weiterspielen erhalten', () => { for (const s of ALLE) assert.equal(R.entpacke(R.packe(R.startRun(R.freshMeta(), 3, { spiel: s })))!.spiel, s); });

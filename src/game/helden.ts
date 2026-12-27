@@ -1,11 +1,14 @@
 /** Alle spielbaren Helden. Wer dazukommt, braucht hier einen Eintrag (HELDEN) und ein Auswahlbild (tools/wahlbild.mjs), Auswahl, Kampf und Intro richten sich danach.
- *  Die Helden unterscheiden sich im Aussehen und in höchstens einer eigenen Spielweise (`glueck`). Die Regeln in src/core kennen nur die Spielweise, nicht den Helden. */
+ *  Die Helden unterscheiden sich im Aussehen und in höchstens einer eigenen Spielweise (`spiel`: eigene Regel und eigene Karten in data.ts). Die Regeln in src/core kennen nur die Spielweise, nicht den Helden. */
 import { Held3D } from './held3d.ts';
 import { ART_GRAB, Graeber3D } from './graeber3d.ts';
-import { GraeberBlatt, PrinzBlatt, RussBlatt } from './heldblatt.ts';
+import { GraeberBlatt, PrinzBlatt, RussBlatt, SchneidBlatt } from './heldblatt.ts';
 import { Russ3D } from './russ3d.ts';
 import { ART_RUSS, INTRO_RUSS } from './intro_russ.ts';
 import { HELD, type Augenart } from './auge.ts';
+import { Schneid3D } from './schneid3d.ts';
+import { ART_SCHNEID, INTRO_SCHNEID } from './intro_schneid.ts';
+import type { Spielweise } from '../core/data.ts';
 import { Prinz3D } from './prinz3d.ts';
 import { INTRO_PRINZ } from './intro_prinz.ts';
 import { INTRO_GRAB } from './intro_grab.ts';
@@ -26,22 +29,27 @@ export interface Schein {
   /** Rauch aus den Augen in der Nahaufnahme, von außen nach innen und die Nebenflamme, als „r,g,b“. */ rauch: [string, string, string, string];
   /** Schein ums Auge in der Nahaufnahme: innen, Mitte, außen, Stern. */ hof: [string, string, string, string];
 }
-export interface HeldEintrag { name: string; /** Was man tun muss, damit er mitkommt. Ohne Angabe ist er von Anfang an dabei. */ tat?: Tat; /** Ein Satz für die Auswahl. */ satz: string; /** Hintergrundfarbe der Auswahl. */ farbe: string; /** Bild für die Auswahl, ohne Endung. */ bild: string; /** Kleine Figur auf der Map (held.mjs, Art karte, beschnitten auf 400 Höhe). */ karte: string; figur: () => Held3D; waffe: WaffenId; augen: Augenart; intro: Intro; schein: Schein; /** Gezeichnete Posen für die Nahaufnahme vor kritischen Hieben, je Art. */ nah?: (Zeichnung | null)[]; /** Münzwurf vor jedem Kampf und bessere Chancen in Ereignissen (`B.glueck` in data.ts). */ glueck?: boolean; }
+export interface HeldEintrag { name: string; /** Was man tun muss, damit er mitkommt. Ohne Angabe ist er von Anfang an dabei. */ tat?: Tat; /** Ein Satz für die Auswahl. */ satz: string; /** Hintergrundfarbe der Auswahl. */ farbe: string; /** Bild für die Auswahl, ohne Endung. */ bild: string; /** Kleine Figur auf der Map (held.mjs, Art karte, beschnitten auf 400 Höhe). */ karte: string; figur: () => Held3D; waffe: WaffenId; augen: Augenart; intro: Intro; schein: Schein; /** Gezeichnete Posen für die Nahaufnahme vor kritischen Hieben, je Art. */ nah?: (Zeichnung | null)[]; /** Eigene Regel und eigene Karten (`Spielweise` in data.ts). */ spiel: Spielweise; }
 export const HELDEN = {
   prinz: {
-    name: 'Der Kerzenprinz', satz: 'Trägt sein Licht als Krone und das Schwert ganz beiläufig.', farbe: '#a878ff', bild: 'p_wahl_prinz', karte: 'p_heldkarte', figur: () => ALT ? new Prinz3D() : new PrinzBlatt(), waffe: 'schwert', augen: HELD, intro: INTRO_PRINZ,
+    name: 'Der Kerzenprinz', satz: 'Jeder Hieb zündet eine Kerze seiner Krone an. Brennen alle fünf, brennen auch die Gegner.', spiel: 'kerzen', farbe: '#a878ff', bild: 'p_wahl_prinz', karte: 'p_heldkarte', figur: () => ALT ? new Prinz3D() : new PrinzBlatt(), waffe: 'schwert', augen: HELD, intro: INTRO_PRINZ,
     nah: [null, { bild: 'p_nah_prinz_1', ort: [520, 430], hoehe: 1.14, augen: [[513, 261], [586, 263]], klinge: [[457, 368], [1272, 284]] }, { bild: 'p_nah_prinz_2', ort: [1065, 514], hoehe: .97, augen: [[714, 256], [760, 262]], klinge: [[1148, 434], [1978, 340]] }],
     schein: { hieb: [[1, 1, 1], [.66, .44, 1], [.26, .07, .95]], auge: [[1, .55, .12], [1, .88, .55]], klinge: [[.92, .86, 1], [.5, .3, 1], [.2, .06, .8]], licht: [.55, .38, 1], rauch: ['255,54,110', '255,140,30', '255,240,180', '255,150,60'], hof: ['255,196,70', '255,110,40', '255,40,90', '255,190,60'] },
   },
   grab: {
-    name: 'Der Totengräber', tat: { text: 'Besiege den ersten Boss.', ziel: 1, stand: m => m.wins }, satz: 'Hebt die Gräber aus, bevor der Kampf beginnt. Das spart Zeit.', farbe: '#5aa0ff', bild: 'p_wahl_grab', karte: 'p_heldkarte_grab', figur: () => ALT ? new Graeber3D() : new GraeberBlatt(), waffe: 'schaufel', augen: ART_GRAB, intro: INTRO_GRAB,
+    name: 'Der Totengräber', tat: { text: 'Besiege den ersten Boss.', ziel: 1, stand: m => m.wins }, satz: 'Wer durch ihn fällt, schlägt noch einmal für ihn zu. Seine Gefährten stehen wieder auf.', spiel: 'tote', farbe: '#5aa0ff', bild: 'p_wahl_grab', karte: 'p_heldkarte_grab', figur: () => ALT ? new Graeber3D() : new GraeberBlatt(), waffe: 'schaufel', augen: ART_GRAB, intro: INTRO_GRAB,
     nah: [null, { bild: 'p_nah_grab_1', ort: [600, 470], hoehe: 1.12, augen: [[565, 388], [627, 388]] }, { bild: 'p_nah_grab_2', ort: [860, 480], hoehe: 1.12, augen: [[812, 183], [866, 193]], klinge: [[960, 690], [1290, 830]] }],
     schein: { hieb: [[1, 1, 1], [.34, .52, 1], [.06, .16, .95]], aura: [.22, .22, 0, 0, .3, .34, 0, 0, .78], auge: [[.10, .42, 1], [.62, .88, 1]], klinge: [[.86, .95, 1], [.24, .48, 1], [.05, .16, .75]], licht: [.30, .50, 1], rauch: ['60,60,255', '30,120,255', '190,235,255', '70,160,255'], hof: ['90,180,255', '40,110,255', '50,50,255', '80,170,255'] },
   },
   russ: {
-    name: 'Der Rußgänger', tat: { text: 'Schaffe eine Kette aus 16 Gliedern.', ziel: 16, stand: m => m.bestChain }, satz: 'Wirft vor jedem Kampf eine Münze und hat bei Ereignissen mehr Glück.', farbe: '#c46cff', bild: 'p_wahl_russ', karte: 'p_heldkarte_russ', figur: () => ALT ? new Russ3D() : new RussBlatt(), waffe: 'besen', augen: ART_RUSS, intro: INTRO_RUSS, glueck: true,
+    name: 'Der Rußgänger', tat: { text: 'Schaffe eine Kette aus 16 Gliedern.', ziel: 16, stand: m => m.bestChain }, satz: 'Wirft vor jedem Kampf eine Münze und hat bei Ereignissen mehr Glück.', farbe: '#c46cff', bild: 'p_wahl_russ', karte: 'p_heldkarte_russ', figur: () => ALT ? new Russ3D() : new RussBlatt(), waffe: 'besen', augen: ART_RUSS, intro: INTRO_RUSS, spiel: 'glueck',
     nah: [null, { bild: 'p_nah_russ_1', ort: [620, 640], hoehe: 1.08, augen: [[565, 560], [634, 553]] }, { bild: 'p_nah_russ_2', ort: [769, 558], hoehe: 1.21, augen: [[418, 385], [480, 371]] }],
     schein: { hieb: [[1, 1, 1], [.78, .36, 1], [.42, .05, .85]], aura: [1.25, .1, .02, 0, .75, 0, .05, 0, .9], auge: [[.62, .12, 1], [.95, .72, 1]], klinge: [[.97, .88, 1], [.66, .30, 1], [.34, .06, .75]], licht: [.66, .34, 1], rauch: ['120,40,255', '190,60,255', '250,215,255', '215,110,255'], hof: ['205,120,255', '150,50,255', '90,30,255', '200,110,255'] },
+  },
+  schneid: {
+    name: 'Der Schneider', tat: { text: 'Besiege zwei verschiedene Bosse.', ziel: 2, stand: m => m.chefs.length }, satz: 'Jede Blutung ist ein Stich. Beim zehnten schneidet seine Schere alle Angenähten auf einmal.', spiel: 'faden', farbe: '#ff3a50', bild: 'p_wahl_schneid', karte: 'p_heldkarte_schneid', figur: () => ALT ? new Schneid3D() : new SchneidBlatt(), waffe: 'schere', augen: ART_SCHNEID, intro: INTRO_SCHNEID,
+    nah: [null, { bild: 'p_nah_schneid_1', ort: [440, 240], hoehe: 1.18, augen: [[428, 99], [466, 105]], klinge: [[470, 262], [775, 200]] }, { bild: 'p_nah_schneid_2', ort: [700, 340], hoehe: 1.5, augen: [[636, 343], [684, 349]], klinge: [[650, 160], [1015, 125]] }],
+    schein: { hieb: [[1, 1, 1], [1, .24, .32], [.72, .02, .08]], aura: [1.7, .3, .28, 0, .16, 0, .02, 0, .085], auge: [[1, .08, .14], [1, .66, .62]], klinge: [[1, .94, .94], [1, .26, .32], [.6, .02, .08]], licht: [1, .28, .32], rauch: ['190,10,40', '255,40,60', '255,214,205', '255,90,90'], hof: ['255,110,100', '255,40,60', '170,10,40', '255,100,100'] },
   },
 } satisfies Record<string, HeldEintrag>;
 export type HeldId = keyof typeof HELDEN;

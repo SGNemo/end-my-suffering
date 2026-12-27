@@ -51,7 +51,7 @@ export function kaufeBuild(m: Meta, b: KaufBuild): boolean {
 
 /** Welche Karten können überhaupt auftauchen? Ihr Build muss frei sein, seltene brauchen dazu etwas Erfahrung (`ab`). */
 export function cardOpen(m: Meta, id: CardId): boolean {
-  const a = CARDS[id].ab, h = heim(id); return (!h || m.builds.includes(h)) && (!a || m.runs >= (a.runs ?? Infinity) || m.best >= (a.etappe ?? Infinity) || m.wins >= (a.siege ?? Infinity));
+  const a = CARDS[id].ab, h = heim(id); return !CARDS[id].eigen && (!h || m.builds.includes(h)) && (!a || m.runs >= (a.runs ?? Infinity) || m.best >= (a.etappe ?? Infinity) || m.wins >= (a.siege ?? Infinity));
 }
 export const openCards = (m: Meta): CardId[] => CARD_IDS.filter(c => cardOpen(m, c));
 
@@ -83,7 +83,7 @@ export const hatLohn = (m: Meta, n: number): boolean => m.finster >= n;
 
 /** Karten, die als Nächstes von allein frei werden, und was dafür fehlt. */
 export function nextUnlock(m: Meta): string {
-  const zu = CARD_IDS.filter(c => !cardOpen(m, c) && (!heim(c) || m.builds.includes(heim(c)!))); if (!zu.length) return '';
+  const zu = CARD_IDS.filter(c => !CARDS[c].eigen && !cardOpen(m, c) && (!heim(c) || m.builds.includes(heim(c)!))); if (!zu.length) return '';
   const left = Math.min(...zu.map(c => (CARDS[c].ab!.runs ?? Infinity) - m.runs)), n = zu.filter(c => CARDS[c].ab!.runs! - m.runs === left).length;
   if (zu.some(c => CARDS[c].ab!.etappe)) return 'Legendäre Karten, sobald du vor dem ersten Boss stehst.'; if (zu.some(c => STUFEN[CARDS[c].stufe].rang === 4) && left > 5) return 'Eine mythische Karte mit dem nächsten Sieg über den ersten Boss.';
   return `${n} neue ${n === 1 ? 'Karte' : 'Karten'} nach ${left === 1 ? 'dem nächsten Run' : `${left} weiteren Runs`}.`;

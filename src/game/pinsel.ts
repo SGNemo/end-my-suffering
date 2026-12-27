@@ -15,6 +15,8 @@ const STRICHE: Record<string, Strich[]> = {
   schaufel: [{ r: 400, flach: .95, von: -168, bis: 28, dick: 210, rau: .7, tusche: .85, zurueck: .70, spaet: 0, dreh: .06 }],
   // Besen: trockener Pinsel, fast ein ganzer Kreis um das Ziel
   besen: [{ r: 300, flach: .42, von: -205, bis: 110, dick: 150, rau: 1, tusche: .55, zurueck: .12, spaet: 0, dreh: -.10 }, { r: 210, flach: .40, von: 20, bis: -250, dick: 74, rau: .9, tusche: .2, zurueck: .12, spaet: .05, dreh: -.24 }],
+  // Schere: zwei gerade, glatte Klingen, die von oben und unten im Ziel zusammenlaufen
+  schere: [{ r: 370, flach: .15, von: -150, bis: 4, dick: 120, rau: .10, tusche: .4, zurueck: .18, spaet: 0, dreh: .20 }, { r: 370, flach: .15, von: 150, bis: -4, dick: 120, rau: .10, tusche: .4, zurueck: .18, spaet: 0, dreh: -.20 }],
   // Gefährten: kürzer als jeder Hieb des Helden und trockener, damit er die Hauptfigur bleibt
   beil: [{ r: 225, flach: .92, von: -150, bis: 34, dick: 84, rau: 1, tusche: .95, zurueck: .62, spaet: 0, dreh: 0 }],
   zweihand: [{ r: 250, flach: .50, von: -165, bis: 48, dick: 70, rau: 1, tusche: .9, zurueck: .55, spaet: 0, dreh: 0 }],
@@ -29,7 +31,7 @@ const M = 44, G = Math.PI / 180, rnd = (a: number, b: number) => a + (b - a) * M
 export function pinselhieb(st: Stage, x: number, y: number, boden: number, winkel: number, pal: Pal, kraft = 1, waffe: string | null = null, delay = 0): void {
   if (st.tempo >= 4) return; const L = waffe ? STRICHE[waffe] ?? KLEIN : KLEIN, links = Math.cos(winkel) < 0, dreh = links ? Math.PI - winkel : winkel, sx = links ? -1 : 1, schwarz: V3 = [pal[2][0] * .10, pal[2][1] * .10, pal[2][2] * .12];
   for (const s of L) {
-    const w = (waffe === 'schaufel' ? .1 : .75) * dreh * sx + s.dreh * sx, c = Math.cos(w), d = Math.sin(w), saat = rnd(0, 50), k = kraft, R = s.r * k, X = x - sx * s.zurueck * R;
+    const w = (waffe === 'schaufel' ? .1 : waffe === 'schere' ? .3 : .75) * dreh * sx + s.dreh * sx, c = Math.cos(w), d = Math.sin(w), saat = rnd(0, 50), k = kraft, R = s.r * k, X = x - sx * s.zurueck * R;
     const ort = (g: number, r: number): P => { const u = Math.cos(g * G) * r * sx, v = Math.sin(g * G) * r * s.flach; return [X + u * c - v * d, y + u * d + v * c]; };
     st.run(.46, q => { // zieht in zwei Blättern durch, steht, zerfasert dann von hinten
       const b = Math.floor(q * 24) / 24, da = Math.min(1, (b + .5 / 24) / .07), weg = Math.max(0, (b - .15) / .29), kopf = s.von + (s.bis - s.von) * da ** .7, Q: [P, P][] = [];

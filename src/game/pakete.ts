@@ -21,6 +21,8 @@ export const PAKETE: Record<string, string[]> = {
   ereignisse: ['p_ereignis_'],
   // Gefährten, die erst nach einigen Runs frei werden (gefaehrten.ts)
   freunde: ['p_pose_kraehe', 'p_pose_knochen', 'p_pose_ranke', 'p_pose_schwan', 'p_pose_reh', 'p_pose_falada', 'p_pose_zinn', 'p_pose_maeher'],
+  // Der Schneider wird erst nach zwei Bossen frei, die eigenen Karten der Helden braucht erst ein Run (`heldenBilder`)
+  helden: ['p_blatt_schneid', 'p_intro_schneid_', 'p_nah_schneid_', 'p_schere_', 'wahl_schneid', 'wahlort_schneid', ...['wachsklinge', 'heisseswachs', 'laternenglas', 'dochtschere', 'ewigeslicht', 'gezinkt', 'kehrseite', 'straehne', 'russgewitter', 'doppeltnichts', 'frischeerde', 'leichengift', 'faulerboden', 'massengrab', 'keinerliegt', 'feinenadel', 'flickwerk', 'doppelnaht', 'kupferfaden', 'meisterschere'].map(k => `karte_${k}.`)],
   // Zweites Aussehen der Gefährten, sobald sie ausgebaut sind (gefaehrten.ts), und ihre Einblendungen (ruf.ts)
   ausbau: ['p_pose_egel2', 'p_pose_knecht2', 'p_pose_kroete2', 'p_pose_wolf2', 'p_priesterin2', 'p_wolf2', 'p_ruf_'],
   // Anfang, Sieg und Niederlage (geschichte.ts)
