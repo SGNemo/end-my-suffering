@@ -1,10 +1,10 @@
 /** Wer bewegt sich wie: je Waffe (also je Held) der Weg zum Gegner, das Nachstehen, der Rückweg, die kritischen Hiebe und wie er Treffer einsteckt, als Listen gezeichneter Blätter.
- *  Prinz: schnell und gerade, ein Strich quer übers Feld. Totengräber: schwer, rennt mit schleifender Schaufel oder verschwindet im Boden. Rußgänger: springt, rutscht, löst sich in Ruß auf und reitet auf dem Besen heim.
+ *  Prinz: schnell und gerade, ein Strich quer übers Feld. Totengräber: schwer, rennt mit schleifender Schaufel oder verschwindet im Boden. Rußgänger: springt, rutscht, löst sich in Ruß auf und reitet auf dem Besen heim. Schneider: wirft die Nadel und lässt sich vom Faden ziehen, hin wie zurück.
  *  Hier stehen nur Zahlen, Haltungen kommen aus haltung.ts, gezeichnet wird in stage.ts. */
-import { WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
+import { C_FADEN, C_NADEL, C_SPRUNG, WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
 /** Fester Wert oder Bewegung von, bis innerhalb des Blatts. */ export type Weg = number | readonly [number, number];
 /** Was beim Aufschlagen des Blatts passiert (heldfx.ts). */
-export type Zeichen = 'staub' | 'erde' | 'wuehlt' | 'ausbruch' | 'aufprall' | 'russ' | 'russbahn' | 'russspur' | 'rutscht' | 'pflug' | /* spiel.ts */ 'kerzen' | 'zeigt' | 'stich' | 'schnipp';
+export type Zeichen = 'staub' | 'erde' | 'wuehlt' | 'ausbruch' | 'aufprall' | 'russ' | 'russbahn' | 'russspur' | 'rutscht' | 'pflug' | /* Schneider */ 'nadel' | 'nadelhoch' | 'faden' | 'stramm' | 'schnapp' | 'abseilen' | /* spiel.ts */ 'kerzen' | 'zeigt' | 'stich' | 'schnipp';
 export interface Blatt {
   /** Ende des Blatts: Anteil des Abschnitts, nach dem Einschlag und bei Treffern Sekunden. */ bis: number;
   /** Zeit auf der Achse des Hiebs oder eine feste Haltung. */ p: number | Pose; /** Anderer Hieb als der laufende. */ h?: number;
@@ -101,7 +101,33 @@ const RUSS: Ablauf = {
     [...[0, 1, 2, 3].map((i): Blatt => ({ bis: .08 * (i + 1), p: { ...BT[5]!, el: BT[5]!.el + 130 * i }, w: [-.12 * i, -.12 * (i + 1)] })), { bis: .44, p: mische(BT[5]!, BR, .5), w: -.3 }, { bis: .52, p: mische(BT[5]!, BR, .85), w: 0 }]],
   ohneBogen: [2],
 };
-export const ABLAUF: Record<WaffenId, Ablauf> = { schwert: PRINZ, axt: PRINZ, schaufel: GRAEBER, besen: RUSS };
+// ---------- Schneider ----------
+const C = WAFFEN.schere, CR = C.ruhe, CT = C.treff, CZ = C.zurueck, amFaden = (von: number, bis: number, hoch = .5): Blatt => ({ bis, p: C_SPRUNG, w: [von, 1], z: [hoch * .5, hoch], strich: true });
+const SCHNEIDER: Ablauf = {
+  ohneBogen: [0, 1, 2, 3, 4], // Eine Schere zieht keinen Bogen, sie fällt zu: zwei Striche in pinsel.ts
+  anlauf: [
+    // Er wirft die Nadel, der Faden spannt sich, dann zieht er ihn hin
+    [{ bis: .30, p: C_NADEL, tut: 'nadel' }, { bis: .42, p: C_FADEN }, amFaden(0, .72), { bis: .88, p: 1.62, w: 1 }, WISCH],
+    [{ bis: .12, p: 1.13 }, { bis: .26, p: C_NADEL, tut: 'nadelhoch' }, { bis: .50, p: C_SPRUNG, w: [0, .8], z: [.6, 2.3], strich: true }, { bis: .72, p: C_SPRUNG, w: [.8, 1], z: [2.4, 2.5] }, { bis: .88, p: 1.62, w: 1, z: [2.2, .6] }, WISCH],
+    [{ bis: .14, p: 1.13 }, { bis: .40, p: C_NADEL, tut: 'nadel' }, amFaden(0, .70, .12), { bis: .88, p: 1.62, w: 1 }, WISCH],
+    [{ bis: .24, p: C_NADEL, tut: 'nadel' }, { bis: .56, p: C_FADEN, tut: 'stramm' }, amFaden(0, .74), { bis: .88, p: 1.62, w: 1 }, WISCH],
+    [{ bis: .20, p: C_NADEL, tut: 'nadel' }, { bis: .50, p: C_FADEN, tut: 'stramm' }, { bis: .72, p: C_SPRUNG, w: [0, 1], z: [.6, 2.0], strich: true }, { bis: .88, p: 1.62, w: 1, z: [1.9, .7] }, WISCH]],
+  kette: [
+    { hieb: 2, b: [{ bis: .34, p: C_NADEL, tut: 'nadel' }, { bis: .80, p: 1.62, w: [0, 1], strich: true }, WISCH] },
+    { hieb: 1, b: [{ bis: .40, p: C_SPRUNG, an: -1.0, z: [.6, 1.9], tut: 'nadelhoch' }, { bis: .80, p: C_SPRUNG, w: 1, z: [2.0, .7] }, WISCH] },
+    { hieb: 3, b: [{ bis: .46, p: C_FADEN, tut: 'stramm' }, { bis: .82, p: 1.5, w: 1 }, WISCH] }],
+  nach: [{ bis: .05, p: 1.76 }, { bis: .20, p: 1.90 }, { bis: 9, p: 2.28 }],
+  rueck: [{ bis: .14, p: CZ[0]!, w: 0 }, { bis: .24, p: CZ[1]!, w: [0, .2], z: [.2, .6], tut: 'faden' }, { bis: .50, p: CZ[1]!, w: [.2, .9], z: [.6, .5], strich: true }, { bis: .58, p: CZ[2]!, w: 1, z: .2 }, { bis: .70, p: CZ[3]!, w: 1, tut: 'staub' }, { bis: .92, p: CZ[4]!, w: 1 }, { bis: 1, p: CR, w: 1 }],
+  krit: [
+    { vor: [{ bis: .2, p: C.krit[1]!, w: 1, strich: true, tut: 'faden' }, { bis: 1, p: C.krit[1]!, w: 1, dehn: 1.1 }], nach: [{ bis: .5, p: C.krit[1]!, w: 1 }, { bis: 1, p: C.krit[2]!, w: 1 }] },
+    { vor: [{ bis: .16, p: C_NADEL, tut: 'nadelhoch' }, { bis: .36, p: C_SPRUNG, w: [0, 1], z: [1, 2.9], strich: true }, { bis: .74, p: C_SPRUNG, w: 1, z: [2.9, 2.7] }, { ...WISCH, h: 1 }], nach: [{ bis: .1, p: 1.76, h: 1, w: 1 }, { bis: .44, p: 1.9, h: 1, w: 1 }, { bis: 1, p: 2.2, h: 1, w: 1 }] },
+    { vor: [...[2, 3, 1, 0, 2].map((h, i): Blatt => ({ bis: .74 * (i + 1) / 5, p: 1.76, h, an: [-2.2, -1.3, -2.6, -1.6, -2.0][i]!, z: [0, .8, .3, 1.2, 0][i]!, strich: true, ...(i % 2 ? {} : { tut: 'faden' as const }) })), { bis: 1, p: C.krit[1]!, w: 1, dehn: 1.1 }], nach: [{ bis: .5, p: C.krit[1]!, w: 1 }, { bis: 1, p: C.krit[2]!, w: 1 }] }],
+  treff: [
+    [{ bis: .16, p: CT[0]!, w: [0, -.8], strich: true }, { bis: .46, p: CT[2]!, w: [-.8, -.9], tut: 'staub' }, { bis: .60, p: CZ[4]!, w: [-.7, -.2] }, { bis: .70, p: CR, w: 0 }],
+    [{ bis: .22, p: CT[3]!, w: [0, -1.7], z: [.2, .4], strich: true }, { bis: .36, p: CT[1]!, w: [-1.7, -2.1], tut: 'staub' }, { bis: .74, p: CT[4]!, w: -2.1, tut: 'schnapp' }, { bis: .92, p: CT[2]!, w: -2.0 }, { bis: 1.06, p: C_SPRUNG, w: [-1.8, -.1], z: .3, strich: true }, { bis: 1.18, p: CZ[4]!, w: 0, tut: 'staub' }],
+    [{ bis: .36, p: CT[5]!, w: [0, -.4], tut: 'stramm' }, { bis: .50, p: C_FADEN, w: [-.4, -.1] }, { bis: .58, p: CR, w: 0 }]],
+};
+export const ABLAUF: Record<WaffenId, Ablauf> = { schwert: PRINZ, axt: PRINZ, schaufel: GRAEBER, besen: RUSS, schere: SCHNEIDER };
 /** Das Blatt zur Zeit u und wie weit es ist, 0 bis 1. Hinter dem Ende null. */
 export function folge(L: Blatt[], u: number): { b: Blatt; i: number; k: number; dauer: number } | null { let ab = 0; for (let i = 0; i < L.length; i++) { const b = L[i]!; if (u < b.bis) return { b, i, k: Math.max(0, (u - ab) / (b.bis - ab)), dauer: b.bis - ab }; ab = b.bis; } return null; }
 export const wert = (w: Weg | undefined, k: number, sonst = 0): number => w === undefined ? sonst : typeof w === 'number' ? w : w[0] + (w[1] - w[0]) * k;

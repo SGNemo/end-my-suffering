@@ -1,6 +1,7 @@
 /** Was die Helden auslösen, je Held aus einem eigenen Stoff: Prinz Licht und Funken, Totengräber Erde und Steine, Rußgänger Ruß und violette Glut. Bausteine nur aus natur.ts. */
 import * as N from './natur.ts';
 import { risse } from './fx.ts';
+import { nadelwurf, reisst, garn, bahn, ROT, type P2 } from './naht.ts';
 import type { Zeichen } from './ablauf.ts';
 import type { V3 } from './gl.ts';
 import { AURA, w2s, type Actor, type Pal, type Stage } from './stage.ts';
@@ -25,6 +26,12 @@ export function zeichen(st: Stage, was: Zeichen, von: { x: number; y: number }, 
     case 'zeigt': st.licht(x + 150, y - 175, 420, AURA[1], .8, .4); break;
     case 'stich': N.splitter(st, x + 30, y - 6, y, 7, { k: .6, kraft: .7, winkel: [-2.4, -.75] }); st.dust(von.x, von.y, 0); risse(st, x + 34, y, 90, AURA[1], .6); st.licht(x + 34, y - 20, 380, AURA[1], .9, .4); st.shake(3); break;
     case 'schnipp': N.glut(st, x + 74, y - 188, 12, { pal: AURA, weit: 34, steig: 80, dur: .8 }); N.rauch(st, x + 74, y - 188, { r: 26, weit: 10, n: 1, al: .7, dur: .6, steig: 50, farbe: RUSS }); st.licht(x + 90, y - 185, 380, AURA[1], .9, .35); break;
+    // Schneider: Hand auf Brusthöhe, das Ziel liegt ein Stück hinter dem Ende seines Wegs
+    case 'nadel': case 'nadelhoch': { const hoch = was === 'nadelhoch', [zx, zy] = w2s(bis.x + 1.9, bis.y), Z: P2 = hoch ? [zx - 60, -60] : [zx, zy - 150]; nadelwurf(st, () => { const [u, v] = st.heldOrt; return [u + 60, v - 152 - (hoch ? 40 : 0)]; }, Z, st.inKette ? .05 : .085, st.inKette ? .26 : .5); break; }
+    case 'stramm': { const [zx, zy] = w2s(bis.x + 1.9, bis.y), weit = zx - x > 200 ? 1 : 0; for (const [i, d] of [[0, -40], [1, 0], [2, 46]] as const) { const Z: P2 = weit ? [zx, zy - 150 + d] : [x + 330, y - 150 + 2.4 * d]; st.run(dauer + .08, q => { const [u, v] = st.heldOrt; garn(st, bahn([u + 55, v - 150 + 6 * i], Z, 16 * Math.max(0, 1 - q / .07), 8 * Math.max(0, 1 - q / .2), q), Math.min(1, q / .04), .8); }, .02 * i); } st.licht(x + 60, y - 150, 340, ROT[1], .6, .3); break; }
+    case 'faden': { const [zx, zy] = w2s(bis.x, bis.y); reisst(st, [x + 50, y - 150], Math.abs(zx - x) > 120 ? [zx, zy - 140] : [x + 380, y - 190]); break; }
+    case 'schnapp': N.funken(st, x + 90, y - 175, 14, { pal: ROT, tempo: [180, 900], winkel: [-1, .5], leben: [.1, .4] }); st.licht(x + 90, y - 175, 360, [1, .8, .75], .9, .25); break;
+    case 'abseilen': st.run(dauer + .5, q => { const [u, v] = st.heldOrt, los = Math.max(0, q - dauer), al = 1 - los / .5; garn(st, bahn([u + 14, -40], [u + 14 + 30 * Math.sin(los * 14) * al, v - 215 - 500 * los], 0, 3, q), al); }); st.licht(x, y - 160, 420, ROT[1], .7, .5); break;
     case 'russ': st.inKette ? wolke(st, x, oben, .7, .5) : wolke(st, x, oben); break;
     case 'russbahn': entlang((u, v, k) => N.rauch(st, u, v - 80 - 110 * Math.sin(Math.PI * k), { r: 52, weit: 18, n: 1, al: .8, dur: .65, steig: 20, farbe: RUSS })); break;
     case 'russspur': for (let i = 0; i < n * 2; i++) st.after(.09 * i, () => { const [u, v] = st.heldOrt; if (st.unterwegs) { N.rauch(st, u + 50, v - 95, { r: 46, weit: 14, n: 1, al: .8, dur: .8, steig: 16, farbe: RUSS }); N.glut(st, u + 60, v - 95, 2, { pal: AURA, weit: 16, steig: 30, dur: .7 }); } }); break;

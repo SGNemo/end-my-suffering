@@ -6,7 +6,7 @@ import { WAIT, duration, signature } from '../src/core/pace.ts';
 import * as R from '../src/core/run.ts';
 import { Rng } from '../src/core/rng.ts';
 
-export interface Opts { clicks: number; start?: R.Startwahl; want?: { cards: CardId[]; troops: TroopId[] } | undefined; }
+export interface Opts { clicks: number; /** Diese Karten liegen von Anfang an dabei, um ihren Wert zu messen. */ extra?: CardId[]; start?: R.Startwahl; want?: { cards: CardId[]; troops: TroopId[] } | undefined; }
 export interface FightLog { stage: number; kind: string; won: boolean; screen: number; sim: number; fell: TroopId[]; momente: Partial<Record<TroopId, number>>; chain: number; hpLost: number; enemies: string; }
 export interface RunLog { won: boolean; route: R.ChefId[]; /** Besiegte Bosse. */ bosse: number; /** Ersten Boss besiegt. */ glocke: boolean; stage: number; screen: number; cards: CardId[]; /** Alle je gewählten Karten, auch zerbrochene. */ picked: CardId[]; troops: TroopId[]; erster: TroopId; fights: FightLog[]; killer: string; }
 
@@ -25,6 +25,7 @@ export function playFight(c: Combat, seen: Set<string>, rng: Rng, clicks: number
 
 export function playRun(m: R.Meta, seed: number, o: Opts): RunLog {
   const r = R.startRun(m, seed, o.start), rng = new Rng(seed ^ 0x9e3779b9), fights: FightLog[] = [], picked: CardId[] = [];
+  r.cards.push(...o.extra ?? []);
   const val = (c: CardId): number => {
     const plan = o.want?.cards.includes(c) ? 100 - o.want.cards.indexOf(c) : 0;
     const s = R.cardSynergy(c, r); return plan + s.cards.length + s.troops.length + (R.works(c, r.cards, r.troops.map(t => t.id)) ? 1 : -2) + (CARDS[c].wenn ? 0 : 1) + STUFEN[CARDS[c].stufe].rang * .8 + rng.next() * 2.5;

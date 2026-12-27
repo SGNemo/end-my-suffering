@@ -1,8 +1,8 @@
 /** Ablauf eines Runs: Etappen, Angebote, Ereignisse, Belohnungen. Ohne Grafik. */
-import { B, CARDS, LADEN, ZAEHNE, CARD_IDS, CHANCE, FINSTERNIS, MAX_TROOPS, START_CARDS, STUFEN, TROOPS, TROOP_IDS } from './data.ts';
-import { BUILDS, richtung } from './builds.ts';
+import { B, CARDS, eigene, LADEN, ZAEHNE, CARD_IDS, CHANCE, FINSTERNIS, MAX_TROOPS, START_CARDS, STUFEN, TROOPS, TROOP_IDS } from './data.ts';
+import { BUILDS, gehoert, richtung } from './builds.ts';
 import type { Art } from './gefaehrten.ts';
-import type { CardId, Sig, Stufe, TroopId } from './data.ts';
+import type { CardId, Sig, Spielweise, Stufe, TroopId } from './data.ts';
 import { BOSSE, BOSS_COL, STAGES, auslosen, buildMap, etappe, felder, kampfgruppen } from './map.ts';
 import type { ChefId, MapNode, Path } from './map.ts';
 import { Combat } from './combat.ts';
@@ -12,7 +12,7 @@ import { EVENTS, HINTERHALT, gibtNochKarte } from './ereignisse.ts';
 import type { Choice, Effect } from './ereignisse.ts';
 import { hatLohn, herdWert, metaAxe, metaHp, offeneGefaehrten, openCards } from './herdfeuer.ts';
 import type { Meta } from './herdfeuer.ts';
-import { RB, RELIKTE, RELIKTE_AN, RELIK_IDS } from './relikte.ts';
+import { PLUS, RB, RELIKTE, RELIKTE_AN, RELIK_IDS } from './relikte.ts';
 import type { RelikId } from './relikte.ts';
 
 export * from './herdfeuer.ts';
@@ -34,6 +34,7 @@ export function cardSynergy(id: CardId, r: { cards: CardId[]; troops: { id: Troo
 }
 /** Hat die Karte überhaupt etwas, worauf sie reagieren kann? */
 export function works(id: CardId, cards: CardId[], troops: TroopId[]): boolean {
+  if (CARDS[id].eigen) return true; // Worauf sie wartet, bringt der Held selbst mit.
   const need = CARDS[id].on.filter(s => s !== 'treffer' && s !== 'tod');
   const made = new Set<Sig>([...cards.filter(c => c !== id).flatMap(c => CARDS[c].makes), ...troops.flatMap(t => TROOPS[t].makes)]);
   // Adern und Henker erzeugen Blutung nur aus Blutung.
@@ -52,7 +53,7 @@ export interface Run {
   /** Die Bosse dieses Runs der Reihe nach, einer je Etappe. */ route: ChefId[]; /** Der lange Weg mit allen Bossen. */ lang: boolean;
   /** Währung im Run: Zähne aus Kämpfen, ausgegeben im Shop. */
   zaehne: number;
-  /** Glück des Rußgängers: Münzwurf vor jedem Kampf, bessere Chancen in Ereignissen. */ glueck?: boolean;
+  /** Glück des Rußgängers: Münzwurf vor jedem Kampf, bessere Chancen in Ereignissen. */ glueck?: boolean; /** Eigene Regel des Helden. */ spiel?: Spielweise;
   /** Die Zahnfee ist besiegt: Am nächsten Lagerfeuer liegt ihr Geschenk. */ geschenk?: boolean;
   /** Schon besuchte Ereignisse. Sie kommen erst wieder, wenn alle dran waren. */ gesehen?: string[];
   /** So viele Kartenwahlen zeigen noch fünf Karten. */ blick?: number;
@@ -60,10 +61,10 @@ export interface Run {
   /** Gefundene Relikte und verbesserte Karten, beides nur für diesen Run. */ relikte?: RelikId[]; besser?: CardId[];
   /** Stufe der Finsternis (`FINSTERNIS`). */ finster?: number; /** So viel mehr heilt ein Lagerfeuer, vom Herdfeuer. */ schlaf?: number;
 }
-export interface Startwahl { lang?: boolean; glueck?: boolean; /** Stufe der Finsternis, 0: der normale Weg. */ finster?: number; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
+export interface Startwahl { lang?: boolean; /** Nur die Münze, ohne die übrige Spielweise (Tests). */ glueck?: boolean; /** Eigene Regel des Helden. */ spiel?: Spielweise; /** Stufe der Finsternis, 0: der normale Weg. */ finster?: number; /** Fester Weg, für Tests und Simulation. */ route?: ChefId[]; }
 export function startRun(m: Meta, seed: number, o: Startwahl = {}): Run {
   const route = o.route ?? auslosen(seed, o.lang, false, m.einkaeufe), hp = metaHp(m), pool = offeneGefaehrten(m);
-  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set(openCards(m)), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id), route[0]), way: [], akt: 0, route, lang: !!o.lang, zaehne: herdWert(m, 'beutel'), ...(o.glueck ? { glueck: true } : {}), ...(o.finster ? { finster: o.finster } : {}), blick: herdWert(m, 'weitblick'), schlaf: herdWert(m, 'rast') / 100 };
+  return { seed, rng: new Rng(seed), hp, maxHp: hp, cards: [], troops: [], stage: 0, glut: 0, seen: new Set(), pool, longest: 0, kills: 0, done: false, won: false, killer: '', pity: new Set(), axt: metaAxe(m), open: new Set([...openCards(m), ...eigene(o.spiel)]), epic: false, map: buildMap(seed, pool, m.unlocked, EVENTS.map(e => e.id), route[0]), way: [], akt: 0, route, lang: !!o.lang, zaehne: herdWert(m, 'beutel'), ...(o.glueck || o.spiel === 'glueck' ? { glueck: true } : {}), ...(o.spiel ? { spiel: o.spiel } : {}), ...(o.finster ? { finster: o.finster } : {}), blick: herdWert(m, 'weitblick'), schlaf: herdWert(m, 'rast') / 100 };
 }
 /** Der Boss am Ende der laufenden Etappe. */
 export const chef = (r: Run): ChefId => r.route[r.akt]!;
@@ -82,12 +83,16 @@ export function kraft(r: Run): { hp: number; dmg: number; eile?: number } {
   const k = grundkraft(r), f = r.finster ?? 0, boss = f >= 5 && r.stage - r.akt * STAGES === felder(chef(r)) - 1; if (!f) return k;
   return { hp: k.hp * FINSTERNIS.hp, dmg: k.dmg * (f >= 2 ? FINSTERNIS.dmg : 1) * (boss ? FINSTERNIS.bossDmg : 1), ...(k.eile || boss ? { eile: (k.eile ?? 1) * (boss ? FINSTERNIS.bossEile : 1) } : {}) };
 }
-export const startOffer = (r: Run): CardId[] => r.rng.shuffle(START_CARDS.filter(c => r.open.has(c) && !r.cards.includes(c))).slice(0, 3);
+/** Drei Karten zum Anfang, dazu eine, die nur diesem Helden gehört. */
+export function startOffer(r: Run): CardId[] {
+  const e = r.rng.shuffle(eigene(r.spiel).filter(c => CARDS[c].stufe === 'common' && !r.cards.includes(c))).slice(0, 1); return r.rng.shuffle([...e, ...r.rng.shuffle(START_CARDS.filter(c => r.open.has(c) && !r.cards.includes(c))).slice(0, 3)]);
+}
 /** Was man am Anfang eines Runs der Reihe nach wählt. Mehr als Karte und Gefährte gibt es als Lohn der Finsternis. */
 export const startSchritte = (m: Meta): ('karte' | 'episch' | 'gefaehrte')[] => ['karte', ...(hatLohn(m, 1) ? ['karte' as const] : []), ...(hatLohn(m, 4) ? ['episch' as const] : []), 'gefaehrte', ...(hatLohn(m, 3) ? ['gefaehrte' as const] : [])];
 /** Lohn der Finsternis, den man nicht wählt: Die erste Karte ist verbessert, „Zweites Leben“ ist dabei. Nach den Startschritten aufrufen. */
 export function startLohn(r: Run, m: Meta): void { if (hatLohn(m, 2) && r.cards[0]) verbessere(r, r.cards[0]); if (hatLohn(m, 5) && !r.cards.includes('zweites')) r.cards.push('zweites'); }
 
+/** So oft liegt eine eigene Karte des Helden in der Auswahl. */ export const EIGEN = .5;
 /** Erst die Seltenheit würfeln, dann eine Karte daraus, mit score die am besten passende. Schon gezeigte Karten kommen zuletzt. */
 function draw(r: Run, from: CardId[], score?: (c: CardId) => number): CardId | undefined {
   const k = Math.min(1, r.stage / BOSS_COL), st = (Object.keys(CHANCE) as Stufe[]).map(s => ({ s, c: from.filter(c => CARDS[c].stufe === s) })).filter(x => x.c.length);
@@ -98,17 +103,19 @@ function draw(r: Run, from: CardId[], score?: (c: CardId) => number): CardId | u
 /** Drei Karten: eine gehört zum Build, auf den der Run hinausläuft (sonst passt sie zur Kette), eine öffnet einen anderen Weg, eine ist zufällig. Ab Etappe 4 liegt einmal sicher ein passender Build-Unlocker dabei. */
 export function offer(r: Run, fest?: number): CardId[] {
   const n = fest ?? Math.max(traegt(r, 'blatt') ? RB.karten : 3, r.blick ? 5 : 3); if (r.blick && !fest) r.blick--;
-  const ids = r.troops.map(t => t.id), free = r.rng.shuffle(CARD_IDS.filter(c => r.open.has(c) && !r.cards.includes(c)));
+  const ids = r.troops.map(t => t.id), free = r.rng.shuffle(CARD_IDS.filter(c => r.open.has(c) && !CARDS[c].eigen && !r.cards.includes(c)));
   const live = free.filter(c => works(c, r.cards, ids));
   const score = (c: CardId) => { const s = cardSynergy(c, r); return s.cards.length + s.troops.length; }, some = (c: CardId) => Math.min(2, score(c));
   const out: CardId[] = [], rest = (l: CardId[]) => l.filter(c => !out.includes(c));
   const add = (c?: CardId) => { if (c && !out.includes(c)) out.push(c); };
   // Hat der Run eine Richtung, liegt immer eine Karte ihres Builds dabei. Die anderen bleiben frei gemischt.
-  const ziel = richtung(r.cards, ids), bau = ziel ? live.filter(c => BUILDS[ziel].karten.includes(c) && score(c) > 0) : [];
+  const ziel = richtung(r.cards, ids), bau = ziel ? live.filter(c => gehoert(ziel, c) && score(c) > 0) : [];
   const fit = live.filter(c => score(c) > 0), epic = r.stage >= 3 && !r.epic ? fit.filter(c => CARDS[c].stufe === 'epic') : [], sure = epic.filter(c => bau.includes(c)).length ? epic.filter(c => bau.includes(c)) : epic;
   add(draw(r, sure.length ? sure : bau.length ? bau : fit, some));
   add(draw(r, rest(live).filter(c => score(c) <= 1)));
   while (out.length < n) { const c = draw(r, rest(live)) ?? draw(r, rest(free)); if (!c) break; add(c); }
+  // In etwa jeder zweiten Wahl liegt eine Karte dazu, die nur dieser Held findet. Sie nimmt keiner anderen den Platz, höchstens fünf insgesamt.
+  const eig = eigene(r.spiel).filter(c => !r.cards.includes(c)); if (eig.length && r.rng.chance(EIGEN)) { if (out.length >= 5) out.pop(); add(draw(r, r.rng.shuffle(eig), some)); }
   for (const c of out) { r.pity.add(c); if (STUFEN[CARDS[c].stufe].rang >= 2) r.epic = true; }
   return r.rng.shuffle(out);
 }
@@ -175,7 +182,7 @@ export function enter(r: Run, n: MapNode): void { r.way.push(n.id); r.stage = r.
 export const paktGilt = (r: Run, p: { kind: Path['kind'] }): boolean => !!r.pakt && p.kind !== 'boss';
 export function setup(r: Run, p: Path): Setup {
   const k = kraft(r), pakt = paktGilt(r, p) ? B.pakt : { hp: 1, dmg: 1 };
-  return { hp: traegt(r, 'kranz') ? Math.max(1, Math.round(r.hp - r.maxHp * RB.kranzPreis)) : r.hp, maxHp: r.maxHp, ...(r.relikte && { relikte: r.relikte }), ...(r.besser && { besser: r.besser }), cards: r.cards, troops: wach(r), enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: { ...k, hp: k.hp * pakt.hp, dmg: k.dmg * pakt.dmg }, zaehne: r.zaehne, ...(r.glueck ? { muenze: r.rng.chance(B.glueck.kopf) ? 'kopf' as const : 'zahl' as const } : {}) };
+  return { hp: traegt(r, 'kranz') ? Math.max(1, Math.round(r.hp - r.maxHp * RB.kranzPreis)) : r.hp, maxHp: r.maxHp, ...(r.relikte && { relikte: r.relikte }), ...(r.besser && { besser: r.besser }), cards: r.cards, troops: wach(r), enemies: p.enemies, tier: r.stage, seed: r.rng.int(2 ** 31), boss: p.kind === 'boss', axt: r.axt, kraft: { ...k, hp: k.hp * pakt.hp, dmg: k.dmg * pakt.dmg }, zaehne: r.zaehne, ...(r.spiel && { spiel: r.spiel }), ...(r.glueck ? { muenze: r.rng.chance(r.cards.includes('gezinkt') ? B.muenze.gezinkt * (r.besser?.includes('gezinkt') ? PLUS.gezinkt.mal : 1) : B.glueck.kopf) ? 'kopf' as const : 'zahl' as const } : {}) };
 }
 /** Chance einer Wahl im Ereignis. Was ohnehin sicher ist, bleibt sicher. */
 export const chance = (r: Run, w: { chance: number }): number => {
@@ -260,7 +267,7 @@ export function applyEffect(r: Run, e: Effect): void {
 }
 /** Geschenk der besiegten Zahnfee: drei epische Karten zur Wahl, zuerst freigeschaltete. Leer, wenn keins wartet. `nimmGeschenk` nimmt eine davon. */
 export function geschenk(r: Run): CardId[] {
-  if (!r.geschenk) return []; const l = r.rng.shuffle(CARD_IDS.filter(c => CARDS[c].stufe === 'epic' && !r.cards.includes(c)));
+  if (!r.geschenk) return []; const l = r.rng.shuffle(CARD_IDS.filter(c => CARDS[c].stufe === 'epic' && (!CARDS[c].eigen || CARDS[c].eigen === r.spiel) && !r.cards.includes(c)));
   return [...l.filter(c => r.open.has(c)), ...l.filter(c => !r.open.has(c))].slice(0, 3);
 }
 export function nimmGeschenk(r: Run, id: CardId): void { delete r.geschenk; r.cards.push(id); r.epic = true; }

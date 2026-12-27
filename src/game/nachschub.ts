@@ -13,7 +13,7 @@ function paket(p: string): Promise<void> {
   let l = fertig.get(p); if (!l) {
     l = (async () => {
       if (!geholt.has(p)) await Promise.all(((globalThis as { __P?: Record<string, string[]> }).__P?.[p] ?? []).map(skript)); geholt.add(p); const namen = Object.keys(BILD).filter(n => paketVon(n) === p);
-      await Promise.all(namen.filter(n => !/^(p|ort|weg|lager|laden)_/.test(n)).map(n => einzeln(async () => { const b = await bitmap(BILD[n]!); r.lege(n, b); b.close(); }))); da.add(p);
+      await Promise.all(namen.filter(n => !/^(p|ort|weg|lager|laden|wahl|wahlort|karte)_/.test(n)).map(n => einzeln(async () => { const b = await bitmap(BILD[n]!); r.lege(n, b); b.close(); }))); da.add(p);
     })(); fertig.set(p, l); l.catch(() => fertig.delete(p));
   } return l;
 }
@@ -28,9 +28,11 @@ export const geschichtsBilder = (jetzt: boolean): Promise<void> => jetzt ? sofor
 export const ausbauBilder = (): Promise<void> => paket('ausbau');
 /** Gefährten, die erst nach einigen Runs frei werden. `jetzt`: Es wird darauf gewartet. */
 export const freundeBilder = (jetzt: boolean): Promise<void> => jetzt ? sofort(() => paket('freunde')) : paket('freunde');
+/** Schneider und die eigenen Karten der Helden. `jetzt`: Es wird darauf gewartet. */
+export const heldenBilder = (jetzt: boolean): Promise<void> => jetzt ? sofort(() => paket('helden')) : paket('helden');
 export const istDa = (c: R.ChefId): boolean => pakete(c).every(p => da.has(p));
 /** Gibt aus der Grafikkarte frei, was keiner dieser Bosse und ihrer Etappen braucht. Kommt es wieder dran, lädt es wie beim ersten Mal. */
-export function raeume(bleibt: R.ChefId[]): void { const n = new Set(bleibt.flatMap(pakete)); for (const p of [...da]) if (!n.has(p) && !['ereignisse', 'geschichte', 'ausbau', 'freunde'].includes(p)) { da.delete(p); fertig.delete(p); for (const k of Object.keys(BILD)) if (paketVon(k) === p) r.loese(k); } }
+export function raeume(bleibt: R.ChefId[]): void { const n = new Set(bleibt.flatMap(pakete)); for (const p of [...da]) if (!n.has(p) && !['ereignisse', 'geschichte', 'ausbau', 'freunde', 'helden'].includes(p)) { da.delete(p); fertig.delete(p); for (const k of Object.keys(BILD)) if (paketVon(k) === p) r.loese(k); } }
 /** Dasselbe, aber sofort: Es wird darauf gewartet. */
 async function sofort(f: () => Promise<unknown>): Promise<void> { eilig++; try { await f(); } finally { eilig--; } }
 export const brauche = (c: R.ChefId): Promise<void> => sofort(() => vorrat(c));

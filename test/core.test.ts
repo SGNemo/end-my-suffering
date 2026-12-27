@@ -65,7 +65,7 @@ test('Zweites Leben rettet einmal und zerbricht', () => {
 test('Freischaltung: am Anfang nur gewöhnlich und selten, später alles', () => {
   const m = R.freshMeta(), st = () => new Set(R.openCards(m).map(c => CARDS[c].stufe)); assert.deepEqual([...st()].sort(), ['common', 'rare']);
   m.runs = 2; assert.ok(st().has('epic') && !st().has('legendary')); m.best = 8; assert.ok(st().has('legendary') && !st().has('mythic')); m.wins = 1; assert.ok(st().has('mythic'));
-  m.runs = 99; assert.ok(R.openCards(m).length < CARD_IDS.length); m.builds = [...R.KAUF_BUILDS]; assert.equal(R.openCards(m).length, CARD_IDS.length); assert.equal(R.nextUnlock(m), '');
+  m.runs = 99; assert.ok(R.openCards(m).length < CARD_IDS.length); m.builds = [...R.KAUF_BUILDS]; assert.equal(R.openCards(m).length, CARD_IDS.filter(c => !CARDS[c].eigen).length); assert.equal(R.nextUnlock(m), '');
   for (let s = 0; s < 200; s++) { const r = R.startRun(R.freshMeta(), s); r.cards.push(R.startOffer(r)[0]!); r.stage = s % 8; assert.ok(R.offer(r).every(c => r.open.has(c))); }
 });
 test('Keine Kette ist endlos, Werte bleiben gültig, mit allen Karten und jeder Truppe', () => {

@@ -1,6 +1,10 @@
 /** Handgezeichnete Zeichen für Signale und Karten. */
 import type { CardId, Sig, TroopId } from '../core/data.ts';
 const P: Record<string, string> = {
+  kerze: '<path d="M24 2c5 6 7 9 7 13a7 7 0 0 1-14 0c0-4 4-7 7-13Z" fill="#ff9a35"/><path d="M24 10c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 2-3 3-6Z" fill="#fff0b8"/><path d="M16 25h16v17H16Z" fill="#efe4d0"/><path d="M16 25h16c0 4-3 3-4 6s-3 1-4-2-3 5-5 2-3-2-3-6Z" fill="#fffaf0"/><path d="M10 41h28v4H10Z" fill="#c79a3c"/>',
+  muenze: '<circle cx="24" cy="24" r="19" fill="#d9b25a"/><circle cx="24" cy="24" r="14" fill="none" stroke="#7a5a22" stroke-width="2.6"/><path d="M24 13c5 0 8 3 8 8 0 3-1 4-3 5v5H19v-5c-2-1-3-2-3-5 0-5 3-8 8-8Z" fill="#fff1c4"/>',
+  grab: '<path d="M12 42V19a12 12 0 0 1 24 0v23Z" fill="#8f9bb0"/><path d="M24 16v14M18 21h12" stroke="#20283a" stroke-width="3.400" stroke-linecap="round"/><path d="M4 40h40v5H4Z" fill="#4a3a2c"/>',
+  schere: '<path d="M36 3 25 24l-3 7-4-2 3-7L31 2ZM12 3l11 21 3 7 4-2-3-7L17 2Z" fill="#dfe7f2"/><circle cx="15" cy="37" r="6" fill="none" stroke="#e3202c" stroke-width="4"/><circle cx="33" cy="37" r="6" fill="none" stroke="#e3202c" stroke-width="4"/>',
   axt: '<path d="M40 5 43 8 21 33 15 28Z" fill="#dfe7f2"/><path d="M43 8 21 33 18 30.500Z" fill="#9fb0c8"/><path d="M10 25 23 38 20 41 7 28Z" fill="#e0a83c"/><path d="M13 33 15 35 8 43 5 40Z" fill="#5a3f8a"/>',
   tropfen: '<path d="M24 4c7 11 13 17 13 26a13 13 0 0 1-26 0C11 21 17 15 24 4Z" fill="#e3202c"/><path d="M17 30c0 5 3 8 7 9" fill="none" stroke="#ffc4b8" stroke-width="3" stroke-linecap="round"/>',
   blitz: '<path d="M28 3 10 27h11l-4 18 21-27H26Z" fill="#ffc533"/><path d="M28 3 26 18h12" fill="none" stroke="#fff3c4" stroke-width="2"/>',
@@ -47,6 +51,10 @@ export const CARD_ICONS: Record<CardId, [string, string, string?, string?]> = {
   aderlass: ['', 'tropfen', '', '×2'], sturmauge: ['blitz', 'blitz', '', '+1'], klingentanz: ['axt', 'axt', '', '+1'], bollwerk: ['', 'schild', '', '×2'], pestbeule: ['', 'gift', '', '∞'], scharfrichter: ['', 'krit', '', '×3'], leitwolf: ['zahn', 'zahn', '', '+1'], zehren: ['herz', 'getroffen'],
   crescendo: ['kette', 'axt', '', '+'], blutmond: ['tropfen', 'axt'], himmelszorn: ['blitz', 'blitz', '6', 'alle'], pestbombe: ['gift', 'gift', '10', 'alle'], wirbel: ['axt', 'krit', '4', 'alle'], zweites: ['schaedel', 'herz', '', '1×'],
   glocke: ['', 'glocke', '', 'alle'], nachhall: ['kette', 'kette', '', '×2'], schwarz: ['', 'herzdunkel'],
+  wachsklinge: ['kerze', 'feuer'], heisswachs: ['getroffen', 'feuer'], laternenglas: ['kerze', 'schild'], dochtschere: ['feuer', 'kerze', '', '+2'], ewigeslicht: ['', 'kerze', '', '3'],
+  gezinkt: ['', 'muenze', '', '¾'], kehrseite: ['muenze', 'axt', '', '+'], straehne: ['krit', 'kette', '1', '×2'], russgewitter: ['krit', 'blitz', '3', '×3'], doppeltnichts: ['axt', 'muenze', '5', '×3'],
+  frischeerde: ['grab', 'zahn', '', '+'], leichengift: ['grab', 'gift'], faulboden: ['gift', 'grab', '10'], massengrab: ['grab', 'axt', '3', '×3'], keinerliegt: ['', 'grab', '', '3×'],
+  feinenadel: ['axt', 'tropfen', '2', '×2'], flickwerk: ['schere', 'schild'], doppelnaht: ['tropfen', 'tropfen', '', '+1'], kupferfaden: ['schere', 'blitz', '', 'alle'], meisterschere: ['', 'schere', '', '6'],
 };
 export const TROOP_ICON: Record<TroopId, string> = { egel: 'egel', priesterin: 'schirm', knecht: 'beil', kroete: 'kroete', wolf: 'zahn', irrlicht: 'irr', kraehe: 'kraehe', knochen: 'schwert', ranke: 'ranke', schwan: 'schwan', reh: 'reh', falada: 'falada', zinn: 'zinn', maeher: 'sense' };
 export const COL: Record<Sig, string> = { treffer: '#e8813a', blutung: '#e3202c', blitz: '#ffc533', schild: '#1fd0c0', heilung: '#6fe05f', tod: '#cfc7b4', gift: '#b06bff', krit: '#ff6fae', trupp: '#f0c48a', feuer: '#ff6a1f' };
