@@ -127,6 +127,10 @@ def wagen(quelle=ZIEL+'kutscher.webp'):
     for p in ([(236,662),(1012,662),(1018,722),(970,726),(966,930),(236,930)],[(290,560),(368,560),(372,672),(290,672)],[(818,512),(950,512),(950,690),(818,690)],[(0,915),(1920,915),(1920,1080),(0,1080)]): cv2.fillPoly(m,[np.int32(p)],255)
     cv2.ellipse(m,(1000,925),(118,192),6,0,360,255,-1); m[925:985,1370:1920]=0; w=cv2.GaussianBlur(m,(0,0),1.5)/255.; a[...,3]*=w
     voll=np.zeros_like(m); cv2.fillPoly(voll,[np.int32([(292,706),(962,706),(962,985),(262,985)])],255); v=cv2.GaussianBlur(voll,(0,0),2)/255.; k=a[...,3]/255; n=np.maximum(k,v); a[...,:3]=(a[...,:3]*k[...,None]+np.array([6,8,12])*(n-k)[...,None])/np.maximum(n,.01)[...,None]; a[...,3]=255*n; schreib('kutscher',a,88)
+def wegrand():
+    """Totenkarren, einmal nach wagen(): Der Boden rechts hatte ein eckiges Loch (dort lagen lose Reste). Der Wegrand links davon läuft gespiegelt weiter"""
+    a=cv2.imread(ZIEL+'kutscher.webp',-1).astype('f4'); a[...,:3]*=a[...,3:]/255; b=a.copy(); L,R0,O,U=1110,1350,900,996; n=R0-L; x=np.arange(R0,1920); k=(x-R0)%(2*n); q=np.where(k<n,R0-1-k,L+k-n)
+    v=np.clip((U-np.arange(O,U))/14.,0,1)[:,None,None]; u=np.clip((x-R0)/20.,0,1)[None,:,None]; b[O:U,x]=a[O:U,x]*(1-v*u)+a[O:U][:,q]*v*u; b[...,:3]*=255/np.maximum(b[...,3:],1); schreib('kutscher',b,88)
 def kerze():
     """Letzte Kerze: Halle aus geschmolzenem Wachs (orte/wachshalle), davor die große Kerze und die kleinen Kerzen aus dem ersten gemalten Bild (orte/kerze_vorn)"""
     b=cv2.imread(V+'orte/wachshalle.png').astype('f4'); b=cv2.resize(b,(1920,1097),interpolation=cv2.INTER_LANCZOS4)[8:1088]; b+=.6*(b-cv2.GaussianBlur(b,(0,0),1.6)); a=cv2.imread(V+'orte/kerze_vorn.webp').astype('f4'); y,x=np.mgrid[:1080,:1920].astype('f4')
