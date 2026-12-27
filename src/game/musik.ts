@@ -12,6 +12,12 @@ export const STUECKE = {
   kampf_schloss: { ab: 10.468005, lang: 153.6, ein: [0, 25.67, 83.27], g: .7, weiter: false },
   kampf_stadt: { ab: 4.060998, lang: 160, ein: [0, 25.66, 83.26], g: .7, weiter: false },
   kampf_lebkuchen: { ab: 4.068005, lang: 158.4, ein: [0, 57.67, 121.67], g: .7, weiter: false },
+  kampf_winter: { ab: 9.715011, lang: 118.399977, ein: [0, 22.415, 54.415], g: .7, weiter: false },
+  kampf_dorn: { ab: 23.347007, lang: 140.8, ein: [0, 32.147, 70.547], g: .7, weiter: false },
+  kampf_theater: { ab: 6.568005, lang: 121.6, ein: [0, 38.468, 76.868], g: .7, weiter: false },
+  kampf_gruft: { ab: 16.848005, lang: 160, ein: [0, 25.648, 92.848], g: .7, weiter: false },
+  kampf_hoelle: { ab: 25.82, lang: 147.2, ein: [0, 25.72, 76.92], g: .7, weiter: false },
+  abspann: { ab: 4.049002, lang: 103.970998, ein: [0], g: .9, weiter: false },
   ereignis: { ab: 4.203991, lang: 116.757007, ein: [0], g: .85, weiter: true },
   niederlage: { ab: 4.075011, lang: 117.390998, ein: [0], g: .9, weiter: false },
   sieg: { ab: 4.088005, lang: 63.5, ein: [0], g: .9, weiter: false },
@@ -32,7 +38,10 @@ export const STUECKE = {
   menschenfresser: { ab: 4.943991, lang: 72, ein: [0], g: .78, weiter: false },
   hans: { ab: 16.016009, lang: 96, ein: [0], g: .78, weiter: false },
   geist: { ab: 26.112993, lang: 99.310998, ein: [0], g: .78, weiter: false },
+  taenzerin: { ab: 42.492993, lang: 102.4, ein: [0], g: .78, weiter: false },
   maus: { ab: 16.817007, lang: 115.2, ein: [0], g: .78, weiter: false },
+  schwestern: { ab: 12.05, lang: 108.8, ein: [0], g: .78, weiter: false },
+  froschkoenig: { ab: 7.78, lang: 128, ein: [0], g: .78, weiter: false },
   kater: { ab: 17.030998, lang: 115.2, ein: [0], g: .78, weiter: false },
   einhorn: { ab: 14.158005, lang: 109.713991, ein: [0], g: .78, weiter: false },
   teufel: { ab: 10.878005, lang: 98.665986, ein: [0], g: .78, weiter: false },
@@ -42,8 +51,10 @@ export const STUECKE = {
 export type Stueck = keyof typeof STUECKE;
 /** Musik eines Bosses: sein eigenes Stück, wenn es eines unter seinem Namen gibt, sonst das allgemeine. */
 export const bossMusik = (chef: string): Stueck => chef in STUECKE ? chef as Stueck : 'boss';
-/** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine (Wald, Höhle). */
-export const kampfMusik = (ort: string): Stueck => ort === 'dach' || ort === 'theater' || ort === 'gruft' || ort === 'thronsaal' || ort === 'speicher' ? 'kampf_schloss' : ort === 'dorf' ? 'kampf_stadt' : `kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf';
+/** Orte, die sich ein Stück teilen. Wer hier nicht steht, nimmt `kampf_<ort>`, der Wald das allgemeine. */
+const TEILT: Record<string, Stueck> = { dach: 'kampf_schloss', teich: 'kampf_winter', birken: 'kampf_dorn', hohlweg: 'kampf_dorn', thronsaal: 'kampf_theater', speicher: 'kampf_gruft', schlaf: 'kampf_gruft', hoehle: 'kampf_hoelle', brunnen: 'kampf_schloss', ballsaal: 'kampf_schloss', rosen: 'kampf_winter' };
+/** Musik der normalen Kämpfe: das Stück des Schauplatzes, sonst das allgemeine. */
+export const kampfMusik = (ort: string): Stueck => TEILT[ort] ?? (ort === 'dorf' ? 'kampf_stadt' : `kampf_${ort}` in STUECKE ? `kampf_${ort}` as Stueck : 'kampf');
 /** Vorlauf in der Datei (RAND in klangwerk.py). Davor und danach geht das Stück periodisch weiter, deshalb stört die Stille nicht, die mp3 am Anfang einfügt. */
 const RAND = .25;
 interface Lauf { n: Stueck; q: AudioBufferSourceNode; g: GainNode; seit: number; von: number; }
