@@ -97,7 +97,7 @@ h2,h3{letter-spacing:.012em}
 .wahl button,.wahl button:hover{font-family:'Pirata One',serif;font-weight:400}
 
 /* Heldenwahl, Herdfeuer, Tafeln */
-.held h3{font-size:70px}.helden .opts:has(.held:nth-child(5)) h3{font-size:56px}.helden .opts:has(.held:nth-child(5)) .held.zu p{font-size:22px}.helden .zurueck{height:80px;padding:0 20px;top:26px;right:40px}
+.held h3{font-size:70px}.helden .opts:has(.held:nth-child(5)) h3{font-size:56px}.helden .opts:has(.held:nth-child(5)) .held>span{width:372px}.helden .opts:has(.held:nth-child(5)) .held:not(.zu) p{font-size:26px}.helden .opts:has(.held:nth-child(5)) .held.zu p{font-size:22px}.helden .zurueck{height:80px;padding:0 20px;top:26px;right:40px}
 .held:before,.held:hover:before{width:420px;height:26px;opacity:.55;background:var(--ui-klinge) center/100% 100% no-repeat;box-shadow:none}.held:hover:before{width:520px;opacity:1;filter:drop-shadow(0 0 10px var(--c))}
 .feuerstelle header h2:after{width:620px;height:39px;margin:-4px 0 0 -30px}.feuerstelle h2{font-size:88px}.feuerstelle header{top:22px}.feuerstelle nav{left:84px;gap:10px;top:158px}.feuerstelle nav button{border:solid #0000;border-width:0 26px;border-image:var(--ui-schild) 0 128 fill stretch;height:74px;padding:0 12px 2px;font:400 35px/1 'Pirata One',serif;isolation:isolate}
 .feuerstelle nav button:after{z-index:-1;left:-8px;right:-8px;top:22%;bottom:22%;height:auto;scale:none;opacity:0;background:radial-gradient(60% 120% at 50% 105%,#ff8a2ae0,#c2410c80 45%,#7a200000);mix-blend-mode:screen;transition:opacity .2s}.feuerstelle nav button:hover:after{opacity:.6}.feuerstelle nav .an:after{opacity:1}
