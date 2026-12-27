@@ -22,7 +22,15 @@ export type CardId =
   | 'brandaxt' | 'fackel' | 'oel' | 'funkenflug' | 'blitzbrand' | 'kochblut' | 'stichflamme' | 'lunte' | 'phoenix'
   | 'aderlass' | 'sturmauge' | 'pestbeule' | 'bollwerk' | 'klingentanz' | 'scharfrichter' | 'leitwolf' | 'zehren'
   | 'crescendo' | 'blutmond' | 'himmelszorn' | 'pestbombe' | 'wirbel' | 'zweites'
-  | 'nachhall' | 'glocke' | 'schwarz';
+  | 'nachhall' | 'glocke' | 'schwarz' | EigenId;
+/** Karten, die nur ein bestimmter Held finden kann (`eigen` an der Karte). */
+export type EigenId =
+  | 'wachsklinge' | 'heisswachs' | 'laternenglas' | 'dochtschere' | 'ewigeslicht'
+  | 'gezinkt' | 'kehrseite' | 'straehne' | 'russgewitter' | 'doppeltnichts'
+  | 'frischeerde' | 'leichengift' | 'faulboden' | 'massengrab' | 'keinerliegt'
+  | 'feinenadel' | 'flickwerk' | 'doppelnaht' | 'kupferfaden' | 'meisterschere';
+/** Eigene Regel eines Helden. kerzen: Krone des Kerzenprinzen. glueck: Münze des Rußgängers. tote: Gräber des Totengräbers. faden: Naht des Schneiders. */
+export type Spielweise = 'kerzen' | 'glueck' | 'tote' | 'faden';
 export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht' | 'kraehe' | 'knochen' | 'ranke' | 'schwan' | 'reh' | 'falada' | 'zinn' | 'maeher';
 export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
@@ -40,6 +48,7 @@ export interface Card {
   /** Signale, auf die die Karte wartet, und Signale, die sie erzeugt. */
   on: Sig[]; makes: Sig[];
   farbe: Sig;
+  /** Nur der Held mit dieser Spielweise kann sie finden, dafür ohne Freischalten. */ eigen?: Spielweise;
 }
 
 export const CARDS: Record<CardId, Card> = {
@@ -110,7 +119,30 @@ export const CARDS: Record<CardId, Card> = {
   glocke:       { id: 'glocke', name: 'Glocke des Glöckners', stufe: 'mythic', wenn: 'zehn Sekunden um sind', dann: 'läutet sie und trifft alle Gegner', on: [], makes: ['treffer'], farbe: 'treffer', ab: { siege: 1, runs: 25 }, staerkt: 'Jeden Treffer' },
   nachhall:     { id: 'nachhall', name: 'Endloser Nachhall', stufe: 'mythic', wenn: 'eine Kette läuft', dann: 'darf jedes Glied zweimal auslösen', on: ['treffer'], makes: [], farbe: 'blitz', ab: { siege: 2, runs: 30 }, staerkt: 'Alle Ketten' },
   schwarz:      { id: 'schwarz', name: 'Schwarzes Herz', stufe: 'mythic', wenn: 'dir Leben fehlt', dann: 'machst du mehr Schaden, kurz vor dem Tod doppelt so viel', on: [], makes: [], farbe: 'tod', ab: { siege: 3, runs: 35 }, staerkt: 'Jeden Schaden' },
+  // Eigene Karten der Helden: Nur wer die Regel dazu hat, findet sie. Sie müssen nicht freigeschaltet werden.
+  wachsklinge:   { id: 'wachsklinge', name: 'Wachsklinge', stufe: 'common', wenn: 'eine Kerze deiner Krone angeht', dann: 'fängt das Ziel Feuer', on: ['treffer'], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen' },
+  heisswachs:    { id: 'heisswachs', name: 'Heißes Wachs', stufe: 'common', wenn: 'ein Treffer eine deiner Kerzen löscht', dann: 'steht der Angreifer in Flammen', on: [], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen' },
+  laternenglas:  { id: 'laternenglas', name: 'Laternenglas', stufe: 'rare', wenn: 'alle deine Kerzen brennen', dann: 'bekommst du einen Schild, der sie schützt', on: [], makes: ['schild'], farbe: 'schild', eigen: 'kerzen' },
+  dochtschere:   { id: 'dochtschere', name: 'Dochtschere', stufe: 'rare', wenn: 'ein Feuerstoß losgeht', dann: 'gehen zwei deiner Kerzen an. Jede brennende macht dein Feuer 8 % stärker', on: ['feuer'], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen' },
+  ewigeslicht:   { id: 'ewigeslicht', name: 'Ewiges Licht', stufe: 'epic', wenn: 'deine Krone alle in Brand steckt', dann: 'bleiben drei Kerzen an. Jede brennende macht dein Feuer 12 % stärker', on: [], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen', staerkt: 'Feuer' },
+  gezinkt:       { id: 'gezinkt', name: 'Gezinkte Münze', stufe: 'common', wenn: '', dann: 'fällt deine Münze in drei von vier Kämpfen auf Kopf, und Kopf bringt noch mehr und härtere kritische Treffer', on: [], makes: ['krit'], farbe: 'krit', eigen: 'glueck' },
+  kehrseite:     { id: 'kehrseite', name: 'Kehrseite', stufe: 'common', wenn: 'deine Münze auf Zahl fällt', dann: 'macht in diesem Kampf alles doppelt so viel Schaden', on: [], makes: [], farbe: 'treffer', eigen: 'glueck' },
+  straehne:      { id: 'straehne', name: 'Glückssträhne', stufe: 'rare', wenn: 'der erste kritische Treffer einer Kette sitzt', dann: 'darf jede Karte in ihr noch einmal auslösen. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: [], farbe: 'krit', eigen: 'glueck' },
+  russgewitter:  { id: 'russgewitter', name: 'Rußgewitter', stufe: 'rare', wenn: 'der dritte kritische Treffer sitzt', dann: 'schlagen drei Blitze ein. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blitz'], farbe: 'blitz', eigen: 'glueck' },
+  doppeltnichts: { id: 'doppeltnichts', name: 'Doppelt oder nichts', stufe: 'epic', wenn: 'du zum fünften Mal zuschlägst', dann: 'fliegt die Münze noch einmal. Bei Kopf trifft der Hieb kritisch, und er und seine ganze Kette machen dreifachen Schaden', on: ['treffer'], makes: ['treffer'], farbe: 'krit', eigen: 'glueck', staerkt: 'Schläge' },
+  frischeerde:   { id: 'frischeerde', name: 'Frische Erde', stufe: 'common', wenn: 'ein Toter für dich aufsteht', dann: 'laden sich deine Gefährten auf', on: ['tod'], makes: ['trupp'], farbe: 'trupp', eigen: 'tote' },
+  leichengift:   { id: 'leichengift', name: 'Leichengift', stufe: 'common', wenn: 'ein Toter für dich zuschlägt', dann: 'vergiftet er das Ziel', on: ['tod'], makes: ['gift'], farbe: 'gift', eigen: 'tote' },
+  faulboden:     { id: 'faulboden', name: 'Fauler Boden', stufe: 'rare', wenn: 'Gift zum zehnten Mal schadet', dann: 'steigt ein Toter aus der Erde. Je mehr Gift das Ziel hat, desto härter trifft er', on: ['gift'], makes: ['trupp', 'treffer'], farbe: 'gift', eigen: 'tote' },
+  massengrab:    { id: 'massengrab', name: 'Massengrab', stufe: 'rare', wenn: 'der dritte Tote für dich aufsteht', dann: 'greifen alle drei gemeinsam an', on: ['tod'], makes: ['trupp', 'treffer'], farbe: 'trupp', eigen: 'tote' },
+  keinerliegt:   { id: 'keinerliegt', name: 'Keiner bleibt liegen', stufe: 'epic', wenn: '', dann: 'stehen deine Gefährten dreimal je Kampf auf und treffen jedes Mal härter. Jeder andere Tote schlägt zweimal zu', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', eigen: 'tote', staerkt: 'Gefährten' },
+  feinenadel:    { id: 'feinenadel', name: 'Feine Nadel', stufe: 'common', wenn: 'dein zweiter Schlag sitzt', dann: 'bluten das Ziel und sein Nachbar doppelt', on: ['treffer'], makes: ['blutung'], farbe: 'blutung', eigen: 'faden' },
+  flickwerk:     { id: 'flickwerk', name: 'Flickwerk', stufe: 'common', wenn: 'deine Schere schneidet', dann: 'bekommst du einen Schild', on: ['blutung'], makes: ['schild'], farbe: 'schild', eigen: 'faden' },
+  doppelnaht:    { id: 'doppelnaht', name: 'Doppelte Naht', stufe: 'rare', wenn: 'ein Gegner blutet', dann: 'blutet ein zweiter mit. Ist keiner da, blutet er doppelt', on: ['blutung'], makes: ['blutung'], farbe: 'blutung', eigen: 'faden' },
+  kupferfaden:   { id: 'kupferfaden', name: 'Kupferfaden', stufe: 'rare', wenn: 'deine Schere schneidet', dann: 'läuft ein Blitz am Faden durch alle', on: ['blutung'], makes: ['blitz'], farbe: 'blitz', eigen: 'faden' },
+  meisterschere: { id: 'meisterschere', name: 'Meisterschere', stufe: 'epic', wenn: '', dann: 'schneidet deine Schere schon nach sechs Stichen und um die Hälfte härter', on: ['blutung'], makes: ['blutung'], farbe: 'blutung', eigen: 'faden', staerkt: 'Blutung' },
 };
+/** Alle Karten, die nur dieser Held findet. */
+export const eigene = (s: Spielweise | undefined): CardId[] => s ? CARD_IDS.filter(c => CARDS[c].eigen === s) : [];
 export const CARD_IDS = Object.keys(CARDS) as CardId[];
 /** Karten, die ohne jede andere Karte schon etwas tun. */
 export const START_CARDS: CardId[] = ['klinge', 'gewitter', 'vergeltung', 'haut', 'funke', 'rausch', 'giftklinge', 'auge', 'brandaxt', 'fackel'];
@@ -214,6 +246,14 @@ export const B = {
   flink: .35, schleif: 10, fell: 4, trommel: 1.33, trommelHart: .3, leitHart: .5, fahrt: .1, fahrtMax: .8, gnade: .14,
   /** Rußgänger: Chance auf Kopf beim Münzwurf vor jedem Kampf, Chance auf Krits bei Kopf, Aufschlag auf Chancen in Ereignissen und ihre Obergrenze. */
   glueck: { kopf: .5, krit: .15, ereignis: .1, hoechstens: .95 },
+  /** Kerzenprinz: Kerzen der Krone, Hitze für alle, wenn sie voll brennt, und was die Karten daraus machen. Dochtschere: so viele Kerzen gehen an. Ewiges Licht: so viele bleiben an. Bei beiden: so viel stärker wird sein Feuer je brennender Kerze. */
+  kerzen: { zahl: 5, hitze: 2, klinge: 2, wachs: 6, glas: 14, docht: 2, bleibt: 3, dochtHell: .08, ewigHell: .12 },
+  /** Rußgänger: Gezinkte Münze (Chance auf Kopf, bei Kopf noch mehr und härtere Krits), Kehrseite (Aufschlag auf allen Schaden bei Zahl), Rußgewitter (beim wievielten Krit, Blitze, Schaden), Doppelt oder nichts (bei jedem wievielten Hieb, wie stark bei Kopf). */
+  muenze: { gezinkt: .75, krit: .3, wucht: 1.5, zahl: 1, ab: 3, blitze: 3, blitz: 10, wurf: 5, mal: 3 },
+  /** Totengräber: So oft steht jeder Gefährte je Kampf wieder auf, mit diesem Anteil Leben. Schlag eines Toten, und wie er mit der Stärke der Gegner wächst. Frische Erde: Anteil der Ladung. Leichengift: Gift. Fauler Boden: nach so vielen Gifttreffern. Massengrab: beim wievielten Toten, wie viele, wie hart. Keiner bleibt liegen: so oft, und um so viel stärker je Mal. */
+  tote: { auf: 1, leben: .35, hieb: 4, waechst: .6, erde: .6, gift: 24, boden: 10, gaert: 7, grabAb: 3, grabHiebe: 3, grab: 30, aufPlus: 3, stark: .5 },
+  /** Schneider: Stiche bis zum Schnitt, Schaden des Schnitts, dazu je Blutung. Flickwerk: Schild. Kupferfaden: Blitz. Meisterschere: Stiche. Feine Nadel: Blutungen. */
+  faden: { stiche: 10, schnitt: 24, je: 4, flick: 10, blitz: 20, meister: 6, scharf: 1.5, nadel: 2 },
   krit: 2, kritScharf: 3, auge: .26, /** Serie: so viel wahrscheinlicher je kritischem Treffer in Folge, höchstens, und beim wievielten er durch alle geht und wie stark. */ serie: .08, serieMax: .4, serieAb: 3, serieMal: 1.25, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1.4, giftCap: 60, giftklinge: 3, krallen: 8, eiter: 3, /** Anteil des Gifts, den ein Boss beim Verlust eines Fünftels an alle verteilt, auch an sich. */ sporen: .5,
   tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 24, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 19, pestAb: 10, pestbombe: 5.5, zweites: .5,
