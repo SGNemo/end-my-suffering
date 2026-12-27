@@ -153,7 +153,7 @@ uniform vec2 uPos,uScl; uniform vec4 uKa; uniform float uRot,uFlip; out vec2 vK,
 void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1); vK=mix(uKa.xy,uKa.zw,c); vec2 q=vK*uScl; q.x*=uFlip; float s=sin(uRot),k=cos(uRot); q=vec2(q.x*k-q.y*s,q.x*s+q.y*k); vP=uPos+q; gl_Position=vec4(vP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
 export const FS_GEG = `${HEAD}
 in vec2 vK,vP; out vec4 o; uniform sampler2D uC,uL_,uV,uR,uUmg; ${LIGHTS}
-uniform vec2 uBew; uniform float uSchu,uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm,uFuss,uNass; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
+uniform vec2 uBew; uniform float uSchu,uGlut,uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm,uFuss,uNass; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
 vec4 hol(sampler2D t,vec2 k,vec4 f,vec2 an){ vec2 p=k+an; if(p.x<.5||p.y<.5||p.x>f.z-.5||p.y>f.w-.5) return vec4(0.); return texture(t,(f.xy+p)/uAtlas); }
 vec2 weg(vec2 k){ vec2 p=clamp(k+uAa,vec2(2.),uA.zw-2.), g=texture(uV,(uA.xy+p)/uAtlas).rg, m=dot(g,g)>0.?g*255./127.5-1.:vec2(0.); m*=-abs(m)*uVm; /* Blender schreibt den Weg vom nächsten Bild zurück, darum das Minus: ohne lief jede Figur zwischen zwei Bildern rückwärts und sprang dann vor */ return m*step(.04,max(abs(m.x),abs(m.y))); }
 void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*uQ),i<3?1.:.5);   // welche Stelle kommt bis jetzt hierher?
@@ -162,11 +162,11 @@ void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*u
   for(int i=-n_;i<=n_;i++){ vec2 k=vK+(n_>0?zug*float(i)/float(2*n_):vec2(0.)), a_=k-m*uQ, b_=k+m*(1.-uQ); vec4 A=hol(uC,a_,uA,uAa), B=hol(uC,b_,uB,uBa); float wa=A.a*(1.-qb), wb=B.a*qb; /* das nächste Bild übernimmt erst, wenn das verschobene fast dort ist, sonst steht die Figur doppelt */
     a+=wa+wb; C+=A.rgb*A.rgb*wa+B.rgb*B.rgb*wb; l+=hol(uL_,a_,uA,uAa).rgb*wa+hol(uL_,b_,uB,uBa).rgb*wb; } w=max(a,.001); C/=w; l/=w; a/=float(2*n_+1); if(n_>0) a=min(1.,a*1.6); /* der Körper bleibt fest, nur sein Rand verwischt, sonst scheint der Boden durch */ if(a<.01) discard; if(uFlip<0.) l.rg=l.gr; if(uMode==2){ if(a*uAl*(1.-uDie)<.5) discard; o=vec4(0.,0.,0.,1.); return; } float hint=clamp(1.-l.r-l.g-l.b,0.,1.);
   float k_=1.-sst(0.,1.,uDie);
-  if(uMode==1){ o=vec4(C*l.b*1.6*uAl*k_*(1.-uDie)*a,1.); return; }
+  if(uMode==1){ o=vec4(C*l.b*1.6*uGlut*uAl*k_*(1.-uDie)*a,1.); return; }
   vec3 EL=vec3(.0),ER=vec3(0.),EH=vec3(0.);
   for(int i=0;i<uNL;i++){ vec2 d=uL[i].xy-vP; float r=sqrt(d.x*d.x+d.y*d.y*1.7), k=pow(clamp(1.-r/uL[i].z,0.,1.),1.5)*uL[i].w, n=sqrt(dot(d,d)+12100.); vec2 e=d/n; float v=110./n*.42; vec3 c=k*uLC[i]; EL+=c*(max(-e.x,0.)+v); ER+=c*(max(e.x,0.)+v); EH+=c*(max(-e.y,0.)*1.1+.45*abs(e.x)); }
   EH+=vec3(.30,.38,.55)*uTint*.16+uMond*7.5+uWet*1.5; EL+=uMond*.16; ER+=uMond*1.05; EL+=vec3(.30,.38,.55)*uTint*.008+uWet*.22; ER+=vec3(.30,.38,.55)*uTint*.022+uWet*.30;
-  vec3 c=C*(EL*l.r+ER*l.g+EH*hint)*2.6*(1.-.45*uDim*(1.-uHi))+C*l.b*1.4; c*=c/(c+.018)*1.04; c/=1.+.55*max(c.r,max(c.g,c.b));
+  vec3 c=C*(EL*l.r+ER*l.g+EH*hint)*2.6*(1.-.45*uDim*(1.-uHi))+C*l.b*1.4*uGlut; c*=c/(c+.018)*1.04; c/=1.+.55*max(c.r,max(c.g,c.b));
   // Kante: Mond und Himmel von hinten oben, jedes Licht von seiner Seite. So hebt sich die Figur auch in der Ruhe vom Dunkel ab, und im Einschlag steht ihr Umriss im Licht.
   if(a>.5){ float b_=uFuss>0.?1./uFuss:2.; vec2 fl=vec2(uFlip,1.); float n_=.65+.7*texture(uR,vK*uFuss/260.).r, w1=2.1*b_*n_;
     float eo=(1.-(hol(uC,ka+fl*vec2(-.35,-1.)*w1*.7,uA,uAa).a+hol(uC,ka+fl*vec2(-.25,-1.)*w1*1.9,uA,uAa).a)*.5)*mix(.4,1.,sst(.15,.7,hint)), el=1.-hol(uC,ka+vec2(-1.,-.25)*fl*w1*1.15,uA,uAa).a, er=1.-hol(uC,ka+vec2(1.,-.25)*fl*w1*1.15,uA,uAa).a;
