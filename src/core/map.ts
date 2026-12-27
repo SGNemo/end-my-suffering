@@ -125,7 +125,7 @@ export const BOSSE = {
   hans:        { stufe: 0, name: 'Der Dornenwald', ort: 'dorn', fights: FIGHTS, boss: ['hans'], bereit: true },
   nixe:        { stufe: 0, name: 'Der stille Teich', ort: 'teich', fights: FIGHTS, boss: ['nixe'], bereit: true },
   einhorn:     { stufe: 0, name: 'Der Birkenwald', ort: 'birken', fights: FIGHTS, boss: ['einhorn'], bereit: true },
-  schwestern:  { stufe: 0, name: 'Der Rosengarten', ort: 'rosen', fights: FIGHTS, boss: ['schwestern'] },
+  schwestern:  { stufe: 0, name: 'Der Rosengarten', ort: 'rosen', fights: FIGHTS, boss: ['schwestern'], bereit: true },
   koenigin:    { stufe: 1, name: 'Das Scherbenschloss', ort: 'schloss', fights: SCHLOSS, boss: ['kerze', 'kerze', 'koenigin'], bereit: true },
   hexe:        { stufe: 1, name: 'Der Lebkuchenwald', ort: 'lebkuchen', fights: LEBKUCHEN, boss: ['hexe'], bereit: true },
   sandmann:    { stufe: 1, name: 'Die Schlossdächer', ort: 'dach', fights: SCHLOSS, boss: ['sandmann'], bereit: true },

@@ -71,6 +71,13 @@ def schlaf():
         for i in range(26): t=i/25; x=(1-t)**2*a[0]+2*t*(1-t)*b[0]+t*t*c[0]; y=(1-t)**2*a[1]+2*t*(1-t)*b[1]+t*t*c[1]; P.append(tuple(np.array(wo(x,y))+np.array((n2(t*4,x*.01,1.1),0,n2(t*5,3,1.3)))*.25))
         ranke(P,.15,d,d,R,.40,.42); blaetter([((p[0]+R.gauss(0,.25),p[1]-.2,p[2]+R.gauss(0,.25)),(R.gauss(0,.5),-1,R.gauss(0,.5))) for p in P for _ in range(5)],bl,R,(.2,.42),False)
         for p in P[4::9]: [kugel(p[0]+R.gauss(0,.12),p[1]-.4+.03*k,p[2]+.1+R.gauss(0,.08),.30-.05*k,ro,.8,12) for k in range(3)]
+def rosen():
+    """Rosenranken voller Dornen in den unteren Ecken und oben links, links mit weißen, rechts mit roten Blüten, Schnee auf den Trieben."""
+    from garten import busch,rose,rosenstoff
+    t=glatt('vtrieb',(.045,.032,.030),.55); d=glatt('vdorn',(.10,.035,.035),.4); L=blattstoff('vlaub',(.030,.055,.034),(.014,.03,.02),.45); S=blattstoff('vschnee',(.50,.58,.70),(.42,.50,.62),.7); wm=rosenstoff('vw',(.15,.15,.16),(.05,.05,.05)); rm=rosenstoff('vr',(.085,.08,.08),(.02,.02,.02))
+    for P,m,n in (([(-60,1000),(60,930),(190,985),(330,1075),(420,1130)],wm,2),([(-40,860),(50,900),(110,1010),(230,1100)],wm,1),([(1990,1010),(1860,925),(1720,975),(1590,1070),(1510,1130)],rm,2),([(1960,850),(1880,900),(1800,1020),(1680,1110)],rm,1),([(-40,60),(90,40),(230,-10),(330,-60)],wm,0),([(1960,120),(1850,50),(1700,20),(1560,-50)],rm,0)):
+        Q=[wo(*p) for p in P]; ranke(Q,.17,t,d,R,.36,.12); B=[(Vector(Q[k]).lerp(Vector(Q[k+1]),R.random())+Vector((R.gauss(0,.16),-.12,R.gauss(0,.16))),(R.gauss(0,.4),-1,.5)) for k in range(len(Q)-1) for _ in range(6)]; blaetter(B,L,R,(.26,.44),False); blaetter([(b[0]+Vector((0,0,.08)),(0,-.6,1)) for b in B[::3]],S,R,(.22,.36),False)
+        for k in range(n): rose(Vector(Q[1+k])+Vector((R.gauss(0,.1),-.35,.15)),R.uniform(.46,.60),m,R)
 def winter():
     eis=glatt('eisz',(.42,.62,.78),.12,0,.5,(.25,.6,1)); schn=glatt('schn',(.10,.12,.15),.8)
     da('wine_barrel_01',1900,1330,5.0,2.4)
