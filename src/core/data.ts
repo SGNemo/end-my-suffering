@@ -123,18 +123,18 @@ export const CARDS: Record<CardId, Card> = {
   wachsklinge:   { id: 'wachsklinge', name: 'Wachsklinge', stufe: 'common', wenn: 'eine Kerze deiner Krone angeht', dann: 'fängt das Ziel Feuer', on: ['treffer'], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen' },
   heisswachs:    { id: 'heisswachs', name: 'Heißes Wachs', stufe: 'common', wenn: 'ein Treffer eine deiner Kerzen löscht', dann: 'steht der Angreifer in Flammen', on: [], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen' },
   laternenglas:  { id: 'laternenglas', name: 'Laternenglas', stufe: 'rare', wenn: 'alle deine Kerzen brennen', dann: 'bekommst du einen Schild, der sie schützt', on: [], makes: ['schild'], farbe: 'schild', eigen: 'kerzen' },
-  dochtschere:   { id: 'dochtschere', name: 'Dochtschere', stufe: 'rare', wenn: 'ein Feuerstoß losgeht', dann: 'gehen zwei deiner Kerzen an. Jede brennende macht dein Feuer 8 % stärker', on: ['feuer'], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen' },
-  ewigeslicht:   { id: 'ewigeslicht', name: 'Ewiges Licht', stufe: 'epic', wenn: 'deine Krone alle in Brand steckt', dann: 'bleiben drei Kerzen an. Jede brennende macht dein Feuer 12 % stärker', on: [], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen', staerkt: 'Feuer' },
-  gezinkt:       { id: 'gezinkt', name: 'Gezinkte Münze', stufe: 'common', wenn: '', dann: 'fällt deine Münze in drei von vier Kämpfen auf Kopf, und Kopf bringt noch mehr und härtere kritische Treffer', on: [], makes: ['krit'], farbe: 'krit', eigen: 'glueck' },
-  kehrseite:     { id: 'kehrseite', name: 'Kehrseite', stufe: 'common', wenn: 'deine Münze auf Zahl fällt', dann: 'macht in diesem Kampf alles doppelt so viel Schaden', on: [], makes: [], farbe: 'treffer', eigen: 'glueck' },
-  straehne:      { id: 'straehne', name: 'Glückssträhne', stufe: 'rare', wenn: 'der erste kritische Treffer einer Kette sitzt', dann: 'darf jede Karte in ihr noch einmal auslösen. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: [], farbe: 'krit', eigen: 'glueck' },
+  dochtschere:   { id: 'dochtschere', name: 'Dochtschere', stufe: 'rare', wenn: 'ein Feuerstoß losgeht', dann: 'gehen zwei Kerzen an. Jede macht dein Feuer 8 % stärker', on: ['feuer'], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen' },
+  ewigeslicht:   { id: 'ewigeslicht', name: 'Ewiges Licht', stufe: 'epic', wenn: 'deine Krone alle in Brand steckt', dann: 'bleiben drei Kerzen an. Jede macht dein Feuer 12 % stärker', on: [], makes: ['feuer'], farbe: 'feuer', eigen: 'kerzen', staerkt: 'Feuer' },
+  gezinkt:       { id: 'gezinkt', name: 'Gezinkte Münze', stufe: 'common', wenn: '', dann: 'zeigt deine Münze in drei von vier Kämpfen Kopf, und Kopf wirkt stärker', on: [], makes: ['krit'], farbe: 'krit', eigen: 'glueck' },
+  kehrseite:     { id: 'kehrseite', name: 'Kehrseite', stufe: 'common', wenn: 'deine Münze auf Zahl fällt', dann: 'macht in diesem Kampf alles doppelten Schaden', on: [], makes: [], farbe: 'treffer', eigen: 'glueck' },
+  straehne:      { id: 'straehne', name: 'Glückssträhne', stufe: 'rare', wenn: 'eine Kette kritisch trifft', dann: 'darf jede Karte in ihr noch einmal auslösen. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: [], farbe: 'krit', eigen: 'glueck' },
   russgewitter:  { id: 'russgewitter', name: 'Rußgewitter', stufe: 'rare', wenn: 'der dritte kritische Treffer sitzt', dann: 'schlagen drei Blitze ein. Dazu 10 % mehr kritische Treffer', on: ['krit'], makes: ['blitz'], farbe: 'blitz', eigen: 'glueck' },
-  doppeltnichts: { id: 'doppeltnichts', name: 'Doppelt oder nichts', stufe: 'epic', wenn: 'du zum fünften Mal zuschlägst', dann: 'fliegt die Münze noch einmal. Bei Kopf trifft der Hieb kritisch, und er und seine ganze Kette machen dreifachen Schaden', on: ['treffer'], makes: ['treffer'], farbe: 'krit', eigen: 'glueck', staerkt: 'Schläge' },
+  doppeltnichts: { id: 'doppeltnichts', name: 'Doppelt oder nichts', stufe: 'epic', wenn: 'du zum fünften Mal zuschlägst', dann: 'fliegt die Münze noch einmal. Bei Kopf macht die ganze Kette dreifachen Schaden', on: ['treffer'], makes: ['treffer'], farbe: 'krit', eigen: 'glueck', staerkt: 'Schläge' },
   frischeerde:   { id: 'frischeerde', name: 'Frische Erde', stufe: 'common', wenn: 'ein Toter für dich aufsteht', dann: 'laden sich deine Gefährten auf', on: ['tod'], makes: ['trupp'], farbe: 'trupp', eigen: 'tote' },
   leichengift:   { id: 'leichengift', name: 'Leichengift', stufe: 'common', wenn: 'ein Toter für dich zuschlägt', dann: 'vergiftet er das Ziel', on: ['tod'], makes: ['gift'], farbe: 'gift', eigen: 'tote' },
-  faulboden:     { id: 'faulboden', name: 'Fauler Boden', stufe: 'rare', wenn: 'Gift zum zehnten Mal schadet', dann: 'steigt ein Toter aus der Erde. Je mehr Gift das Ziel hat, desto härter trifft er', on: ['gift'], makes: ['trupp', 'treffer'], farbe: 'gift', eigen: 'tote' },
+  faulboden:     { id: 'faulboden', name: 'Fauler Boden', stufe: 'rare', wenn: 'Gift zum zehnten Mal schadet', dann: 'schlägt ein Toter aus der Erde zu, je mehr Gift, desto härter', on: ['gift'], makes: ['trupp', 'treffer'], farbe: 'gift', eigen: 'tote' },
   massengrab:    { id: 'massengrab', name: 'Massengrab', stufe: 'rare', wenn: 'der dritte Tote für dich aufsteht', dann: 'greifen alle drei gemeinsam an', on: ['tod'], makes: ['trupp', 'treffer'], farbe: 'trupp', eigen: 'tote' },
-  keinerliegt:   { id: 'keinerliegt', name: 'Keiner bleibt liegen', stufe: 'epic', wenn: '', dann: 'stehen deine Gefährten dreimal je Kampf auf und treffen jedes Mal härter. Jeder andere Tote schlägt zweimal zu', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', eigen: 'tote', staerkt: 'Gefährten' },
+  keinerliegt:   { id: 'keinerliegt', name: 'Keiner bleibt liegen', stufe: 'epic', wenn: '', dann: 'stehen Gefährten dreimal je Kampf auf, jedes Mal stärker. Andere Tote schlagen zweimal zu', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', eigen: 'tote', staerkt: 'Gefährten' },
   feinenadel:    { id: 'feinenadel', name: 'Feine Nadel', stufe: 'common', wenn: 'dein zweiter Schlag sitzt', dann: 'bluten das Ziel und sein Nachbar doppelt', on: ['treffer'], makes: ['blutung'], farbe: 'blutung', eigen: 'faden' },
   flickwerk:     { id: 'flickwerk', name: 'Flickwerk', stufe: 'common', wenn: 'deine Schere schneidet', dann: 'bekommst du einen Schild', on: ['blutung'], makes: ['schild'], farbe: 'schild', eigen: 'faden' },
   doppelnaht:    { id: 'doppelnaht', name: 'Doppelte Naht', stufe: 'rare', wenn: 'ein Gegner blutet', dann: 'blutet ein zweiter mit. Ist keiner da, blutet er doppelt', on: ['blutung'], makes: ['blutung'], farbe: 'blutung', eigen: 'faden' },
@@ -255,11 +255,11 @@ export const B = {
   /** Kerzenprinz: Kerzen der Krone, Hitze für alle, wenn sie voll brennt, und was die Karten daraus machen. Dochtschere: so viele Kerzen gehen an. Ewiges Licht: so viele bleiben an. Bei beiden: so viel stärker wird sein Feuer je brennender Kerze. */
   kerzen: { zahl: 5, hitze: 2, klinge: 2, wachs: 6, glas: 14, docht: 2, bleibt: 3, dochtHell: .08, ewigHell: .12 },
   /** Rußgänger: Gezinkte Münze (Chance auf Kopf, bei Kopf noch mehr und härtere Krits), Kehrseite (Aufschlag auf allen Schaden bei Zahl), Rußgewitter (beim wievielten Krit, Blitze, Schaden), Doppelt oder nichts (bei jedem wievielten Hieb, wie stark bei Kopf). */
-  muenze: { gezinkt: .75, krit: .3, wucht: 1.5, zahl: 1, ab: 3, blitze: 3, blitz: 10, wurf: 5, mal: 3 },
+  muenze: { gezinkt: .75, krit: .3, wucht: 1.5, zahl: 1, ab: 3, blitze: 3, blitz: 16, wurf: 5, mal: 3 },
   /** Totengräber: So oft steht jeder Gefährte je Kampf wieder auf, mit diesem Anteil Leben. Schlag eines Toten, und wie er mit der Stärke der Gegner wächst. Frische Erde: Anteil der Ladung. Leichengift: Gift. Fauler Boden: nach so vielen Gifttreffern. Massengrab: beim wievielten Toten, wie viele, wie hart. Keiner bleibt liegen: so oft, und um so viel stärker je Mal. */
-  tote: { auf: 1, leben: .35, hieb: 4, waechst: .6, erde: .6, gift: 24, boden: 10, gaert: 7, grabAb: 3, grabHiebe: 3, grab: 30, aufPlus: 3, stark: .5 },
+  tote: { auf: 1, leben: .2, hieb: 4, waechst: .6, erde: .6, gift: 36, boden: 10, gaert: 10, grabAb: 3, grabHiebe: 3, grab: 45, aufPlus: 3, stark: .75 },
   /** Schneider: Stiche bis zum Schnitt, Schaden des Schnitts, dazu je Blutung. Flickwerk: Schild. Kupferfaden: Blitz. Meisterschere: Stiche. Feine Nadel: Blutungen. */
-  faden: { stiche: 10, schnitt: 24, je: 4, flick: 10, blitz: 20, meister: 6, scharf: 1.5, nadel: 2 },
+  faden: { stiche: 10, schnitt: 30, je: 4, flick: 10, blitz: 30, meister: 6, scharf: 1.5, nadel: 2 },
   krit: 2, kritScharf: 3, auge: .26, /** Serie: so viel wahrscheinlicher je kritischem Treffer in Folge, höchstens, und beim wievielten er durch alle geht und wie stark. */ serie: .08, serieMax: .4, serieAb: 3, serieMal: 1.25, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1.4, giftCap: 60, giftklinge: 3, krallen: 8, eiter: 3, /** Anteil des Gifts, den ein Boss beim Verlust eines Fünftels an alle verteilt, auch an sich. */ sporen: .5,
   tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 24, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 19, pestAb: 10, pestbombe: 5.5, zweites: .5,
@@ -323,8 +323,8 @@ export const B = {
   langweg: { tempo: .62, tod: .21, wucht: 1.14, eile: 1.08 },
   maxReactions: 20, /** In so viele Teile zerfällt das Leben eines Bosses für alles, was sonst auf einen Tod wartet. */ kerben: 5, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [1.23, 1.58, 2.05, 2.40, 2.74, 3.29, 3.77, 1, 4.62, /* zweite Etappe */ 6.83, 7.35, 7.94, 8.44, 9.03, 9.83, 10.55, 1, 11.94, /* dritte Etappe */ 15.49, 16.47, 17.69, 18.69, 19.88, 21.11, 22.71, 1, 31.01, /* Kerzenhöhle */ 29.44, 31.71, 33.97, 1, 38.94],
-  tierDmg: [1.21, 1.52, 1.76, 1.94, 2.18, 2.37, 2.55, 1, 2.18, 3.20, 3.34, 3.48, 3.54, 3.68, 3.83, 3.97, 1, 6.00, 5.35, 5.63, 5.93, 6.22, 6.28, 6.50, 6.80, 1, 7.95, 7.56, 7.85, 8.16, 1, 10.28],
+  tierHp: [1.30, 1.67, 2.17, 2.54, 2.90, 3.49, 4.00, 1, 4.90, /* zweite Etappe */ 7.24, 7.79, 8.42, 8.95, 9.57, 10.42, 11.18, 1, 12.66, /* dritte Etappe */ 16.42, 17.46, 18.75, 19.81, 21.07, 22.38, 24.07, 1, 32.87, /* Kerzenhöhle */ 31.21, 33.61, 36.01, 1, 41.28],
+  tierDmg: [1.25, 1.57, 1.81, 2.00, 2.25, 2.44, 2.63, 1, 2.25, 3.30, 3.44, 3.58, 3.65, 3.79, 3.94, 4.09, 1, 6.18, 5.51, 5.80, 6.11, 6.41, 6.47, 6.70, 7.00, 1, 8.19, 7.79, 8.09, 8.40, 1, 10.59],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
@@ -333,11 +333,11 @@ export const CHANCE: Record<Stufe, [number, number]> = { common: [68, 34], rare:
 /** Herdfeuer: dauerhafte Upgrades in kleinen Stufen, `kosten` je Stufe in Glut, `wert` je Stufe dazu. */
 export type StufenId = 'leben' | 'hieb' | 'beutel' | 'weitblick' | 'rast';
 export const HERD: Record<StufenId, { name: string; /** Was eine Stufe bringt, `#` ist der Wert. */ text: string; kosten: number[]; wert: number[] }> = {
-  leben:     { name: 'Zähes Leben', text: '+# Leben', kosten: [8, 15, 25, 38, 55, 78, 110, 155, 215, 290], wert: [16, 18, 24, 28, 30, 26, 20, 16, 14, 12] },
-  hieb:      { name: 'Harte Hand', text: '+# Schaden je Hieb', kosten: [11, 22, 36, 56, 84, 126, 185, 270], wert: [1, 1, 1, 2, 2, 2, 1, 1] },
-  beutel:    { name: 'Volle Taschen', text: 'Du beginnst mit # Zähnen mehr', kosten: [14, 40, 90], wert: [5, 5, 6] },
-  weitblick: { name: 'Weitblick', text: 'Zu Beginn # Mal fünf statt drei Karten zur Wahl', kosten: [20, 62, 140], wert: [1, 1, 1] },
-  rast:      { name: 'Tiefer Schlaf', text: 'Lagerfeuer heilen # % mehr', kosten: [17, 50, 115], wert: [8, 8, 9] },
+  leben:     { name: 'Zähes Leben', text: '+# Leben', kosten: [9, 17, 28, 43, 62, 87, 123, 174, 241, 325], wert: [16, 18, 24, 28, 30, 26, 20, 16, 14, 12] },
+  hieb:      { name: 'Harte Hand', text: '+# Schaden je Hieb', kosten: [12, 25, 40, 63, 94, 141, 207, 302], wert: [1, 1, 1, 2, 2, 2, 1, 1] },
+  beutel:    { name: 'Volle Taschen', text: 'Du beginnst mit # Zähnen mehr', kosten: [16, 45, 101], wert: [5, 5, 6] },
+  weitblick: { name: 'Weitblick', text: 'Zu Beginn # Mal fünf statt drei Karten zur Wahl', kosten: [22, 69, 157], wert: [1, 1, 1] },
+  rast:      { name: 'Tiefer Schlaf', text: 'Lagerfeuer heilen # % mehr', kosten: [19, 56, 129], wert: [8, 8, 9] },
 };
 /** Ist alles andere gekauft, nimmt das Feuer weiter Glut: je Stufe etwas Leben, ohne Ende, jede teurer. */
 export const EWIG = { kosten: 300, mehr: 60, leben: 5 };
