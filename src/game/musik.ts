@@ -92,7 +92,7 @@ let naechster: Stueck = 'kampf';
 export function danach(n: Stueck): void { naechster = n; }
 /** Lädt ein Stück vor, das bald gebraucht wird, damit es ohne Pause beginnt. */
 export function vorladen(n: Stueck): void { const c = klangkasten(); if (c && vol) void lade(c, n).catch(() => {}); }
-/** Kurze Klänge zu den Intros der Helden, je Intro-Kennung eine Datei `musik_auftakt_<id>.mp3`. Ihr Schlag liegt bei SCHLAG auf dem harten Schnitt. Wer hier fehlt, hat ein stummes Intro. */
+/** Kurze Klänge zu den Intros der Helden, je Intro-Kennung eine Datei `musik_auftakt_<id>.mp3`. Ihr Schlag liegt bei SCHLAG auf dem harten Schnitt. Wer hier fehlt (Rotkappe, TON), hat ein stummes Intro. */
 export const AUFTAKTE = ['prinz', 'russ', 'grab', 'schneid'] as const;
 const SCHLAG = 1.05, takte = new Map<string, Promise<AudioBuffer>>();
 /** Holt den Klang zu einem Intro. Das Ergebnis startet ihn (die Kurzfassung beginnt gleich mit dem Schlag) und gibt zurück, wie man ihn vorzeitig ausblendet. Die Musik schweigt so lange. */

@@ -25,7 +25,7 @@ test('Keine zwei Builds teilen sich mehr als die Hälfte ihrer Karten', () => {
 });
 test('Die Richtung steht erst nach zwei passenden Karten fest', () => {
   assert.equal(richtung([]), null); assert.equal(richtung(['klinge']), null);
-  for (const b of BUILD_IDS) assert.equal(richtung(BUILDS[b].karten.slice(0, 5)), b);
+  for (const b of BUILD_IDS) assert.equal(richtung(BUILDS[b].karten.slice(0, 5), [], BUILDS[b].nur), b);
 });
 test('Jeder Zündpunkt kommt im Kampf wirklich vor', () => {
   const faelle: [Zuend, Partial<Setup>][] = [

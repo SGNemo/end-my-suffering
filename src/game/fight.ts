@@ -20,6 +20,7 @@ import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, RED, Stage, TEAL, TROOP_
 import * as fx from './fx.ts';
 import { SPIEL } from './spiel.ts';
 import * as REGEL from './heldregel.ts';
+import { BERNSTEIN, schnappt } from './rachen.ts';
 import { zuendet } from './zuendpunkt.ts';
 import { WESEN, anlauf, trifft, verbrennt, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
@@ -74,7 +75,7 @@ const farbe = (h: string): [number, number, number] => /^#[0-9a-f]{6}$/i.test(h)
 function bildVon(s: Glied, st: Stage): Bild {
   if (s.fusion) return /feuer|flamme/.test(s.fusion) ? 'feuer' : 'blitz';
   switch (s.kind) {
-    case 'schlag': return s.actor === 'main' ? st.waffenbild : s.by === 'toter' || s.by === 'massengrab' ? 'schaufel' : 'tusche'; case 'schere': return 'schere'; case 'gnade': return st.waffenbild;
+    case 'schlag': return s.actor === 'main' ? st.waffenbild : s.by === 'toter' || s.by === 'massengrab' ? 'schaufel' : 'tusche'; case 'schere': return 'schere'; case 'rachen': return 'rachen'; case 'gnade': return st.waffenbild;
     case 'blitz': case 'ladung': return 'blitz'; case 'feuer': case 'feuertakt': case 'feuerstoss': return 'feuer';
     case 'blutung': case 'takt': case 'platzen': case 'biss': return 'blut'; case 'gift': case 'gifttakt': case 'seuche': return 'gift'; default: return 'tusche';
   }
@@ -212,6 +213,9 @@ export class Fight {
       }
       case 'schere': {
         each(vor, .03, (a, k) => { fx.treffer(st, a, { big: k === 0, power: 1.25, pal: fx.BLUT, winkel: -.1 }); st.flinch(a, 1.5); fx.bluten(st, a, 1); this.ui.bleedPulse(a.key); }); sfx.schere(vor / st.tempo); st.after(vor, () => sfx.platzen()); break; }
+      case 'rachen': { // TON: Der Wolf beißt zu, bis dahin der Biss der Gefährten
+        const spaet = Math.min(.16, vor); T.forEach((a, k) => { const [x, y] = a.at(a.size * .5); schnappt(st, x, y, a.at(0)[1], (k ? .72 : 1) * (s.zuend === 'wolf' ? 1 : s.by === 'grossezaehne' ? .95 : .78), vor - spaet + .04 * k, spaet); });
+        each(vor, .04, (a, k) => { fx.treffer(st, a, { big: k === 0, power: 1.15, pal: BERNSTEIN, winkel: .5, biss: true }); st.flinch(a, 1.5); fx.bluten(st, a, .8, 1, .8); }); st.after(vor, () => { sfx.biss(); sfx.bass(); }); break; }
       case 'biss': { const hit = .22 / sp; if (!anlauf(st, A, T[0]!, hit, sp)) st.lunge(A, T[0]!, hit, .28 / sp, A.key === 'egel' ? 1.9 : 1.1); each(hit, 0, a => { GEF.hieb(st, A, a); if (!trifft(st, A, a)) { st.slash(a, false, A.key === 'egel' ? RED : GOLD); fx.treffer(st, a, { pal: A.key === 'egel' ? fx.BLUT : GOLD }); fx.bluten(st, a, .35, 1, .7); } sfx.biss(); st.flinch(a, .8); }); break; }
       case 'blitz': {
         if (s.by === 'priesterin') { st.priestCharge(A, .55 + .1 * T.length); st.arc(() => st.priestTip(A), T, .1, .3); T.forEach((a, k) => fx.funkenschlag(st, a, .13 + .1 * k)); each(.13, .1, a => { st.flinch(a, .5); }); T.forEach((_, k) => st.after(.13 + .1 * k, () => sfx.arc(n + k))); }

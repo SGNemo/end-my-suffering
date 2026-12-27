@@ -11,7 +11,7 @@ export function schmiede(): void {
 }
 const ANDERS: Record<string, string> = { altwolf: 'wolf', dasirrlicht: 'irrlicht' };
 /** Welcher Held zu welcher Spielweise gehört. */
-export const TRAEGERBILD: Record<Spielweise, string> = { kerzen: 'prinz', glueck: 'russ', tote: 'grab', faden: 'schneid' };
+export const TRAEGERBILD: Record<Spielweise, string> = { kerzen: 'prinz', glueck: 'russ', tote: 'grab', faden: 'schneid', pelz: 'rot' };
 /** Gesicht eines Helden oder Bosses im Reif. */
 export const gesicht = (wer: string, cls = ''): string => { const i = G.namen.indexOf(ANDERS[wer] ?? wer); return i < 0 ? '' : `<span class="gesicht ${cls}"><i style="background-position:${lage(i, G.spalten, G.zeilen)}"></i></span>`; };
 /** Lebensleiste im Eisen: Schild, Nachlauf, Leben, Zustände, Zahl. Dieselbe Reihenfolge wie bei den kleinen Leisten im Feld. */

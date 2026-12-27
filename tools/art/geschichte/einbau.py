@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 SZENEN = {'szene_neue_bosse': '2_neue_bosse', 'szene_ende_lang': '5_ende_lang', 'ofenhueter_entwurf': 'ofenhueter',
           **{f'szene_{n}': n for n in ('weg_moor', 'weg_schloss', 'weg_hoehle', 'meute', 'meute_neu', 'rast', 'zeit_zurueck')},
-          'szene_neue_bosse_3': '2_letzte_bosse', 'ende_prinz': 'ende_prinz', 'ende_totengraeber': 'ende_grab', 'ende_russgaenger': 'ende_russ', 'ende_schneider': 'ende_schneid'}  # eigene Namen im Bildpaket
+          'szene_neue_bosse_3': '2_letzte_bosse', 'ende_prinz': 'ende_prinz', 'ende_totengraeber': 'ende_grab', 'ende_russgaenger': 'ende_russ', 'ende_schneider': 'ende_schneid', 'ende_rotkappe': 'ende_rot'}  # eigene Namen im Bildpaket
 def ofenhueter(b):
     """Nur das Gesicht aus dem Entwurfsblatt (rechte Hälfte), rechts im Bild, links läuft es ins Dunkel aus: Dort steht der Text."""
     h = b.crop((b.width // 2 + 4, 0, b.width, b.height)); h = h.resize((round(h.width * 1080 / h.height), 1080), Image.LANCZOS)

@@ -12,6 +12,7 @@ import { K } from './shaders.ts';
 import * as N from './natur.ts';
 import { entladung } from './blitz.ts';
 import { schereZu } from './naht.ts';
+import { BERNSTEIN, FELL, laub, wolfsblick } from './rachen.ts';
 import { pinselhieb } from './pinsel.ts';
 import { leuchte } from './schein.ts';
 import { BLUT, DONNER, KRIT } from './fx.ts';
@@ -95,6 +96,14 @@ const BILD: Record<Zuend, Bild> = {
     schereZu(st, (x0 + x1) / 2, y, .07, Math.min(1100, (x1 - x0) * 1.1), BLUT, .4);
     P.forEach(([x, py, b], i) => { for (const dir of [1, -1]) N.spritzer(st, x, py, { r: 120, farbe: [.36, .01, .02], dir, boden: b, dur: .7, delay: .08 + .03 * i }); N.funken(st, x, py, 14, { pal: BLUT, tempo: [260, 1200], boden: b, delay: .07 }); });
     leuchte(st, 'schlag', (x0 + x1) / 2, y, BLUT, { r: 1600, s: 2, lang: 1.3, delay: .05 }); st.shake(12);
+  },
+  // Jagd: Hinter ihr wird es schwarz, der Wolf tritt riesig daraus hervor, seine Augen gehen auf
+  wolf: (st, T) => {
+    const [hx, hy] = st.heldOrt, [x, y] = mitte(T[0]!), X = hx + 60, Y = hy - 300;
+    for (let i = 0; i < 9; i++) { const w = i / 9 * 6.28; N.rauch(st, X + 190 * Math.cos(w), Y + 40 + 105 * Math.sin(w), { r: 150, weit: 46, n: 1, al: .9, dur: 1.25, steig: 26, farbe: FELL, delay: .012 * i }); }
+    st.run(1.05, q => { const auf = Math.min(1, q / .10), al = Math.min(1, (1.05 - q) / .3); wolfsblick(st, X, Y - 10 * q, .98 + .10 * q, auf, al); st.r.lights.push({ x: X, y: Y + 60, r: 1000, s: .4 * auf * al, c: BERNSTEIN[1] }); });
+    for (let i = 0; i < 3; i++) st.after(.09 * i, () => st.welle(X, Y + 40, 1300, 20 - 4 * i, .7)); // das Heulen (TON)
+    leuchte(st, 'schlag', X, Y, BERNSTEIN, { r: 1700, s: 1.0, lang: 1.7, vx: 5200, wetter: .5 }); laub(st, hx + 40, hy, 22, 1.7, [-2.4, -.3]); N.funken(st, x, y, 34, { pal: BERNSTEIN, tempo: [260, 1500], leben: [.2, .8], delay: .12 }); st.shake(16);
   },
   // Blutpanzer: Das Licht der Heilung bricht als Strahl von oben auf den Gegner
   licht: (st, T) => {
