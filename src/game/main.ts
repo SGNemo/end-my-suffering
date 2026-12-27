@@ -20,7 +20,7 @@ import { HELDEN, HELD_IDS, heldId, offeneHelden, type HeldEintrag, type HeldId }
 import { figurenLeinwand, raeumeFiguren, type Held3D } from './held3d.ts';
 import { Titelszene } from './titelbild.ts';
 import type { Regung } from './titelbild.ts';
-import { wirf } from './muenze.ts';
+import { unterNamen, wirf } from './muenze.ts';
 import { istNeu, ladeGefaehrten, ladeWeitere } from './gefaehrten.ts';
 import { Fight, ORT, placeTroops } from './fight.ts';
 import { Renderer } from './gl.ts';
@@ -105,7 +105,7 @@ async function vorstellen(intro: Intro, kurz = save.set.calm || save.set.intros.
 }
 /** Münzwurf des Rußgängers. Das Ergebnis bleibt den Kampf über oben stehen. */
 async function muenzwurf(c: Combat): Promise<void> {
-  const m = c.muenze!, e = $('#glueck'); if (save.set.speed < 4 && !dbg.auto) { await sleep(.25); await wirf($<HTMLCanvasElement>('#muenze'), m, save.set.speed, save.set.calm, sleep); }
+  const m = c.muenze!, e = $('#glueck'); if (save.set.speed < 4 && !dbg.auto) { unterNamen($('#banner').getAnimations().length > 0); await sleep(.25); await wirf($<HTMLCanvasElement>('#muenze'), m, save.set.speed, save.set.calm, sleep); }
   e.className = m; e.textContent = m === 'kopf' ? `Kopf: ${Math.round((B.glueck.krit + (c.has('gezinkt') ? B.muenze.krit : 0)) * 100)} % mehr kritische Treffer` : c.has('kehrseite') ? 'Zahl: Alles trifft doppelt so hart' : 'Zahl: dieser Kampf läuft wie immer'; e.hidden = false;
 }
 /** Erst weiter, wenn das Fenster den Klick auch gezeigt hat, danach darf es kurz rechnen. */

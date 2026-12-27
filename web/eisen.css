@@ -48,7 +48,7 @@ h2,h3{letter-spacing:.012em}
 .bar:after{content:"";position:absolute;z-index:-1;inset:0}.bar>i{position:absolute;left:3px;top:4px;height:8px;max-width:calc(100% - 6px)}.bar>.lag{background:#f4e6c8;transition:width .5s .2s;z-index:1}.bar>.hp{z-index:2;background:linear-gradient(#ff8f78,#c4231a 35%,#6a0808);transition:width .12s}.bar.l>.hp{background:linear-gradient(#ffd590,#e07a20 40%,#7a2c06)}.bar>.sh{z-index:3;height:4px;background:#1fd8c8}.bar>.zst{position:absolute;left:-4px;top:18px;gap:5px}
 .bar>.lag:before{content:"";position:absolute;left:0;top:0;height:8px;width:0}
 #oben{top:20px;gap:12px;font:400 27px/1 'Pirata One',serif;letter-spacing:.03em;color:#cfc4b2;text-shadow:0 0 8px #000,0 0 3px #000}#route{gap:13px}#route i,#route .boss,#route .fire{width:11px;height:11px;border:0;border-radius:0;rotate:45deg;transform:none;background:#0a080b;box-shadow:0 0 0 2px #77706c,0 2px 5px 2px #000}#route .done{background:#77706c}#route .now{background:#ffb14e;box-shadow:0 0 0 2px #ffe0a8,0 0 18px 4px #ff7a1f}#route .boss{width:17px;height:17px}#route .fire{box-shadow:0 0 0 2px #b0683a,0 2px 5px 2px #000}
-#glueck{border:0;border-radius:0;background:none;font:400 27px/1.1 'Pirata One',serif;text-shadow:0 0 8px #000,0 0 4px #000}
+#hud:has(#cheftafel:not([hidden])) #glueck{max-width:270px;text-align:center}#glueck{border:0;border-radius:0;background:none;font:400 27px/1.1 'Pirata One',serif;text-shadow:0 0 8px #000,0 0 4px #000}
 #tempo{position:absolute;z-index:3;right:26px;bottom:24px;width:330px;display:grid;gap:8px;pointer-events:auto}#tempo>span{display:flex;justify-content:space-between}#tempo .platte{height:68px;font-size:29px}
 #tempo [data-v]{position:relative;width:78px;height:78px;text-align:center;font:400 31px/78px 'Pirata One',serif;color:var(--leise);text-shadow:0 0 5px #000,0 2px 3px #000;background:radial-gradient(circle,#1c1a1f 30%,#08070a 62%,#0000 64%)}#tempo [data-v]:after{content:"";position:absolute;inset:0;background:var(--ui-ring) center/100% 100% no-repeat}#tempo [data-v]:hover{color:#fff}#tempo .an{color:#fff3dc;background:radial-gradient(circle at 50% 60%,#ffb14e,#d2520f 34%,#4a1404 62%,#0000 64%);filter:drop-shadow(0 0 9px #ff7a1f90)}
 
@@ -59,8 +59,10 @@ h2,h3{letter-spacing:.012em}
 .zl{flex:none;display:flex;align-items:center;gap:12px;min-height:40px;opacity:.72;text-shadow:0 0 6px #000,0 0 3px #000}.zl.alt{opacity:.45}.zl.jetzt{opacity:1}.zl .kette{flex:0 1 auto;min-width:0;display:flex;align-items:center;overflow:hidden;padding:0 6px}.zl .wer:not(.med){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zl .mal{flex:none;font-style:normal;font-weight:600;color:#ffe8b8;padding-left:4px}.zl .zahl{flex:none;margin-left:6px;font:400 34px/1 'Pirata One',serif;color:#ffd98a}.zl.jetzt .kette~.zahl{font-size:66px;color:#ffe2a0;text-shadow:0 0 24px #ff7a1a,0 0 6px #000}.ein .zahl,.zl.ein .zahl{color:#ff6f56}.tot{flex:none;color:#ff5a4a;font-weight:600}.plus{flex:none;display:flex;align-items:center;gap:4px;font-weight:600}.hei{color:#9df08c}.sch{color:#7fe6da}
 .strich{flex:none;display:flex;align-items:center;gap:16px;height:34px;font-size:23px;color:#8f877c}.strich:before,.strich:after{content:"";flex:1;height:1px;background:#8d846f50}
+/* Rechts darf ein langer Name in die zweite Zeile, sonst fehlt genau, was passiert ist */
+.spalte.ein .zl .wer:not(.med){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.12}
 /* Schein der Glieder darf über den Rand, nur zu lange Ketten werden links abgeschnitten */
-.rolle,.spalte{overflow:clip;overflow-clip-margin:44px}.zl.jetzt .kette:not(.voll){overflow:visible}
+.rolle,.spalte{overflow:clip;overflow-clip-margin:44px}.rolle{clip-path:inset(0 -44px -44px -44px)}.zl.jetzt .kette:not(.voll){overflow:visible}
 /* Kette: jedes Glied ein Medaillon, dazwischen echte Kettenglieder. --s ist sein Durchmesser */
 .zl{--s:var(--kl,36px)}.zl.jetzt{--s:var(--gr,86px)}
 .link{--c:#888;position:relative;z-index:1;flex:none;width:var(--s);height:var(--s)}.med{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:#0b090d 50% 26%/175% no-repeat;box-shadow:inset 0 0 calc(var(--s)*.2) calc(var(--s)*.06) #000,0 0 calc(var(--s)*.16) color-mix(in srgb,var(--c) 60%,#0000)}.med.wer{filter:brightness(1.25);background-size:88%;background-position:50% 40%;background-color:color-mix(in srgb,var(--c) 34%,#0b090d)}
@@ -73,9 +75,10 @@ h2,h3{letter-spacing:.012em}
 .jetzt .link.on{animation:schlag .34s cubic-bezier(.2,1.4,.4,1) both}.jetzt .link.on .med{box-shadow:inset 0 0 calc(var(--s)*.1) #000,0 0 calc(var(--s)*.5) calc(var(--s)*.05) var(--c),0 0 calc(var(--s)*.12) #fff6}@keyframes schlag{from{transform:scale(1.55);filter:brightness(3)}}
 .zl.jetzt.zuend .kette{filter:drop-shadow(0 0 8px #ffb84d)}
 .pop{font:400 52px/1 'Pirata One',serif;-webkit-text-stroke:8px #0a0608;letter-spacing:.01em}.pop.big{font-size:78px}
+#banner{isolation:isolate}#banner:before{content:"";position:absolute;z-index:-1;left:50%;top:-50px;width:1500px;height:330px;translate:-50% 0;background:radial-gradient(closest-side,#050308b0,#05030870 50%,#0000)}
 #sum b{font:400 170px/1 'Pirata One',serif;color:#ffd27a}#banner b{font:400 96px/1.05 'Pirata One',serif}#banner b:after{content:"";display:block;width:900px;height:56px;margin:-4px auto 0;background:var(--ui-klinge) center/100% 100% no-repeat}
 #hint{border:solid #0000;border-width:22px 34px;border-radius:0;padding:0 12px;background:#0b090ce8 padding-box;border-image:var(--ui-rahmen) 260/70px stretch;bottom:296px}#hint.oben{top:210px}
-#ruf{top:196px}#leistung{top:206px}
+#ruf{top:200px;width:640px;height:267px} /* endet vor dem Helden: Ihn verdeckt nie etwas */ #leistung{top:206px}
 
 /* Stand des Runs in den Menüs, dieselben Teile */
 .leiste{right:48px;top:22px;gap:22px}.leiste .gesicht{width:98px;height:98px;margin-right:-44px;z-index:2}.leiste .leben{gap:0}.leiste .balken{width:318px;height:50px}.leiste .balken .num{font-size:27px}.leiste .zz{font:400 38px/1 'Pirata One',serif;color:#fff}.leiste .lz .i{font-size:40px}

@@ -58,17 +58,17 @@ export function flamme(st: Stage, i: number, x: number, y: number): void {
 
 // ---------- Schneider ----------
 /** Der Faden schlägt im Ziel ein. */
-function sticht(st: Stage, a: Actor): void { const [x, y] = a.at(a.size * .55); N.funken(st, x, y, 6, { pal: ROT, tempo: [120, 520], leben: [.1, .35] }); st.licht(x, y, 240, ROT[1], .5, .3); }
+function sticht(st: Stage, a: Actor): void { const [x, y] = a.jetzt(a.size * .55); N.funken(st, x, y, 6, { pal: ROT, tempo: [120, 520], leben: [.1, .35] }); st.licht(x, y, 240, ROT[1], .5, .3); }
 function naehte(st: Stage, R: Regel, schluessel: (u: number) => string): void {
   if (!R.naht.size || st.siegt) return; const [hx, hy] = st.heldOrt, reif = klemm(R.stiche / 10), weg = st.unterwegs, H: [number, number] = [hx + 34, hy - 118];
   for (const [u, seit] of R.naht) {
-    const a = st.actors.get(schluessel(u)); if (!a || a.dead) continue; const [x, y] = a.at(a.size * .55), da = klemm((st.t - seit) / .12), bebt = st.calm ? 0 : (weg ? 0 : 2.6 * reif * reif), je = Math.min(5, Math.max(1, Math.round(R.stiche / R.naht.size)));
+    const a = st.actors.get(schluessel(u)); if (!a || a.dead) continue; const [x, y] = a.jetzt(a.size * .55), da = klemm((st.t - seit) / .12), bebt = st.calm ? 0 : (weg ? 0 : 2.6 * reif * reif), je = Math.min(5, Math.max(1, Math.round(R.stiche / R.naht.size)));
     garn(st, bahn(H, [H[0] + (x - H[0]) * da, H[1] + (y - H[1]) * da], (1 - reif) * 62 * (weg ? .3 : 1), bebt, st.t), (.34 + .5 * reif) * (weg ? .55 : 1), .8 + .35 * reif);
     saum(st, x, y, -.95, 13 + 8 * je, je, 1, 0, .75 + .4 * reif, .62 + .12 * Math.min(3, a.size)); }
 }
 /** Die Schere fällt zu: Alle Fäden reißen, jede Naht springt auf. */
 function aufgetrennt(st: Stage, R: Regel, ziele: number[], schluessel: (u: number) => string): void {
-  const [hx, hy] = st.heldOrt; ziele.forEach((u, i) => { const a = st.actors.get(schluessel(u)); if (!a) return; const [x, y] = a.at(a.size * .55), je = 5; R.naht.delete(u);
+  const [hx, hy] = st.heldOrt; ziele.forEach((u, i) => { const a = st.actors.get(schluessel(u)); if (!a) return; const [x, y] = a.jetzt(a.size * .55), je = 5; R.naht.delete(u);
     if (st.tempo < 4) reisst(st, [hx + 34, hy - 118], [x, y], .02 * i); st.run(.45, q => saum(st, x, y, -.95, 30 + 14 * je, je, 1, klemm(q / .45) ** .5, 1.3, 1.2)); });
 }
 
