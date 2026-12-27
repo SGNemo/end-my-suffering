@@ -75,7 +75,7 @@ export const CARDS: Record<CardId, Card> = {
   schleif:      { id: 'schleif', name: 'Schleifstein', stufe: 'common', wenn: '', dann: 'machen deine Hiebe 10 Schaden mehr', on: [], makes: [], farbe: 'treffer' },
   auge:         { id: 'auge', name: 'Scharfes Auge', stufe: 'common', wenn: '', dann: 'trifft fast jeder dritte Schlag kritisch, nach jedem Krit noch öfter. Der dritte in Folge trifft alle', on: [], makes: ['krit'], farbe: 'krit' },
   fell:         { id: 'fell', name: 'Dickes Fell', stufe: 'common', wenn: '', dann: 'tut dir jeder Treffer um 4 weniger weh', on: [], makes: [], farbe: 'schild' },
-  trommel:      { id: 'trommel', name: 'Kriegstrommel', stufe: 'common', wenn: '', dann: 'treffen deine Gefährten 30 % härter und laden sich ein Drittel schneller auf', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
+  trommel:      { id: 'trommel', name: 'Kriegstrommel', stufe: 'common', wenn: '', dann: 'treffen deine Gefährten 40 % härter und laden sich ein Drittel schneller auf', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 1 } },
   doppel:       { id: 'doppel', name: 'Doppelschlag', stufe: 'rare', wenn: 'dein dritter Schlag sitzt', dann: 'schlägst du sofort noch einmal zu', on: ['treffer'], makes: ['treffer'], farbe: 'treffer' },
   schwung:      { id: 'schwung', name: 'Weiter Schwung', stufe: 'rare', wenn: '', dann: 'trifft dein Hieb den Nachbarn voll und einen dritten halb', on: [], makes: ['treffer'], farbe: 'treffer' },
   fahrt:        { id: 'fahrt', name: 'In Fahrt', stufe: 'rare', wenn: 'du zuschlägst', dann: 'wirst du in diesem Kampf mit jedem Mal schneller', on: ['treffer'], makes: ['treffer'], farbe: 'treffer' },
@@ -105,7 +105,7 @@ export const CARDS: Record<CardId, Card> = {
   bollwerk:     { id: 'bollwerk', name: 'Bollwerk', stufe: 'epic', wenn: '', dann: 'bekommst du doppelt so viel Schild und kannst doppelt so viel tragen', on: ['schild'], makes: ['schild'], farbe: 'schild', ab: { runs: 3 }, staerkt: 'Schild' },
   pestbeule:    { id: 'pestbeule', name: 'Pestbeule', stufe: 'epic', wenn: '', dann: 'verfliegt dein Gift nicht mehr und schadet um die Hälfte mehr', on: ['gift'], makes: ['gift'], farbe: 'gift', ab: { runs: 3 }, staerkt: 'Gift' },
   scharfrichter:{ id: 'scharfrichter', name: 'Scharfrichter', stufe: 'epic', wenn: '', dann: 'machen kritische Treffer dreifachen Schaden und kommen öfter', on: ['krit'], makes: ['krit'], farbe: 'krit', ab: { runs: 4 }, staerkt: 'Kritische Treffer' },
-  leitwolf:     { id: 'leitwolf', name: 'Leitwolf', stufe: 'epic', wenn: 'ein Gefährte angreift', dann: 'greift sofort noch einer an. Alle treffen um die Hälfte härter', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 4 }, staerkt: 'Gefährten' },
+  leitwolf:     { id: 'leitwolf', name: 'Leitwolf', stufe: 'epic', wenn: 'ein Gefährte angreift', dann: 'greift sofort noch einer an. Alle treffen mehr als doppelt so hart', on: ['trupp'], makes: ['trupp'], farbe: 'trupp', ab: { runs: 4 }, staerkt: 'Gefährten' },
   zehren:       { id: 'zehren', name: 'Zehrendes Licht', stufe: 'epic', wenn: 'du dich heilst', dann: 'trifft das Licht den vordersten Gegner doppelt so stark', on: ['heilung'], makes: ['tod'], farbe: 'heilung', ab: { runs: 4 }, staerkt: 'Heilung' },
   // Legendär
   phoenix:      { id: 'phoenix', name: 'Phönix', stufe: 'legendary', wenn: 'ein Feuerstoß losgeht', dann: 'heilst du dich und schlägst sofort zu', on: ['feuer'], makes: ['heilung', 'treffer'], farbe: 'feuer', ab: { etappe: 8, runs: 6 }, staerkt: 'Feuer' },
@@ -242,14 +242,14 @@ export const B = {
   mainHp: 82, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
-  boltDmg: 18.5, funke: 42, himmel: 8, zorn: 1.05, priestBolt: 10,
+  boltDmg: 20.5, funke: 42, himmel: 8, zorn: 1.05, priestBolt: 10,
   /** Platzende Blutung: Schaden je Stapel, und um so viel wächst er mit jedem Stapel. Ab `urteil` Stapeln ist es ein Zündpunkt. */ burstPerStack: 5, burstMehr: .05, urteil: 5,
-  durst: .14, ernte: 22, /** Donnergroll: Ladung je Blitz, voll, und was der eine Hieb dann mehr macht. */ grollPer: 20, grollCap: 100, grollHieb: 360, /** Um diesen Anteil seines Abstands verspätet sich der Getroffene. */ grollStarr: .7,
+  durst: .14, ernte: 22, /** Donnergroll: Ladung je Blitz, voll, und was der eine Hieb dann mehr macht. */ grollPer: 20, grollCap: 100, grollHieb: 650, /** Um diesen Anteil seines Abstands verspätet sich der Getroffene. */ grollStarr: .7,
   haut: 6, kroeteSchild: 4, shieldCap: 45,
   /** Scherben: Schaden, dazu je Punkt des zerbrochenen Schilds, auch beim Funkenpanzer. Ab `schildGross` ist es ein Zündpunkt. */ scherben: 18, scherbenJe: .7, funkenJe: .8, schildGross: 20, ueberfluss: 2, schwer: .8,
-  egel: 6, knecht: 18, wolf: 15, kraehe: 14, knochen: 7, knochenGlut: 1, ranke: 20, schwan: 12, schwanSchild: 4, reh: 9, falada: 17, zinn: 24, maeher: 9,
+  egel: 6, knecht: 18, wolf: 19, kraehe: 20, knochen: 7, knochenGlut: 1, ranke: 20, schwan: 12, schwanSchild: 4, reh: 9, falada: 17, zinn: 24, maeher: 9,
   troopTarget: .28,
-  flink: .35, schleif: 10, fell: 4, trommel: 1.33, trommelHart: .3, leitHart: .5, fahrt: .1, fahrtMax: .8, gnade: .14,
+  flink: .35, schleif: 10, fell: 4, trommel: 1.33, trommelHart: .4, leitHart: 1.5, fahrt: .1, fahrtMax: .8, gnade: .14,
   /** Rußgänger: Chance auf Kopf beim Münzwurf vor jedem Kampf, Chance auf Krits bei Kopf, Aufschlag auf Chancen in Ereignissen und ihre Obergrenze. */
   glueck: { kopf: .5, krit: .15, ereignis: .1, hoechstens: .95 },
   /** Kerzenprinz: Kerzen der Krone, Hitze für alle, wenn sie voll brennt, und was die Karten daraus machen. Dochtschere: so viele Kerzen gehen an. Ewiges Licht: so viele bleiben an. Bei beiden: so viel stärker wird sein Feuer je brennender Kerze. */
@@ -257,13 +257,13 @@ export const B = {
   /** Rußgänger: Gezinkte Münze (Chance auf Kopf, bei Kopf noch mehr und härtere Krits), Kehrseite (Aufschlag auf allen Schaden bei Zahl), Rußgewitter (beim wievielten Krit, Blitze, Schaden), Doppelt oder nichts (bei jedem wievielten Hieb, wie stark bei Kopf). */
   muenze: { gezinkt: .75, krit: .3, wucht: 1.5, zahl: 1, ab: 3, blitze: 3, blitz: 16, wurf: 5, mal: 3 },
   /** Totengräber: Wer bei ihm bleibt, schlägt bei jedem so vielten eigenen Schlag mit, so hart, und so viele bleiben mit „Keiner bleibt liegen“. Schlag eines Toten, der gerade aufsteht, und wie er mit der Stärke der Gegner wächst. Frische Erde: Anteil der Ladung. Leichengift: Gift. Fauler Boden: nach so vielen Gifttreffern. Massengrab: beim wievielten Toten, wie viele, wie hart. */
-  tote: { takt: 2, dient: 24, mehr: 3, hieb: 4, waechst: .6, erde: .6, gift: 36, boden: 10, gaert: 10, grabAb: 3, grabHiebe: 3, grab: 45 },
+  tote: { takt: 2, dient: 24, mehr: 3, hieb: 4, waechst: .6, erde: .6, gift: 20, boden: 10, gaert: 10, grabAb: 3, grabHiebe: 3, grab: 45 },
   /** Schneider: Stiche bis zum Schnitt, Schaden des Schnitts, dazu je Blutung. Flickwerk: Schild. Kupferfaden: Blitz. Meisterschere: Stiche. Feine Nadel: Blutungen. */
   faden: { stiche: 10, schnitt: 30, je: 4, flick: 10, blitz: 30, meister: 6, scharf: 1.5, nadel: 2 },
   krit: 2, kritScharf: 3, auge: .26, /** Serie: so viel wahrscheinlicher je kritischem Treffer in Folge, höchstens, und beim wievielten er durch alle geht und wie stark. */ serie: .08, serieMax: .4, serieAb: 3, serieMal: 1.25, kritKarte: .1, scharf: .15,
-  giftTick: 2, pest: 1.5, giftDmg: 1.4, giftCap: 60, giftklinge: 3, krallen: 8, eiter: 3, /** Anteil des Gifts, den ein Boss beim Verlust eines Fünftels an alle verteilt, auch an sich. */ sporen: .5,
-  tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 24, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 19, pestAb: 10, pestbombe: 5.5, zweites: .5,
-  brandTick: 2.4, lunte: 3, brandCap: 20, hitze: 2, fackel: 5, kurz: 1.5, brandDmg: 2.2, feuerstoss: 13.5, stossNachbar: .5, /** Ab so viel Brand ist der Feuerstoß ein Zündpunkt. */ brandGross: 6, stichflamme: 6, phoenix: 16,
+  giftTick: 2, pest: 1.5, giftDmg: 1.4, giftCap: 100, giftklinge: 3, krallen: 8, eiter: 5, /** Anteil des Gifts, den ein Boss beim Verlust eines Fünftels an alle verteilt, auch an sich. */ sporen: .5,
+  tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 24, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 19, pestAb: 10, pestbombe: 12, zweites: .5,
+  brandTick: 2.4, lunte: 3, brandCap: 30, hitze: 2, fackel: 5, kurz: 1.5, brandDmg: 2.2, feuerstoss: 15, stossNachbar: .5, /** Ab so viel Brand ist der Feuerstoß ein Zündpunkt. */ brandGross: 6, stichflamme: 6, phoenix: 16,
   glockeEvery: 10, glocke: 14,
   /** Spiegelkönigin: Glieder für einen Riss (doppelt so viele machen zwei), Risse bis zum Bruch, Sekunden ohne Spiegel, Schaden mit und ohne Spiegel, Scherben beim Bruch. */
   spiegel: { kette: 6, risse: 6, offen: 7, zu: .4, auf: 1.5, scherben: 30, heilt: .03, zorn: 1.12 },
@@ -320,11 +320,11 @@ export const B = {
   /** Gevatter Tod: Lichter, Sekunden bis zum ersten und zwischen zweien, Höchstleben je Heldenkerze, Zorn, wenn nur noch eine brennt. */
   tod: { lichter: 6, erstes: 7, abstand: 6, kerze: .1, zorn: 1.12 },
   /** Langer Weg mit allen Bossen: um wie viele normale Etappen die Gegner je Etappe stärker werden, Anteil davon beim Tod, und wie viel härter sie ab der vierten Etappe je Etappe zusätzlich zuschlagen. `eile`: so viel öfter schlagen sie ab der dritten Etappe je Etappe zu, denn mit vielen, auch verbesserten Karten dauern Kämpfe dort nur noch wenige Sekunden auf der Kampfuhr. */
-  langweg: { tempo: .62, tod: .21, wucht: 1.14, eile: 1.08 },
+  langweg: { tempo: .6, tod: .21, wucht: 1.08, eile: 1.06 },
   maxReactions: 20, /** In so viele Teile zerfällt das Leben eines Bosses für alles, was sonst auf einen Tod wartet. */ kerben: 5, rufRatte: .55,
   /** Gegnerstärke je Etappe (Leben, Schaden). */
-  tierHp: [1.30, 1.67, 2.17, 2.54, 2.90, 3.49, 4.00, 1, 4.90, /* zweite Etappe */ 7.24, 7.79, 8.42, 8.95, 9.57, 10.42, 11.18, 1, 12.66, /* dritte Etappe */ 16.42, 17.46, 18.75, 19.81, 21.07, 22.38, 24.07, 1, 32.87, /* Kerzenhöhle */ 31.21, 33.61, 36.01, 1, 41.28],
-  tierDmg: [1.25, 1.57, 1.81, 2.00, 2.25, 2.44, 2.63, 1, 2.25, 3.30, 3.44, 3.58, 3.65, 3.79, 3.94, 4.09, 1, 6.18, 5.51, 5.80, 6.11, 6.41, 6.47, 6.70, 7.00, 1, 8.19, 7.79, 8.09, 8.40, 1, 10.59],
+  tierHp: [1.3, 1.76, 2.28, 2.67, 3.05, 3.67, 4.2, 1, 5.15, /* zweite Etappe */ 7.61, 8.18, 8.85, 9.4, 10.05, 10.95, 11.75, 1, 13.3, /* dritte Etappe */ 18.59, 19.77, 21.23, 22.43, 23.86, 25.34, 27.25, 1, 37.22, /* Kerzenhöhle */ 35.33, 38.06, 40.77, 1, 46.74],
+  tierDmg: [1.25, 1.64, 1.88, 2.08, 2.34, 2.54, 2.74, 1, 2.34, 3.54, 3.69, 3.83, 3.91, 4.06, 4.22, 4.38, 1, 6.62, 6.87, 7.24, 7.62, 8, 8.07, 8.36, 8.74, 1, 10.22, 9.72, 10.1, 10.48, 1, 13.22],
 };
 
 /** Wie oft eine Seltenheit im Angebot liegt: am Anfang eines Runs und vor dem Boss. Dazwischen steigt es gleichmäßig. */
