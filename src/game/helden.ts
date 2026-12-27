@@ -2,10 +2,12 @@
  *  Die Helden unterscheiden sich im Aussehen und in höchstens einer eigenen Spielweise (`spiel`: eigene Regel und eigene Karten in data.ts). Die Regeln in src/core kennen nur die Spielweise, nicht den Helden. */
 import { Held3D } from './held3d.ts';
 import { ART_GRAB, Graeber3D } from './graeber3d.ts';
-import { GraeberBlatt, PrinzBlatt, RussBlatt, SchneidBlatt } from './heldblatt.ts';
+import { GraeberBlatt, PrinzBlatt, RussBlatt, RotBlatt, SchneidBlatt } from './heldblatt.ts';
 import { Russ3D } from './russ3d.ts';
 import { ART_RUSS, INTRO_RUSS } from './intro_russ.ts';
 import { HELD, type Augenart } from './auge.ts';
+import { Rot3D } from './rot3d.ts';
+import { ART_ROT, INTRO_ROT } from './intro_rot.ts';
 import { Schneid3D } from './schneid3d.ts';
 import { ART_SCHNEID, INTRO_SCHNEID } from './intro_schneid.ts';
 import type { Spielweise } from '../core/data.ts';
@@ -50,6 +52,11 @@ export const HELDEN = {
     name: 'Der Schneider', tat: { text: 'Besiege zwei verschiedene Bosse.', ziel: 2, stand: m => m.chefs.length }, satz: 'Jede Blutung ist ein Stich. Beim zehnten schneidet seine Schere alle Angenähten auf einmal.', spiel: 'faden', farbe: '#ff3a50', bild: 'p_wahl_schneid', karte: 'p_heldkarte_schneid', figur: () => ALT ? new Schneid3D() : new SchneidBlatt(), waffe: 'schere', augen: ART_SCHNEID, intro: INTRO_SCHNEID,
     nah: [null, { bild: 'p_nah_schneid_1', ort: [440, 240], hoehe: 1.18, augen: [[428, 99], [466, 105]], klinge: [[470, 262], [775, 200]] }, { bild: 'p_nah_schneid_2', ort: [700, 340], hoehe: 1.5, augen: [[636, 343], [684, 349]], klinge: [[650, 160], [1015, 125]] }],
     schein: { hieb: [[1, 1, 1], [1, .24, .32], [.72, .02, .08]], aura: [1.7, .3, .28, 0, .16, 0, .02, 0, .085], auge: [[1, .08, .14], [1, .66, .62]], klinge: [[1, .94, .94], [1, .26, .32], [.6, .02, .08]], licht: [1, .28, .32], rauch: ['190,10,40', '255,40,60', '255,214,205', '255,90,90'], hof: ['255,110,100', '255,40,60', '170,10,40', '255,100,100'] },
+  },
+  rot: {
+    name: 'Rotkappe', tat: { text: 'Besiege drei verschiedene Bosse.', ziel: 3, stand: m => m.chefs.length }, satz: 'Nach acht Gliedern wird sie zum Wolf und beißt bei jedem vierten zu. Nach einer kürzeren Kette schläft er wieder ein.', spiel: 'pelz', farbe: '#ff7a34', bild: 'p_wahl_rot', karte: 'p_heldkarte_rot', figur: () => ALT ? new Rot3D() : new RotBlatt(), waffe: 'axt', augen: ART_ROT, intro: INTRO_ROT,
+    nah: [null, { bild: 'p_nah_rot_1', ort: [760, 330], hoehe: 1.3, augen: [[509, 138], [564, 132]], klinge: [[1215, 345], [1345, 200]] }, { bild: 'p_nah_rot_2', ort: [680, 330], hoehe: 1.4, augen: [[603, 145], [653, 158]], klinge: [[981, 185], [1077, 53]] }],
+    schein: { hieb: [[1, 1, 1], [1, .46, .14], [.78, .10, .01]], aura: [1.7, .3, .28, .28, .30, .08, .02, 0, .03], auge: [[1, .40, .06], [1, .84, .50]], klinge: [[1, .95, .86], [1, .46, .14], [.62, .10, .01]], licht: [1, .44, .16], rauch: ['190,40,10', '255,96,24', '255,232,190', '255,130,50'], hof: ['255,170,80', '255,90,24', '190,40,8', '255,140,60'] },
   },
 } satisfies Record<string, HeldEintrag>;
 export type HeldId = keyof typeof HELDEN;

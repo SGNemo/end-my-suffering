@@ -109,7 +109,7 @@ export function offer(r: Run, fest?: number): CardId[] {
   const out: CardId[] = [], rest = (l: CardId[]) => l.filter(c => !out.includes(c));
   const add = (c?: CardId) => { if (c && !out.includes(c)) out.push(c); };
   // Hat der Run eine Richtung, liegt immer eine Karte ihres Builds dabei. Die anderen bleiben frei gemischt.
-  const ziel = richtung(r.cards, ids), bau = ziel ? live.filter(c => gehoert(ziel, c) && score(c) > 0) : [];
+  const ziel = richtung(r.cards, ids, r.spiel), bau = ziel ? live.filter(c => gehoert(ziel, c) && score(c) > 0) : [];
   const fit = live.filter(c => score(c) > 0), epic = r.stage >= 3 && !r.epic ? fit.filter(c => CARDS[c].stufe === 'epic') : [], sure = epic.filter(c => bau.includes(c)).length ? epic.filter(c => bau.includes(c)) : epic;
   add(draw(r, sure.length ? sure : bau.length ? bau : fit, some));
   add(draw(r, rest(live).filter(c => score(c) <= 1)));

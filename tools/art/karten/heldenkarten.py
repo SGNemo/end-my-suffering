@@ -2,8 +2,8 @@
    python heldenkarten.py <modellordner> <lora.safetensors> <ziel> [karte:saat,…]   etwa 40 s je Bild auf vier Kernen. Danach heldenkarten_fertig.py."""
 import os, sys, time
 STIL = ', centered, floating in total darkness, pitch black background, low key cinematic photograph, %s rim light, thin %s smoke, tiny glowing sparks, realistic, sharp, detailed'
-TON = dict(feuer=(1, .42, .08), schild=(.05, .85, .75), krit=(1, .15, .62), treffer=(.55, .65, .85), blitz=(1, .72, .12), trupp=(.2, .42, 1), gift=(.55, .15, 1), blutung=(1, .06, .08))
-F = dict(feuer=('warm orange', 'orange'), schild=('teal', 'turquoise'), krit=('magenta', 'magenta pink'), treffer=('cold silver', 'pale blue grey'), blitz=('golden yellow', 'yellow'), trupp=('ghostly blue', 'blue'), gift=('violet', 'purple'), blutung=('crimson red', 'dark red'))
+TON = dict(feuer=(1, .42, .08), schild=(.05, .85, .75), krit=(1, .15, .62), treffer=(.55, .65, .85), blitz=(1, .72, .12), trupp=(.2, .42, 1), gift=(.55, .15, 1), blutung=(1, .06, .08), heilung=(.15, .85, .30))
+F = dict(feuer=('warm orange', 'orange'), schild=('teal', 'turquoise'), krit=('magenta', 'magenta pink'), treffer=('cold silver', 'pale blue grey'), blitz=('golden yellow', 'yellow'), trupp=('ghostly blue', 'blue'), gift=('violet', 'purple'), blutung=('crimson red', 'dark red'), heilung=('emerald green', 'green'))
 K = dict(
   wachsklinge=('feuer', 'an ornate longsword blade dripping with melted candle wax, the edge burning with small flames'),
   heisswachs=('feuer', 'thick molten candle wax pouring down from above, glowing hot orange, splashing'),
@@ -24,7 +24,13 @@ K = dict(
   flickwerk=('schild', 'an old round shield covered with brown leather patches, sewn together with big red cross stitches, iron rim'),
   doppelnaht=('blutung', 'two parallel seams of thick red thread sewn into dark black leather, red cross stitches, close up'),
   kupferfaden=('blitz', 'an old wooden thread spool wound with shining copper wire, golden lightning crackling around the wire'),
-  meisterschere=('blutung', 'one pair of huge ornate black iron tailor scissors, open blades crossing, sharp shining steel'))
+  meisterschere=('blutung', 'one pair of huge ornate black iron tailor scissors, open blades crossing, sharp shining steel'),
+  reisszahn=('treffer', 'one single huge curved wolf fang tooth on a leather cord, old ivory, fresh blood on its sharp tip'),
+  korb=('heilung', 'an old woven wicker basket with a handle, red checkered cloth over it, a loaf of bread and a dark wine bottle inside'),
+  vomweg=('treffer', 'three wild red poppy flowers growing beside a dark crooked forest path, moonlight, old black trees'),
+  grossezaehne=('treffer', 'the wide open jaws of a huge black wolf seen from the front, long sharp teeth, black fur, saliva'),
+  wolfsstunde=('treffer', 'the head of a huge grey wolf in front of a big full moon, glowing amber eyes, howling fog'),
+  rachen=('treffer', 'side view profile of a gigantic black wolf head facing right, mouth wide open, snarling, long sharp white teeth, red tongue, thick black fur'))
 def skizze(k, b):  # Grobe Formen für alles, was das Modell sonst falsch baut (Spaten, Sarg, Naht). Es übermalt sie, die Form bleibt
     from PIL import Image, ImageDraw, ImageFilter; import math, random; g = b.copy(); d = ImageDraw.Draw(g); R = random.Random(3); z = lambda p, w, c: d.line(p, fill=c, width=w, joint='curve')
     kreuz = lambda x, y, r, w, c=(225, 30, 35): (z([(x - r, y - r), (x + r, y + r)], w, c), z([(x + r, y - r), (x - r, y + r)], w, c))
