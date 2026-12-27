@@ -6,6 +6,7 @@ import { FAENGER_BILD } from './faenger.ts';
 import { GLOECKNER_BILD } from './gloeckner.ts';
 import { HEINRICH_BILD } from './heinrich.ts';
 import { HEXE_BILD } from './hexe.ts';
+import { ILSEBILL_BILD } from './ilsebill.ts';
 import { IRRLICHT_BILD, LICHT_LOOK } from './irrlicht.ts';
 import { KOENIGIN_BILD } from './koenigin.ts';
 import { MARIONETTE_BILD } from './marionette.ts';
@@ -23,7 +24,7 @@ import { HANS_BILD } from './hans.ts';
 import { NIXE_BILD } from './nixe.ts';
 import { FEE_BILD } from './zahnfee.ts';
 
-export const NEUE = { altwolf: WOLF_BILD, blaubart: BLAUBART_BILD, dasirrlicht: IRRLICHT_BILD, hexe: HEXE_BILD, marionette: MARIONETTE_BILD, rumpel: RUMPEL_BILD, sandmann: SAND_BILD, tod: TOD_BILD, zahnfee: FEE_BILD, fee: DREIZEHN_BILD, teufel: TEUFEL_BILD, frost: FROST_BILD, heinrich: HEINRICH_BILD, geist: GEIST_BILD, hans: HANS_BILD, kater: KATER_BILD, nixe: NIXE_BILD, maus: MAUS_BILD, einhorn: EINHORN_BILD } as const satisfies Partial<Record<ChefId, Chefbild>>;
+export const NEUE = { ilsebill: ILSEBILL_BILD, altwolf: WOLF_BILD, blaubart: BLAUBART_BILD, dasirrlicht: IRRLICHT_BILD, hexe: HEXE_BILD, marionette: MARIONETTE_BILD, rumpel: RUMPEL_BILD, sandmann: SAND_BILD, tod: TOD_BILD, zahnfee: FEE_BILD, fee: DREIZEHN_BILD, teufel: TEUFEL_BILD, frost: FROST_BILD, heinrich: HEINRICH_BILD, geist: GEIST_BILD, hans: HANS_BILD, kater: KATER_BILD, nixe: NIXE_BILD, maus: MAUS_BILD, einhorn: EINHORN_BILD } as const satisfies Partial<Record<ChefId, Chefbild>>;
 /** Gegenstände in Bosskämpfen, die Leben haben. */
 export const DINGE = { koeder: LICHT_LOOK, ofen: { sprite: 'ofen', size: 2.6, shadow: 95 } } as const satisfies Record<string, Look>;
 export const CHEFBILD: Partial<Record<string, Chefbild>> = { ...NEUE, gloeckner: GLOECKNER_BILD, koenigin: KOENIGIN_BILD, faenger: FAENGER_BILD };

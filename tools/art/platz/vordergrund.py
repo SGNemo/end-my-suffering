@@ -148,6 +148,20 @@ def speicher():
     um(kopf,1810,1100,1.35,.35,(.10,1.05)); um(lambda:kl(rt,1.3),1560,1165,1,.4,(.08,0))
     for px,py,qx,qy,r in ((-60,250,520,-90,.42),(1990,330,1500,-90,.40)): p=Vector(wo(px,py)); q=Vector(wo(qx,qy)); rohr([p.lerp(q,i/7)+Vector((R.gauss(0,.05),0,R.gauss(0,.05))) for i in range(8)],r,holz)
     x0,z0=wo(1700,-60)[0],wo(1700,-60)[2]; rohr([Vector((x0+.10*math.sin(i*.6),wo(1700,0)[1],z0-i*.28)) for i in range(11)],.05,holz)
+def kueste():
+    # Bug eines Kahns links unten, ein nasses Netz mit Korken oben rechts, Pfahl mit Tau rechts unten
+    hz=glatt('khz',(.15,.12,.09),.55); ta=glatt('kta',(.26,.21,.14),.9); ko=glatt('kko',(.34,.20,.10),.85); ga=glatt('kga',(.24,.21,.15),.9)
+    um(lambda:boot(hz,hz,R,3.6,1.4,.8),60,1120,2.5,.75,(.25,-.28))
+    um(lambda:walze(0,0,-2,.42,3.4,hz,18),1850,1080,1.35,0,(.05,.08))
+    for h in range(4): x,y,z=wo(1846,905+h*30); rohr([(x+.62*math.cos(a*.5),y+.62*math.sin(a*.5),z+.03*a+R.gauss(0,.015)) for a in range(14)],.11,ta,2)
+    def nk(px0,px1,h,s):
+        n,m=9,6; P=lambda i,j:Vector(wo(px0+(px1-px0)*i/n,-40+h*(j/m)*(.55+.45*math.sin(math.pi*min(1,.15+.8*i/n)))+22*math.sin(i*1.7+s)*(j/m)))
+        for j in range(m):
+            for i in range(n):
+                for d in ((0,1) if j%2 else (1,0)): rohr([P(i+d*.5,j),P(i+.5-d*.5+.5*(j%2),j+1)],.030,ga,1)
+        for i in range(n): rohr([P(i,m),P(i+1,m)],.075,ta,2)
+        for i in range(0,n+1,2): q_=P(i,m); gruppe(lambda:walze(0,0,-.22,.17,.46,ko,14),q_.x,q_.y,q_.z,R.random()*6,(1.3+R.gauss(0,.3),R.gauss(0,.5)))
+    nk(1420,2010,250,1); nk(-90,330,170,4)
 def gruft():
     # Bauchige Flaschen links und rechts, eine liegt, Eichenwurzeln hängen von oben herein
     gl=glatt('fgl',(.10,.12,.11),.10,.1); ko=glatt('fko',(.30,.20,.12),.9); PR=((0,.0),(0,.62),(.10,.74),(.45,.80),(.85,.76),(1.12,.52),(1.28,.27),(1.45,.22),(1.95,.21),(1.98,.29),(2.10,.29),(2.12,.18))

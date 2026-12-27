@@ -279,3 +279,16 @@ test('Einhorn: Ketten drängen es in die Birken, solange es steckt sitzt jeder S
     } }); assert.ok(birken === 0 && tief === E.speere && vorbei > 0 && b.dmg > dmg, `${birken} ${tief} ${vorbei}`);
   }
 });
+test('Frau des Fischers: Jede Kette füttert ihren Wunsch, drei Kronen machen sie am stärksten, der vierte Wunsch nimmt ihr alles', () => {
+  const I = B.ilsebill; for (const o of [{}, { cards: ['klinge', 'funke', 'haut'] as CardId[] }]) {
+    const c = zaeh(make('ilsebill', o)), b = c.enemies[0]!; let kronen = 1, liegt = false, faelle = 0, dmg = b.dmg;
+    lauf(c, 900, S => { for (const s of S) {
+      if (liegt && s.kind === 'angriff') assert.notEqual(s.by, 'gegner', 'ohne Krone schlägt sie nicht zu'); if (s.kind !== 'chef') continue; assert.ok(s.wert! >= 0 && s.wert! <= 100);
+      if (s.was === 'giert') { assert.ok(!liegt && s.wert! >= I.stufe); assert.equal(s.von, kronen); }
+      if (s.was === 'wunsch') { assert.ok(!liegt); assert.equal(s.von, ++kronen); assert.ok(kronen <= 3); assert.equal(s.wert, 0); }
+      if (s.was === 'zuviel') { assert.equal(kronen, 3); assert.equal(s.tuer, ++faelle); assert.ok(s.hits[0]!.dmg > 0); kronen = 0; liegt = true; }
+      if (s.was === 'vonvorn') { assert.ok(liegt); liegt = false; kronen = 1; assert.ok(b.dmg > dmg); dmg = b.dmg; }
+    } });
+    assert.ok(faelle > 1, `${faelle}`);
+  }
+});
