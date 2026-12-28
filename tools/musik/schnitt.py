@@ -57,6 +57,7 @@ AUFTAKT = {   # schlag: wo er in der Quelle liegt, ende: Länge, aus: Ausblenden
     'russ': dict(datei='Lucky_Shadow.flac', schlag=4.19, ende=6.5, aus=2.5),
     'grab': dict(datei='Weary_Gravedigger.flac', schlag=9.17, ende=6.5, aus=2.5),
     'schneid': dict(datei='The_Tailor.flac', schlag=5.37, ende=6.5, aus=2.5),
+    'rot': dict(datei='Red_Hood.flac', schlag=4.81, ende=6.5, aus=2.5),
 }
 def lies(f, schneller=1): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '2', '-af', f'aresample={SR},asetrate={round(SR * schneller)},aresample={SR}', '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(float)
 def laut(y): return float(re.findall(r'I:\s+(-[\d.]+) LUFS', subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'], input=y.astype(np.float32).tobytes(), capture_output=True).stderr.decode())[-1])
