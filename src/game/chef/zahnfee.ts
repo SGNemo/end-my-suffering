@@ -112,7 +112,7 @@ const flaum = (st: Stage, a: Actor, dx: number, dy: number, z: number): void => 
 function sturz(st: Stage, a: Actor, ziel: Actor, hit: number): void {
   const w = bis(a, ziel, 2.0), s = hit / .5; zeige(st, a, takte([
     { bis: .11, p: ZP.spannt, miene: 'kalt', weg: -.05, z: .5, sq: 1.08 }, { bis: .20, p: ZP.spannt, wisch: true, miene: 'kalt', weg: .14, z: 2.1, rot: .12 }, { bis: .30, p: ZP.stuerzt, wisch: true, miene: 'kalt', weg: .36, z: .9, rot: -.12 }, { bis: .36, p: ZP.spannt, miene: 'kalt', weg: .44, z: 2.0 },
-    { bis: .48, p: ZP.stuerzt, wisch: true, miene: 'kalt', weg: .98, z: .35, fliegt: true, gross: 1.05 }, { bis: .80, p: ZP.schnappt, miene: 'kalt', weg: 1, z: .30, zittert: 1.4, sq: .9, gross: 1.1 }, { bis: .92, p: ZP.weg, wisch: true, miene: 'kalt', weg: .86, z: .9, gross: 1.05 },
+    { bis: .42, p: ZP.l1, miene: 'kalt', weg: .74, z: 1.1, fliegt: true, gross: 1.03 }, { bis: .48, p: ZP.stuerzt, wisch: true, miene: 'kalt', weg: .98, z: .35, fliegt: true, gross: 1.05 }, { bis: .72, p: ZP.schnappt, miene: 'kalt', weg: 1, z: .30, zittert: 1.4, sq: .9, gross: 1.1 }, { bis: .92, p: ZP.l2, wisch: true, miene: 'kalt', weg: .90, z: .7, gross: 1.06 },
     { bis: 1.02, p: ZP.spannt, wisch: true, miene: 'mild', weg: .52, z: 2.2 }, { bis: 1.12, p: ZP.spannt, wisch: true, miene: 'mild', weg: .26, z: .8 }, { bis: 1.24, p: ZP.spannt, miene: 'mild', weg: 0, z: .9 }], hit), w, .25 * s);
   for (const [t, k, z] of [[.11, .14, 2.1], [.20, .36, .9], [.30, .44, 2], [.92, .52, 2.2], [1.02, .26, .8]] as const) st.after(t * s, () => flaum(st, a, w[0] * k, w[1] * k, z));
 }

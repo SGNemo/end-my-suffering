@@ -95,7 +95,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
 /** Er springt über das halbe Feld und stampft dem Opfer vor die Füße, tobt kurz und hüpft zurück ans Rad. */
 function stampfen(st: Stage, A: Actor, ziel: Actor, hit: number): void {
   const s = hit / .5, weg = bis(A, ziel, 1.35, -.2), start = A.at(0);
-  zeige(st, A, takte([{ bis: .15, p: P.hockt, sq: .82, zittert: .8 }, { bis: .41, p: P.springt, weg: .84, z: 2.7, fliegt: true, sq: 1.14, gross: 1.04 }, { bis: .49, p: P.stampft, wisch: true, weg: 1, z: 0, fliegt: true, gross: 1.12 }, { bis: .78, p: P.stampft, weg: 1, sq: .78, zittert: 1.6, gross: 1.12 }, { bis: .88, p: P.tobt1, weg: 1, gross: 1.08 }, { bis: .98, p: P.tobt2, weg: 1, gross: 1.08 }, { bis: 1.08, p: P.tobt1, weg: 1, gross: 1.08 }, { bis: 1.38, p: P.springt, weg: 0, fliegt: true }, { bis: 1.52, p: P.hockt, sq: .84 }], hit), weg);
+  zeige(st, A, takte([{ bis: .08, p: P.hockt, sq: .86 }, { bis: .17, p: P.l1, weg: .12, z: .35, fliegt: true }, { bis: .41, p: P.springt, weg: .84, z: 2.7, fliegt: true, sq: 1.14, gross: 1.04 }, { bis: .49, p: P.stampft, wisch: true, weg: 1, z: 0, fliegt: true, gross: 1.12 }, { bis: .64, p: P.stampft, weg: 1, sq: .78, zittert: 1.6, gross: 1.12 }, { bis: .82, p: P.l2, weg: 1, zittert: .8, gross: 1.12 }, { bis: .88, p: P.tobt1, weg: 1, gross: 1.08 }, { bis: .98, p: P.tobt2, weg: 1, gross: 1.08 }, { bis: 1.08, p: P.tobt1, weg: 1, gross: 1.08 }, { bis: 1.38, p: P.springt, weg: 0, fliegt: true }, { bis: 1.52, p: P.hockt, sq: .84 }], hit), weg);
   st.mod(A, .30 * s, (p, _, o) => { o.z += 4 * 1.7 * p * (1 - p); }, 1.08 * s); st.after(.15 * s, () => { N.staub(st, start[0], start[1] + 4, { r: 210, al: .7, dur: 1, farbe: HITZE }); N.splitter(st, start[0], start[1] - 6, start[1], 7, { stoff: 'stein', k: .6 }); });
   st.after(hit, () => { const b = ziel.at(0)[1], [x, y] = [ziel.at(0)[0] + 60, b - 50]; bossbild(st, x, y, GOLD, 'gold', 1.5); st.shake(16); st.stoss(.035, x, y); N.druck(st, x, b, 620, 1, HITZE); N.splitter(st, x, b - 12, b, 26, { stoff: 'stein', k: 1.05 }); N.funken(st, x, b - 16, 26, { pal: FADEN, boden: b, winkel: [-2.9, -.3] }); st.licht(x, y, 800, FADEN[1], 1.5, .6);
     // Unter seinem Fuß springt das Gold aus den Ritzen
@@ -125,7 +125,7 @@ export const RUMPEL_BILD: Chefbild = {
   },
   schlag(f, A, ziel, hit) {
     const st = f.st, von_ = () => hand(A), nach = () => ziel.at(ziel.size * .5); sfx.peitsche(hit); art = st.tempo < 4 && !st.calm && !von(A).spinnt ? 1 - art : 0; if (art) return stampfen(st, A, ziel, hit);
-    zeige(st, A, takte([{ bis: .24, p: P.holt, sq: 1.06, zittert: .8 }, { bis: .31, p: P.peitscht, wisch: true, gross: 1.06 }, { bis: .84, p: P.peitscht, gross: 1.06, sq: .95 }], hit));
+    zeige(st, A, takte([{ bis: .24, p: P.holt, sq: 1.06, zittert: .8 }, { bis: .31, p: P.peitscht, wisch: true, gross: 1.06 }, { bis: .62, p: P.peitscht, gross: 1.06, sq: .95 }, { bis: .94, p: P.l2, gross: 1.05 }], hit));
     // Der Faden rollt sich im Flug aus, schlingt sich kurz um das Opfer und schnurrt dann lose zurück
     const HALT = .16, AB = .34;
     st.run(hit + HALT + AB, q => { const zu = q < hit, r = klemm((q - hit - HALT) / AB), k = zu ? klemm((q - hit * .52) / (hit * .48)) ** 2 : 1 - r ** 1.6; if (k <= .01) return; const a = von_(), b = nach();
