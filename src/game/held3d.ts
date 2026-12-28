@@ -121,6 +121,7 @@ export class Held3D {
   /** Was selbst leuchtet, in Bildpunkten vom Fußpunkt aus: beide Augen und die Schneide von unten nach oben, 0 als dritter Wert heißt hinter dem Kopf verborgen. */
   /** Wo an der Figur Rauch aufsteigt, in Bildpunkten vom Fußpunkt aus. */
   rauch(): [number, number] | null { return null; }
+  /** Wo der Rußgänger seine Münze fängt, wenn er die Hand dafür frei hat. */ wurfhand(): [number, number] | null { return this.knochen('leftHand'); }
   /** Wie stark die Waffe in der Ruhe leuchtet: Gezeichnete Klingen sind matt und brauchen mehr als das Modell, man soll ihn an Aura, Waffe und Augen erkennen. */ readonly glanz: number = 1;
   leuchten(): { kerzen: [number, number][]; augen: [number, number][]; schneide: [number, number, number][] } {
     const punkt = (q: T.Vector3) => this.punkt(q);

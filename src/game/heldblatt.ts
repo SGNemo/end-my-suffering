@@ -145,6 +145,7 @@ const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose, 
   /** Das Fell seiner Trommel: Mitte und die beiden Enden der langen Achse. */ override fell(): [number, number][] { return this.F.hat('fell') ? [this.F.ort('fell', [40, -100]), this.F.ort('fell0', [0, -100]), this.F.ort('fell1', [80, -100])] : []; }
   override rauch(): [number, number] | null { return this.nurHut || !this.F.hat('hut') ? super.rauch() : this.F.ort('hut', [0, -200]); }
   override knochen(n: string): [number, number] { return n === 'head' ? this.kopf() : /Hand|Arm/.test(n) ? this.F.ort('blatt', [0, -90]) : /Foot|Leg/.test(n) ? [0, -20] : [0, -110]; }
+  override wurfhand(): [number, number] | null { return this.F.hat('hand') ? this.F.ort('hand', [0, -90]) : null; }
   override kopf(): [number, number] { const [u, v] = this.F.augen()[0] ?? [10, -130]; return [u, v - 6]; }
   override frei(): void { super.frei(); this.F.frei(); }
 }; };

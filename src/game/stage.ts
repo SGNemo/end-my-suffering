@@ -592,7 +592,7 @@ export class Stage {
   /** Anteil der Kerzen in seiner Krone, die brennen. Gevatter Tod löscht sie. */ krone = 1;
   /** Der Rußgänger schnippt in der Ruhe eine Münze und fängt sie wieder. */
   private muenze(x: number, y: number): void {
-    if (this.t - this.ruht > this.kunst - .2) return; const q = this.t % 2.6, [u, v] = this.held.knochen('leftHand'), p = clamp(q / 1.05), h = 4 * p * (1 - p) * 120, dreh = Math.abs(Math.cos(q * 21)), X = x + u + 8, Y = y + v - 12 - h, w = p < 1 ? 1.2 + 6 * dreh : 1.4;
+    if (this.t - this.ruht > this.kunst - .2) return; const hand = this.held.wurfhand(); if (!hand) return; const q = this.t % 2.6, [u, v] = hand, p = clamp(q / 1.05), h = 4 * p * (1 - p) * 120, dreh = Math.abs(Math.cos(q * 21)), X = x + u + 8, Y = y + v - 12 - h, w = p < 1 ? 1.2 + 6 * dreh : 1.4;
     for (let i = -2; i <= 2; i++) { const b = w * Math.sqrt(1 - (i / 2.6) ** 2); this.r.lines.seg(K.LINE, X - b, Y + i * 1.9, X + b, Y + i * 1.9, 1.4, 2, [1, .93, .66], [1, .68, .24], [.6, .3, .05], .95); } if (p < 1 && dreh > .93) this.r.add.glow(X, Y, 22, [1, .75, .35], 1.1);
   }
   private glimmen(p: Stand, x: number, y: number): void {
