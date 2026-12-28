@@ -106,7 +106,7 @@ function scheinwerfer(st: Stage, a: Actor, s: Stand, x: number, y: number, k: nu
 /** Ihr eigenster Angriff: Die Hände lassen sie hängen, greifen über das Opfer, haken ihm Fäden ein und führen es selbst wie eine Puppe, erst hoch, dann auf die Bretter. */
 function fuehrt(st: Stage, A: Actor, z: Actor, hit: number): void {
   const s = hit / .5, S = von(A), W = bis(A, z, 1.6, -.1); S.greift = z; st.after(hit + .30 * s, () => { S.greift = null; S.ruck = [st.t, st.t]; });
-  zeige(st, A, takte([{ bis: .12, p: P.zieht, weg: .16, z: .4, rot: -.06, fliegt: true }, { bis: .42, p: P.schlaff, weg: .34, z: .6, rot: -.04, fliegt: true }, { bis: .92, p: P.dreht, weg: .36, z: .35, fliegt: true, gross: 1.04 }, { bis: 1.3, p: rast(S, st.t, true), weg: 0, z: .1, fliegt: true }], hit), W, .3);
+  zeige(st, A, takte([{ bis: .12, p: P.l1, weg: .16, z: .4, rot: -.06, fliegt: true }, { bis: .42, p: P.schlaff, weg: .34, z: .6, rot: -.04, fliegt: true }, { bis: .92, p: P.dreht, weg: .36, z: .35, fliegt: true, gross: 1.04 }, { bis: 1.08, p: P.l1b, weg: .20, z: .3, fliegt: true }, { bis: 1.3, p: rast(S, st.t, true), weg: 0, z: .1, fliegt: true }], hit), W, .3);
   const einh = z.at(0)[1] - z.at(1)[1], g = z.size * einh, HUB = 2.7, an: [number, number][] = [[-.26, .52], [.24, .50], [-.10, .92], [.12, .90], [0, .14]], hebt = (q: number): number => q < .24 * s ? 0 : q < hit - .07 ? weich((q - .24 * s) / (.17 * s)) : Math.max(0, 1 - (q - hit + .07) / .07) ** 1.5;
   st.mod(z, hit + .3 * s, (_, q, o) => { const k = hebt(q); o.z += HUB * k; o.rot += (.16 * Math.sin(q * 30) + .10) * k; o.sq *= 1 + .05 * k; });
   st.run(hit + .62 * s, (_, p) => {
@@ -121,7 +121,7 @@ function fuehrt(st: Stage, A: Actor, z: Actor, hit: number): void {
 /** Die Hände reißen ihn aus dem Bild, und er stürzt von oben auf das Opfer. */
 function sturzflug(st: Stage, A: Actor, z: Actor, hit: number): void {
   const s = hit / .5, S = von(A), W = bis(A, z, 1.15, -.12); S.ruck = [st.t, st.t]; const ab = A.at(0); N.staub(st, ab[0], ab[1], { r: 90, al: .4, farbe: HOLZSTAUB });
-  zeige(st, A, takte([{ bis: .17, p: P.hoch, z: 7.4, fliegt: true }, { bis: .38, p: P.hoch, z: 7.8, weg: 1, fliegt: true }, { bis: .49, p: P.faellt, weg: 1, z: 0, fliegt: true, gross: 1.08 }, { bis: .84, p: P.landet, weg: 1, sq: .84, gross: 1.08 }, { bis: 1.04, p: P.schlaff, weg: .92, z: 2.4, fliegt: true }, { bis: 1.42, p: rast(S, st.t, true), weg: 0, z: .3, fliegt: true }], hit), W, .3);
+  zeige(st, A, takte([{ bis: .17, p: P.hoch, z: 7.4, fliegt: true }, { bis: .38, p: P.hoch, z: 7.8, weg: 1, fliegt: true }, { bis: .49, p: P.faellt, weg: 1, z: 0, fliegt: true, gross: 1.08 }, { bis: .84, p: P.landet, weg: 1, sq: .84, gross: 1.08 }, { bis: 1.06, p: P.l2, weg: .92, z: 2.4, fliegt: true }, { bis: 1.42, p: rast(S, st.t, true), weg: 0, z: .3, fliegt: true }], hit), W, .3);
   // Bevor er kommt, liegt sein Schatten schon auf dem Opfer
   st.run(hit, (_, p) => { const [x, y] = z.at(0), k = weich((p - .3) / .6); if (k > .02) st.r.shadows.push([x + 70, y + 4, 60 + 60 * k, .9 * k]); });
   st.after(hit, () => { const [x, y] = z.at(z.size * .5), b = z.at(0)[1]; bossbild(st, x, y, MINT[1], 'faden', 1.57); N.druck(st, x + 60, b, 420, .8, HOLZSTAUB); N.splitter(st, x + 60, b - 6, b, 12, { stoff: 'holz', kraft: .9 }); st.shake(11); st.stoss(.035, x, y); });
@@ -130,7 +130,7 @@ function sturzflug(st: Stage, A: Actor, z: Actor, hit: number): void {
 /** Er wird nach hinten gezogen, losgelassen und schwingt an seinen Fäden quer übers Feld, die Porzellanhände voraus. */
 function pendel(st: Stage, A: Actor, z: Actor, hit: number): void {
   const s = hit / .5, S = von(A), W = bis(A, z, .75, -.1); S.ruck = [st.t, st.t + .1 * s];
-  zeige(st, A, takte([{ bis: .24, p: P.holt, weg: -.20, z: 1.3, rot: -.14, fliegt: true }, { bis: .42, p: P.schwingt, weg: .55, z: .35, rot: -.10, fliegt: true, gross: 1.05 }, { bis: .50, p: P.schwingt, weg: 1, z: .55, rot: .04, fliegt: true, gross: 1.09 }, { bis: .70, p: P.schwingt, weg: 1.12, z: 1.35, rot: .20, fliegt: true, gross: 1.08 }, { bis: 1.18, p: P.schlaff, weg: -.06, z: .8, rot: -.08, fliegt: true }, { bis: 1.52, p: rast(S, st.t, true), weg: 0, z: .1, rot: .05, fliegt: true }], hit), W, .3);
+  zeige(st, A, takte([{ bis: .24, p: P.holt, weg: -.20, z: 1.3, rot: -.14, fliegt: true }, { bis: .42, p: P.schwingt, weg: .55, z: .35, rot: -.10, fliegt: true, gross: 1.05 }, { bis: .50, p: P.schwingt, weg: 1, z: .55, rot: .04, fliegt: true, gross: 1.09 }, { bis: .70, p: P.schwingt, weg: 1.12, z: 1.35, rot: .20, fliegt: true, gross: 1.08 }, { bis: .94, p: P.l2, weg: .55, z: 1.1, rot: .06, fliegt: true, gross: 1.05 }, { bis: 1.18, p: P.schlaff, weg: -.06, z: .8, rot: -.08, fliegt: true }, { bis: 1.52, p: rast(S, st.t, true), weg: 0, z: .1, rot: .05, fliegt: true }], hit), W, .3);
   st.after(hit, () => { const [x, y] = z.at(z.size * .58), b = z.at(0)[1]; bossbild(st, x, y, MINT[1], 'faden', 1.45); N.staub(st, x - 40, b, { r: 120, al: .5, zieht: -120, farbe: HOLZSTAUB }); N.funken(st, x, y, 14, { pal: MINT, winkel: [2.5, 3.9], tempo: [120, 620], boden: b }); st.shake(8); st.stoss(.03, x, y); });
 }
 

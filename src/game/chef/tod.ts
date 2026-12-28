@@ -33,7 +33,7 @@ bewegt('tod', {
 /** Er geht nicht hin. Im nächsten Bild steht er vor dem Opfer, über dessen Scheitel brennt eine Flamme, und er drückt sie aus. Im übernächsten ist er wieder an seinem Platz. */
 function ueber(st: Stage, A: Actor, z: Actor, hit: number): void {
   const s = hit / .5, hand = 76 * A.scale / (w2s(1, 0)[0] - w2s(0, 0)[0]), W: [number, number] = [z.x + .10 + hand - A.x, z.y - .55 - A.y]; // seine Hand hält die Flamme genau über den Scheitel
-  zeige(st, A, takte([{ bis: .12, p: TOD_P.neigt }, { bis: .50, p: TOD_P.ueber, weg: 1 }, { bis: 1.05, p: TOD_P.drueckt, weg: 1 }, { bis: 1.5, p: TOD_P.ruhe, weg: 0 }], hit), W, .01); flamme(st, fingerspitze(st, A, W), .38 * s, .12 * s);
+  zeige(st, A, takte([{ bis: .10, p: TOD_P.neigt }, { bis: .30, p: TOD_P.l1, weg: .45 }, { bis: .50, p: TOD_P.ueber, weg: 1 }, { bis: .84, p: TOD_P.drueckt, weg: 1 }, { bis: 1.14, p: TOD_P.l2, weg: 1 }, { bis: 1.5, p: TOD_P.ruhe, weg: 0 }], hit), W, .01); flamme(st, fingerspitze(st, A, W), .38 * s, .12 * s);
 }
 
 export const TOD_BILD: Chefbild = {
@@ -44,7 +44,7 @@ export const TOD_BILD: Chefbild = {
   aufbau(f) { toeneLaden('tod'); antreten(f.st, 'tod'); stand = Math.random() < .5; const L = new Lichter(f.st, f.c.troops.map(t => t.id)); lichter.set(f, L); },
   /** Ein stiller weißer Ring zieht sich um das Ziel zusammen. */
   schlag(f, A, ziel, hit) {
-    const st = f.st, p = ziel.at(1.2); stand = st.tempo < 4 && !st.calm && !stand; sfx.loeschen(.6); if (stand) ueber(st, A, ziel, hit); else { zeige(st, A, takte([{ bis: .38, p: TOD_P.senkt }, { bis: .48, p: TOD_P.schwingt }, { bis: 1.0, p: TOD_P.loesch }], hit), [0, 0], .01); st.ring(p[0], p[1], 190, 16, [.78, .86, 1], hit + .1, .9, 1); }
+    const st = f.st, p = ziel.at(1.2); stand = st.tempo < 4 && !st.calm && !stand; sfx.loeschen(.6); if (stand) ueber(st, A, ziel, hit); else { zeige(st, A, takte([{ bis: .38, p: TOD_P.senkt }, { bis: .48, p: TOD_P.schwingt }, { bis: .70, p: TOD_P.loesch }, { bis: 1.06, p: TOD_P.l2 }], hit), [0, 0], .01); st.ring(p[0], p[1], 190, 16, [.78, .86, 1], hit + .1, .9, 1); }
     st.after(hit, () => bossbild(st, p[0], stand ? fingerspitze(st, A)()[1] : p[1], [.72, .80, 1], 'stille', 0, 0));
   },
   schritt(f, s, A, vor) {

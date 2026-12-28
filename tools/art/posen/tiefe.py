@@ -5,6 +5,7 @@ import sys, os, json, cv2, numpy as np, onnxruntime as ort
 from scipy import ndimage as nd
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; s = ort.InferenceSession(sys.argv[2]); M, S = np.array([.485, .456, .406]), np.array([.229, .224, .225])
 ANG = json.load(open(R + 'tools/art/posen/boss.json'))
+for n_, v_ in json.load(open(R + 'tools/art/posen/ablauf.json')).items(): ANG[n_]['still'] = {**ANG[n_].get('still', {}), **v_.get('still', {})}
 def duenn(p, t, r):
     """Schnüre und Finger sind für die Schätzung zu dünn: Ihre Tiefe springt und das Netz zerreißt sie in Stücke. Sie bekommen die weich gemittelte Tiefe ihrer Umgebung (`duenn` in boss.json: Breite in Punkten des Blatts)."""
     a = (p[..., 3] > 60).astype('u1'); k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1,) * 2); m = a & ~cv2.morphologyEx(a, cv2.MORPH_OPEN, k); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), 'u1')); g = a.astype('f'); q = cv2.GaussianBlur(t * g, (0, 0), r * 1.6) / np.maximum(cv2.GaussianBlur(g, (0, 0), r * 1.6), 1e-4)
