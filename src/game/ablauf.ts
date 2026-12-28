@@ -2,6 +2,7 @@
  *  Prinz: schnell und gerade, ein Strich quer übers Feld. Totengräber: schwer, rennt mit schleifender Schaufel oder verschwindet im Boden. Rußgänger: springt, rutscht, löst sich in Ruß auf und reitet auf dem Besen heim. Schneider: wirft die Nadel und lässt sich vom Faden ziehen, hin wie zurück. Rotkappe: jagt. Sie rennt tief geduckt, die Schneide schleift Funken aus dem Boden, der Rest ist ein Satz. Trommler: marschiert. Jeder Tritt sitzt auf einem Schlag und schickt eine kleine Welle in den Boden, dazwischen steht er still.
  *  Hier stehen nur Zahlen, Haltungen kommen aus haltung.ts, gezeichnet wird in stage.ts. */
 import { C_FADEN, C_NADEL, C_SPRUNG, T_FELL, T_RENNT, T_LUFT, T_HOCH, T_MARSCH, T_SATZ, X_HOCH, X_PELZ, X_RENNT, X_SCHULTER, WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
+import type { Blattpose } from './bossblatt.ts';
 /** Fester Wert oder Bewegung von, bis innerhalb des Blatts. */ export type Weg = number | readonly [number, number];
 /** Was beim Aufschlagen des Blatts passiert (heldfx.ts). */
 export type Zeichen = 'staub' | 'erde' | 'wuehlt' | 'ausbruch' | 'aufprall' | 'russ' | 'russbahn' | 'russspur' | 'rutscht' | 'pflug' | /* Schneider */ 'nadel' | 'nadelhoch' | 'faden' | 'stramm' | 'schnapp' | 'abseilen' | /* Rotkappe */ 'schleift' | 'laub' | 'pelz' | /* Trommler */ 'tritt' | 'schlagfell' | 'wirbelt' | /* spiel.ts */ 'kerzen' | 'zeigt' | 'stich' | 'schnipp';
@@ -11,6 +12,7 @@ export interface Blatt {
   /** Anteil des Wegs, 0 Anfang bis 1 Ende. Bei Treffern stattdessen Schritte neben dem Standplatz. */ w?: Weg; /** Statt w: Abstand zum Ziel, negativ davor. */ an?: number;
   z?: Weg; /** So tief steckt er im Boden. */ tief?: number; /** Gar nicht zu sehen. */ weg?: boolean;
   strich?: boolean; wisch?: boolean; dehn?: number; /** Der Hut fliegt, 0 bis 1. */ hut?: Weg; tut?: Zeichen;
+  /** Genau diese Zeichnung, statt der nächstliegenden zur Haltung p (heldblatt.ts). */ bild?: Blattpose;
 }
 /** Er kommt immer von vorn und schaut nach rechts (Wunsch des Auftraggebers), nie gespiegelt von der anderen Seite. hieb: fester Hieb, sonst wird gelost. */
 export interface Kettenhieb { b: Blatt[]; hieb?: number; }
@@ -18,18 +20,19 @@ export interface Ablauf {
   /** Je Hieb, u = 0 bis 1 vom Start bis zum Einschlag. */ anlauf: Blatt[][]; /** Weitere Hiebe in derselben Kette, der Reihe nach: Er steht schon am Gegner und kommt jedes Mal anders. */ kette: Kettenhieb[];
   /** Nach dem Einschlag, in Sekunden, für alle Hiebe oder einzeln. */ nach: Blatt[]; nachHieb?: Record<number, Blatt[]>; /** w = 0 am Gegner, 1 zu Hause. */ rueck: Blatt[];
   /** Je Ablauf: nach dem Lauern bis zum Einschlag (0 bis 1), danach (0 bis 1). */ krit: { vor: Blatt[]; nach: Blatt[] }[];
-  /** Leicht, schwer, Schild. */ treff: [Blatt[], Blatt[], Blatt[]]; /** Hiebe, die keinen Bogen der Waffe zeigen. */ ohneBogen?: number[];
+  /** Leicht, schwer, Schild. */ treff: [Blatt[], Blatt[], Blatt[]]; /** Zweiter Ablauf mit Schild, wechselt sich mit dem ersten ab: Er weicht aus. */ weicht?: Blatt[]; /** Hiebe, die keinen Bogen der Waffe zeigen. */ ohneBogen?: number[];
 }
 const WISCH: Blatt = { bis: 1, p: 1.74, w: 1, wisch: true }, lose = (z: Pose, wut = 1): Pose => ({ ...z, wut }), dreh = (z: Pose, grad: number): Pose => ({ ...z, y: z.y + grad });
 /** Derselbe Schritt mit dem anderen Bein vorn. */
+const q = (b: string, lehn = 0, o: Partial<Blattpose> = {}): Blattpose => ({ b, lehn, ...o });
 const andersrum = (z: Pose): Pose => ({ ...z, fr: [-z.fl[0], z.fl[1], z.fl[2]], frr: [-z.flr[0], z.flr[1], 0], fl: [-z.fr[0], z.fr[1], z.fr[2]], flr: [-z.frr[0], z.frr[1], 0] });
 
 // ---------- Kerzenprinz ----------
 const S = WAFFEN.schwert, SR = S.ruhe, ST = S.treff, SZ = S.zurueck;
-const strich = (hoch: number): Blatt[] => [{ bis: .14, p: 1.2 }, { bis: .42, p: 1.13 }, { bis: .57, p: 1.36, w: .82, z: hoch * .7, strich: true }, { bis: .72, p: 1.47, w: 1, z: hoch * .94 }, { bis: .88, p: 1.5, w: 1, z: hoch }, WISCH];
+const strich = (hoch: number): Blatt[] => [{ bis: .14, p: 1.2 }, { bis: .42, p: 1.13 }, { bis: .57, p: 1.36, w: .82, z: hoch * .7, strich: true, ...(hoch < .5 ? { bild: q('l1', .06) } : {}) }, { bis: .72, p: 1.47, w: 1, z: hoch * .94 }, { bis: .88, p: 1.5, w: 1, z: hoch }, WISCH];
 const PRINZ: Ablauf = {
   anlauf: [strich(1.15), strich(.05), strich(0),
-    [{ bis: .12, p: 1.2 }, { bis: .28, p: 1.13 }, { bis: .40, p: 1.36, w: [.05, .36], z: .12 }, { bis: .52, p: 1.43, w: [.36, .66], z: .2 }, { bis: .64, p: 1.5, w: [.66, .88], z: .2 }, { bis: .76, p: 1.56, w: [.88, 1], z: .12 }, { bis: .88, p: 1.62, w: 1 }, WISCH],
+    [{ bis: .12, p: 1.2 }, { bis: .28, p: 1.13 }, { bis: .40, p: 1.36, w: [.05, .36], z: .12, bild: q('l1', .03) }, { bis: .52, p: 1.43, w: [.36, .66], z: .2, bild: q('b1', .05) }, { bis: .64, p: 1.5, w: [.66, .88], z: .2, bild: q('l1', .05) }, { bis: .76, p: 1.56, w: [.88, 1], z: .02, bild: q('l2', -.05), tut: 'rutscht' }, { bis: .88, p: 1.62, w: 1 }, WISCH],
     [{ bis: .12, p: 1.2 }, { bis: .32, p: 1.13 }, { bis: .44, p: 1.36, an: -2.1, strich: true }, { bis: .56, p: 1.76, h: 1, an: -2 }, { bis: .72, p: 1.76, h: 2, an: -1.4, z: .9, strich: true }, { bis: .88, p: 1.67, w: 1, strich: true }, WISCH]],
   kette: [
     { hieb: 2, b: [{ bis: .22, p: 1.36 }, { bis: .56, p: 1.36, w: 1, z: .7, strich: true }, { bis: .80, p: 1.5, w: 1, z: [.7, .2] }, WISCH] },
@@ -46,14 +49,15 @@ const PRINZ: Ablauf = {
   treff: [
     [{ bis: .10, p: ST[0]!, w: [0, -.7], strich: true }, { bis: .22, p: ST[0]!, w: [-.7, -1.05], tut: 'staub' }, { bis: .34, p: ST[1]!, w: [-1.05, -1.2] }, { bis: .56, p: ST[2]!, w: -1.2 }, { bis: .64, p: lose(SZ[5]!, .5), w: [-1, -.5] }, { bis: .72, p: mische(SZ[5]!, SR, .6), w: [-.4, 0] }],
     [{ bis: .22, p: ST[3]!, w: [0, -1.6], z: [.2, .42], strich: true }, { bis: .30, p: ST[3]!, w: [-1.6, -2], z: [.4, .1] }, { bis: .46, p: ST[4]!, w: [-2, -2.4], tut: 'rutscht' }, { bis: .66, p: ST[4]!, w: -2.4 }, { bis: .88, p: ST[5]!, w: -2.4 }, { bis: .97, p: SZ[2]!, w: [-1.8, -.8], z: .3, strich: true }, { bis: 1.06, p: SZ[4]!, w: 0, tut: 'staub' }, { bis: 1.18, p: SZ[5]!, w: 0 }],
-    [{ bis: .30, p: ST[6]!, w: [0, -.9], tut: 'rutscht' }, { bis: .40, p: mische(ST[6]!, SR, .35), w: [-.9, -.5] }, { bis: .50, p: mische(SZ[5]!, SR, .5), w: [-.4, 0] }]],
+    [{ bis: .30, p: ST[6]!, w: [0, -.9], tut: 'rutscht' }, { bis: .40, p: mische(ST[6]!, SR, .35), w: [-.9, -.5], bild: q('w1', .02) }, { bis: .50, p: mische(SZ[5]!, SR, .5), w: [-.4, 0] }]],
+  weicht: [{ bis: .12, p: ST[6]!, w: [0, -1.1], z: [.05, .22], strich: true, bild: q('w2', -.08) }, { bis: .34, p: ST[6]!, w: [-1.1, -1.4], bild: q('w2', -.03), tut: 'staub' }, { bis: .44, p: SZ[5]!, w: [-1.3, -.5], bild: q('l1', .03) }, { bis: .54, p: mische(SZ[5]!, SR, .5), w: [-.4, 0], bild: q('l2', -.03) }],
 };
 
 // ---------- Totengräber ----------
 const G = WAFFEN.schaufel, GR = G.ruhe, GT = G.treff, GZ = G.zurueck;
 /** Schwerer Lauf: vier Schritte, die Schaufel schleift hinterher. ab, bis: Zeitanteile. */
-const rennt = (h: number, ab: number, bis: number): Blatt[] => { const a = haltung(G, h, 1.3), b = andersrum(a), n = 5, f = (i: number) => (i / n) ** 1.25; return Array.from({ length: n }, (_, i): Blatt => ({ bis: ab + (bis - ab) * (i + 1) / n, p: i % 2 ? b : a, w: [f(i), f(i + 1)], z: [.0, .10], ...(i === 0 ? { tut: 'pflug' as const } : {}) })); };
-const stapft = (h: number): Blatt[] => [{ bis: .16, p: 1.13 }, ...rennt(h, .16, .66), { bis: .90, p: 1.5, w: 1, tut: 'staub' }, WISCH];
+const rennt = (h: number, ab: number, bis: number): Blatt[] => { const a = haltung(G, h, 1.3), b = andersrum(a), n = 5, f = (i: number) => (i / n) ** 1.25; return Array.from({ length: n }, (_, i): Blatt => ({ bis: ab + (bis - ab) * (i + 1) / n, p: i % 2 ? b : a, w: [f(i), f(i + 1)], z: [.0, .10], bild: i % 2 ? q('b1', .03) : q('l1', .06), ...(i === 0 ? { tut: 'pflug' as const } : {}) })); };
+const stapft = (h: number): Blatt[] => [{ bis: .16, p: 1.13 }, ...rennt(h, .16, .62), { bis: .72, p: 1.5, w: 1, tut: 'staub', bild: q('l2', -.05) }, { bis: .90, p: 1.5, w: 1, bild: h ? q('k2', .05, { sy: 1.03 }) : q('o1', .02, { sy: 1.03 }) }, WISCH];
 const GRAEBER: Ablauf = {
   anlauf: [stapft(0), stapft(1),
     [{ bis: .12, p: 1.13 }, { bis: .20, p: 1.36, tief: .7, tut: 'erde' }, { bis: .28, p: 1.36, tief: 1.7 }, { bis: .80, p: 1.36, w: [0, 1], weg: true, tut: 'wuehlt' }, { bis: .90, p: 1.5, w: 1, tief: 1.2, tut: 'erde' }, { ...WISCH, z: .5, tut: 'ausbruch' }],
@@ -64,7 +68,7 @@ const GRAEBER: Ablauf = {
     { hieb: 0, b: [{ bis: .24, p: 1.36, tief: .9, tut: 'erde' }, { bis: .58, p: 1.36, w: [0, 1], weg: true }, { bis: .82, p: 1.5, w: 1, tief: .7, tut: 'erde' }, WISCH] },
     { b: [{ bis: .34, p: 1.36, w: [0, 1] }, { bis: .78, p: 1.5, w: 1, tut: 'staub' }, WISCH] }],
   nach: [{ bis: .05, p: 1.76 }, { bis: .24, p: 1.90 }, { bis: 9, p: 2.2 }], nachHieb: { 2: [{ bis: .05, p: 1.76, z: .6 }, { bis: .22, p: 1.9, z: [.8, .7] }, { bis: .30, p: 2.0, z: .3 }, { bis: 9, p: 2.28, tut: 'aufprall' }] },
-  rueck: [{ bis: .10, p: GZ[0]!, w: 0 }, { bis: .17, p: GZ[1]!, w: 0, tief: .7, tut: 'erde' }, { bis: .24, p: GZ[1]!, w: 0, tief: 1.7 }, { bis: .56, p: GZ[1]!, w: [0, 1], weg: true, tut: 'wuehlt' }, { bis: .62, p: GZ[2]!, w: 1, tief: 1.9, tut: 'erde' }, { bis: .69, p: GZ[2]!, w: 1, tief: .9 }, { bis: .77, p: GZ[3]!, w: 1 }, { bis: .87, p: GZ[4]!, w: 1 }, { bis: 1, p: GZ[5]!, w: 1, tut: 'aufprall' }],
+  rueck: [{ bis: .10, p: GZ[0]!, w: 0 }, { bis: .17, p: GZ[1]!, w: 0, tief: .7, tut: 'erde' }, { bis: .24, p: GZ[1]!, w: 0, tief: 1.7 }, { bis: .56, p: GZ[1]!, w: [0, 1], weg: true, tut: 'wuehlt' }, { bis: .62, p: GZ[2]!, w: 1, tief: 1.9, tut: 'erde' }, { bis: .69, p: GZ[2]!, w: 1, tief: .9 }, { bis: .77, p: GZ[3]!, w: 1 }, { bis: .87, p: GZ[4]!, w: 1 }, { bis: 1, p: GZ[5]!, w: 1, tut: 'aufprall', bild: q('l2') }],
   krit: [
     { vor: [{ bis: .2, p: G.krit[1]!, w: 1, strich: true, tut: 'pflug' }, { bis: 1, p: G.krit[1]!, w: 1, dehn: 1.12 }], nach: [{ bis: .5, p: G.krit[1]!, w: 1 }, { bis: 1, p: G.krit[2]!, w: 1, tut: 'aufprall' }] },
     { vor: [{ bis: .12, p: GZ[1]!, tief: .8, tut: 'erde' }, { bis: .2, p: GZ[1]!, tief: 1.8 }, { bis: .74, p: GZ[1]!, w: [0, 1], weg: true, tut: 'wuehlt' }, { ...WISCH, h: 2, z: .9, tut: 'ausbruch' }], nach: [{ bis: .1, p: 1.76, h: 2, w: 1, z: 1.2 }, { bis: .44, p: 1.9, h: 2, w: 1, z: [1.7, 1.4] }, { bis: .54, p: 1.64, h: 0, w: 1, z: .8 }, { bis: 1, p: 1.9, h: 0, w: 1, tut: 'aufprall' }] },
@@ -72,7 +76,8 @@ const GRAEBER: Ablauf = {
   treff: [
     [{ bis: .20, p: GT[0]!, w: [0, -.35], tut: 'erde' }, { bis: .50, p: GT[1]!, w: -.35 }, { bis: .60, p: mische(GT[1]!, GR, .5), w: -.2 }, { bis: .68, p: mische(GT[1]!, GR, .8), w: 0 }],
     [{ bis: .26, p: GT[2]!, w: [0, -1.1], tut: 'pflug' }, { bis: .62, p: GT[3]!, w: -1.1, tut: 'aufprall' }, { bis: .90, p: GT[4]!, w: -1.1 }, { bis: 1.02, p: GZ[3]!, w: -.9 }, { bis: 1.12, p: GZ[4]!, w: [-.6, -.1] }, { bis: 1.24, p: GZ[5]!, w: 0, tut: 'aufprall' }],
-    [{ bis: .34, p: GT[5]!, w: [0, -.4], tut: 'erde' }, { bis: .46, p: mische(GT[5]!, GR, .5), w: -.2 }, { bis: .56, p: GZ[5]!, w: 0 }]],
+    [{ bis: .34, p: GT[5]!, w: [0, -.4], tut: 'erde' }, { bis: .46, p: mische(GT[5]!, GR, .5), w: -.2, bild: q('w1', .02) }, { bis: .56, p: GZ[5]!, w: 0, bild: q('l2') }]],
+  weicht: [{ bis: .10, p: GT[3]!, w: [0, -.25], bild: q('w2', .02, { sy: .94 }), tut: 'staub' }, { bis: .40, p: GT[3]!, w: -.25, bild: q('w2') }, { bis: .50, p: GT[4]!, w: -.15, bild: q('w2', -.04, { sy: 1.05 }) }, { bis: .60, p: GZ[5]!, w: 0, bild: q('l2') }],
 };
 
 // ---------- Rußgänger ----------

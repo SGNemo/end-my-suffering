@@ -123,7 +123,7 @@ def reihe(q, n):
 def blaetter(n, ordner):
     P = {}
     for blatt, namen in B[n]['paare'].items() if 'paare' in B[n] else (('kampf', ['k1', 'k2', 'k3', 'k4']),  # paare: Blätter mit nur zwei Posen, Name und Reihenfolge stehen in boss.json
-         ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)])):  # seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
+         ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)]), *B[n].get('mehr', {}).items()):  # mehr: weitere Blätter mit zwei Figuren, Namen von links nach rechts (Helden: l1 Rennen, l2 Bremsen, o1 Ausholen, o2 Ausschwingen, w1 Abwehren, w2 Ausweichen, t1 Ruhe, t2 Sieg). seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
         if B[n].get('zweier'): namen = namen[:2]  # neue Figuren: auf jedem Blatt genau zwei Posen
         if 'je' in B[n]: namen = namen[:B[n]['je']]  # Blätter mit nur zwei Figuren
         if blatt in B[n].get('anzahl', {}): namen = namen[:B[n]['anzahl'][blatt]]  # einzelne Blätter mit weniger Figuren als die übrigen dieser Figur

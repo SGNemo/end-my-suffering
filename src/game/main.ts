@@ -207,7 +207,7 @@ async function austausch(r: Run, neu: TroopId, bezahlt = false): Promise<void> {
 // ---------- Heldenauswahl ----------
 const figuren = new Map<HeldId, Promise<Held3D>>();
 /** Figur eines Helden, jede wird höchstens einmal geladen. */
-const figur = (id: HeldId): Promise<Held3D> => { let p = figuren.get(id); if (!p) { p = (async () => { if (id === 'schneid' || id === 'rot' || id === 'tromm') await heldenBilder(true); const f = HELDEN[id].figur(); f.waffe = HELDEN[id].waffe; await f.lade(datei('held.glb')); return f; })(); figuren.set(id, p); } return p; };
+const figur = (id: HeldId): Promise<Held3D> => { let p = figuren.get(id); if (!p) { p = (async () => { if (id !== 'prinz') await heldenBilder(true); const f = HELDEN[id].figur(); f.waffe = HELDEN[id].waffe; await f.lade(datei('held.glb')); return f; })(); figuren.set(id, p); } return p; };
 async function nimmHeld(id: HeldId): Promise<void> { const f = await figur(id); stage.setzeHeld(f, HELDEN[id]); sandHeld(HELDEN[id].augen); if (save.set.held !== id) { save.set.held = id; keep(); } }
 const wer = (): HeldEintrag => HELDEN[heldId(save.set.held)];
 /** Vor jedem Run: Wer zieht los? Liefert false, wenn die Person zurück ans Herdfeuer will. */

@@ -3,9 +3,10 @@
  *  Prinz: alles an ihm sind Kerzen und Klinge. Totengräber: kommt aus der Erde und geht dorthin zurück. Rußgänger: kommt auf dem Besen, bleibt nur als Hut. */
 import { C_FADEN, C_NADEL, C_SPRUNG, T_BILD, T_FELL, T_KNIET, T_HOCH, T_MARSCH, X_BILD, X_HOCH, X_PELZ, X_RENNT, X_SCHULTER, WAFFEN, mische, type Pose, type Waffe, type WaffenId } from './haltung.ts';
 import type { Blatt, Weg } from './ablauf.ts';
+import type { Blattpose } from './bossblatt.ts';
 export interface Spielblatt extends Blatt { /** Anteil der Kerzen, die brennen. */ kerzen?: Weg; /** Stärke seines Leuchtens. */ aura?: Weg; /** Nur der Hut ist noch da. */ nurHut?: boolean; }
 export type SpielArt = 'auftritt' | 'sieg' | 'fall' | 'geste';
-export type Spiel = Record<SpielArt, Spielblatt[]> & { /** Ruhe mit wenig Leben. */ matt: Waffe; /** Der Hieb für den Zündpunkt „groll“ (fünf gesammelte Blitze): In ihm steckt die Zeichnung des besonderen Schlags. Mit voller Ladung steht er davor in der letzten Haltung von sieg. */ sonder: number };
+export type Spiel = Record<SpielArt, Spielblatt[]> & { /** Ruhe mit wenig Leben. */ matt: Waffe; /** Der Hieb für den Zündpunkt „groll“ (fünf gesammelte Blitze): In ihm steckt die Zeichnung des besonderen Schlags. Mit voller Ladung steht er davor in der letzten Haltung von sieg. */ sonder: number; /** Zweite Zeichnung für die Ruhe: Sie wechselt sich mit der ersten ab, jedes Mal, wenn er wieder zur Ruhe kommt. */ steht?: Blattpose };
 /** So lange steht das letzte Blatt. */ const BLEIBT = 1e6;
 
 // ---------- Kerzenprinz ----------
@@ -15,10 +16,10 @@ const ZEIGT: Pose = { ...SR, y: 78, h: [0, -.05, 0], hr: [-26, 0, 0], cr: [-34, 
 const S_MATT: Pose = { ...ST[2]!, y: 52, h: [.03, -.16, -.04], hr: [-14, 12, 2], cr: [-20, 26, -6], kr: [-4, 6, -6], g: [-.34, .86, .34], az: -10, el: -62, l: [.12, 1.06, .20], elb: [1, -.3, .2], fr: [-.18, 0, -.24], frr: [-44, 0, 0], fl: [.17, 0, .20], flr: [10, 0, 0], wut: .5 };
 const PRINZ: Spiel = {
   auftritt: [{ bis: .20, p: ST[4]!, kerzen: 0, aura: .1 }, { bis: .50, p: ST[4]!, kerzen: [0, 1], aura: [.1, .6], tut: 'kerzen' }, { bis: .66, p: ST[5]! }, { bis: .74, p: mische(ST[5]!, GRUSS, .5) }, { bis: .98, p: GRUSS }, { bis: 1.06, p: SZ[5]! }, { bis: 1.14, p: mische(SZ[5]!, SR, .6) }],
-  sieg: [{ bis: .22, p: S.krit[1]!, tut: 'staub' }, { bis: .38, p: SZ[5]! }, { bis: BLEIBT, p: GRUSS, tut: 'zeigt' }],
+  sieg: [{ bis: .22, p: S.krit[1]!, tut: 'staub' }, { bis: .38, p: SZ[5]!, bild: { b: 'o2', lehn: -.02 } }, { bis: BLEIBT, p: GRUSS, tut: 'zeigt', bild: { b: 't2' } }],
   fall: [{ bis: .18, p: ST[0]!, w: [0, -.8], strich: true }, { bis: .52, p: ST[1]!, w: [-.8, -1.3], tut: 'staub' }, { bis: .86, p: ST[4]!, w: -1.3, tut: 'rutscht' }, { bis: 1.25, p: ST[5]!, w: -1.3, kerzen: [1, .55], aura: [1, .7] }, { bis: 1.85, p: ST[4]!, w: -1.3, kerzen: [.55, 0], aura: [.7, .12] }, { bis: BLEIBT, p: { ...ST[4]!, h: [0, -.56, -.20], cr: [-8, 56, 0], kr: [-8, 62, 4], wut: 0 }, w: -1.3, kerzen: 0, aura: 0 }],
   geste: [{ bis: .07, p: SZ[5]! }, { bis: .42, p: ZEIGT, tut: 'zeigt' }, { bis: .50, p: mische(SZ[5]!, SR, .5) }],
-  sonder: 4, matt: { ...S, ruhe: S_MATT, leben: [.012, 3.4, 5, .010, 1.9] },
+  steht: { b: 't1' }, sonder: 4, matt: { ...S, ruhe: S_MATT, leben: [.012, 3.4, 5, .010, 1.9] },
 };
 
 // ---------- Totengräber ----------
@@ -26,10 +27,10 @@ const G = WAFFEN.schaufel, GR = G.ruhe, GT = G.treff, GZ = G.zurueck, HEBT = G.k
 const kniet = (tief: number, bis: number): Spielblatt => ({ bis, p: GT[3]!, w: -.5, tief, tut: 'erde', aura: 1 - tief * .8 });
 const GRAEBER: Spiel = {
   auftritt: [{ bis: .24, p: GR, weg: true, tut: 'wuehlt' }, { bis: .34, p: GZ[2]!, tief: 1.75, tut: 'erde' }, { bis: .46, p: GZ[2]!, tief: .85, tut: 'ausbruch' }, { bis: .64, p: GZ[3]!, tief: .1 }, { bis: .80, p: GZ[4]! }, { bis: 1.02, p: GZ[5]!, tut: 'aufprall' }],
-  sieg: [{ bis: .16, p: HEBT }, { bis: .50, p: STICHT, tut: 'aufprall' }, { bis: BLEIBT, p: { ...GR, h: [.02, -.10, -.18], cr: [0, 46, 0], kr: [0, 58, 0] } }],
+  sieg: [{ bis: .16, p: HEBT, bild: { b: 'o1' } }, { bis: .50, p: STICHT, tut: 'aufprall', bild: { b: 't2', lehn: .05 } }, { bis: BLEIBT, p: { ...GR, h: [.02, -.10, -.18], cr: [0, 46, 0], kr: [0, 58, 0] }, bild: { b: 't2' } }],
   fall: [{ bis: .24, p: GT[0]!, w: [0, -.35], tut: 'erde' }, { bis: .50, p: GT[1]!, w: [-.35, -.5] }, { bis: .95, p: GT[3]!, w: -.5, tut: 'aufprall' }, { bis: 1.20, p: GT[4]!, w: -.5 }, kniet(.25, 1.40), kniet(.5, 1.58), kniet(.75, 1.76), { ...kniet(.98, BLEIBT), aura: 0 }],
   geste: [{ bis: .10, p: HEBT }, { bis: .46, p: STICHT, tut: 'stich' }, { bis: .54, p: mische(STICHT, GR, .6) }],
-  sonder: 0, matt: { ...G, ruhe: { ...GT[1]!, y: 48, h: [.02, -.26, -.20], cr: [0, 50, 6], kr: [-6, 34, 6] }, leben: [.008, 6, 3, .020, 1.7] },
+  steht: { b: 't1' }, sonder: 0, matt: { ...G, ruhe: { ...GT[1]!, y: 48, h: [.02, -.26, -.20], cr: [0, 50, 6], kr: [-6, 34, 6] }, leben: [.008, 6, 3, .020, 1.7] },
 };
 
 // ---------- Rußgänger ----------
