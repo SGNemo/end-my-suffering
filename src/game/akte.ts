@@ -44,7 +44,7 @@ export function aktName(route: readonly ChefId[], i: number): string {
 }
 /** Eine Szene. `orte`: nur dort, sonst überall im Akt. `nach`: erst, wenn das schon gesehen wurde (Namen aus `save.set.intros`). */
 export interface Szene { id: string; seite: Seite; orte?: Schauplatz[]; nach?: string; }
-const sz = (bild: string, text: string, mehr: Partial<Omit<Szene, 'id' | 'seite'>> = {}): Szene => ({ id: `unterwegs-${bild}`, seite: { bild, text, nebel: .1, fahrt: ruhe, ...BILDER[bild] }, ...mehr });
+const sz = (bild: string, text: string, mehr: Partial<Omit<Szene, 'id' | 'seite'>> = {}): Szene => ({ id: `unterwegs-${bild}`, seite: { bild, text, nebel: .1, ...(BILDER[bild] ?? { fahrt: ruhe }) }, ...mehr });
 const alt = (k: keyof typeof UNTERWEGS, orte?: Schauplatz[]): Szene => ({ id: `unterwegs-${k}`, seite: UNTERWEGS[k], ...(orte ? { orte } : {}) });
 const TOT = 'niederlage-tod';
 /** Mitte eines Akts: Es kommt die erste, die man noch nicht kennt. Was zum roten Faden gehört, steht vorn. */

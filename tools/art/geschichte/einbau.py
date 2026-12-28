@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 SZENEN = {'szene_neue_bosse': '2_neue_bosse', 'szene_ende_lang': '5_ende_lang', 'ofenhueter_entwurf': 'ofenhueter',
           **{f'szene_{n}': n for n in ('weg_moor', 'weg_schloss', 'weg_hoehle', 'meute', 'meute_neu', 'rast', 'zeit_zurueck')},
-          'szene_neue_bosse_3': '2_letzte_bosse', 'ende_prinz': 'ende_prinz', 'ende_totengraeber': 'ende_grab', 'ende_russgaenger': 'ende_russ', 'ende_schneider': 'ende_schneid', 'ende_rotkappe': 'ende_rot'}  # eigene Namen im Bildpaket
+          'szene_neue_bosse_3': '2_letzte_bosse', 'ende_prinz': 'ende_prinz', 'ende_totengraeber': 'ende_grab', 'ende_russgaenger': 'ende_russ', 'ende_schneider': 'ende_schneid', 'ende_rotkappe': 'ende_rot', 'ende_trommler': 'ende_tromm'}  # eigene Namen im Bildpaket
 SZENEN |= {f'szene_{n}': n for n in ('akt1_titel', 'akt1_reh', 'akt1_fensterladen', 'akt1_brot', 'akt1_stummel', 'akt1_danach', 'akt2_titel', 'akt2_tafel', 'akt2_buch', 'akt2_spiegel', 'akt2_magd', 'akt2_danach', 'akt3_titel', 'akt3_schalter', 'akt3_schlafende', 'akt3_unterschrift', 'akt3_danach', 'finale_tee', 'finale_zwei_kerzen', 'finale_alter_und_tod')}  # src/game/akte.ts
 def ofenhueter(b):
     """Nur das Gesicht aus dem Entwurfsblatt (rechte Hälfte), rechts im Bild, links läuft es ins Dunkel aus: Dort steht der Text."""

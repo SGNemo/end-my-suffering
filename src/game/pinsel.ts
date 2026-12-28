@@ -15,6 +15,8 @@ const STRICHE: Record<string, Strich[]> = {
   schaufel: [{ r: 400, flach: .95, von: -168, bis: 28, dick: 210, rau: .7, tusche: .85, zurueck: .70, spaet: 0, dreh: .06 }],
   // Besen: trockener Pinsel, fast ein ganzer Kreis um das Ziel
   besen: [{ r: 300, flach: .42, von: -205, bis: 110, dick: 150, rau: 1, tusche: .55, zurueck: .12, spaet: 0, dreh: -.10 }, { r: 210, flach: .40, von: 20, bis: -250, dick: 74, rau: .9, tusche: .2, zurueck: .12, spaet: .05, dreh: -.24 }],
+  // Trommelstöcke: zwei kurze, stumpfe Striche, die sich über dem Ziel kreuzen, im Takt nacheinander
+  trommel: [{ r: 300, flach: .60, von: -140, bis: 10, dick: 88, rau: .8, tusche: .6, zurueck: .58, spaet: 0, dreh: .10 }, { r: 300, flach: .60, von: 140, bis: -10, dick: 88, rau: .8, tusche: .45, zurueck: .58, spaet: .07, dreh: -.10 }],
   // Axt: ein kurzer, breiter Hieb von oben, dann reißt sie sie im engen Haken wieder heraus
   axt: [{ r: 345, flach: .78, von: -152, bis: 36, dick: 185, rau: .5, tusche: .7, zurueck: .66, spaet: 0, dreh: .04 }, { r: 190, flach: .70, von: 70, bis: -95, dick: 62, rau: .8, tusche: .35, zurueck: .40, spaet: .06, dreh: -.10 }],
   // Schere: zwei gerade, glatte Klingen, die von oben und unten im Ziel zusammenlaufen

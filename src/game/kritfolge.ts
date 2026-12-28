@@ -1,11 +1,12 @@
 /** Was ein kritischer Treffer in der Welt anrichtet, sobald die Impact-Frames aufbrechen. Bis dahin steht alles still, dann entlädt es sich auf einmal.
- *  Je Waffe ein eigener Ablauf: Das Schwert reißt die Luft entlang seiner Schnitte auf, die Schaufel lässt den Boden in einer Reihe aufbrechen, der Besen wirft einen Wirbel aus Ruß an, die Schere näht das Ziel in der Luft zu und schneidet alles auf, die Axt spaltet die Luft wie Holz.
+ *  Je Waffe ein eigener Ablauf: Das Schwert reißt die Luft entlang seiner Schnitte auf, die Schaufel lässt den Boden in einer Reihe aufbrechen, der Besen wirft einen Wirbel aus Ruß an, die Schere näht das Ziel in der Luft zu und schneidet alles auf, die Axt spaltet die Luft wie Holz, die Trommelstöcke lassen den Boden wie ein Fell schwingen.
  *  Bausteine nur aus natur.ts, Licht nur über schein.ts. Im ruhigen Modus und ab Tempo 4× bleibt es beim einfachen Treffer. */
 import * as N from './natur.ts';
 import { K } from './shaders.ts';
 import { leuchte } from './schein.ts';
 import { reisst, ROT, saum, schereZu } from './naht.ts';
 import { BERNSTEIN, laub } from './rachen.ts';
+import { grundwelle, kies } from './trommel.ts';
 import { AURA, type Actor, type Pal, type Riss, type Stage } from './stage.ts';
 import type { V3 } from './gl.ts';
 
@@ -16,7 +17,7 @@ export function kritfolge(st: Stage, a: Actor, pal: Pal, w: number, g: number): 
   st.after((bild?.halt ?? 0) * .1 + .004, () => {
     const [x, y] = a.at(a.size * .5), [gx, gy] = a.at(0); st.traege(.22); st.shake(30 * g); st.gegenlicht(x, y); st.welle(gx, gy - 30, 1500, 30, .75);
     leuchte(st, 'schlag', x, y - 60, pal, { r: 1750 * g, s: 2.1, lang: 2.4, h: gy - y + 60, wetter: .9 });
-    if (st.waffe === 'schaufel') beben(st, gx, gy, pal, g); else if (st.waffe === 'besen') wirbel(st, gx, gy, pal, g); else if (st.waffe === 'schere') naehte(st, L, x, y, gy, pal, g); else if (st.waffe === 'axt') scheit(st, L[0]!, x, y, gy, pal, g); else spalt(st, L.slice(0, 3), x, y, gy, pal, g);
+    if (st.waffe === 'schaufel') beben(st, gx, gy, pal, g); else if (st.waffe === 'besen') wirbel(st, gx, gy, pal, g); else if (st.waffe === 'schere') naehte(st, L, x, y, gy, pal, g); else if (st.waffe === 'trommel') wirbelschlag(st, x, gx, gy, pal, g); else if (st.waffe === 'axt') scheit(st, L[0]!, x, y, gy, pal, g); else spalt(st, L.slice(0, 3), x, y, gy, pal, g);
   });
 }
 
@@ -33,6 +34,12 @@ function spalt(st: Stage, L: Riss[], mx: number, my: number, gy: number, pal: Pa
   st.after(.30, () => { st.shake(24 * g); st.stoss(.045, mx, my); st.welle(mx, my, 1000, 26, .5); N.explosion(st, mx, my, { r: 215 * g, pal, rauch: [.20, .13, .19], dur: 1.15, dunkel: true }); N.funken(st, mx, my, 70 * g, { pal, tempo: [400, 2200], winkel: [-3.6, .5], leben: [.25, 1], boden: gy, w: 3 }); N.splitter(st, mx, gy - 10, gy, 12 * g, { kraft: 1.3, glut: pal[1], liegt: .3 }); leuchte(st, 'schlag', mx, my, pal, { r: 1500 * g, s: 2, lang: 1.6, h: gy - my, wetter: .7 }); });
 }
 
+/** Trommelstöcke: Ein Wirbel aus fünf Schlägen, jeder dichter am nächsten. Der Boden schwingt in Ringen, die auf das Ziel zulaufen statt von ihm weg, beim letzten springt alles hoch. */
+function wirbelschlag(st: Stage, mx: number, x: number, y: number, pal: Pal, g: number): void {
+  const T = [0, .13, .23, .30, .35], R = Array.from({ length: 24 }, (): [number, number, number] => { const w = rnd(0, 6.28), r = rnd(60, 330) * g; return [x + Math.cos(w) * r, y + Math.sin(w) * r * .3, rnd(.6, 1.3)]; });
+  T.forEach((t, i) => { st.run(.30, q => { const p = q / .30, r = (430 - 40 * i) * g * (1 - p) ** .8 + 24, al = Math.min(1, p / .2) * (.5 + .12 * i), n = 40; for (let j = 0; j < n; j++) { const a = j / n * 6.283, b = (j + 1) / n * 6.283, z = (u: number) => 5 * Math.sin(u * 7 + i * 2 + q * 60); st.r.lines.seg(K.LINE, x + Math.cos(a) * (r + z(a)), y + Math.sin(a) * (r + z(a)) * .3, x + Math.cos(b) * (r + z(b)), y + Math.sin(b) * (r + z(b)) * .3, 2.2 + 3 * p, 15, ...pal, al); } }, t); st.after(t, () => { st.shake(6 + 2 * i); kies(st, x, y, .7 + .12 * i); st.licht(x, y - 20, 420 + 60 * i, pal[1], .8 + .15 * i, .14); }); });
+  st.after(.64, () => { st.shake(28 * g); st.stoss(.045, mx, y - 120); st.welle(mx, y - 60, 1150, 28, .5); grundwelle(st, x, y, 1.2 * g, 800, .4); for (const [u, v, k] of R) if (u > 640 && u < 1890) { N.splitter(st, u, v - 4, v, 2, { k: .9 * k, kraft: 1.5 * k, winkel: [-1.75, -1.4], glut: pal[1], liegt: .8 }); } N.staub(st, x, y, { r: 620 * g, al: .85, dur: 1.4 }); N.funken(st, x, y - 20, 50, { pal, tempo: [400, 1900], winkel: [-2.3, -.8], leben: [.3, 1], boden: y }); });
+}
 /** Axt: Die Luft reißt auf wie ein Holzscheit. Lange Fasern spannen sich über den Spalt, eine nach der anderen reißt, dann fliegt alles nach beiden Seiten. */
 function scheit(st: Stage, l: Riss, mx: number, my: number, gy: number, pal: Pal, g: number): void {
   const c = Math.cos(l.w), s = Math.sin(l.w), len = 620 * g, T = .34, F = Array.from({ length: 15 }, () => ({ u: rnd(-.86, .86), v: rnd(-.10, .10), t: rnd(.07, T), h: rnd(.6, 1.2) })), rau = Array.from({ length: 31 }, () => rnd(-1, 1));

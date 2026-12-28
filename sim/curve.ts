@@ -10,11 +10,11 @@ import type { Meta } from '../src/core/run.ts';
 import { playRun } from './player.ts';
 import type { RunLog } from './player.ts';
 
-/** Schalter: `lang` misst den langen Weg, `finster=3` misst auf dieser Stufe der Finsternis, `held=kerzen` (glueck, tote, faden, pelz, ohne) spielt die gemessenen Runs immer mit diesem Helden, sonst nimmt der Spieler reihum einen, der schon frei ist, `alle` lost auch Bosse aus, die noch nicht fertig sind, `boss=altwolf,tod` nimmt diese immer, wenn ihre Etappe kommt. */
+/** Schalter: `lang` misst den langen Weg, `finster=3` misst auf dieser Stufe der Finsternis, `held=kerzen` (glueck, tote, faden, pelz, takt, ohne) spielt die gemessenen Runs immer mit diesem Helden, sonst nimmt der Spieler reihum einen, der schon frei ist, `alle` lost auch Bosse aus, die noch nicht fertig sind, `boss=altwolf,tod` nimmt diese immer, wenn ihre Etappe kommt. */
 const lang = process.argv.includes('lang'), alle = process.argv.includes('alle'), held = process.argv.find(a => a.startsWith('held='))?.slice(5), fest = process.argv.find(a => a.startsWith('boss='))?.slice(5).split(',') as ChefId[] | undefined;
 const weg = (seed: number, l = lang): ChefId[] => { const r = auslosen(seed, l, alle); for (const c of fest ?? []) { const i = r.findIndex(x => BOSSE[x].stufe === BOSSE[c].stufe); if (i >= 0) r[i] = c; else r.push(c); } return r; };
 /** Welche Spielweise dieser Run hat. Bedingungen wie `tat` in `src/game/helden.ts`. */
-const spiel = (m: Meta, seed: number, wahl?: string): Spielweise | undefined => { if (wahl) return wahl === 'ohne' ? undefined : wahl as Spielweise; const frei: Spielweise[] = ['kerzen', ...m.wins >= 1 ? ['tote' as const] : [], ...m.bestChain >= 16 ? ['glueck' as const] : [], ...m.chefs.length >= 2 ? ['faden' as const] : [], ...m.chefs.length >= 3 ? ['pelz' as const] : []]; return frei[(seed >>> 0) % frei.length]; };
+const spiel = (m: Meta, seed: number, wahl?: string): Spielweise | undefined => { if (wahl) return wahl === 'ohne' ? undefined : wahl as Spielweise; const frei: Spielweise[] = ['kerzen', ...m.wins >= 1 ? ['tote' as const] : [], ...m.bestChain >= 16 ? ['glueck' as const] : [], ...m.chefs.length >= 2 ? ['faden' as const] : [], ...m.chefs.length >= 3 ? ['pelz' as const] : [], ...m.chefs.length >= 4 ? ['takt' as const] : []]; return frei[(seed >>> 0) % frei.length]; };
 const finster = Number(process.argv.find(a => a.startsWith('finster='))?.slice(8) ?? 0);
 const SAVES = Number(process.argv[2] ?? 400), clicks = Number(process.argv[3] ?? .6), marks = [0, 5, 20, 50];
 const pct = (x: number) => `${(100 * x).toFixed(1).padStart(5)} %`, avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);

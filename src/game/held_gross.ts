@@ -10,6 +10,7 @@ import { glut, ladeBild, lage, male } from './intro.ts';
 import type { Ctx, Lage } from './intro.ts';
 import { AUGEN as AUGEN_GRAB } from './intro_grab.ts';
 import { ART_RUSS, AUGEN as AUGEN_RUSS } from './intro_russ.ts';
+import { ART_TROMM, AUGEN as AUGEN_TROMM } from './intro_tromm.ts';
 import { ART_ROT, AUGEN as AUGEN_ROT } from './intro_rot.ts';
 import { ART_SCHNEID, AUGEN as AUGEN_SCHNEID } from './intro_schneid.ts';
 import { AUGEN as AUGEN_PRINZ, FLAMMEN_NAH, PRINZ_AUGEN } from './intro_prinz.ts';
@@ -25,6 +26,7 @@ export const GROSS: Record<string, Grossbild> = {
   grab: { bild: 'p_intro_grab_nah', lage: lage(0, 0, -60, -40, 1.02), art: ART_GRAB, licht: [30, 130, 255], kern: [150, 225, 255], glut: 0, flammen: [], augen: AUGEN_GRAB.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
   russ: { bild: 'p_intro_russ_nah', lage: lage(0, 0, -50, -10, 1.02), art: ART_RUSS, licht: [160, 80, 255], kern: [235, 190, 255], glut: 0, flammen: [], augen: AUGEN_RUSS },
   schneid: { bild: 'p_intro_schneid_nah', lage: lage(0, 0, -50, -70, 1.02), art: ART_SCHNEID, licht: [255, 50, 60], kern: [255, 190, 180], glut: 0, flammen: [], augen: AUGEN_SCHNEID.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
+  tromm: { bild: 'p_intro_tromm_nah', lage: lage(0, 0, -30, 20, 1.02), art: ART_TROMM, licht: [255, 190, 40], kern: [255, 236, 160], glut: .4, flammen: [], augen: AUGEN_TROMM.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
   rot: { bild: 'p_intro_rot_nah', lage: lage(0, 0, -20, -30, 1.02), art: ART_ROT, licht: [255, 80, 20], kern: [255, 200, 130], glut: .4, flammen: [], augen: AUGEN_ROT.map(a => ({ ...a, m: a.m.map(([x, y]): [number, number] => [x, y]) })) },
   zahnfee: { ...FEE, bild: 'p_gross_zahnfee', glanz: .3, augen: [{ x: 321.5, y: 423, R: 17.5, s: -1, m: [[304, 414], [312, 412.5], [322, 412], [332, 415], [338, 420], [337, 432], [330, 439], [318, 441], [308, 436], [303, 425]] }, { x: 446, y: 424, R: 17.5, s: 1, m: [[431, 421], [437, 416], [446, 413], [456, 412.5], [462, 415], [463, 425], [459, 435], [450, 441], [440, 440], [432, 433]] }] },
   zahnfee2: { ...FEE, bild: 'p_gross_zahnfee_2', glanz: .55, augen: [{ x: 321.5, y: 423, R: 17, s: -1, m: [[306, 420], [322, 420], [331, 422], [337, 425.5], [333, 433], [322, 437], [312, 434], [307, 427]] }, { x: 446.5, y: 422, R: 17, s: 1, m: [[432, 425.5], [440, 421.5], [447, 420], [462, 419.5], [460, 428], [454, 434], [446, 437], [437, 433]] }] },

@@ -7,7 +7,7 @@ import type { CardId, Spielweise } from '../src/core/data.ts';
 import { BUILDS, BUILD_IDS, gehoert } from '../src/core/builds.ts';
 import * as R from '../src/core/run.ts';
 
-const ALLE: Spielweise[] = ['kerzen', 'glueck', 'tote', 'faden', 'pelz'];
+const ALLE: Spielweise[] = ['kerzen', 'glueck', 'tote', 'faden', 'pelz', 'takt'];
 const spiel = (o: Partial<Setup>, bis = 120): { l: Step[][]; c: Combat } => {
   const c = new Combat({ hp: 99999, maxHp: 99999, cards: [], troops: [], enemies: ['riese', 'riese'], tier: 8, seed: 5, ...o }), l: Step[][] = [];
   while (c.t < bis && !c.over) { const i = c.next(); if (i) l.push(i.steps); }
@@ -86,4 +86,25 @@ test('Rotkappe: Als Wolf heilt sie sich nicht, der Korb heilt beim Absetzen, mit
   const a = alle({ ...o, cards: [...cards, 'korb'] }, 200), korb = a.filter(s => s.by === 'korb'); assert.ok(korb.length > 0 && korb.every(s => s.pelz === 'ab' && s.amount === B.pelz.korb)); assert.ok(a.filter(s => s.kind === 'heilung').every(s => !s.main.wolf));
   const w = alle({ ...o, cards: [...cards, 'wolfsstunde'] }, 200), i = w.findIndex(s => s.pelz === 'an'); assert.ok(i >= 0); assert.ok(w.slice(i).every(s => s.main.wolf && s.pelz !== 'ab'));
   const g = alle({ ...o, cards: [...cards, 'grossezaehne', 'reisszahn'] }, 200); assert.ok(g.some(s => s.by === 'grossezaehne' && s.kind === 'rachen')); assert.ok(g.filter(s => s.kind === 'rachen').some(s => s.hits.length === 2));
+});
+test('Trommler: Jeder vierte Hieb spielt das stärkste Glied der letzten Kette verstärkt noch einmal', () => {
+  const { l } = spiel({ spiel: 'takt', cards: ['gewitter', 'klinge'], enemies: ['riese'] }, 300); let zahl = 0, trommeln = 0, letzte: Step[] = [];
+  for (const k of l) {
+    const hieb = k.find(s => s.by === 'main'), t = k.filter(s => s.kind === 'trommel'); if (!hieb) { assert.equal(t.length, 0); continue; }
+    zahl++; assert.equal(hieb.main.takt, zahl % B.takt.ab); assert.equal(t.length, zahl % B.takt.ab === 0 ? 1 : 0);
+    if (t[0]) {
+      trommeln++; const stark = letzte.filter(s => s.hits.some(h => h.dmg)).sort((a, b) => b.amount - a.amount)[0]!; assert.equal(t[0].echo!.length, 1);
+      assert.ok(t[0].amount >= stark.amount * B.takt.mal - 9, `${t[0].amount} aus ${stark.amount}`); assert.ok(letzte.some(s => s.kind === t[0]!.echo![0]!.kind && s.by === t[0]!.echo![0]!.by));
+    }
+    letzte = k.filter(s => s.by !== 'gegner' && s.kind !== 'trommel');
+  }
+  assert.ok(trommeln > 5); assert.equal(alle({ cards: ['gewitter'] }, 300).filter(s => s.kind === 'trommel').length, 0);
+});
+test('Trommler: seine Karten wirken beim Trommelschlag', () => {
+  const o = { spiel: 'takt' as const, troops: [{ id: 'knecht' as const }] }, mit = (c: CardId, x: Partial<Setup> = {}) => spiel({ ...o, ...x, cards: ['gewitter', c] }, 240).l.filter(k => k.some(s => s.kind === 'trommel'));
+  for (const k of mit('donnerfell')) assert.equal(k.filter(s => s.by === 'donnerfell' && s.kind === 'blitz').length, 1);
+  for (const k of mit('gleichschritt')) assert.ok(k.some(s => s.actor === 'knecht' && s.mods.includes('gleichschritt')));
+  const g = mit('generalmarsch').flatMap(k => k.filter(s => s.by === 'generalmarsch')); assert.ok(g.length > 1 && g.every(s => s.zuend === 'marsch' && s.echo!.length > 1));
+  const dauer = (c: CardId[]) => { const r = spiel({ ...o, cards: c, kraft: { hp: 999, dmg: 0 } }).c; return r.t / r.swings; }; assert.ok(dauer(['trommelwirbel']) < dauer([]) * .85);
+  const z = spiel({ ...o, cards: ['zugabe'], enemies: Array.from({ length: 5 }, () => 'ratte' as const), tier: 0 }, 240).l.flat(); assert.ok(alle({ ...o, cards: ['zugabe'], enemies: ['ritter', 'ritter', 'ritter'], tier: 2 }, 400).concat(z).filter(s => s.mods.includes('zugabe')).length > 0);
 });
