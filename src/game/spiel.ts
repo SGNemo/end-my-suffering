@@ -39,10 +39,10 @@ const SCHNIPPT: Pose = { ...BR, y: 62, hr: [-6, -4, 4], cr: [6, -4, -4], kr: [-6
 const VERBEUGT: Pose = { ...TIPPT, h: [.03, -.12, -.10], hr: [-10, 10, 0], cr: [-10, 34, 4], kr: [-8, 20, -6], l: [.16, 1.50, .42] };
 const RUSS: Spiel = {
   auftritt: [{ bis: .34, p: { ...BZ[1]!, y: 80 }, w: [-3.6, -1.5], z: [2.5, 1.7], tut: 'russspur' }, { bis: .54, p: { ...BZ[2]!, y: 80 }, w: [-1.5, -.1], z: [1.7, .7] }, { bis: .64, p: BZ[3]!, z: [.7, .2] }, { bis: .78, p: BZ[4]!, tut: 'staub' }, { bis: .96, p: BZ[5]! }],
-  sieg: [{ bis: .22, p: B.kunst[1]![1] }, { bis: .44, p: TIPPT, tut: 'schnipp' }, { bis: 1.70, p: VERBEUGT }, { bis: BLEIBT, p: VERBEUGT, bild: { b: 'o2' } }],
+  sieg: [{ bis: .22, p: B.kunst[1]![1] }, { bis: .44, p: TIPPT, tut: 'schnipp' }, { bis: BLEIBT, p: VERBEUGT, bild: { b: 't2' } }],
   fall: [{ bis: .18, p: BT[0]!, w: [0, -.6], tut: 'staub' }, { bis: .34, p: BT[2]!, w: [-.6, -1.2], z: [.5, .2] }, { bis: .84, p: BT[3]!, w: -1.4, tut: 'staub' }, { bis: 1.24, p: { ...BT[3]!, kr: [-26, -6, 12], l: [.16, 1.0, .16], elb: [1, 0, .2] }, w: -1.4, aura: [1, .4], tut: 'russ' }, { bis: 1.40, p: BT[3]!, w: -1.4, nurHut: true, aura: 0, tut: 'russ' }, { bis: 1.56, p: BT[3]!, w: -1.4, z: [0, -1.1], nurHut: true, aura: 0 }, { bis: BLEIBT, p: BT[3]!, w: -1.4, z: -1.45, nurHut: true, aura: 0, tut: 'staub' }],
   geste: [{ bis: .08, p: mische(BR, SCHNIPPT, .5) }, { bis: .40, p: SCHNIPPT, tut: 'schnipp' }, { bis: .48, p: mische(BR, SCHNIPPT, .4) }],
-  sonder: 4, matt: { ...B, ruhe: { ...BR, y: 40, h: [.03, -.16, -.06], hr: [-10, 12, 4], cr: [-6, 30, 4], kr: [-10, 10, -10], fr: [-.16, 0, -.16], frr: [-36, 0, 0], fl: [.17, 0, .18], flr: [14, 0, 0], g: [-.30, 1.04, .34], az: 0, el: -88, l: [.16, .92, .16], elb: [1, 0, -.3], faust: .7, wut: .3 }, leben: [.022, 4.2, 6, .016, 2.6] },
+  steht: { b: 't1' }, sonder: 4, matt: { ...B, ruhe: { ...BR, y: 40, h: [.03, -.16, -.06], hr: [-10, 12, 4], cr: [-6, 30, 4], kr: [-10, 10, -10], fr: [-.16, 0, -.16], frr: [-36, 0, 0], fl: [.17, 0, .18], flr: [14, 0, 0], g: [-.30, 1.04, .34], az: 0, el: -88, l: [.16, .92, .16], elb: [1, 0, -.3], faust: .7, wut: .3 }, leben: [.022, 4.2, 6, .016, 2.6] },
 };
 // ---------- Schneider ----------
 const C = WAFFEN.schere, CR = C.ruhe, CT = C.treff, CZ = C.zurueck, STEHT = CZ[4]!, GRUESST: Pose = { ...CR, y: 40, hr: [-4, 20, 0], cr: [-2, 44, 0], kr: [0, 20, 0], l: [.02, 1.26, .22] }, SITZT: Pose = { ...CT[4]!, h: [0, -.82, -.30], cr: [-10, 10, 0], kr: [0, 30, 0], g: [-.50, .10, .20], az: 0, el: -4, fr: [.10, 0, .50], fl: [.16, 0, .30], wut: 0 };
