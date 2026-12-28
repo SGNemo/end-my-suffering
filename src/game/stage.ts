@@ -540,7 +540,7 @@ export class Stage {
     const br = Math.sin(t * 2.6 + a.phase), born = clamp((t - a.born) / .5); o.sq *= 1 + .006 * br; if (a.float) o.z += .16 * br;
     a.ort = [o.x, o.y]; const [x, y] = w2s(o.x, o.y, o.z), [sx, sy] = w2s(o.x, o.y); const eigen = this.maler.get(a.sprite), hexe = a.sprite === 'hexe', tod = a.sprite === 'tod', boss = hexe || tod || a.sprite === 'faenger', geg = this.r.hatGegner(a.sprite) ? gegnerBild(a.sprite, t, a.phase, a.clip, a.dead, o.sprung, o.gang, a.film) : null, f = boss || eigen || a.zeichner || geg ? '' : a.fest || (o.bild && !a.dead ? `${a.sprite}_${o.bild}` : frameOf(a.sprite, t, a.phase, a.clip, a.dead));
     if (a.schein) { const c = a.schein, k = (1 - die) * (.85 + .15 * Math.sin(t * 5)); this.r.lights.push({ x, y: y - a.size * 30, r: 380, s: .75 * k, c }); this.r.add.glow(x, y - a.size * 28, a.size * 58, c, .34 * k, 1.1); }
-    this.r.shadows.push([sx + 8, sy + 2, a.shadow * (1 - .1 * Math.min(4, o.z)), (1 - die) * born]);
+    this.r.shadows.push([sx + 8, sy + 2, a.shadow * (geg ? .8 : 1) * (1 - .1 * Math.min(4, o.z)), (geg ? .7 : 1) * (1 - die) * born]);
     atmen(this, a, x, y, this.adt);
     if (o.mit) this.r.lights.push({ x: x - 30, y: y - a.size * 45, r: 230 + 40 * a.size, s: o.mit * Math.min(.85, 2 / a.size), c: a.left ? [.62, .76, 1] : [.95, .80, .62] });
     if (!a.dead && (a.bleed || a.gift || a.brand)) anhaltend(this, a, x, y, this.adt); if (a.reif && !a.dead && a.bleed) reif(this, a);
