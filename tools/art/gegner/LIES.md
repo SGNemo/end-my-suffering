@@ -79,4 +79,6 @@ Echtes Foto eines Wesens, ein Teil des Körpers ist zur flachen schwarzweißen T
 - `tinte` in `aus_foto.json` (Vielecke in Bildpunkten des Fotos) sagt, was gezeichnet ist. `aus_foto.py` macht daraus `_tinte.png`, nimmt dort die Farbe heraus und deckelt das Weiß (`papier`): Es darf im Dunkeln nie heller sein als der Held. `fotofigur.py` richtet die Flächen dort zur Kamera, so bleiben sie flach und bekommen keinen Glanz.
 - `vorne: 90` für Tiere, die auf dem Foto von der Seite zu sehen sind: Danach zeigt die Nase wie bei allen anderen nach -y, gedreht wird in `<name>.py` auf etwa -74 Grad, damit sie nach links schauen.
 - Reihe `s` (Scharren, nur der Hirsch) ist eine Schleife wie die Ruhe, das Spiel spielt sie über `film` am `Actor` ab.
+- Haltungen folgen den Posenblättern des Auftraggebers (`gemini-paket/ideen-wip/<name>_posen.jpg`: Ausholen, Schlag, Treffer, Tod). Vergleichen, bevor jemand sie ändert.
+- Offene Flügel des Galgenraben: Der angelegte Flügel aus dem Foto lässt sich nicht aufklappen, er zerknittert. Deshalb schneidet `fluegel.py <galgenrabe_posen.jpg> <werk>/form` die offenen aus dem Posenblatt, `galgenrabe.py` hängt sie als gewölbte Flächen an die Schulter (`offen` 0 bis 1). Muster für jedes weitere Wesen mit Flügeln.
 - Starkes Einknicken (Hirsch geht auf die Knie): Der IK-Löser findet es nur, wenn Elle und Röhre schon vorgebeugt sind.
