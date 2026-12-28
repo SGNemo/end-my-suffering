@@ -61,7 +61,7 @@ function rad(st: Stage, x: number, y: number, z: number, D: number, dreh: number
 /** Der Wurf: Er lässt es los, es schlägt auf dem Boden auf, rollt Funken schlagend ins Ziel, prallt ab und kommt im hohen Bogen in seine Hand zurück. Mit Glut im Reif brennt eine Spur hinter ihm. */
 function wurf(st: Stage, A: Actor, z: Actor, hit: number, heiss: number): void {
   const los = hit * .46, heim = .52, [ax, ay] = A.at(0), v = figur!.in(P.wirft, 'nabe', [-107, -89]), a: P2 = [ax + v[0] * A.scale - 10, ay + v[1] * A.scale], [zx, zb] = z.at(0), D = 146 + 26 * heiss, b: P2 = [zx + 34 + z.size * 6, zb - D * .47], weg = Math.abs(a[0] - b[0]);
-  zeige(st, A, [{ bis: hit * .16, p: P.holt }, { bis: hit * .38, p: P.holtweit, sq: 1.03, zittert: heiss > .3 ? 2 : 0 }, { bis: los + .07, p: P.wirft, wisch: true, weg: .05 }, { bis: hit + heim - .02, p: P.wartet, weg: .05 }, { bis: hit + heim + .16, p: P.faengt, sq: .97 }], bis(A, z, 2.4), .2);
+  zeige(st, A, [{ bis: hit * .16, p: P.holt }, { bis: hit * .38, p: P.holtweit, sq: 1.03, zittert: heiss > .3 ? 2 : 0 }, { bis: los + .07, p: P.wirft, wisch: true, weg: .05 }, { bis: hit + .05, p: P.l2, weg: .06 }, { bis: hit + heim - .02, p: P.wartet, weg: .05 }, { bis: hit + heim + .16, p: P.faengt, sq: .97 }], bis(A, z, 2.4), .2);
   st.after(los, () => { staub(st, ax - 60, ay + 6, { r: 70, al: .4 }); /* TON: Schwung, das Rad fliegt los */ });
   let zuletzt = 0, funk = 0; const spur: P2[] = [];
   st.run(hit + heim, q => {
@@ -92,7 +92,7 @@ function ramme(st: Stage, A: Actor, z: Actor, hit: number): void {
 }
 /** Ohne Bänder: Er wartet nicht mehr, bis das Rad zurückkommt. Er springt heran und schlägt es im Bogen durch das Opfer. */
 function hiebImZorn(st: Stage, A: Actor, z: Actor, hit: number): void {
-  zeige(st, A, [{ bis: hit * .18, p: P.tobt2, sq: .95 }, { bis: hit * .62, p: P.stemmt, weg: .82, z: .5, fliegt: true }, { bis: hit * .80, p: P.stemmt2, weg: .88 }, { bis: hit, p: P.schlaegt, weg: 1, wisch: true }, { bis: hit + .26, p: P.schlaegt, weg: 1.03, gross: 1.06 }, { bis: hit + .52, p: P.holt, weg: .12, z: .3, fliegt: true }, { bis: hit + .62, p: P.tobt, weg: .06 }], bis(A, z, 2.5), .2);
+  zeige(st, A, [{ bis: hit * .18, p: P.tobt2, sq: .95 }, { bis: hit * .34, p: P.l1, weg: .28, fliegt: true }, { bis: hit * .48, p: P.l1b, weg: .55, fliegt: true }, { bis: hit * .62, p: P.stemmt, weg: .82, z: .5, fliegt: true }, { bis: hit * .80, p: P.stemmt2, weg: .88 }, { bis: hit, p: P.schlaegt, weg: 1, wisch: true }, { bis: hit + .26, p: P.schlaegt, weg: 1.03, gross: 1.06 }, { bis: hit + .52, p: P.holt, weg: .12, z: .3, fliegt: true }, { bis: hit + .62, p: P.tobt, weg: .06 }], bis(A, z, 2.5), .2);
   const s = z.at(z.size * .5); st.run(hit + .3, q => { const k = klemm((q - hit * .78) / (hit * .22)), al = 1 - klemm((q - hit) / .3); if (k <= 0) return; let p: P2 | null = null; for (let i = 0; i <= 14; i++) { const w = -.9 + 2.5 * i / 14 * aus(k), e: P2 = [s[0] + 60 + 170 * Math.cos(w + 2.0), s[1] - 20 - 150 * Math.sin(w + .4) * -1 * .8]; if (p) st.r.lines.seg(K.SCHWEIF, p[0], p[1], e[0], e[1], 5 + 16 * i / 14, 10, ROT[0], ROT[1], ROT[2], .55 * al * i / 14); p = e; } });
   st.after(hit * .62, () => { const [x, y] = A.at(0); staub(st, x, y + 4, { r: 90, al: .45 }); st.shake(5); }); einschlag(st, z, hit, .3);
 }

@@ -39,10 +39,11 @@ function flamme(g: Ctx, t: number): void {
   g.save(); for (let i = 0; i < 5; i++) { const q = (t * .55 + i * .37) % 1, s = i % 2 ? 1 : -1; g.globalAlpha = Math.sin(Math.PI * q); g.fillStyle = i % 3 ? '#19e6cf' : '#aefff4'; zunge(g, 320 + s * (72 + 34 * q + 10 * Math.sin(t * 3 + i)), 288 - 190 * q, 26 * (1 - .5 * q), 9 * (1 - .4 * q), s * .3, t, i); } g.restore();
 }
 /** Was das Licht gerade tut. `lang` reckt sich, `flach` sackt zusammen, `schaut` wendet das Gesicht nach vorn oder zurück, `lacht` im Flug mit wehenden Flammen, `schreit`, `angst` entdeckt oder getroffen, `ring` ist zerteilt und züngelt um das Opfer, `leer` verlischt, `trauer` ist fast fort. */
-type Form = 'lang' | 'flach' | 'schaut' | 'lacht' | 'schreit' | 'angst' | 'ring' | 'leer' | 'trauer';
+type Form = 'l1' | 'l2' | 'lang' | 'flach' | 'schaut' | 'lacht' | 'schreit' | 'angst' | 'ring' | 'leer' | 'trauer';
 /** Welche Zeichnung wie steht. Köder und echtes Licht nehmen genau dieselben. zwei: zeigt das Gesicht von vorn. */
 function haltung(form: Form | null, zwei: boolean, offen: boolean, t: number): Blattpose {
   const ruhe = zwei ? 'r1' : 'k1', bang = Math.floor(t / 1.7) % 2 ? 'r3' : 'k3', n = Math.sin(t * 1.3);
+  if (form === 'l1' || form === 'l2') return { b: form }; // Blatt _ablauf: fliegt voran, bläst den Rauch weg
   if (form === 'lang') return { b: offen ? bang : ruhe, sy: 1.1, sx: .94 }; if (form === 'flach') return { b: offen ? 'k3' : ruhe, sy: .78, sx: 1.12 };
   if (form === 'schaut') return { b: zwei ? 'k1' : 'r1' }; if (form === 'lacht') return { b: 'k2', rot: -.10, sx: 1.06 }; if (form === 'schreit' || form === 'ring') return { b: 'r2', sx: 1.05, sy: 1.05 };
   if (form === 'angst') return { b: 'k3', lehn: -.10 }; if (form === 'leer') return { b: 'k4' }; if (form === 'trauer') return { b: 'r4' };
@@ -100,12 +101,12 @@ function maler(st: Stage, F: Blattfigur): Selbstmaler {
 
 /** Komet: sackt zusammen, reckt sich, schießt flach durch das Opfer und kommt zerfasert zurück. */
 function komet(st: Stage, a: Actor, ziel: Actor, hit: number): void {
-  const w = bis(a, ziel, .6), s = hit / .5; zeige(st, a, takte([{ bis: .15, p: 'flach', weg: -.03, zittert: 1 }, { bis: .28, p: 'lang', weg: -.08, z: .3, sq: 1.08 }, { bis: .36, p: 'lacht', weg: .30, z: .9, spur: true, fliegt: true }, { bis: .49, p: 'lacht', weg: .98, z: .35, spur: true, fliegt: true, gross: 1.12 }, { bis: .62, p: 'flach', weg: 1.02, z: .5, gross: 1.15 }, { bis: .80, p: 'lacht', weg: .96, z: .8 }, { bis: .92, p: 'lang', weg: .90, z: 1.3 }, { bis: 1.18, p: 'lacht', um: true, spur: true, weg: 0, z: .5, fliegt: true }, { bis: 1.32, p: 'flach', weg: 0 }], hit), w);
+  const w = bis(a, ziel, .6), s = hit / .5; zeige(st, a, takte([{ bis: .15, p: 'flach', weg: -.03, zittert: 1 }, { bis: .28, p: 'lang', weg: -.08, z: .3, sq: 1.08 }, { bis: .36, p: 'l1', weg: .30, z: .9, spur: true, fliegt: true }, { bis: .49, p: 'lacht', weg: .98, z: .35, spur: true, fliegt: true, gross: 1.12 }, { bis: .68, p: 'l2', weg: 1.02, z: .5, gross: 1.15 }, { bis: .80, p: 'lacht', weg: .96, z: .8 }, { bis: .92, p: 'lang', weg: .90, z: 1.3 }, { bis: 1.18, p: 'lacht', um: true, spur: true, weg: 0, z: .5, fliegt: true }, { bis: 1.32, p: 'flach', weg: 0 }], hit), w);
   st.after(.28 * s, () => { const [x, y] = a.at(1), b = a.at(0)[1]; N.funken(st, x, y, 9, { pal: GAS, boden: b, k: .8 }); kreise(st, x, b, 150, 2); });
 }
 /** Umzüngeln: teilt sich, fliegt zu beiden Seiten und kreist als Zungen eng um das Opfer, bis es zündet. */
 function umzuengeln(st: Stage, a: Actor, ziel: Actor, hit: number): void {
-  const w = bis(a, ziel, 0, 0), s = hit / .5; zeige(st, a, takte([{ bis: .06, p: 'flach', weg: 0 }, { bis: .18, p: 'schreit', weg: .04, z: .15, zittert: 1, gross: 1.12 }, { bis: .31, p: 'schreit', weg: .92, z: .7, spur: true, fliegt: true }, { bis: .96, p: 'ring', weg: 1 }, { bis: 1.12, p: 'schreit', weg: .84, z: 1.1 }, { bis: 1.32, p: 'lacht', um: true, spur: true, weg: 0, z: .5, fliegt: true }, { bis: 1.46, p: 'flach', weg: 0 }], hit), w);
+  const w = bis(a, ziel, 0, 0), s = hit / .5; zeige(st, a, takte([{ bis: .06, p: 'flach', weg: 0 }, { bis: .18, p: 'schreit', weg: .04, z: .15, zittert: 1, gross: 1.12 }, { bis: .31, p: 'l1', weg: .92, z: .7, spur: true, fliegt: true }, { bis: .96, p: 'ring', weg: 1 }, { bis: 1.16, p: 'l2', weg: .84, z: 1.1 }, { bis: 1.32, p: 'lacht', um: true, spur: true, weg: 0, z: .5, fliegt: true }, { bis: 1.46, p: 'flach', weg: 0 }], hit), w);
   st.after(.31 * s, () => st.run(.6 * s, (q, p) => { const [x, y] = ziel.at(0); for (let i = 0; i < 4; i++) { const u = q * 9.5 + i * 1.57; N.feuer(st, x + Math.cos(u) * 84, y + 6 + 24 * Math.sin(u), 150, { pal: GAS, breite: 58, amp: .55 * Math.sin(Math.PI * p), saat: i * .23 }); } }));
 }
 let wechsel = 0, vollbild = 0, /** So lange wirbeln die Lichter, da brennt kein Gas unter ihnen. */ wirbelt = 0;

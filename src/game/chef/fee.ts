@@ -164,9 +164,9 @@ export const DREIZEHN_BILD: Chefbild = {
   /** Zwei Angriffe im Wechsel: Sie schließt die Hand, und die Knospe schließt sich um das Opfer. Oder sie kippt den Teller aus, und Ranken laufen über die Tafel. */
   schlag(f, A, ziel, hit) {
     const st = f.st, voll = st.tempo < 4 && !st.calm; art = voll ? 1 - art : 0; sfx.ranken(hit / st.tempo);
-    if (art) { spiele(st, A, takte([{ bis: .16, p: DP.heb }, { bis: .24, p: DP.kipp, wisch: true, gross: 1.05 }, { bis: .78, p: DP.kipp, gross: 1.05 }, { bis: 1.25, p: DP.schaut }], hit)); const h = A.at(0), m = A.scale; ranken(st, [h[0] - 100 * m, h[1] - 210 * m], ziel, hit); }
+    if (art) { spiele(st, A, takte([{ bis: .09, p: DP.l1 }, { bis: .16, p: DP.heb }, { bis: .24, p: DP.kipp, wisch: true, gross: 1.05 }, { bis: .62, p: DP.kipp, gross: 1.05 }, { bis: .94, p: DP.l2, gross: 1.04 }, { bis: 1.25, p: DP.schaut }], hit)); const h = A.at(0), m = A.scale; ranken(st, [h[0] - 100 * m, h[1] - 210 * m], ziel, hit); }
     else {
-      spiele(st, A, takte([{ bis: .40, p: DP.offen }, { bis: .50, p: DP.zu, wisch: true, gross: 1.05 }, { bis: .92, p: DP.zu, gross: 1.05 }, { bis: 1.2, p: DP.zieht }], hit)); rose(st, ziel, hit);
+      spiele(st, A, takte([{ bis: .18, p: DP.l1, gross: 1.02 }, { bis: .40, p: DP.offen }, { bis: .50, p: DP.zu, wisch: true, gross: 1.05 }, { bis: .72, p: DP.zu, gross: 1.05 }, { bis: 1.0, p: DP.l2, gross: 1.04 }, { bis: 1.2, p: DP.zieht }], hit)); rose(st, ziel, hit);
       st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, ABEND, 'rose', 2.9); });
     }
   },

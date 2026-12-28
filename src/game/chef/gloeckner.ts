@@ -69,7 +69,7 @@ function zugkette(st: Stage, A: Actor, bis: number): void {
 /** Er duckt sich, springt übers halbe Feld und schlägt die Handglocke vor dem Opfer in den Boden. Danach setzt er in einem Satz zurück. */
 function springt(st: Stage, A: Actor, ziel: Actor, hit: number, T: (t: Takt[]) => Takt[]): void {
   const s = hit / .5, weg: [number, number] = [ziel.x + 2.95 - A.x, ziel.y - .25 - A.y], b = () => w2s(A.x, A.y);
-  spiele(st, 'gloeckner', A, T([{ bis: .19, b: 'duckt', sq: .90, zittert: .8 }, { bis: .42, b: 'sprung', weg: .82, z: 1.7, rot: -.10, fliegt: true, sq: 1.12 }, { bis: .49, b: 'saust', weg: 1, z: .5, rot: -.06, fliegt: true }, { bis: .74, b: 'sitzt', weg: 1, zittert: 1.8, sq: .84 }, { bis: 1.02, b: 'stemmt', weg: 1 }, { bis: 1.10, b: 'duckt', weg: 1, sq: .92 }, { bis: 1.38, b: 'zurueck', weg: 0, z: .0, rot: .05, fliegt: true }, { bis: 1.56, b: 'duckt', sq: .86 }]), weg, .3 * s);
+  spiele(st, 'gloeckner', A, T([{ bis: .11, b: 'l1', weg: .10 }, { bis: .19, b: 'duckt', weg: .10, sq: .90, zittert: .8 }, { bis: .42, b: 'sprung', weg: .82, z: 1.7, rot: -.10, fliegt: true, sq: 1.12 }, { bis: .49, b: 'saust', weg: 1, z: .5, rot: -.06, fliegt: true }, { bis: .74, b: 'sitzt', weg: 1, zittert: 1.8, sq: .84 }, { bis: 1.02, b: 'l2', weg: 1 }, { bis: 1.10, b: 'duckt', weg: 1, sq: .92 }, { bis: 1.38, b: 'zurueck', weg: 0, z: .0, rot: .05, fliegt: true }, { bis: 1.56, b: 'duckt', sq: .86 }]), weg, .3 * s);
   st.mod(A, .28 * s, (p, _, o) => { o.z += 4 * 1.5 * p * (1 - p); }, 1.10 * s);
   st.after(.19 * s, () => { const [x, y] = b(); N.staub(st, x + 30, y + 4, { r: 330, al: .85, dur: 1.3, farbe: MOOR }); N.splitter(st, x, y - 8, y, 14, { k: .9, kraft: 1.1 }); N.druck(st, x, y, 420, .5, MOOR); st.shake(10); });
   st.after(1.38 * s, () => { const [x, y] = b(); st.shake(8); N.staub(st, x, y + 4, { r: 240, al: .7, dur: 1.1, farbe: MOOR }); });
@@ -92,7 +92,7 @@ export const GLOECKNER_BILD: Chefbild = {
     const st = f.st, voll = st.tempo < 4, s = hit / .5, T = (t: Takt[]) => t.map(x => ({ ...x, bis: x.bis * s })); sfx.glocke(); art = voll && !st.calm ? 1 - art : 0;
     if (art) springt(st, A, ziel, hit, T);
     else { // Er greift in die Kette über sich und reißt sie herunter, die große Glocke kommt
-      spiele(st, 'gloeckner', A, T([{ bis: .20, b: 'greift', sq: 1.06 }, { bis: .27, b: 'reisst' }, { bis: .62, b: 'zerrt', zittert: 1.3, sq: .92 }, { bis: 1.0, b: 'zerrt' }]), [0, 0], .32 * s);
+      spiele(st, 'gloeckner', A, T([{ bis: .20, b: 'greift', sq: 1.06 }, { bis: .27, b: 'reisst' }, { bis: .62, b: 'zerrt', zittert: 1.3, sq: .92 }, { bis: 1.04, b: 'l2' }]), [0, 0], .32 * s);
       st.after(.06 * s, () => { const p = A.at(4.2); if (voll) zugkette(st, A, .21 * s); N.funken(st, p[0] + 40, p[1] - 60, 10, { pal: GUSS, boden: A.at(0)[1], leben: [.2, .6] }); });
       st.after(.27 * s, () => { const p = A.at(0); st.shake(9); N.staub(st, p[0], p[1] + 4, { r: 240, al: .7, dur: 1.1, farbe: MOOR }); N.splitter(st, p[0], p[1] - 10, p[1], 8, { k: .7 }); });
       if (voll) st.after(.10 * s, () => schwingt(st, ziel, hit - .10 * s));

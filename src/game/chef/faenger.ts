@@ -36,7 +36,7 @@ const wirbel = (von: number, je: number, runden = 1, mehr: Partial<Satz> = {}): 
 /** Er gleitet übers Feld, stößt mit der Flöte zu und tanzt in einer Drehung zurück, den Rücken schon zum Opfer. */
 function tanzstoss(st: Stage, A: Actor, ziel: Actor, hit: number): void {
   const s = hit / .5, weg = bis(A, ziel, 2.95), [x0, y0] = A.at(1.4), W = wirbel(.84, .09, 1);
-  zeige(st, A, takte([{ bis: .15, p: P.kreuzt, sq: 1.05 }, { bis: .37, p: P.gleitet, weg: .93, fliegt: true, gross: 1.03 }, { bis: .44, p: P.stich, wisch: true, weg: 1, gross: 1.08 }, { bis: .84, p: P.stich, weg: 1, gross: 1.08 }, ...W.map((w, i) => ({ ...w, weg: 1 - (i + 1) / 3, fliegt: true, z: i === 1 ? .5 : i ? 0 : .3 })), { bis: 1.45, p: P.aus }], hit), weg);
+  zeige(st, A, takte([{ bis: .15, p: P.kreuzt, sq: 1.05 }, { bis: .21, p: P.l1, weg: .26, fliegt: true }, { bis: .28, p: P.l1b, weg: .52, z: .15, fliegt: true }, { bis: .37, p: P.gleitet, weg: .93, fliegt: true, gross: 1.03 }, { bis: .44, p: P.stich, wisch: true, weg: 1, gross: 1.08 }, { bis: .64, p: P.stich, weg: 1, gross: 1.08 }, { bis: .84, p: P.l2, weg: 1, gross: 1.08 }, ...W.map((w, i) => ({ ...w, weg: 1 - (i + 1) / 3, fliegt: true, z: i === 1 ? .5 : i ? 0 : .3 })), { bis: 1.45, p: P.aus }], hit), weg);
   // Ein Band aus grünem Rauch zeigt seine Spur
   for (let i = 0; i < 7; i++) st.after((.16 + .03 * i) * s, () => { const [u, v] = ziel.at(1.4), k = i / 7, x = x0 + (u + 150 - x0) * k, y = y0 + (v - y0) * k + 26 * Math.sin(i * 1.3); N.rauch(st, x, y, { r: 52, weit: 16, n: 1, al: .5, dur: 1.1, steig: 18, farbe: RAUCH, sanft: true }); st.licht(x, y, 300, GRUEN, .6, .4); });
   st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .55), b = ziel.at(0)[1]; bossbild(st, x, y, GRUEN, 'noten', 3.1); st.shake(11); klirrt(st, x, y, b, 1.3); wirf(st, 'noten', x, y, b, 5, { kraft: .8, hoch: [64, 100], rand: GRUEN, liegt: .8 }); st.licht(x, y, 760, GRUEN, 1.4, .5); st.welle(x, y, 520, 14, .4); });
@@ -74,7 +74,7 @@ export const FAENGER_BILD: Chefbild = {
   },
   /** Fünf Noten schlagen nacheinander ein. */
   schlag(f, A, ziel, hit) {
-    const st = f.st, p = floete(A), voll = st.tempo < 4, b = w2s(ziel.x, ziel.y)[1]; A.spielt = 0; sfx.pfiff(); art = voll && !st.calm ? 1 - art : 0; if (art) return tanzstoss(st, A, ziel, hit); const los = hit * .3; zeige(st, A, takte([...wirbel(0, .062, 2), { bis: .43, p: P.takt, wisch: true, gross: 1.05 }, { bis: .92, p: P.takt, gross: 1.05 }, { bis: 1.2, p: P.aus }], hit));
+    const st = f.st, p = floete(A), voll = st.tempo < 4, b = w2s(ziel.x, ziel.y)[1]; A.spielt = 0; sfx.pfiff(); art = voll && !st.calm ? 1 - art : 0; if (art) return tanzstoss(st, A, ziel, hit); const los = hit * .3; zeige(st, A, takte([...wirbel(0, .062, 2), { bis: .43, p: P.takt, wisch: true, gross: 1.05 }, { bis: .68, p: P.takt, gross: 1.05 }, { bis: .98, p: P.l2, gross: 1.05 }, { bis: 1.2, p: P.aus }], hit));
     st.after(los, () => schiess(st, 'noten', [p[0], p[1] - 40], () => ziel.at(ziel.size * .55), voll ? 7 : 3, (hit - los) / .72, { hoch: 118, weit: 110, bogen: 60, rand: GRUEN, schweif: zug(st, 1.2), an: (x, y, i) => { klirrt(st, x, y, b, i ? .7 : 1.1); if (i % 2 === 0) st.licht(x, y, 560, GRUEN, 1, .35); } }));
     st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5); bossbild(st, x, y, GRUEN, 'noten', 2.9); N.einschlag(st, x, y, b, { kraft: voll ? .95 : .5, pal: LIED, stoff: null, staub: RAUCH }); });
   },
