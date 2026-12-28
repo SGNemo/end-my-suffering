@@ -6,7 +6,8 @@ def baue():
     global A
     A,o,K=figur('galgenrabe',1.45,IK,relief=.6,fleck=.4); A.o.rotation_euler=(0,0,math.radians(-70)); A.o.location=(.15,0,0); return A
 Z={'becken':(0,0,0,0,0,-.03),'fl1.L':(0,0,0),**fuesse()}
-def fluegel(w,spreiz=1.): return {'fl1.L':(62*w,0,-26*spreiz*max(0,w)),'fl2.L':(34*w,0,-10*max(0,w)),'fl1.R':(-66*w,0,18*spreiz*max(0,w)),'fl2.R':(-30*w,0,0)}   # w: 0 angelegt, 1 hoch über dem Rücken, unter 0 nach unten geschlagen
+def fluegel(w,spreiz=1.):   # w: 0 angelegt, 1 hoch über dem Rücken, unter 0 nach unten geschlagen. Der gezeichnete Flügel hängt schräg am Körper, er hebt sich um zwei Achsen
+    l=(46,-46,0) if w>0 else (10,-10,0); return {'fl1.L':tuple(v*w for v in l),'fl2.L':(20*w,-16*w,0),'fl1.R':(-66*w,0,18*spreiz*max(0,w)),'fl2.R':(-30*w,0,0)}
 def in_der_luft(h,y=0.): return {'becken':(0,0,0,0,y,h),'z_fuss.L':(34*min(1,h*4),0,0,0,y+.10*min(1,h*4),h*.94),'z_fuss.R':(34*min(1,h*4),0,0,0,y+.06*min(1,h*4),h*.90)}
 def gang(u,f):   # ein flatternder Hüpfer je Runde
     p=math.sin(math.pi*max(0,min(1,(u-.18)/.64))); k=weich(u/.18)*(1-weich((u-.18)/.14))+.7*weich((u-.78)/.10)*(1-weich((u-.90)/.10)); w=.75*math.sin(2*math.pi*(u*2-.12))*max(p,.0)+.12*k
@@ -23,6 +24,6 @@ def haltung(z,u,f):
     elif z=='t':
         H=lage(u,[(0,H_(Z,in_der_luft(.14,.10),fluegel(.75),{'becken':(-20,-8,8),'hals':(-20,0,10),'kopf':(-16,14,12),'schwanz':(14,0,0)})),(.4,H_(Z,fluegel(-.12),{'becken':(8,0,0,0,.03,-.07),'hals':(8,0,-4),'kopf':(6,-6,0)})),(1,Z)])
     else:   # ein letzter Flügelschlag, dann liegt er mit offenem Flügel da
-        lieg=H_(Z,{'becken':(4,-72,6,.10,0,-.40),'brust':(4,0,0),'hals':(12,0,-10),'kopf':(4,-10,-8),'schwanz':(-6,0,0),'fl1.L':(24,0,-8),'fl2.L':(12,0,0),'fl1.R':(-8,0,0),'z_fuss.L':(30,-60,0,.24,.10,.16),'z_fuss.R':(34,-60,0,.20,.06,.30)})
-        H=lage(u,[(0,H_(Z,in_der_luft(.10),fluegel(.6),{'becken':(-16,0,0),'hals':(-14,0,8)})),(.22,H_(Z,in_der_luft(.16),fluegel(.9),{'becken':(-24,-16,0),'kopf':(-16,0,0)})),(.5,lieg),(.62,H_(lieg,{'fl1.L':(14,0,0),'becken':(0,5,0,0,0,.03)})),(.76,lieg),(1,lieg)])
+        lieg=H_(Z,{'becken':(14,-16,8,.02,-.06,-.46),'brust':(8,0,0),'hals':(20,0,-14),'kopf':(8,-20,-10),'schwanz':(-14,0,0),'fl1.L':(16,-10,0),'fl2.L':(10,-6,0),'fl1.R':(-34,0,8),'fl2.R':(6,0,0),'z_fuss.L':(40,0,0,0,.22,.02),'z_fuss.R':(46,0,0,0,.26,.02)})
+        H=lage(u,[(0,H_(Z,in_der_luft(.10),fluegel(.6),{'becken':(-16,0,0),'hals':(-14,0,8)})),(.22,H_(Z,in_der_luft(.16),fluegel(.9),{'becken':(-24,-16,0),'kopf':(-16,0,0)})),(.5,lieg),(.62,H_(lieg,{'fl1.L':(12,-10,0),'fl1.R':(-12,0,0),'becken':(0,3,0,0,0,.03)})),(.76,lieg),(1,lieg)])
     A.stelle(H,f)

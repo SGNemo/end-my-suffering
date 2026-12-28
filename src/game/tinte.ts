@@ -2,6 +2,7 @@
  *  Tinte ist schwarz und nass, sie leuchtet nie. Was hell ist, kommt vom Papier darunter und bleibt dunkler als der Held. */
 import type { Step } from '../core/combat.ts';
 import type { V3 } from './gl.ts';
+import { TODZEIT } from './gegnerbild.ts';
 import { rauch, splitter, spritzer, staub } from './natur.ts';
 import { leuchte } from './schein.ts';
 import { LEAF, type Actor, type Pal, type Stage } from './stage.ts';
@@ -26,22 +27,23 @@ export function befallen(st: Stage, a: Actor, x: number, y: number): void {
 /** Der Hirsch senkt den Kopf und scharrt, bis er losrennt oder stolpert. TON: Hufe scharren, Schnauben */
 function scharrt(st: Stage, a: Actor): void {
   a.film = { reihe: 's', t0: st.t, dur: 12, u: p => p * 12 / .92 % 1 }; const [x, y] = a.at(1.5), [, b] = a.at(0);
-  rauch(st, x - 95, y, { r: 40, n: 3, weit: 26, al: .4, farbe: [.62, .66, .78], steig: 8, zieht: -70, dur: 1.1, sanft: true }); staub(st, x - 60, b, { r: 150, al: .7, dur: .9, farbe: ERDE });
+  rauch(st, x - 95, y, { r: 40, n: 3, weit: 26, al: .4, farbe: [.62, .66, .78], steig: 8, zieht: -70, dur: 1.1, sanft: true }); staub(st, x - 60, b, { r: 150, al: .7, dur: .9, farbe: ERDE }); leuchte(st, 'schlag', x - 90, y, BLASS, { s: .9 });
 }
 /** Eine Kette hat ihn erwischt: Die Vorderbeine knicken ein, er rutscht und kommt wieder hoch. TON: Sturz, Hufe auf Stein */
 function stolpert(st: Stage, a: Actor): void {
   a.clip = null; a.film = { reihe: 'd', t0: st.t, dur: 1.5, fest: true, u: p => .40 * Math.min(1, Math.sin(Math.PI * Math.min(1, p * 1.02)) * 1.5) }; const [x, y] = a.at(0);
-  st.after(.26, () => { staub(st, x - 50, y, { r: 230, al: .85, dur: 1.1, farbe: ERDE }); splitter(st, x - 50, y - 6, y, 11, { stoff: 'krume', farbe: BODENKRUME, r: [4, 12], kraft: .8, liegt: .8 }); kleckst(st, x - 40, y - 60, y, .9); leuchte(st, 'schlag', x - 40, y - 70, BLASS, { s: 1.1 }); st.shake(7); });
+  st.after(.26, () => { staub(st, x - 50, y, { r: 230, al: .85, dur: 1.1, farbe: ERDE }); splitter(st, x - 50, y - 6, y, 11, { stoff: 'krume', farbe: BODENKRUME, r: [4, 12], kraft: .8, liegt: .8 }); kleckst(st, x - 90, y - 24, y, .5, -1); leuchte(st, 'schlag', x - 40, y - 70, BLASS, { s: 1.5 }); st.shake(7); });
 }
 /** Der Torfmann stemmt sich aus seiner eigenen Tinte. TON: nasses Aufreißen, tiefes Stöhnen */
 function steht(st: Stage, a: Actor): void {
   a.dead = 0; a.wartet = false; a.clip = null; a.film = { reihe: 'd', t0: st.t, dur: 1.15, fest: true, u: p => { const k = Math.max(0, (p - .06) / .94); return .74 * (1 - k * k * (3 - 2 * k)); } }; const [x, y] = a.at(0);
-  kleckst(st, x, y - 24, y, 1.1); leuchte(st, 'schlag', x + 20, y - 90, BLASS, { s: 1.1 }); st.shake(4);
-  st.after(.45, () => { kleckst(st, x, y - 90, y, .7); staub(st, x, y, { r: 150, al: .5, dur: .9, farbe: ERDE }); });
+  kleckst(st, x, y - 14, y, .6); leuchte(st, 'schlag', x + 20, y - 90, BLASS, { s: 1.6 }); st.shake(4);
+  st.after(.45, () => { kleckst(st, x - 30, y - 70, y, .4, -1); staub(st, x, y, { r: 150, al: .5, dur: .9, farbe: ERDE }); });
 }
 /** Der Todesschrei der Alraune: Er läuft als Welle durch die Luft und reißt die Kette ab. TON: gellender Schrei, plötzliche Stille */
 function schreit(st: Stage, a: Actor, held: Actor): void {
-  const [x, y] = a.at(a.size * .62), [, b] = a.at(0), [hx, hy] = held.at(1.6); kleckst(st, x, y, b, 1.2);
+  if (a.dead) { a.film = { reihe: 'd', t0: st.t, dur: .6, fest: true, u: p => .12 + .12 * p }; a.dead = st.t + .6 - .24 * TODZEIT; } // sie bäumt sich auf und schreit, erst danach fällt sie
+  const [x, y] = a.at(a.size * .62), [, b] = a.at(0), [hx, hy] = held.at(1.6); st.after(.5, () => kleckst(st, x, b - 8, b, .3));
   for (let i = 0; i < 3; i++) st.after(i * .11, () => { st.welle(x, y, 620 - i * 90, 20, .55); st.ring(x, y, 30, 560 - i * 110, PAPIER, .55, .8, .55); });
   leuchte(st, 'schlag', x, y, BLASS, { s: 1.7 }); st.shake(9);
   st.after(.28, () => { st.welle(hx, hy, 240, 14, .3); splitter(st, hx + 40, hy, held.at(0)[1], 8, { stoff: 'fetzen', farbe: SCHWARZ, r: [4, 11], kraft: .7, winkel: [2.4, 3.9], liegt: .5 }); });
