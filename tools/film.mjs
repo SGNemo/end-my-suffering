@@ -22,6 +22,8 @@ await p.evaluate(async ([f, sz]) => { const s = window.__spiel; s.startFight({ .
 // Einzelne Effekte ohne Kampf: hält den Kampf an und ruft den Schritt direkt auf
 const EINZEL = { hieb: 'schlag', krit: 'schlag', blitz: 'blitz', priesterin: 'blitz', blut: 'blutung', platzen: 'platzen', bluttakt: 'takt', gift: 'gift', gifttakt: 'gifttakt', seuche: 'seuche', strahl: 'strahl', welle: 'welle', feuer: 'feuer', feuertakt: 'feuertakt', feuerstoss: 'feuerstoss', schild: 'schild', heilung: 'heilung' };
 // SCHWACH=1: alle Gegner sterben am ersten Treffer, zeigt den letzten Schlag eines Kampfs
+// HALB=1: alle Gegner stehen kurz über der Hälfte, zeigt den Umschwung im Bosskampf (wende.ts)
+if (process.env.HALB) await p.evaluate(() => { const f = window.__spiel.fight; for (const e of f.c.enemies) { e.hp = Math.round(e.maxHp * .51); const h = f.hp.get('e' + e.uid); if (h) h.hp = e.hp; } });
 if (process.env.SCHWACH) await p.evaluate(() => { for (const e of window.__spiel.fight.c.enemies) e.hp = 1; });
 // LEBEN=1: so viel Leben hat der Held noch, zeigt die angeschlagene Haltung und seinen Fall
 if (process.env.LEBEN) await p.evaluate(v => { const f = window.__spiel.fight; f.c.hp = f.mainHp = v; }, +process.env.LEBEN);

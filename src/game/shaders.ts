@@ -1,5 +1,6 @@
 /** GLSL. Die Formeln stammen aus dem abgenommenen Look-Clip (schwarzer Stich, Farbe kommt nur mit dem Licht). */
 import { SPUR } from './arena.ts';
+import { TIEFE } from './luft.ts';
 import { SCHLAG } from './impact.ts';
 import { FORMLICHT } from './heldlicht.ts';
 import { SCHATTEN, SCHATTENWERTE } from './schatten.ts';
@@ -58,7 +59,7 @@ vec3 sp(vec2 p){ return texture(uSp,vec2(p.x/1920.,1.-p.y/1080.)).rgb*4.; }
 // Ein Schattenlicht wird zur Seite hin schwächer, damit der Rest des Platzes dunkel bleibt
 uniform float uLx[6];
 float ort(float x,int i){ float d=(x-uLx[i])/540.; return .16+1.06*exp(-d*d); }
-uniform float uWarm; uniform vec3 uMo,uDunst,uStrahl; uniform vec4 uLuft,uStr,uFe[5]; uniform vec3 uFd[5];
+uniform float uWarm; uniform vec4 uWut; uniform vec3 uMo,uDunst,uStrahl; uniform vec4 uLuft,uStr,uFe[5]; uniform vec3 uFd[5];
 // Regentropfen in Pfützen: Ringe, die aufgehen und verlaufen. xy Neigung, z Helligkeit
 vec3 ringe(vec2 p,float s,float t){ vec2 g=p/vec2(s,s*.55), z=floor(g), f=fract(g)-.5; float h=fract(sin(dot(z,vec2(127.1,311.7)))*43758.5), h2=fract(h*57.3), u=fract(t*(.7+.5*h2)+h), n=floor(t*(.7+.5*h2)+h); vec2 m=(vec2(fract(h*13.7+n*.37),fract(h*71.3+n*.61))-.5)*.5, d=f-m; float r=length(d), w=sin((r-u*.42)*60.)*exp(-pow((r-u*.42)*17.,2.))*(1.-u)*(1.-u); return vec3(d/max(r,.01)*w,max(w,0.)); }
 // Bühne: Hinter Held und Boss tritt die Welt zurück (dunkler, ohne Dunst), damit ihr eigenes Leuchten trägt. xy Mitte, zw Ausdehnung; uBf ihre Farbe, die auf dem Boden um ihre Füße liegt, uBy ihr Fußpunkt.
@@ -79,7 +80,12 @@ vec3 luft(vec3 c,vec2 p,vec2 uv,vec3 L,float bg){ float Y=-14.-22.*log(max(1.-te
 float faden(vec2 p,float w,float len,float v,float s){ p.x+=p.y*.09; float c=floor(p.x/w), h=fract(sin(c*127.1+s)*43758.55), g=fract(h*91.7), y=fract((p.y-uT*v*(.85+.3*g))/(len*7.)+h*13.)*7.; return y>1.?0.:sin(y*3.14)*(1.-sst(.35,1.15,abs((fract(p.x/w)-.5-(g-.5)*.7)*w)))*step(.3,h); }
 // Schnee: Flocken in einer Tiefe, sinken langsam und schaukeln. Auch sie sieht man fast nur im Licht
 float flocke(vec2 p,float w,float v,float g,float s){ p.x+=uT*w*.16+sin(p.y*.006+uT*.45+s)*w*.30; float c=floor(p.x/w); p.y-=uT*v*(.8+.4*fract(sin(c*91.3+s)*4375.5)); vec2 z=vec2(c,floor(p.y/w)), f=vec2(p.x,p.y)/w-z-.5; float h=fract(sin(dot(z,vec2(127.1,311.7))+s)*43758.5), k=fract(h*57.3); f+=.62*(vec2(k,fract(h*91.7))-.5); return step(.42,h)*(.35+.65*k)*(1.-sst(g*.25,g,length(f)*w)); }
-void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(uN,p/1024.).rgb;
+// Tiefe: Fährt die Kamera, bleibt zurück, was weiter hinten steht. uPar: Mitte und Größe der Kamera, uPar2: ihr Versatz und wie stark der Ort sich staffelt
+uniform vec4 uPar; uniform vec3 uPar2;
+float fern(vec2 P){ float Y=-14.-22.*log(max(1.-texture(uW,vec2(clamp(P.x/1920.,.001,.999),clamp(P.y/1080.,.001,.998)*.72727)).r,.02)); return 1./(1.+max(0.,Y-${TIEFE.ab.toFixed(2)})/${TIEFE.weit.toFixed(2)}*uPar2.z); }
+vec2 hinten(vec2 p,float f){ return uPar.xy+((p-uPar.xy)*uPar.z+uPar2.xy*(1.-f))/(1.+(uPar.z-1.)*f); }
+vec2 staffel(vec2 p){ float f=1.; vec2 P=p; for(int i=0;i<9;i++){ P=hinten(p,f); float g=fern(P); if(g>=f-.02) break; f=max(f-.1,g); } f=max(f,fern(P)); return hinten(p,f); }
+void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); if(uPar2.z>0.&&p.y<620.) uv=staffel(p)/vec2(1920.,1080.); vec2 pw=uv*vec2(1920.,1080.); vec3 n1=texture(uN,p/1024.).rgb;
   // Laub, Gras und Zweige gehen im Wind, Druckwellen biegen sie weg
   float wi=texture(uW,vec2(clamp(uv.x,.002,.998)*.375,(720.+clamp(uv.y,.004,.996)*270.)/990.)).r*uWind; if(wi>.02){ vec2 q=vec2(sin(uT*1.1+p.x*.011+p.y*.017)+.5*sin(uT*2.7+p.x*.035),.35*sin(uT*1.7+p.x*.02))*1.9; for(int i=0;i<3;i++){ if(uSt[i].w<=0.) continue; vec2 d=p-uSt[i].xy; float l=length(d)+1., f=l-uSt[i].z*1150.; q+=d/l*uSt[i].w*13.*exp(-f*f/26000.)*exp(-uSt[i].z*2.2); } uv-=q*wi/vec2(1920.,1080.); }
   vec3 al=texture(uC,uv).rgb, m=texture(uM,uv).rgb, fe=texture(uF,uv).rgb, h=texture(uH,uv).rgb, no=texture(uNo,uv).rgb, a=texture(uP,uv).rgb, b=texture(uQ,uv).rgb; al*=al; m*=m*.5; fe*=fe*2.; h*=h*2.; a*=a*4.; b*=b*4.;
@@ -93,10 +99,11 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); vec3 n1=texture(u
   vec3 weit=uE[0]*a.r*ort(p.x,0)+uE[1]*a.g*ort(p.x,1)+uE[2]*a.b*ort(p.x,2)+uE[3]*b.r*ort(p.x,3)+uE[4]*b.g*ort(p.x,4)+uE[5]*b.b*ort(p.x,5);
   float fl=1.+.11*sin(uT*17.+p.x*.004)+.07*sin(uT*29.+1.+p.x*.009);
   float wo=uLuft.z>0.?.42+1.15*sst(.30,.68,texture(uN,(p*vec2(.20,.36)+uT*vec2(3.2,1.1))/1024.).g):1.; // Wolken ziehen vor dem Mond vorbei
+  if(uWut.a>0.){ vec3 w=uWut.rgb/max(max(uWut.r,uWut.g),max(uWut.b,.01)); fe=mix(fe,dot(fe,vec3(.45,.4,.15))*(w*1.9+.06),uWut.a); m=mix(m,m*(w*1.7+.15),uWut.a*.8); } // Wut des Bosses färbt das stehende Licht
   float bg=buehne(p); vec3 c=m*uTint*.46*uMo*wo*(1.-.45*uDim)*(1.-.5*sm)*(1.-.62*bg)+fe*.55*uWarm*(1.-.45*bg)*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*zahm(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*zahm(uWet)*1.1*(1.-.4*sm);
   if(G>.03) c+=zahm(sp(p+n.xy*vec2(130.,-60.))*.6+sp(p+vec2(n1.g-.5,0.)*70.)*.4)*G*G*.42*(1.-.6*sm); // Nässe und Politur spiegeln jeden Effekt als Streifen
   c+=uDunst*sst(.62,1.,G)*(.10+.50*wo)*(1.-.55*uDim)*(1.-.6*sm)*(1.+3.*ring)+uDunst*nass*haut*.05*(1.-.5*uDim); // in Pfützen steht der helle Dunst des Himmels, Lachen glänzen ruhig mit
-  c+=glut; for(int i=0;i<2;i++){ vec2 d=(p-vec2(uBu[i].x,uBy[i].y))/vec2(uBu[i].z*1.35,uBu[i].z*.46); float f=exp(-dot(d,d)); c+=uBf[i]*f*((al+.006)*(.55+.45*n1.g)+G*G*.10*exp(-d.x*d.x*3.)); } c=luft(c,p,uv,L,bg); if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05); if(uSchnee>0.) c+=(flocke(p,38.,46.,1.7,1.)*.55+flocke(p,74.,78.,2.7,5.)*.8+flocke(p,170.,140.,5.5,9.)*.75)*uSchnee*(vec3(.075,.095,.125)*(1.-.5*uDim)+weit*.30+uWet*.40+L*.30);
+  c+=glut; for(int i=0;i<2;i++){ vec2 d=(p-vec2(uBu[i].x,uBy[i].y))/vec2(uBu[i].z*1.35,uBu[i].z*.46); float f=exp(-dot(d,d)); c+=uBf[i]*f*((al+.006)*(.55+.45*n1.g)+G*G*.10*exp(-d.x*d.x*3.)); } c=luft(c,pw,uv,L,bg); if(uRegen>0.) c+=(faden(p,9.,34.,1250.,1.)*.5+faden(p,15.,52.,1700.,7.)*.8+faden(p,31.,84.,2300.,3.))*uRegen*(vec3(.010,.013,.018)+weit*.16+uWet*.22+L*.05); if(uSchnee>0.) c+=(flocke(p,38.,46.,1.7,1.)*.55+flocke(p,74.,78.,2.7,5.)*.8+flocke(p,170.,140.,5.5,9.)*.75)*uSchnee*(vec3(.075,.095,.125)*(1.-.5*uDim)+weit*.30+uWet*.40+L*.30);
   c/=1.+.45*max(c.r,max(c.g,c.b)); c=pow(max(c,0.),vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.35); o=vec4(c*sst(0.,.10,max(c.r,max(c.g,c.b)))+(n1.b-.5)*.006,0.); }`; // gerechnet wird in echtem Licht, erst hier in Bildwerten
 /** Kulissen: je Ding ein Streifen aus sechs Feldern, der sich im Wind biegt. */
 export const VS_KUL = `#version 300 es
@@ -347,7 +354,7 @@ float eigen(vec2 q){ return 1.-sst(.022,.05,abs(texture(uI,q).a-.42)); } // Kenn
 void main(){ vec2 p=vec2(v.x,1.-v.y)*vec2(1920.,1080.); float riss=0.; for(int i=0;i<2;i++) if(uSchnitt[i].w>.05){ vec2 e=vec2(cos(uSchnitt[i].z),sin(uSchnitt[i].z)),n=vec2(-e.y,e.x); float h=dot(p-uSchnitt[i].xy,n),g=uSchnitt[i].w*.13; riss=max(riss,(1.-sst(g*.75,g,abs(h)))*clamp(g*.4-.3,0.,1.)); p-=sign(h)*(e*uSchnitt[i].w+n*g); }
   p=(p-uCam.xy-uCam2.xy)/uCam.z+uCam.xy; vec2 q=vec2(p.x/1920.,1.-p.y/1080.); if(uImpact.z<=0.||uRest>0.) for(int i=0;i<4;i++) if(uWave[i].w>0.){ vec2 d=p-uWave[i].xy; d.y*=1.25; float r=length(d)+.01,x=(r-uWave[i].z)/70.; float f=exp(-x*x)*uWave[i].w; q-=vec2(d.x,-d.y/1.25)/r*f*vec2(1./1920.,1./1080.); }
   float aus=(uImpact.z<=0.||uRest>0.)&&uSchnitt[0].w>.05&&(q.x<0.||q.x>1.||q.y<0.||q.y>1.)?0.:1.; q=clamp(q,vec2(.0005),vec2(.9995));
-  vec4 I=texture(uI,q); vec3 A=texture(uA,q).rgb; if(uAb>.0005){ vec2 s=(q-.5)*uAb; A.r=max(A.r*.6,texture(uA,q+s).r); A.b=max(A.b*.6,texture(uA,q-s).b); I.r=mix(I.r,texture(uI,q+s).r,.8); I.b=mix(I.b,texture(uI,q-s).b,.8); } vec3 hof=texture(uB1,q).rgb*.22+texture(uB2,q).rgb*.16+texture(uB3,q).rgb*.10, a=A+hof*(1.-.65*(1.-min(1.,abs(I.a-.5)*4.))); /* der weiche Hof leuchtet um die gezeichneten Figuren, nicht über ihnen: Sie bleiben dunkel in ihrer Aura */
+  vec4 I=texture(uI,q); if(uCam.z>1.004&&(uImpact.z<=0.||uRest>0.)){ vec2 e=vec2(1.1/1920.,1.1/1080.); vec3 w=(texture(uI,q+vec2(e.x,0.)).rgb+texture(uI,q-vec2(e.x,0.)).rgb+texture(uI,q+vec2(0.,e.y)).rgb+texture(uI,q-vec2(0.,e.y)).rgb)*.25; I.rgb=max(I.rgb+clamp(I.rgb-w,-.09,.09)*min(.9,(uCam.z-1.)*7.),0.); } /* herangefahren wird das Bild sonst weich */ vec3 A=texture(uA,q).rgb; if(uAb>.0005){ vec2 s=(q-.5)*uAb; A.r=max(A.r*.6,texture(uA,q+s).r); A.b=max(A.b*.6,texture(uA,q-s).b); I.r=mix(I.r,texture(uI,q+s).r,.8); I.b=mix(I.b,texture(uI,q-s).b,.8); } vec3 hof=texture(uB1,q).rgb*.22+texture(uB2,q).rgb*.16+texture(uB3,q).rgb*.10, a=A+hof*(1.-.65*(1.-min(1.,abs(I.a-.5)*4.))); /* der weiche Hof leuchtet um die gezeichneten Figuren, nicht über ihnen: Sie bleiben dunkel in ihrer Aura */
   if(uGegen.w>0.){ float f=sst(.15,.4,I.a)*uGegen.w*(1.-sst(uGegen.z*.6,uGegen.z,length(p-uGegen.xy))); a*=(1.-.62*f)*(1.-.42*uGegen.w*(1.-sst(uGegen.z*.5,uGegen.z,length(p-uGegen.xy)))*(1.-f)); I.rgb*=1.-.12*f; } // Licht steht hinter dem Getroffenen. Er selbst wird kaum dunkler, sonst ist von Held und Boss nur ein schwarzer Fleck zu sehen
   float hf=1.-min(1.,abs(I.a-.5)*4.); a*=mix(1.,1./(1.+4.5*max(a.r,max(a.g,a.b))),hf); /* Feuerschein legt sich nicht als Schleier über gezeichnete Figuren */ if(uVorn>0.){ vec2 e=vec2(3./1920.,3./1080.); float innen=min(eigen(q+vec2(e.x,0.)),eigen(q+vec2(e.x*.5,e.y*.8))), um=eigen(q+vec2(e.x,0.))+eigen(q-vec2(e.x,0.))+eigen(q+vec2(0.,e.y))+eigen(q-vec2(0.,e.y)), f=eigen(q)*sst(.9,1.7,um)*uVorn /* der weiche Rand anderer Figuren hat zufällig dieselbe Deckkraft, nur Flächen zählen */, rand=f*(1.-innen)*(.35+.65*sst(.35,.6,texture(uR,q*vec2(3.1,2.3)).r)); a*=1.-.90*f; I.rgb=mix(I.rgb*(1.-.12*f),mix(uVornC,vec3(1.),.35),rand*.85); } // Der schlagende Held steht klar vor dem Feuer, die Kante nur dort, wo er hinschlägt
   vec3 c=1.-(1.-clamp(I.rgb,0.,1.))*exp(-a*1.15);

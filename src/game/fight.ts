@@ -5,6 +5,7 @@ import type { EnemyState, Impulse, Step } from '../core/combat.ts';
 import { B, CARDS, ENEMIES, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, TroopId } from '../core/data.ts';
 import { WAIT, flott, raff, plan, signature, tempo } from '../core/pace.ts';
+import { aufatmen, umschwung, wankt } from './wende.ts';
 import { fuse } from '../core/fusion.ts';
 import type { Glied } from '../core/fusion.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
@@ -112,7 +113,7 @@ export class Fight {
   private actorOf(s: Step): Actor { return s.actor === null ? this.st.hero : typeof s.actor === 'number' ? this.st.actor(ek(s.actor)) : this.st.actor(s.actor); }
 
   async play(): Promise<void> {
-    const c = this.c; this.st.spiele('auftritt'); await this.sleep(.9);
+    const c = this.c; this.st.spiele('auftritt'); { const g = [...this.hp.keys()].map(k => this.st.actor(k)), z = g.find(a => a.sprite === this.bild?.look.sprite) ?? g[0]; if (z && !this.st.calm && this.st.tempo < 2.5) this.st.kamera.auftakt(this.st.t, ...z.at(z.size * .55)); } await this.sleep(.9);
     while (!c.over) {
       if (this.skip) { const i = c.next(); if (!i) break; if (!i.steps.length) continue; this.seen.add(signature(i)); const G = fuse(i.steps); this.ui.log.impuls(G, false); for (const g of G) this.ui.log.glied(g); continue; }
       const wait = Math.max(0, (c.peek() - c.t) * WAIT); let el = 0; const benommen = () => [...this.st.actors.values()].some(a => (a.benommen ?? 0) > this.st.t); // Ein benommener Boss liegt so lange, wie es im Kampf gilt
@@ -122,25 +123,41 @@ export class Fight {
       if (this.wantClick || (this.auto() && Math.random() < .3)) { if (c.canClickAt(at)) { imp = c.click(at); this.clicks++; } this.wantClick = false; }
       imp ??= c.next(); if (!imp) break; /* Ein Boss kann aussetzen, wenn er nichts zu tun findet. */ if (!imp.steps.length) continue; this.st.ready = c.canClick(); await this.show(imp);
     }
-    this.ended = true; this.st.ready = false; if (c.over === 'sieg') { this.st.dimTo = 0; this.st.siegt = true; if (this.st.regel) this.st.regel.kerzen = 5; REGEL.entlaesst(this.st); } await this.sleep(c.over === 'sieg' ? Math.max(1.3, !this.skip && this.bild?.abschied || 0) : 1.1);
+    this.ended = true; this.st.ready = false; if (c.over === 'sieg') { this.st.dimTo = 0; this.st.siegt = true; if (this.st.regel) this.st.regel.kerzen = 5; REGEL.entlaesst(this.st); aufatmen(this.st, !!this.bild, Math.max(1.3, !this.skip && this.bild?.abschied || 0)); } await this.sleep(c.over === 'sieg' ? Math.max(1.3, !this.skip && this.bild?.abschied || 0) : 1.1);
   }
 
   private async show(imp: Impulse): Promise<void> {
-    const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
+    this.blickt(imp); const { rate, isNew } = tempo(imp, this.seen); this.seen.add(signature(imp)); const long = imp.steps.length >= 3; let sum = 0;
     if (isNew) { this.newChains++; sfx.neu(); }
-    const G = fuse(imp.steps), P = plan(G, rate, this.st.nahBereit()); let t = 0; this.ui.chainStart(G, isNew); let notiert = 0; const notiere = (bis: number) => { while (notiert <= bis) this.ui.chainStep(G[notiert++]!); }; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && !g0.krit && (!!g0.fusion || G.length >= 5);
+    const G = fuse(imp.steps), P = plan(G, rate, this.st.nahBereit()); let t = 0; this.ui.chainStart(G, isNew); let notiert = 0; const drueben = Math.max(1, ...[...this.hp.values()].map(h => h.max)); let bisher = 0, nr = 0; const notiere = (bis: number) => { while (notiert <= bis) { const g = G[notiert++]!; this.ui.chainStep(g); if (g.by === 'gegner') continue; const d = g.hits.reduce((a, h) => a + h.dmg, 0); nr += g.parts?.length ?? 1; bisher += d; this.ui.kettenTreffer(d, nr, bisher / drueben); } }; const g0 = G[0]!, wild = g0.kind === 'schlag' && g0.actor === 'main' && !g0.krit && (!!g0.fusion || G.length >= 5);
     if (wild) { const b = this.st.blick(g0.fusion === 'flammenhieb' ? fx.FEUER : g0.fusion === 'donnerhieb' ? fx.DONNER : AURA); if (b) { sfx.blick(b * AUF); await this.sleep(b); } } this.stand.clear();
     // Volle Folge: Zündpunkt des Builds, letzter Treffer einer langen eigenen Kette, dazu immer der Schlag, der den Kampf gewinnt
     const sieg = this.c.over === 'sieg' ? G.findLastIndex(g => g.hits.some(h => h.dead)) : -1, st = this.st, B_ = bildplan(G, P.treffer, st.tempo, sieg); st.geplant = [...B_.keys()].map(i => st.t + P.treffer[i]!); for (const [i, s] of B_) if (s === 'gross' && i > 0) st.still(P.treffer[i]! - .12, .12, .85);
+    const letzt = G.findLastIndex(g => g.by !== 'gegner' && g.hits.some(h => h.dmg > 0)); // dort sitzt das ganze Gewicht der Kette
     for (const [i, s] of G.entries()) {
       if (P.start[i]! > t) { await this.sleep(P.start[i]! - t); t = P.start[i]!; } if (this.skip) break;
-      st.glieder = G.length; const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (B_.get(i) === 'gross') this.finale(s, vor, i === sieg); this.zuende(s, vor); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
+      st.glieder = G.length; const vor = this.vor = P.treffer[i]! - P.start[i]!; st.after(vor, () => { st.kette = G.length > 2 ? i / (G.length - 1) : 0; }); if (B_.get(i) === 'gross') this.finale(s, vor, i === sieg); if (i === letzt) this.schwer(G, vor); this.zuende(s, vor); this.st.after(vor, () => { notiere(i); this.st.dimTo = long && s.kind === 'blitz' ? .8 : long ? .35 : 0; });
       if (s.fusion) this.fusion(s, rate); else this.step(s, rate, s.i); if (B_.get(i) === 'schwer') { const z = s.hits.find(h => h.dmg > 0); if (z) st.after(vor, () => fx.schwer(st, st.actor(ek(z.uid)), bildVon(s, st), s.kind === 'schlag' && !s.fusion ? AURA[1] : farbe(gliedLabel(s).col), s.kind === 'schlag' ? st.winkel : -.6)); } sum += s.hits.reduce((a, h) => a + h.dmg, 0);
     }
     if (!this.skip) await this.sleep(P.ende - t);
     notiere(G.length - 1); if (this.skip) { this.st.dimTo = 0; return; }
-    if (long && sum > 0 && (isNew || imp.steps.length >= 6)) this.ui.chainSum(sum, imp.steps.length);
-    if (isNew) await this.sleep(.35); this.st.dimTo = 0; st.kette = st.glieder = 0;
+    this.ui.kettenEnde(imp.steps.filter(s => s.by !== 'gegner').length);
+    this.st.kamera.schaut(); if (isNew) await this.sleep(.35); this.st.dimTo = 0; st.kette = st.glieder = 0;
+    const b = this.chefda(); if (b && !this.gekippt && !this.c.over && b.stand.hp > 0 && b.stand.hp <= b.stand.max * .5 && b.a.benommen <= st.t) { this.gekippt = true; const w = umschwung(st, b.a); if (w) { sfx.bass(); st.after(.5, () => sfx.schwung()); await this.sleep(w); } }
+  }
+
+  /** Der Boss dieses Kampfs, solange er steht. */ private gekippt = false;
+  private chefda(): { a: Actor; stand: { hp: number; max: number } } | null { const s = this.bild?.look.sprite; if (!s || s === 'licht') return null; for (const a of this.st.actors.values()) if (a.sprite === s && !a.dead) { const h = this.hp.get(a.key); return h ? { a, stand: h } : null; } return null; }
+  /** Was die eigene Kette jedem genommen hat, schiebt ihn auf ihrem letzten Treffer zurück. */
+  private schwer(G: Glied[], vor: number): void {
+    const D = new Map<number, number>(); for (const g of G) if (g.by !== 'gegner') for (const h of g.hits) D.set(h.uid, (D.get(h.uid) ?? 0) + h.dmg);
+    this.st.after(vor + .03, () => { for (const [uid, d] of D) { const h = this.hp.get(ek(uid)), a = this.st.actors.get(ek(uid)); if (h && a) wankt(this.st, a, Math.min(1, h.max > 260 ? (d / h.max - .035) / .11 : (d / h.max - .2) / .6)); } });
+  }
+
+  /** Die Kamera schaut zu dem, an dem gleich etwas geschieht: bei deiner Kette zum Ziel, bei seinem Angriff zu dir. */
+  private blickt(imp: Impulse): void {
+    const eigen = imp.steps.find(s => s.by !== 'gegner' && s.hits.some(h => h.dmg)), fremd = imp.steps.find(s => s.kind === 'angriff');
+    if (eigen) this.st.kamera.schaut(this.st.actor(ek(eigen.hits.find(h => h.dmg)!.uid)).at(1)[0]); else if (fremd) this.st.kamera.schaut(700);
   }
 
   /** Zündpunkt des Builds auf dem Einschlag dieses Glieds, dazu die Serie des Scharfen Auges. */
@@ -154,7 +171,7 @@ export class Fight {
   /** Volle Folge der Impact-Frames auf dem Einschlag dieses Glieds. Ein kritischer Hieb bringt sie schon selbst mit. */
   private finale(s: Glied, vor: number, sieg: boolean): void {
     const st = this.st, t = s.hits.find(h => sieg ? h.dead : h.dmg > 0); if (t && !(s.krit && s.kind === 'schlag')) st.after(vor, () => { const steht = fx.finale(st, st.actor(ek(t.uid)), bildVon(s, st), s.kind === 'schlag' && !s.fusion ? AURA[1] : farbe(gliedLabel(s).col), s.kind === 'schlag' ? st.winkel : -.6); if (steht) sfx.finale(steht); });
-    if (sieg) st.after(vor + .03, () => st.schluss());
+    if (sieg) st.after(vor + .03, () => st.schluss(this.bild ? 1.25 : .75));
   }
   /** Ladung und passive Fähigkeiten eines Glieds: Der Funke fliegt von dort los, wo das Glied einschlägt. */
   private gefaehrten(s: Step): void {

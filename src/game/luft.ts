@@ -43,6 +43,10 @@ export const LUFT: Record<string, Luft> = {
   gruft: L({ warm: 1.3, mond: 2.6, ton: [.98, .92, 1.20], dunst: [.022, .014, .042], dicht: .34, hoch: 3.6, zug: 4, strahl: [.200, .180, .380], neig: .16, mitte: 1330, breit: 170 }),
 };
 
+/** Echte Tiefe bei Kamerafahrten: Hinter der Tiefe `ab` (dort endet das Feld) bleibt die Welt zurück, bei `ab + weit` bewegt sie sich nur noch halb so schnell wie die Figuren. */
+export const TIEFE = { ab: 2.6, weit: 8 };
+/** Wie stark sich ein Ort staffelt, 1 ist üblich. 0, wo ein Boss fest in der Kulisse steckt (Menschenfresser im Loch der Hauswand). */
+export const STAFFEL: Record<string, number> = { dorf: 0 };
 /** Orte, deren Vordergrund im Wind schwankt (Bildpunkte). */
 export const WIEGT: Record<string, number> = { birken: 4, brunnen: 4, machandel: 4, teich: 6, wald: 5, moor: 9, lebkuchen: 3, winter: 2, rosen: 2, hohlweg: 4, dorn: 4, dorf: 2 };
 const KOPF = `#version 300 es

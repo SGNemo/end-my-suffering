@@ -1,6 +1,6 @@
 /** WebGL2-Zeichner: Welt, Figuren, Effekte, Leuchten. Rechnet immer in 1920 × 1080 Punkten. */
 import * as S from './shaders.ts';
-import { FS_FUSS, FS_SPIEGEL, FS_VORN, LUFT, WIEGT } from './luft.ts';
+import { FS_FUSS, FS_SPIEGEL, FS_VORN, LUFT, STAFFEL, WIEGT } from './luft.ts';
 import { FS_WURF, VS_WURF, type Zeichnung } from './heldlicht.ts';
 import { K, MAX_LIGHTS, MAX_SHADOWS } from './shaders.ts';
 import { Arena, NEBEL, FS_DUNST, FS_FLUSS, FS_STEMPEL, FS_ZUG, VS_STEMPEL } from './arena.ts';
@@ -248,14 +248,14 @@ export class Renderer {
   /** Liegt für diesen Ort eine fotorealistische Kulisse bereit? */
   hatPlatz(o: string): boolean { return LAGEN.every(l => this.tex[`platz_${o}_${l}`]); }
   private platz(): void {
-    const gl = this.gl, b = `platz_${this.ort}_`, u = this.use('platz', [['uC', b + 'c'], ['uM', b + 'm'], ['uF', b + 'f'], ['uH', b + 'h'], ['uP', b + 'p'], ['uQ', b + 'q'], ['uNo', b + 'n'], ['uW', b + 'w'], ['uN', 'rauschen'], ['uSp', this.t.ls!.tex], ['uLw', this.t.lw!.tex], ['uSpur', this.arena.spurBild], ...this.lb]); gl.uniform1f(u.uSpurK!, this.impact[2] && !this.rest ? 0 : 1); /* in Impact-Bildern stünden Lachen als helle Flecken da */
+    const gl = this.gl, b = `platz_${this.ort}_`, u = this.use('platz', [['uC', b + 'c'], ['uM', b + 'm'], ['uF', b + 'f'], ['uH', b + 'h'], ['uP', b + 'p'], ['uQ', b + 'q'], ['uNo', b + 'n'], ['uW', b + 'w'], ['uN', 'rauschen'], ['uSp', this.t.ls!.tex], ['uLw', this.t.lw!.tex], ['uSpur', this.arena.spurBild], ...this.lb]); gl.uniform4f(u.uPar!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform3f(u.uPar2!, this.cam.dx, this.cam.dy, STAFFEL[this.ort] ?? 1); gl.uniform1f(u.uSpurK!, this.impact[2] && !this.rest ? 0 : 1); /* in Impact-Bildern stünden Lachen als helle Flecken da */
     // Jedes Licht eines Effekts verteilt sich auf die zwei nächsten Schattenlichter: Kleine bleiben örtlich, große erhellen den ganzen Platz
     const E = LICHTX.map(() => [0, 0, 0]), W = (this.ruhig ? [0, 0, 0] : this.wetter.slice()) as [number, number, number], hell = (HELL[this.ort] ?? 1) * (this.ruhig ? .5 : 1);
     for (const l of this.lights) { if (l.ort || l.fest || l.s <= 0) continue; const k = l.s * Math.min(1.9, (l.r / 620) ** 1.4) * .62, x = Math.min(LICHTX[5]!, Math.max(LICHTX[0]!, l.x)); let i = 0; while (i < 4 && x > LICHTX[i + 1]!) i++; const q = (x - LICHTX[i]!) / (LICHTX[i + 1]! - LICHTX[i]!), hint = this.ruhig ? 0 : Math.max(0, l.s * Math.min(1.4, l.r / 900) - .7) * .65;
       for (let j = 0; j < 3; j++) { E[i]![j]! += k * (1 - q) * l.c[j]!; E[i + 1]![j]! += k * q * l.c[j]!; W[j]! += hint * l.c[j]!; } }
     const summe = Math.max(...[0, 1, 2].map(j => E.reduce((a, e) => a + e[j]!, 0))), weich = 1 / (1 + .16 * summe), wm = 1 / (1 + .5 * Math.max(...W));
     this.feld = E.flatMap(e => e.map(x => x * weich * hell)); gl.uniform1fv(u.uLx!, LICHTX); gl.uniform3fv(u.uE!, this.feld); this.himmel = W.map(x => x * wm); gl.uniform3fv(u.uWet!, this.himmel); gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uWind!, 1); gl.uniform1f(u.uRegen!, REGEN[this.ort] ?? 0); gl.uniform1f(u.uSchnee!, SCHNEE[this.ort] ?? 0); gl.uniform3fv(u.uTint!, this.tint); gl.uniform4fv(u.uSt!, [0, 1, 2].flatMap(i => this.stoss[i] ?? [0, 0, 0, 0]));
-    const q = LUFT[this.ort]!, F = [0, 1, 2, 3, 4].map(i => q.fenster?.[i] ?? [0, 0, 0, 0, 0, 0, 0]); gl.uniform3fv(u.uMo!, q.ton.map(x => x * q.mond)); gl.uniform1f(u.uWarm!, q.warm * this.lampen); this.buehne(u as Record<string, WebGLUniformLocation>); gl.uniform3fv(u.uDunst!, q.dunst); gl.uniform3fv(u.uStrahl!, q.strahl ?? q.fensterLicht ?? [0, 0, 0]);
+    const q = LUFT[this.ort]!, F = [0, 1, 2, 3, 4].map(i => q.fenster?.[i] ?? [0, 0, 0, 0, 0, 0, 0]); gl.uniform3fv(u.uMo!, q.ton.map(x => x * q.mond * this.licht)); gl.uniform4f(u.uWut!, ...this.wut, this.wutK); gl.uniform1f(u.uWarm!, q.warm * this.lampen * this.licht); this.buehne(u as Record<string, WebGLUniformLocation>); gl.uniform3fv(u.uDunst!, q.dunst); gl.uniform3fv(u.uStrahl!, q.strahl ?? q.fensterLicht ?? [0, 0, 0]);
     gl.uniform4f(u.uLuft!, q.dicht, q.hoch, this.ruhig ? q.zug * .4 : q.zug, 0); gl.uniform4f(u.uStr!, q.neig ?? 0, q.mitte ?? 0, q.breit ?? 1, q.strahl ? 1 : 0); gl.uniform4fv(u.uFe!, F.flatMap(f => f.slice(0, 4))); gl.uniform3fv(u.uFd!, F.flatMap(f => f.slice(4)));
     const sh = this.shadows.slice(0, MAX_SHADOWS); gl.uniform1i(u.uNS!, sh.length); if (sh.length) gl.uniform4fv(u.uS!, sh.flat()); this.full(this.t.img!);
   }
@@ -291,6 +291,7 @@ export class Renderer {
     const b = `platz_${this.ort}_v`; if (!this.tex[b]) return; const gl = this.gl, u = this.use('vorn', [['uC', b], ['uLa', this.t.la!.tex]]), k = this.ruhig ? .3 : 1; gl.uniform1fv(u.uLx!, LICHTX); gl.uniform3fv(u.uE!, this.feld); gl.uniform3fv(u.uWet!, this.himmel); gl.uniform3fv(u.uMond!, this.mond); gl.uniform1f(u.uT!, this.time % 600); gl.uniform1f(u.uDim!, this.dim); gl.uniform1f(u.uWiegt!, (WIEGT[this.ort] ?? 0) * k);
     gl.uniform4f(u.uCam!, this.cam.x, this.cam.y, this.cam.z, 0); gl.uniform2f(u.uCam2!, this.cam.dx, this.cam.dy); this.full(this.t.img!);
   }
+  /** Bosskampf nach der Hälfte (`wende.ts`): Farbe, die Lampen, Mond und Dunst annehmen, wie stark (0 bis 1) und wie hell das Licht des Orts überhaupt ist (1 = Ruhe). */ wut: V3 = [1, 1, 1]; wutK = 0; licht = 1;
   /** Wie hell die gerechneten Lampen und Fenster des Orts gerade brennen (1 = Ruhe), stellt `world.ts` ein. */ lampen = 1;
   begin(time: number): void { this.front.weich ??= new Batch(); this.add.weich ??= new Batch(); this.time = time; this.lights = []; this.shadows = []; this.sprites = []; this.img.clear(); this.front.clear(); this.add.clear(); this.lines.clear(); this.dim = 0; this.impact = [0, 0, 0, 0]; this.hieb = []; this.schnitt = []; this.waves = []; this.ab = 0; this.gegen[3] = 0; this.stille[3] = 0; this.grau = 0; this.nachK = 0; this.rest = 0; this.merke = false; this.wetter = [0, 0, 0];
     if (!this.warm) { this.warm = true; for (const b of [this.front, this.add]) b.box(K.BUCH, -9e3, 0, 90, 90, 1, 1, [0, 0, 0, 0], [0, 0, 0]); } /* einmal außerhalb des Bilds, sonst übersetzt der Treiber erst mitten in der ersten Explosion */ }
