@@ -15,7 +15,7 @@ for (const x of was) {
   const o = p.locator(`.szene.s-${id} .opt:not(:disabled)`);
   for (let i = 0; i < n; i++) {
     if (i === Math.round(n / 3)) await (wahl ? p.locator(`.szene.s-${id} .opt`).nth(+wahl) : o.nth(Math.min(1, await o.count() - 1))).hover({ force: true, noWaitAfter: true });
-    if (wahl && i === Math.round(n * .55)) { await p.evaluate(([id, w]) => { document.getAnimations().forEach(a => a.play()); document.querySelectorAll(`.szene.s-${id} .opt`)[w].click(); }, [id, +wahl]); await p.waitForSelector('.szene.danach', { timeout: 9000 }); await p.evaluate(() => { window.__spiel.szenen.l.seit = .001; }); }
+    if (wahl && i === Math.round(n * .55)) { await p.evaluate(([id, w]) => { document.getAnimations().forEach(a => a.play()); document.querySelectorAll(`.szene.s-${id} .opt`)[w].click(); }, [id, +wahl]); await p.waitForSelector('.szene.danach, .szene.runde', { timeout: 9000 }); await p.evaluate(() => { window.__spiel.szenen.l.seit = .001; }); }
     await p.evaluate(d => { document.getAnimations().forEach(a => { a.pause(); a.currentTime = +(a.currentTime ?? 0) + d * 1000; }); window.__spiel.dbg.takt(d); }, 1 / fps);
     await p.screenshot({ path: `${ordner}/${id}_${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 93 });
   }

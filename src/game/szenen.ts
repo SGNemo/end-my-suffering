@@ -6,7 +6,7 @@ import { Flaeche, LICHT, type LichtId } from './szenenlicht.ts';
 import { auge, augenart, irisAus } from './auge.ts';
 import { belebe, braut, kutte, ladeLeben, leereLeben } from './leben.ts';
 type P = [number, number]; type G = CanvasRenderingContext2D;
-export interface Lage { /** Nummer der Antwort unter der Maus oder -1. */ wahl: number; /** Weich nachgeführt: 0..1, wie sehr eine gewählt ist. */ an: number; maus: P; ziel: P; t: number; /** 1 gut, -1 schlecht, 0 noch offen. */ ergebnis: number; leben: number; hoechst: number; held: string; /** Kennung des Helden, für seinen Namen im Stein. */ id: string; ruhig: boolean; /** Sekunden seit der Entscheidung, 0 solange noch offen. */ seit: number; }
+export interface Lage { /** Nummer der Antwort unter der Maus oder -1. */ wahl: number; /** Weich nachgeführt: 0..1, wie sehr eine gewählt ist. */ an: number; maus: P; ziel: P; t: number; /** 1 gut, -1 schlecht, 0 noch offen. */ ergebnis: number; leben: number; hoechst: number; held: string; /** Kennung des Helden, für seinen Namen im Stein. */ id: string; ruhig: boolean; /** Sekunden seit der Entscheidung, 0 solange noch offen. */ seit: number; /** In Ereignissen mit mehreren Runden: `stand` der Runde, 0 am Anfang. */ runde: number; /** Wann sie begann (t). */ rundeAb: number; }
 interface Szene {
   bilder?: string[]; /** HTML zwischen Hintergrund und Schrift. */ dazu?: (l: Lage) => string; /** Gemalte Fläche, höchstens `takt` Bilder je Sekunde. */ male?: (g: G, l: Lage) => void; takt?: number;
   /** Einmal je Auswahl, sobald die Antworten stehen. */ steht?: (s: HTMLElement, l: Lage) => void; /** Bei jedem Wechsel der Antwort unter der Maus. */ zeigt?: (e: HTMLElement, l: Lage) => void;
@@ -35,6 +35,8 @@ function gaeste(g: G, l: Lage): void { g.clearRect(0, 0, 1920, 1080); braut(g, l
 // ---------- Schatten vor dem Mondfenster ----------
 const WIEGE = `<svg class="schatten" width="1920" height="1080"><g transform="translate(560 420) scale(.57)"><g class="amme"><path d="M1500 1100C1496 900 1470 760 1476 640 1480 560 1520 520 1556 506 1530 486 1514 452 1516 410 1518 352 1556 316 1604 316 1654 316 1690 354 1690 410 1690 452 1674 486 1648 506 1696 520 1732 566 1738 640 1748 780 1722 900 1724 1100Z"/><path d="M1500 640C1440 660 1400 640 1420 560 1434 500 1476 460 1520 438L1536 462C1500 490 1474 530 1470 566 1468 590 1480 596 1512 584Z"/><path d="M1512 452 1500 436 1552 408 1560 424Z"/></g></g><g transform="translate(436 420) scale(.54)"><g class="kufe"><path d="M640 690 C650 640 700 620 760 640 L1130 690 1290 676 C1300 760 1280 850 1230 884 L716 884 C660 850 632 770 640 690Z"/><path d="M640 700C600 560 660 470 790 470 850 470 880 500 884 540L872 652Z"/><path d="M620 960C780 1010 1150 1010 1320 960L1316 940C1150 984 784 984 626 938Z"/><path d="M742 880H766L752 976H726ZM1178 880H1202L1222 972H1196Z"/><path d="M880 520 C900 430 960 400 1010 420 L1006 428 C960 414 912 440 894 528Z"/><path class="mobile" d="M1006 420V500M1006 500 986 530 1006 560 1026 530Z"/></g></g></svg>`;
 
+/** Legt jeder Antwort ihr Ding unter die Schrift. */
+const dinge = (s: HTMLElement, b: string): void => s.querySelectorAll('.opt:not(.los)').forEach(o => o.insertAdjacentHTML('afterbegin', `<img class="ding" src="${BILD['p_ereignis_' + b]}" alt="">`));
 export const SZENEN: Record<string, Szene> = {
   grab: { bilder: ['grab'], dazu: l => `<div class="name"><b>${l.held.replace(/^Der /, '')}</b></div>` },
   beichte: { male: blicke, takt: 24, dazu: () => `<img src="${BILD.p_ereignis_gitter}" alt=""><i class="kerzenschein"></i>` },
@@ -54,6 +56,13 @@ export const SZENEN: Record<string, Szene> = {
   markt: { bilder: ['markt'] },
   karren: { bilder: ['kutscher', 'kutschmann', 'gasse'], steht: s => s.querySelectorAll('.opt:not(.los)').forEach((o, i) => o.insertAdjacentHTML('afterbegin', `<img src="${BILD.p_ereignis_zettel}" alt=""><u>Nr. ${[417, 418, 419][i]}</u>`)) },
   kerze: { bilder: ['kerze', 'handl', 'handr'] },
+  // Die Antworten liegen auf eigenen Dingen: Stallbretter, Seifenstücke, Glasdeckel. Die Laken der Frau Holle malt der Shader, den Faden der Spinnerinnen `leben.ts`
+  esel: { bilder: ['esel_ort', 'esel'], steht: s => dinge(s, 'esel_brett') },
+  holle: { bilder: ['holle_ort', 'holle', 'holle_laken'] },
+  baer: { bilder: ['baer_ort', 'baer'], steht: s => dinge(s, 'baer_seife') },
+  spinnerinnen: { bilder: ['spinnerinnen_ort', 'spinnerinnen'] },
+  kegel: { bilder: ['kegel_ort', 'kegel'], dazu: () => `<img class="schiefer" src="${BILD.p_ereignis_kegel_tafel}" alt="">` },
+  sarg: { bilder: ['sarg_ort', 'sarg'], steht: s => dinge(s, 'sarg_glas') },
   hinterhalt: { bilder: ['wald'] },
 };
 /** Bilder auf den Karten des Fuchses: Pfote, Turm aus Zähnen, alles auf eine Karte, offene Tür. */
@@ -70,10 +79,10 @@ function naht(e: HTMLElement): void { const t = e.textContent ?? ''; e.setAttrib
 
 export class Szenen {
   /** Läuft gerade ein Ereignis? Solange wird der Wald dahinter nicht gezeichnet. */ an = false; private e: HTMLElement; private f: Flaeche | null = null; private id = ''; private z = 0; private g: G | null = null; private naechstes = 0; private wahlweich = 0; private b: G | null = null; private bald = 0; private rotte: Rotte | null = null; private geht = 0; private quality = 1;
-  l: Lage = { wahl: -1, an: 0, maus: [960, 540], ziel: [960, 540], t: 0, ergebnis: 0, leben: 0, hoechst: 0, held: '', id: '', ruhig: false, seit: 0 };
+  l: Lage = { wahl: -1, an: 0, maus: [960, 540], ziel: [960, 540], t: 0, ergebnis: 0, leben: 0, hoechst: 0, held: '', id: '', ruhig: false, seit: 0, runde: 0, rundeAb: -9 };
   constructor(vor: Element) { this.e = document.createElement('div'); this.e.id = 'szene'; this.e.hidden = true; vor.before(this.e); addEventListener('pointermove', e => { if (!this.an) return; const b = this.e.getBoundingClientRect(); this.l.maus = [(e.clientX - b.left) / b.width * 1920, (e.clientY - b.top) / b.height * 1080]; }); }
   async auf(id: string, l: Partial<Lage>, quality = 1): Promise<void> {
-    if (this.geht) this.raeume(); this.quality = quality; const s = SZENEN[id]!; this.id = id; this.l = { ...this.l, wahl: -1, an: 0, t: 0, ergebnis: 0, seit: 0, ziel: [960, 540], ...l }; this.e.className = 's-' + id; this.e.innerHTML = ''; this.g = null; this.b = null; this.naechstes = 0; this.bald = 0; await ladeLeben(id);
+    if (this.geht) this.raeume(); this.quality = quality; const s = SZENEN[id]!; this.id = id; this.l = { ...this.l, wahl: -1, an: 0, t: 0, ergebnis: 0, seit: 0, runde: 0, rundeAb: -9, ziel: [960, 540], ...l }; this.e.className = 's-' + id; delete this.e.dataset.runde; this.e.innerHTML = ''; this.g = null; this.b = null; this.naechstes = 0; this.bald = 0; await ladeLeben(id);
     if (id in LICHT) { this.f ??= new Flaeche(quality); await this.f.nimm(id as LichtId, (s.bilder ?? []).map(b => BILD['p_ereignis_' + b]!)); this.e.append(this.f.canvas); }
     if (s.male) { const c = document.createElement('canvas'); c.width = 1920; c.height = 1080; this.g = c.getContext('2d')!; this.e.append(c); } if (s.dazu) this.e.insertAdjacentHTML('beforeend', s.dazu(this.l));
     // Lebendiges liegt über allen Bildern, außer eine Szene gibt ihm selbst einen Platz
@@ -87,8 +96,10 @@ export class Szenen {
       b.addEventListener('pointerenter', rein); b.addEventListener('focus', rein); b.addEventListener('pointerleave', () => { if (this.l.ergebnis || schirm.classList.contains('weg')) return; this.z = 0; this.l.wahl = -1; delete this.e.dataset.wahl; s.zeigt?.(this.e, this.l); }); });
   }
   ergebnis(wahl: number, gut: boolean): void { this.l.wahl = wahl; this.l.ergebnis = gut ? 1 : -1; this.z = .35; this.e.dataset.wahl = String(wahl); this.l.seit = this.l.ruhig ? 9 : .001; this.e.classList.add('danach', gut ? 'gut' : 'schlecht'); if (!this.l.ruhig) this.e.classList.add('schlag'); SZENEN[this.id]!.zeigt?.(this.e, this.l); }
+  /** Die nächste Runde: Das Bild bleibt stehen, die Entscheidung ist wieder offen. */
+  weiter(stand: number): void { const l = this.l; l.runde = stand; l.rundeAb = l.t; l.ergebnis = 0; l.seit = 0; l.wahl = -1; this.z = 0; delete this.e.dataset.wahl; this.e.classList.remove('danach', 'gut', 'schlecht', 'schlag'); this.e.dataset.runde = String(stand); SZENEN[this.id]!.zeigt?.(this.e, l); }
   takt(dt: number): void {
-    if (!this.an) return; const l = this.l; if (!l.ruhig) l.t += dt; else l.t = Math.max(l.t, 6); if (l.ergebnis) l.seit += dt; l.an += (this.z - l.an) * Math.min(1, dt * 7); if (l.wahl >= 0) this.wahlweich = l.wahl; if (this.id in LICHT) this.f?.male(l.t, l.maus, l.ziel, l.an, this.wahlweich, l.ergebnis, l.seit);
+    if (!this.an) return; const l = this.l; if (!l.ruhig) l.t += dt; else l.t = Math.max(l.t, 6); if (l.ergebnis) l.seit += dt; l.an += (this.z - l.an) * Math.min(1, dt * 7); if (l.wahl >= 0) this.wahlweich = l.wahl; if (this.id in LICHT) this.f?.male(l.t, l.maus, l.ziel, l.an, this.wahlweich, l.ergebnis, l.seit, l.runde, l.t - l.rundeAb);
     if (this.id === 'hinterhalt') this.rotte?.male(l.ruhig ? 0 : dt, l.maus, l.an, l.ruhig);
     this.naechstes -= dt; if (this.g && this.naechstes <= 0) { this.naechstes = 1 / (SZENEN[this.id]!.takt ?? 24); SZENEN[this.id]!.male!(this.g, l); }
     this.bald -= dt; if (this.b && this.bald <= 0) { const d = 1 / (l.ruhig ? 8 : 30); belebe(this.b, this.id, l, d - this.bald); this.bald = Math.max(0, this.bald + d); }

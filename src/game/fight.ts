@@ -20,6 +20,7 @@ import { AURA, Actor, ENEMY_POS, GOLD, ICE, LEAF, LIED, RED, Stage, TEAL, TROOP_
 import * as fx from './fx.ts';
 import { SPIEL } from './spiel.ts';
 import * as REGEL from './heldregel.ts';
+import { GEISTGLUT, ladeSchaedel, raeumtAb, rollt } from './kegelbruder.ts';
 import { BERNSTEIN, schnappt } from './rachen.ts';
 import { GELB, kies } from './trommel.ts';
 import { zuendet } from './zuendpunkt.ts';
@@ -90,7 +91,7 @@ export class Fight {
     this.bild = this.all.map(e => CHEFBILD[e]).find(Boolean) ?? null; st.world.setze(this.all.includes('blaubart') ? 'gang' : ort && ort !== 'wald' ? ORT[ort] : this.all.some(e => SCHLAF.includes(e)) ? 'schlaf' : this.all.some(e => STADT.includes(e)) ? 'stadt' : this.all.some(e => SCHLOSS.includes(e)) ? 'schloss' : this.all.some(e => e === 'moorkroete' || e === 'irrlichtG' || e === 'dasirrlicht' || e === 'gloeckner') ? 'moor' : 'wald'); placeTroops(st, c.troops);
     for (const e of c.enemies) this.enter(e, .12 * e.slot);
     if (this.all.includes('koenigin')) { const a = new Actor({ key: 'spiegel', sprite: 'spiegel', x: SPIEGEL[0], y: SPIEGEL[1], left: false, size: 3.8, shadow: 70 }); a.fest = 'spiegel_0'; a.born = st.t; st.actors.set('spiegel', a); }
-    this.bild?.aufbau?.(this); st.spiele('auftritt', true); REGEL.beginnt(st, c.spiel, ek);
+    this.bild?.aufbau?.(this); st.spiele('auftritt', true); REGEL.beginnt(st, c.spiel, ek);  if (c.begleiter) void ladeSchaedel(st.r);
   }
   /** Darstellung des Bosses aus `chef/`. */ bild: Chefbild | null;
   enter(e: EnemyState, delay: number): void {
@@ -204,6 +205,9 @@ export class Fight {
           const auf = Math.min(.14, vor * .35), hit = vor - auf, look = (id: EnemyId) => LOOK[id]; T.forEach((a, k) => { const d = T.length > 1 ? .1 * k : 0; st.after(d, () => {
             const bleibt = s.diener !== undefined, w = bleibt ? REGEL.diener(st, s.diener!, s.tote?.[k] ?? null, look) : REGEL.steigtAuf(st, s.tote?.[k] ?? null, look, Math.max(-2.6, a.x - 3 - .5 * k), a.y + [.5, -.9, 1.2][k % 3]!); st.after(auf, () => { if (!anlauf(st, w, a, hit, sp)) st.lunge(w, a, hit, .4 / sp, 1); });
             st.after(vor, () => { if (!trifft(st, w, a)) { st.slash(a, false); } fx.treffer(st, a, { big: k === 0, power: .8, pal: REGEL.GEIST }); sfx.hieb(true); st.flinch(a, 1.2); this.apply(s, k); }); if (!bleibt) REGEL.sinktEin(st, w, vor + .32 / sp); }); }); break;
+        }
+        if (s.by === 'kegel') { // Der halbe Kegelbruder kegelt mit. TON: Rollen und Klappern
+          rollt(st, T, vor).forEach((t, k) => st.after(t, () => { const a = T[k]!; raeumtAb(st, a, k); fx.treffer(st, a, { big: k === 0, power: .95, pal: GEISTGLUT, winkel: -.2 }); if (k === 0) sfx.hieb(true); st.flinch(a, 1.4); this.apply(s, k); })); break;
         }
         if (s.actor === 'main') {
           const hit = st.strike(T[0]!, sp, this.vor, s.krit ? fx.KRIT : s.mods.includes('groll') ? fx.DONNER : null, s.zuend === 'groll' ? SPIEL[st.waffe].sonder : -1, !!s.krit); const nah = this.schwung(!!s.krit, hit);

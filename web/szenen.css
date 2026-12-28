@@ -120,3 +120,48 @@
 #szene.schlag.schlecht:before{content:"";position:absolute;inset:0;z-index:2;background:radial-gradient(#0000 45%,#000000b0);animation:dunkelt 2.2s ease-out both}@keyframes dunkelt{from{opacity:0}}
 .szene.danach:not(.s-fuchs) .sag{animation:nachher .8s .5s both}@keyframes nachher{from{opacity:0;transform:translateY(16px)}}
 .s-brunnen.danach .sag{left:300px;right:300px;top:auto;bottom:34px}
+/* ---------- Dezember: sechs Ereignisse nach Bildern des Auftraggebers ---------- */
+.szene .ding{position:absolute;z-index:-1;pointer-events:none;transition:filter .3s}.s-esel .opt,.s-baer .opt,.s-sarg .opt,.s-kegel .opt,.s-holle .opt{align-items:center;justify-content:center;z-index:0}
+/* Goldesel: Brandzeichen in alten Stallbrettern, unter der Maus glüht die Schrift wieder */
+.s-esel{font-family:Brand,serif;color:#e8d9bd;text-shadow:0 2px 6px #000,0 0 16px #000}#szene.s-esel:after{content:"";position:absolute;inset:0;background:radial-gradient(760px 620px at 340px 250px,#080604d8 30%,#08060488 65%,#0000)}
+.s-esel h2{left:60px;top:52px;width:700px;font-size:104px;font-weight:400;color:#f3cf7c}.s-esel header p{left:80px;top:168px;width:660px;font-size:36px;letter-spacing:.01em}
+.s-esel .opt{left:52px;width:716px;height:214px;color:#f7e2b6;text-shadow:0 0 4px #1a0a02,0 2px 3px #1a0a02,0 0 12px #1a0a02}.s-esel .opt:nth-child(1){top:334px;rotate:-.7deg}.s-esel .opt:nth-child(2){top:566px;left:78px;rotate:.8deg}.s-esel .opt:nth-child(3){top:798px;left:44px;rotate:-.4deg}
+.s-esel .ding{left:-14px;top:-10px;width:744px;height:234px}.s-esel .opt:nth-child(2) .ding{transform:scaleX(-1)}.s-esel .opt:nth-child(3) .ding{transform:scaleY(-1)}
+.s-esel .opt h3{font-size:62px;font-weight:400}.s-esel .opt p{font-size:33px;max-width:620px}.s-esel .opt small{font-size:28px;max-width:600px;opacity:1}.s-esel .opt small i{color:#ffb48a}
+.s-esel .opt:not(.los):not(:disabled):hover,.s-esel .opt.gewaehlt:not(.los){color:#ffd27a;text-shadow:0 0 5px #ff7a1a,0 0 16px #ff4a00,0 0 34px #ff3a00;filter:none}.s-esel .ding{filter:brightness(.8)}.s-esel .opt:hover .ding{filter:brightness(.5)}
+.s-esel.danach .sag{left:80px;width:660px;top:400px;font-size:50px;line-height:1.16}.s-esel .opt.los{left:80px;width:660px;top:760px;height:auto;margin:0;color:#f3cf7c;text-shadow:0 0 14px #000;rotate:none}
+/* Frau Holle: bestickt sind die Laken an der Leine */
+.s-holle{font-family:Laken,serif;color:#fbeef0;text-shadow:0 2px 8px #1a1020,0 0 22px #1a1020}#szene.s-holle:after{content:"";position:absolute;inset:0;background:radial-gradient(620px 300px at 1000px 190px,#1a1224c8 25%,#1a122470 62%,#0000)}
+.s-holle h2{left:640px;top:44px;width:720px;font-size:92px;font-weight:400}.s-holle header p{left:660px;top:158px;width:680px;font-size:36px}
+.s-holle .opt{width:330px;height:350px;padding-top:26px;box-sizing:border-box;top:672px;color:#22132f;text-shadow:0 1px 0 #ffffff60;-webkit-text-stroke:.5px currentColor;animation-name:auf}.s-holle .opt:nth-child(1){left:745px}.s-holle .opt:nth-child(2){left:1137px}.s-holle .opt:nth-child(3){left:1529px}
+.s-holle .opt h3{font-size:43px;font-weight:400;line-height:1.02}.s-holle .opt p{font-size:28px;max-width:300px;line-height:1.12}.s-holle .opt small{font-size:25px;max-width:300px;line-height:1.12;opacity:1}.s-holle .opt small i{color:#8a1c2c}
+.s-holle .opt:not(.los):not(:disabled):hover,.s-holle .opt.gewaehlt:not(.los){color:#7a1230;filter:none}
+.s-holle.danach .sag{left:700px;width:700px;top:170px;font-size:44px}.s-holle.danach h2{display:none}.s-holle .opt.los{left:840px;width:420px;top:500px;height:auto;margin:0;color:#ffe9c0;text-shadow:0 0 16px #1a1020,0 0 5px #1a1020}
+#szene.s-holle.danach:after{background:radial-gradient(700px 440px at 1050px 340px,#1a1224d8 25%,#1a122480 62%,#0000)}
+/* Bärenhäuter: Seifenstücke mit geprägter Schrift */
+.s-baer{font-family:Seife,serif;color:#f5dcb8;text-shadow:0 2px 8px #000,0 0 20px #1a0a02}#szene.s-baer:after{content:"";position:absolute;inset:0;background:radial-gradient(700px 300px at 930px 170px,#120804c8 25%,#12080470 62%,#0000)}
+.s-baer h2{left:560px;top:48px;width:740px;font-size:84px;font-weight:400}.s-baer header p{left:590px;top:154px;width:680px;font-size:34px}
+.s-baer .opt{left:1328px;width:540px;height:226px;color:#4a2a08;text-shadow:0 1px 0 #fff2cf90}.s-baer .opt:nth-child(1){top:246px;rotate:-1.6deg}.s-baer .opt:nth-child(2){top:502px;left:1350px;rotate:1.2deg}.s-baer .opt:nth-child(3){top:758px;left:1322px;rotate:-.8deg}
+.s-baer .ding{left:-12px;top:-14px;width:564px;height:254px}.s-baer .opt:nth-child(2) .ding{transform:scaleX(-1)}
+.s-baer .opt h3{font-size:44px;font-weight:400}.s-baer .opt p{font-size:28px;max-width:450px}.s-baer .opt small{font-size:25px;max-width:450px;opacity:1}.s-baer .opt small i{color:#96280c}
+.s-baer .ding{filter:brightness(.76)}.s-baer .opt:not(:disabled):hover .ding,.s-baer .gewaehlt .ding{filter:brightness(.92)}.s-baer .opt:not(.los):not(:disabled):hover,.s-baer .opt.gewaehlt:not(.los){color:#4c2a06;filter:none}
+.s-baer.danach .sag{left:1300px;width:560px;top:300px;font-size:42px}.s-baer .opt.los{left:1370px;width:420px;top:700px;height:auto;margin:0;color:#ffd79a;rotate:none;text-shadow:0 0 14px #000,0 0 4px #000}#szene.s-baer.danach:after{background:radial-gradient(560px 480px at 1580px 500px,#120804e0 30%,#12080488 65%,#0000)}
+/* Drei Spinnerinnen: Schreibschrift, darunter läuft ihr Faden */
+.s-spinnerinnen{font-family:Faden,cursive;color:#e9e4f7;text-shadow:0 2px 8px #0a0714,0 0 20px #0a0714}.s-spinnerinnen h2{left:60px;top:26px;width:1100px;font-size:92px;font-weight:400}.s-spinnerinnen header p{left:90px;top:122px;width:1040px;font-size:36px;line-height:1.12}
+#szene.s-spinnerinnen:after{content:"";position:absolute;inset:0;background:radial-gradient(780px 190px at 610px 110px,#0a0714c0 30%,#0a071468 65%,#0000)}
+.s-spinnerinnen .opt{left:1200px;width:650px;height:190px;justify-content:flex-end}.s-spinnerinnen .opt:nth-child(1){top:268px}.s-spinnerinnen .opt:nth-child(2){top:520px}.s-spinnerinnen .opt:nth-child(3){top:772px}
+.s-spinnerinnen .opt h3{font-size:68px;font-weight:400}.s-spinnerinnen .opt p{font-size:35px;margin-top:2px}.s-spinnerinnen .opt small{font-size:30px}.s-spinnerinnen .opt:not(:disabled):hover,.s-spinnerinnen .opt.gewaehlt{color:#fff3d2;text-shadow:0 0 14px #ffc86a88,0 2px 8px #0a0714}
+.s-spinnerinnen.danach .sag{left:1200px;width:640px;top:200px;font-size:50px}.s-spinnerinnen .opt.los{left:1310px;width:420px;top:560px;height:auto;margin:0;color:#ffe6b0}
+/* Halber Kegelbruder: Kreide auf der Kegeltafel */
+.s-kegel{font-family:Kreide,cursive;color:#eef4ee;text-shadow:0 2px 8px #000,0 0 18px #000}#szene.s-kegel:after{content:"";position:absolute;inset:0;background:radial-gradient(620px 250px at 900px 130px,#040808d0 30%,#04080870 65%,#0000)}
+#szene.s-kegel .schiefer{position:absolute;left:1322px;top:56px;width:576px;height:1016px}.s-kegel h2{left:560px;top:44px;width:740px;font-size:70px;font-weight:400}.s-kegel header p{left:610px;top:130px;width:640px;font-size:34px}
+.s-kegel .opt{left:1382px;width:456px;height:200px;color:#e6eee6;text-shadow:0 0 3px #e6eee640}.s-kegel .opt:nth-child(1){top:352px}.s-kegel .opt:nth-child(2){top:570px}.s-kegel .opt:nth-child(3){top:788px}.s-kegel.runde .opt:nth-child(1){top:420px}.s-kegel.runde .opt:nth-child(2){top:690px}
+.s-kegel .opt h3{font-size:46px;font-weight:400}.s-kegel .opt p{font-size:28px;max-width:440px}.s-kegel .opt small{font-size:25px;max-width:440px}.s-kegel .opt:not(:disabled):hover,.s-kegel .opt.gewaehlt{color:#8ff5e6;text-shadow:0 0 14px #2ad8c4aa}
+.s-kegel.danach .sag{left:1384px;width:452px;top:380px;font-size:36px}.s-kegel .opt.los{left:1400px;width:420px;top:830px;height:auto;margin:0;color:#8ff5e6}.s-kegel.danach h2{opacity:.0}#szene.s-kegel.danach:after{opacity:0}
+/* Siebter Zwerg: Schrift in Glasdeckeln */
+.s-sarg{font-family:Glas,serif;color:#d9e9ff;text-shadow:0 2px 8px #020814,0 0 20px #020814}#szene.s-sarg:after{content:"";position:absolute;inset:0;background:radial-gradient(760px 560px at 330px 220px,#030a18dc 30%,#030a1890 65%,#0000)}
+.s-sarg h2{left:40px;top:44px;width:640px;font-size:66px;font-weight:400}.s-sarg header p{left:50px;top:132px;width:620px;font-size:30px;line-height:1.24}
+.s-sarg .opt{left:46px;width:578px;height:214px;color:#cfe4ff}.s-sarg .opt:nth-child(1){top:344px}.s-sarg .opt:nth-child(2){top:584px;left:58px}.s-sarg .opt:nth-child(3){top:824px}
+.s-sarg .ding{left:-16px;top:-10px;width:610px;height:234px;filter:brightness(.8)}.s-sarg .opt:nth-child(2) .ding{transform:scaleX(-1)}.s-sarg .opt:not(:disabled):hover .ding,.s-sarg .gewaehlt .ding{filter:brightness(1.5)}
+.s-sarg .opt h3{font-size:36px;font-weight:400}.s-sarg .opt p{font-size:24px;max-width:490px;line-height:1.08}.s-sarg .opt small{font-size:22px;max-width:490px;line-height:1.1}.s-sarg .opt h3{line-height:1}.s-sarg .opt:not(:disabled):hover,.s-sarg .opt.gewaehlt{color:#fff;text-shadow:0 0 12px #6ab4ff,0 2px 6px #020814;filter:none}
+.s-sarg.danach .sag{left:50px;width:600px;top:360px;font-size:35px}.s-sarg .opt.los{left:130px;width:420px;top:780px;height:auto;margin:0}#szene.s-sarg.danach:after{background:radial-gradient(700px 620px at 340px 560px,#030a18e4 30%,#030a1898 65%,#0000)}
