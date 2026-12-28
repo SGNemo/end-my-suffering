@@ -8,14 +8,17 @@ from PIL import Image
 AB = 60_000
 GUETE = lambda name: 80 if re.match(r'geg_|p_blatt_|p_pose_|platz_\w+_n\.|weg_\w+_n\.', name) else 74  # Figuren im Kampf sieht man groß und hell, Orte und Szenenbilder vertragen etwas mehr
 NUR = re.compile(r'^(p_intro_|p_story_|p_ereignis_|p_ruf_|p_nah_|p_build_|karte_|geg_\w+_[cl]$|platz_\w+_[cmfhpqn]$|weg_\w+_[cmn]$|p_blatt_(?!\w+_[zfh]$)|p_pose_(?!\w+_[zlh]$)|lager_)')
+GROSS = re.compile(r'geg_\w+_[cl]\.')  # große Bögen der Gegner: im Link zusätzlich auf drei Viertel verkleinert
 ablage = sys.argv[1]
 
 
 def eins(f):
-    name = os.path.basename(f); guete = GUETE(name); roh = open(f, 'rb').read(); marke = f'{ablage}/{name}.{hashlib.sha256(roh).hexdigest()[:12]}-{guete}'
+    name = os.path.basename(f); guete = GUETE(name); roh = open(f, 'rb').read(); marke = f'{ablage}/{name}.{hashlib.sha256(roh).hexdigest()[:12]}-{guete}{"-dreiviertel" if GROSS.match(name) else ""}'
     if os.path.exists(marke): return
     for alt in glob.glob(f'{ablage}/{name}*'): os.remove(alt)
-    b = io.BytesIO(); Image.open(f).save(b, 'WEBP', quality=guete, method=6, alpha_quality=90, exact=True)
+    b = io.BytesIO(); bild = Image.open(f)
+    if GROSS.match(name) and bild.width * bild.height > 6e6: bild = bild.resize((round(bild.width * .75), round(bild.height * .75)), Image.LANCZOS)  # der Zeichner rechnet in Anteilen des Bilds, die Maße im Atlas bleiben
+    bild.save(b, 'WEBP', quality=guete, method=6, alpha_quality=90, exact=True)
     if b.tell() < len(roh) * .95: open(f'{ablage}/{name}', 'wb').write(b.getvalue())
     open(marke, 'w').close()
 
