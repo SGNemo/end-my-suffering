@@ -55,14 +55,14 @@ const PRINZ: Muster = [
 const B = WAFFEN.besen, BM = SPIEL.besen;
 const RUSS: Muster = [
   [B.ruhe, q('k1')], ...je(B.kunst.slice(1).map(k => k[1]), [q('b3', -.04), q('b2'), q('b3', .04), q('b2', -.04), q('k1', .03), q('r4'), q('r4'), q('k1')]).filter(m => m[1]),
-  ...hieb(B, 0, [q('k2', -.03), q('b1', .05), q('k2', -.10, { sy: 1.03 }), q('k2', .10), q('h1', .12, { sx: 1.04 }), q('h1', .06), q('h1')]),
+  ...hieb(B, 0, [q('o1', -.02), q('b1', .05), q('o1', -.08, { sy: 1.03 }), q('k2', .10), q('h1', .12, { sx: 1.04 }), q('h1', .06), q('h1')]),
   ...hieb(B, 1, [q('b3', -.04), q('b1', .08), q('h3', -.08), q('h3', -.02), q('h3', .06, { sx: 1.05 }), q('h3', .03), q('h3')]),
   ...hieb(B, 2, [q('k2'), q('b1', .05), q('b3', .06), q('h2', -.14), q('h2', .03, { sx: 1.05 }), q('h2'), q('b3', -.04)]),
-  ...hieb(B, 3, [q('b3'), q('b1', .04), q('b2', -.06), q('b2', .08), q('h1', .06), q('h1'), q('b2', .02)]),
-  ...hieb(B, 4, [q('b1'), q('b1', .06), q('m2', -.08), q('m2', .06), q('h1', -.10, { sy: 1.03 }), q('k2', -.06), q('k1', -.03)]),
+  ...hieb(B, 3, [q('o1', .02), q('b1', .04), q('b2', -.06), q('b2', .08), q('h1', .06), q('h1'), q('b2', .02)]),
+  ...hieb(B, 4, [q('b1'), q('b1', .06), q('m2', -.08), q('m2', .06), q('h1', -.10, { sy: 1.03 }), q('k2', -.06), q('o2', -.03)]),
   ...je(B.krit, [q('m1'), q('h1', .15, { sx: 1.05 }), q('b3', -.04)]),
   ...je(B.treff, [q('r1'), q('r2'), q('r1', -.25), q('r3'), q('h3', -.04), q('b3', -.08, { kipp: -3 })]),
-  ...je(B.zurueck, [q('b1', .05), q('m3', -.05), q('k4', .04), q('b2', -.04), q('b3'), q('k1', .02, { sy: .97 })]),
+  ...je(B.zurueck, [q('b1', .05), q('m3', -.05), q('k4', .04), q('b2', -.04), q('l2', -.05), q('k1', .02, { sy: .97 })]),
   [BM.geste[1]!.p as Pose, q('r4')], [BM.sieg[2]!.p as Pose, q('m1', .02)], [BM.matt.ruhe, q('r2')], [BM.fall[3]!.p as Pose, q('r3', .04)],
 ];
 
@@ -70,33 +70,33 @@ const RUSS: Muster = [
 const C = WAFFEN.schere, CM = SPIEL.schere;
 const SCHNEID: Muster = [
   [C.ruhe, q('k1')], [C_NADEL, q('k2', .02)], [C_FADEN, q('m1')], [C_SPRUNG, q('m2', .03)], ...je(C.kunst.slice(1).map(k => k[1]), [q('m1', -.01), q('m1', .01), q('m1'), q('h1'), q('h1'), q('k1')]),
-  ...hieb(C, 0, [q('k2', .03), q('m2', .04), q('k4', -.02), q('k4', .04), q('h2', .04, { sx: 1.03 }), q('h2', .01), q('h1')]),
+  ...hieb(C, 0, [q('k2', .03), q('m2', .04), q('o1', -.05), q('o1', .06), q('h2', .04, { sx: 1.03 }), q('h2', .01), q('h1')]),
   ...hieb(C, 1, [q('k3', -.03), q('m2'), q('m2', -.05), q('k3', .10), q('k4', .13, { sy: .97 }), q('k4', .10, { sy: .96 }), q('b2')]),
-  ...hieb(C, 2, [q('h1'), q('k2', .05), q('k2', .05), q('k4'), q('k4', .05, { sx: 1.05 }), q('k4', .02), q('m1')]),
+  ...hieb(C, 2, [q('o1'), q('k2', .05), q('k2', .05), q('k4'), q('k4', .05, { sx: 1.05 }), q('k4', .02), q('l2')]),
   ...hieb(C, 3, [q('m1', -.03), q('m1', -.06), q('k3', -.04), q('k3', .08), q('h2', .07, { sx: 1.03 }), q('h2', .03), q('h1')]),
-  ...hieb(C, 4, [q('m1', -.04), q('m1', -.06), q('m2', -.05), q('m2', .06), q('m2', .14, { sx: 1.03 }), q('k4', .08), q('h1')]),
+  ...hieb(C, 4, [q('m1', -.04), q('m1', -.06), q('m2', -.05), q('m2', .06), q('m2', .14, { sx: 1.03 }), q('k4', .08), q('l2', -.03)]),
   ...je(C.krit, [q('m1'), q('h2', .08, { sx: 1.06 }), q('h1')]), ...je(C.treff, [q('r1'), q('r2', .02), q('b1'), q('r1', -.16), q('b2'), q('m1', -.08, { kipp: -3 })]),
   ...je(C.zurueck, [q('h1', .02), q('m2', .02), q('m2'), q('b2'), q('h1'), q('k1')]), [CM.sieg[1]!.p as Pose, q('r4')], [CM.matt.ruhe, q('r2')], [CM.fall.at(-1)!.p as Pose, q('r3')],
 ];
 
 // ---------- Rotkappe ----------
-/** r1 Knie (auch angeschlagen), r2 liegt, h1 quer durch, h2 hoch im Satz, b1 geduckter Lauf, b2 Lauf mit der Axt auf der Schulter, m1 Hand am Wolfskopf, m2 Ausfall. */
+/** l1 geduckte Startlage, l2 bremst, o1 holt aus, d1 wehrt ab, d2 Satz zurück, t1 und t2 stehen, r1 Knie (auch angeschlagen), r2 liegt, h1 quer durch, h2 hoch im Satz, b1 geduckter Lauf, b2 Lauf mit der Axt auf der Schulter, m1 Hand am Wolfskopf, m2 Ausfall. */
 const X = WAFFEN.axt, XM = SPIEL.axt;
 const RT = [q('k1', -.14, { kipp: -4 }), q('k2', -.06), q('b2', -.05), q('k1', -.24, { kipp: -6 }), q('r1'), q('h2', -.08, { kipp: -3 })];
 const ROT: Muster = [
   [X.ruhe, q('k1')], [X_BILD.X_TIEF, q('k2')], [X_BILD.X_QUER, q('h1')], [X_HOCH, q('h2')], [X_RENNT, q('b1', .02)], [X_SCHULTER, q('b2')], [X_BILD.X_STOSS, q('m2')], [X_PELZ, q('m1')], [X_BILD.X_KNIET, q('r1')], [X_BILD.X_LIEGT, q('r2')],
   ...hieb(X, 0, [q('r1', -.03), q('b2', .05), q('h2', -.05, { sy: 1.03 }), q('h2', .10), q('k2', .06, { sx: 1.04, kipp: 3 }), q('k2', .02, { sy: .98 }), q('r1')]),
-  ...hieb(X, 1, [q('b1', .04), q('b2', .06), q('b2', -.08), q('h1', -.08), q('h1', .07, { sx: 1.05 }), q('h1', .12), q('k1', .02)]),
-  ...hieb(X, 2, [q('b1', .06), q('b1', .10), q('b1', -.02), q('k2', .08), q('m2', .05, { sx: 1.04 }), q('h2', .02), q('h2', -.03)]),
+  ...hieb(X, 1, [q('b1', .04), q('b2', .06), q('o1', -.04), q('o1', .10), q('h1', .07, { sx: 1.05 }), q('h1', .12), q('l2', .02)]),
+  ...hieb(X, 2, [q('b1', .06), q('b1', .10), q('b1', -.02), q('k2', .08), q('m2', .05, { sx: 1.04 }), q('h2', .02), q('l2', -.03)]),
   ...hieb(X, 3, [q('b1', .04), q('h2', .02), q('h2', -.08, { sy: 1.04 }), q('h2', .12), q('k2', .10, { sx: 1.05, kipp: 4 }), q('k2', .05, { sy: .97 }), q('r1')]),
-  ...hieb(X, 4, [q('m1', .02), q('b1', .08), q('m2', -.05), q('m2', .03), q('m2', .12, { sx: 1.05 }), q('h1', .08), q('m2', -.02)]),
+  ...hieb(X, 4, [q('m1', .02), q('b1', .08), q('o1', -.06), q('m2', .03), q('m2', .12, { sx: 1.05 }), q('h1', .08), q('m2', -.02)]),
   ...je(X.krit, [q('m1'), q('m2', .13, { sx: 1.07 }), q('k1', -.03)]), ...je(X.treff, RT),
   ...je(X.zurueck, [q('r1', .02), q('b1', .05), q('b2', .03), q('r1', -.05), q('k2', -.03), q('k1')]), [XM.fall.at(-1)!.p as Pose, q('r2')],
 ];
 /** Mit dem Wolfskopf hat sie eigene Zeichnungen: w1 lauert, w2 springt mit den Händen voran (Axt auf dem Rücken), w3 tiefer Hieb, w4 Satz mit der Axt, w5 heult, w6 getroffen, w7 zieht ihn über, w8 nimmt ihn ab. Nur besiegt (r2) fällt er ab. */
-const WOLF: Record<string, Blattpose> = { k1: q('w1'), k2: q('w3', .02), h1: q('w3'), h2: q('w4'), b1: q('w2'), b2: q('w2', .03), m1: q('w5'), m2: q('w3', .04), r1: q('w1', 0, { sy: .97 }) };
+const WOLF: Record<string, Blattpose> = { k1: q('w1'), k2: q('w3', .02), h1: q('w3'), h2: q('w4'), b1: q('w2'), b2: q('w2', .03), m1: q('w5'), m2: q('w3', .04), r1: q('w1', 0, { sy: .97 }), l1: q('w1', .04, { sy: .94 }), l2: q('w3', -.05), o1: q('w4'), d1: q('w6', .06), d2: q('w4', -.08), t1: q('w1'), t2: q('w5') };
 const alsWolf = new Map<Blattpose, Blattpose>(), UEBER = q('w7'), HEULT = q('w5'), AB = q('w8');
-/** Zeichnungen, die für einen Augenblick dem Kopf weichen: Wer gerade zuschlägt oder rennt, tut das weiter. */ const RUHIG = new Set(['k1', 'r1', 'm1']);
+/** Zeichnungen, die für einen Augenblick dem Kopf weichen: Wer gerade zuschlägt oder rennt, tut das weiter. */ const RUHIG = new Set(['k1', 'r1', 'm1', 't1', 't2']);
 /** seit: Sekunden, seit sie ihn übergezogen oder abgesetzt hat. */
 function wolf(b: Blattpose, an: boolean, seit: number): Blattpose {
   const T = RT.includes(b); if (!T && RUHIG.has(b.b)) { if (an && seit < .95) return seit < .3 ? UEBER : HEULT; if (!an && seit < .7) return AB; }
@@ -105,14 +105,14 @@ function wolf(b: Blattpose, an: boolean, seit: number): Blattpose {
 }
 
 // ---------- Trommler ----------
-/** k1 steht, ein Stock oben, k2 tiefer Ausfall, r1 umklammert die Trommel (die Mütze fliegt), r2 über ihr zusammengesunken, h1 Stoß geradeaus, h2 und m1 beide Stöcke hoch gekreuzt, b1 Marschtritt, b2 Satz, m2 hämmert auf das Fell, b3 rennt mit der Trommel auf dem Rücken, b4 landet auf einem Knie, h3 stößt mit beiden Stöcken, h4 schlägt mit der Rückhand, m3 springt hoch, m4 kniet vor der abgestellten Trommel. */
+/** l1 rennt, l2 bremst, o2 schwingt aus, w1 Trommel als Schild, w2 weicht aus, t1 dreht den Stock, t2 hebt die Hand, k1 steht, ein Stock oben, k2 tiefer Ausfall, r1 umklammert die Trommel (die Mütze fliegt), r2 über ihr zusammengesunken, h1 Stoß geradeaus, h2 und m1 beide Stöcke hoch gekreuzt, b1 Marschtritt, b2 Satz, m2 hämmert auf das Fell, b3 rennt mit der Trommel auf dem Rücken, b4 landet auf einem Knie, h3 stößt mit beiden Stöcken, h4 schlägt mit der Rückhand, m3 springt hoch, m4 kniet vor der abgestellten Trommel. */
 const D = WAFFEN.trommel, DM = SPIEL.trommel, DT = [q('k1', -.12, { kipp: -4 }), q('k2', -.05), q('b1', .02), q('r1', -.06), q('r1', .05, { sy: .97 }), q('m1', -.05, { kipp: -3 })];
 const TROMM: Muster = [
   [D.ruhe, q('k1')], [T_MARSCH, q('b1')], [T_SATZ, q('b2')], [T_HOCH, q('m1')], [T_FELL, q('m2')], [T_RENNT, q('b3', .02)], [T_LUFT, q('m3')], [T_KNIET, q('m4')], [T_BILD.T_STOSS, q('h1')], [T_BILD.T_AUSFALL, q('k2')], [T_BILD.T_DECKT, q('r1')], [T_BILD.T_LIEGT, q('r2')],
-  ...hieb(D, 0, [q('b1', .02), q('b1', .05), q('h2', -.06, { sy: 1.03 }), q('h2', .10), q('k2', .08, { sx: 1.05, kipp: 4 }), q('k2', .03, { sy: .98 }), q('k1', .02)]),
-  ...hieb(D, 1, [q('b3', .02), q('b3', .06), q('h1', -.10), q('h1', -.02), q('h3', .05, { sx: 1.05 }), q('h3', .02), q('k1', .02)]),
+  ...hieb(D, 0, [q('b1', .02), q('b1', .05), q('h2', -.06, { sy: 1.03 }), q('h2', .10), q('k2', .08, { sx: 1.05, kipp: 4 }), q('k2', .03, { sy: .98 }), q('o2', .02)]),
+  ...hieb(D, 1, [q('b3', .02), q('b3', .06), q('h1', -.10), q('h1', -.02), q('h3', .05, { sx: 1.05 }), q('h3', .02), q('l2', .02)]),
   ...hieb(D, 2, [q('b1', .04), q('k2', -.03), q('k2', -.09), q('h4', .04, { sx: 1.03 }), q('h4', -.02), q('h2', -.05), q('k1', -.02)]),
-  ...hieb(D, 3, [q('b2', .02), q('m3', .06), q('m3', -.08, { sy: 1.03 }), q('h2', .13), q('k2', .12, { sx: 1.06, kipp: 5 }), q('k2', .06, { sy: .96 }), q('k1')]),
+  ...hieb(D, 3, [q('b2', .02), q('m3', .06), q('m3', -.08, { sy: 1.03 }), q('h2', .13), q('k2', .12, { sx: 1.06, kipp: 5 }), q('k2', .06, { sy: .96 }), q('o2')]),
   ...hieb(D, 4, [q('b1', .02), q('m1', -.02), q('m1', -.06, { sy: 1.05 }), q('m1', .08), q('m4', .04, { sy: .97, kipp: 3 }), q('m4'), q('m4', -.02)]),
   ...je(D.krit, [q('m1', -.03, { sy: 1.03 }), q('m4', .05, { sx: 1.04, kipp: 3 }), q('k1')]), ...je(D.treff, DT),
   ...je(D.zurueck, [q('m1', .03), q('b2', -.10), q('b4', -.03), q('b1'), q('k1'), q('k1')]), [DM.fall.at(-1)!.p as Pose, q('r2')],
@@ -148,4 +148,4 @@ const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose, 
   override kopf(): [number, number] { const [u, v] = this.F.augen()[0] ?? [10, -130]; return [u, v - 6]; }
   override frei(): void { super.frei(); this.F.frei(); }
 }; };
-export const GraeberBlatt = gezeichnet(Graeber3D, 'grab', GRAEBER, STEIGT, { b: 'l1', lehn: .04 }, RENNT), PrinzBlatt = gezeichnet(Prinz3D, 'prinz', PRINZ, undefined, { b: 'l1', lehn: .04 }, { b: 'b1', lehn: .05 }), RussBlatt = gezeichnet(Russ3D, 'russ', RUSS), SchneidBlatt = gezeichnet(Schneid3D, 'schneid', SCHNEID, undefined, { b: 'm2', lehn: .05 }), RotBlatt = gezeichnet(Rot3D, 'rot', ROT, undefined, { b: 'b1', lehn: .05 }), TrommlerBlatt = gezeichnet(Trommler3D, 'tromm', TROMM, undefined, { b: 'b2', lehn: .02 });
+export const GraeberBlatt = gezeichnet(Graeber3D, 'grab', GRAEBER, STEIGT, { b: 'l1', lehn: .04 }, RENNT), PrinzBlatt = gezeichnet(Prinz3D, 'prinz', PRINZ, undefined, { b: 'l1', lehn: .04 }, { b: 'b1', lehn: .05 }), RussBlatt = gezeichnet(Russ3D, 'russ', RUSS, undefined, { b: 'l1', lehn: .04 }, { b: 'b1', lehn: .05 }), SchneidBlatt = gezeichnet(Schneid3D, 'schneid', SCHNEID, undefined, { b: 'm2', lehn: .05 }), RotBlatt = gezeichnet(Rot3D, 'rot', ROT, undefined, { b: 'b1', lehn: .05 }), TrommlerBlatt = gezeichnet(Trommler3D, 'tromm', TROMM, undefined, { b: 'l1', lehn: .03 }, { b: 'b3', lehn: .03 });
