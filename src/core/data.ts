@@ -29,9 +29,10 @@ export type EigenId =
   | 'gezinkt' | 'kehrseite' | 'straehne' | 'russgewitter' | 'doppeltnichts'
   | 'frischeerde' | 'leichengift' | 'faulboden' | 'massengrab' | 'keinerliegt'
   | 'feinenadel' | 'flickwerk' | 'doppelnaht' | 'kupferfaden' | 'meisterschere'
-  | 'reisszahn' | 'korb' | 'vomweg' | 'grossezaehne' | 'wolfsstunde';
-/** Eigene Regel eines Helden. kerzen: Krone des Kerzenprinzen. glueck: Münze des Rußgängers. tote: Gräber des Totengräbers. faden: Naht des Schneiders. pelz: Wolf der Rotkappe. */
-export type Spielweise = 'kerzen' | 'glueck' | 'tote' | 'faden' | 'pelz';
+  | 'reisszahn' | 'korb' | 'vomweg' | 'grossezaehne' | 'wolfsstunde'
+  | 'trommelwirbel' | 'gleichschritt' | 'donnerfell' | 'zugabe' | 'generalmarsch';
+/** Eigene Regel eines Helden. kerzen: Krone des Kerzenprinzen. glueck: Münze des Rußgängers. tote: Gräber des Totengräbers. faden: Naht des Schneiders. pelz: Wolf der Rotkappe. takt: Trommelschlag des Trommlers. */
+export type Spielweise = 'kerzen' | 'glueck' | 'tote' | 'faden' | 'pelz' | 'takt';
 export type TroopId = 'egel' | 'priesterin' | 'knecht' | 'kroete' | 'wolf' | 'irrlicht' | 'kraehe' | 'knochen' | 'ranke' | 'schwan' | 'reh' | 'falada' | 'zinn' | 'maeher';
 export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
@@ -146,6 +147,11 @@ export const CARDS: Record<CardId, Card> = {
   vomweg:        { id: 'vomweg', name: 'Vom Weg ab', stufe: 'rare', wenn: 'eine Karte in einer Kette zum ersten Mal auslöst', dann: 'zählt sie für den Wolf doppelt', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', eigen: 'pelz' },
   grossezaehne:  { id: 'grossezaehne', name: 'Große Zähne', stufe: 'rare', wenn: 'eine Kette als Wolf endet', dann: 'beißt er noch einmal zu, je länger die Kette, desto härter', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', eigen: 'pelz' },
   wolfsstunde:   { id: 'wolfsstunde', name: 'Wolfsstunde', stufe: 'epic', wenn: 'der Wolf erwacht', dann: 'bleibt er bis zum Ende des Kampfs und beißt härter zu. Dafür tut dir jeder Treffer mehr weh', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', eigen: 'pelz', staerkt: 'Lange Ketten' },
+  trommelwirbel: { id: 'trommelwirbel', name: 'Trommelwirbel', stufe: 'common', wenn: 'die Trommel schlägt', dann: 'kommen deine nächsten drei Hiebe doppelt so schnell', on: ['treffer'], makes: ['treffer'], farbe: 'treffer', eigen: 'takt' },
+  gleichschritt: { id: 'gleichschritt', name: 'Gleichschritt', stufe: 'common', wenn: 'die Trommel schlägt', dann: 'greift ein Gefährte mit an', on: ['treffer'], makes: ['trupp'], farbe: 'trupp', eigen: 'takt' },
+  donnerfell:    { id: 'donnerfell', name: 'Donnerfell', stufe: 'rare', wenn: 'die Trommel schlägt', dann: 'schlägt ein starker Blitz ein', on: ['treffer'], makes: ['blitz'], farbe: 'blitz', eigen: 'takt' },
+  zugabe:        { id: 'zugabe', name: 'Zugabe', stufe: 'rare', wenn: 'ein Gegner durch den Trommelschlag fällt oder ein Boss ein Fünftel Leben verliert', dann: 'folgt sofort noch ein Trommelschlag', on: ['treffer', 'tod'], makes: ['treffer'], farbe: 'treffer', eigen: 'takt' },
+  generalmarsch: { id: 'generalmarsch', name: 'Generalmarsch', stufe: 'epic', wenn: 'die Trommel schlägt', dann: 'kommt danach die ganze letzte Kette noch einmal, halb so stark', on: ['treffer'], makes: ['treffer', 'blitz'], farbe: 'blitz', eigen: 'takt', staerkt: 'Trommelschläge' },
 };
 /** Alle Karten, die nur dieser Held findet. */
 export const eigene = (s: Spielweise | undefined): CardId[] => s ? CARD_IDS.filter(c => CARDS[c].eigen === s) : [];
@@ -270,6 +276,8 @@ export const B = {
   faden: { stiche: 10, schnitt: 45, je: 4, flick: 10, blitz: 60, meister: 6, scharf: 1.5, nadel: 2 },
   /** Rotkappe: So viele Glieder wecken den Wolf, beim wievielten Glied er zubeißt, wie hart. Reißzahn: Anteil für den Nachbarn. Großmutters Korb: Heilung. Vom Weg ab: So viel zählt eine neue Karte. Große Zähne: Schaden je Glied. Wolfsstunde: So viel mehr tut ein Treffer weh, so viel härter beißt er. waechst: wie der Biss mit der Stärke der Gegner wächst. */
   pelz: { ab: 8, takt: 4, biss: 52, nachbar: .8, korb: 28, neu: 2, jeGlied: 3, weh: .12, scharf: 1.35, waechst: .14 },
+  /** Trommler: beim wievielten Hieb die Trommel schlägt, wie stark das Glied dabei zurückkommt, ab wie vielen eigenen Hieben an Schaden es ein Zündpunkt ist. Trommelwirbel: so viele Hiebe, so viel schneller. Donnerfell: Blitz. Generalmarsch: Anteil je Glied und höchstens so viele Glieder. */
+  takt: { ab: 4, mal: 2, gross: 14, wirbel: 3, flott: 2, fell: 60, marsch: .5, glieder: 12 },
   krit: 2, kritScharf: 3, auge: .32, /** Serie: so viel wahrscheinlicher je kritischem Treffer in Folge, höchstens, und beim wievielten er durch alle geht und wie stark. */ serie: .08, serieMax: .4, serieAb: 3, serieMal: 1.25, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1.4, giftCap: 100, giftklinge: 3, krallen: 8, eiter: 5, /** Anteil des Gifts, den ein Boss beim Verlust eines Fünftels an alle verteilt, auch an sich. */ sporen: .5,
   tanz: 1, sturmauge: 1, zehren: 2, zehrenMax: 36, lichtGross: 16, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 28, pestAb: 10, pestbombe: 12, zweites: .5,
