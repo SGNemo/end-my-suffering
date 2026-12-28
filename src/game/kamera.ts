@@ -2,7 +2,7 @@
 export interface Lage { x: number; y: number; z: number; dx: number; dy: number; }
 interface Fahrt { t0: number; x: number; y: number; k: number; rein: number; halt: number; aus: number; }
 interface Ruck { t0: number; x: number; y: number; }
-const MITTE = { x: 1060, y: 600 }, /** Näher geht sie nie heran, darüber wird das Bild weich. */ NAH = .29, /** So viel näher steht sie in Ruhe. */ GRUND = .085, /** Wie weit sie zu dem schwenkt, auf den sie schaut. */ SCHWENK = .27;
+const /** Etwas links der Mitte: In Ruhe bleiben Gefährten und Feuer ganz im Bild. */ MITTE = { x: 880, y: 600 }, /** Näher geht sie nie heran, darüber wird das Bild weich. */ NAH = .29, /** So viel näher steht sie in Ruhe. */ GRUND = .085, /** Wie weit sie zu dem schwenkt, auf den sie schaut. */ SCHWENK = .27;
 export class Kamera {
   private F: Fahrt[] = []; private R: Ruck[] = [];
   /** Wohin sie in Ruhe schaut. Zwei Stufen hintereinander, damit der Schwenk weich anläuft und weich endet. */ private ziel = MITTE.x; private a = MITTE.x; private b = MITTE.x; private zuletzt = 0; private nah = 0; private an = 1;
