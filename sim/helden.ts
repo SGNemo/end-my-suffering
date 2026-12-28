@@ -10,7 +10,7 @@ import { KAUF_BUILDS, freshMeta } from '../src/core/run.ts';
 import type { Meta } from '../src/core/run.ts';
 import { playRun } from './player.ts';
 
-const N = Number(process.argv[2] ?? 200), ALLE: (Spielweise | null)[] = [null, 'kerzen', 'glueck', 'tote', 'faden', 'pelz'], HELDEN = process.argv[3] ? ALLE.filter(h => process.argv[3]!.split(',').includes(h ?? 'ohne')) : ALLE;
+const N = Number(process.argv[2] ?? 200), ALLE: (Spielweise | null)[] = [null, 'kerzen', 'glueck', 'tote', 'faden', 'pelz', 'takt'], HELDEN = process.argv[3] ? ALLE.filter(h => process.argv[3]!.split(',').includes(h ?? 'ohne')) : ALLE;
 const meta = (): Meta => ({ ...freshMeta(), stufen: { leben: 5, hieb: 4 }, builds: [...KAUF_BUILDS], runs: 20, best: 9, unlocked: ['wolf', 'irrlicht'] });
 interface Zelle { h: Spielweise | null; b: BuildId; erster: number; alle: number; weit: number }
 function messe(h: Spielweise | null, b: BuildId): Zelle {
