@@ -1,6 +1,7 @@
 /** Die Wegkarte: echter Boden im Dunkeln (`wegboden.ts`), darauf eine geschmiedete Münze je Feld. Form, Zeichen und Farbe sind je Feldart immer gleich.
  *  Hell und groß ist nur, was jetzt geht. Am Ende des Wegs steht der Boss selbst. */
 import { TROOPS } from '../core/data.ts';
+import { aktName } from './akte.ts';
 import { chef, etappe, felder, paths } from '../core/run.ts';
 import type { MapNode, Run } from '../core/run.ts';
 import type { NodeKind } from '../core/map.ts';
@@ -56,7 +57,7 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   /** Alle Felder, die von hier aus noch zu erreichen sind. */
   const after = (from: MapNode[]) => { const s = new Set<number>(), go = (n: MapNode) => { if (s.has(n.id)) return; s.add(n.id); n.next.forEach(i => go(run.map[i]!)); }; from.forEach(go); return s; }, reach = after(open);
   const radius = (n: MapNode): number => (n.kind === 'boss' ? 66 : openIds.has(n.id) ? 57 : done.has(n.id) ? 44 : reach.has(n.id) ? 52 : 36) * (art(n) === 'ereignis' ? 1.08 : 1);
-  el.innerHTML = `<img class="ziel ${nah ? '' : 'frei'} ${kiosk ? 'kiosk' : ''}" src="${zb}" alt=""><canvas width="1920" height="1080"></canvas><canvas class="glut" width="960" height="540"></canvas><header><h2>${etappe(c).name}</h2><p>Station ${open[0]!.col + 1} von ${felder(c)}</p></header>${leisteHtml(run)}<div class="felder"></div><div class="ich" style="--h:${o.held.farbe}"><img src="${BILD[o.held.bild]}" alt=""></div><div class="zielname"><small>Am Ende des Wegs</small><h3>${kiosk ? 'Der Nachtkiosk' : CHEFTEXT[c].name}</h3></div><div class="tafel"></div>`;
+  el.innerHTML = `<img class="ziel ${nah ? '' : 'frei'} ${kiosk ? 'kiosk' : ''}" src="${zb}" alt=""><canvas width="1920" height="1080"></canvas><canvas class="glut" width="960" height="540"></canvas><header><h2>${etappe(c).name}</h2><p>${aktName(run.route, run.akt)}<br>Station ${open[0]!.col + 1} von ${felder(c)}</p></header>${leisteHtml(run)}<div class="felder"></div><div class="ich" style="--h:${o.held.farbe}"><img src="${BILD[o.held.bild]}" alt=""></div><div class="zielname"><small>Am Ende des Wegs</small><h3>${kiosk ? 'Der Nachtkiosk' : CHEFTEXT[c].name}</h3></div><div class="tafel"></div>`;
   const g = el.querySelector('canvas')!.getContext('2d')!, box = el.querySelector('.felder')!, ich = el.querySelector<HTMLElement>('.ich')!, tafel = el.querySelector<HTMLElement>('.tafel')!, zielEl = el.querySelector('.ziel')!, knopf = new Map<number, HTMLElement>();
   const put = (p: P) => { ich.style.transform = `translate(${p[0]}px,${p[1]}px)`; }; put(now); el.querySelector<HTMLButtonElement>('.deck')!.onclick = o.karten;
   const edges = [...run.map.filter(n => n.col === 0).map(n => ({ from: -1, n })), ...run.map.flatMap(f => f.next.map(i => ({ from: f.id, n: run.map[i]! })))], here = at ?? -1;
