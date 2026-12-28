@@ -20,7 +20,7 @@ export function rahmen(s: HTMLElement, opts: Opt[], o: Platzwahl): void {
   let tisch: ReturnType<typeof spieltisch> | undefined, blitz = 0;
   /** Grundlicht: jede Wahl gibt ein wenig von ihrer Farbe ab, die gezeigte viel. */
   const licht = (hot: number): void => {
-    if (o.platz) o.lager.strahl = opts.slice(0, 8).map((x, i) => { const b = knopf[i]!, q = b.getBoundingClientRect(), k = innerWidth ? Math.min(innerWidth / 1920, innerHeight / 1080) : 1, x0 = (q.left + q.width / 2 - (innerWidth - 1920 * k) / 2) / k; return { x: x0, r: s.classList.contains('lagerplatz') ? 210 : Math.max(150, q.width / k * .62), s: x.off ? 0 : i === hot ? 2.6 : hot >= 0 ? .10 : s.classList.contains('lagerplatz') ? i === 2 ? 1.5 : .75 : .42, c: rgb(x.col ?? '#ffb45a') }; });
+    if (o.platz) o.lager.strahl = opts.slice(0, 8).map((x, i) => { const b = knopf[i]!, q = b.getBoundingClientRect(), k = innerWidth ? Math.min(innerWidth / 1920, innerHeight / 1080) : 1, x0 = (q.left + q.width / 2 - (innerWidth - 1920 * k) / 2) / k; return { x: x0, r: s.classList.contains('lagerplatz') ? 210 : Math.max(150, q.width / k * .62), s: x.off ? 0 : i === hot ? 2.6 * o.lager.daempft : hot >= 0 ? .10 : s.classList.contains('lagerplatz') ? i === 2 ? 1.5 : .75 : .42, c: rgb(x.col ?? '#ffb45a') }; });
     const l = opts[hot]?.passt; s.classList.toggle('zeigt', !!l?.length); for (const e of eigene) e.classList.toggle('passt', !!l?.includes(e.dataset.id as CardId | TroopId)); tisch?.faeden(hot, eigene.filter(e => e.classList.contains('passt')));
   };
   knopf.forEach((b, i) => {
