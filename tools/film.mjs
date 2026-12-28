@@ -22,6 +22,8 @@ await p.evaluate(async ([f, sz]) => { const s = window.__spiel; s.startFight({ .
 // Einzelne Effekte ohne Kampf: hält den Kampf an und ruft den Schritt direkt auf
 const EINZEL = { hieb: 'schlag', krit: 'schlag', blitz: 'blitz', priesterin: 'blitz', blut: 'blutung', platzen: 'platzen', bluttakt: 'takt', gift: 'gift', gifttakt: 'gifttakt', seuche: 'seuche', strahl: 'strahl', welle: 'welle', feuer: 'feuer', feuertakt: 'feuertakt', feuerstoss: 'feuerstoss', schild: 'schild', heilung: 'heilung' };
 // SCHWACH=1: alle Gegner sterben am ersten Treffer, zeigt den letzten Schlag eines Kampfs
+// HALB=1: alle Gegner stehen kurz über der Hälfte, zeigt den Umschwung im Bosskampf (wende.ts)
+if (process.env.HALB) await p.evaluate(() => { const f = window.__spiel.fight; for (const e of f.c.enemies) { e.hp = Math.round(e.maxHp * .51); const h = f.hp.get('e' + e.uid); if (h) h.hp = e.hp; } });
 if (process.env.SCHWACH) await p.evaluate(() => { for (const e of window.__spiel.fight.c.enemies) e.hp = 1; });
 // LEBEN=1: so viel Leben hat der Held noch, zeigt die angeschlagene Haltung und seinen Fall
 if (process.env.LEBEN) await p.evaluate(v => { const f = window.__spiel.fight; f.c.hp = f.mainHp = v; }, +process.env.LEBEN);
@@ -34,6 +36,8 @@ if (process.env.TEMPO) await p.evaluate(v => document.querySelector(`#tempo butt
 // Ab hier laufen auch Wartezeiten und CSS-Bewegungen (Schadenszahlen, Leiste) nach der eigenen Uhr
 await p.evaluate(() => { const alt = window.__tick; let T = 0, W = []; const echt = window.setTimeout; window.setTimeout = (f, ms = 0, ...a) => typeof f === 'function' && ms > 60 ? (W.push([T + ms, f, a]), 1e6 + W.length) : echt(f, ms, ...a);
   window.__tick = ms => { T += ms; const da = W.filter(w => w[0] <= T); W = W.filter(w => w[0] > T); for (const [, f, a] of da) f(...a); alt(ms); for (const x of document.getAnimations()) { try { if (x.playState === 'running') { x.pause(); x.__t = 0; } if (x.__t === undefined) continue; x.__t += ms; const e = x.effect.getComputedTiming().endTime; if (x.__t >= e) x.finish(); else x.currentTime = x.__t; } catch {} } }; });
+// umschwung: Der Bosskampf kippt (wende.ts), braucht KAMPF mit einem Boss
+if (szene === 'umschwung') await p.evaluate(() => { const f = window.__spiel.fight; f.st.after(.9, () => void f.kippt()); });
 const step = 1000 / +fps, warm = szene === 'kampf' || /^muenze/.test(szene) ? +ab : .8;
 if (process.env.NUR) await p.evaluate(() => { const r = window.__spiel.stage.r; r.quality = .1; r.resize(); });
 for (let i = 0; i < warm * 60; i++) { await p.evaluate(() => window.__tick(1000 / 60)); }

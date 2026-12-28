@@ -1,4 +1,5 @@
 /** Anzeige über der Bühne: Leisten, Kettenzeile, Karten und Auswahlbildschirme. Alles HTML, große Flächen, nur Klicks. */
+import { Kettenzahl } from './kettenzahl.ts';
 import type { Glied } from '../core/fusion.ts';
 import { CARDS, STUFEN, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, Sig, Spielweise, TroopId } from '../core/data.ts';
@@ -77,10 +78,10 @@ function passend(e: HTMLElement): void {
 
 export class UI {
   constructor() { schmiede(); }
-  root = $('#ui'); private bars = $('#bars'); private pops = $('#pops'); private barEls = new Map<string, HTMLElement>();
+  root = $('#ui'); private bars = $('#bars'); private pops = $('#pops'); private barEls = new Map<string, HTMLElement>(); private zahl = new Kettenzahl($('#kettenzahl'));
   /** Mitschrift des ganzen Runs. Unten im Kampf stehen die letzten Zeilen, auf Klick alles. */ log = new Buch(); private zeilen = new Map<Zeile, HTMLElement>();
   auto: () => boolean = () => false; delay = 60; /** Läuft für jeden neuen Auswahlbildschirm, bevor er erscheint. */ rahmen: (s: HTMLElement, opts: Opt[]) => void = () => {};
-  show(k: 'hud', on: boolean): void { $('#' + k).hidden = !on; if (!on) { this.barEls.clear(); this.bars.replaceChildren(); this.pops.replaceChildren(); } }
+  show(k: 'hud', on: boolean): void { $('#' + k).hidden = !on; if (!on) { this.zahl.weg(); this.barEls.clear(); this.bars.replaceChildren(); this.pops.replaceChildren(); } }
 
   /** Tempo der Einblendungen, passend zum Tempo des Kampfs. */
   private v = 1;
@@ -94,6 +95,7 @@ export class UI {
     const c = $('#cheftafel'); c.hidden = !chef; c.innerHTML = chef ? `${gesicht(chef.id)}<h3 style="font-size:${Math.min(52, Math.round(52 * 28 / chef.name.length))}px">${chef.name}</h3>${bau()}` : '';
   }
   frame(f: Fight, ready: boolean): void {
+    this.zahl.zeichne(f.st.t, f.st.tempo, $('#banner').getAnimations().some(a => a.playState === 'running'));
     const seen = new Set<string>();
     for (const b of f.bars()) {
       seen.add(b.key); let e = this.barEls.get(b.key);
@@ -123,7 +125,7 @@ export class UI {
   }
   bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   /** Neuer Run: Mitschrift leeren. */
-  logLeer(): void { this.log.leer(); this.zeilen.clear(); for (const c of document.querySelectorAll('.spalte .rolle')) c.replaceChildren(); }
+  logLeer(): void { this.zahl.vergiss(); this.log.leer(); this.zeilen.clear(); for (const c of document.querySelectorAll('.spalte .rolle')) c.replaceChildren(); }
   /** Neuer Kampf: Die letzten Zeilen des vorigen bleiben über einem Strich stehen, auch wenn er übersprungen wurde. */
   logKampf(titel: string, gegner: { uid: number; id: EnemyId }[]): void {
     const vorher = this.log.kaempfe.at(-1)?.zeilen ?? []; this.log.kampf(titel, gegner); this.zeilen.clear(); $('#chainbox').classList.remove('neu');
@@ -132,7 +134,7 @@ export class UI {
       for (const z of alt) { const e = el('zl alt', zeileHtml(z)); c.append(e); passend(e); } if (alt.length) c.append(el('strich', '<span>Neuer Kampf</span>'));
     }
   }
-  chainStart(G: Glied[], isNew: boolean): void { this.log.impuls(G, isNew); for (const e of document.querySelectorAll('.zl.jetzt')) e.classList.remove('jetzt'); $('#chainbox').classList.toggle('neu', isNew); }
+  chainStart(G: Glied[], isNew: boolean): void { this.zahl.beginnt(); this.log.impuls(G, isNew); for (const e of document.querySelectorAll('.zl.jetzt')) e.classList.remove('jetzt'); $('#chainbox').classList.toggle('neu', isNew); }
   chainStep(g: Glied): void {
     const z = this.log.glied(g), c = $(`.spalte.${z.seite} .rolle`); let e = this.zeilen.get(z); if (!e) { e = el('zl'); this.zeilen.set(z, e); c.append(e); while (c.children.length > 9) c.firstElementChild!.remove(); }
     e.className = `zl jetzt${(g.parts ?? [g]).some(s => s.zuend) ? ' zuend' : ''}`; e.innerHTML = zeileHtml(z); passend(e);
@@ -142,8 +144,9 @@ export class UI {
     const s = this.sheet(`<h2>Kampf-Log</h2><div class="prot"><div class="kopf"><b class="aus">Du teilst aus</b><b class="ein">Du steckst ein</b></div><div class="lauf">${this.log.kaempfe.map(k => `<section><h3>${k.titel}<small>${k.aus} ausgeteilt, ${k.ein} eingesteckt</small></h3>${k.zeilen.map(z => `<div class="zl ${z.seite}">${zeileHtml(z)}</div>`).join('')}</section>`).join('')}</div></div>`, onClose);
     const l = s.querySelector('.lauf')!; l.scrollTop = l.scrollHeight;
   }
-  chainSum(n: number, links: number): void { const e = $('#sum'); /* Steht gerade eine Meldung da, rückt die Summe darunter */ e.style.top = $('#banner').getAnimations().length ? '390px' : ''; e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500 / this.v ** .5, easing: 'ease-out' }); }
-  banner(a: string, b: string): void { if ($('#sum').getAnimations().length) $('#sum').style.top = '390px'; const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); for (const p of this.pops.children) this.unterMeldung(p as HTMLElement); }
+/** Ein Glied der eigenen Kette hat getroffen. wucht: was sie bisher vom Leben der Gegner nahm. */ kettenTreffer(schaden: number, glied: number, wucht: number): void { this.zahl.trifft(schaden, glied, wucht); }
+  kettenEnde(glieder: number): void { this.zahl.endet(glieder); }
+  banner(a: string, b: string): void { const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); for (const p of this.pops.children) this.unterMeldung(p as HTMLElement); }
   /** `sacht`: nur ein Hauch Rot, damit das Licht des Hiebs zu sehen bleibt. */ hurt(p: number, sacht = false): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) * (sacht ? .45 : 1) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); if (!sacht || p > .05) $('#heldtafel .gesicht')?.animate([{ transform: 'translate(-7px,4px) rotate(-3deg)', filter: 'brightness(2.2) saturate(1.6)' }, { transform: 'translate(6px,-3px) rotate(2deg)', offset: .3 }, { transform: 'none', filter: 'none' }], { duration: 340, easing: 'ease-out' }); }
   hint(t: string): void { const e = $('#hint'); e.textContent = t; e.hidden = !t; }
   route(stage: number, n: number): void { $('#route').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < stage ? 'done' : i === stage ? 'now' : ''} ${i === n - 1 ? 'boss' : i === n - 2 ? 'fire' : ''}"></i>`).join(''); }

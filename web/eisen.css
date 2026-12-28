@@ -78,7 +78,7 @@ h2,h3{letter-spacing:.012em}
 .zl.jetzt.zuend .kette{filter:drop-shadow(0 0 8px #ffb84d)}
 .pop{font:400 52px/1 'Pirata One',serif;-webkit-text-stroke:8px #0a0608;letter-spacing:.01em}.pop.big{font-size:78px}
 #banner{isolation:isolate}#banner:before{content:"";position:absolute;z-index:-1;left:50%;top:-50px;width:1500px;height:330px;translate:-50% 0;background:radial-gradient(closest-side,#050308b0,#05030870 50%,#0000)}
-#sum b{font:400 170px/1 'Pirata One',serif;color:#ffd27a}#banner b{font:400 96px/1.05 'Pirata One',serif}#banner span{display:inline-block;max-width:860px;line-height:1.12;text-wrap:balance}#banner b:after{content:"";display:block;width:900px;height:56px;margin:-4px auto 0;background:var(--ui-klinge) center/100% 100% no-repeat}
+#banner b{font:400 96px/1.05 'Pirata One',serif}#banner span{display:inline-block;max-width:860px;line-height:1.12;text-wrap:balance}#banner b:after{content:"";display:block;width:900px;height:56px;margin:-4px auto 0;background:var(--ui-klinge) center/100% 100% no-repeat}
 #hint{border:solid #0000;border-width:22px 34px;border-radius:0;padding:0 12px;background:#0b090ce8 padding-box;border-image:var(--ui-rahmen) 260/70px stretch;bottom:296px}#hint.oben{top:210px}
 #ruf{top:200px;width:640px;height:267px} /* endet vor dem Helden: Ihn verdeckt nie etwas */ #leistung{top:206px}
 
