@@ -143,11 +143,12 @@ export class Fight {
     notiere(G.length - 1); if (this.skip) { this.st.dimTo = 0; return; }
     this.ui.kettenEnde(imp.steps.filter(s => s.by !== 'gegner').length);
     this.st.kamera.schaut(); if (isNew) await this.sleep(.35); this.st.dimTo = 0; st.kette = st.glieder = 0;
-    const b = this.chefda(); if (b && !this.gekippt && !this.c.over && b.stand.hp > 0 && b.stand.hp <= b.stand.max * .5 && b.a.benommen <= st.t) { this.gekippt = true; const w = umschwung(st, b.a); if (w) { sfx.bass(); st.after(.5, () => sfx.schwung()); await this.sleep(w); } }
+    const b = this.chefda(); if (b && !this.gekippt && !this.c.over && b.stand.hp > 0 && b.stand.hp <= b.stand.max * .5 && b.a.benommen <= st.t) await this.kippt(b.a);
   }
 
   /** Der Boss dieses Kampfs, solange er steht. */ private gekippt = false;
-  private chefda(): { a: Actor; stand: { hp: number; max: number } } | null { const s = this.bild?.look.sprite; if (!s || s === 'licht') return null; for (const a of this.st.actors.values()) if (a.sprite === s && !a.dead) { const h = this.hp.get(a.key); return h ? { a, stand: h } : null; } return null; }
+  /** Der Kampf kippt, siehe `wende.ts`. */ async kippt(a = this.chefda()?.a): Promise<void> { if (!a) return; this.gekippt = true; const st = this.st, w = umschwung(st, a); if (!w) return; sfx.bass(); st.after(.5, () => sfx.schwung()); await this.sleep(w); }
+  private chefda(): { a: Actor; stand: { hp: number; max: number } } | null { const s = this.bild?.look.sprite; if (!s) return null; if (s === 'licht') { const e = this.c.enemies.find(e => e.id === 'dasirrlicht'), h = e && this.hp.get(ek(e.uid)), a = [...this.st.actors.values()].find(a => a.sprite === s && !a.dead); return h && a ? { a, stand: h } : null; } for (const a of this.st.actors.values()) if (a.sprite === s && !a.dead) { const h = this.hp.get(a.key); return h ? { a, stand: h } : null; } return null; }
   /** Was die eigene Kette jedem genommen hat, schiebt ihn auf ihrem letzten Treffer zurück. */
   private schwer(G: Glied[], vor: number): void {
     const D = new Map<number, number>(); for (const g of G) if (g.by !== 'gegner') for (const h of g.hits) D.set(h.uid, (D.get(h.uid) ?? 0) + h.dmg);

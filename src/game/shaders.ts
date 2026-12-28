@@ -99,7 +99,7 @@ void main(){ vec2 uv=vec2(v.x,1.-v.y), p=uv*vec2(1920.,1080.); if(uPar2.z>0.&&p.
   vec3 weit=uE[0]*a.r*ort(p.x,0)+uE[1]*a.g*ort(p.x,1)+uE[2]*a.b*ort(p.x,2)+uE[3]*b.r*ort(p.x,3)+uE[4]*b.g*ort(p.x,4)+uE[5]*b.b*ort(p.x,5);
   float fl=1.+.11*sin(uT*17.+p.x*.004)+.07*sin(uT*29.+1.+p.x*.009);
   float wo=uLuft.z>0.?.42+1.15*sst(.30,.68,texture(uN,(p*vec2(.20,.36)+uT*vec2(3.2,1.1))/1024.).g):1.; // Wolken ziehen vor dem Mond vorbei
-  if(uWut.a>0.){ vec3 w=uWut.rgb/max(max(uWut.r,uWut.g),max(uWut.b,.01)); fe=mix(fe,dot(fe,vec3(.45,.4,.15))*(w*1.9+.06),uWut.a); m=mix(m,m*(w*1.7+.15),uWut.a*.8); } // Wut des Bosses färbt das stehende Licht
+  if(uWut.a>0.){ vec3 w=uWut.rgb/max(max(uWut.r,uWut.g),max(uWut.b,.01)); float wk=uWut.a*sst(150.,520.,length((p-vec2(256.,497.))*vec2(1.,1.5))); fe=mix(fe,dot(fe,vec3(.45,.4,.15))*(w*1.9+.06),wk); m=mix(m,m*(w*1.7+.15),wk*.8); } // Wut des Bosses färbt das stehende Licht, nur rund ums Lagerfeuer bleibt es warm
   float bg=buehne(p); vec3 c=m*uTint*.46*uMo*wo*(1.-.45*uDim)*(1.-.5*sm)*(1.-.62*bg)+fe*.55*uWarm*(1.-.45*bg)*fl*(1.-.35*uDim)*(1.-.55*sm)+(al+.004)*uTint*zahm(weit*1.25+L*(.20+1.2*s*s+.45*s))*(1.-.70*sm)+h*zahm(uWet)*1.1*(1.-.4*sm);
   if(G>.03) c+=zahm(sp(p+n.xy*vec2(130.,-60.))*.6+sp(p+vec2(n1.g-.5,0.)*70.)*.4)*G*G*.42*(1.-.6*sm); // Nässe und Politur spiegeln jeden Effekt als Streifen
   c+=uDunst*sst(.62,1.,G)*(.10+.50*wo)*(1.-.55*uDim)*(1.-.6*sm)*(1.+3.*ring)+uDunst*nass*haut*.05*(1.-.5*uDim); // in Pfützen steht der helle Dunst des Himmels, Lachen glänzen ruhig mit
