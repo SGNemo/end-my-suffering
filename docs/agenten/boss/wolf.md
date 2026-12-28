@@ -1,0 +1,3 @@
+# Der Lahme Wolf
+
+- Der Lahme Wolf: gezeichnete Posen (`WOLF_P` in `bossposen.ts`, siehe „Bosse aus gezeichneten Posen“; `tier` in `boss.json`: Nur die Rute weht, graues Fell bleibt ganz). Solange seine Naht offen ist, ersetzt die rasende Pose `r2` überall das Lauern `k1` (`wut()` in `chef/wolf.ts`). Jeder gerissene Stich leuchtet an seiner Stelle in der Zeichnung (`naht0` bis `naht5`), aus der offenen Wunde bricht Mondlicht. Licht, Rauch aus den Augen, Sprung, Biss und Schritte: `chef/wolf.ts`. Ein Boss mit eigenem Zeichner setzt in `aufbau` `actor.zeichner`, `stage.ts` bleibt dafür unberührt. Ansehen: `node tools/film.mjs <ordner> introwolf|wolf|wolfbiss|wolfnaht|wolfleckt|wolftod`. `film.mjs` braucht mindestens 10 Bilder je Sekunde, sonst laufen Abläufe zu langsam.
