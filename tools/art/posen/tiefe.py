@@ -5,7 +5,7 @@ import sys, os, json, cv2, numpy as np, onnxruntime as ort
 from scipy import ndimage as nd
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../../'; s = ort.InferenceSession(sys.argv[2]); M, S = np.array([.485, .456, .406]), np.array([.229, .224, .225])
 ANG = json.load(open(R + 'tools/art/posen/boss.json'))
-for n_, v_ in json.load(open(R + 'tools/art/posen/ablauf.json')).items(): ANG[n_]['still'] = {**ANG[n_].get('still', {}), **v_.get('still', {})}
+for n_, v_ in [x for z in ('ablauf', 'ruhe') for x in json.load(open(R + f'tools/art/posen/{z}.json')).items()]: ANG[n_]['still'] = {**ANG[n_].get('still', {}), **v_.get('still', {})}
 def duenn(p, t, r):
     """Schnüre und Finger sind für die Schätzung zu dünn: Ihre Tiefe springt und das Netz zerreißt sie in Stücke. Sie bekommen die weich gemittelte Tiefe ihrer Umgebung (`duenn` in boss.json: Breite in Punkten des Blatts)."""
     a = (p[..., 3] > 60).astype('u1'); k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1,) * 2); m = a & ~cv2.morphologyEx(a, cv2.MORPH_OPEN, k); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((2, 2), 'u1')); g = a.astype('f'); q = cv2.GaussianBlur(t * g, (0, 0), r * 1.6) / np.maximum(cv2.GaussianBlur(g, (0, 0), r * 1.6), 1e-4)
@@ -58,7 +58,7 @@ FL = {n: v['flach'] for n, v in json.load(open(os.path.dirname(os.path.abspath(_
 for n in (sorted(f[:-5] for f in os.listdir(R + 'src/game/blatt')) if sys.argv[1] == 'alle' else sys.argv[1].split(',')):
     B = json.load(open(R + f'src/game/blatt/{n}.json')); C = cv2.imread(R + f'assets/p_blatt_{n}.webp', -1); F_ = [np.zeros(C.shape[:2], 'f') for _ in range(2)]; HC = np.zeros_like(C)
     for k, q in B['posen'].items():
-        x, y, w, h = q['r']; f = B['fein']; T = tiefe(C[y:y + h, x:x + w]); D_ = ANG.get(n, {}).get('duenn'); T = kopfglatt(C[y:y + h, x:x + w], duenn(C[y:y + h, x:x + w], T, D_), q, f).astype('f') if D_ else T; T = ruhig(T, C[y:y + h, x:x + w, 3] > 160, q, f, *FL[n]) if n in FL else T; T = still(T, C[y:y + h, x:x + w, 3] > 160, f, ANG[n]['still'][k]) if k in ANG.get(n, {}).get('still', {}) else T; an = lambda v, r=2: round(float(np.median(T[max(0, int(q['fuss'][1] + v[1] * f) - r):int(q['fuss'][1] + v[1] * f) + r + 1, max(0, int(q['fuss'][0] + v[0] * f) - r):int(q['fuss'][0] + v[0] * f) + r + 1])), 3)
+        x, y, w, h = q['r']; f = B['fein']; T = tiefe(C[y:y + h, x:x + w]); D_ = ANG.get(n, {}).get('duenn'); T = kopfglatt(C[y:y + h, x:x + w], duenn(C[y:y + h, x:x + w], T, D_), q, f).astype('f') if D_ else T; T = ruhig(T, C[y:y + h, x:x + w, 3] > 160, q, f, *FL[n]) if n in FL else T; T = still(T, C[y:y + h, x:x + w, 3] > 160, f, ANG[n]['still'][k]) if k in ANG.get(n, {}).get('still', {}) else T; ry = lambda v: min(h - 1, max(0, int(q['fuss'][1] + v[1] * f))); rx = lambda v: min(w - 1, max(0, int(q['fuss'][0] + v[0] * f))); an = lambda v, r=2: round(float(np.median(T[max(0, ry(v) - r):ry(v) + r + 1, max(0, rx(v) - r):rx(v) + r + 1])), 3)  # ein Ort knapp neben dem Ausschnitt nimmt den Rand
         # Zwei Lagen: die Zeichnung selbst und was hinter ihren vorderen Teilen liegt. _z: oben Tiefe der Zeichnung, unten Tiefe dahinter. _h: Farbe dahinter.
         _, _, HC[y:y + h, x:x + w], t2 = schaele(C[y:y + h, x:x + w], T, B['posen'].get('k1', B['posen'].get('k0'))['r'][3]); F_[0][y:y + h, x:x + w] = T; F_[1][y:y + h, x:x + w] = t2
         # Drehachse: Tiefe und Mitte des Rumpfs. Orte und Augen bekommen ihre Tiefe als dritte Zahl.

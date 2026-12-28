@@ -7,7 +7,7 @@ import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import BAENDER from '../blatt/heinrich_baender.json' with { type: 'json' };
-import { HEINRICH_P as P } from '../bossposen.ts';
+import { HEINRICH_P as P, mitRuhe } from '../bossposen.ts';
 import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
 import type { Zeichnung } from '../heldlicht.ts';
@@ -126,7 +126,7 @@ function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, di
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, ende = c ? c.hit + c.hold + c.back : 0, schlaegt = !!c && q >= 0 && q < ende, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, frei = !s.da, zorn = klemm((t - s.herz) / .6);
   s.heiss += (s.ziel - s.heiss) * .10; if (Math.abs(s.ziel - s.heiss) < .004) s.heiss = s.ziel; baender(F, s.da, s.heiss);
   const J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), S = Math.max(.6, 1.5 * st.r.quality), b = (J?.key ?? String(Math.floor(t * (schlaegt ? 24 : 12)) * 8 + (matt ? 1 : schlaegt ? 2 : zuckt ? 3 : 0))) + bemalt; if (b !== blatt) {
-    blatt = b; const U = (t + 4) % 12, R = zorn > .5 ? poch(t) > .35 ? P.tobt2 : P.tobt : st.calm ? P.ruhe : U < 2.4 ? P.schaut : U > 6.5 && U < 8.6 ? P.senkt : Math.floor(t * .62) % 2 ? P.atmet : P.ruhe; // Er steht wie ein Wachposten, erst ohne Bänder zuckt er im Takt seines Herzens
+    blatt = b; const U = (t + 4) % 12, R = zorn > .5 ? poch(t) > .35 ? P.tobt2 : P.tobt : st.calm ? P.ruhe : mitRuhe(t, s.da === B.heinrich.baender ? P : { ...P, t1: P.senkt, t1b: P.senkt }, U < 2.4 ? P.schaut : U > 6.5 && U < 8.6 ? P.senkt : Math.floor(t * .62) % 2 ? P.atmet : P.ruhe); // Er steht wie ein Wachposten, erst ohne Bänder zuckt er im Takt seines Herzens. Die Hand auf dem Herzen (t1) verdeckt zwei Bänder, also nur, solange alle heil sind
     st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(matt ? Math.floor(t * 1.3) % 2 ? P.matt : P.matt2 : schlaegt ? q < c!.hit * .8 ? P.holt : P.schlaegt : zuckt ? P.zuck : R, x, y, 1 / 12, t, S, HB));
     s.augen = F.augen(); s.brust = ['band1', 'band2', 'band3'].map((n, i) => F.ort(n, s.brust[i]!)); s.nabe = F.ort('nabe', s.nabe); s.hand = F.ort('hand', s.hand); s.mitte = [(s.brust[0]![0] + s.brust[1]![0]) / 2 + 4, (s.brust[0]![1] + s.brust[1]![1]) / 2];
   }
