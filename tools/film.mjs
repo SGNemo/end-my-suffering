@@ -53,7 +53,7 @@ if (szene.startsWith('regel:')) await p.evaluate(liste => { const f = window.__s
   const s = { i: n * 9, parent: -1, amount: 24, by: 'main', actor: 'main', kind: 'schlag', mods: [], krit: false, main: M, hits: [H(0)] }, UID = e.map(y => y.uid);
   if (was === 'bleibt') Object.assign(s, { by: 'toter', actor: null, tote: [e[z % e.length].id], diener: z, steigt: !st.actors.has('diener' + z) });
   if (was === 'toter') Object.assign(s, { by: 'toter', tote: [e[1].id] }); if (was === 'massengrab') Object.assign(s, { by: 'massengrab', hits: alle, tote: e.map(y => y.id), zuend: 'grab' });
-  if (was === 'kerzen') s.main = { ...M, kerzen: z }; if (was === 'krone') Object.assign(s, { kind: 'feuer', by: 'krone', hits: alle, zuend: 'krone', main: { ...M, kerzen: 0 } });
+  if (was === 'kegel') Object.assign(s, { by: 'kegel', actor: null, hits: alle }); if (was === 'kerzen') s.main = { ...M, kerzen: z }; if (was === 'krone') Object.assign(s, { kind: 'feuer', by: 'krone', hits: alle, zuend: 'krone', main: { ...M, kerzen: 0 } });
   if (was === 'naht') Object.assign(s, { naht: UID.slice(0, Math.max(1, Math.ceil(z / 3))), main: { ...M, stiche: z } }); if (was === 'schere') Object.assign(s, { kind: 'schere', by: 'schere', hits: alle, naht: [], zuend: 'schere', main: { ...M, stiche: 0 } });
   if (st.regel?.spiel === 'pelz') s.main = { ...M, wolf: was !== 'ab' }; if (was === 'wolf') Object.assign(s, { zuend: 'wolf', pelz: 'an' }); if (was === 'wolf' || was === 'biss') Object.assign(s, { kind: 'rachen', by: 'rachen', amount: 40 });
   if (was === 'kopf' || was === 'zahl') s.wurf = was; f.vor = .4; f.step(s, 1, 0); f.zuende(s, .4); })); }, szene.slice(6));

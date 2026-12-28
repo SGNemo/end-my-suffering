@@ -18,12 +18,21 @@ export type Effect =
   | { t: 'besser' } | { t: 'relikt' }
   | { t: 'weg' } | { t: 'tausch' } | { t: 'truppe' } | { t: 'truppeWeg' }
   /** Der nächste Kampf ohne Boss ist schwerer, gibt doppelt Zähne und ein Relikt. */
-  | { t: 'pakt' };
+  | { t: 'pakt' }
+  /** Es geht im selben Ereignis weiter, mit den Antworten aus `runden[id]`. `was` steht vorher an der Antwort. Belohnung und normale Karte kommen erst von dort. */
+  | { t: 'runde'; id: string; was: string }
+  /** zins: ab jetzt nach jedem gewonnenen Kampf so viele Zähne mehr. pech: Kämpfe heilen nur noch zur Hälfte, bis der nächste Boss fällt. teuer: Im Shop kostet alles mehr, bis der Run endet. */
+  | { t: 'zins'; n: number } | { t: 'pech' } | { t: 'teuer' }
+  /** verspinnen: zwei Karten weg, dafür eine seltenere, schon verbessert. begleiter: Der Kegelbruder kegelt im nächsten Kampf mit. schlaeft: Eine zufällige Karte wirkt im nächsten Kampf nicht. */
+  | { t: 'verspinnen' } | { t: 'begleiter' } | { t: 'schlaeft' };
 export interface Choice { text: string; /** Kosten in Zähnen, fällig bei der Wahl. */ preis?: number; chance: number; win: Effect[]; lose: Effect[]; winText: string; loseText: string; }
-export interface GameEvent { id: string; titel: string; text: string; wahl: Choice[]; }
+export interface Runde { /** Wie weit es ist (1, 2, …), für das Bild. */ stand: number; text: string; wahl: Choice[]; }
+export interface GameEvent { id: string; titel: string; text: string; wahl: Choice[]; /** Wohin es mit `runde` weitergeht. */ runden?: Record<string, Runde>; }
+/** Zahlen zu den Wirkungen, die länger halten. */
+export const DAUER = { pechHeilt: .5, teuer: 1.4 };
 
 /** Was nach der Antwort noch dazukommt: eine normale Karte, außer es gab schon Karten oder ein Relikt. Nach einem Kampf kommt sie von dort. */
-export const gibtNochKarte = (l: Effect[]): boolean => !l.some(e => ['card', 'wunsch', 'relikt', 'kampf'].includes(e.t));
+export const gibtNochKarte = (l: Effect[]): boolean => !l.some(e => ['card', 'wunsch', 'relikt', 'kampf', 'verspinnen', 'runde'].includes(e.t));
 
 /** Ein Rätselfeld, hinter dem kein Ereignis steckt, sondern ein Gegner. Je Ort ein Satz. */
 export const HINTERHALT = { titel: 'Hinterhalt', beute: [{ t: 'card', ab: 1 }] as Effect[], saetze: [
@@ -97,4 +106,43 @@ export const EVENTS: GameEvent[] = [
     { text: 'Lebenszeit kaufen', preis: 12, chance: 1, win: [{ t: 'maxHp', n: 16 }, { t: 'heal', pct: .15 }], lose: [], winText: 'Es ist die Zeit von jemand anderem. Du träumst jetzt manchmal seine Träume.', loseText: '' },
     { text: 'Die Uhr zurückdrehen', chance: 1, win: [{ t: 'zurueck' }], lose: [], winText: 'Deine Wunden gehen zu. Was du seitdem gelernt hast, auch.', loseText: '' },
     { text: 'Dem Ticken zuhören', chance: 1, win: [{ t: 'heal', pct: .1 }], lose: [], winText: 'Es passt genau zu deinem Herzschlag. Dann passt sich dein Herzschlag an.', loseText: '' } ] },
+
+  { id: 'esel', titel: 'Der Goldesel', text: '„Streck dich“ steht über dem Stall. Dukaten hat er nie gespuckt. Es sind Zähne, und keiner davon ist seiner.', wahl: [
+    { text: 'Das Zauberwort sagen', chance: .7, win: [{ t: 'zaehne', n: 20 }], lose: [{ t: 'hurt', pct: .15 }, { t: 'zaehne', n: 6 }], winText: 'Er streckt sich. Es klimpert lange. Einer der Zähne ist noch warm.', loseText: 'Er streckt sich, vor allem hinten. Ein paar Zähne fallen trotzdem, zwei davon sind deine.' },
+    { text: 'Ihn füttern', preis: 9, chance: 1, win: [{ t: 'zins', n: 3 }], lose: [], winText: 'Er kaut lange auf deinen Zähnen herum. „Zinsen“, sagt er mit vollem Maul.', loseText: '' },
+    { text: 'Ihn losbinden', chance: 1, win: [{ t: 'heal', pct: .22 }], lose: [], winText: 'Er lehnt die Stirn an deine und atmet aus. Zum ersten Mal klimpert dabei nichts.', loseText: '' } ] },
+  { id: 'holle', titel: 'Frau Holle', text: 'Ihre Arme sind vom Schütteln zu lang geworden. Hinter ihr steht das Tor. Es regnet Gold oder Pech, und sie sagt nicht, nach welcher Regel.', wahl: [
+    { text: 'Die Betten schütteln', chance: 1, win: [{ t: 'heal', pct: .2 }], lose: [], winText: 'Unten schneit es jetzt. Du schläfst in den Federn ein, und niemand schüttelt dich.', loseText: '' },
+    { text: 'Durch das Tor gehen', chance: .5, win: [{ t: 'card', ab: 2 }], lose: [{ t: 'pech' }], winText: 'Gold. Es ist warm und schwer. In deiner Hand klebt etwas, das vorher nicht da war.', loseText: 'Pech. Sie schüttelt den Kopf. „Das geht wieder ab. Irgendwann.“' },
+    { text: 'Um den Schlüssel bitten', preis: 8, chance: .5, win: [{ t: 'runde', id: 'gold', was: 'über dem Tor sammelt sich Gold' }], lose: [{ t: 'runde', id: 'pech', was: 'du siehst das Pech, bevor es fällt' }], winText: 'Der Schlüssel dreht sich leicht. Über dem Tor wird es hell.', loseText: 'Der Schlüssel klebt. Über dem Tor zieht sich etwas Schwarzes zusammen.' } ],
+    runden: {
+      gold: { stand: 1, text: 'Der Schlüssel dreht sich leicht. Über dem Tor sammelt sich Gold und wartet nur noch auf dich.', wahl: [
+        { text: 'Hindurchgehen', chance: 1, win: [{ t: 'card', ab: 2 }], lose: [], winText: 'Gold. Es ist warm und schwer. In deiner Hand klebt etwas, das vorher nicht da war.', loseText: '' },
+        { text: 'Nur den Rahmen abkratzen', chance: 1, win: [{ t: 'zaehne', n: 24 }], lose: [], winText: 'Unter dem Gold sind Zähne. Du fragst lieber nicht, wer vor dir hindurchging.', loseText: '' } ] },
+      pech: { stand: 2, text: 'Der Schlüssel klebt. Über dem Tor zieht sich Pech zusammen. Diesmal weißt du es vorher.', wahl: [
+        { text: 'Umkehren', chance: 1, win: [{ t: 'heal', pct: .15 }], lose: [], winText: '„Klug“, sagt sie und klopft dir ein Kissen zurecht. „Die Klugen kommen selten wieder.“', loseText: '' },
+        { text: 'Trotzdem hindurchgehen', chance: 1, win: [{ t: 'zaehne', n: 30 }, { t: 'pech' }], lose: [], winText: 'An Pech bleibt alles kleben. Auch die Zähne aller, die vor dir hindurchgingen.', loseText: '' } ] } } },
+  { id: 'baer', titel: 'Der Bärenhäuter', text: 'Sieben Jahre nicht waschen, dann ist er reich. Heute ist der letzte Tag. Er sitzt neben der Wanne und traut sich nicht.', wahl: [
+    { text: 'Den Pelz tauschen', chance: 1, win: [{ t: 'maxHp', n: 28 }, { t: 'teuer' }], lose: [], winText: 'Er passt dir sofort. Das sollte dir Sorgen machen. Der Geruch macht sie allen anderen.', loseText: '' },
+    { text: 'In seine Tasche greifen', chance: 1, win: [{ t: 'zaehne', n: 15 }], lose: [], winText: 'Sie ist nie leer. Ganz unten hält kurz jemand deine Hand fest.', loseText: '' },
+    { text: 'Ihm die Wanne einlassen', chance: 1, win: [{ t: 'heal', pct: .12 }, { t: 'card', ab: 1 }], lose: [], winText: 'Das Wasser wird schwarz, dann er wieder jemand. Er schenkt dir das Letzte, was in seinem Bart lag.', loseText: '' } ] },
+  { id: 'spinnerinnen', titel: 'Die drei Spinnerinnen', text: 'Die eine hat den Fuß vom Treten, die andere die Lippe vom Lecken, die dritte den Daumen vom Drehen. „Dein Faden ist kurz, Liebes. Sollen wir ansetzen?“', wahl: [
+    { text: 'Den Faden verlängern', chance: 1, win: [{ t: 'maxHp', n: 14 }], lose: [], winText: 'Sie knüpfen etwas an, das von jemand anderem übrig war. Der Knoten drückt ein wenig.', loseText: '' },
+    { text: 'Ihn neu verspinnen', chance: 1, win: [{ t: 'verspinnen' }], lose: [], winText: 'Zwei Fäden laufen durch drei Paar Hände. Heraus kommt einer, der nicht mehr reißt.', loseText: '' },
+    { text: 'Ihn abschneiden lassen', chance: 1, win: [{ t: 'maxHp', n: -22 }, { t: 'card', ab: 3 }], lose: [], winText: 'Schnipp. Sie halten das Ende ins Mondlicht. „Schau, wie es glänzt. Das war dein Alter.“', loseText: '' } ] },
+  { id: 'kegel', titel: 'Der halbe Kegelbruder', text: 'Durch den Kamin fiel erst ein Bein, dann der Rest. Er baut die Knochen auf und hält dir einen Schädel hin. „Du fängst an.“', wahl: [
+    { text: 'Kegeln', chance: .85, win: [{ t: 'runde', id: 'drei', was: '8 Zähne sicher und die Wahl, ob du weiterwirfst' }], lose: [{ t: 'hurt', pct: .12 }], winText: 'Drei fallen.', loseText: 'In die Rinne. Er wirft zurück, und er zielt besser.' },
+    { text: 'Um das Fürchten spielen', preis: 12, chance: .55, win: [{ t: 'zaehne', n: 24 }], lose: [{ t: 'nothing' }], winText: 'Er nimmt den Kopf ab. Du gähnst. Er zahlt.', loseText: 'Er nimmt den Kopf ab. Es ist deiner, nur kurz. Du zahlst.' },
+    { text: 'Seine zweite Hälfte suchen', chance: 1, win: [{ t: 'begleiter' }], lose: [], winText: 'Sie stand im Kamin und schämte sich. Zusammen sind sie nur halb so höflich, und sie kommen mit.', loseText: '' } ],
+    runden: {
+      drei: { stand: 1, text: 'Drei liegen. „Anfänger“, sagt der obere Teil. Der untere klatscht mit den Füßen.', wahl: [
+        { text: 'Aufhören', chance: 1, win: [{ t: 'zaehne', n: 8 }], lose: [], winText: 'Er zählt dir acht hin. „Vernünftig. Langweilig, aber vernünftig.“', loseText: '' },
+        { text: 'Noch ein Wurf', chance: .7, win: [{ t: 'runde', id: 'sechs', was: '12 Zähne und eine seltene Karte sicher' }], lose: [{ t: 'hurt', pct: .15 }], winText: 'Sechs fallen.', loseText: 'Der Schädel beißt dir beim Loslassen in den Daumen. Alles verspielt.' } ] },
+      sechs: { stand: 2, text: 'Sechs liegen. Jetzt lächelt keine seiner Hälften mehr. „Alle neune traut sich nie einer.“', wahl: [
+        { text: 'Aufhören', chance: 1, win: [{ t: 'zaehne', n: 12 }, { t: 'card', ab: 1 }], lose: [], winText: 'Er gibt dir die Hand und lässt sie dir. Darin liegt eine Karte.', loseText: '' },
+        { text: 'Alle neune', chance: .5, win: [{ t: 'zaehne', n: 25 }, { t: 'card', ab: 3 }], lose: [{ t: 'hurt', pct: .2 }], winText: 'Alle neune. Der Schädel lacht als Erster, dann das Schloss.', loseText: 'Acht. Der neunte verbeugt sich und bleibt stehen. Alles verspielt.' } ] } } },
+  { id: 'sarg', titel: 'Der siebte Zwerg', text: 'Sechs Betten sind schon lange leer. Er poliert weiter an einem Sarg aus Glas. „Wir haben Maß genommen. Bei dir. Schon vor Jahren.“', wahl: [
+    { text: 'Dich hineinlegen', chance: 1, win: [{ t: 'heal', pct: 1 }, { t: 'schlaeft' }], lose: [], winText: 'Du schläfst, wie man nur unter Glas schläft. Als du aufstehst, bleibt etwas von dir liegen.', loseText: '' },
+    { text: 'Ihm beim Graben helfen', chance: 1, win: [{ t: 'hurt', pct: .12 }, { t: 'besser' }], lose: [], winText: 'Deine Hände bluten. Dafür schleift er dir etwas, bis es singt.', loseText: '' },
+    { text: 'In den Apfel beißen', chance: .55, win: [{ t: 'card', ab: 2 }], lose: [{ t: 'hurt', pct: .1 }, { t: 'schlaeft' }], winText: 'Die rote Seite. Süß. Im Kerngehäuse steckt etwas, das kein Kern ist.', loseText: 'Die andere Seite. Ein Stück bleibt dir im Hals stecken, und etwas in dir schläft ein.' } ] },
 ];

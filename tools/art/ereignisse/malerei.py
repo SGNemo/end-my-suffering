@@ -181,5 +181,34 @@ def markt():
         if i==3: cv2.ellipse(q,(286,468),(22,14),-10,0,360,(6,8,5),-1,cv2.LINE_AA)  # keine Augen auf dem Markt
         q=cv2.resize(q,(510,680),interpolation=cv2.INTER_AREA)[:,15:495]; b[60:740,i*480:i*480+480]=q
     schreib('markt',b,88)
+DEZ={'esel':('esel',760),'baer':('baer',880),'holle':('holle',900),'kegel':('kegel',960),'sarg':('sarg',800),'spinnerinnen':('spinnerinnen_2',860)}
+def dezember(*namen):
+    """Die sechs Ereignisse vom 28.12.: Figuren des Auftraggebers (Umrisse mit `freistellen.py b`), seine Orte und die Dinge, auf denen die Antworten stehen.
+    Dinge: grobe Skizzen in `neu-28-12/props.py`, übermalt vom eigenen Bildmodell, freigestellt über ihren schwarzen Grund. Namen: esel, esel_ort, esel_brett, ..."""
+    Q='/mnt/project-files/gemini-paket/ereignisse-28-12/'; W=V+'neu-28-12/'; alle=not namen; will=lambda n: alle or n in namen
+    weg=lambda b,m: np.dstack([b,np.clip(m,0,1)*255])
+    for n,(datei,H) in DEZ.items():
+        if will(n):
+            b=cv2.imread(Q+f'ereignis_{datei}.jpg').astype('f4'); m=cv2.imread(W+f'm_{n}_b.png',-1); m=m if m.ndim==2 else m[...,-1]; m=np.clip((cv2.resize(m,b.shape[1::-1]).astype('f4')/255-.06)/.88,0,1)
+            y,x=np.where(m>.3); y0,x0=max(y.min()-14,0),max(x.min()-14,0); b,m=b[y0:y.max()+14,x0:x.max()+14],m[y0:y.max()+14,x0:x.max()+14]
+            if n=='esel': k,l,st,_=cv2.connectedComponentsWithStats((m>.1).astype('u1')); m=m*cv2.dilate((l==1+st[1:,4].argmax()).astype('u1'),np.ones((9,9)))  # ein verlorener Zahn in der Luft
+            schreib(n,klein(weg(b,m),round(m.shape[1]*H/m.shape[0]/8)*8,H),86)
+        if will(n+'_ort'):
+            b=cv2.imread(Q+f'ort_{n}.jpg').astype('f4')
+            if n=='spinnerinnen': b=b[395:1475,768:2688]  # der Mond steht hinter dem Kopf der mittleren
+            else:
+                k=max(1920/b.shape[1],1080/b.shape[0]); b=cv2.resize(b,None,fx=k,fy=k,interpolation=cv2.INTER_AREA); y,x=(b.shape[0]-1080)//2,(b.shape[1]-1920)//2; b=b[y:y+1080,x:x+1920]
+            if n=='kegel':  # ohne die gemalten Knochen, die stellt das Spiel einzeln auf
+                h=cv2.resize(cv2.imread(W+'halle.png').astype('f4'),(576,576),interpolation=cv2.INTER_AREA); m=np.zeros((576,576),'f4'); m[276:424,186:418]=1; m=cv2.GaussianBlur(m,(0,0),5)[...,None]; b[280:856,880:1456]=b[280:856,880:1456]*(1-m)+h*m
+            schreib(n+'_ort',b,84)
+    def ding(n,w,h,ziel,schwelle=20,fuell=True):
+        b=cv2.imread(W+n+'.png').astype('f4'); m=(cv2.GaussianBlur(b.max(2),(0,0),1.4)>schwelle).astype('u1'); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9))); C=cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]; c=max(C,key=cv2.contourArea); a=np.zeros(m.shape,'f4'); cv2.drawContours(a,[c],-1,1.,-1); a*=m if n=='laken' else 1; a[:cv2.boundingRect(c)[1]+int(.095*b.shape[0])]*=(m if n=='tafel' else 1+0*m)[:cv2.boundingRect(c)[1]+int(.095*b.shape[0])]; a=cv2.GaussianBlur(cv2.erode(a,np.ones((3,3))),(0,0),1.1); x,y,bw,bh=cv2.boundingRect(c); s=np.s_[y:y+bh,x:x+bw]; b,a=b[s],a[s]
+        if n=='laken': f=b.min(2)[...,None]>112; r=cv2.GaussianBlur(np.where(f,b,200.),(0,0),90); b=np.where(f,np.clip(b+.78*(r-cv2.GaussianBlur(b,(0,0),9))+14,0,250),b)  # Falten nur angedeutet, sonst liest man die Schrift nicht
+        if n=='glas':  # nur der Rahmen ist gemalt, das Glas darin ist dunkel und spiegelt schräg
+            H,B=a.shape; yy,xx=np.mgrid[:H,:B].astype('f4'); i=np.minimum((B/2-np.abs(xx-B/2))-(.075*B-0*yy)*1.-np.abs(yy-H/2)*.0,(H/2-np.abs(yy-H/2))-.09*H); i=np.minimum(i,(B/2-np.abs(xx-B/2))-np.abs(yy-H/2)*.42-.028*B); g=np.clip(i/5,0,1)[...,None]; u=(xx+yy*.55)/B; r=sum(k*np.exp(-((u-o)/w_)**2) for o,w_,k in((.26,.030,1.),(.34,.010,.7),(.72,.045,.8),(.83,.008,.6))); gl=np.dstack([58+74*r+16*(1-yy/H),36+52*r+10*(1-yy/H),20+34*r]); gl*=1-.5*np.exp(-i/9)[...,None]; b=b*(1-g)+gl*g; a=a*(1-.14*g[...,0])
+        schreib(ziel,klein(weg(b,a),w,h),86)
+    for n,w,h,z in (('brett',744,234,'esel_brett'),('laken',560,620,'holle_laken'),('seife',620,280,'baer_seife'),('tafel',600,1058,'kegel_tafel'),('glas',680,260,'sarg_glas'),('schaedel',320,320,'kegel_schaedel'),('apfel',200,230,'sarg_apfel')):
+        if will(z): ding(n,w,h,z,{'apfel':13,'laken':70}.get(n,20))
+    if will('kegel_knochen'): schreib('kegel_knochen',cv2.imread(W+'kegel_knochen.png',-1).astype('f4'),90)
 if __name__=='__main__':
-    globals()[sys.argv[1]](*sys.argv[2:]) if sys.argv[1] in ('raeume','orte') else [globals()[n]() for n in sys.argv[1:]]
+    globals()[sys.argv[1]](*sys.argv[2:]) if sys.argv[1] in ('raeume','orte','dezember') else [globals()[n]() for n in sys.argv[1:]]

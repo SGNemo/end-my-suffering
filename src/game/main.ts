@@ -172,8 +172,8 @@ async function ausbauen(r: Run, title = 'Wer wird stärker?', nur?: TroopId): Pr
 async function verbessern(r: Run, title = 'Welche Karte wird besser?'): Promise<void> {
   const l = R.verbesserbar(r); if (!l.length) return; const k = await ui.choose({ title, sub: 'Wähle, welche Karte besser wird. Jede geht nur einmal.', cls: 'cards viele', opts: l.map(c => ({ html: cardHtml(c, null, false, 'wird'), cls: `card klein ${stufeCls(c)}`, col: COL[CARDS[c].farbe] })) }); R.verbessere(r, l[k]!); sfx.neu();
 }
-async function cardPick(r: Run, title = 'Wähle eine Karte', sub = '', ids = R.offer(r)): Promise<void> {
-  if (!ids.length) return; const i = await ui.pickCard(title, sub || `Karte ${r.cards.length + 1}`, ids, syn(r)); r.cards.push(ids[i]!); sfx.karte();
+async function cardPick(r: Run, title = 'Wähle eine Karte', sub = '', ids = R.offer(r)): Promise<CardId | undefined> {
+  if (!ids.length) return undefined; const i = await ui.pickCard(title, sub || `Karte ${r.cards.length + 1}`, ids, syn(r)); r.cards.push(ids[i]!); sfx.karte(); return ids[i];
 }
 /** Eine eigene Karte weggeben. Liefert, welche es war. */
 async function karteWeg(r: Run, title: string): Promise<CardId> {
@@ -186,6 +186,7 @@ async function einloesen(r: Run, x: R.Effect): Promise<void> {
   if (x.t === 'card') await cardPick(r, 'Eine zusätzliche Karte', '', x.ab ? R.offerAb(r, x.ab) : undefined);
   else if (x.t === 'tausch') await tauschen(r); else if (x.t === 'besser') await verbessern(r); else if (x.t === 'relikt') await reliktPick(r); else if (x.t === 'weg') await karteWeg(r, 'Welche Karte gibst du her?');
   else if (x.t === 'wunsch') { const l = R.wuensche(r), i = await ui.choose({ title: 'Was wünschst du dir?', cls: 'cards viele', opts: l.map(f => ({ html: `<span class="flow"><span class="sig">${icon(WUNSCH[f][1])}</span></span><h3>${WUNSCH[f][0]}</h3>`, col: COL[f], cls: 'card klein' })) }); await cardPick(r, 'Eine zusätzliche Karte', WUNSCH[l[i]!][0], R.wunschOffer(r, l[i]!)); }
+  else if (x.t === 'verspinnen') { const [a, b] = [await karteWeg(r, 'Welche Karte wird der erste Faden?'), await karteWeg(r, 'Und welche der zweite?')], c = await cardPick(r, 'Was daraus wird', `Aus ${CARDS[a].name} und ${CARDS[b].name}. Sie ist schon verbessert.`, R.spinnOffer(r, a, b)); if (c) R.verbessere(r, c); }
   else if (x.t === 'truppe') await troopPick(r, 'Wer kommt mit?', '');
   else if (x.t === 'truppeWeg') { const i = await ui.choose({ title: 'Wer bleibt zurück?', cls: 'cards viele', opts: r.troops.map(t => ({ html: gefKarte(t.id, '<p>bleibt hier</p>', t.passiv || t.aktiv), cls: `${TROOP_CLS} klein` })) }); r.troops.splice(i, 1); placeTroops(stage, r.troops); }
 }
@@ -285,10 +286,16 @@ async function szene(r: Run, id: string): Promise<void> { await gleich(ereignisB
 function schirm(id: string, o: { title: string; sub: string; opts: Parameters<UI['choose']>[0]['opts']; foot: string; extra?: string }, danach = ''): Promise<number> { const p = ui.choose({ ...o, cls: `szene s-${id} ${danach}` }), s = $('#screens').lastElementChild as HTMLElement; szenen.steht(s); return p; }
 async function event(r: Run, n: MapNode): Promise<void> {
   const id = n.event!; camp(r); lager.hide(); musik('ereignis'); const e = R.EVENTS.find(x => x.id === id)!; await szene(r, id); sfx.ereignis(id);
-  const i = await schirm(id, { title: e.titel, sub: e.text, opts: e.wahl.map(w => ({ html: antwortHtml(antwort(r, w)), off: !!R.fehlt(r, w) })), foot: stand(r) });
-  const w = e.wahl[i]!, ok = r.rng.chance(R.chance(r, w)), folgen = ok ? w.win : w.lose; r.zaehne -= w.preis ?? 0; if (ok) sfx.neu(); else sfx.autsch(); szenen.ergebnis(i, ok);
+  // Manche gehen über mehrere Runden: Nach dem Ergebnis stehen im selben Bild die nächsten Antworten
+  let runde: R.Runde | undefined, w!: R.GameEvent['wahl'][number], ok = true, folgen: R.Effect[] = [];
+  for (;;) {
+    const da = runde ?? e, i = await schirm(id, { title: e.titel, sub: da.text, opts: da.wahl.map(x => ({ html: antwortHtml(antwort(r, x)), off: !!R.fehlt(r, x) })), foot: stand(r) }, runde ? 'runde' : '');
+    w = da.wahl[i]!; ok = r.rng.chance(R.chance(r, w)); folgen = ok ? w.win : w.lose; r.zaehne -= w.preis ?? 0; if (ok) sfx.neu(); else sfx.autsch(); szenen.ergebnis(i, ok);
+    const x = folgen.find(f => f.t === 'runde'); if (x?.t !== 'runde') break; runde = e.runden![x.id]!; await sleep(save.set.calm ? .3 : 1.9); szenen.weiter(runde.stand);
+  }
+  const schlaf = new Set(r.schlaeft);
   for (const x of folgen) R.applyEffect(r, x);
-  const was = liste(folgen.filter(x => x.t !== 'nothing'));
+  const was = [liste(folgen.filter(x => x.t !== 'nothing')), r.schlaeft?.filter(c => !schlaf.has(c)).map(c => `${CARDS[c].name} schläft`).join('') ?? ''].filter(Boolean).join('. ');
   await schirm(id, { title: e.titel, sub: '', opts: [{ html: '<h3>Weiter</h3>', cls: 'los' }], foot: stand(r), extra: `<div class="sag">${ok ? w.winText : w.loseText}${was ? `<small>${fest(was.charAt(0).toUpperCase() + was.slice(1))}</small>` : ''}</div>` }, `danach ${ok ? 'gut' : 'schlecht'}`);
   const duell = folgen.find(x => x.t === 'kampf'); szenen.leise(); if (duell?.t === 'kampf') { szenen.weg(); return kampf(r, R.ereignisKampf(r, n), duell.beute); }
   for (const x of folgen) await einloesen(r, x); if (R.gibtNochKarte(folgen)) await cardPick(r); szenen.weg();

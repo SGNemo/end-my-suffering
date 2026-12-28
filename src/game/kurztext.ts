@@ -1,4 +1,5 @@
 import * as R from '../core/run.ts';
+import { DAUER } from '../core/ereignisse.ts';
 /** Kurze Texte für die Antworten der Ereignisse: was man bekommt, was es kostet, wie sicher es ist. Ohne Bildschirm. */
 export interface Antwort { text: string; /** Was man bekommt, bei einer Chance mit dem Gegenteil dahinter. */ gewinn: string; /** Alles, was es kostet, und was noch dazugehört. */ rest: string; chance: number; zu: string; }
 const pz = (n: number): string => `${Math.round(n * 100)} %`;
@@ -14,6 +15,8 @@ export function wirkung(e: R.Effect): string {
     case 'wunsch': return 'eine Karte der Art, die du dir wünschst'; case 'blick': return `${e.n}-mal fünf Karten zur Wahl statt drei`; case 'zaehneMal': return e.k > 1 ? 'doppelt so viele Zähne' : 'die Hälfte deiner Zähne ist weg';
     case 'zurueck': return 'volles Leben, dafür ist deine letzte Karte weg'; case 'tausch': return 'eine Karte gegen eine seltenere'; case 'truppe': return 'ein neuer Gefährte'; case 'weg': return 'eine Karte ist weg'; case 'truppeWeg': return 'ein Gefährte bleibt zurück';
     case 'pakt': return 'der nächste Kampf wird schwerer, bringt aber doppelt Zähne und verbessert eine Karte'; case 'kampf': return `ein Kampf${e.beute.length ? `, danach ${liste(e.beute)}` : ''}`;
+    case 'runde': return e.was; case 'zins': return `${e.n} Zähne mehr nach jedem gewonnenen Kampf`; case 'pech': return 'Pech: Kämpfe heilen dich nur halb, bis der nächste Boss fällt'; case 'teuer': return `im Shop kostet alles ${pz(DAUER.teuer - 1)} mehr`;
+    case 'verspinnen': return 'aus zwei Karten eine seltenere, schon verbessert'; case 'begleiter': return 'er kegelt im nächsten Kampf für dich mit'; case 'schlaeft': return 'eine deiner Karten schläft im nächsten Kampf';
     case 'relikt': return 'ein Relikt, eins aus dreien';
   }
 }

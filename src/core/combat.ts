@@ -17,7 +17,7 @@ import type { Art, Regelname } from './gefaehrten.ts';
 
 export type Source = 'main' | 'takt' | 'gifttakt' | 'feuertakt' | 'feuerstoss' | 'gegner' | HeldQuelle | CardId | TroopId;
 /** Eigene Regel des Helden als Auslöser. krone: alle Kerzen brennen. toter: ein Gefallener schlägt für dich zu. schere: der Faden wird durchgeschnitten. rachen: der Wolf der Rotkappe beißt zu. */
-export type HeldQuelle = 'krone' | 'toter' | 'schere' | 'rachen';
+export type HeldQuelle = 'krone' | 'toter' | 'schere' | 'rachen' | /** Der halbe Kegelbruder aus dem Ereignis. */ 'kegel';
 export type StepKind =
   | 'schlag' | 'biss' | 'blitz' | 'blutung' | 'platzen' | 'sprung' | 'takt' | 'heilung' | 'schild'
   | 'ladung' | 'scherben' | 'angriff' | 'ruf'
@@ -90,6 +90,7 @@ export interface Setup {
   enemies: EnemyId[]; tier: number; seed: number; boss?: boolean; axt?: number;
   /** Gegnerstärke. Ohne Angabe die der Station `tier`. */ kraft?: { hp: number; dmg: number; /** So viel öfter greifen sie an. */ eile?: number }; zaehne?: number;
   /** Eigene Regel des Helden. */ spiel?: Spielweise; /** Münzwurf des Rußgängers vor dem Kampf, steht mit dem Kampf schon fest. */ muenze?: Muenze;
+  /** Der halbe Kegelbruder kegelt mit. */ begleiter?: boolean;
   /** Getragene Relikte und verbesserte Karten. */ relikte?: RelikId[]; besser?: CardId[];
 }
 export interface Ev {
@@ -121,11 +122,11 @@ export class Combat {
   /** Eigene Regel des Helden. Kerzen: so viele brennen. Naht: Stiche bis jetzt und wer daran hängt. */
   readonly spiel: Spielweise | undefined; kerzen = 0; stiche = 0; naht = new Set<number>(); /** Rotkappe: ob sie gerade der Wolf ist, wie viel diese Kette für ihn zählt und welche Karten darin schon gezählt sind. */ wolf = false; private spur = 0; private gewittert = new Set<Source>();
   private krits = 0; private hiebe = 0; /** Glückssträhne: gilt für den Rest dieser Kette. */ private straehne = false; /** Doppelt oder nichts fiel auf Kopf: gilt für diese ganze Kette. */ private verdoppelt = false; private toteZahl = 0; private giftZahl = 0; /** Die letzten Gefallenen, für das Massengrab. */ private gefallen: (EnemyId | null)[] = []; /** Totengräber: Tote, die bis zum Ende bei ihm bleiben. */ diener: (EnemyId | null)[] = [];
-  readonly muenze: Muenze | undefined; readonly relikte: ReadonlySet<RelikId>; readonly besser: ReadonlySet<CardId>;
+  readonly begleiter: boolean; readonly muenze: Muenze | undefined; readonly relikte: ReadonlySet<RelikId>; readonly besser: ReadonlySet<CardId>;
   /** Relikte: gezählte Blitze, schon getroffene Gegner, ob die erste Kette vorbei ist, ob die Uhr den nächsten Schlag auslöst oder gerade ausgelöst hat, Gifttakte. */
   private blitze = 0; private geritzt = new Map<number, number>(); private ketten = 0; private uhrLief = false; private uhrDran = false; private giftTakte = 0; private puppe = 0;
   constructor(s: Setup) {
-    this.spiel = s.spiel; this.muenze = s.muenze; this.relikte = new Set(s.relikte); this.besser = new Set(s.besser);
+    this.spiel = s.spiel; this.muenze = s.muenze; this.begleiter = !!s.begleiter; this.relikte = new Set(s.relikte); this.besser = new Set(s.besser);
     this.hp = s.hp; this.maxHp = s.maxHp; this.cards = s.cards.slice(); this.rng = new Rng(s.seed);
     this.tier = s.tier; this.boss = !!s.boss; this.axt = s.axt ?? 0; this.zaehne = s.zaehne ?? 0; this.kraft = s.kraft ?? { hp: B.tierHp[s.tier]!, dmg: B.tierDmg[s.tier]! };
     for (const x of s.troops) {
@@ -780,6 +781,7 @@ export class Combat {
   // ---------- Eigene Regeln der Helden ----------
   private eigen(ev: Ev, p: number): void {
     const s = ev.step;
+    if (this.begleiter && s.by === 'main' && this.swings % B.kegel.takt === 0 && this.steps.length < B.maxReactions && this.once('kegel')) this.strike('schlag', 'kegel', null, p, this.targets().map(e => ({ e, dmg: B.kegel.wurf * this.reife() })));
     if (this.spiel === 'kerzen') {
       if (ev.hits.length && s.kind === 'schlag' && s.actor === 'main') this.zuendeAn(1, p, ev.hits);
       if (ev.blasts.length && this.has('dochtschere') && this.once('dochtschere')) this.zuendeAn(Math.round(this.w('dochtschere', B.kerzen.docht)), p, ev.blasts, 'dochtschere');
