@@ -22,51 +22,51 @@ const GROUP = [0, 1, 2, 2, 3, 4, 4];
 const BOSS: EnemyId[] = ['ratte', 'scheuche', 'ratte', 'ratte', 'gloeckner'];
 /** Zweite Etappe: das Scherbenschloss. */
 const SCHLOSS: EnemyId[][][] = [
-  [['apfel', 'apfel', 'apfel'], ['kerze', 'kerze'], ['kerze', 'apfel', 'apfel']],
-  [['ritter', 'apfel'], ['kerze', 'apfel', 'apfel', 'apfel'], ['kerze', 'kerze', 'apfel']],
-  [['ritter', 'kerze'], ['apfel', 'apfel', 'apfel', 'apfel', 'apfel'], ['kerze', 'kerze', 'apfel', 'apfel']],
-  [['ritter', 'ritter'], ['ritter', 'kerze', 'apfel'], ['kerze', 'kerze', 'kerze']],
-  [['ritter', 'ritter', 'apfel'], ['ritter', 'kerze', 'kerze'], ['ritter', 'apfel', 'apfel', 'apfel']],
+  [['apfel', 'apfel', 'apfel'], ['kerze', 'kerze'], ['kerze', 'apfel', 'apfel'], ['hofgans', 'hofgans', 'hofgans']],
+  [['ritter', 'apfel'], ['kerze', 'apfel', 'apfel', 'apfel'], ['kerze', 'kerze', 'apfel'], ['herold', 'apfel', 'apfel'], ['zofe', 'apfel']],
+  [['ritter', 'kerze'], ['apfel', 'apfel', 'apfel', 'apfel', 'apfel'], ['kerze', 'kerze', 'apfel', 'apfel'], ['mundschenk', 'zofe'], ['hofgans', 'hofgans', 'hofgans', 'hofgans']],
+  [['ritter', 'ritter'], ['ritter', 'kerze', 'apfel'], ['kerze', 'kerze', 'kerze'], ['henker', 'herold'], ['leermantel', 'leermantel'], ['lehnstuhl', 'kerze']],
+  [['ritter', 'ritter', 'apfel'], ['ritter', 'kerze', 'kerze'], ['ritter', 'apfel', 'apfel', 'apfel'], ['henker', 'mundschenk'], ['ritter', 'herold', 'zofe'], ['lehnstuhl', 'leermantel']],
 ];
 /** Zweite Etappe, anderer Weg: der Lebkuchenwald. */
 const LEBKUCHEN: EnemyId[][][] = [
-  [['lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi'], ['gummi', 'lebmann', 'lebmann']],
-  [['nussknacker', 'lebmann'], ['gummi', 'lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi', 'lebmann']],
-  [['nussknacker', 'gummi'], ['lebmann', 'lebmann', 'lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi', 'lebmann', 'lebmann']],
-  [['nussknacker', 'nussknacker'], ['nussknacker', 'gummi', 'lebmann'], ['gummi', 'gummi', 'gummi']],
-  [['nussknacker', 'nussknacker', 'lebmann'], ['nussknacker', 'gummi', 'gummi'], ['nussknacker', 'lebmann', 'lebmann', 'lebmann']],
+  [['lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi'], ['gummi', 'lebmann', 'lebmann'], ['hofgans', 'hofgans', 'hofgans']],
+  [['nussknacker', 'lebmann'], ['gummi', 'lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi', 'lebmann'], ['zofe', 'lebmann'], ['mundschenk', 'lebmann', 'lebmann']],
+  [['nussknacker', 'gummi'], ['lebmann', 'lebmann', 'lebmann', 'lebmann', 'lebmann'], ['gummi', 'gummi', 'lebmann', 'lebmann'], ['lehnstuhl', 'lebmann'], ['leermantel', 'gummi']],
+  [['nussknacker', 'nussknacker'], ['nussknacker', 'gummi', 'lebmann'], ['gummi', 'gummi', 'gummi'], ['henker', 'lebmann'], ['nussknacker', 'mundschenk']],
+  [['nussknacker', 'nussknacker', 'lebmann'], ['nussknacker', 'gummi', 'gummi'], ['nussknacker', 'lebmann', 'lebmann', 'lebmann'], ['henker', 'gummi', 'lebmann'], ['lehnstuhl', 'nussknacker']],
 ];
 /** Zweite Etappe, anderer Weg: das verlassene Theater. Requisiten, die sich noch bewegen. */
 const THEATER: EnemyId[][][] = [
-  [['kerze', 'kerze'], ['lebmann', 'lebmann', 'lebmann'], ['kerze', 'lebmann', 'lebmann']],
-  [['nussknacker', 'kerze'], ['ritter', 'lebmann'], ['kerze', 'kerze', 'lebmann']],
-  [['ritter', 'kerze'], ['spindelspinne', 'kerze', 'lebmann'], ['kerze', 'kerze', 'lebmann', 'lebmann']],
-  [['ritter', 'nussknacker'], ['spindelspinne', 'nussknacker'], ['kerze', 'kerze', 'kerze']],
-  [['ritter', 'nussknacker', 'kerze'], ['spindelspinne', 'spindelspinne', 'kerze'], ['ritter', 'ritter', 'lebmann']],
+  [['kerze', 'kerze'], ['lebmann', 'lebmann', 'lebmann'], ['kerze', 'lebmann', 'lebmann'], ['leermantel', 'lebmann']],
+  [['nussknacker', 'kerze'], ['ritter', 'lebmann'], ['kerze', 'kerze', 'lebmann'], ['zofe', 'kerze'], ['leermantel', 'leermantel']],
+  [['ritter', 'kerze'], ['spindelspinne', 'kerze', 'lebmann'], ['kerze', 'kerze', 'lebmann', 'lebmann'], ['lehnstuhl', 'kerze'], ['herold', 'leermantel', 'lebmann']],
+  [['ritter', 'nussknacker'], ['spindelspinne', 'nussknacker'], ['kerze', 'kerze', 'kerze'], ['henker', 'leermantel'], ['lehnstuhl', 'zofe']],
+  [['ritter', 'nussknacker', 'kerze'], ['spindelspinne', 'spindelspinne', 'kerze'], ['ritter', 'ritter', 'lebmann'], ['henker', 'herold', 'zofe'], ['lehnstuhl', 'leermantel', 'kerze']],
 ];
 /** Zweite Etappe, anderer Weg: der Hohlweg. Das leere Geleit der Kutsche, Nachtwächter und Vogelscheuchen vom Feld daneben, gleiche Stärken wie im Schloss. */
 const HOHLWEG: EnemyId[][][] = [
-  [['scheuche', 'scheuche'], ['waechter', 'ratte'], ['scheuche', 'ratte', 'ratte']],
-  [['ritter', 'ratte'], ['waechter', 'roggenmuhme'], ['roggenmuhme', 'scheuche', 'ratte']],
-  [['ritter', 'scheuche'], ['koehler', 'scheuche'], ['scheuche', 'scheuche', 'ratte', 'ratte']],
-  [['ritter', 'ritter'], ['koehler', 'waechter'], ['waechter', 'roggenmuhme', 'scheuche']],
-  [['ritter', 'ritter', 'ratte'], ['butzemann', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme']],
+  [['scheuche', 'scheuche'], ['waechter', 'ratte'], ['scheuche', 'ratte', 'ratte'], ['hofgans', 'hofgans', 'hofgans']],
+  [['ritter', 'ratte'], ['waechter', 'roggenmuhme'], ['roggenmuhme', 'scheuche', 'ratte'], ['herold', 'scheuche'], ['leermantel', 'ratte']],
+  [['ritter', 'scheuche'], ['koehler', 'scheuche'], ['scheuche', 'scheuche', 'ratte', 'ratte'], ['henker'], ['hofgans', 'hofgans', 'hofgans', 'hofgans']],
+  [['ritter', 'ritter'], ['koehler', 'waechter'], ['waechter', 'roggenmuhme', 'scheuche'], ['henker', 'waechter'], ['ritter', 'herold']],
+  [['ritter', 'ritter', 'ratte'], ['butzemann', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme'], ['henker', 'leermantel', 'ratte'], ['leermantel', 'leermantel', 'waechter']],
 ];
 /** Zweite Etappe, anderer Weg: das geduckte Dorf. Der Nachtwächter ist geblieben, sonst nur, was auf den Feldern steht und in leeren Kammern wohnt. Gleiche Stärken wie im Hohlweg. */
 const DORF: EnemyId[][][] = [
-  [['scheuche', 'scheuche'], ['waechter', 'ratte'], ['roggenmuhme', 'ratte', 'ratte']],
-  [['butzemann', 'ratte'], ['waechter', 'roggenmuhme'], ['scheuche', 'scheuche', 'ratte']],
-  [['butzemann', 'scheuche'], ['waechter', 'waechter'], ['roggenmuhme', 'scheuche', 'ratte', 'ratte']],
-  [['musikanten', 'waechter'], ['butzemann', 'roggenmuhme'], ['waechter', 'roggenmuhme', 'scheuche']],
-  [['butzemann', 'butzemann', 'ratte'], ['musikanten', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme']],
+  [['scheuche', 'scheuche'], ['waechter', 'ratte'], ['roggenmuhme', 'ratte', 'ratte'], ['hofgans', 'hofgans', 'hofgans']],
+  [['butzemann', 'ratte'], ['waechter', 'roggenmuhme'], ['scheuche', 'scheuche', 'ratte'], ['henker'], ['leermantel', 'ratte']],
+  [['butzemann', 'scheuche'], ['waechter', 'waechter'], ['roggenmuhme', 'scheuche', 'ratte', 'ratte'], ['hofgans', 'hofgans', 'hofgans', 'hofgans'], ['lehnstuhl', 'ratte']],
+  [['musikanten', 'waechter'], ['butzemann', 'roggenmuhme'], ['waechter', 'roggenmuhme', 'scheuche'], ['henker', 'scheuche'], ['leermantel', 'waechter']],
+  [['butzemann', 'butzemann', 'ratte'], ['musikanten', 'roggenmuhme', 'scheuche'], ['waechter', 'waechter', 'roggenmuhme'], ['henker', 'waechter'], ['lehnstuhl', 'butzemann']],
 ];
 /** Zweite Etappe, anderer Weg: der Saal des Zauberers. Sein Hofstaat dient jetzt dem Kater, die Ratten stehen auf dem Speiseplan. Gleiche Stärken wie im Schloss. */
 const THRONSAAL: EnemyId[][][] = [
-  [['kerze', 'kerze'], ['ratte', 'ratte', 'ratte'], ['kerze', 'ratte', 'ratte']],
-  [['ritter', 'ratte'], ['kerze', 'ratte', 'ratte', 'ratte'], ['waechter', 'kerze']],
-  [['ritter', 'kerze'], ['waechter', 'waechter'], ['kerze', 'kerze', 'ratte', 'ratte']],
-  [['ritter', 'ritter'], ['ritter', 'waechter'], ['butzemann', 'kerze', 'kerze']],
-  [['ritter', 'ritter', 'ratte'], ['ritter', 'kerze', 'kerze'], ['riese', 'ritter']],
+  [['kerze', 'kerze'], ['ratte', 'ratte', 'ratte'], ['kerze', 'ratte', 'ratte'], ['zofe', 'ratte'], ['hofgans', 'hofgans', 'hofgans']],
+  [['ritter', 'ratte'], ['kerze', 'ratte', 'ratte', 'ratte'], ['waechter', 'kerze'], ['herold', 'kerze', 'ratte'], ['mundschenk', 'ratte']],
+  [['ritter', 'kerze'], ['waechter', 'waechter'], ['kerze', 'kerze', 'ratte', 'ratte'], ['mundschenk', 'zofe'], ['lehnstuhl', 'ratte']],
+  [['ritter', 'ritter'], ['ritter', 'waechter'], ['butzemann', 'kerze', 'kerze'], ['henker', 'herold'], ['lehnstuhl', 'zofe']],
+  [['ritter', 'ritter', 'ratte'], ['ritter', 'kerze', 'kerze'], ['riese', 'ritter'], ['henker', 'mundschenk'], ['ritter', 'herold', 'zofe'], ['lehnstuhl', 'leermantel']],
 ];
 /** Dritte Etappe: die stille Stadt. */
 const STADT: EnemyId[][][] = [
@@ -126,11 +126,11 @@ const BALLSAAL: EnemyId[][][] = [
 ];
 /** Zweite Etappe, anderer Weg: der Brunnengarten. Rüstungen und Kerzen vom alten Hof, Ratten und Vogelscheuchen aus dem verwilderten Park. Gleiche Stärken wie im Schloss. */
 const BRUNNEN: EnemyId[][][] = [
-  [['kerze', 'kerze'], ['moorkroete', 'ratte'], ['kerze', 'ratte', 'ratte']],
-  [['ritter', 'ratte'], ['moorkroete', 'moorkroete'], ['kerze', 'scheuche', 'scheuche']],
-  [['ritter', 'kerze'], ['moorkroete', 'moorkroete', 'ratte', 'ratte'], ['kerze', 'kerze', 'moorkroete']],
-  [['ritter', 'ritter'], ['ritter', 'moorkroete', 'moorkroete'], ['kerze', 'kerze', 'kerze']],
-  [['ritter', 'ritter', 'ratte'], ['ritter', 'kerze', 'kerze'], ['riese', 'moorkroete', 'moorkroete']],
+  [['kerze', 'kerze'], ['moorkroete', 'ratte'], ['kerze', 'ratte', 'ratte'], ['hofgans', 'hofgans', 'hofgans']],
+  [['ritter', 'ratte'], ['moorkroete', 'moorkroete'], ['kerze', 'scheuche', 'scheuche'], ['zofe', 'ratte'], ['mundschenk', 'ratte']],
+  [['ritter', 'kerze'], ['moorkroete', 'moorkroete', 'ratte', 'ratte'], ['kerze', 'kerze', 'moorkroete'], ['hofgans', 'hofgans', 'hofgans', 'hofgans'], ['lehnstuhl', 'ratte']],
+  [['ritter', 'ritter'], ['ritter', 'moorkroete', 'moorkroete'], ['kerze', 'kerze', 'kerze'], ['herold', 'ritter'], ['leermantel', 'zofe']],
+  [['ritter', 'ritter', 'ratte'], ['ritter', 'kerze', 'kerze'], ['riese', 'moorkroete', 'moorkroete'], ['henker', 'mundschenk'], ['ritter', 'hofgans', 'hofgans', 'hofgans']],
 ];
 /** Vierte Etappe: die Kerzenhöhle, nur drei Kämpfe lang. */
 const HOEHLE: EnemyId[][][] = [
@@ -222,6 +222,8 @@ export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], eve
   };
   const special = rng.shuffle(SPEZIAL).sort((a, b) => +unlocked.includes(a) - +unlocked.includes(b));
   if (!E.stufe) special.forEach(t => put('besonders', 3, 5, n => { n.reward = t; n.enemies = t === 'wolf' ? ['wolfG', 'ratte'] : ['ratte', 'irrlichtG']; }));
+  // Zweite Etappe: Der Leibjäger wartet auf einem eigenen Feld, für ihn gibt es eine verbesserte Karte.
+  if (E.stufe === 1) put('besonders', 3, 5, n => { n.enemies = ['leibjaeger']; });
   if (kurz) { put('shop', FEUER - 1, FEUER - 1); put('ereignis', 1, 1, n => { n.event = rng.pick(events); }); } else { put('shop', 3, 4); put('shop', 5, FEUER - 1); }
   const ev = rng.shuffle(events), inner = nodes.filter(n => n.col >= 2 && n.col < FEUER).length; let e = 0;
   if (!kurz) { put('ereignis', 2, 2, n => { n.event = ev[e++ % ev.length]!; });

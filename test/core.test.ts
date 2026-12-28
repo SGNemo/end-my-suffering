@@ -187,6 +187,42 @@ test('Weidenkerl: heilt sich erst, wenn ihn eine Weile nichts trifft, nie über 
   assert.ok(n > 3); assert.equal(c.over, 'sieg', 'auch ohne Karten zu besiegen');
 });
 
+test('Herold: bläst bei jedem dritten Zug, danach trifft jeder andere genau einmal härter, allein schlägt er nur zu', () => {
+  const c = make({ enemies: ['herold', 'riese'], hp: 9999, maxHp: 9999 }); for (const e of c.enemies) e.hp = e.maxHp = 99999; let mut = 0, horn = 0, angriff = 0;
+  while (c.t < 120) for (const s of c.next()!.steps) { if (s.tinte === 'horn') { horn++; assert.ok(s.hits.every(h => c.enemy(h.uid).id === 'riese')); } if (s.kind === 'angriff' && s.actor === c.enemies[0]!.uid) { angriff++; assert.ok(!s.mut); } if (s.mut) mut++; }
+  assert.ok(horn > 5 && mut > 3 && mut <= horn && angriff >= horn * 2 - 2); const d = make({ enemies: ['herold'], hp: 9999, maxHp: 9999 }); while (!d.over) for (const s of d.next()!.steps) assert.notEqual(s.kind, 'tinte');
+});
+test('Zofe: genau der erste Treffer jeder Kette zerspringt an der Maske, Blutung und Gift nicht', () => {
+  const c = make({ cards: ['klinge', 'gewitter', 'blitzbrand', 'doppel'], enemies: ['zofe'], hp: 9999, maxHp: 9999 }); c.enemies[0]!.hp = c.enemies[0]!.maxHp = 99999; let n = 0, voll = 0;
+  while (c.t < 60) { const i = c.next()!, h = i.steps.filter(s => s.by !== 'gegner').flatMap(s => s.hits).filter(x => x.dmg > 0); if (i.cause === 'takt') { assert.ok(h.every(x => !x.maske)); continue; } if (!h.length) continue; assert.equal(h.filter(x => x.maske).length, 1); assert.ok(h[0]!.maske); n++; voll += h.length - 1; } assert.ok(n > 5 && voll > 5);
+});
+test('Henker: trifft immer den Helden, jede Kerbe macht den nächsten Hieb härter, höchstens vier', () => {
+  const c = make({ enemies: ['henker'], troops: [{ id: 'priesterin' }, { id: 'egel' }], hp: 99999, maxHp: 99999 }); c.enemies[0]!.hp = c.enemies[0]!.maxHp = 99999; const l: Step[] = []; while (l.length < 9) l.push(...c.next()!.steps.filter(s => s.kind === 'angriff'));
+  assert.deepEqual(l.map(s => s.kerbe), [1, 2, 3, 4, 4, 4, 4, 4, 4]); assert.ok(l.every(s => !s.troop)); assert.ok(l[8]!.amount > l[0]!.amount * 1.4);
+});
+test('Hofgans: stirbt eine, werden die anderen einmal stärker', () => {
+  const c = make({ enemies: ['hofgans', 'hofgans', 'riese'], hp: 9999, maxHp: 9999 }), vor = c.enemies[1]!.dmg; c.enemies[0]!.hp = 1; const i = c.click()!, w = i.steps.filter(s => s.tinte === 'wut'); assert.equal(w.length, 1); assert.deepEqual(w[0]!.hits.map(h => h.uid), [c.enemies[1]!.uid]); assert.ok(c.enemies[1]!.dmg > vor * 1.2);
+});
+test('Lehnstuhl: hält einen Gefährten, bis er oft genug getroffen ist oder fällt', () => {
+  for (const hp of [99999, 60]) { const c = make({ enemies: ['lehnstuhl', 'riese'], troops: [{ id: 'priesterin' }], hp: 99999, maxHp: 99999 }), e = c.enemies[0]!; e.hp = e.maxHp = hp; let n = 0, los = 0;
+    while (c.t < 120 && !c.over) for (const s of c.next()!.steps) { if (s.tinte === 'packt') { n++; assert.equal(s.wen, 'priesterin'); } if (s.tinte === 'laesst') { los++; assert.equal(los, n); } if (s.by === 'priesterin') assert.equal(n, los, 'wer festgehalten wird, hilft nicht'); }
+    assert.ok(n && (los === n || !c.over)); if (e.hp <= 0) assert.ok(!c.troops[0]!.gelockt); }
+});
+test('Leibjäger: zielt vor jedem Schuss, genug Schaden lässt ihn verziehen, der Bolzen geht durch den Gefährten in den Helden', () => {
+  for (const leben of [99999, 80]) { const c = make({ enemies: ['leibjaeger'], troops: [{ id: 'egel' }], hp: 99999, maxHp: 99999 }), e = c.enemies[0]!; e.maxHp = leben; e.hp = 99999; let zielt = false, schuss = 0, daneben = 0, auf = 0;
+    while (c.t < 150) for (const s of c.next()!.steps) { if (s.tinte === 'zielt') { assert.ok(!zielt); zielt = true; } if (s.tinte === 'verzieht') { assert.ok(zielt); zielt = false; daneben++; } if (s.tinte === 'zurueck') { auf++; assert.ok(!c.troops[0]!.gelockt); } if (s.kind === 'angriff') { assert.ok(zielt && s.schuss && s.onMain!.dmg > 0 && !s.troop); zielt = false; schuss++; } }
+    if (leben > 80) { assert.ok(schuss > 5 && auf > 3); assert.equal(daneben, 0); } else assert.ok(daneben > 3); }
+});
+test('Leerer Mantel: Hiebe gehen halb hindurch, Blitze nicht', () => {
+  const lauf = (id: EnemyId) => { const c = make({ cards: ['gewitter'], enemies: [id], hp: 9999, maxHp: 9999 }); c.enemies[0]!.hp = c.enemies[0]!.maxHp = 99999; let hieb = 0, blitz = 0; for (let i = 0; i < 60; i++) for (const s of c.next()!.steps) for (const h of s.hits) if (s.kind === 'schlag') hieb += h.dmg; else if (s.kind === 'blitz') { blitz += h.dmg; assert.ok(!h.leer); } return { hieb, blitz }; };
+  const a = lauf('leermantel'), b = lauf('ratte'); assert.ok(a.hieb < b.hieb * .6 && a.hieb > b.hieb * .4); assert.ok(a.blitz > 0 && b.blitz > 0);
+});
+test('Mundschenk: heilt nur Verletzte und nie über ihr Höchstleben, das Gift geht am Schild vorbei und tötet nie', () => {
+  const c = make({ enemies: ['mundschenk', 'riese'], hp: 400, maxHp: 400 }); for (const e of c.enemies) e.hp = (e.maxHp = 9999) - 3000; let heil = 0, prost = 0;
+  while (!c.over && c.t < 400) { c.shield = 5; for (const s of c.next()!.steps) { if (s.tinte === 'schenkt') { heil++; for (const h of s.hits) assert.ok(h.hp <= 9999 && c.enemy(h.uid).id === 'riese'); } if (s.tinte === 'prost') { prost++; assert.ok(s.main.hp >= 1); assert.equal(s.onMain!.blocked, 0); } } }
+  assert.ok(heil > 2 && prost > 2);
+});
+
 test('Heilung: ein gewonnener Kampf gibt ein wenig Leben zurück, nie über das Höchstleben, ein Boss alles', () => {
   const m = R.freshMeta(), nach = (kind: 'kampf' | 'boss', hp: number) => { const r = R.startRun(m, 4, { route: ['gloeckner', 'koenigin', 'rumpel', 'tod'] }), c = R.fight(r, { kind, enemies: [kind === 'boss' ? 'gloeckner' : 'ratte'] }); c.hp = hp; c.over = 'sieg'; const s = R.settle(r, { kind, enemies: [] }, c, m); return { r, s }; };
   const a = nach('kampf', 20); assert.equal(a.r.hp, Math.round(20 + a.r.maxHp * NACH_KAMPF)); assert.equal(a.s.geheilt, a.r.hp - 20);

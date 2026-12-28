@@ -2,6 +2,7 @@
  *  node tools/wesen.mjs <ordner> <figur> <angriff|treffer|tod|ruhe|gross> [auflösung .25..1] [bilder/s] [sekunden] [etappe]
  *  Gefährten: `gross` zeigt den großen Moment, LADUNG=0..1 den Ladestand dabei und in Ruhe, LADUNG=steigt füllt ihn nach und nach, DAZU=<id,id> wer daneben steht, AUSBAU=1 wie sie ausgebaut aussehen.
  *  Regeln der Tintengegner: `steht` (Torfmann, fällt und kommt wieder hoch, 4 s), `scharrt`, `stolpert` (Hirsch), `schrei` (Alraune), `saugt` (Weidenkerl).
+ *  Akt 2: `horn` (Herold), `wut` (Hofgans), `packt` (Lehnstuhl, lässt nach 1,6 s los), `zielt`, `verzieht`, `schuss` (Leibjäger), `schenkt`, `prost` (Mundschenk), `maske` (Zofe), `leer` (Leermantel), `kerbe` (Henker).
  *  Umgebung NUR=4,12 speichert nur diese Bilder, SAAT=<zahl> hält den Zufall fest, SEITE=<html> nimmt einen anderen Bau (Vorher und Nachher). */
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,6 +23,13 @@ await p.evaluate(([figur, truppe, was, q, lad]) => {
   if (was === 'gross') return f.step({ ...basis, by: figur, kind: 'gross', actor: figur, hits: figur === 'knecht' ? [H(0)] : ['egel', 'priesterin', 'kraehe', 'knochen', 'ranke', 'schwan', 'zinn', 'maeher'].includes(figur) ? e.map((_, i) => H(i)) : [] }, 1, 0);
   const T = (t, x = {}) => f.step({ ...basis, amount: 14, by: 'gegner', kind: 'tinte', tinte: t, actor: ich.uid, hits: [H(0, { dmg: 0 })], ...x }, 1, 0), faellt = x => f.step({ ...basis, by: 'klinge', kind: 'schlag', actor: 'main', hits: [H(0, { hp: 0, dead: true, ...x })] }, 1, 0);
   if (was === 'steht') { faellt({ wartet: true }); return s.stage.after(2.6, () => T('steht')); } if (was === 'schrei') { faellt(); return s.stage.after(.5, () => T('schrei', { hits: [H(0, { dmg: 0, hp: 0, dead: true })] })); }
+  const wen = f.c.troops[1]?.id ?? f.c.troops[0]?.id, alle = [H(0, { dmg: 0 }), H(1, { dmg: 0 })];
+  if (was === 'horn' || was === 'wut' || was === 'schenkt') return T(was, { hits: alle }); if (was === 'prost') return T('prost', { onMain: { dmg: 9, blocked: 0, broke: false, guarded: false } });
+  if (was === 'packt') { T('packt', { wen }); return s.stage.after(1.6, () => T('laesst', { wen })); } if (was === 'zielt') return T('zielt', { wen });
+  if (was === 'verzieht') { T('zielt', { wen }); return s.stage.after(1, () => T('verzieht')); }
+  if (was === 'schuss') { T('zielt', { wen }); return s.stage.after(1, () => f.step({ ...basis, by: 'gegner', kind: 'angriff', actor: ich.uid, schuss: true, wen, onMain: { dmg: 20, blocked: 0, broke: false, guarded: false } }, 1, 0)); }
+  if (was === 'kerbe') return f.step({ ...basis, by: 'gegner', kind: 'angriff', actor: ich.uid, kerbe: 2, onMain: { dmg: 16, blocked: 0, broke: false, guarded: false } }, 1, 0);
+  if (was === 'maske' || was === 'leer') return f.step({ ...basis, by: 'klinge', kind: 'schlag', actor: 'main', hits: [H(0, { dmg: 4, [was]: true })] }, 1, 0);
   if (was === 'stolpert') { T('scharrt'); return s.stage.after(1, () => T('stolpert')); } if (was === 'scharrt' || was === 'saugt') return T(was);
   if (!truppe) return was === 'angriff' ? f.step({ ...basis, by: 'gegner', kind: 'angriff', actor: ich.uid, onMain: { dmg: 12, blocked: 0, broke: false, guarded: false } }, 1, 0) : f.step({ ...basis, by: 'klinge', kind: 'schlag', actor: 'main', hits: [H(0, was === 'tod' ? { hp: 0, dead: true } : {})] }, 1, 0);
   if (was !== 'angriff') return f.step({ ...basis, by: 'gegner', kind: 'angriff', actor: ich.uid, troop: { id: figur, dmg: 12, hp: was === 'tod' ? 0 : 20 }, ...(was === 'zerfall' ? { passiv: ['knochen'] } : {}) }, 1, 0);

@@ -38,7 +38,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'ilsebill' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'machandel' | 'menschenfresser' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koehler' | 'torfmann' | 'tintenhirsch' | 'galgenrabe' | 'alraune' | 'weidenkerl' | 'koeder' | 'ofen';
+  | 'altwolf' | 'ilsebill' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'machandel' | 'menschenfresser' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koehler' | 'torfmann' | 'tintenhirsch' | 'galgenrabe' | 'alraune' | 'weidenkerl' | 'herold' | 'zofe' | 'henker' | 'hofgans' | 'lehnstuhl' | 'leibjaeger' | 'leermantel' | 'mundschenk' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -189,6 +189,14 @@ export interface Enemy {
   /** Trifft ihn ein Hieb, bricht seine Kruste auf: So viel Schaden brennt am Ende der Kette zurück, einmal je Kette, nie tödlich. Gift, Blutung, Blitz und Feuer lassen sie zu. */ glut?: number;
   /** Von der Tinte befallen, je Gegner eine Regel (Schritt `tinte` in combat.ts). Torfmann: steht einmal mit diesem Anteil seines Lebens wieder auf, wenn dann noch jemand steht. */ wieder?: number;
   /** Tintenhirsch: scharrt so viele Sekunden, bevor er losrennt. Eine Kette dazwischen bringt ihn aus dem Tritt. */ scharrt?: number;
+  /** Herold: bläst bei jedem dritten Mal ins Horn statt zuzuschlagen. Der nächste Hieb aller anderen trifft um diesen Anteil härter. */ horn?: number;
+  /** Zofe: So viel vom ersten Hieb oder Blitz jeder Kette zerspringt an ihrer Porzellanmaske. */ maske?: number;
+  /** Henker: trifft immer den Helden, jeder Hieb hinterlässt eine Kerbe im Beil und macht den nächsten um diesen Anteil härter (höchstens `B.tinte.kerben`). */ kerbt?: number;
+  /** Hofgans: Stirbt eine, werden alle übrigen um diesen Anteil stärker und beißen sofort. */ zorn?: number;
+  /** Lehnstuhl: packt einen Gefährten und hält ihn, bis ihn so viele Treffer aus eigenen Ketten erwischt haben oder er fällt. */ packt?: number;
+  /** Leibjäger: zielt so viele Sekunden. Nimmt er dabei `B.tinte.zittert` seines Lebens als Schaden, verzieht er, sonst geht der Bolzen durch einen Gefährten in den Helden. */ zielt?: number;
+  /** Leermantel: So viel von jedem Hieb geht durch ihn hindurch. Blitz, Feuer, Gift und Blutung treffen voll. */ leer?: number;
+  /** Mundschenk: schenkt den anderen reihum ein, sie heilen diesen Anteil ihres Lebens. Bei jedem dritten Mal trinkt der Held: Gift, das am Schild vorbeigeht und nie tötet. */ schenkt?: number;
   /** Galgenrabe: hackt nie auf Gefährten und um so viel härter, je weniger Leben der Held noch hat. */ aas?: number;
   /** Alraune: Ihr Todesschrei reißt die laufende Kette ab, solange noch ein anderer Gegner steht. */ schrei?: true;
   /** Weidenkerl: heilt je Schluck diesen Anteil, solange ihn nichts trifft. */ saft?: number;
@@ -230,6 +238,15 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   galgenrabe: { id: 'galgenrabe', name: 'Galgenrabe', hp: 38, dmg: 4.2, every: 4.2, hinweis: 'Kommt selten allein und hackt immer auf dich, nie auf Gefährten. Je weniger Leben du hast, desto härter', aas: .9 },
   alraune:    { id: 'alraune', name: 'Alraune', hp: 68, dmg: 5, every: 4.6, hinweis: 'Klein und zäh. Ihr Todesschrei reißt deine laufende Kette ab, außer sie fällt als Letzte', schrei: true },
   weidenkerl: { id: 'weidenkerl', name: 'Weidenkerl', hp: 184, dmg: 15, every: 7.0, hinweis: 'Schwer und langsam. Heilt sich, solange ihn nichts trifft. Feuer wirkt doppelt', fireRes: 2, saft: .022 },
+  // Akt 2: der Hof, ebenfalls von der Tinte befallen.
+  herold:     { id: 'herold', name: 'Herold', hp: 92, dmg: 7, every: 4.6, hinweis: 'Hält wenig aus, aber jeder dritte Atemzug gehört dem Horn. Danach schlagen alle anderen härter zu', horn: .6 },
+  zofe:       { id: 'zofe', name: 'Zofe', hp: 104, dmg: 8, every: 4.2, hinweis: 'Der erste Treffer jeder Kette zerspringt an ihrer Porzellanmaske. Lange Ketten treffen sie besser als einzelne harte Hiebe', maske: .8 },
+  henker:     { id: 'henker', name: 'Henker', hp: 172, dmg: 13, every: 6.6, hinweis: 'Schlägt selten und immer auf dich. Jeder Hieb ist eine Kerbe im Beil, und jede Kerbe macht den nächsten schwerer', armor: 1, kerbt: .25 },
+  hofgans:    { id: 'hofgans', name: 'Hofgans', hp: 40, dmg: 4.2, every: 3.8, hinweis: 'Kommt nie allein und beißt schnell. Stirbt eine, werden die anderen wütend', zorn: .25 },
+  lehnstuhl:  { id: 'lehnstuhl', name: 'Lehnstuhl', hp: 158, dmg: 11, every: 5.6, hinweis: 'Packt einen Gefährten und hält ihn fest. Triff den Stuhl viermal, dann lässt er los. Holz und Polster brennen gut', bleedRes: .5, fireRes: 1.4, packt: 4 },
+  leibjaeger: { id: 'leibjaeger', name: 'Leibjäger', hp: 250, dmg: 20, every: 4.0, hinweis: 'Zielt lange. Genug Schaden in dieser Zeit, und er verzieht. Sonst geht der Bolzen durch einen Gefährten hindurch in dich', zielt: 3.4 },
+  leermantel: { id: 'leermantel', name: 'Leerer Mantel', hp: 98, dmg: 10, every: 5.0, hinweis: 'Niemand drin: Hiebe gehen halb durch ihn hindurch. Blitz und Feuer treffen ihn voll', bleedRes: .5, leer: .5 },
+  mundschenk: { id: 'mundschenk', name: 'Mundschenk', hp: 146, dmg: 9, every: 4.8, hinweis: 'Schenkt den anderen ein, dann heilen sie. Bei jedem dritten Mal trinkst du mit: Gift, das kein Schild aufhält', giftRes: .5, schenkt: .14 },
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
@@ -265,7 +282,7 @@ export const B = {
   /** Pakt aus einem Ereignis: so viel stärker ist der nächste Kampf. */
   pakt: { hp: 1.35, dmg: 1.25 },
   /** Von der Tinte befallen. liegt: Sekunden, bis der Torfmann wieder steht. kette: Glieder, die den Hirsch aus dem Tritt bringen. ruhe und schluck: so lange darf den Weidenkerl nichts treffen, bis er sich heilt, danach alle so viele Sekunden. ruhe ist kürzer als `mainEvery`: Wer nur zuschlägt, lässt ihm zwischen zwei Hieben einen Schluck, Blutung, Gift, Feuer und lange Ketten lassen ihm keinen. */
-  tinte: { liegt: 3.4, kette: 3, ruhe: 2, schluck: 1.6 },
+  tinte: { liegt: 3.4, kette: 3, ruhe: 2, schluck: 1.6, /** Kerben im Beil des Henkers, höchstens. */ kerben: 4, /** Anteil seines Lebens, der den Leibjäger beim Zielen stört, und so viele Sekunden fällt ein getroffener Gefährte aus. */ zittert: .11, weg: 7, /** Gift im Becher, Anteil an der Wucht des Mundschenks. */ becher: .8 },
   mainHp: 87, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
