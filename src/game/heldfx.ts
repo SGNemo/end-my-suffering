@@ -39,7 +39,7 @@ export function zeichen(st: Stage, was: Zeichen, von: { x: number; y: number }, 
     case 'laub': laub(st, x, y, st.inKette ? 6 : 11); N.staub(st, x, y, { r: 150, al: .6, dur: .9, farbe: HELL }); break;
     case 'pelz': N.rauch(st, x + 10, y - 200, { r: 60, weit: 30, n: 2, al: .7, dur: .9, steig: 60, farbe: FELL }); N.glut(st, x + 14, y - 205, 10, { pal: BERNSTEIN, weit: 34, steig: 90, dur: 1 }); st.licht(x + 30, y - 200, 520, BERNSTEIN[1], 1, .5); break;
     // Trommler: Jeder Tritt sitzt auf einem Schlag, der Kies hüpft, eine kleine Welle läuft voraus
-    case 'tritt': { const [u, v] = st.heldOrt; kies(st, u + 20, v, st.inKette ? .5 : .7); N.staub(st, u, v, { r: 130, al: .55, dur: .8, farbe: HELL }); if (!st.inKette) grundwelle(st, u + 20, v, .42, 330, .26); st.shake(2.5); break; }
+    case 'tritt': { const [u, v] = st.heldOrt; kies(st, u + 20, v, st.inKette ? .5 : .7); N.staub(st, u, v, { r: 130, al: .55, dur: .8, farbe: HELL }); if (!st.inKette) grundwelle(st, u + 20, v, .30, 250, .24); st.shake(2.5); break; }
     case 'schlagfell': schlagAufsFell(st, st.inKette ? .6 : .85, st.inKette ? 420 : 760); break;
     case 'wirbelt': for (let i = 0; i < Math.min(9, Math.ceil(dauer / .085)); i++) st.after(.085 * i, () => schlagAufsFell(st, .38 + .04 * i, 260 + 40 * i)); break;
     case 'russ': st.inKette ? wolke(st, x, oben, .7, .5) : wolke(st, x, oben); break;

@@ -21,8 +21,8 @@ export function grundwelle(st: Stage, x: number, y: number, k = 1, weit = 1250, 
   for (let i = 0; i < n; i++) { const p = (i + .7) / n, X = x + 60 + (weit - 60) * p, Y = y + rnd(-60, 60) * p; if (X > 1880) break; st.after(dur * p ** 1.25, () => { N.splitter(st, X, Y - 4, Y, 4, { k: .55 * k, kraft: .62 * k, winkel: [-1.95, -1.2] }); N.staub(st, X, Y, { r: 120 * k, al: .5, dur: .8, farbe: HELL }); }); }
 }
 /** Beide Stöcke fallen aufs Fell: Der Grund unter ihm springt, die Welle läuft los. */
-export function schlagAufsFell(st: Stage, k = 1, weit = 1250, gross = false): void {
-  const [x, y] = st.heldOrt; if (st.regel) { st.regel.schlag = st.t; st.regel.gross = gross; } leuchte(st, 'schlag', x + 40, y - 90, GELB, { r: 900 * k, s: 1.25 * k, lang: 1.1, h: 90, vx: 1500 }); N.funken(st, x + 46, y - 108, Math.round(12 * k), { pal: GELB, tempo: [160, 760], winkel: [-2.4, -.7], leben: [.15, .5], boden: y });
+export function schlagAufsFell(st: Stage, k = 1, weit = 1250): void {
+  const [x, y] = st.heldOrt; if (st.regel) st.regel.schlag = st.t; leuchte(st, 'schlag', x + 40, y - 90, GELB, { r: 900 * k, s: 1.25 * k, lang: 1.1, h: 90, vx: 1500 }); N.funken(st, x + 46, y - 108, Math.round(12 * k), { pal: GELB, tempo: [160, 760], winkel: [-2.4, -.7], leben: [.15, .5], boden: y });
   grundwelle(st, x + 30, y - 4, k, weit); st.shake(9 * k);
 }
 /** Das glühende Fell. O: Mitte und die Enden der langen Achse ab Fuß, takt: Hiebe seit dem letzten Trommelschlag (0 bis 3). */
