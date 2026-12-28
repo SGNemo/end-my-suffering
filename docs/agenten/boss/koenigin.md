@@ -1,0 +1,4 @@
+# Spiegelkönigin und Scherbenschloss (Posen: siehe auch gloeckner.md)
+
+- Spiegelkönigin: Zahlen in `B.spiegel`, Regeln in `combat.ts` (`crack`, `mend`, `reflect`). Je 6 eigene Glieder einer Kette ein Riss, höchstens zwei je Kette. Beim sechsten bricht der Spiegel, Scherben treffen alle, und sie ist kurz schutzlos. Sonst spiegelt sie die letzte Karte: `stage.doppel()` zeigt dabei den dunklen Zwilling des Helden, sie selbst hält dir den Handspiegel vor (`spiegelt()`). Der Spiegel (`spiegel.ts`) ist der Rahmen aus dem Bild des Auftraggebers mit gemaltem Glas, Risse 1 bis 6, 7 heißt zerbrochen. Ansehen: `node tools/film.mjs <ordner> bruch|spiegelbild|spiegelzu|spiegelheil`.
+- Scherbenschloss: Figuren `schloss.py`, Kulissen und Boden `schlossraum.py`, gebaut mit `python3 schlossbau.py ../../../assets [apfel,kerze,ritter,koenigin,spiegel|umg]` in `sfig_*`, `sumg_*`, `boden_schloss_*`.

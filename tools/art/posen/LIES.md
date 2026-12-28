@@ -16,4 +16,4 @@ Dateinamen und Inhalt stehen in `GESAMT-PROMPT.txt` dort. `pip install opencv-py
 4. Andere Helden genauso. Ansehen: `node tools/wesen.mjs <ordner> wolf ruhe|angriff|treffer|tod|gross 1 30 2`, `node tools/film.mjs <ordner> krit1`.
 
 ## Tiefe für die Bosse
-`tiefe.py <boss,…|alle> <modell.onnx>` macht aus den Posen plastische Körper (siehe CLAUDE.md, „Bosse als plastische Körper“). Tiefenmodell: Depth Anything V2 Small (Apache 2.0) als ONNX, `pip install onnxruntime`. Nach jedem Lauf von `boss.py` erneut starten, etwa zehn Sekunden je Boss.
+`tiefe.py <boss,…|alle> <modell.onnx>` macht aus den Posen plastische Körper (siehe `docs/agenten/bosse.md`, „Bosse als plastische Körper“). Tiefenmodell: Depth Anything V2 Small (Apache 2.0) als ONNX, `pip install onnxruntime`. Nach jedem Lauf von `boss.py` erneut starten, etwa zehn Sekunden je Boss.
