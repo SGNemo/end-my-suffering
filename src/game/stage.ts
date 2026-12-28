@@ -32,6 +32,7 @@ import { befallen } from './tinte.ts';
 import { BLENDE, GEGNER, gegnerBild, gegnerLampe, LAMPE, ruheZeit, wo, type Film, type GegBild } from './gegnerbild.ts';
 import * as N from './natur.ts';
 import { World } from './world.ts';
+import { STAFFEL, TIEFE } from './luft.ts';
 import type { Clip } from './figures.ts';
 import { Kamera } from './kamera.ts';
 import { loest, type Laeuft } from './zerfall.ts';
@@ -103,7 +104,7 @@ export class Stage {
   /** Figuren, die sich selbst zeichnen, nach Sprite-Name. */ maler = new Map<string, Selbstmaler>();
   /** Rattenfänger, wird erst vor seinem Kampf geladen. */ faenger: Blattfigur | null = null; private fBlatt = ''; private fGlut: [number, number][] = []; private fRohr: [number, number][] = [];
   constructor(r: Renderer, atlas: Record<string, Atlas>, held: Held3D) { setTimeout(() => this.nahbild.vorbereiten(), 1200);
-    this.r = r; this.held = held; this.atlas = atlas; this.world = new World(atlas, w2s);
+    this.r = r; this.held = held; this.atlas = atlas; this.world = new World(atlas, (x, y, z = 0) => { const [a, b] = w2s(x, y, z), k = STAFFEL[this.world.ort] ?? 1, f = 1 / (1 + Math.max(0, y - TIEFE.ab) / TIEFE.weit * k), c = r.cam, zb = 1 + (c.z - 1) * f; return f > .999 ? [a, b] : [c.x + ((a - c.x) * zb + c.dx * (f - 1)) / c.z, c.y + ((b - c.y) * zb + c.dy * (f - 1)) / c.z]; });
     this.hero = new Actor({ key: 'main', sprite: '0', x: HERO.x, y: HERO.y, left: true, size: 2.95, shadow: 62 });
   }
   wer: HeldEintrag = HELDEN.prinz;
@@ -115,7 +116,7 @@ export class Stage {
   /** So weit zieht jemand den Helden gerade von seinem Platz (Nixe), in Metern. */ zug = 0;
   /** Stand der eigenen Regel des Helden (heldregel.ts). */ regel: Regel | null = null;
   /** Kerzen seiner Krone auf dem Schirm, von vorn. */ kerzenOrte(): [number, number][] { const [x, y] = this.heldOrt; return this.glut.kerzen.map(([u, v]) => [x + u, y + v]); }
-  reset(): void { this.zug = 0; this.regel = null; this.fire = 1; const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.geplant = []; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
+  reset(): void { this.zug = 0; this.r.licht = 1; this.r.wutK = 0; this.regel = null; this.fire = 1; const ruf = document.querySelector<HTMLElement>('#ruf'); if (ruf) ruf.hidden = true; this.lidB = null; lidWeg(); this.krone = 1; this.actors.clear(); this.fx = []; this.move = null; this.spiel = null; this.siegt = false; this.matt = false; this.heroAlive = true; this.shield = 0; this.charge = this.serie = 0; this.flecken = []; this.landet = []; this.r.arena.leer(); this.wellen = []; this.einschlag = null; this.riss = null; this.nahKrit = -1e9; this.rest = 0; this.lupe = 0; this.geplant = []; this.stillen = []; this.nachbilder = []; this.bebt.clear(); this.kamera.leer(); this.hero.mods = []; this.dimTo = 0; this.shakes = []; this.punch = []; this.hero.x = HERO.x; this.hero.y = HERO.y; }
   actor(key: string): Actor { return key === 'main' ? this.hero : this.actors.get(key) ?? this.hero; }
   /** Angriffsbewegung: `hit` Sekunden bis zum Einschlag, danach `hold` halten und `back` zurueck. */
   act(a: Actor, hit: number, back = .35, hold = .08): void { a.film = null; a.clip = { n: 'a', t0: this.t, hit, back, hold }; }
@@ -439,11 +440,14 @@ export class Stage {
     for (let i = 0; i < 12; i++) { const k = (t * .45 + i * .618) % 1, xo = Math.sin(i * 5.3) * 16, f = (z: number) => [FIRE[0] + xo + 26 * Math.sin(i * 2 + z * 7) * z, FIRE[1] - 30 - 190 * z] as const, a = f(k), b = f(k + .02); r.lines.seg(K.LINE, a[0], a[1], b[0], b[1], 2.6 * (1 - k), 9, [1, .8, .4], [1, .5, .1], [.8, .2, .02], .55 * Math.min(1, this.fire)); } }
     this.lande(t); this.flecken = this.flecken.filter(f => t - f.t0 < 11); for (const f of this.flecken) { const q = t - f.t0; if (q < 0) continue; const g = 1 - Math.exp(-q * 26), R = f.r * (.4 + .6 * g) * 1.5, al = .92 * (1 - clamp((q - 7) / 4)), nass = Math.max(0, 1 - q / 5); r.img.box(K.FLECK, f.x, f.y, R, R * .42, 1, 1, [f.s], f.farbe ? [f.farbe[0] * .5, f.farbe[1] * .5, f.farbe[2] * .5] : f.art > 1 ? [.035, .03, .05] : f.art ? [.20, .05, .40] : [.30, .008, .02], f.farbe ? [(.35 + .65 * f.farbe[0]) * nass, (.35 + .65 * f.farbe[1]) * nass, (.35 + .65 * f.farbe[2]) * nass] : f.art > 1 ? [.16 * nass, .10 * nass, .08 * nass] : f.art ? [.72 * nass, .45 * nass, nass] : [.95 * nass, .30 * nass, .28 * nass], undefined, al); }
     const live = this.fx.slice(); for (const f of live) { const q = t - f.t0; if (q >= 0 && (q < f.dur || f.dur <= .001)) f.f(q, clamp(q / f.dur)); }
+    // Die Kamera steht vor der Welt fest: Was in der Kulisse brennt oder sitzt, rückt mit ihrer Tiefe mit
+    let sh = 0; for (const s of this.shakes) { const q = t - s.t0; if (q >= 0 && q < .45) sh += s.s * Math.exp(-q * 10); } this.shakes = this.shakes.filter(s => t - s.t0 < .45);
+    this.kamera.steht(this.calm || this.tempo > 2.5); const L = this.kamera.lage(t); r.cam = { x: L.x, y: L.y, z: L.z, dx: L.dx, dy: L.dy };
     this.world.draw(r, t, this.dimNow, r.lights.reduce((m, l) => Math.max(m, l.r > 500 ? l.s : 0), 0));
     // Figuren
     this.blickBild(); this.nahaufnahme(); if (this.heroVisible) this.drawHero(); this.adt = Math.min(.1, this.adt); for (const a of this.actors.values()) { const n = r.sprites.length, l = r.lights.length; this.drawActor(a); if (a.zerfall) loest(this, a, n, l); } this.adt = 0;
     // Kamera
-    let sh = 0, zo = 1; for (const s of this.shakes) { const q = t - s.t0; if (q >= 0 && q < .45) sh += s.s * Math.exp(-q * 10); } this.shakes = this.shakes.filter(s => t - s.t0 < .45);
+    let zo = 1;
     this.punch = this.punch.filter(p => t - p.t0 < .6); zo += sh * .0012;
     this.wellen = this.wellen.filter(w => t - w.t0 < w.dur); for (const w of this.wellen.slice(-4)) { const p = (t - w.t0) / w.dur; if (p >= 0) r.waves.push([w.x, w.y, w.r * (.12 + .88 * (1 - (1 - p) ** 2.2)), w.s * (1 - p) * Math.min(1, p * 7) /* anfangs wäre sie nur eine Lupe */]); }
     let ab = 0; for (const p of this.punch) ab += p.a * Math.exp(-(t - p.t0) * 11); r.ab = Math.min(.016, ab * .22);
@@ -453,7 +457,7 @@ export class Stage {
     if (this.einschlag) { const e = this.einschlag, q = performance.now() - e.t0; if (q > e.dur) { const n = 1 - (q - e.dur) / 260, z = Math.floor((q - e.dur) * this.tempo / 42); if (!this.riss && z < 5) { r.rest = [1, .86, .66, .42, .18][z]!; r.art = BILD[e.bild]; r.winkel = e.winkel; r.impact = [e.x, e.y, e.linien ? 4 : 2, .37]; r.impactC = e.c; r.hieb = [0, 1].map(j => { const l = e.linien?.[j]; return l ? [l.x, l.y, l.w, 1] : [0, 0, 0, 0]; }); r.hiebZeit = 1; } else // Blatt für Blatt verbrennt das Bild und gibt die Welt frei
          if (n <= 0 || !this.riss) this.einschlag = null; else { r.nachK = n * n * .8; r.nachC = [e.c[0] * .7 + .1, e.c[1] * .7 + .05, e.c[2] * .7 + .15]; } } else { r.art = BILD[e.bild]; r.winkel = e.winkel; if (!e.gemerkt) { e.gemerkt = true; r.merke = true; } if (e.linien) { const p = q / e.dur, B = e.dur > 300 / this.tempo ? [.11, .33, .70] : [.2, .5, 1]; let i = 0; while (i < 3 && p >= B[i]!) i++; const a = i ? B[i - 1]! : 0; // Blatt für Blatt, die Tusche wechselt nur alle 1/12 s
         r.impact = [e.x, e.y, i + 1, (Math.floor(q / 83) * .37 + .13) % 1]; r.hieb = [0, 1].map(j => { const l = e.linien![j]; return l ? [l.x, l.y, l.w, 1] : [0, 0, 0, 0]; }); r.hiebZeit = (p - a) / ((B[i] ?? 1) - a); zo += .035 * p; } else r.impact = [e.x, e.y, q < e.dur * .42 ? 1 : 2, Math.random()]; r.impactC = e.c; } }
-    const L = this.kamera.lage(t); r.cam = { x: L.x, y: L.y, z: L.z + zo - 1, dx: L.dx + sh * Math.sin(t * 72 + 1), dy: L.dy + sh * .7 * Math.cos(t * 93) };
+    r.cam = { x: L.x, y: L.y, z: L.z + zo - 1, dx: L.dx + sh * Math.sin(t * 72 + 1), dy: L.dy + sh * .7 * Math.cos(t * 93) };
     // Balken und Zahlen gehen mit der Kamera mit
     const lage = L.z < 1.002 && Math.abs(L.dx) + Math.abs(L.dy) < .6 ? '' : `matrix(${L.z.toFixed(4)},0,0,${L.z.toFixed(4)},${(L.x * (1 - L.z) + L.dx).toFixed(1)},${(L.y * (1 - L.z) + L.dy).toFixed(1)})`; if (lage !== this.lagenBei) { this.lagenBei = lage; for (const e of this.lagen ??= [...document.querySelectorAll<HTMLElement>('#bars,#pops')]) e.style.transform = lage; }
     { const q = t - this.gegen.t0; if (q >= 0 && q < .34) r.gegen = [this.gegen.x, this.gegen.y, 330, 1 - (q / .34) ** 2]; }

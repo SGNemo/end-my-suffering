@@ -7,7 +7,7 @@ import type { V3 } from './gl.ts';
 import type { Actor, Pal, Stage } from './stage.ts';
 
 interface Raum { /** heiß, Farbe, tief */ pal: Pal; licht: Stoff; /** Was danach in der Luft treibt */ schwebt: Stoffart; wind: [number, number]; n: number; schwer?: number; farbe?: V3; /** Dunst, in dem das Licht steht */ dunst?: V3; /** Sein eigener Stoff am Ort des Treffers */ am?: (st: Stage, x: number, y: number, b: number, k: number) => void; hell?: number }
-const RAUM: Partial<Record<string, Raum>> = {
+export const RAUM: Partial<Record<string, Raum>> = {
   // Zu groß für den Platz: Mörtel und Schieferstaub rieseln von oben durch blasses Licht
   menschenfresser: { pal: [[1, .96, .88], [.88, .70, .48], [.20, .12, .07]], licht: 'schlag', schwebt: 'sand', wind: [-26, 8], schwer: 70, n: 90, farbe: [.40, .40, .42], dunst: [.24, .23, .23] },
   // Bronze: goldgrünes Licht, Funken prasseln auf den Boden, Staub steht im Schein

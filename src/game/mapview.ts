@@ -1,5 +1,6 @@
 /** Die Wegkarte: echter Boden im Dunkeln (`wegboden.ts`), darauf eine geschmiedete Münze je Feld. Form, Zeichen und Farbe sind je Feldart immer gleich.
  *  Hell und groß ist nur, was jetzt geht. Am Ende des Wegs steht der Boss selbst. */
+import { GLUT } from './brand.ts';
 import { TROOPS } from '../core/data.ts';
 import { aktName } from './akte.ts';
 import { chef, etappe, felder, paths } from '../core/run.ts';
@@ -23,7 +24,7 @@ export const pos = (n: MapNode): P => n.kind === 'boss' ? [1484, 490] : [298 + n
 const art = (n: MapNode): NodeKind => n.tarnung ?? n.kind;
 /** Großes Bild des Bosses am Ziel: am liebsten die Nahaufnahme aus seinem Intro. */
 const NAH: Record<string, string> = { altwolf: 'wolf', dasirrlicht: 'irrlicht', /* noch verkleidet */ hexe: 'hexe_oma' };
-const zielbild = (c: string): [string, boolean] => { const n = `p_intro_${NAH[c] ?? c}_nah`; return BILD[n] ? [BILD[n]!, true] : [BILD['p_' + c] ?? '', false]; };
+export const zielbild = (c: string): [string, boolean] => { const n = `p_intro_${NAH[c] ?? c}_nah`; return BILD[n] ? [BILD[n]!, true] : [BILD['p_' + c] ?? '', false]; };
 
 const imgs = new Map<string, HTMLImageElement>();
 async function img(n: string): Promise<HTMLImageElement> { let i = imgs.get(n); if (!i) { i = new Image(); i.src = BILD[n]!; imgs.set(n, i); } await i.decode().catch(() => {}); return i; }
@@ -50,7 +51,7 @@ function way(g: Ctx, w: Bahn, look: Aussehen): void {
 export const muenzeHtml = (k: NodeKind): string => `<i class="mz" style="background-image:url(${BILD.weg_muenze_m});background-position:${STREIFEN.indexOf(k) * 20}% 0"></i>`;
 const legende = (): string => `<div class="legende">${(['kampf', 'besonders', 'ereignis', 'shop', 'feuer'] as const).map(k => `<span>${muenzeHtml(k)}${NAME[k]}</span>`).join('')}</div>`;
 
-export interface MapUi { boden: Wegboden; /** Bild und Farbe des Helden. */ held: { bild: string; farbe: string }; info: (n: MapNode) => string; karten: () => void; auto: () => boolean; ruhig: boolean; tick: (f: (dt: number) => boolean) => void; }
+export interface MapUi { boden: Wegboden; /** Bild und Farbe des Helden. */ held: { bild: string; farbe: string }; info: (n: MapNode) => string; karten: () => void; auto: () => boolean; ruhig: boolean; tick: (f: (dt: number) => boolean) => void; /** Brennt die Karte vom gewählten Feld her weg, und brennt sie am Anfang frei. */ zu?: (x: number, y: number, farbe: readonly [number, number, number]) => Promise<void>; frei?: (x: number, y: number) => void; /** Zum ersten Mal in dieser Etappe: Der Blick geht erst zum Boss. */ neu?: boolean; }
 /** Zeigt die Map und wartet auf die Wahl des nächsten Felds. */
 export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   const el = document.createElement('div'); el.className = 'screen map'; const at = run.way.at(-1), now: P = at === undefined ? START : pos(run.map[at]!), open = paths(run), openIds = new Set(open.map(n => n.id)), done = new Set(run.way), c = chef(run), boss = run.map.find(n => n.kind === 'boss')!, kiosk = boss.tarnung === 'shop', [zb, nah] = kiosk ? [BILD.ort_shop!, true] : zielbild(c);
@@ -61,6 +62,9 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   const g = el.querySelector('canvas')!.getContext('2d')!, box = el.querySelector('.felder')!, ich = el.querySelector<HTMLElement>('.ich')!, tafel = el.querySelector<HTMLElement>('.tafel')!, zielEl = el.querySelector('.ziel')!, knopf = new Map<number, HTMLElement>();
   const put = (p: P) => { ich.style.transform = `translate(${p[0]}px,${p[1]}px)`; }; put(now); el.querySelector<HTMLButtonElement>('.deck')!.onclick = o.karten;
   const edges = [...run.map.filter(n => n.col === 0).map(n => ({ from: -1, n })), ...run.map.flatMap(f => f.next.map(i => ({ from: f.id, n: run.map[i]! })))], here = at ?? -1;
+  /** Kamera über dem Weg: Boden und Felder rücken zusammen. (x, y) kommt um `hin` zur Mitte, z ist die Vergrößerung. Über den Rand schaut sie nie hinaus. */
+  const kamera = (x: number, y: number, z: number, hin: number): void => { const halt = (v: number, p: number, w: number): number => Math.max((w - p) * (1 - z), Math.min(p * (z - 1), v)), t = z === 1 ? '' : `translate(${halt((960 - x) * hin, x, 1920).toFixed(2)}px,${halt((540 - y) * hin, y, 1080).toFixed(2)}px) scale(${z.toFixed(4)})`; for (const e of [el, o.boden.canvas]) { e.style.transformOrigin = `${x}px ${y}px`; e.style.transform = t; } };
+  el.style.setProperty('--nah', String(open[0]!.col / Math.max(1, felder(c) - 1)));
   const hx = o.held.farbe, HELDC = [1, 3, 5].map(i => parseInt(hx.slice(i, i + 2), 16) / 255) as [number, number, number];
   const lights = (hot?: MapNode, me: P = now) => {
     const L: Weglicht[] = [{ x: me[0], y: me[1], h: 110, r: 250, s: 1.25, c: HELDC }]; if (hot) { const [x, y] = pos(hot); L.unshift({ x, y: y + 30, h: 90, r: 250, s: 1.7, c: FARBE[art(hot)] }); }
@@ -91,19 +95,27 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
   // Glut wandert auf den goldenen Wegen in Laufrichtung.
   const gl = el.querySelector<HTMLCanvasElement>('.glut')!.getContext('2d')!, funke = document.createElement('canvas'); funke.width = funke.height = 32; { const f = funke.getContext('2d')!, v = f.createRadialGradient(16, 16, 0, 16, 16, 16); v.addColorStop(0, '#fff3cf'); v.addColorStop(.18, '#ffb648'); v.addColorStop(.5, '#ff5a1440'); v.addColorStop(1, '#ff5a1400'); f.fillStyle = v; f.fillRect(0, 0, 32, 32); }
   const bunt = new Map<NodeKind, HTMLCanvasElement>(), funkeIn = (k: NodeKind): HTMLCanvasElement => { let b = bunt.get(k); if (!b) { b = document.createElement('canvas'); b.width = b.height = 32; const f = b.getContext('2d')!, v = f.createRadialGradient(16, 16, 0, 16, 16, 16), c = FARBE[k].map(z => z * 255 | 0).join(); v.addColorStop(0, '#fff'); v.addColorStop(.2, `rgb(${c})`); v.addColorStop(.5, `rgba(${c},.25)`); v.addColorStop(1, `rgba(${c},0)`); f.fillStyle = v; f.fillRect(0, 0, 32, 32); bunt.set(k, b); } return b; };
-  let zeit = 0; o.tick(dt => {
+  const spur: { x: number; y: number; t: number; v: number }[] = []; let zeit = 0; o.tick(dt => {
     zeit += o.ruhig ? 0 : dt; gl.clearRect(0, 0, 960, 540); gl.globalCompositeOperation = 'lighter'; const rnd = (i: number) => { const q = Math.sin(i * 127.1) * 43758.5; return q - Math.floor(q); };
     gold.forEach((w, j) => { const n = Math.max(3, Math.round(w.L / 14)); for (let i = 0; i < n; i++) { const s = rnd(i + j * 31), u = (zeit * (.32 + .22 * s) + s * 7) % 1, [x, y] = punkt(w, u), auf = u * (1 - u) * 4, d = (rnd(i * 3 + j) - .5) * 18, q = (6 + 10 * rnd(i + 9)) * (.4 + .6 * auf); gl.globalAlpha = auf * (.6 + .4 * Math.sin(zeit * 11 + i * 3)); gl.drawImage(funke, (x + d * .4) / 2 - q / 2, (y - auf * (4 + 18 * s) + d * .5) / 2 - q / 2, q, q); } });
     // Über jedem Feld, das jetzt geht, steigen Funken in seiner Farbe auf.
     if (!el.classList.contains('geht')) open.forEach((n, j) => { const [x, y] = pos(n), f = funkeIn(art(n)), R = radius(n); for (let i = 0; i < 16; i++) { const s = rnd(i * 5 + j * 47), u = (zeit * (.16 + .2 * s) + s * 9) % 1, w = rnd(i * 11 + j) * 6.28, auf = Math.min(1, u * 5) * (1 - u), q = (5 + 9 * rnd(i + 3)) * (1 - u * .5); gl.globalAlpha = auf * .9; gl.drawImage(f, (x + Math.cos(w) * R * .95 + Math.sin(zeit * 1.3 + i) * 7 * u) / 2 - q / 2, (y + Math.sin(w) * R * .8 - u * (60 + 70 * s)) / 2 - q / 2, q, q); } });
+    // Glut unter den Füßen des Helden, sie steigt auf und verlischt
+    for (let i = spur.length - 1; i >= 0; i--) { const q = spur[i]!; q.t += dt; const k = q.t / 1.1; if (k >= 1) { spur.splice(i, 1); continue; } const b = (7 + 9 * q.v) * (1 - k * .7); gl.globalAlpha = (1 - k) * .95; gl.drawImage(funke, (q.x + Math.sin(q.t * 5 + q.v * 9) * 9) / 2 - b, (q.y - q.t * (30 + 80 * q.v)) / 2 - b, b * 2, b * 2); }
     return !el.classList.contains('weg');
   });
   const ruhe = () => { tafel.innerHTML = `<div><h3>${at === undefined ? 'Wo gehst du los?' : 'Wohin gehst du?'}</h3><p>Was leuchtet, geht jetzt. Zeig auf ein Feld, dann siehst du den Weg dorthin.</p></div>${legende()}`; };
   return new Promise(res => {
-    let taken = false;
+    let taken = false, fahrt = !o.ruhig && !o.auto();
     const pick = (n: MapNode) => {
-      if (taken || !openIds.has(n.id)) return; taken = true; const to = pos(n); let t = 0; el.classList.add('geht');
-      o.tick(dt => { t = Math.min(1, t + dt / .7); const e = t * t * (3 - 2 * t), p: P = [now[0] + (to[0] - now[0]) * e, now[1] + (to[1] - now[1]) * e]; put(p); lights(n, p); if (t < 1) return true; el.classList.add('weg'); setTimeout(() => { el.remove(); o.boden.hide(); res(n); }, 240); return false; });
+      if (taken || !openIds.has(n.id)) return; taken = true; const to = pos(n), w = bahn(now, to, 0, 0, here * 7 + n.id), von: P = [...now], dauer = o.ruhig ? .5 : .95; let t = 0, brennt = false; fahrt = false; el.classList.add('geht');
+      const gang = (u: number): P => u <= 0 ? von : u >= 1 ? to : punkt({ ...w, a: von, b: to }, u), weg = (): void => { el.classList.add('weg'); el.remove(); kamera(0, 0, 1, 0); o.boden.hide(); res(n); };
+      o.tick(dt => {
+        t += dt; const k = Math.min(1, t / dauer), e = k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, p = gang(e); if (!o.ruhig) { const hub = Math.abs(Math.sin(e * Math.PI * 4)) * 9 * Math.sin(k * Math.PI); put([p[0], p[1] - hub]); if (k < 1) for (let i = 0; i < 2; i++) spur.push({ x: p[0] + (Math.random() - .5) * 46, y: p[1] + 40 + Math.random() * 12, t: 0, v: Math.random() }); } else put(p); lights(n, p);
+        // Auf halbem Weg senkt sich der Blick, am Feld geht es hinein
+        const z = Math.max(0, (t - dauer * .55) / .95), f = z ** 2.2; if (!o.ruhig) kamera(to[0], to[1], 1 + 2.4 * f, Math.min(1, f * 1.1));
+        if (k >= 1 && !brennt) { brennt = true; void (o.zu ? o.zu(to[0] + (960 - to[0]) * .55, to[1] + (540 - to[1]) * .55, art(n) === 'kampf' ? GLUT : FARBE[art(n)]) : Promise.resolve()).then(weg); } return !el.classList.contains('weg');
+      });
     };
     for (const n of run.map) {
       if (n.id === at) continue; const b = document.createElement('button'), [x, y] = pos(n), can = openIds.has(n.id); b.className = `feld ${can ? 'opt' : ''} ${n.kind}`; b.style.left = `${x}px`; b.style.top = `${y}px`; b.style.setProperty('--f', `rgb(${FARBE[art(n)].map(v => v * 255 | 0).join()})`); knopf.set(n.id, b);
@@ -111,7 +123,14 @@ export async function showMap(run: Run, o: MapUi): Promise<MapNode> {
       const show = () => { if (!taken) { tafel.innerHTML = o.info(n); lights(n); paint(n); } }, off = () => { if (!taken) { ruhe(); lights(); paint(); } };
       b.onpointerenter = b.onfocus = show; b.onpointerleave = b.onblur = off; b.onclick = () => can ? pick(n) : show(); box.append(b);
     }
-    paint(); ruhe(); document.querySelector('#screens')!.append(el);
+    paint(); ruhe(); document.querySelector('#screens')!.append(el); o.frei?.(o.neu && fahrt ? 1500 : now[0], now[1]);
+    // Ankommen: in einer neuen Etappe vom Boss den ganzen Weg zurück zum Helden, sonst kurz vom Helden aus aufziehen. Ein Klick kürzt ab
+    if (fahrt) {
+      let t = 0; const lang = o.neu ? 2.9 : .85, [bx, by]: P = [1500, 470]; if (o.neu) { el.classList.add('schwenk'); kamera(bx, by, 1.75, .9); } else kamera(now[0], now[1], 1.22, .12); const halt = (): void => { t = lang; }; el.addEventListener('pointerdown', halt, { once: true });
+      o.tick(dt => { if (!fahrt || taken) { el.classList.remove('schwenk'); return false; } t += dt; const k = Math.min(1, t / lang); if (!o.neu) { const e = (1 - k) ** 3; kamera(now[0], now[1], 1 + .22 * e, .12 * e); }
+        else { const q = Math.max(0, Math.min(1, (t - 1.05) / 1.25)), e = q * q * (3 - 2 * q), r = Math.max(0, (t - 2.05) / (lang - 2.05)), a = r * r * (3 - 2 * r); kamera(bx + (now[0] - bx) * e, by + (now[1] - by) * e, 1 + (.75 - .3 * e + .05 * Math.min(1, t)) * (1 - a), .9 * (1 - a)); }
+        if (k < 1) return true; fahrt = false; kamera(0, 0, 1, 0); el.classList.remove('schwenk'); return false; });
+    }
     if (o.auto()) setTimeout(() => pick(open[Math.floor(Math.random() * open.length)]!), 60);
   });
 }

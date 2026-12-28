@@ -1,4 +1,5 @@
 /** Anzeige über der Bühne: Leisten, Kettenzeile, Karten und Auswahlbildschirme. Alles HTML, große Flächen, nur Klicks. */
+import { Kettenzahl } from './kettenzahl.ts';
 import type { Glied } from '../core/fusion.ts';
 import { CARDS, STUFEN, TROOPS } from '../core/data.ts';
 import type { CardId, EnemyId, Sig, Spielweise, TroopId } from '../core/data.ts';
@@ -10,6 +11,7 @@ import { CARD_ICONS, COL, TROOP_ICON, icon } from './icons.ts';
 import { TRAEGERBILD, balken, gesicht, schmiede } from './eisen.ts';
 import type { Run } from '../core/run.ts';
 import { kartenBild, zeichenHtml } from './kartenbild.ts';
+import { abschied } from './kartenspiel.ts';
 import { PLUS, RELIKTE } from '../core/relikte.ts';
 import type { RelikId } from '../core/relikte.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
@@ -55,7 +57,7 @@ export function troopHtml(id: TroopId, syn?: CardId[]): string {
 }
 /** Farbe des Rahmens und Klasse für die Seltenheit. */
 export const stufeCls = (id: CardId): string => `st-${CARDS[id].stufe}`;
-export interface Opt { html: string; col?: string; cls?: string; off?: boolean; /** Eigene Karten und Gefährten, die damit zusammenspielen. */ passt?: (CardId | TroopId)[]; }
+export interface Opt { html: string; col?: string; cls?: string; off?: boolean; /** Eigene Karten und Gefährten, die damit zusammenspielen. */ passt?: (CardId | TroopId)[]; /** Diese Karte ist es, dann kann sie fliegen (`kartenspiel.ts`). */ /** Der Bildschirm verbrennt, bevor er verschwindet. */ feuer?: () => Promise<void>; karte?: CardId; }
 
 /** Medaillon eines Glieds: Bild der Karte oder des Gefährten, sonst sein Zeichen. */
 const medaillon = (l: Label): string => { const b = l.bild && BILD[l.bild]; return `<span class="med${l.bild?.startsWith('p_') ? ' wer' : ''}"${b ? ` style="background-image:url(${b})"` : ''}>${b ? '' : icon(l.icon) + (l.zwei ? icon(l.zwei) : '')}</span>`; };
@@ -77,10 +79,10 @@ function passend(e: HTMLElement): void {
 
 export class UI {
   constructor() { schmiede(); }
-  root = $('#ui'); private bars = $('#bars'); private pops = $('#pops'); private barEls = new Map<string, HTMLElement>();
+  root = $('#ui'); private bars = $('#bars'); private pops = $('#pops'); private barEls = new Map<string, HTMLElement>(); private zahl = new Kettenzahl($('#kettenzahl'));
   /** Mitschrift des ganzen Runs. Unten im Kampf stehen die letzten Zeilen, auf Klick alles. */ log = new Buch(); private zeilen = new Map<Zeile, HTMLElement>();
   auto: () => boolean = () => false; delay = 60; /** Läuft für jeden neuen Auswahlbildschirm, bevor er erscheint. */ rahmen: (s: HTMLElement, opts: Opt[]) => void = () => {};
-  show(k: 'hud', on: boolean): void { $('#' + k).hidden = !on; if (!on) { this.barEls.clear(); this.bars.replaceChildren(); this.pops.replaceChildren(); } }
+  show(k: 'hud', on: boolean): void { $('#' + k).hidden = !on; if (!on) { this.zahl.weg(); this.barEls.clear(); this.bars.replaceChildren(); this.pops.replaceChildren(); } }
 
   /** Tempo der Einblendungen, passend zum Tempo des Kampfs. */
   private v = 1;
@@ -94,6 +96,7 @@ export class UI {
     const c = $('#cheftafel'); c.hidden = !chef; c.innerHTML = chef ? `${gesicht(chef.id)}<h3 style="font-size:${Math.min(52, Math.round(52 * 28 / chef.name.length))}px">${chef.name}</h3>${bau()}` : '';
   }
   frame(f: Fight, ready: boolean): void {
+    this.zahl.zeichne(f.st.t, f.st.tempo, $('#banner').getAnimations().some(a => a.playState === 'running'));
     const seen = new Set<string>();
     for (const b of f.bars()) {
       seen.add(b.key); let e = this.barEls.get(b.key);
@@ -123,7 +126,7 @@ export class UI {
   }
   bleedPulse(key: string, k: 'blut' | 'gift' | 'feuer' = 'blut'): void { const e = this.barEls.get(key)?.children[3]?.children[k === 'feuer' ? 2 : k === 'gift' ? 1 : 0]; e?.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
   /** Neuer Run: Mitschrift leeren. */
-  logLeer(): void { this.log.leer(); this.zeilen.clear(); for (const c of document.querySelectorAll('.spalte .rolle')) c.replaceChildren(); }
+  logLeer(): void { this.zahl.vergiss(); this.log.leer(); this.zeilen.clear(); for (const c of document.querySelectorAll('.spalte .rolle')) c.replaceChildren(); }
   /** Neuer Kampf: Die letzten Zeilen des vorigen bleiben über einem Strich stehen, auch wenn er übersprungen wurde. */
   logKampf(titel: string, gegner: { uid: number; id: EnemyId }[]): void {
     const vorher = this.log.kaempfe.at(-1)?.zeilen ?? []; this.log.kampf(titel, gegner); this.zeilen.clear(); $('#chainbox').classList.remove('neu');
@@ -132,7 +135,7 @@ export class UI {
       for (const z of alt) { const e = el('zl alt', zeileHtml(z)); c.append(e); passend(e); } if (alt.length) c.append(el('strich', '<span>Neuer Kampf</span>'));
     }
   }
-  chainStart(G: Glied[], isNew: boolean): void { this.log.impuls(G, isNew); for (const e of document.querySelectorAll('.zl.jetzt')) e.classList.remove('jetzt'); $('#chainbox').classList.toggle('neu', isNew); }
+  chainStart(G: Glied[], isNew: boolean): void { this.zahl.beginnt(); this.log.impuls(G, isNew); for (const e of document.querySelectorAll('.zl.jetzt')) e.classList.remove('jetzt'); $('#chainbox').classList.toggle('neu', isNew); }
   chainStep(g: Glied): void {
     const z = this.log.glied(g), c = $(`.spalte.${z.seite} .rolle`); let e = this.zeilen.get(z); if (!e) { e = el('zl'); this.zeilen.set(z, e); c.append(e); while (c.children.length > 9) c.firstElementChild!.remove(); }
     e.className = `zl jetzt${(g.parts ?? [g]).some(s => s.zuend) ? ' zuend' : ''}`; e.innerHTML = zeileHtml(z); passend(e);
@@ -142,8 +145,9 @@ export class UI {
     const s = this.sheet(`<h2>Kampf-Log</h2><div class="prot"><div class="kopf"><b class="aus">Du teilst aus</b><b class="ein">Du steckst ein</b></div><div class="lauf">${this.log.kaempfe.map(k => `<section><h3>${k.titel}<small>${k.aus} ausgeteilt, ${k.ein} eingesteckt</small></h3>${k.zeilen.map(z => `<div class="zl ${z.seite}">${zeileHtml(z)}</div>`).join('')}</section>`).join('')}</div></div>`, onClose);
     const l = s.querySelector('.lauf')!; l.scrollTop = l.scrollHeight;
   }
-  chainSum(n: number, links: number): void { const e = $('#sum'); /* Steht gerade eine Meldung da, rückt die Summe darunter */ e.style.top = $('#banner').getAnimations().length ? '390px' : ''; e.innerHTML = `<b>${n}</b><span>Schaden in einer Kette aus ${links} Gliedern</span>`; e.getAnimations().forEach(a => a.cancel()); e.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .14 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1500 / this.v ** .5, easing: 'ease-out' }); }
-  banner(a: string, b: string): void { if ($('#sum').getAnimations().length) $('#sum').style.top = '390px'; const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); for (const p of this.pops.children) this.unterMeldung(p as HTMLElement); }
+/** Ein Glied der eigenen Kette hat getroffen. wucht: was sie bisher vom Leben der Gegner nahm. */ kettenTreffer(schaden: number, glied: number, wucht: number): void { this.zahl.trifft(schaden, glied, wucht); }
+  kettenEnde(glieder: number): void { this.zahl.endet(glieder); }
+  banner(a: string, b: string): void { const e = $('#banner'); e.innerHTML = `<b>${a}</b><span>${b}</span>`; e.getAnimations().forEach(x => x.cancel()); e.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 2800 / this.v ** .5 }); for (const p of this.pops.children) this.unterMeldung(p as HTMLElement); }
   /** `sacht`: nur ein Hauch Rot, damit das Licht des Hiebs zu sehen bleibt. */ hurt(p: number, sacht = false): void { const e = $('#hurt'); e.animate([{ opacity: Math.min(.9, .25 + p * 2.5) * (sacht ? .45 : 1) }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); if (!sacht || p > .05) $('#heldtafel .gesicht')?.animate([{ transform: 'translate(-7px,4px) rotate(-3deg)', filter: 'brightness(2.2) saturate(1.6)' }, { transform: 'translate(6px,-3px) rotate(2deg)', offset: .3 }, { transform: 'none', filter: 'none' }], { duration: 340, easing: 'ease-out' }); }
   hint(t: string): void { const e = $('#hint'); e.textContent = t; e.hidden = !t; }
   route(stage: number, n: number): void { $('#route').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < stage ? 'done' : i === stage ? 'now' : ''} ${i === n - 1 ? 'boss' : i === n - 2 ? 'fire' : ''}"></i>`).join(''); }
@@ -153,13 +157,16 @@ export class UI {
   choose(o: { title: string; sub?: string; cls: string; opts: Opt[]; foot?: string; extra?: string }): Promise<number> {
     return new Promise(res => {
       const s = el(`screen ${o.cls}`, `<header><h2>${o.title}</h2>${o.sub ? `<p>${o.sub}</p>` : ''}</header>${o.extra ?? ''}<div class="opts"></div>${o.foot ? `<footer>${o.foot}</footer>` : ''}`), box = s.querySelector('.opts')!, auf = performance.now(); let done = false;
-      const pick = (i: number) => { if (done) return; done = true; s.classList.add('weg'); box.children[i]?.classList.add('gewaehlt'); setTimeout(() => s.remove(), 260); setTimeout(() => res(i), 200); };
-      o.opts.forEach((x, i) => { const b = el(`opt ${x.cls ?? ''}`, x.html, 'button') as HTMLButtonElement; b.style.setProperty('--c', x.col ?? '#ffb45a'); b.style.setProperty('--i', String(i)); b.disabled = !!x.off; b.onclick = () => { if (performance.now() - auf > 400) pick(i); }; box.append(b); }); // Sperre: ein Doppelklick beim Überspringen wählt nichts aus
+      const pick = (i: number) => {
+        if (done) return; done = true; const geh = (): void => { if (s.classList.contains('weg')) return; s.classList.add('weg'); setTimeout(() => s.remove(), 260); setTimeout(() => res(i), 200); }, spiel = this.auto() ? undefined : abschied.get(s);
+        if (o.opts[i]?.feuer) { box.children[i]?.classList.add('gewaehlt'); void o.opts[i]!.feuer!().then(geh, geh); return; } if (!spiel) { box.children[i]?.classList.add('gewaehlt'); return geh(); } s.classList.add('nimmt'); setTimeout(() => s.addEventListener('pointerdown', geh, { once: true }), 180); void spiel(i).catch(() => {}).then(geh); // ein zweiter Klick kürzt ab
+      };
+      o.opts.forEach((x, i) => { const b = el(`opt ${x.cls ?? ''}`, x.html, 'button') as HTMLButtonElement; b.style.setProperty('--c', x.col ?? '#ffb45a'); b.style.setProperty('--i', String(i)); b.disabled = !!x.off; if (x.karte) b.dataset.karte = x.karte; b.onclick = () => { if (performance.now() - auf > 400) pick(i); }; box.append(b); }); // Sperre: ein Doppelklick beim Überspringen wählt nichts aus
       $('#screens').append(s); this.rahmen(s, o.opts); if (this.auto()) { const ok = o.opts.map((x, i) => x.off ? -1 : i).filter(i => i >= 0); setTimeout(() => pick(ok[Math.floor(Math.random() * ok.length)] ?? 0), this.delay); }
     });
   }
   pickCard(title: string, sub: string, ids: CardId[], syn: (c: CardId) => { cards: CardId[]; troops: TroopId[] }, first = false): Promise<number> {
-    return this.choose({ title, sub, cls: 'cards', opts: ids.map(c => ({ html: cardHtml(c, syn(c), first), passt: [...syn(c).cards, ...syn(c).troops], col: COL[CARDS[c].farbe], cls: `card ${stufeCls(c)}` })) });
+    return this.choose({ title, sub, cls: 'cards', opts: ids.map(c => ({ karte: c, html: cardHtml(c, syn(c), first), passt: [...syn(c).cards, ...syn(c).troops], col: COL[CARDS[c].farbe], cls: `card ${stufeCls(c)}` })) });
   }
   pickTroop(title: string, sub: string, ids: TroopId[], syn: (t: TroopId) => CardId[]): Promise<number> {
     return this.choose({ title, sub, cls: 'cards', opts: ids.map(t => ({ html: troopHtml(t, syn(t)), passt: syn(t), col: COL[TROOPS[t].farbe], cls: TROOP_CLS })) });
