@@ -22,7 +22,7 @@ import { FAENGER_P, HEXE_P, TOD_P, faengerRuhe, hexeRuhe } from './bossposen.ts'
 import { flamme, wolfsaugen, type Regel } from './heldregel.ts';
 import { fell } from './trommel.ts';
 import { eigenesEnde, jetzt, maleSatz, wach, nachglut } from './posen.ts';
-import type { Blattfigur } from './bossblatt.ts';
+import type { Blattfigur, Blattpose } from './bossblatt.ts';
 import { anhaltend } from './fx.ts';
 import { ahnung, reif } from './zuendpunkt.ts';
 import { ofenGlut } from './ofen.ts';
@@ -51,7 +51,7 @@ export const GOLD: Pal = [[1, .95, .80], [1, .62, .16], [.95, .22, .05]], ICE: P
 const BLICK_S = 1;
 /** Ein gezeichnetes Blatt des Helden. */
 export interface Riss { x: number; y: number; w: number; }
-interface Stand { z0: Haltung; x: number; y: number; z: number; blatt: number; /** Schraffierter Weg von/nach. */ strich?: [{ x: number; y: number }, { x: number; y: number }]; /** Wischbild. */ wisch?: boolean; /** Länge der Klinge. */ dehn?: number; /** Hieb, dessen Bogen das Wischbild malt. */ hieb?: number; /** So tief steckt er im Boden. */ tief?: number; /** Nicht zu sehen. */ weg?: boolean; hut?: number; /** Augen zu. */ zu?: boolean; /** Anteil brennender Kerzen, Stärke der Aura, nur der Hut (spiel.ts). */ kerzen?: number; aura?: number; nurHut?: boolean; }
+interface Stand { z0: Haltung; x: number; y: number; z: number; blatt: number; /** Schraffierter Weg von/nach. */ strich?: [{ x: number; y: number }, { x: number; y: number }]; /** Wischbild. */ wisch?: boolean; /** Länge der Klinge. */ dehn?: number; /** Hieb, dessen Bogen das Wischbild malt. */ hieb?: number; /** So tief steckt er im Boden. */ tief?: number; /** Nicht zu sehen. */ weg?: boolean; hut?: number; /** Augen zu. */ zu?: boolean; /** Anteil brennender Kerzen, Stärke der Aura, nur der Hut (spiel.ts). */ kerzen?: number; aura?: number; nurHut?: boolean; /** Genau diese Zeichnung (ablauf.ts). */ bild?: Blattpose; }
 /** Farbe seiner Hiebe, wechselt mit dem Helden (setzeHeld). */
 export let AURA: Pal = HELDEN.prinz.schein.hieb;
 /** Aura des Rattenfängers. */ const LIMETTE = [0, .504, 0, 0, 0, .576, 0, 0, .2592];
@@ -194,6 +194,12 @@ export class Stage {
   private ruhe(): Haltung {
     if (this.move) { this.ruht = this.t; this.kunst = 4.5; } const q = this.t - this.ruht - this.kunst, L = this.w.kunst[this.w.kunst.length - 1]![0]; if (q > L) this.kunst += L + rnd(5, 8); if (this.waffe === 'schaufel' && q >= G_WURF && this.kunstQ < G_WURF && q < L) { const [x, y] = w2s(HERO.x, HERO.y); N.splitter(this, x - 30, y - 190, y, 12, { k: .7, kraft: .55, winkel: [-2.9, -2.1] }); N.staub(this, x + 30, y, { r: 110, al: .6, dur: .9 }); } this.kunstQ = q; return this.matt ? ruhe(SPIEL[this.waffe].matt, this.t) : this.charge >= 1 ? ruhe({ ...this.w, ruhe: SPIEL[this.waffe].sieg.at(-1)!.p as typeof this.w.ruhe }, this.t) : ruhe(this.w, this.t, q > 0 && q < L && this.heroAlive ? q : -1);
   }
+  private ruhT = 0; private ruhAb = 0; private ruhN = 0; private ruhK = 5;
+  /** Seine zweite Zeichnung für die Ruhe: Nach jedem Hieb, Treffer und Kunststück steht er anders da als davor. Angeschlagen, voll geladen und während eines Kunststücks nicht. */
+  private zweite(): Blattpose | undefined {
+    const B = SPIEL[this.waffe].steht; if (!B || !this.heroAlive) return; const neu = this.t - this.ruhT > .2; if (neu || this.kunst !== this.ruhK) { this.ruhN++; if (neu) this.ruhAb = this.t; } this.ruhT = this.t; this.ruhK = this.kunst;
+    if (this.ruhN % 2 && this.t - this.ruhAb < .45 && !this.matt && this.charge < 1) return { b: 'k1' }; /* bis die Federn ruhen, sonst huscht eine falsche Zeichnung durch */ if (this.ruhN % 2 || this.matt || this.charge >= 1 || this.kunstQ > 0) return; if (this.waffe === 'schaufel' && !this.calm && this.t - this.krumeT > .5) { this.krumeT = this.t + rnd(0, .3); const [x, y] = w2s(HERO.x, HERO.y); N.splitter(this, x + 78, y - 58, y, 5, { k: .25, kraft: .12, r: [7, 14], stoff: 'krume', liegt: .5, winkel: [1.2, 1.9] }); } /* Erde rieselt ihm aus der Hand */ return B;
+  } private krumeT = 0;
   private schwung = new Schwung(); private schwungT = 0; private schwungB = '';
   /** Legt die Zwischenphasen über das Blatt (schwung.ts). Bei hohem Tempo und wenn er nicht zu sehen ist, steht das Blatt für sich. */
   private heroPose(): Stand {
@@ -204,7 +210,7 @@ export class Stage {
   private letzt: Stand | null = null;
   private blattPose(): Stand {
     const m = this.move; if (m) { const p = (this.t - m.t0 - m.leave) / m.back; this.ruht = this.t; this.kunst = 4.5; if (p >= 1) this.move = null; }
-    return (this.move && this.blattZeit(this.move, this.t - this.move.t0)) ?? this.treffZeit() ?? this.spielZeit() ?? { z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, blatt: Math.floor(this.t * 8) };
+    return (this.move && this.blattZeit(this.move, this.t - this.move.t0)) ?? this.treffZeit() ?? this.spielZeit() ?? { z0: this.ruhe(), x: HERO.x, y: HERO.y, z: 0, blatt: Math.floor(this.t * 8), bild: this.zweite() };
   }
   /** Fast besiegt: andere Ruhe. */ matt = false; /** Der Kampf ist gewonnen, sobald er wieder steht, spielt er seinen Sieg. */ siegt = false;
   private spiel: { art: SpielArt; t0: number; n: number; /** Noch nicht freigegeben, das erste Blatt wartet. */ wartet: boolean } | null = null; private spielN = 0; private gesteT = -9;
@@ -216,21 +222,21 @@ export class Stage {
   /** Er fällt, jeder auf seine Art. */ faellt(): void { if (!this.heroAlive) return; this.heroAlive = false; this.move = null; this.treff = null; this.spiele('fall'); this.after(1.2, () => { this.dimTo = 1; }); }
   private spielZeit(): Stand | null {
     if (this.siegt && this.heroAlive && this.spiel?.art !== 'sieg') this.spiele('sieg'); const T = this.spiel; if (!T) return null; if (T.wartet) T.t0 = this.t; const q = this.t - T.t0, F = folge(SPIEL[this.waffe][T.art], q); this.ruht = this.t; this.kunst = 4.5; if (!F) { this.spiel = null; return null; }
-    const { k, i } = F, b = F.b as Spielblatt, x = HERO.x + wert(b.w, k), S: Stand = { z0: typeof b.p === 'number' ? this.w.ruhe : b.p, x, y: HERO.y, z: wert(b.z, k), blatt: 500 + T.n % 2 * 40 + i, kerzen: wert(b.kerzen, k, 1), aura: wert(b.aura, k, 1), nurHut: b.nurHut, tief: b.tief, weg: b.weg };
+    const { k, i } = F, b = F.b as Spielblatt, x = HERO.x + wert(b.w, k), S: Stand = { z0: typeof b.p === 'number' ? this.w.ruhe : b.p, x, y: HERO.y, z: wert(b.z, k), blatt: 500 + T.n % 2 * 40 + i, kerzen: wert(b.kerzen, k, 1), aura: wert(b.aura, k, 1), nurHut: b.nurHut, tief: b.tief, weg: b.weg, bild: b.bild };
     if (b.strich && !this.calm) S.strich = [{ x: x + 1.1, y: HERO.y }, { x, y: HERO.y }]; if (!T.wartet) this.tut(b, `s${T.n}|${i}`, S, S, F.dauer); return S;
   }
   /** Der Held steckt ein. schwer 0..1, ab .5 der schwere Ablauf. Wie er einsteckt, steht je Held in ablauf.ts. Ein eigener Hieb läuft bis kurz nach seinem Einschlag durch, danach holt ihn ein Treffer aus dem Rückweg. Viele kleine Treffer hintereinander zählen als einer. */
-  private treff: { t0: number; k: number; art: 0 | 1 | 2; n: number; /** Wo er stand, Abstand zum Platz. */ von: { x: number; y: number } } | null = null; private treffN = 0; private treffT = -9;
+  private treff: { t0: number; k: number; art: 0 | 1 | 2; weicht: boolean; n: number; /** Wo er stand, Abstand zum Platz. */ von: { x: number; y: number } } | null = null; private treffN = 0; /** Treffer auf den Schild, jedem zweiten weicht er aus. */ private schildN = 0; private treffT = -9;
   /** Liefert false, wenn der Treffer in einem eben gezeigten untergeht und nur klein aufblitzen soll. */ getroffen(k: number, block = false): boolean {
     if (!this.heroAlive) return true; const neu = this.t - this.treffT > .34 || this.t - this.treffT < .001 || k >= .5 && this.t - this.treffT > .2; if (neu) this.treffT = this.t; const q = this.treff ? this.t - this.treff.t0 : 9, T = this.treff, art = block ? 2 : k >= .5 ? 1 : 0, m = this.move;
     const blitz = neu && !this.calm && this.darfBlitzen(); if (blitz && this.t < this.sachtBis) this.mod(this.hero, .2, (p, _, o) => { o.wh = Math.max(o.wh, .42 * (1 - p)); }); /* gewöhnlicher Bosshieb: glimmt nur auf */ else if (blitz) { this.mod(this.hero, .06, (_, _q, o) => { o.wh = 1; }); this.halt(art === 1 ? .10 : art === 2 ? .04 : .06); }
     if (m && (!neu || this.t - m.t0 < m.hit + .2)) { this.mod(this.hero, .26, (p, _, o) => { const a = Math.sin(Math.PI * Math.min(1, p * 1.7)) * (1 - p) * (neu ? 1 : .4); o.x -= .55 * (.5 + k) * a; o.rot -= .10 * (.5 + k) * a; }); return neu; }
     if (T && q > .01 && q < (T.art === 1 ? 1.24 : .74) && !(art === 1 && T.art !== 1)) return neu;
-    this.move = null; this.spiel = null; this.treff = { t0: this.t, k, art, n: ++this.treffN, von: m ? { x: this.hero.x - HERO.x, y: this.hero.y - HERO.y } : { x: 0, y: 0 } }; this.gezeigt = ''; return neu;
+    this.move = null; this.spiel = null; this.treff = { t0: this.t, k, art, weicht: art === 2 && !!ABLAUF[this.waffe].weicht && this.schildN++ % 2 === 1, n: ++this.treffN, von: m ? { x: this.hero.x - HERO.x, y: this.hero.y - HERO.y } : { x: 0, y: 0 } }; this.gezeigt = ''; return neu;
   }
   private treffZeit(): Stand | null {
-    const T = this.treff; if (!T) return null; const q = this.t - T.t0, F = folge(ABLAUF[this.waffe].treff[T.art], q); this.ruht = this.t; this.kunst = 4.5; if (!F) { this.treff = null; return null; }
-    const s = this.calm ? .5 : 1, { b, k, i } = F, r = (1 - clamp(q / .45)) ** 2, x = HERO.x + wert(b.w, 1 - (1 - k) ** 2) * s * (T.art === 1 ? .72 : 1) /* sonst rutscht er in seine Gefährten */ + T.von.x * r, y = HERO.y + T.von.y * r, S: Stand = { z0: typeof b.p === 'number' ? this.w.ruhe : b.p, x, y, z: wert(b.z, k) * s, blatt: 400 + T.n % 2 * 40 + i, hut: wert(b.hut, k), zu: i < 2 && T.art !== 2 };
+    const T = this.treff; if (!T) return null; const q = this.t - T.t0, F = folge(T.weicht ? ABLAUF[this.waffe].weicht! : ABLAUF[this.waffe].treff[T.art], q); this.ruht = this.t; this.kunst = 4.5; if (!F) { this.treff = null; return null; }
+    const s = this.calm ? .5 : 1, { b, k, i } = F, r = (1 - clamp(q / .45)) ** 2, x = HERO.x + wert(b.w, 1 - (1 - k) ** 2) * s * (T.art === 1 ? .72 : 1) /* sonst rutscht er in seine Gefährten */ + T.von.x * r, y = HERO.y + T.von.y * r, S: Stand = { z0: typeof b.p === 'number' ? this.w.ruhe : b.p, x, y, z: wert(b.z, k) * s, blatt: 400 + T.n % 2 * 40 + i, hut: wert(b.hut, k), bild: b.bild, zu: i < 2 && T.art !== 2 };
     if (b.strich && s === 1) S.strich = [{ x: x + 1.1, y }, { x, y }]; this.tut(b, `t${T.n}|${i}`, S, S, F.dauer); return S;
   }
   /** Fußpunkt des Helden auf dem Schirm, solange er unterwegs ist. */ heldOrt: [number, number] = [0, 0]; get unterwegs(): boolean { return !!this.move || !!this.treff || !!this.spiel; }
@@ -241,7 +247,7 @@ export class Stage {
   private stelle(F: NonNullable<ReturnType<typeof folge>>, m: HeroMove, A: { x: number; y: number }, E: { x: number; y: number }, ab: number, sek: number): Stand {
     const { b, i, k } = F, h = b.h ?? m.hieb, z = typeof b.p === 'number' ? haltung(this.w, h, b.p) : b.p, ort = (w: number) => b.an !== undefined ? { x: m.zx + b.an, y: m.ty } : { x: A.x + (E.x - A.x) * w, y: A.y + (E.y - A.y) * w }, w = wert(b.w, k), o = ort(w);
     this.tut(b, `${m.t0}|${ab + i}`, ort(wert(b.w, 0)), ort(wert(b.w, 1)), F.dauer * sek);
-    const alt = b.an !== undefined ? { x: m.zx - b.an, y: m.ty } : A; return { z0: z, ...o, z: wert(b.z, k), blatt: ab + i, hieb: h, ...(b.strich ? { strich: [alt, o] } : {}), ...(b.wisch ? { wisch: true } : {}), ...(b.dehn ? { dehn: b.dehn } : {}), ...(b.tief ? { tief: b.tief } : {}), ...(b.weg ? { weg: true } : {}) } as Stand;
+    const alt = b.an !== undefined ? { x: m.zx - b.an, y: m.ty } : A; return { z0: z, ...o, z: wert(b.z, k), blatt: ab + i, hieb: h, ...(b.strich ? { strich: [alt, o] } : {}), ...(b.wisch ? { wisch: true } : {}), ...(b.dehn ? { dehn: b.dehn } : {}), ...(b.tief ? { tief: b.tief } : {}), ...(b.weg ? { weg: true } : {}), ...(b.bild ? { bild: b.bild } : {}) } as Stand;
   }
   /** Kritische Hiebe haben drei Abläufe: 0 quer durchs Feld, 1 senkrecht aus der Luft, 2 viele Schnitte aus allen Richtungen. Erst Linien und Stille, beim Einschlag reißt das Bild entlang der Linien auf. */
   private durchziehen(art: number, ziel: Actor, von: { x: number; y: number }, bis: { x: number; y: number }, hit: number, pal: Pal): void {
@@ -566,7 +572,7 @@ export class Stage {
     const halte = p.blatt + '|' + (this.move?.t0 ?? 0), neu = halte !== this.halte; if (!neu && this.t - this.pics[this.pic]!.t < (this.tempo > 2.5 || p.wisch ? .12 : this.move || this.treff || this.spiel ? .038 : .058)) return; this.halte = halte;
     this.pic = (this.pic + 1) % HB.n; const S = Math.max(.6, 1.5 * this.r.quality), b = p.zu ? .92 : this.blink > .5 ? 1 - (this.blink - .5) * .5 : this.blink * 2, m = this.move; let c: HTMLCanvasElement; this.held.dehn = p.dehn ?? 1; this.held.los = p.hut ?? 0; this.held.nurHut = !!p.nurHut; this.held.wolf = !!this.regel?.wolf; this.held.wolfSeit = this.regel ? this.t - this.regel.seit : 9; this.held.taktGross = !!this.regel?.gross; this.held.takt = this.regel?.spiel === 'takt' && !this.siegt ? this.t - this.regel.haut : null;
     if (p.wisch && m) { const n = p.hieb ?? m.hieb, h = (t: number) => haltung(this.w, n, t), ohne = !!ABLAUF[this.waffe].ohneBogen?.includes(n), F = (this.klinge ?? AURA)[1].map(v => Math.round(255 * v)).join(','); c = this.held.wische(p.z0, [h(1.53), h(1.62)], ohne ? [] : Array.from({ length: 19 }, (_, i) => h(1.49 + .25 * i / 18)), x, y, this.t, S, HB, ['#120a26', `rgb(${F})`, '#ffffff']); }
-    else { this.held.tief = p.tief ?? 0; c = this.held.male(p.z0, x, y, this.lastDt, this.t, S, HB, b); this.glut = this.held.leuchten(); this.dampf = this.held.rauch(); } if (p.tief) c = this.versenkt(c, S, p.tief); this.lastDt = 0; this.pics[this.pic] = { x, y, t: this.t };
+    else { this.held.tief = p.tief ?? 0; this.held.vorlage = p.bild ?? null; c = this.held.male(p.z0, x, y, this.lastDt, this.t, S, HB, b); this.held.vorlage = null; this.glut = this.held.leuchten(); this.dampf = this.held.rauch(); } if (p.tief) c = this.versenkt(c, S, p.tief); this.lastDt = 0; this.pics[this.pic] = { x, y, t: this.t };
     // Erst die Wischfahnen, dann das Blatt: Figur und Lichtrelief teilen sich eine Leinwand, danach stünde dort das Relief
     if (neu && p.strich && !p.weg && !p.tief && !this.calm && this.tempo < 2.5) { const [A, B] = p.strich, platz = HB.n + 90 + this.nachPlatz; this.nachPlatz = (this.nachPlatz + 1) % 3; this.nachbilder = this.nachbilder.filter(n => n.platz !== platz); const G = c as Zeichnung, F = G.form; delete G.form; this.r.heroPic(platz, c); if (F) G.form = F; for (let i = 0; i < 3; i++) { const f = .18 + .26 * i, X = A.x + (B.x - A.x) * f, Y = A.y + (B.y - A.y) * f, [u, v] = w2s(X, Y, p.z * f); this.nachbilder.push({ platz, x: u, y: v, z: w2s(X, Y)[1] - 12 + i, t0: this.t + .05 * i }); } }
     this.r.heroPic(this.pic, c);

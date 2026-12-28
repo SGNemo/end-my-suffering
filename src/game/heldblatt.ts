@@ -23,15 +23,15 @@ const ZEITEN = [1.13, 1.36, 1.5, 1.62, 1.74, 1.9, 2.28], hieb = (w: Waffe, h: nu
 
 // ---------- Totengräber ----------
 const G = WAFFEN.schaufel, H = (h: number, t: number) => haltung(G, h, t);
-const AUS: Blattpose = { b: 'k2', lehn: -.07, sy: .975 }, SCHWUNG: Blattpose = { b: 'k2', lehn: .05, sy: 1.03 }, ZIEHT: Blattpose = { b: 'k2', lehn: .16 }, RENNT: Blattpose = { b: 'b1', lehn: .03 }, STEIGT: Blattpose = { b: 'b2', lehn: .02 };
+const AUS: Blattpose = { b: 'k2', lehn: -.07, sy: .975 }, SCHWUNG: Blattpose = { b: 'k2', lehn: .05, sy: 1.03 }, ZIEHT: Blattpose = { b: 'k2', lehn: .16 }, RENNT: Blattpose = { b: 'b1', lehn: .03 }, SCHULTERT: Blattpose = { b: 'o1', lehn: -.04 }, SCHWINGT: Blattpose = { b: 'o2', lehn: .05, kipp: 2 }, STEIGT: Blattpose = { b: 'b2', lehn: .02 };
 const STICH: Blattpose = { b: 'h2', lehn: .07, sx: 1.03 }, NACH: Blattpose = { b: 'h2', lehn: .01, sy: .98 }, HOCH: Blattpose = { b: 'h3', lehn: .02, sy: 1.02 }, BODEN: Blattpose = { b: 'h1', lehn: .06, sy: .97, kipp: 3 }, STAND: Blattpose = { b: 'b3' }, STECKT: Blattpose = { b: 'k4', lehn: .06 }, KNIET: Blattpose = { b: 'r2' };
 /** Aus den Blättern „moment“: m1 Kräfte sammeln, m2 besonderer Schlag, m3 Sprung zurück (beim Rußgänger: Ritt auf dem Besen). */
 const SAMMELT: Blattpose = { b: 'm1' }, HEBT: Blattpose = { b: 'm2', lehn: .02 };
 const GRAEBER: Muster = [
-  [G.ruhe, { b: 'k1' }], [G.kunst[1]![1], { b: 'k4', lehn: -.03, sy: 1.02 }], [G.kunst[2]![1], { b: 'k4', lehn: .05 }], ...G.kunst.slice(3, -1).map(([, z]): [Pose, Blattpose] => [z, { b: 'k3', lehn: -.10, kipp: -4 }]),
-  ...[0, 1, 2, 3, 4].flatMap((h): [Pose, Blattpose][] => [[H(h, 1.13), AUS], [H(h, 1.36), RENNT], [H(h, 1.5), h === 1 || h === 2 ? SCHWUNG : HEBT], [H(h, 1.62), ZIEHT], ...(h === 1 ? [[H(h, 1.74), STICH], [H(h, 1.9), NACH], [H(h, 2.28), NACH]] : h === 2 ? [[H(h, 1.74), HOCH], [H(h, 1.9), HOCH], [H(h, 2.28), STAND]] : [[H(h, 1.74), BODEN], [H(h, 1.9), BODEN], [H(h, 2.28), STECKT]]) as [Pose, Blattpose][]]),
+  [G.ruhe, { b: 'k1' }], [G.kunst[1]![1], { b: 'k4', lehn: -.03, sy: 1.02 }], [G.kunst[2]![1], { b: 't2', lehn: .05 }], ...G.kunst.slice(3, -1).map(([, z]): [Pose, Blattpose] => [z, { b: 'k3', lehn: -.10, kipp: -4 }]),
+  ...[0, 1, 2, 3, 4].flatMap((h): [Pose, Blattpose][] => [[H(h, 1.13), h === 0 || h === 3 ? SCHULTERT : AUS], [H(h, 1.36), RENNT], [H(h, 1.5), h === 1 || h === 2 ? SCHWUNG : HEBT], [H(h, 1.62), ZIEHT], ...(h === 1 ? [[H(h, 1.74), STICH], [H(h, 1.9), SCHWINGT], [H(h, 2.28), { ...SCHWINGT, lehn: -.02 }]] : h === 2 ? [[H(h, 1.74), HOCH], [H(h, 1.9), HOCH], [H(h, 2.28), STAND]] : [[H(h, 1.74), BODEN], [H(h, 1.9), BODEN], [H(h, 2.28), STECKT]]) as [Pose, Blattpose][]]),
   [G.krit[0]!, SAMMELT], [G.krit[1]!, { b: 'h2', lehn: .12, sx: 1.05 }], [G.krit[2]!, STECKT],
-  [G.treff[0]!, { b: 'r1' }], [G.treff[1]!, { b: 'r1', lehn: .08, sy: .97 }], [G.treff[2]!, { b: 'r1', lehn: -.16 }], [G.treff[3]!, KNIET], [G.treff[4]!, { ...KNIET, sy: 1.03, lehn: .04 }], [G.treff[5]!, { b: 'b3', lehn: -.08, kipp: -3 }],
+  [G.treff[0]!, { b: 'r1' }], [G.treff[1]!, { b: 'r1', lehn: .08, sy: .97 }], [G.treff[2]!, { b: 'r1', lehn: -.16 }], [G.treff[3]!, KNIET], [G.treff[4]!, { ...KNIET, sy: 1.03, lehn: .04 }], [G.treff[5]!, { b: 'w1', lehn: -.06, kipp: -2 }],
   [G.zurueck[0]!, STECKT], [G.zurueck[1]!, { b: 'k4', sy: .94 }], [G.zurueck[2]!, { b: 'm3', lehn: -.05 }], [G.zurueck[3]!, { b: 'm3', lehn: .03 }], [G.zurueck[4]!, { b: 'r4' }], [G.zurueck[5]!, { b: 'k1', sy: .97 }],
   [SPIEL.schaufel.sieg.at(-1)!.p as Pose, { b: 'm1', lehn: .02 }],
 ];
@@ -39,15 +39,15 @@ const GRAEBER: Muster = [
 // ---------- Kerzenprinz ----------
 const S = WAFFEN.schwert, SM = SPIEL.schwert;
 const PRINZ: Muster = [
-  [S.ruhe, q('k1')], ...je(S.kunst.slice(1).map(k => k[1]), [q('b3', -.04), q('b3'), q('r4'), q('m1') /* Schwertgruß */, q('r4'), q('r4', .02), q('k1')]).filter(m => m[1]),
-  ...hieb(S, 0, [q('k2', .04, { sy: .96 }), q('h2', -.06), q('h2', -.12, { sy: 1.04 }), q('h2', .10), q('h1', .14, { sx: 1.03 }), q('b1', .05), q('b1', .02)]),
+  [S.ruhe, q('k1')], ...je(S.kunst.slice(1).map(k => k[1]), [q('b3', -.04), q('b3'), q('t1'), q('m1') /* Schwertgruß */, q('t1'), q('t1', .02), q('k1')]).filter(m => m[1]),
+  ...hieb(S, 0, [q('o1', -.05, { sy: .97 }), q('h2', -.06), q('h2', -.12, { sy: 1.04 }), q('h2', .10), q('h1', .14, { sx: 1.03 }), q('o2', .07), q('o2', .02)]),
   ...hieb(S, 1, [q('k2'), q('b1', .04), q('k2', .04, { sy: .96 }), q('k2', .14), q('h1', -.02, { sy: 1.03 }), q('h1', -.08), q('b3', -.04)]),
   ...hieb(S, 2, [q('b3', -.06), q('b1', .06), q('b3', -.10, { sx: .97 }), q('h3', .02), q('h3', .10, { sx: 1.05 }), q('h3', .05), q('h1', .04)]),
-  ...hieb(S, 3, [q('b3'), q('b1', .04), q('b2', -.06), q('b2', .08), q('h1', .08), q('h1', .02), q('b2', .03)]),
+  ...hieb(S, 3, [q('o1', -.03), q('b1', .04), q('b2', -.06), q('b2', .08), q('h1', .08), q('o2', .06), q('o2')]),
   ...hieb(S, 4, [q('k2', .02), q('b1', .06), q('h2', -.04), q('h2', .06), q('h3', .07), q('m2', .05), q('m2')]),
-  ...je(S.krit, [q('m1'), q('h1', .15, { sx: 1.05 }), q('b3', -.03)]),
-  ...je(S.treff, [q('r1'), q('r2', .03), q('r2', -.05), q('r1', -.20), q('r3'), q('r2', .02, { sy: .96 }), q('b3', -.08, { kipp: -3 })]),
-  ...je(S.zurueck, [q('h1', .03, { sy: .97 }), q('m3', -.03), q('m3', -.12), q('k2', .06, { sy: .94 }), q('k2'), q('b3')]),
+  ...je(S.krit, [q('m1'), q('h1', .15, { sx: 1.05 }), q('o2', .02)]),
+  ...je(S.treff, [q('r1'), q('r2', .03), q('r2', -.05), q('r1', -.20), q('r3'), q('r2', .02, { sy: .96 }), q('w1', -.07, { kipp: -2 })]),
+  ...je(S.zurueck, [q('h1', .03, { sy: .97 }), q('m3', -.03), q('m3', -.12), q('l2', -.04, { sy: .97 }), q('l2', .02), q('b3')]),
   [SM.geste[1]!.p as Pose, q('m2')], [SM.sieg.at(-1)!.p as Pose, q('m1')], [SM.matt.ruhe, q('r2')], [SM.fall.at(-1)!.p as Pose, q('r3', .03, { sy: .97 })],
 ];
 
@@ -122,24 +122,24 @@ const FELL_VOR = q('m1', -.05, { sy: 1.03 }), FELL = q('m2', .08, { sy: .97, kip
   /** gross: Für den Generalmarsch stellt er die Trommel ab und kniet davor. */ schlagfell = (seit: number, gross: boolean): Blattpose | null => seit < -.26 || seit > (gross ? .85 : .42) ? null : seit < -.03 ? gross ? KNIET_VOR : FELL_VOR : seit < .12 ? gross ? KNIET_FELL : FELL : gross ? KNIET_AUS : FELL_AUS;
 
 /** Zeichnungen, in denen er steht. */
-const LAUFT = new Set(['k1', 'k2', 'b3', 'r4', 'm1']);
+const LAUFT = new Set(['k1', 'k2', 'b3', 'r4', 'm1', 'o1', 't1', 't2']);
 type Zahlen = [number[], Blattpose][];
 const zahlen = (M: Muster): Zahlen => M.map(([z, b]) => [flach(gerade(z)), b]);
 /** alt: Was gerade steht, bleibt im Zweifel stehen, sonst flackert er zwischen zwei Zeichnungen. */
 function naechste(Z: Zahlen, z: Pose, alt: Blattpose | null): Blattpose { const a = flach(gerade(z)); let d = Infinity, b = Z[0]![1]; for (const [m, q] of Z) { let s = 0; for (let i = 0; i < m.length; i++) { const v = a[i]! - m[i]!; s += ((RUND[i] ? v - 360 * Math.round(v / 360) : v) * MASS[i]!) ** 2; } if (q === alt) s *= .7; if (s < d) { d = s; b = q; } } return b; }
 
 /** Zeichnungen, in denen er nach links schaut. Sie werden gespiegelt: Helden schauen immer nach rechts zum Gegner (Wunsch des Auftraggebers), nur wer nach Hause läuft oder reitet, schaut dorthin. */
-const LINKS: Partial<Record<Blattname, string[]>> = { prinz: ['k1', 'r2', 'r4'], schneid: ['k1', 'h1', 'r4'] };
+const LINKS: Partial<Record<Blattname, string[]>> = { prinz: ['k1', 'r2', 'r4', 'w2'], schneid: ['k1', 'h1', 'r4'] };
 /** Ab dieser Drehung des Körpers (Grad) reitet er heim. Kleine Ausschläge der Federn drehen ihn nicht um. */ const HEIM = -40;
 
 type Bau = new () => Held3D;
-/** steigt: Zeichnung für alles, was halb im Boden steckt. lauf: womit er schnell nach vorn kommt. */
-const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose, lauf: Blattpose = { b: 'b1', lehn: .05 }): Bau => { const Z = zahlen(M), links = new Set(LINKS[name]); return class extends Grund {
+/** steigt: Zeichnung für alles, was halb im Boden steckt. schritte: womit er schnell nach vorn kommt, mehrere wechseln sich Schritt für Schritt ab. */
+const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose, ...schritte: Blattpose[]): Bau => { const Z = zahlen(M), links = new Set(LINKS[name]), L = schritte.length ? schritte : [{ b: 'b1', lehn: .05 }]; return class extends Grund {
   F = new Blattfigur(name); steht: Blattpose | null = null; override readonly glanz = 1.6; private vorX = 0; private laufBis = -1;
   override async lade(buf: ArrayBuffer): Promise<void> { await Promise.all([super.lade(buf), this.F.lade()]); }
-  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, roh = this.steht = steigt && this.tief > .45 ? steigt : this.rennt(naechste(Z, p, this.steht), x, dt, t), b = (this.takt !== null && roh.b[0] !== 'r' && roh.b !== 'm4' && schlagfell(this.takt, this.taktGross)) || (this.wolf || this.wolfSeit < 1 ? wolf(roh, this.wolf, this.wolfSeit) : roh), c = this.F.male((p.y < HEIM) !== links.has(b.b) ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
+  override male(...a: Parameters<Held3D['male']>): HTMLCanvasElement { if (this.nurHut) return super.male(...a); const [p, x, y, dt, t, S, w] = a, roh = this.steht = steigt && this.tief > .45 ? steigt : this.vorlage ?? this.rennt(naechste(Z, p, this.steht), x, dt, t), b = (this.takt !== null && roh.b[0] !== 'r' && roh.b !== 'm4' && schlagfell(this.takt, this.taktGross)) || (this.wolf || this.wolfSeit < 1 ? wolf(roh, this.wolf, this.wolfSeit) : roh), c = this.F.male((p.y < HEIM) !== links.has(b.b) ? { ...b, um: true } : b, x, y, dt, t, S, w) as Zeichnung; c.gemalt = false; return c; }
   /** Wer schnell nach vorn kommt, rennt: Aufrechte Zeichnungen würden sonst über den Boden gleiten. */
-  private rennt(b: Blattpose, x: number, dt: number, t: number): Blattpose { const v = dt > 0 && dt < .2 ? (x - this.vorX) / dt : 0; this.vorX = x; if (v > 420) this.laufBis = t + .06; return t < this.laufBis && LAUFT.has(b.b) ? lauf : b; }
+  private rennt(b: Blattpose, x: number, dt: number, t: number): Blattpose { const v = dt > 0 && dt < .2 ? (x - this.vorX) / dt : 0; this.vorX = x; if (v > 420) this.laufBis = t + .06; return t < this.laufBis && LAUFT.has(b.b) ? L[Math.floor(t / .11) % L.length]! : b; }
   override leuchten(): ReturnType<Held3D['leuchten']> { const F = this.F, [x0, y0] = F.ort('blatt', [0, -80]), [x1, y1] = F.ort('spitze', [30, -60]), k = Math.min(1, (Math.hypot(x1 - x0, y1 - y0) / 90) ** 2) /* kurze Köpfe wie der Besen glühen sonst weiß */, kerzen: [number, number][] = []; for (let i = 0; F.hat('kerze' + i); i++) kerzen.push(F.ort('kerze' + i, [0, 0])); return { kerzen, augen: F.augen(), schneide: Array.from({ length: 9 }, (_, i) => [x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, k]) }; }
   /** Die Augen des Wolfskopfs, solange sie ihn trägt. */ override wolfsaugen(): [number, number][] { return this.F.hat('w0') ? [this.F.ort('w0', [0, -200]), this.F.ort('w1', [0, -200])] : []; }
   /** Das Fell seiner Trommel: Mitte und die beiden Enden der langen Achse. */ override fell(): [number, number][] { return this.F.hat('fell') ? [this.F.ort('fell', [40, -100]), this.F.ort('fell0', [0, -100]), this.F.ort('fell1', [80, -100])] : []; }
@@ -148,4 +148,4 @@ const gezeichnet = (Grund: Bau, name: Blattname, M: Muster, steigt?: Blattpose, 
   override kopf(): [number, number] { const [u, v] = this.F.augen()[0] ?? [10, -130]; return [u, v - 6]; }
   override frei(): void { super.frei(); this.F.frei(); }
 }; };
-export const GraeberBlatt = gezeichnet(Graeber3D, 'grab', GRAEBER, STEIGT), PrinzBlatt = gezeichnet(Prinz3D, 'prinz', PRINZ), RussBlatt = gezeichnet(Russ3D, 'russ', RUSS), SchneidBlatt = gezeichnet(Schneid3D, 'schneid', SCHNEID, undefined, { b: 'm2', lehn: .05 }), RotBlatt = gezeichnet(Rot3D, 'rot', ROT, undefined, { b: 'b1', lehn: .05 }), TrommlerBlatt = gezeichnet(Trommler3D, 'tromm', TROMM, undefined, { b: 'b2', lehn: .02 });
+export const GraeberBlatt = gezeichnet(Graeber3D, 'grab', GRAEBER, STEIGT, { b: 'l1', lehn: .04 }, RENNT), PrinzBlatt = gezeichnet(Prinz3D, 'prinz', PRINZ, undefined, { b: 'l1', lehn: .04 }, { b: 'b1', lehn: .05 }), RussBlatt = gezeichnet(Russ3D, 'russ', RUSS), SchneidBlatt = gezeichnet(Schneid3D, 'schneid', SCHNEID, undefined, { b: 'm2', lehn: .05 }), RotBlatt = gezeichnet(Rot3D, 'rot', ROT, undefined, { b: 'b1', lehn: .05 }), TrommlerBlatt = gezeichnet(Trommler3D, 'tromm', TROMM, undefined, { b: 'b2', lehn: .02 });
