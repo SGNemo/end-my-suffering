@@ -37,7 +37,7 @@ export const ENDE: Record<HeldId, Seite> = {
   schneid: { bild: 'ende_schneid', text: 'Einer musste den Riss wieder zunähen. Der Schneider hat rotes Garn genommen.<br>Man soll ruhig sehen, dass hier einmal etwas offen war.', fahrt: [1.5, [1000, 400], 1.03, [960, 540]], licht: [{ x: 930, y: 420, r: 420, f: [190, 205, 255], k: .22 }], glut: [6, [200, 210, 255], '#ffffff'] },
 };
 /** Der Alte und Gevatter Tod nach dem Sieg, sobald das Bild da ist. */
-export const ALTE_FREUNDE: Seite = { bild: 'finale_alter_und_tod', text: 'Der Alte und der Tod kennen sich schon länger. Heute reden sie nicht über das Geschäft.<br>Die Kerze zwischen ihnen ist kurz. Aber sie brennt.', fahrt: [1.35, [960, 760], 1.03, [960, 540]], licht: [{ x: 961, y: 907, r: 420, f: [255, 140, 55], k: .26 }, { x: 868, y: 724, r: 130, f: [255, 190, 100], k: .24 }], nebel: .1, glut: [12, [255, 150, 60], '#ffe2b0'] };
+export const ALTE_FREUNDE: Seite = { bild: 'finale_alter_und_tod', text: 'Der Alte und der Tod kennen sich schon länger. Heute reden sie nicht über das Geschäft.<br>Die Kerze zwischen ihnen ist kurz. Aber sie brennt.', fahrt: [1.03, [960, 540], 1.16, [960, 470]], licht: [{ x: 961, y: 907, r: 420, f: [255, 140, 55], k: .26 }, { x: 868, y: 724, r: 130, f: [255, 190, 100], k: .24 }], nebel: .1, glut: [12, [255, 150, 60], '#ffe2b0'] };
 /** Alle Seiten nach einem Sieg. */
 export const nachSieg = (lang: boolean, held: HeldId, da: (bild: string) => boolean): Seite[] => [...(lang ? SIEG_LANG : SIEG), ...(da(ALTE_FREUNDE.bild) ? [ALTE_FREUNDE] : []), ENDE[held]];
 /** Unterwegs, jedes Bild nur einmal überhaupt. Steg, Schloss, Rast und Höhle setzt `akte.ts` in die Akte, die Gefährten kommen, wenn zum ersten Mal drei mitziehen. */
