@@ -6,7 +6,7 @@ import { WAIT } from '../../core/pace.ts';
 import { BILD } from '../assets.ts';
 import { dumpf, toeneLaden } from '../audio.ts';
 import { Blattfigur, type Blattpose } from '../bossblatt.ts';
-import { NIXE_P as P } from '../bossposen.ts';
+import { NIXE_P as P, mitRuhe } from '../bossposen.ts';
 import { ding, ladeDinge, legeDinge } from '../dinge.ts';
 import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
@@ -154,7 +154,7 @@ bewegt('nixe', {
   },
 });
 /** In der Ruhe wiegt sie sich langsam wie im Wasser, sitzt der Haken, stemmt sie sich in die Kette. */
-function ruhe(st: Stage): Blattpose { const t = st.t; if (S.land > t) return t % 3.4 < .9 ? P.blickt : Math.floor(t * 1.1) % 2 ? P.atmet : P.liegt; if (S.haken) return S.zeigt < 26 ? Math.floor(t * 3) % 2 ? P.wankt : P.haelt : t % 1.9 < .7 ? P.stemmt : P.haelt; const u = t % 9.2; return u > 7.2 ? P.neigt : u > 4.4 ? P.schaut : Math.floor(t * .8) % 2 ? P.wiegt : P.ruhe; }
+function ruhe(st: Stage): Blattpose { const t = st.t; if (S.land > t) return t % 3.4 < .9 ? P.blickt : Math.floor(t * 1.1) % 2 ? P.atmet : P.liegt; if (S.haken) return S.zeigt < 26 ? Math.floor(t * 3) % 2 ? P.wankt : P.haelt : t % 1.9 < .7 ? P.stemmt : P.haelt; const u = t % 9.2; return st.calm ? P.ruhe : mitRuhe(t, P, u > 7.2 ? P.neigt : u > 4.4 ? P.schaut : Math.floor(t * .8) % 2 ? P.wiegt : P.ruhe); }
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, J = jetzt(st, a), eigen = eigenesEnde(a), liegt = S.land > t, matt = liegt || !!a.dead, da = J?.sicht ?? 1, R = Math.max(.6, 1.5 * st.r.quality), b = J?.key ?? `${Math.floor(t * 12)}|${liegt}|${S.haken}`;
   if (b !== blatt) { blatt = b; const c = J ? maleSatz(F, J, x, y, 1 / 12, t, R, HB) : F.male(ruhe(st), x, y, 1 / 12, t, R, HB); S.hand = F.ort('hand', S.hand); S.augen = F.augen(); st.r.heroPic(FIGUR, c); }

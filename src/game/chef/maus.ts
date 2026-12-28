@@ -5,7 +5,7 @@
 import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
-import { MAUS_P as P } from '../bossposen.ts';
+import { MAUS_P as P, mitRuhe } from '../bossposen.ts';
 import { gegnerBild } from '../gegnerbild.ts';
 import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
@@ -130,7 +130,7 @@ bewegt('maus', {
 /** Wie weit die Augen eines Kopfs gerade offen sind: Jeder blinzelt für sich, und wer unterwegs ist, fehlt auf der Schulter. */
 const offen = (st: Stage, i: number, t: number, a: Actor): number => S.weg[i]! > 0 && t > S.weg[i]! ? 0 : S.an[i]! * (!st.calm && !a.dead && (t * (.8 + .07 * i) + i * 1.9) % (3.1 + .4 * i) < .11 ? .1 : 1);
 /** In der Ruhe steht er wie auf einem Gemälde, nur seine Köpfe sind unruhig. */
-const ruhe = (t: number, calm: boolean) => { if (calm) return P.steht; const u = t % 11.4; return u < 3.4 ? P.steht : u < 5.0 ? P.mustert : u < 6.6 ? P.atmet : u < 8.0 ? P.lauscht : u < 10 ? P.steht : P.senkt; };
+const ruhe = (t: number, calm: boolean) => { if (calm) return P.steht; const u = t % 11.4; return mitRuhe(t, P, u < 3.4 ? P.steht : u < 5.0 ? P.mustert : u < 6.6 ? P.atmet : u < 8.0 ? P.lauscht : u < 10 ? P.steht : P.senkt); };
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, dt = S.zuletzt < 0 || t < S.zuletzt ? 0 : Math.min(.1, t - S.zuletzt); S.zuletzt = t; const J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), key = J?.key ?? `r${Math.floor(t * 12)}|${S.kniet}`, dazu = S.an.map(v => Math.round(v * 4)).join('');
   if (key + dazu !== blatt) { blatt = key + dazu; const c = kopie(F.male(st, a, J ? null : S.kniet ? (t % 2.6 < 1.7 ? P.sucht : P.kniet) : ruhe(t, st.calm), x, y, Math.max(.6, 1.5 * st.r.quality))); S.augen = F.augen(); S.koepfe = NAMEN.map(N => N.flatMap(n => { const p = F.ort(n); return p ? [p] : []; })); S.spitze = F.ort('spitze') ?? S.spitze; S.hand = F.ort('hand') ?? S.hand; S.krone = F.ort('krone') ?? S.krone;

@@ -3,14 +3,14 @@ from fotofigur import *
 RAHMEN=(460,320,85)
 IK={'bein.L':(2,'fuss.L'),'bein.R':(2,'fuss.R')}
 def baue():
-    global A
-    A,o,K=figur('galgenrabe',1.45,IK,relief=.6,fleck=.4); offene_fluegel(); A.o.rotation_euler=(0,0,math.radians(-70)); A.o.location=(.15,0,0); return A
+    global A,FL
+    A,o,K=figur('galgenrabe',1.45,IK,relief=.6,fleck=.4); FL=offene_fluegel(A,'galgenrabe',1046,.0031,(('nah','L',(352,318),(-.42,-.02,1.10)),('fern','R',(290,290),(-.74,.22,1.06)))); A.o.rotation_euler=(0,0,math.radians(-70)); A.o.location=(.15,0,0); return A
 # Die offenen Flügel sind die Zeichnung aus dem Posenblatt (`fluegel.py`) auf zwei gewölbten Flächen. Angelegt gilt der Flügel des Körpers, beim Öffnen (`offen` 0 bis 1) schrumpft er in die Schulter und der offene wächst heraus.
 RE,HO,AU=(.342,.94,0),(0,0,1),(.94,-.342,0)   # rechts, oben und zur Kamera hin, in Achsen der Figur
-def offene_fluegel():
-    global FL; FL=[]
-    for nm,seite,(wx,wy),ort in (('nah','L',(352,318),(-.42,-.02,1.10)),('fern','R',(290,290),(-.74,.22,1.06))):
-        p=S+f'form/galgenrabe_{nm}.png'; im=bild(p); W,HH=im.size; k=1046/W; mm=.0031; n,m_=24,14; R,O,C=(V3(q) for q in (RE,HO,AU)); V=[]; UV=[]
+def offene_fluegel(A,name,mass,mm,teile):   # auch für die Hofgans
+    FL=[]
+    for nm,seite,(wx,wy),ort in teile:
+        p=S+f'form/{name}_{nm}.png'; im=bild(p); W,HH=im.size; k=mass/W; n,m_=24,14; R,O,C=(V3(q) for q in (RE,HO,AU)); V=[]; UV=[]
         for j in range(m_+1):
             for i in range(n+1):
                 x,y=(i/n*W*k-wx)*mm,(wy-j/m_*HH*k)*mm; r=math.hypot(x,y); V.append(tuple(R*x+O*y-C*(.09*r*r*(1 if seite=='L' else -1)))); UV.append((i/n,1-j/m_))
@@ -18,11 +18,14 @@ def offene_fluegel():
         for l in me.loops: u.data[l.index].uv=UV[l.vertex_index]
         m=bpy.data.materials.new('fluegel_'+nm); m.use_nodes=True; N=m.node_tree.nodes; L=m.node_tree.links; b=N['Principled BSDF']; t=N.new('ShaderNodeTexImage'); t.image=im; t.interpolation='Cubic'; t.extension='CLIP'; L.new(t.outputs[0],b.inputs['Base Color']); L.new(t.outputs[1],b.inputs['Alpha']); b.inputs['Roughness'].default_value=.8; b.inputs['Specular IOR Level'].default_value=.3
         me.materials.clear(); me.materials.append(m); e=bpy.data.objects.new('gelenk_'+nm,None); bpy.context.scene.collection.objects.link(e); o.parent=e; o.rotation_mode='QUATERNION'; e.location=V3(ort); A.haenge(e,'brust'); FL.append((o,seite))
+    return FL
 def stelle(H,f):
     H=dict(H); o,w=(tuple(H.pop('offen',(0,0,0)))+(0,0))[:2]; o=max(0,min(1,o))
     for k in ('fl1.L','fl2.L','fl1.R','fl2.R'): H[k]=tuple(v*(1-o) for v in H.get(k,(0,0,0))[:3])
     A.stelle(H,f)
     for s in 'LR': b=A.o.pose.bones['fl1.'+s]; b.scale=(1-.72*o,)*3; b.keyframe_insert('scale',frame=f)
+    schlage(FL,o,w,f)
+def schlage(FL,o,w,f):
     for g,s in FL:   # w 1: hoch wie auf dem Blatt, 0 und darunter: nach hinten unten geschlagen, nie ganz von der Kante zu sehen
         z=1 if s=='L' else -1; q=Matrix.Rotation(math.radians(-24*(1-o)+z*14-34*(1-w)),3,V3(AU))@Matrix.Rotation(math.radians(z*(14+38*(1-w))),3,V3(RE)); g.rotation_quaternion=q.to_quaternion(); g.scale=(max(.001,o),)*3; g.keyframe_insert('rotation_quaternion',frame=f); g.keyframe_insert('scale',frame=f)
 Z={'becken':(0,0,0,0,0,-.03),'fl1.L':(0,0,0),**fuesse()}

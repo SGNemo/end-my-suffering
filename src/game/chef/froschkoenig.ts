@@ -118,7 +118,7 @@ function versenkt(c: Zeichnung, M: number, tief: number): Zeichnung {
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, matt = begraben(st, a), J = jetzt(st, a), eigen = eigenesEnde(a), M = Math.max(.6, 1.5 * st.r.quality); bodenVon.set(a, sy); S.steht = [x, y];
   const b = `${J?.key ?? `${Math.floor(t * 12) * 4 + (matt ? 1 : S.da ? 2 : 3)}`}|${S.tief ? Math.floor(t * 30) : 0}`; if (b !== blatt) {
-    blatt = b; const R = matt ? Math.floor(t * 3.2) % 4 === 3 ? P.rutscht : Math.floor(t * 3.2) % 2 ? P.zerrt : P.zerrt2 : st.calm ? S.da ? P.ruhe : P.lauert : froschRuhe(t, S.da); let c = (J ? maleSatz(F, J, x, y, 1 / 12, t, M, HB) : F.male(R, x, y, 1 / 12, t, M, HB)) as Zeichnung;
+    blatt = b; const R = matt ? Math.floor(t * 3.2) % 4 === 3 ? P.rutscht : Math.floor(t * 3.2) % 2 ? P.zerrt : P.zerrt2 : st.calm ? S.da ? P.ruhe : P.lauert : froschRuhe(t, S.da, S.zeigt < .3 && !S.voll); let c = (J ? maleSatz(F, J, x, y, 1 / 12, t, M, HB) : F.male(R, x, y, 1 / 12, t, M, HB)) as Zeichnung;
     S.kugel = F.ort('kugel', S.kugel); S.augen = F.augen(); if (S.tief > .01) { c = versenkt(c, M, S.tief); S.augen = S.augen.map(([u, v]): P2 => [u, v + S.tief * 330]).filter(p => p[1] < -4); } st.r.heroPic(FIGUR, c);
   }
   S.halten?.();

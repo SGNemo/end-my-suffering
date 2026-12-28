@@ -27,7 +27,7 @@ def packe(W):
         o[t[0]]=(x,y); x+=ww; z=max(z,hh)
     return o,y+z
 W=min((abs(packe(k)[1]-k),k) for k in range(max(t[3].shape[1] for t in T)+16,4096,64))[1]; O,Hh=packe(W); W+=-W%8; Hh+=-Hh%8
-DUNKLER=dict(ratte=2.5,moorkroete=1.7,musikanten=2.9,pfeifratte=1.6,wachhund=4.4,scheuche=2.6,gummi=3.1,lebmann=1.5,nussknacker=1.9,apfel=1.7,riese=2.7,koch=1.6,kuechenjunge=3.6,waechter=2.,roggenmuhme=2.1,butzemann=1.8,koehler=3.6,spindelspinne=2.4,torfmann=2.2,tintenhirsch=2.2,galgenrabe=2.2,alraune=2.2,weidenkerl=2.2)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
+DUNKLER=dict(ratte=2.5,moorkroete=1.7,musikanten=2.9,pfeifratte=1.6,wachhund=4.4,scheuche=2.6,gummi=3.1,lebmann=1.5,nussknacker=1.9,apfel=1.7,riese=2.7,koch=1.6,kuechenjunge=3.6,waechter=2.,roggenmuhme=2.1,butzemann=1.8,koehler=3.6,spindelspinne=2.4,torfmann=2.2,tintenhirsch=2.2,galgenrabe=2.2,alraune=2.2,weidenkerl=2.2,herold=2.2,zofe=2.4,henker=2.0,hofgans=2.6,lehnstuhl=2.2,leibjaeger=2.0,leermantel=2.0,mundschenk=2.2)   # helle Kleidung, sonst steht sie als weiße Fläche im Dunkeln
 C=np.zeros((Hh,W,3),np.float32); Al=np.zeros((Hh,W),np.float32); LL=np.zeros((Hh,W,4),np.float32); VV=np.zeros((Hh,W,2),np.float32); eigen=lambda t:t[2][3]/np.maximum(sum(t[2]),1e-4); P=np.concatenate([t[1][(t[3]>.9)&(eigen(t)<.3)].max(-1) for t in T]); hell=min(np.percentile(P,99.6),2.2*np.percentile(P,85))*DUNKLER.get(n,1)   # Flammen zählen nicht, sonst wird der Rest dunkel, Glanzlichter dürfen ausbrennen
 J={}; LICHT=1e9 if n not in('kerze','waechter','koehler') else .5
 for f,c,l,a,v,x0,y0 in T:
@@ -51,6 +51,6 @@ eilig=[]   # Bilder, nach denen eine Waffe zu weit springt, um dazwischen zu sch
 for f,k in J.items():
     x,y,ww,hh=[z//4 for z in k[:4]]; d=np.hypot(*np.moveaxis(v[y:y+hh,x:x+ww],-1,0)); d=d[d>3]
     if f[0]!='r' and len(d) and np.percentile(d,98)>110*A: eilig.append(f)
-GROSS=dict(apfel=1.42,lebmann=1.12,gummi=1.18,koch=1.14,nussknacker=1.12,ritter=1.06,riese=1.08,butzemann=1.1,koehler=1.16)   # im Spiel größer zeigen, ohne neu zu rechnen: Neben Held (265 hoch) und Ratte muss ein Mensch wie ein Mensch dastehen
+GROSS=dict(apfel=1.42,lebmann=1.12,gummi=1.18,koch=1.14,nussknacker=1.12,ritter=1.06,riese=1.08,butzemann=1.1,koehler=1.16,herold=1.22,zofe=1.22,henker=1.2,leibjaeger=1.18,lehnstuhl=1.06,leermantel=1.18,mundschenk=1.18,hofgans=1.35)   # im Spiel größer zeigen, ohne neu zu rechnen: Neben Held (265 hoch) und Ratte muss ein Mensch wie ein Mensch dastehen
 g_=GROSS.get(n,1); J={f:k[:6]+[round(z*g_,1) for z in k[6:]] for f,k in J.items()}
 import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':round(A/g_,4),'v':round(gr,3),'zu':dict(I['zu']),**({'zeit':I['zeit']} if 'zeit' in I else {}),'eilig':eilig,'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')

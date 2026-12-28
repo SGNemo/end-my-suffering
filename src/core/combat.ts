@@ -48,14 +48,15 @@ export interface EnemyState {
   uid: number; id: EnemyId; slot: number; hp: number; maxHp: number; dmg: number;
   bleed: number; gift: number; brand: number; zunder: number; hits: number; next: number; safe: boolean; armor: number;
   /** Torfmann: wann er wieder aufsteht (unendlich: schon einmal geschehen). */ auf?: number; /** Tintenhirsch: scharrt gerade, der nächste Angriff ist der Sturm. */ anlauf?: boolean; /** Weidenkerl: wann er sich das nächste Mal heilt. */ schluck?: number;
+  /** Der wievielte Zug (Herold, Mundschenk). */ zug?: number; /** Vom Horn angestachelt. */ mut?: boolean; /** Henker: Kerben im Beil. */ kerbe?: number; /** Lehnstuhl: wen er hält und wie viele Treffer ihn noch lösen. Leibjäger: auf wen er zielt und wie viel Schaden ihn noch stört. */ wen?: TroopId; rest?: number;
 }
 /** Gefährten haben kein Leben: Was sie trifft, wirft sie nur kurz zurück, sie kämpfen immer bis zum Schluss mit. */
-export interface TroopState { id: TroopId; next: number; /** Folgt gerade dem Lied des Rattenfängers und kämpft gegen dich, steckt im Ofen der Hexe oder hat kein Lebenslicht mehr. Sie hilft dir dann nicht. */ gelockt?: boolean; /** Gemästet: um diesen Anteil stärker. */ stark?: number; /** Gesammelte Ladung für den großen Moment. */ ladung: number; /** Ausgebaut. */ passiv?: boolean; aktiv?: boolean; }
+export interface TroopState { id: TroopId; next: number; /** Folgt gerade dem Lied des Rattenfängers und kämpft gegen dich, steckt im Ofen der Hexe oder hat kein Lebenslicht mehr. Sie hilft dir dann nicht. */ gelockt?: boolean; /** Vom Leibjäger getroffen: wann er wieder steht. */ zurueck?: number; /** Gemästet: um diesen Anteil stärker. */ stark?: number; /** Gesammelte Ladung für den großen Moment. */ ladung: number; /** Ausgebaut. */ passiv?: boolean; aktiv?: boolean; }
 
 /** Wirkung auf eine Figur, mit den Werten NACH dem Schritt. */
 export interface Hit { uid: number; dmg: number; hp: number; bleed: number; gift: number;
   /** Hitze und Takte bis zum Feuerstoß (0: brennt nicht). */
-  brand: number; zunder: number; dead: boolean; /** Dieser eine Treffer war kritisch (Gift der Krähenhexe). */ krit?: boolean; /** Henkerschlag: Der nächste Treffer lässt die Blutung platzen. */ reif?: boolean; /** Tot, aber er steht wieder auf, wenn der Kampf so lange dauert (Torfmann). */ wartet?: boolean; }
+  brand: number; zunder: number; dead: boolean; /** Dieser eine Treffer war kritisch (Gift der Krähenhexe). */ krit?: boolean; /** Henkerschlag: Der nächste Treffer lässt die Blutung platzen. */ reif?: boolean; /** Tot, aber er steht wieder auf, wenn der Kampf so lange dauert (Torfmann). */ wartet?: boolean; /** Der Treffer ist an der Maske der Zofe zersprungen. */ maske?: true; /** Der Hieb ging halb durch den leeren Mantel. */ leer?: true; }
 export interface Step {
   i: number; parent: number; kind: StepKind; by: Source;
   /** Wer sich dabei bewegt. */
@@ -73,7 +74,10 @@ export interface Step {
   onMain?: { dmg: number; blocked: number; broke: boolean; guarded: boolean };
   spawned?: EnemyState[];
   phase?: number;
-  /** Nur bei 'tinte'. steht: der Torfmann kommt wieder hoch. scharrt: der Hirsch nimmt gleich Anlauf. stolpert: eine Kette hat ihn aus dem Tritt gebracht. schrei: die Alraune stirbt, hier reißt die Kette. saugt: der Weidenkerl heilt sich um `amount`. */ tinte?: 'steht' | 'scharrt' | 'stolpert' | 'schrei' | 'saugt';
+  /** Nur bei 'tinte'. steht: der Torfmann kommt wieder hoch. scharrt: der Hirsch nimmt gleich Anlauf. stolpert: eine Kette hat ihn aus dem Tritt gebracht. schrei: die Alraune stirbt, hier reißt die Kette. saugt: der Weidenkerl heilt sich um `amount`. */ tinte?: 'steht' | 'scharrt' | 'stolpert' | 'schrei' | 'saugt'
+    /** Akt 2. horn: der Herold bläst, `hits` sind die Angestachelten. wut: eine Hofgans ist gefallen, `hits` sind die Wütenden. packt, laesst: der Lehnstuhl greift `wen` und gibt ihn frei. zielt, verzieht: der Leibjäger legt an (auf `wen` oder den Helden) und wird gestört. zurueck: der angeschossene Gefährte `wen` steht wieder. schenkt: der Mundschenk heilt `hits` um je `amount` und mehr. prost: der Held trinkt Gift. */
+    | 'horn' | 'wut' | 'packt' | 'laesst' | 'zielt' | 'verzieht' | 'zurueck' | 'schenkt' | 'prost';
+  /** Angriff des Henkers: so viele Kerben hat sein Beil danach. */ kerbe?: number; /** Schuss des Leibjägers: geht durch `wen` hindurch in den Helden. */ schuss?: true; /** Vom Horn des Herolds angestachelt. */ mut?: true;
   /** Risse im Spiegel nach dem Schritt, und welche deiner Karten er zurückwirft. */
   risse?: number; spiegelt?: CardId;
   /** Truppe, die dem Lied folgt, zurückkommt oder dich gerade angreift. */ gelockt?: TroopId; /** Töne des Lieds, die noch klingen. */ toene?: number;
@@ -196,7 +200,7 @@ export class Combat {
     if (this.alive().some(e => e.bleed > 0)) t = Math.min(t, this.nextTick);
     if (this.alive().some(e => e.gift > 0)) t = Math.min(t, this.nextGift);
     if (this.alive().some(e => e.brand > 0)) t = Math.min(t, this.nextFire);
-    for (const x of this.troops) if (x.gelockt) t = Math.min(t, x.next);
+    for (const x of this.troops) if (x.gelockt) t = Math.min(t, x.next, x.zurueck ?? Infinity);
     for (const e of this.alive()) t = Math.min(t, e.next, this.durstig(e));
     for (const e of this.enemies) if (e.hp <= 0) t = Math.min(t, e.auf ?? Infinity);
     return Math.max(t, this.t);
@@ -221,6 +225,7 @@ export class Combat {
     if (this.nextLied <= at) return this.run('lied', dt, () => this.spiele());
     if (this.nextCall <= at) return this.run('ruf', dt, () => this.call());
     const tot = this.enemies.find(q => q.hp <= 0 && (q.auf ?? Infinity) <= at); if (tot) return this.run('gegner', dt, () => this.stehtAuf(tot));
+    const heil = this.troops.find(x => (x.zurueck ?? Infinity) <= at); if (heil) return this.run('gegner', dt, () => { this.frei(heil.id); const e = this.enemies.find(q => ENEMIES[q.id].zielt)!; this.tinte('zurueck', e, -1, 0, heil.id); });
     const saft = this.alive().find(q => this.durstig(q) <= at); if (saft) return this.run('gegner', dt, () => this.saugt(saft));
     if (this.nextTick <= at && this.alive().some(e => e.bleed > 0)) {
       this.nextTick = at + this.tickEvery();
@@ -236,14 +241,17 @@ export class Combat {
     if (this.nextMain <= at) { if (this.quelle) this.quelle--; if (this.flott) this.flott--; this.nextMain = at + this.mainEvery(); this.uhrLief = this.uhrDran; this.uhrDran = false; return this.run('main', dt, () => this.mainStrike('main', -1)); }
     for (const x of this.troops) if (x.gelockt && x.next <= at) { x.next = at + B.lied.alle * this.rng.range(.93, 1.07); return this.run('gegner', dt, () => this.verrat(x)); }
     const e = this.alive().find(q => q.next <= at)!, sch = ENEMIES[e.id].scharrt;
-    if (sch && !e.anlauf) { e.anlauf = true; e.next = at + sch / (this.kraft.eile ?? 1); return this.run('gegner', dt, () => this.tinte('scharrt', e, -1)); } e.anlauf = false;
+    if (sch && !e.anlauf) { e.anlauf = true; e.next = at + sch / (this.kraft.eile ?? 1); return this.run('gegner', dt, () => this.tinte('scharrt', e, -1)); } if (ENEMIES[e.id].zielt && !e.anlauf) return this.run('gegner', dt, () => this.zielt(e));
+    e.anlauf = false;
     this.starr.delete(e.uid);
     if (this.phase === 2 && e.id === 'gloeckner') e.dmg *= B.zorn; // Er wird wütender, Aussitzen lohnt nicht.
     e.next = at + ENEMIES[e.id].every / (this.kraft.eile ?? 1) * (this.phase === 2 && e.id === 'gloeckner' ? .82 : 1) * (this.traegt('scheu') ? this.mehr('scheu', G.scheu, G.scheuPlus) : 1) * this.rng.range(.93, 1.07);
-    return this.run('gegner', dt, () => e.id === 'koenigin' ? this.reflect(e) : e.uid === this.chefUid && this.chef?.angriff?.(e) || this.attack(e));
+    return this.run('gegner', dt, () => e.id === 'koenigin' ? this.reflect(e) : e.uid === this.chefUid && this.chef?.angriff?.(e) || this.hofzug(e) || this.attack(e));
   }
 
+  private anlass: Impulse['cause'] = 'main';
   private run(cause: Impulse['cause'], dt: number, start: () => void): Impulse {
+    this.anlass = cause;
     this.steps = []; this.queue = []; this.offenGlut.clear(); this.used.clear(); this.straehne = false; this.verdoppelt = false; this.spur = 0; this.gewittert.clear(); this.roh.clear();
     const hadBleed = this.alive().some(e => e.bleed > 0), hadGift = this.alive().some(e => e.gift > 0), hadFire = this.alive().some(e => e.brand > 0);
     start();
@@ -255,7 +263,7 @@ export class Combat {
     // Taschenuhr: Eine lange Kette zieht den nächsten Schlag vor. Der so ausgelöste Schlag zieht keinen weiteren nach, sonst liefe die Uhr endlos.
     const glieder = own.filter(s => s.by !== 'gegner').length; if (this.traegt('uhr') && glieder >= RB.uhrAb && !(this.uhrLief && cause === 'main') && this.targets().length) { this.nextMain = this.t; this.uhrDran = true; }
     if (glieder > 1 && cause !== 'gegner') this.ketten++;
-    if (this.crack()) settle(); if (this.glueht()) settle(); if (this.stolpert(own)) settle();
+    if (this.crack()) settle(); if (this.glueht()) settle(); if (this.stolpert(own)) settle(); if (this.hof(own)) settle();
     this.brechen(own); if (this.hp > 0 && this.chef?.kette?.(own, cause)) settle();
     if (!hadBleed && this.alive().some(e => e.bleed > 0)) this.nextTick = this.t + this.tickEvery();
     if (!hadGift && this.alive().some(e => e.gift > 0)) this.nextGift = this.t + B.giftTick;
@@ -303,7 +311,33 @@ export class Combat {
     return ja;
   }
   // ---------- Von der Tinte befallen ----------
-  private tinte(was: NonNullable<Step['tinte']>, e: EnemyState, parent: number, amount = 0): void { const ev = this.ev('tinte', 'gegner', e.uid, parent); ev.step.tinte = was; ev.step.amount = amount; ev.step.hits.push(this.stand(e, 0)); this.push(ev); }
+  private tinte(was: NonNullable<Step['tinte']>, e: EnemyState, parent: number, amount = 0, wen?: TroopId, wer: EnemyState[] = [e]): Step { const ev = this.ev('tinte', 'gegner', e.uid, parent); ev.step.tinte = was; ev.step.amount = amount; if (wen) ev.step.wen = wen; for (const x of wer) ev.step.hits.push(this.stand(x, 0)); this.push(ev); return ev.step; }
+  /** Ein Gefährte, der festgehalten wurde oder am Boden lag, kämpft wieder mit. */
+  private frei(id: TroopId): void { const x = this.troops.find(q => q.id === id); if (!x) return; x.gelockt = false; delete x.zurueck; x.next = Infinity; }
+  /** Der Leibjäger legt an, am liebsten auf einen Gefährten, der dem Helden im Weg steht. */
+  private zielt(e: EnemyState): void { const da = this.troops.filter(x => !x.gelockt); e.anlauf = true; e.rest = e.maxHp * B.tinte.zittert; e.wen = da.length ? this.rng.pick(da).id : undefined; e.next = this.t + ENEMIES[e.id].zielt! / (this.kraft.eile ?? 1); this.tinte('zielt', e, -1, 0, e.wen); }
+  /** Züge des Hofstaats, die kein Angriff sind. */
+  private hofzug(e: EnemyState): boolean {
+    const d = ENEMIES[e.id], andere = this.alive().filter(x => x !== e);
+    if (d.horn) { const z = e.zug ?? 0; e.zug = z + 1; if (z % 3 || !andere.length) return false; for (const x of andere) x.mut = true; this.tinte('horn', e, -1, 0, undefined, andere); return true; }
+    if (d.packt && !e.wen) { const da = this.troops.filter(x => !x.gelockt); if (!da.length) return false; const x = this.rng.pick(da); x.gelockt = true; x.next = Infinity; e.wen = x.id; e.rest = d.packt; this.tinte('packt', e, -1, d.packt, x.id); return true; }
+    if (d.schenkt) {
+      const z = e.zug ?? 0; e.zug = z + 1;
+      if (z % 3 === 2) { const n = Math.max(1, Math.round(e.dmg * B.tinte.becher)), dmg = Math.min(n, Math.ceil(this.hp) - 1); if (dmg <= 0) return false; this.hp -= dmg; const s = this.tinte('prost', e, -1, n); s.onMain = { dmg, blocked: 0, broke: false, guarded: false }; return true; }
+      const durst = andere.filter(x => x.hp < x.maxHp && !x.safe); if (z % 3 || !durst.length) return false; let mehr = 0; for (const x of durst) { const n = Math.min(x.maxHp - x.hp, Math.max(1, Math.round(x.maxHp * d.schenkt))); x.hp += n; mehr = Math.max(mehr, n); } this.tinte('schenkt', e, -1, mehr, undefined, durst); return true;
+    }
+    return false;
+  }
+  /** Was eine Kette am Hofstaat auslöst: Der Stuhl lässt los, der Leibjäger verzieht, die Gänse werden wütend. */
+  private hof(own: Step[]): boolean {
+    if (this.hp <= 0) return false; let ja = false; const treffer = own.filter(s => s.by !== 'gegner').flatMap(s => s.hits).filter(h => h.dmg > 0);
+    for (const e of this.enemies) {
+      const d = ENEMIES[e.id]; if (d.packt && e.wen) { e.rest! -= treffer.filter(h => h.uid === e.uid).length; if (e.hp <= 0 || e.rest! <= 0) { const w = e.wen; delete e.wen; this.frei(w); this.tinte('laesst', e, this.steps.length - 1, 0, w); e.next = Math.max(e.next, this.t + d.every * .6); ja = true; } }
+      if (d.zielt && e.anlauf && e.hp > 0) { e.rest! -= treffer.reduce((n, h) => n + (h.uid === e.uid ? h.dmg : 0), 0); if (e.rest! <= 0) { e.anlauf = false; e.next = this.t + d.every / (this.kraft.eile ?? 1); this.tinte('verzieht', e, this.steps.length - 1, 0, e.wen); ja = true; } }
+    }
+    const tot = treffer.filter(h => h.dead && ENEMIES[this.enemy(h.uid).id].zorn).map(h => this.enemy(h.uid)); if (tot.length) { const da = this.alive().filter(x => ENEMIES[x.id].zorn); for (const x of da) { x.dmg *= 1 + ENEMIES[x.id].zorn! * tot.length; x.next = Math.min(x.next, this.t + .5 + .3 * x.slot); } if (da.length) { this.tinte('wut', tot[0]!, this.steps.length - 1, 0, undefined, da); ja = true; } }
+    return ja;
+  }
   /** Der Torfmann kommt wieder hoch, sauber von allem, was auf ihm lag. Steht sonst keiner mehr, ist der Kampf vorher schon gewonnen. */
   private stehtAuf(e: EnemyState): void { e.auf = Infinity; e.hp = Math.max(1, Math.round(e.maxHp * ENEMIES[e.id].wieder!)); e.bleed = e.gift = e.brand = e.zunder = e.hits = 0; this.naht.delete(e.uid); e.next = this.t + ENEMIES[e.id].every * .6 / (this.kraft.eile ?? 1); this.tinte('steht', e, -1); }
   /** Der Todesschrei: Was in dieser Kette noch gekommen wäre, kommt nicht mehr. */
@@ -311,7 +345,7 @@ export class Combat {
   /** Eine eigene Kette, die lang genug ist und den Hirsch trifft, während er scharrt, nimmt ihm den Anlauf. */
   private stolpert(own: Step[]): boolean {
     if (this.hp <= 0) return false; const eigene = own.filter(s => s.by !== 'gegner'); if (eigene.length < B.tinte.kette) return false; let ja = false;
-    for (const e of this.alive()) if (e.anlauf && eigene.some(s => s.hits.some(h => h.uid === e.uid && h.dmg > 0))) { e.anlauf = false; e.next = this.t + ENEMIES[e.id].every / (this.kraft.eile ?? 1); this.tinte('stolpert', e, this.steps.length - 1); ja = true; }
+    for (const e of this.alive()) if (e.anlauf && ENEMIES[e.id].scharrt && eigene.some(s => s.hits.some(h => h.uid === e.uid && h.dmg > 0))) { e.anlauf = false; e.next = this.t + ENEMIES[e.id].every / (this.kraft.eile ?? 1); this.tinte('stolpert', e, this.steps.length - 1); ja = true; }
     return ja;
   }
   /** Wann sich der Weidenkerl das nächste Mal heilt. */
@@ -321,12 +355,13 @@ export class Combat {
     if (e.hp <= 0) return 0;
     dmg *= this.power(ev) * (1 + (this.troops.find(x => x.id === ev.step.by)?.stark ?? 0) + (ev.step.by in TROOPS || ev.step.by === 'toter' || ev.step.by === 'massengrab' ? (this.has('trommel') ? B.trommelHart : 0) + (this.has('leitwolf') ? B.leitHart : 0) : 0)); if (this.spiel === 'takt') { const l = this.roh.get(ev.step); if (l) l.push(dmg); else this.roh.set(ev.step, [dmg]); } if (e.id === 'koenigin') dmg *= this.offen ? B.spiegel.auf : B.spiegel.zu; if (e.id === 'faenger') dmg *= this.t < this.benommen ? B.lied.auf : this.gelockt() ? B.lied.zu : 1; if (this.chef?.schaden) dmg = this.chef.schaden(e, dmg, ev.step);
     if (this.traegt('zeigt') && e.uid === this.targets()[0]?.uid) dmg *= 1 + this.mehr('zeigt', G.zeigt, G.zeigtPlus);
+    const D = ENEMIES[e.id], maske = !!D.maske && this.anlass !== 'takt' && ev.step.by !== 'gegner' && !this.used.has(`maske:${e.uid}`), leer = !!D.leer && physical; if (maske) { this.used.set(`maske:${e.uid}`, 1); dmg *= 1 - D.maske!; } if (leer) dmg *= 1 - D.leer!;
     if (physical) { dmg = Math.max(1, dmg - e.armor); if (ENEMIES[e.id].glut) this.offenGlut.add(e.uid); }
     dmg = Math.max(1, Math.round(dmg));
     const real = Math.min(dmg, e.hp);
     this.damageBy[ev.step.by] = (this.damageBy[ev.step.by] ?? 0) + real;
     e.hp -= real; if (ENEMIES[e.id].saft) e.schluck = this.t + B.tinte.ruhe; if (e.hp <= 0 && ENEMIES[e.id].wieder) e.auf ??= this.t + B.tinte.liegt;
-    ev.step.hits.push(this.stand(e, dmg));
+    ev.step.hits.push({ ...this.stand(e, dmg), ...(maske && { maske: true as const }), ...(leer && { leer: true as const }) });
     ev.step.amount += dmg;
     // Ein Boss, der ein Fünftel verliert, zählt für `ernte`, `funke`, `rausch`, Wolf und Moorfunke wie ein Toter. Jedes Fünftel nur einmal, auch wenn er sich heilt.
     if (e.hp > 0 && (e.uid === this.chefUid || ALTE_BOSSE.has(e.id))) {
@@ -592,11 +627,13 @@ export class Combat {
   private verrat(x: TroopState): void { const f = this.faenger(); if (f) this.attack({ ...f, dmg: B.lied.verrat * this.kraft.dmg }, undefined, x.id); }
   attack(e: EnemyState, spiegelt?: CardId, verrat?: TroopId): void {
     const ev = this.ev('angriff', 'gegner', verrat ?? e.uid, -1); if (verrat) ev.step.gelockt = verrat; const living = this.troops.filter(x => !x.gelockt); if (spiegelt) ev.step.spiegelt = spiegelt;
-    const aas = ENEMIES[e.id].aas ?? 0, dmg = Math.max(1, Math.round(e.dmg * (1 + aas * (1 - Math.max(0, this.hp) / this.maxHp)) * this.rng.range(.85, 1.15) * (this.wolf && this.has('wolfsstunde') ? 1 + B.pelz.weh : 1))), fell = this.has('fell') ? Math.max(1, dmg - this.w('fell', B.fell)) : dmg, grenze = this.traegt('standhaft') ? Math.max(1, Math.round(this.maxHp * this.mehr('standhaft', G.standhaft, G.standhaftPlus))) : Infinity, own = Math.min(fell, grenze);
+    const D = ENEMIES[e.id], aas = D.aas ?? 0, nurDich = !!(aas || D.kerbt || D.zielt), mut = !!e.mut && !verrat, dmg = Math.max(1, Math.round(e.dmg * (mut ? 1 + ENEMIES.herold.horn! : 1) * (1 + (D.kerbt ?? 0) * (e.kerbe ?? 0)) * (1 + aas * (1 - Math.max(0, this.hp) / this.maxHp)) * this.rng.range(.85, 1.15) * (this.wolf && this.has('wolfsstunde') ? 1 + B.pelz.weh : 1))), fell = this.has('fell') ? Math.max(1, dmg - this.w('fell', B.fell)) : dmg, grenze = this.traegt('standhaft') ? Math.max(1, Math.round(this.maxHp * this.mehr('standhaft', G.standhaft, G.standhaftPlus))) : Infinity, own = Math.min(fell, grenze);
+    if (mut) { e.mut = false; ev.step.mut = true; } if (D.kerbt) ev.step.kerbe = e.kerbe = Math.min(B.tinte.kerben, (e.kerbe ?? 0) + 1);
+    if (D.zielt) { ev.step.schuss = true; const x = this.troops.find(q => q.id === e.wen && !q.gelockt); delete e.wen; if (x) { x.gelockt = true; x.next = Infinity; x.zurueck = this.t + B.tinte.weg; ev.step.wen = x.id; } }
     // Das Reh lockt Angriffe auf sich und weicht jedem aus, auch dem, der ihm ohnehin galt.
     const reh = verrat ? undefined : this.troop('reh'); const flink = () => { this.wirkt(ev, 'lockt'); ev.step.troop = { id: 'reh', dmg: 0 }; ev.step.amount = 0; this.push(ev); };
-    if (reh && this.rng.chance(this.mehr('lockt', G.lockt, G.locktPlus))) { flink(); return; }
-    if (!verrat && !aas && living.length && this.rng.chance(B.troopTarget)) {
+    if (reh && !D.zielt && this.rng.chance(this.mehr('lockt', G.lockt, G.locktPlus))) { flink(); return; }
+    if (!verrat && !nurDich && living.length && this.rng.chance(B.troopTarget)) {
       const x = this.rng.pick(living); if (x === reh) { flink(); return; } ev.step.troop = { id: x.id, dmg }; ev.step.amount = dmg; this.push(ev);
       // Der Knochenritter fällt auseinander, setzt sich zusammen und steckt dabei den Angreifer an.
       const z = x.id === 'knochen' && this.enemies.find(q => q.uid === e.uid && q.hp > 0 && !q.safe); if (z) { this.wirkt(ev, 'gebein'); this.ignite('knochen', null, ev.step.i, [{ e: z, n: this.mehr('gebein', G.gebein, G.gebeinPlus) }]); } return;

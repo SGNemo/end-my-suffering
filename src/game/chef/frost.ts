@@ -6,7 +6,7 @@ import { B, CARDS } from '../../core/data.ts';
 import { WAIT } from '../../core/pace.ts';
 import { toeneLaden } from '../audio.ts';
 import { Blattfigur } from '../bossblatt.ts';
-import { FROST_P } from '../bossposen.ts';
+import { FROST_P, mitRuhe } from '../bossposen.ts';
 import { ding, ladeDinge, legeDinge } from '../dinge.ts';
 import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
@@ -127,7 +127,7 @@ bewegt('frost', {
   },
 });
 /** Er rührt sich kaum. Ab und zu hebt er den Kopf, als hörte er etwas unter dem Schnee. */
-const ruhe = (t: number, calm: boolean) => { const u = t % 14; return calm || u < 5.6 ? FROST_P.steht : u < 7.6 ? FROST_P.horcht : u < 9 ? FROST_P.neigt : FROST_P.lauert; };
+const ruhe = (t: number, calm: boolean) => { const u = t % 14; return calm ? FROST_P.steht : mitRuhe(t, FROST_P, u < 5.6 ? FROST_P.steht : u < 7.6 ? FROST_P.horcht : u < 9 ? FROST_P.neigt : FROST_P.lauert); };
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, matt = t < a.benommen || !!a.dead, J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), b = J?.key ?? String(Math.floor(t * 12) * 2 + (matt ? 1 : 0));
   if (b !== blatt) { blatt = b; const Q = Math.max(.6, 1.5 * st.r.quality); st.r.heroPic(FIGUR, J ? maleSatz(F, J, x, y, 1 / 12, t, Q, HB) : F.male(matt ? FROST_P.matt : S.hand ? FROST_P.haelt : ruhe(t, st.calm), x, y, 1 / 12, t, Q, HB)); S.augen = F.augen(); S.lampe = F.ort('lampe', [-20, -110]); }

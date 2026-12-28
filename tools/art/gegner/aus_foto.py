@@ -44,6 +44,8 @@ TI=None
 if 'tinte' in A:   # von der Tinte befallen: Dieser Teil ist flache Zeichnung (Vielecke im Foto, darin alles Farblose samt dem Schwarz dazwischen). Reines Schwarzweiß, Papier gedämpft, damit es nie heller ist als der Held
     f_=B[...,:3].astype('f'); mx_=f_.max(-1); q_=((mx_-f_.min(-1))/(mx_+8)<A.get('farblos',.16))&(mx_>120); P_=np.zeros((H,W),'u1'); [cv2.fillPoly(P_,[np.array(z,np.int32)],1) for z in A['tinte']]; q_=(q_&(P_>0)).astype('u1'); k_=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,)*2)
     q_=cv2.morphologyEx(cv2.morphologyEx(q_,cv2.MORPH_CLOSE,k_(14)),cv2.MORPH_OPEN,k_(7)); q_=cv2.dilate(q_,k_(4)); TI=cv2.GaussianBlur(q_.astype('f'),(0,0),1.5)*(P_>0); g_=np.clip((f_[ix[0],ix[1]]@np.array([.15,.6,.25],'f')-70)/120,0,1); g_=g_*g_*(3-2*g_); C=C*(1-TI[...,None])+(6+(A.get('papier',182)-6)*g_)[...,None]*np.array([1.03,1.,.98],'f')*TI[...,None]
+for x_,y_,r_,t_ in A.get('druck',[]):   # was die 3D-KI zu weit vorstehen lässt (Nase unter der Kapuze), zurückdrücken: Bildpunkt, Umkreis, Tiefe
+    d=np.hypot(Q[:,0]-x_,Q[:,1]-y_)/r_; k=np.clip(1-d,0,1); k=k*k*(3-2*k)*(Q[:,2]<Q[d<.3,2].min()+.22); V=V+np.outer(k*t_*(N@-np.array([np.sin(p[0])*np.cos(p[1]),np.cos(p[0])*np.cos(p[1]),-np.sin(p[1])])>-.2),np.array([np.sin(p[0])*np.cos(p[1]),np.cos(p[0])*np.cos(p[1]),-np.sin(p[1])]))
 hd=nd.map_coordinates(nd.minimum_filter(D,3),[Q[:,1],Q[:,0]],order=0,mode='nearest'); R=np.array([np.sin(p[0])*np.cos(p[1]),np.cos(p[0])*np.cos(p[1]),-np.sin(p[1])]); blick=-(N@R); sicht=np.clip((blick-.10)/.25,0,1)*np.clip(1-(Q[:,2]-hd-.03)/.04,0,1)
 G=sp.coo_matrix((np.ones(len(F)*6),(F[:,[0,1,1,2,2,0]].ravel(),F[:,[1,0,2,1,0,2]].ravel())),(len(V),)*2).tocsr(); G.data[:]=1; gl=sp.diags(1/np.maximum(np.asarray(G.sum(1)).ravel(),1))@G
 def streue(X,n):
@@ -53,6 +55,8 @@ def streue(X,n):
 farbe=at(C,U)[:,::-1]/255.; gut=sicht>.6
 for x_,y_,r_ in A.get('nur_vorn',[]): gut&=np.hypot(U[:,0]-x_,U[:,1]-y_)>r_+8
 k=cKDTree(V[gut]*[1,.55,1]); d,i=k.query(V*[1,.55,1],k=24); r=np.random.default_rng(3); fern=farbe[gut][i]; w_=1/(d+.02)[...,None]; fern=(fern*w_).sum(1)/w_.sum(1); fern=streue(fern,6)
+for x_,y_,r_,f_ in A.get('haar',[]):   # Hinterkopf, den das Foto nicht zeigt: Strähnen vom Wirbel aus statt einer glatten Kappe. Bildpunkt der Kopfmitte, Umkreis, Farbe
+    k=np.clip((1-np.hypot(Q[:,0]-x_,Q[:,1]-y_)/r_)/.12,0,1); M_=V[k>.5]; m_=M_.mean(0); az=np.arctan2(V[:,1]-m_[1],V[:,0]-m_[0]); z_=np.random.default_rng(5); s_=sum(np.sin(az*n_+z_.uniform(0,6.3)+(V[:,2]-m_[2])*z_.uniform(-9,9)) for n_ in (17,23,31,43,59,71))/3.5; k=k[:,None]; fern=fern*(1-k)+k*np.array(f_)*np.clip(.8+.5*s_,.25,1.7)[:,None]
 durch=np.clip(1-(Q[:,2]-hd-A.get('dick',.35))/.15,0,1)*(1-0*blick)   # so tief unter der Vorderseite gilt das Foto noch
 ohne=np.clip((blick+.45)/.35,0,1)   # nur bei Rückseiten, streifend gesehene Flächen würden Schlieren ziehen
 hinten=np.clip((-blick-.25)/.25,0,1)*durch; 
@@ -111,6 +115,8 @@ W_=np.eye(len(nam))[W_.argmin(1)]; W_=streue(W_,A.get('weich',14))
 for n_,x0,y0,x1,y1,r_,weg_ in A.get('zu',[]):   # Kasten im Foto: Was darin weiter als r_ von den genannten Knochen entfernt ist, gehört nicht zu ihnen, sondern zu n_ (ein Rockzipfel, der hinter der Hand am Arm klebt)
     ab_=lambda k: (lambda a_,b_2: np.linalg.norm(V-a_-np.clip((V-a_)@(b_2-a_)/((b_2-a_)@(b_2-a_)),0,1)[:,None]*(b_2-a_),axis=1))(*map(np.array,E[k][:2]))
     d=np.min([ab_(k) for k in weg_],0); q=(U[:,0]>x0)&(U[:,0]<x1)&(U[:,1]>y0)&(U[:,1]<y1); print('zu',n_,q.sum(),(q&(d>r_)).sum(),np.round(np.percentile(d[q],[5,25,50,75,95]),3),{k:np.round(np.array(E[k][:2])-ver,2).tolist() for k in weg_}); q&=d>r_; W_[q]=np.eye(len(nam))[nam.index(n_)]; an_=~q&(W_[:,[nam.index(k) for k in weg_]].sum(1)>.4); F=F[~(q[F].any(1)&an_[F].any(1))]   # angewachsene Flächen dazwischen fallen weg, sonst ziehen sie sich wie ein Tuch
+for a_,b_ in A.get('los',[]):   # zwei Teile, die nur aneinanderliegen (Klauenarm auf der Armlehne): jeder Punkt gehört ganz zu einem, was sie verbindet, fällt weg
+    ja,jb=([nam.index(k) for k in q_] for q_ in (a_,b_)); wa,wb=W_[:,ja].sum(1),W_[:,jb].sum(1); q=wa>=wb; W_[np.ix_(q&(wb>0),jb)]=0; W_[np.ix_(~q&(wa>0),ja)]=0; W_/=np.maximum(W_.sum(1,keepdims=True),1e-6); q=wa>np.maximum(wb,.35); r_=wb>np.maximum(wa,.35); F=F[~(q[F].any(1)&r_[F].any(1))]
 for z in A.get('rock',[]):   # Rock und Schöße: hängen an der Hüfte und folgen beiden Beinen
     ob,un=(raum(z[k_])[2] for k_ in ('oben','unten')); b_=z.get('breit',.2); q=(V[:,2]<ob+.03)&(V[:,2]>un); arm=sum(W_[:,j] for j,n in enumerate(nam) if n.startswith(('arm','elle','hand','finger','klaue','stange'))); q=q&(arm<.4)
     if 'innen' in z:   # unter dem Saum schauen Beine heraus: nur die äußere Hülle gehört zum Rock

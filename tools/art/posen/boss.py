@@ -1,5 +1,5 @@
 """Baut aus Kampf-, Dreh- und Reaktionsblatt eines Bosses die gezeichneten Posen für den Kampf (`src/game/bossblatt.ts`). Nur ausschneiden, nichts nachzeichnen.
-python3 boss.py <tod|hexe|zahnfee|gloeckner|koenigin|altwolf> <ordner der bilder>     PROBE=<ordner> schreibt dazu je Pose ein Raster zum Ablesen der Orte in B. DAZU=ablauf hängt nur die Posen dieses Blatts an ein fertiges an.
+python3 boss.py <tod|hexe|zahnfee|gloeckner|koenigin|altwolf> <ordner der bilder>     PROBE=<ordner> schreibt dazu je Pose ein Raster zum Ablesen der Orte in B. DAZU=ablauf oder DAZU=ruhe hängt nur die Posen dieses Blatts an ein fertiges an.
 Schreibt assets/p_blatt_<boss>.webp (Farbe), p_blatt_<boss>_f.webp (R, G: Richtung der Flächen für das Licht, B: wie stark ein Punkt weht) und src/game/blatt/<boss>.json."""
 import cv2, json, os, sys, numpy as np
 from scipy import ndimage as nd
@@ -11,7 +11,7 @@ st = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 
 # breit: zwei Posen oben, zwei unten. tier: Graues Fell bleibt ganz, nur `weich` ([von, bis, breite], die Rute) biegt sich.
 # je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen, glied: lose Glieder, die das Spiel einzeln dreht (Gelenk x, y, Ende x, y, halbe Breite), nur wo ringsum frei ist
 B = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/boss.json'))
-for n_, v_ in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/ablauf.json')).items():  # Gehen und Ausschwingen (Blatt `ablauf`) stehen für sich, gleicher Aufbau
+for n_, v_ in [x for z in ('ablauf', 'ruhe') for x in json.load(open(os.path.dirname(os.path.abspath(__file__)) + f'/{z}.json')).items()]:  # Gehen und Ausschwingen (Blatt `ablauf`), zweite Ruhe und Drohen (`ruhe`) stehen für sich, gleicher Aufbau
     for s_, w_ in v_.items(): B[n_][s_] = {**B[n_].get(s_, {}), **w_} if isinstance(w_, dict) else B[n_].get(s_, []) + w_
 
 def taschen(p, bg, wo):

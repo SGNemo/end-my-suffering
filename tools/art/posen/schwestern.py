@@ -26,6 +26,11 @@ P = {
  'l2': ('ablauf', (1340, 2688), [(2720, 0), (2052, 0), (2052, 255), (2060, 265), (2052, 278), (2046, 300), (2046, 700), (2048, 860), (2060, 895), (2075, 935), (2092, 973), (2118, 995), (2128, 1014), (2185, 1045), (2215, 1070), (2231, 1095), (2231, 1110), (2212, 1145), (2212, 1165), (2204, 1180), (2212, 1197), (2225, 1230), (2245, 1250), (2288, 1340), (2290, 1530), (2720, 1530)], [],
         [([(2056, 876), (2028, 940), (1996, 1040), (1980, 1130), (2002, 1162), (2050, 1188), (2104, 1190), (2160, 1206), (2216, 1199), (2204, 1180), (2214, 1145), (2235, 1098), (2187, 1042), (2130, 1008), (2094, 968)], HELL, [[(2056, 876), (2042, 906), (2028, 940), (2010, 990), (1996, 1040), (1984, 1096), (1980, 1130), (2002, 1162), (2024, 1178), (2050, 1188), (2078, 1187), (2104, 1190), (2132, 1201), (2160, 1206), (2190, 1204), (2216, 1199)]]),
          ([(2056, 890), (2036, 960), (2012, 1060), (2010, 1165), (1984, 1132), (2000, 1040), (2030, 945)], HELL2, []), ([(2078, 945), (2060, 1060), (2064, 1186), (2110, 1188), (2094, 1080)], HELL2, []), ([(2150, 1024), (2150, 1110), (2172, 1202), (2212, 1196), (2200, 1180), (2212, 1145), (2234, 1100), (2187, 1044)], HELL2, [])], []),
+ # Blatt „ruhe“: t1 lehnen beide mit geschlossenen Augen Schulter an Schulter, ihr Schwert liegt vor dem schwarzen Rock, t2 drohen beide
+ 't1': ('ruhe', (330, 1090), [(0, 0), (728, 0), (728, 440), (727, 800), (724, 860), (716, 910), (720, 980), (780, 1022), (838, 1084), (775, 1056), (728, 1022), (736, 1100), (742, 1200), (738, 1244), (722, 1250), (722, 1530), (0, 1530)], [],
+        [], [([(730, 984), (785, 1020), (846, 1088), (775, 1064), (732, 1034)], DUNKEL2, [])]),
+ 't2': ('ruhe', (1140, 2570), [(0, 0), (2055, 0), (2055, 470), (2060, 530), (2048, 556), (2030, 600), (2022, 650), (2022, 760), (2018, 790), (2016, 860), (2034, 872), (2040, 950), (2034, 1040), (2021, 1062), (2019, 1090), (1984, 1140), (1944, 1200), (1994, 1226), (1990, 1244), (1960, 1252), (1940, 1330), (1920, 1400), (1920, 1530), (0, 1530)], [],
+        [([(2034, 920), (2048, 965), (2064, 1020), (2078, 1080), (2088, 1140), (2094, 1190), (2096, 1226), (2070, 1236), (2040, 1240), (2010, 1246), (1980, 1250), (1938, 1200), (1984, 1130), (2016, 1060)], HELL2, [[(2036, 920), (2048, 965), (2064, 1020), (2078, 1080), (2088, 1140), (2094, 1190), (2096, 1226), (2070, 1236), (2040, 1240), (2010, 1246)]])], []),
 }
 def haut(b): return (b[..., 2] - b[..., 0] > 22) & (b.max(2) > 125)
 def genau(b, w, grund, licht):
@@ -41,10 +46,14 @@ for n, (blatt, (x0, x1), weiss, aus, vw, vs) in P.items():
     if (b := cv2.imread(f'{Q}/schwestern_{blatt}.jpg')) is None: continue
     b = b.astype('f'); grund = np.median(b[:20].reshape(-1, 3), 0); w = flaeche(b.shape, weiss)
     if n == 'r1': i = flaeche(b.shape, [(205, 1075), (262, 1140), (300, 1150), (352, 1165), (345, 1215), (322, 1222), (262, 1180), (245, 1150), (215, 1110)])[..., None] * (np.abs(b - grund).max(2, keepdims=True) < 20); b = b * (1 - i) + np.float32([158, 146, 143]) * i  # Innenseite des Rocks ist so grau wie der Grund
+    if n == 't2': i = flaeche(b.shape, [(2050, 1258), (2078, 1266), (2126, 1272), (2126, 1290), (2154, 1350), (2154, 1396), (2052, 1396), (2060, 1330)])[..., None]; b = b * (1 - i) + grund * i  # ihr zweiter Stiefel steckt hinter dem schwarzen Rock und gehörte sonst der Falschen
     if n == 'k2': w = np.maximum(w, flaeche(b.shape, [(1895, 1258), (1990, 1258), (1990, 1360), (1895, 1360)]))  # der andere Stiefel der weißen
     elif aus: w = w * (1 - flaeche(b.shape, aus))
     if n == 'a2': w = w * (1 - flaeche(b.shape, [(1100, 800), (1200, 800), (1200, 1012), (1100, 1012)]))  # Sichel aus der Nachbarpose
     mw, ms = genau(b, w, grund, [(785, 640, 915, 860)] if n == 'r1' else [])
+    if blatt == 'ruhe':  # Neben der Naht steht sonst ein Streifen der anderen: dunkel an der Weißen, hell an der Schwarzen
+        nah = cv2.dilate(cv2.morphologyEx((w > .5).astype('u1'), cv2.MORPH_GRADIENT, np.ones((3, 3), 'u1')), np.ones((33, 33), 'u1')) > 0; hell = (b.max(2) > 105) & (b[..., 2] - b[..., 0] < 12) & (np.arange(b.shape[0])[:, None] < 1225); fleisch = cv2.dilate((mw * (b.max(2) > 105)).astype('f'), cv2.getStructuringElement(2, (7, 7)))
+        mw = np.where(nah & (b.max(2) < 95), mw * fleisch, mw); ms = np.where(nah, ms * (1 - cv2.dilate(hell.astype('f'), np.ones((3, 3)))), ms); mw, ms = (cv2.GaussianBlur(z.astype('f'), (0, 0), .7) for z in (mw, ms))
     for wer, m, v in ('schnee', mw, vw), ('rosenrot', ms, vs):
         if n == 'k2' and wer == 'schnee': continue
         o = b * m[..., None] + grund * (1 - m[..., None])
@@ -60,7 +69,7 @@ for n, (blatt, (x0, x1), weiss, aus, vw, vs) in P.items():
             K = np.s_[490:585, 780:874] if n == 'r1' else np.s_[624:688, 2080:2150]; h = cv2.morphologyEx(haut(b[K]).astype('u1'), cv2.MORPH_OPEN, np.ones((5, 5), 'u1')); h = cv2.GaussianBlur(cv2.dilate(cv2.morphologyEx(h, cv2.MORPH_CLOSE, np.ones((9, 9), 'u1')), np.ones((9, 9))).astype('f'), (0, 0), .8)[..., None]; o[K] = o[K] * (1 - h) + b[K] * h
         o = o[:, x0:x1]; voll_ = (np.abs(o - grund).max(2) > 22).astype('u1'); z, L, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(voll_, np.ones((3, 3)))); gross = st[:, 4] > 3500; gross[0] = False; g = cv2.dilate(gross[L].astype('u1'), np.ones((3, 3)))[..., None] > 0
         teile[wer].append((n, np.where(g, o, grund), grund))
-for wer, blatt, L in [(w, b, l) for w, T in teile.items() for b in ('kampf', 'ablauf') if (l := [t for t in T if (P[t[0]][0] == 'ablauf') == (b == 'ablauf')])]:
+for wer, blatt, L in [(w, b, l) for w, T in teile.items() for b in ('kampf', 'ablauf', 'ruhe') if (l := [t for t in T if (P[t[0]][0] if P[t[0]][0] in ('ablauf', 'ruhe') else 'kampf') == b])]:
     grund = L[0][2]; aus = [np.full((L[0][1].shape[0], 120, 3), grund, 'f')]
     for n, o, _ in L:
         y, x = np.where(cv2.morphologyEx((np.abs(o - grund).max(2) > 25).astype('u1'), cv2.MORPH_OPEN, np.ones((3, 3), 'u1'))); aus += [o[:, max(0, x.min() - 8):x.max() + 9], np.full((L[0][1].shape[0], 160, 3), grund, 'f')]

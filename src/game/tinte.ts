@@ -2,6 +2,7 @@
  *  Tinte ist schwarz und nass, sie leuchtet nie. Was hell ist, kommt vom Papier darunter und bleibt dunkler als der Held. */
 import type { Step } from '../core/combat.ts';
 import type { V3 } from './gl.ts';
+import { K } from './shaders.ts';
 import { TODZEIT } from './gegnerbild.ts';
 import { rauch, splitter, spritzer, staub } from './natur.ts';
 import { leuchte } from './schein.ts';
@@ -19,6 +20,8 @@ export function kleckst(st: Stage, x: number, y: number, boden: number, k = 1, d
 /** Je Bild aufgerufen: was ihnen anzusehen ist, solange es gilt. Wer wieder aufsteht, liegt in Tinte, die Blasen wirft; der Hirsch wirft beim Scharren Erde. */
 const naechste = new WeakMap<Actor, number>();
 export function befallen(st: Stage, a: Actor, x: number, y: number): void {
+  const v = visier.get(a); if (v) { if (a.dead) visier.delete(a); else linie(st, a, v.ziel, v.seit); }
+  if (a.mut && !a.dead && st.t >= (naechste.get(a) ?? 0)) { naechste.set(a, st.t + .22); rauch(st, x + rnd(-34, 34), y - rnd(10, a.size * 40), { r: rnd(20, 34), n: 1, weit: 10, al: .5, farbe: [.05, .05, .07], steig: 70, dur: 1 }); if (Math.random() < .3) st.r.arena.spur('russ', x + rnd(-40, 40), a.at(0)[1], 34, .2); return; } // angestachelt: Tinte steigt an ihm hoch
   const liegt = a.dead && a.wartet, scharrt = !a.dead && a.film?.reihe === 's' && !a.clip; if (!liegt && !scharrt) return;
   if (st.t < (naechste.get(a) ?? 0)) return; naechste.set(a, st.t + (liegt ? .34 : .46)); const [, b] = a.at(0);
   if (liegt) { if (st.t - a.dead > .8) { spritzer(st, x + rnd(-55, 55), b - 6, { r: rnd(28, 46), dir: Math.random() < .5 ? 1 : -1, farbe: TINTE, boden: b, glanz: 1 }); st.r.arena.spur('russ', x + rnd(-60, 60), b, 46, .3); } return; }
@@ -53,6 +56,63 @@ function saugt(st: Stage, a: Actor): void {
   const [x, y] = a.at(0), hoch = a.size * .55; for (const d of [-1, 1]) st.stream([x + d * rnd(90, 150), y + rnd(-4, 10)], () => a.at(hoch), LEAF, 5, .7, d > 0 ? .12 : 0);
   leuchte(st, 'heil', x, y - 60, LEAF, { s: .6 }); splitter(st, x, y - 180, y, 4, { stoff: 'fetzen', farbe: [[.05, .10, .03], [.26, .40, .14]], r: [4, 9], kraft: .35, liegt: 1 });
 }
-export function tinte(st: Stage, a: Actor, was: NonNullable<Step['tinte']>, held: Actor): void {
-  if (was === 'scharrt') scharrt(st, a); else if (was === 'stolpert') stolpert(st, a); else if (was === 'steht') steht(st, a); else if (was === 'schrei') schreit(st, a, held); else saugt(st, a);
+// ---------- Akt 2: der Hofstaat ----------
+const MESSING: Pal = [[1, .90, .66], [.86, .62, .28], [.24, .13, .04]], PORZELLAN: readonly [V3, V3] = [[.16, .15, .15], [.74, .71, .66]], VIOLETT: V3 = [.34, .10, .62], DAUNE: readonly [V3, V3] = [[.16, .16, .18], [.72, .72, .74]];
+const kurz = (st: Stage, a: Actor, reihe: string, dur: number, u: (p: number) => number = p => p): void => { a.clip = null; a.film = { reihe, t0: st.t, dur, fest: reihe !== 's', u }; };
+/** Wen der Lehnstuhl hält oder der Leibjäger getroffen hat: Er ist von seinem Platz weg, bis ihn jemand löst. */
+const weg = new WeakMap<Actor, { x: number; y: number; z: number; rot: number; seit: number; los: number }>();
+function entrueckt(st: Stage, g: Actor, x: number, y: number, z: number, rot: number, al: number): void {
+  const w = { x, y, z, rot, seit: st.t, los: 0 }; weg.set(g, w); st.run(.5, (_, p) => { g.al = 1 + (al - 1) * p; });
+  st.mod(g, 1e9, (_, q, o) => { if (weg.get(g) !== w && !w.los) return; const b = w.los ? (st.t - w.los) / .55 : 0; if (b >= 1) return; const e = Math.min(1, q / .42), k = (w.los ? 1 - b * b * (3 - 2 * b) : e * e * (3 - 2 * e)), h = w.los ? b : e; o.x += x * k; o.y += y * k; o.z += z * k + (x ? 1.5 : .3) * 4 * h * (1 - h); o.rot += rot * k + (x && k > .99 ? .05 * Math.sin(st.t * 9) : 0); });
+}
+function kommtFrei(st: Stage, g: Actor): void { const w = weg.get(g); if (!w) return; w.los = st.t; weg.delete(g); const von = g.al; st.run(.55, (_, p) => { g.al = von + (1 - von) * p; }); st.after(.55, () => { g.al = 1; g.mods = g.mods.filter(m => m.dur < 1e8); const [x, y] = g.at(0); staub(st, x, y, { r: 130, al: .6, dur: .8, farbe: ERDE }); }); }
+/** Der Herold bläst: Der Ton drückt die Luft in Wellen über den Platz, wer ihn hört, dem steigt Tinte an den Beinen hoch. TON: verbeultes Horn, tief und schief */
+function blaest(st: Stage, a: Actor, wer: Actor[]): void {
+  kurz(st, a, 's', 1.15, p => p * .9); st.after(.34, () => { const [x, y] = a.at(a.size * .74), X = x - 96; for (let i = 0; i < 3; i++) st.after(i * .15, () => { st.welle(X, y, 460 - i * 60, 15, .5); st.ring(X, y, 16, 300 - i * 50, MESSING[1], .5, .8, .5); });
+    leuchte(st, 'schlag', X, y, MESSING, { s: 1.2 }); staub(st, X - 40, a.at(0)[1], { r: 170, al: .5, dur: .9, farbe: ERDE, zieht: -80 }); st.shake(4); wer.forEach((w, i) => st.after(.12 + i * .08, () => { if (w === a || w.dead) return; w.mut = true; const [wx, wy] = w.at(0); kleckst(st, wx, wy - 10, wy, .45); st.flinch(w, .3, false); })); });
+}
+/** Eine Gans ist gefallen, die anderen bäumen sich auf. TON: Fauchen, viele Flügel */
+function wuetend(st: Stage, wer: Actor[]): void { wer.forEach((w, i) => { if (w.dead) return; st.after(i * .07, () => { w.mut = true; kurz(st, w, 'a', .62, p => .40 * Math.sin(Math.PI * Math.min(1, p * 1.05)) ** .7); const [x, y] = w.at(w.size * .6), b = w.at(0)[1]; splitter(st, x, y, b, 9, { stoff: 'fetzen', farbe: DAUNE, r: [4, 10], kraft: .7, liegt: 1.4 }); kleckst(st, x, b - 6, b, .3); }); }); st.shake(3); }
+/** Der Lehnstuhl greift sich einen Gefährten und zieht ihn auf seinen Sitz. TON: Holz ächzt, Polster reißt auf */
+function packt(st: Stage, a: Actor, g?: Actor): void {
+  st.act(a, .42, .5, .2); const [x, y] = a.at(a.size * .5), b = a.at(0)[1]; if (g && g !== st.hero) st.after(.36, () => { const [gx, gy] = g.at(g.size * .5); splitter(st, gx, gy, g.at(0)[1], 7, { stoff: 'holz', r: [4, 10], kraft: .7 }); st.shake(6); entrueckt(st, g, a.x - .55 - g.x, a.y - .42 - g.y, .72, .16, .92); });
+  st.after(.8, () => { splitter(st, x - 40, y, b, 8, { stoff: 'fetzen', farbe: [[.10, .02, .03], [.44, .10, .12]], r: [5, 12], kraft: .5, liegt: 1.2 }); staub(st, x, b, { r: 180, al: .6, dur: .9, farbe: ERDE }); leuchte(st, 'schlag', x, y, BLASS, { s: .8 }); });
+}
+/** Der Leibjäger legt an. Worauf er zielt, sagt eine dünne Tuschelinie, die dichter wird, je näher der Schuss kommt. TON: Sehne spannt, Klacken */
+const visier = new WeakMap<Actor, { ziel: Actor; seit: number }>();
+export const zieltAuf = (a: Actor): Actor | undefined => visier.get(a)?.ziel;
+const ZIELT = 3.4;
+function legtAn(st: Stage, a: Actor, z: Actor): void { a.film = { reihe: 's', t0: st.t, dur: 30, u: p => p * 30 / 2.6 % 1 }; visier.set(a, { ziel: z, seit: st.t }); const [x, y] = a.at(a.size * .62); splitter(st, x - 60, y, a.at(0)[1], 3, { stoff: 'holz', r: [3, 6], kraft: .4 }); leuchte(st, 'schlag', x - 70, y, BLASS, { s: .7 }); }
+function linie(st: Stage, a: Actor, z: Actor, seit: number): void {
+  const [ax, ay] = a.at(a.size * .93), [zx, zy] = z.jetzt(z.size * .55), k = Math.min(1, (st.t - seit) / ZIELT), x0 = ax - 116, y0 = ay, n = 26, zi = 5 * (1 - k), wx = zi * Math.sin(st.t * 2.1), wy = zi * 1.6 * Math.sin(st.t * 1.7 + 1);
+  for (let i = 0; i < n; i++) { const u = i / n, v = (i + .35 + .6 * k) / n; if (u > .1 + k * 1.2) break; const p = (q: number): [number, number] => [x0 + (zx + wx - x0) * q, y0 + (zy + wy - y0) * q], [xa, ya] = p(u), [xb, yb] = p(v), al = (.16 + .5 * k) * (1 - .4 * u); st.r.lines.seg(K.LINE, xa, ya, xb, yb, 1.1 + .8 * k, 3, PAPIER, PAPIER, TINTE, al); }
+}
+/** Ein Treffer reißt ihm die Waffe herum, der Bolzen geht in den Himmel. TON: Bolzen sirrt ins Leere */
+function verzieht(st: Stage, a: Actor): void { visier.delete(a); kurz(st, a, 't', .9); const [x, y] = a.at(a.size * .7), b = a.at(0)[1]; bolzen(st, [x - 80, y], [x - 420, y - 620], .3); splitter(st, x - 70, y, b, 7, { stoff: 'holz', r: [3, 9], kraft: .8, liegt: 1 }); kleckst(st, x - 60, y, b, .4, -1); leuchte(st, 'schlag', x - 60, y, BLASS, { s: 1.1 }); st.shake(5); }
+/** Schwarzer Bolzen mit hellem Kopf, dahinter kurz verwirbelte Luft. */
+function bolzen(st: Stage, a: readonly [number, number], b: readonly [number, number], dur: number): void {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), c = (b[0] - a[0]) / l, s = (b[1] - a[1]) / l; st.run(dur + .16, q => { const u = Math.min(1, q / dur) * l, w = Math.max(0, 1 - Math.max(0, q - dur) / .16), t = Math.max(0, u - 330); st.r.lines.seg(K.LINE, a[0] + c * t, a[1] + s * t, a[0] + c * u, a[1] + s * u, 1.6, 10, PAPIER, [.3, .3, .34], TINTE, .55 * w); if (q < dur) { const h = Math.max(0, u - 74); st.r.lines.seg(K.LINE, a[0] + c * h, a[1] + s * h, a[0] + c * u, a[1] + s * u, 3.4, 5, [.86, .86, .9], [.5, .5, .55], TINTE, 1); } });
+}
+/** Der Schuss: durch den Gefährten hindurch in den Helden, `hit` Sekunden nach dem Aufruf. TON: Sehne schlägt, Bolzen trifft zweimal */
+export function schiesst(st: Stage, a: Actor, held: Actor, wen: Actor | undefined, hit: number): void {
+  visier.delete(a); st.act(a, hit * .45, .4); const los = hit * .45; st.after(los, () => { const [x, y] = a.at(a.size * .63), von: [number, number] = [x - 96, y], z = held.at(held.size * .5); leuchte(st, 'schlag', von[0], von[1], BLASS, { s: 1 }); staub(st, x - 60, a.at(0)[1], { r: 140, al: .5, dur: .8, farbe: ERDE });
+    if (!wen) { bolzen(st, von, z, hit - los); return; } const m = wen.at(wen.size * .5), d = (hit - los) * .5; bolzen(st, von, m, d); st.after(d, () => { bolzen(st, m, z, d); st.flinch(wen, 1, false); spritzer(st, m[0], m[1], { r: 120, dir: -1, farbe: TINTE, boden: wen.at(0)[1], glanz: 1 }); entrueckt(st, wen, 0, 0, 0, -.34, .42); }); });
+}
+/** Der Mundschenk gießt den anderen ein. Heilung bleibt grün, auch hier. TON: Zinnkrug gluckert */
+function schenkt(st: Stage, a: Actor, wer: Actor[]): void { kurz(st, a, 's', 1.2, p => p * .9); st.after(.4, () => { const [x, y] = a.at(a.size * .60); wer.forEach((w, i) => { if (w === a || w.dead) return; const z = (): [number, number] => w.at(w.size * .55); st.stream([x - 50, y], z, LEAF, 6, .55, i * .06); st.after(.5 + i * .06, () => { const [wx, wy] = z(); leuchte(st, 'heil', wx, wy, LEAF, { s: .7 }); }); }); spritzer(st, x - 50, y, { r: 60, dir: -1, farbe: TINTE, boden: a.at(0)[1], glanz: 1 }); }); }
+/** Er wirft dem Helden den Becher Gift ins Gesicht. TON: Schwapp, Husten */
+export const PROST = .5;
+function prost(st: Stage, a: Actor, held: Actor): void { st.act(a, PROST * .7, .5); st.after(PROST * .55, () => { const [x, y] = a.at(a.size * .6), [hx, hy] = held.at(held.size * .7), von: [number, number] = [x - 60, y]; st.run(PROST * .45, (_, p) => { for (let i = 0; i < 5; i++) { const u = Math.max(0, p - i * .07), X = von[0] + (hx - von[0]) * u, Y = von[1] + (hy - von[1]) * u - 190 * u * (1 - u), v = Math.min(1, u + .06); st.r.lines.seg(K.LINE, X, Y, von[0] + (hx - von[0]) * v, von[1] + (hy - von[1]) * v - 190 * v * (1 - v), 6 - i * .8, 7, [.62, .36, .95], VIOLETT, [.05, .01, .10], .9); } }); });
+  st.after(PROST, () => { const [x, y] = held.at(held.size * .7), b = held.at(0)[1]; for (const d of [-1, 1]) spritzer(st, x + 26, y, { r: 120, dir: d, farbe: VIOLETT, boden: b, glanz: 1, durch: .4 }); st.r.arena.spur('gift', x, b, 80, .5); leuchte(st, 'gift', x + 30, y, [[.8, .6, 1], [.5, .2, .9], [.12, .02, .24]], { s: 1 }); }); }
+/** Der Hieb trifft die Maske der Zofe: Porzellan springt, sie selbst spürt kaum etwas. TON: Porzellan klirrt dumpf */
+export function maskeFaengt(st: Stage, a: Actor): void { const [x, y] = a.at(a.size * .86), b = a.at(0)[1]; splitter(st, x - 10, y, b, 10, { stoff: 'knochen', farbe: PORZELLAN, r: [3, 9], kraft: .8, winkel: [2.2, 4.4], liegt: 1.4 }); leuchte(st, 'schlag', x - 30, y, BLASS, { s: 1 }); st.ring(x, y, 12, 90, PAPIER, .3, 1, .6); }
+/** Der Hieb fährt durch den leeren Mantel: Staub und Fäden, kein Widerstand. */
+export function insLeere(st: Stage, a: Actor): void { const [x, y] = a.at(a.size * .5), b = a.at(0)[1]; staub(st, x + 40, y + 60, { r: 120, al: .5, dur: .8, farbe: ERDE, zieht: 110 }); splitter(st, x + 30, y, b, 6, { stoff: 'fetzen', farbe: [[.12, .02, .03], [.48, .10, .13]], r: [4, 10], kraft: .7, winkel: [-1, .4], liegt: 1.2 }); }
+export function tinte(st: Stage, a: Actor, s: Pick<Step, 'tinte' | 'wen'>, held: Actor, wer: Actor[]): void {
+  const g = s.wen && st.actors.get(s.wen);
+  switch (s.tinte) {
+    case 'scharrt': scharrt(st, a); break; case 'stolpert': stolpert(st, a); break; case 'steht': steht(st, a); break; case 'schrei': schreit(st, a, held); break; case 'saugt': saugt(st, a); break;
+    case 'horn': blaest(st, a, wer); break; case 'wut': wuetend(st, wer); break; case 'packt': packt(st, a, g || undefined); break; case 'laesst': case 'zurueck': if (g) kommtFrei(st, g); if (s.tinte === 'laesst' && !a.dead) st.flinch(a, .6, false); break;
+    case 'zielt': legtAn(st, a, g || held); break; case 'verzieht': verzieht(st, a); break; case 'schenkt': schenkt(st, a, wer); break; case 'prost': prost(st, a, held); break;
+  }
 }

@@ -28,7 +28,7 @@ const WARM: V3 = [1, .60, .30], KALT: V3 = [.50, .66, 1], STROH: V3 = [.86, .70,
 const FEDER: readonly [V3, V3] = [[.02, .02, .03], [.20, .18, .24]];
 /** Licht, das langsam verglimmt, damit Staub und Bruchstücke so lange zu sehen sind, wie sie fliegen. Eins je Effekt. */
 const schein = (st: Stage, x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void => st.run(dur, (q, p) => { const k = s * Math.min(1, q * 30) * (.45 * Math.exp(-q * 9) + .55 * (1 - p) ** 1.3) * (st.calm ? .6 : 1); st.r.lights.push({ x, y, r: r * 1.5, s: k * 1.15, c: farbe(c) }); st.r.add.glow(x, y, r * .3, c, .16 * k); }, delay);
-/** Figuren ohne Blut: ein Biss reißt nur ihren Stoff heraus. */ export const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlichtG', 'irrlicht', 'ofen', 'spiegel', 'licht', 'knochen', 'ranke', 'maeher', 'zinn', 'falada', 'spindelspinne', 'butzemann', 'alraune', 'weidenkerl', 'torfmann']);
+/** Figuren ohne Blut: ein Biss reißt nur ihren Stoff heraus. */ export const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlichtG', 'irrlicht', 'ofen', 'spiegel', 'licht', 'knochen', 'ranke', 'maeher', 'zinn', 'falada', 'spindelspinne', 'butzemann', 'alraune', 'weidenkerl', 'torfmann', 'lehnstuhl', 'leermantel']);
 /** Tritt oder Landung: Staubkranz, bei Schweren mit Erdbrocken und Beben. */
 const tritt = (st: Stage, x: number, y: number, k: number, delay: number): void => { st.after(delay, () => { staub(st, x, y, { r: 210, k, al: .8, dur: 1, farbe: SAND }); if (k > .45) schein(st, x, y - 30, 300 * k + 80, [.72, .74, .86], .7 * k, .6); if (k > .6) splitter(st, x, y - 4, y, 5, { k, stoff: 'stein', kraft: .5, r: [4, 11], liegt: .5 }); }); };
 /** Trockene Dornenranken brechen und fliegen weg. */
@@ -70,6 +70,7 @@ const blech: Teile = (st, x, y, b, k, winkel) => { splitter(st, x, y, b, 10 * k,
 const tuch: Teile = (st, x, y, b, k, winkel) => { splitter(st, x, y, b, 11 * k, { stoff: 'fetzen', farbe: [[.03, .05, .05], [.20, .30, .28]], r: [6, 16], winkel, liegt: 1 }); splitter(st, x, y, b, 6 * k, { stoff: 'glas', r: [4, 9], winkel }); glut(st, x, y, 9 * k, { pal: LEAF, weit: 60, steig: 80, dur: 1.3 }); };
 const feder: Teile = (st, x, y, b, k, winkel) => { splitter(st, x, y - 50, b, 15 * k, { stoff: 'fetzen', farbe: weiss, r: [4, 10], kraft: .8, winkel, liegt: 1.4 }); splitter(st, x, y - 50, b, 8 * k, { stoff: 'fetzen', farbe: [[.02, .12, .08], [.12, .55, .38]], r: [6, 14], kraft: .8, winkel, liegt: 1.4 }); splitter(st, x, y, b, 6 * k, { stoff: 'fetzen', farbe: FELL, r: [4, 11], kraft: .7, winkel }); };
 const WACHS: V3 = [.92, .82, .60], GELEE: V3 = [.80, .07, .25], SAFT: V3 = [.55, .16, .10], ZUCKER: V3 = [.95, .82, .84];
+const LIVREE: readonly [V3, V3] = [[.10, .02, .03], [.44, .10, .13]], LINNEN: readonly [V3, V3] = [[.14, .13, .11], [.62, .57, .48]], LEDER: readonly [V3, V3] = [[.05, .035, .025], [.30, .20, .13]], DAUNEN: readonly [V3, V3] = [[.16, .16, .18], [.70, .70, .72]];
 const KLEINE: Record<string, Wesen> = {
   ratte0: ratte(true), ratte1: ratte(true), ratte2: ratte(true), pfeifratte: ratte(false),
   moorkroete: { ...kroete(MOOR), hit: .48 }, kroete: { ...kroete([.10, .22, .24]), hit: .38 },
@@ -155,6 +156,33 @@ const BEFALLEN: Record<string, Wesen> = {
     ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'krume', farbe: BRAUN, r: [3, 9], kraft: .7, winkel: seite(dir), liegt: .9 }); splitter(st, x, y - 40, b, 4 * k, { stoff: 'fetzen', farbe: LAUB, r: [5, 11], kraft: .6, winkel: seite(dir), liegt: 1 }); tusche(st, x, y, b, 80 * k, dir); },
     trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 120); splitter(st, x, y, b, 5, { stoff: 'krume', farbe: BRAUN, r: [3, 9], kraft: .7 }); },
     stirbt: (st, x, b, f) => { splitter(st, x, b - 70, b, 14, { stoff: 'krume', farbe: BRAUN, r: [4, 13], liegt: 1.2 }); splitter(st, x, b - 110, b, 9, { stoff: 'fetzen', farbe: LAUB, r: [6, 14], kraft: .7, liegt: 1.4 }); st.after(f, () => auf(st, x, b, KALT, 140)); } },
+  // Akt 2, der Hofstaat. TON: Trompetenhieb, Haarnadeln, Richtbeil, Gänsebiss, Lehnstuhl, Sehne der Armbrust, leere Ärmel, Zinnkrug
+  herold: { gang: 'taumel', hit: .56, schwer: .4, liegt: .7, heim: { salto: undefined, hoch: .4 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'fetzen', farbe: LIVREE, r: [5, 12], kraft: .6, winkel: seite(dir), liegt: 1 }); tusche(st, x, y, b, 85 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { if (!t) spritzer(st, x, y, { r: 110, dir, boden: b }); splitter(st, x, y, b, 4, { stoff: 'blech', r: [4, 9], kraft: .6 }); schein(st, x, y, 480, WARM, 1.3, .7); st.shake(8); },
+    stirbt: (st, x, b, f) => st.after(f, () => { splitter(st, x, b - 20, b, 6, { stoff: 'blech', r: [5, 12], kraft: .5, liegt: 1.3 }); tusche(st, x, b - 30, b, 120, 1); auf(st, x, b, KALT, 170); }) },
+  zofe: { gang: 'taumel', hit: .50, schwer: .3, liegt: .7, heim: { salto: undefined, hoch: .4 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 6 * k, { stoff: 'fetzen', farbe: LINNEN, r: [5, 12], kraft: .6, winkel: seite(dir), liegt: 1.1 }); tusche(st, x, y + 30, b, 90 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 120); splitter(st, x, y, b, 3, { stoff: 'blech', r: [2, 5], kraft: .8 }); },
+    stirbt: (st, x, b, f) => st.after(f, () => { splitter(st, x - 30, b - 14, b, 9, { stoff: 'knochen', r: [4, 11], kraft: .6, liegt: 1.6 }); tusche(st, x, b - 20, b, 120, -1); auf(st, x, b, KALT, 150); }) },
+  henker: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 8 * k, { stoff: 'fetzen', farbe: LEDER, r: [5, 13], kraft: .7, winkel, liegt: 1.2 }); tusche(st, x, y, b, 110 * k, winkel && winkel[1] < 0 ? -1 : 1); }, 1, KALT), hit: .62, hoch: .4 },
+  hofgans: { gang: 'satz', hit: .40, schwer: .1, liegt: .5, heim: { weg: .7, hoch: .8, staub: .3 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 10 * k, { stoff: 'fetzen', farbe: DAUNEN, r: [4, 11], kraft: .7, winkel: seite(dir), liegt: 1.3 }); tusche(st, x, y - 20, b, 60 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 100); splitter(st, x, y, b, 5, { stoff: 'fetzen', farbe: DAUNEN, r: [4, 9], kraft: .6, liegt: 1 }); },
+    stirbt: (st, x, b, f) => { splitter(st, x, b - 60, b, 20, { stoff: 'fetzen', farbe: DAUNEN, r: [4, 12], kraft: .8, liegt: 1.8 }); tusche(st, x, b - 50, b, 100, -1); st.after(f * .8, () => auf(st, x, b, KALT, 120)); } },
+  lehnstuhl: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 10 * k, { stoff: 'holz', r: [4, 13], winkel, liegt: 1.3 }); splitter(st, x, y, b, 7 * k, { stoff: 'fetzen', farbe: LIVREE, r: [5, 13], kraft: .6, winkel, liegt: 1.2 }); }, .95, WARM), hit: .58, hoch: .9 },
+  leibjaeger: { gang: 'fern', hit: .50, schwer: .7, liegt: .8, atem: [3.2, 40, 190],
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'fetzen', farbe: LEDER, r: [5, 12], kraft: .7, winkel: seite(dir), liegt: 1 }); tusche(st, x, y, b, 110 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { if (!t) spritzer(st, x, y, { r: 180, dir, boden: b }); splitter(st, x, y, b, 6, { stoff: 'holz', r: [3, 9], kraft: .9 }); schwer(st, x, y, b, .8, KALT); },
+    stirbt: (st, x, b, f) => st.after(f, () => { staub(st, x, b, { r: 230, al: .8, dur: 1.1, farbe: SAND }); splitter(st, x - 60, b - 20, b, 8, { stoff: 'holz', r: [4, 12], kraft: .6, liegt: 1.4 }); tusche(st, x, b - 40, b, 150, 1); schein(st, x, b - 70, 520, KALT, 1.3, 1.2); st.shake(8); }) },
+  leermantel: { gang: 'taumel', hit: .54, schwer: .15, liegt: .7, heim: { salto: undefined, hoch: .5 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 10 * k, { stoff: 'fetzen', farbe: LIVREE, r: [5, 14], kraft: .7, winkel: seite(dir), liegt: 1.2 }); staub(st, x, y + 40, { r: 110 * k, al: .5, dur: .8, farbe: SAND }); },
+    trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 130); st.shake(4); },
+    stirbt: (st, x, b, f) => { splitter(st, x, b - 100, b, 12, { stoff: 'fetzen', farbe: LIVREE, r: [6, 16], kraft: .6, liegt: 1.4 }); st.after(f, () => { rauch(st, x, b - 26, { r: 80, n: 4, weit: 90, al: .4, farbe: SAND, steig: 20, dur: 1.4 }); tusche(st, x, b - 10, b, 130, 1); }); } },
+  mundschenk: { gang: 'taumel', hit: .58, schwer: .6, liegt: .7, heim: { salto: undefined, hoch: .3 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 5 * k, { stoff: 'fetzen', farbe: LIVREE, r: [5, 12], kraft: .6, winkel: seite(dir), liegt: 1 }); tusche(st, x, y, b, 100 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { if (!t) spritzer(st, x, y, { r: 120, dir, boden: b }); splitter(st, x, y, b, 5, { stoff: 'blech', r: [4, 10], kraft: .7 }); schwer(st, x, y, b, .7, KALT); },
+    stirbt: (st, x, b, f) => st.after(f, () => { splitter(st, x - 40, b - 30, b, 7, { stoff: 'blech', r: [4, 12], kraft: .6, liegt: 1.5 }); for (const d of [-1, 1]) tusche(st, x - 30, b - 20, b, 140, d); staub(st, x, b, { r: 210, al: .7, dur: 1, farbe: SAND }); schein(st, x, b - 60, 500, KALT, 1.2, 1.1); st.shake(7); }) },
   weidenkerl: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 14 * k, { stoff: 'holz', farbe: RINDE, r: [4, 14], winkel, liegt: 1.3 }); splitter(st, x, y - 60, b, 6 * k, { stoff: 'fetzen', farbe: LAUB, r: [4, 10], kraft: .6, winkel, liegt: 1.3 }); tusche(st, x, y, b, 110 * k, winkel && winkel[1] < 0 ? -1 : 1); }, .95, KALT), hit: .62, hoch: .5 },
 };
 const KRUSTE: readonly [V3, V3] = [[.02, .02, .025], [.19, .17, .17]];

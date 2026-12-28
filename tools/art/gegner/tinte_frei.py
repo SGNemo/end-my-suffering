@@ -2,7 +2,9 @@
 danach `python -I tinte_frei.py sauber <name,…>`: Dünnes, das in die Luft ragt (Tintenadern, Zweige, Fäden), fällt weg, Hände, Krallen und Zehen in den Kästen bleiben. Läuft im Arbeitsordner."""
 import sys,numpy as np,cv2
 from scipy import ndimage as nd
-A=dict(torfmann=(6,[(140,960,300,1120),(500,850,720,1090),(230,1580,760,1740)]),tintenhirsch=(5,[(140,60,640,720)]),galgenrabe=(5,[(200,850,1300,1125),(280,150,420,300)]),alraune=(6,[(80,1060,260,1380),(720,1080,950,1390),(330,110,770,490)]),weidenkerl=(7,[(40,1020,230,1230),(730,1000,960,1270)]))
+A=dict(torfmann=(6,[(140,960,300,1120),(500,850,720,1090),(230,1580,760,1740)]),tintenhirsch=(5,[(140,60,640,720)]),galgenrabe=(5,[(200,850,1300,1125),(280,150,420,300)]),alraune=(6,[(80,1060,260,1380),(720,1080,950,1390),(330,110,770,490)]),weidenkerl=(7,[(40,1020,230,1230),(730,1000,960,1270)]),
+    lehnstuhl=(5,[(540,420,960,680),(1000,440,1240,660),(560,860,1440,1100),(1040,40,1330,120)]),hofgans=(6,[(0,0,500,420),(600,1500,1500,1950),(1500,850,2000,1300)]),
+    **{n:(6,[(40,880,260,1160),(690,880,960,1160)]) for n in ('herold','zofe','henker','leibjaeger','leermantel','mundschenk')})   # Akt 2: Vorderansicht aus <name>_rundum.jpg, die Hände sind dort leer
 if sys.argv[1]=='umriss':
     import onnxruntime as o
     so=o.SessionOptions(); so.enable_cpu_mem_arena=False; so.enable_mem_pattern=False; s=o.InferenceSession(sys.argv[2],so,providers=['CPUExecutionProvider']); i=s.get_inputs()[0]
