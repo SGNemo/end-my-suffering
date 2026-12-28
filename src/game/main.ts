@@ -33,7 +33,8 @@ import { Wegboden } from './wegboden.ts';
 import { Orte } from './orte.ts';
 import { Szenen } from './szenen.ts';
 import { Geschichte } from './geschichte.ts';
-import { ANFANG, GEFALLEN, meute, nachSieg, NIEDERLAGE, UNTERWEGS, unterwegs, type Seite } from './geschichtstext.ts';
+import { ANFANG, GEFALLEN, meute, nachSieg, NIEDERLAGE, UNTERWEGS, type Seite } from './geschichtstext.ts';
+import { AKTE, aktName, aktVon, DANACH, MITTE, MITTE_SPALTE, offen, VOR_TOD, type AktNr, type Szene } from './akte.ts';
 import { antwort, antwortHtml, fest, liste } from './kurztext.ts';
 import { CHEFBILD } from './chef/index.ts';
 import { CHEFTEXT, ORTTEXT, bilanz } from './chef/texte.ts';
@@ -240,7 +241,7 @@ async function playRun(alt: Run | null = null, lang = false): Promise<void> {
     else { const ids = R.startOffer(r), i = await ui.pickCard(k++ ? 'Und eine zweite Karte' : 'Womit beginnt deine Kette?', k > 1 ? 'Dein Lohn aus der Finsternis.' : 'Jede Karte sagt: Wenn das passiert, passiert auch das. Karten lösen sich gegenseitig aus.', ids, r.cards.length ? syn(r) : () => ({ cards: [], troops: [] }), true); r.cards.push(ids[i]!); sfx.karte(); }
   }
   R.startLohn(r, save.meta);
-  await weiter(r);
+  await aktTitel(r); await weiter(r);
 }
 /** Ein Stück Geschichte. Mit `einmal` läuft es nur, solange es niemand gesehen hat. */
 async function erzaehle(seiten: Seite[], los: string, einmal = ''): Promise<void> {
@@ -255,9 +256,26 @@ async function weiter(r: Run): Promise<void> {
     R.enter(r, p);
     if (p.kind === 'ereignis') await (p.event ? event(r, p) : hinterhalt(r, p)); else if (p.kind === 'feuer') await fireplace(r); else if (p.kind === 'shop') await shop(r);
     else await kampf(r, p);
-    if (!r.done && !dbg.auto) { if (p.kind === 'boss') await zeige(unterwegs(r.akt, R.etappe(R.chef(r)).ort, r.akt === r.route.length - 1)); else if (r.troops.length >= MAX_TROOPS) await zeige(meute(r.troops.map(t => t.id))); }
+    if (!r.done && !dbg.auto) await zwischendurch(r, p);
   }
   await finish(r);
+}
+/** Was die Geschichte nach einem Feld erzählt: neuer Akt, eine Szene oder nichts. */
+async function zwischendurch(r: Run, p: MapNode): Promise<void> {
+  if (p.kind === 'boss') {
+    const vor = aktVon(r.route[r.akt - 1]!); await aktSzene(r, DANACH[vor]); if (aktVon(R.chef(r)) !== vor) await aktTitel(r);
+  } else if (R.chef(r) === 'tod' && p.kind === 'feuer') for (const s of VOR_TOD) await aktSzene(r, [s]); else if (p.col === MITTE_SPALTE && await aktSzene(r, MITTE[aktVon(R.chef(r))])) return;
+  else if (r.troops.length >= MAX_TROOPS) await zeige(meute(r.troops.map(t => t.id)));
+}
+const bildDa = (bild: string): boolean => !!BILD[`p_story_${bild}`];
+/** Zeigt die erste Szene der Liste, die noch neu ist und deren Bild es gibt. Sagt, ob eine lief. */
+async function aktSzene(r: Run, liste: Szene[]): Promise<boolean> {
+  await gleich(geschichtsBilder(true)); const s = offen(liste, save.set.intros, R.etappe(R.chef(r)).ort, bildDa)[0]; if (!s) return false; await erzaehle([s.seite], 'Weiter', s.id); return true;
+}
+/** Am Anfang eines Akts sein Titel: beim ersten Mal ganz, danach nur kurz. */
+async function aktTitel(r: Run): Promise<void> { if (!dbg.auto) await aktZeigen(aktVon(R.chef(r)), !save.set.intros.includes(`akt-${aktVon(R.chef(r))}`)); }
+async function aktZeigen(nr: AktNr, ganz: boolean): Promise<void> {
+  await gleich(geschichtsBilder(true)); const a = AKTE[nr], s = a.ersatz && !bildDa(a.titel.bild) ? { ...a.titel, bild: a.ersatz } : a.titel; await geschichte.akt(ui, a.nr, a.name, s, !ganz, save.set.calm, () => sfx.geschichte('seite')); if (ganz && !save.set.intros.includes(`akt-${nr}`)) { save.set.intros.push(`akt-${nr}`); keep(); }
 }
 /** Ein Bild von unterwegs, jedes nur beim ersten Mal. */
 const zeige = (was: keyof typeof UNTERWEGS): Promise<void> => erzaehle([UNTERWEGS[was]], 'Weiter', `unterwegs-${was}`);
@@ -358,8 +376,8 @@ async function finish(r: Run): Promise<void> {
   vergiss(); const before = save.meta.glut, vorher = R.offeneGefaehrten(save.meta), heldenVor = offeneHelden(save.meta), finsterVor = R.finsterFrei(save.meta), lohnVor = save.meta.finster; const neu = R.finishRun(r, save.meta).sort((a, b) => STUFEN[CARDS[b].stufe].rang - STUFEN[CARDS[a].stufe].rang); const neueG = R.offeneGefaehrten(save.meta).filter(t => !vorher.includes(t)); keep(); dbg.last = { won: r.won, stage: r.stage, cards: r.cards }; ui.show('hud', false); stage.veil = .6; if (r.won) sfx.sieg();
   const m = save.meta, neuH = offeneHelden(m).filter(h => !heldenVor.includes(h)), kauf = R.angebot(m), geht = kauf.filter(a => a.preis <= m.glut), next = kauf[0] && { cost: kauf[0].preis }, nenn = (a: (typeof kauf)[number]): string => a.art === 'stufe' ? HERD[a.id as keyof typeof HERD].name : `Build ${BUILDS[a.id as keyof typeof BUILDS].name}`, dazu = [neuH.length ? `${neuH.map(h => HELDEN[h].name).join(' und ')} ${neuH.length > 1 ? 'ziehen' : 'zieht'} ab jetzt mit dir los.` : '', m.finster > lohnVor ? `Finsternis ${m.finster} geschafft: ${FINSTERNIS.stufen[m.finster - 1]!.lohn}` : !finsterVor && R.finsterFrei(m) ? 'Neu: Finsternis, schwerere Wege mit eigenem Lohn.' : ''].filter(Boolean), B_ = bilanz(r, r.stage - r.akt * R.STAGES === R.felder(R.chef(r)) - 1), g = m.glut, k = next ? Math.min(1, g / next.cost) : 1;
   dbg.state = 'ende'; musik(r.won ? r.lang ? 'abspann' : 'sieg' : 'niederlage');
-  if (r.won) await erzaehle(nachSieg(!!r.lang, heldId(save.set.held)), r.lang ? 'Weiter' : 'Zurück ans Feuer'); else if (!giveUp) { await gleich(geschichtsBilder(true)); await geschichte.blatt(NIEDERLAGE[0]!, 0, save.set.calm); }
-  await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ende ${r.won ? 'gut' : ''}`, sub: r.won || giveUp ? B_.text : `<em>${GEFALLEN[R.etappe(R.chef(r)).ort]}</em>${B_.text}`,
+  if (r.won) await erzaehle(nachSieg(!!r.lang, heldId(save.set.held), bildDa), r.lang ? 'Weiter' : 'Zurück ans Feuer'); else if (!giveUp) { await gleich(geschichtsBilder(true)); await geschichte.blatt(NIEDERLAGE[0]!, 0, save.set.calm); }
+  await ui.choose({ title: r.won ? B_.titel : giveUp ? 'Run beendet' : `Besiegt von: ${r.killer}`, cls: `ergebnis ende ${r.won ? 'gut' : ''}`, sub: r.won || giveUp ? B_.text : `<small class="akt">${aktName(r.route, r.akt)}</small><em>${GEFALLEN[R.etappe(R.chef(r)).ort]}</em>${B_.text}`,
     extra: `<div class="werte"><span><b>${r.stage + (r.won ? 1 : 0)}<small> von ${R.stationen(r)}</small></b>Stationen</span><span><b>${r.longest}</b>längste Kette</span><span><b>${r.seen.size}</b>verschiedene Ketten</span><span class="glut"><b>${icon('glut')}+${r.glut}</b>Glut</span></div>
       <div class="herdstand"><p>${dazu.length ? `<b>${dazu.join(' ')}</b><br>` : ''}${!next ? 'Am Herdfeuer brennt alles, was brennen kann' : geht.length ? `<b>Am Herdfeuer kannst du dir etwas aussuchen:</b> ${[...new Set(geht.map(nenn))].slice(0, 2).join(', ')}${geht.length > 2 ? ' und mehr' : ''}` : `Noch <b>${next.cost - g} Glut</b> bis ${nenn(kauf[0]!)}`}</p><i ${geht.length || !next ? 'hidden' : ''} style="--v:${save.set.calm ? 0 : Math.max(0, next ? (g - r.glut) / next.cost : 1)};--n:${k}"></i></div>
       ${neu.length + neueG.length ? `<div class="neukarten"><h3>${neueG.length ? `${neueG.length === 1 ? 'Neuer Gefährte' : 'Neue Gefährten'}: ${neueG.map(t => TROOPS[t].name).join(' und ')}${neu.length ? `, dazu ${neu.length === 1 ? 'eine neue Karte' : `${neu.length} neue Karten`}` : ''}` : `Neues Wissen: ${neu.length === 1 ? 'eine Karte' : `${neu.length} Karten`} mehr ab dem nächsten Run`}</h3><div>${neueG.map(t => `<span class="card klein ${TROOP_CLS.replace('card ', '')}" style="--c:${COL[TROOPS[t].farbe]}">${gefKarte(t, `<p>${TROOPS[t].ruf}</p>`)}</span>`).join('')}${neu.slice(0, 5 - neueG.length).map(c => `<span class="card klein ${stufeCls(c)}" style="--c:${COL[CARDS[c].farbe]}">${cardHtml(c)}</span>`).join('')}</div>${neu.length + neueG.length > 5 ? `<small>und ${neu.length + neueG.length - 5} weitere</small>` : ''}</div>` : `<div class="zug"><p>Damit bist du gezogen</p><div class="hand"><div>${r.cards.map(kleinbild).join('')}</div></div></div>`}`,
@@ -387,7 +405,7 @@ async function home(): Promise<void> {
     const m = save.meta, alt = R.entpacke(save.run); run = null; lager.hide(); stage.reset(); if (stage.world.ort !== 'wald' && stage.world.ort !== 'moor') stage.world.setze('wald'); stage.veil = 0; stage.fire = 1.5 + 1.4 * R.herdGlanz(m); ui.show('hud', false); await menue(true); dbg.state = 'herd'; danach('kampf'); musik('walzer'); void heldenBilder(false).catch(() => {}); void herdBilder(false).catch(() => {}); if (!save.set.intros.includes('anfang-zeit')) void geschichtsBilder(false).catch(() => {}); const geht = R.angebot(m).filter(a => a.preis <= m.glut).length;
     const punkt = (n: string, r: Regung = '', klein = ''): string => `<b data-r="${r}">${n}</b>${klein ? `<small>${klein}</small>` : ''}`;
     const wahl = ui.choose({ title: 'End My Suffering', sub: 'Demo', cls: `herd ${2 + (alt ? 1 : 0) + (R.langFrei(m) ? 1 : 0) > 3 ? 'dicht' : ''}`, opts: [
-      ...(alt ? [{ html: punkt('Weiterspielen', 'los', R.etappe(R.chef(alt)).name), cls: 'punkt erst' }] : []),
+      ...(alt ? [{ html: punkt('Weiterspielen', 'los', `${AKTE[aktVon(R.chef(alt))].nr}, ${R.etappe(R.chef(alt)).name}`), cls: 'punkt erst' }] : []),
       { html: punkt(m.runs || alt ? 'Neuer Run' : 'Run starten', 'los'), cls: `punkt ${alt ? '' : 'erst'}` },
       ...(R.langFrei(m) ? [{ html: punkt('Der lange Weg', 'lang', 'alle Bosse, über 30 Minuten'), cls: 'punkt' }] : []),
       { html: `${punkt('Herdfeuer', 'herd', geht ? 'du hast genug Glut' : 'Stärke, Builds, Taten')}<span class="preis">${icon('glut')}${m.glut}</span>`, cls: `punkt feuer ${geht ? 'lockt' : ''}` },
@@ -444,7 +462,7 @@ async function zeigMenue(was: string, akt = 0, saat = 5): Promise<void> { geschi
   if (was === 'shopvoll') r.zaehne = 90;
   if (was === 'wahl') heilt(Math.round(r.maxHp * NACH_KAMPF)); if (was === 'zwischen') { heilt(r.maxHp - r.hp); r.hp = r.maxHp; }
   if (was === 'zwischen') { const o = ORTTEXT[R.etappe(R.chef(r)).ort]; void ui.choose({ title: CHEFTEXT[r.route[r.akt]!].sieg, sub: o.text, cls: 'ergebnis gut', opts: [{ html: o.los, cls: 'btn' }], foot: `Du hast dich ausgeruht und bist wieder bei vollem Leben: ${r.hp} von ${r.maxHp}.` }); return; }
-  void ({ erwachen: () => erwachen(r), wahl: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne. +12 Leben. Längste Kette: 6 Glieder. 2 neue Ketten entdeckt.', R.offer(r).slice(0, 3)), wahl5: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne.', ['klinge', 'himmel', 'rausch', 'henker', 'adern']), shop: () => shop(r), shopvoll: () => shop(r), feuer: () => fireplace(r), deck: () => deck(r), besser: () => verbessern(r), ausbau: () => ausbauen(r), austausch: () => austausch(r, 'schwan'), ende: () => { r.done = true; r.killer = 'Moorkröte'; r.stage = 5; r.longest = 7; return finish(r); }, sieg: () => { r.done = r.won = true; r.stage = 26; r.longest = 14; return finish(r); }, unterwegs: async () => { for (const s of Object.values(UNTERWEGS)) await erzaehle([s], 'Weiter'); }, sieglang: () => { r.done = r.won = r.lang = true; r.stage = 26; r.longest = 14; return finish(r); } } as Record<string, () => unknown>)[was]?.();
+  void ({ erwachen: () => erwachen(r), wahl: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne. +12 Leben. Längste Kette: 6 Glieder. 2 neue Ketten entdeckt.', R.offer(r).slice(0, 3)), wahl5: () => cardPick(r, 'Gewonnen. Wähle eine Karte', '+7 Zähne.', ['klinge', 'himmel', 'rausch', 'henker', 'adern']), shop: () => shop(r), shopvoll: () => shop(r), feuer: () => fireplace(r), deck: () => deck(r), besser: () => verbessern(r), ausbau: () => ausbauen(r), austausch: () => austausch(r, 'schwan'), ende: () => { r.done = true; r.killer = 'Moorkröte'; r.stage = 5; r.longest = 7; return finish(r); }, sieg: () => { r.done = r.won = true; r.stage = 26; r.longest = 14; return finish(r); }, unterwegs: async () => { for (const s of Object.values(UNTERWEGS)) await erzaehle([s], 'Weiter'); }, zwischenakt: async () => { await zwischendurch(r, { ...r.map[0]!, kind: 'boss' }); await weiter(r); }, akte: async () => { for (const n of [0, 1, 2, 3] as const) { await aktZeigen(n, true); await aktZeigen(n, false); } }, szenen: async () => { for (const s of [...Object.values(MITTE).flat(), ...Object.values(DANACH).flat(), ...VOR_TOD]) if (bildDa(s.seite.bild)) await erzaehle([s.seite], 'Weiter'); }, sieglang: () => { r.done = r.won = r.lang = true; r.stage = 26; r.longest = 14; return finish(r); } } as Record<string, () => unknown>)[was]?.();
 }
 
 // ---------- Start ----------
