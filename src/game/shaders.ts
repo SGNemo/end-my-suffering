@@ -153,7 +153,7 @@ uniform vec2 uPos,uScl; uniform vec4 uKa; uniform float uRot,uFlip; out vec2 vK,
 void main(){ vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1); vK=mix(uKa.xy,uKa.zw,c); vec2 q=vK*uScl; q.x*=uFlip; float s=sin(uRot),k=cos(uRot); q=vec2(q.x*k-q.y*s,q.x*s+q.y*k); vP=uPos+q; gl_Position=vec4(vP/vec2(960.,-540.)+vec2(-1.,1.),0.,1.); }`;
 export const FS_GEG = `${HEAD}
 in vec2 vK,vP; out vec4 o; uniform sampler2D uC,uL_,uV,uR,uUmg; ${LIGHTS}
-uniform vec2 uBew; uniform float uSchu,uGlut,uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm,uFuss,uNass; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
+uniform vec2 uBew; uniform float uSchu,uGlut,uTinte,uDim,uHi,uWh,uDie,uAl,uFlip,uQ,uVm,uFuss,uNass; uniform vec4 uTintC,uA,uB,uKa; uniform vec2 uAa,uBa,uAtlas; uniform vec3 uRim,uTint,uWet,uMond; uniform int uMode;
 vec4 hol(sampler2D t,vec2 k,vec4 f,vec2 an){ vec2 p=k+an; if(p.x<.5||p.y<.5||p.x>f.z-.5||p.y>f.w-.5) return vec4(0.); return texture(t,(f.xy+p)/uAtlas); }
 vec2 weg(vec2 k){ vec2 p=clamp(k+uAa,vec2(2.),uA.zw-2.), g=texture(uV,(uA.xy+p)/uAtlas).rg, m=dot(g,g)>0.?g*255./127.5-1.:vec2(0.); m*=-abs(m)*uVm; /* Blender schreibt den Weg vom nächsten Bild zurück, darum das Minus: ohne lief jede Figur zwischen zwei Bildern rückwärts und sprang dann vor */ return m*step(.04,max(abs(m.x),abs(m.y))); }
 void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*uQ),i<3?1.:.5);   // welche Stelle kommt bis jetzt hierher?
@@ -172,13 +172,14 @@ void main(){ vec2 m=weg(vK); if(uQ>.001) for(int i=0;i<5;i++) m=mix(m,weg(vK-m*u
     float eo=(1.-(hol(uC,ka+fl*vec2(-.35,-1.)*w1*.7,uA,uAa).a+hol(uC,ka+fl*vec2(-.25,-1.)*w1*1.9,uA,uAa).a)*.5)*mix(.4,1.,sst(.15,.7,hint)), el=1.-hol(uC,ka+vec2(-1.,-.25)*fl*w1*1.15,uA,uAa).a, er=1.-hol(uC,ka+vec2(1.,-.25)*fl*w1*1.15,uA,uAa).a;
     eo*=exp(-weit*.05); el*=exp(-weit*.05); er*=exp(-weit*.05); vec3 kl=.25+.75*C/(max(C.r,max(C.g,C.b))+.02); float unten=sst(4.,70.,-vK.y*uFuss); // am Boden keine Kante, dort steht er im Schatten
     c+=kl*unten*(1.-.6*uDim*(1.-uHi))*((uMond*2.3+uWet*.8)*(eo+.30*er*sst(.1,.6,hint))+min(EL,vec3(1.6))*el*.26*sst(.1,.6,l.r)+min(ER,vec3(1.6))*er*.26*sst(.1,.6,l.g)); }
+  float ti=0.; if(uTinte>0.){ float h_=max(C.r,max(C.g,C.b)), n_=min(C.r,min(C.g,C.b)); ti=1.-sst(.08,.26,(h_-n_)/(h_+.004)); c+=C*uTinte*ti*(1.-.5*uDim*(1.-uHi)); } // Tuschezeichnung am Körper: Das Papier bleibt auch im Dunkeln und dicht am Boden knapp lesbar, flach und ohne Lichtseite. Man erkennt es daran, dass es keine Farbe hat
   float lum=dot(C,vec3(.3,.55,.15)); if(uNass>0.) c+=uNass*(EH*.55+(EL+ER)*.35)*pow(clamp(lum*1.35,0.,1.),3.)*.5; // nasses Fell, Metall und Tuch glänzt auf, wo es hell ist
   // Ort: Die Figur bekommt das Licht, das von der Welt hinter ihr zurückkommt, ihre Farbe zieht dorthin, um ihren Rand greift die Welt herum, zum Boden hin steht sie in deren Schleier
   { vec3 U=texture(uUmg,vec2(vP.x/1920.,1.-vP.y/1080.)).rgb; U*=U; float lu=dot(U,vec3(.3,.55,.15)); vec3 ut=min(U/(lu+.003),vec3(2.2)); float lc=dot(c,vec3(.3,.55,.15)), rand=0., f_=uFuss>0.?1./uFuss:2.; for(int i=0;i<4;i++){ float w4=1.571*float(i)+.6; rand+=hol(uC,ka+vec2(cos(w4),sin(w4))*5.*f_,uA,uAa).a*.25; } rand=1.-rand;
     c+=C*U*2.; c=mix(c,lc*ut,.55*(1.-l.b)); c+=U*rand*1.4; float tief=1.-sst(6.,150.,-vK.y*uFuss); c=mix(c,U,.12+.18*tief); }
   c=mix(c,uTintC.rgb*(dot(c,vec3(.33))*1.5+lum*.10),uTintC.a*.75); c=pow(max(c,0.),vec3(.4545));
   c=max(mix(vec3(dot(c,vec3(.3,.55,.15))),c,1.02),0.); c=mix(c,c*c*(3.-2.*c),.75);   // kräftiger wie ein Foto: tiefe Schatten, satte eigene Farben
-  c*=mix(.5,1.,sst(-4.,60.,-vK.y*uFuss))*mix(.74,1.06,sst(0.,250.,-vK.y*uFuss));   // am Boden nimmt die Umgebung das Licht weg, sonst schwebt die Figur
+  c*=mix(mix(.5,1.,sst(-4.,60.,-vK.y*uFuss))*mix(.74,1.06,sst(0.,250.,-vK.y*uFuss)),1.,ti*.7);   // am Boden nimmt die Umgebung das Licht weg, sonst schwebt die Figur
   c=mix(c,vec3(1.,.97,.9),uWh*.85);
   float A_=a*k_*uAl; o=vec4(c*A_,A_); }`;
 /** Der Anime-Held: immer in voller Farbe, heller Außenrand, harte Lichtkante zur nächsten Lichtquelle. */

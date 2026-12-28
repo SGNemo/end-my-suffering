@@ -1,6 +1,7 @@
 /** Zeigt, was ein Gegner oder eine Truppe im Kampf tut, Bild für Bild und unabhängig vom Rechner:
  *  node tools/wesen.mjs <ordner> <figur> <angriff|treffer|tod|ruhe|gross> [auflösung .25..1] [bilder/s] [sekunden] [etappe]
  *  Gefährten: `gross` zeigt den großen Moment, LADUNG=0..1 den Ladestand dabei und in Ruhe, LADUNG=steigt füllt ihn nach und nach, DAZU=<id,id> wer daneben steht, AUSBAU=1 wie sie ausgebaut aussehen.
+ *  Regeln der Tintengegner: `steht` (Torfmann, fällt und kommt wieder hoch, 4 s), `scharrt`, `stolpert` (Hirsch), `schrei` (Alraune), `saugt` (Weidenkerl).
  *  Umgebung NUR=4,12 speichert nur diese Bilder, SAAT=<zahl> hält den Zufall fest, SEITE=<html> nimmt einen anderen Bau (Vorher und Nachher). */
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,6 +20,9 @@ await p.evaluate(([figur, truppe, was, q, lad]) => {
   const s = window.__spiel, f = s.fight, e = f.c.enemies, ich = e[0], main = { hp: 130, shield: 0, charge: 0 }, H = (i, x = {}) => ({ uid: e[i].uid, dmg: 14, hp: 20, bleed: 0, gift: 0, brand: 0, zunder: 0, dead: false, ...x }), basis = { i: 0, parent: -1, amount: 12, krit: false, hits: [], mods: [], main }; f.vor = .3; s.stage.r.quality = q; s.stage.r.resize();
   if (lad === 'steigt') for (let i = 0; i <= 6; i++) s.stage.after(.2 + i * .42, () => { for (const t of f.c.troops) f.gefaehrten({ ...basis, ladung: { [t.id]: i / 6 } }); }); else if (lad) for (const t of f.c.troops) f.gefaehrten({ ...basis, ladung: { [t.id]: +lad } }); if (was === 'ruhe') return;
   if (was === 'gross') return f.step({ ...basis, by: figur, kind: 'gross', actor: figur, hits: figur === 'knecht' ? [H(0)] : ['egel', 'priesterin', 'kraehe', 'knochen', 'ranke', 'schwan', 'zinn', 'maeher'].includes(figur) ? e.map((_, i) => H(i)) : [] }, 1, 0);
+  const T = (t, x = {}) => f.step({ ...basis, amount: 14, by: 'gegner', kind: 'tinte', tinte: t, actor: ich.uid, hits: [H(0, { dmg: 0 })], ...x }, 1, 0), faellt = x => f.step({ ...basis, by: 'klinge', kind: 'schlag', actor: 'main', hits: [H(0, { hp: 0, dead: true, ...x })] }, 1, 0);
+  if (was === 'steht') { faellt({ wartet: true }); return s.stage.after(2.6, () => T('steht')); } if (was === 'schrei') { faellt(); return s.stage.after(.5, () => T('schrei', { hits: [H(0, { dmg: 0, hp: 0, dead: true })] })); }
+  if (was === 'stolpert') { T('scharrt'); return s.stage.after(1, () => T('stolpert')); } if (was === 'scharrt' || was === 'saugt') return T(was);
   if (!truppe) return was === 'angriff' ? f.step({ ...basis, by: 'gegner', kind: 'angriff', actor: ich.uid, onMain: { dmg: 12, blocked: 0, broke: false, guarded: false } }, 1, 0) : f.step({ ...basis, by: 'klinge', kind: 'schlag', actor: 'main', hits: [H(0, was === 'tod' ? { hp: 0, dead: true } : {})] }, 1, 0);
   if (was !== 'angriff') return f.step({ ...basis, by: 'gegner', kind: 'angriff', actor: ich.uid, troop: { id: figur, dmg: 12, hp: was === 'tod' ? 0 : 20 }, ...(was === 'zerfall' ? { passiv: ['knochen'] } : {}) }, 1, 0);
   const art = { priesterin: ['blitz', 3], wolf: ['biss', 1], egel: ['biss', 1], knecht: ['schlag', 1], kroete: ['schild', 0], irrlicht: ['scherben', 3], kraehe: ['gift', 1], knochen: ['schlag', 1], ranke: ['schlag', 1], schwan: ['schlag', 1], reh: ['schlag', 1], falada: ['schlag', 1], zinn: ['schlag', 1], maeher: ['schlag', 3] }[figur];
