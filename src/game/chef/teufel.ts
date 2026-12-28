@@ -6,7 +6,7 @@ import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { WAIT } from '../../core/pace.ts';
 import { Blattfigur } from '../bossblatt.ts';
-import { TEUFEL_P as P } from '../bossposen.ts';
+import { TEUFEL_P as P, mitRuhe } from '../bossposen.ts';
 import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
 import type { Zeichnung } from '../heldlicht.ts';
@@ -68,7 +68,7 @@ function faerbe(c: Zeichnung, s: Stand, S: number): Zeichnung {
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, c = a.clip, s = von(a), q = c?.n === 'a' ? t - c.t0 : -1, ende = c ? c.hit + c.hold + c.back : 0, schlaegt = !!c && q >= 0 && q < ende, zuckt = c?.n === 't' && t - c.t0 < c.hit + c.back, matt = t < a.benommen || !!a.dead, zorn = klemm((t - s.zorn) / .6);
   const J = jetzt(st, a), da = J?.sicht ?? 1, eigen = eigenesEnde(a), S = Math.max(.6, 1.5 * st.r.quality), b = (J?.key ?? String(Math.floor(t * (schlaegt ? 24 : 12)) * 8 + (matt ? 1 : schlaegt ? 2 : zuckt ? 3 : 0))) + s.glueht + s.da; if (b !== blatt) {
-    blatt = b; const U = (t + 3) % 11, R = zorn > .5 ? P.zorn : st.calm ? P.ruhe : U < 2.6 ? P.blickt : U > 6 && U < 8 ? P.mustert : P.ruhe, z = J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(matt ? P.matt : schlaegt ? q < c!.hit * .8 ? P.holt : P.haelt : zuckt ? P.zuck : R, x, y, 1 / 12, t, S, HB);
+    blatt = b; const U = (t + 3) % 11, R = zorn > .5 ? P.zorn : st.calm ? P.ruhe : mitRuhe(t, P, U < 2.6 ? P.blickt : U > 6 && U < 8 ? P.mustert : P.ruhe), z = J ? maleSatz(F, J, x, y, 1 / 12, t, S, HB) : F.male(matt ? P.matt : schlaegt ? q < c!.hit * .8 ? P.holt : P.haelt : zuckt ? P.zuck : R, x, y, 1 / 12, t, S, HB);
     s.haar = HAARNAMEN.map((n, i) => F.ort(n, s.haar[i]!)); s.augen = F.augen(); s.hand = F.ort('hand', s.hand); st.r.heroPic(FIGUR, faerbe(z as Zeichnung, s, S));
   }
   if (eigen) die = 0; const m = a.scale * (J?.gross ?? 1), k = (1 - die) * born * da, an = klemm((t - s.seit) / .35), stolz = s.glueht === 1 ? an : 0, brennt = s.glueht === 0 ? an : 0, L: V3 = [1, .22 + .36 * stolz, .05 + .08 * stolz], puls = st.calm ? 1 : .88 + .12 * Math.sin(t * 2.4);

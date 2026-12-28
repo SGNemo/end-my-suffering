@@ -4,7 +4,7 @@ Schreibt die Posen ohne Speere als einhorn_<pose>.png und den Schaft selbst (aus
 import cv2, os, sys, shutil, numpy as np
 import boss
 q_, z_ = sys.argv[1:3]; os.makedirs(z_, exist_ok=True); D = boss.B['einhorn']; os.environ['FREI'] = 'hart,ganz'; P = boss.blaetter('einhorn', q_)
-VIERT = {'k2': [(920, 365, 1085, 333)], 'l2': [(745, 592, 915, 565)]}  # auf dem Kampfblatt steckt im Galopp ein Speer zu viel
+VIERT = {'k2': [(920, 365, 1085, 333)], 'l2': [(745, 592, 915, 565)], 't2': [(845, 437, 1025, 415)]}  # auf dem Kampfblatt steckt im Galopp ein Speer zu viel
 def abstand(h, w, a):
     y, x = np.mgrid[:h, :w].astype('f'); x0, y0, x1, y1 = a; l = np.hypot(x1 - x0, y1 - y0); u, v = (x1 - x0) / l, (y1 - y0) / l; return (x - x0) * u + (y - y0) * v, (y - y0) * u - (x - x0) * v, l
 for k, p in P.items():

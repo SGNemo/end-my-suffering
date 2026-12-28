@@ -5,7 +5,7 @@
 import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
-import { GEIST_P as P } from '../bossposen.ts';
+import { GEIST_P as P, mitRuhe } from '../bossposen.ts';
 import { HB } from '../gl.ts';
 import type { V3 } from '../gl.ts';
 import type { Zeichnung } from '../heldlicht.ts';
@@ -132,7 +132,7 @@ bewegt('geist', {
   },
 });
 /** In der Ruhe hängt er still in der Luft. Je größer, desto mehr nimmt er sich den Raum. */
-const ruhe = (t: number, calm: boolean, g: number) => { const u = t % 9.6; return calm ? P.schwebt : g >= 4 ? (u < 4.4 ? P.thront : u < 6.6 ? P.waechst : P.mustert) : u < 4.2 ? P.schwebt : u < 5.9 ? P.senkt : u < 7.8 ? P.mustert : P.reckt; };
+const ruhe = (t: number, calm: boolean, g: number) => { const u = t % 9.6; return calm ? P.schwebt : mitRuhe(t, P, g >= 4 ? (u < 4.4 ? P.thront : u < 6.6 ? P.waechst : P.mustert) : u < 4.2 ? P.schwebt : u < 5.9 ? P.senkt : u < 7.8 ? P.mustert : P.reckt); };
 /** Hinter Glas: Er drückt gegen die Wand, reißt an den Ketten, schaut hinaus. */ const gefangen = (t: number) => { const u = t % 2.1; return u < .7 ? P.greift : u < 1.3 ? P.zerrt : u < 1.6 ? P.reisst : P.haelt; };
 function male(st: Stage, a: Actor, x: number, y: number, sy: number, o: Pose, die: number, born: number): void {
   const F = figur; if (!F) return; const t = st.t, dt = S.zuletzt < 0 || t < S.zuletzt ? 0 : Math.min(.1, t - S.zuletzt); S.zuletzt = t; const drin = S.drin !== null, eigen = eigenesEnde(a), J = drin && !S.sog ? null : jetzt(st, a), da = J?.sicht ?? 1; if (eigen) die = 0;

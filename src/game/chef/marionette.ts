@@ -7,7 +7,7 @@ import { toeneLaden } from '../audio.ts';
 import { BILD } from '../assets.ts';
 import { Blattfigur } from '../bossblatt.ts';
 import type { Blattpose } from '../bossblatt.ts';
-import { MARIONETTE_P as P } from '../bossposen.ts';
+import { MARIONETTE_P as P, mitRuhe } from '../bossposen.ts';
 import { HB } from '../gl.ts';
 import { ladeBild } from '../intro.ts';
 import { INTRO_MARIONETTE } from '../intro_marionette.ts';
@@ -41,7 +41,7 @@ const schief = (n: number): number => [.0, .16, .10, .13, .05, 0][n]!;
 /** Ruhe je nach Fäden: heil hängt und tanzt er, ab einem gerissenen hängt er schief an einem Arm, ab dreien nur noch wie weggeworfen. */
 function rast(s: Stand, t: number, ruhig = false): Blattpose {
   if (s.faeden < 3) return !ruhig && t % 5.3 < 1.9 ? P.matt2 : P.matt; if (s.faeden < 5) return !ruhig && t % 6.1 < 2.1 ? s.faeden < 4 ? P.lose : P.lahm2 : s.faeden < 4 ? P.lose2 : P.lahm;
-  const U = (t + 3) % 13; return ruhig ? P.haengt : U < 1.6 ? P.schaut : U > 5 && U < 6.8 ? P.schwankt : U > 8.4 && U < 9.6 ? P.lauscht : U > 11 && U < 12.3 ? P.dreht : P.haengt;
+  const U = (t + 3) % 13; return ruhig ? P.haengt : mitRuhe(t, P, U < 1.6 ? P.schaut : U > 5 && U < 6.8 ? P.schwankt : U > 8.4 && U < 9.6 ? P.lauscht : U > 11 && U < 12.3 ? P.dreht : P.haengt);
 }
 /** Ein Stück Schnur von a nach b, `hang` lässt es durchhängen, `zit` ist die Schwingung einer gezupften Saite. */
 function schnur(st: Stage, a: P2, b: P2, hang: number, zit: number, amp: number, w = .85): void {
