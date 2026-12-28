@@ -269,6 +269,7 @@ export const B = {
   /** Kerzenprinz: Kerzen der Krone, Hitze für alle, wenn sie voll brennt, und was die Karten daraus machen. Dochtschere: so viele Kerzen gehen an. Ewiges Licht: so viele bleiben an. Bei beiden: so viel stärker wird sein Feuer je brennender Kerze. */
   kerzen: { zahl: 5, hitze: 2, klinge: 2, wachs: 6, glas: 14, docht: 2, bleibt: 3, dochtHell: .08, ewigHell: .12 },
   /** Rußgänger: Gezinkte Münze (Chance auf Kopf, bei Kopf noch mehr und härtere Krits), Kehrseite (Aufschlag auf allen Schaden bei Zahl), Rußgewitter (beim wievielten Krit, Blitze, Schaden), Doppelt oder nichts (bei jedem wievielten Hieb, wie stark bei Kopf). */
+  /** Halber Kegelbruder (Ereignis): bei jedem so vielten eigenen Hieb ein Wurf auf alle. */ kegel: { takt: 3, wurf: 9 },
   muenze: { gezinkt: .75, krit: .36, wucht: 1.7, zahl: 1, ab: 3, blitze: 3, blitz: 16, wurf: 5, mal: 3 },
   /** Totengräber: Wer bei ihm bleibt, schlägt bei jedem so vielten eigenen Schlag mit, so hart, und so viele bleiben mit „Keiner bleibt liegen“. Schlag eines Toten, der gerade aufsteht, und wie er mit der Stärke der Gegner wächst. Frische Erde: Anteil der Ladung. Leichengift: Gift. Fauler Boden: nach so vielen Gifttreffern. Massengrab: beim wievielten Toten, wie viele, wie hart. */
   tote: { takt: 2, dient: 12, mehr: 3, hieb: 4, waechst: 1.55, erde: .6, gift: 20, boden: 10, gaert: 10, grabAb: 3, grabHiebe: 3, grab: 45 },

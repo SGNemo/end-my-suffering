@@ -11,7 +11,7 @@ const reif = (): R.Meta => ({ ...R.freshMeta(), runs: 50, wins: 5, best: 30, bui
 const start = (m = reif(), seed = 5): R.Run => { const r = R.startRun(m, seed); r.cards.push(R.startOffer(r)[0]!, 'haut'); return r; };
 
 test('Jedes Ereignis lässt immer eine Antwort zu, auch ohne Zähne, Truppe und Karten', () => {
-  assert.equal(R.EVENTS.length, 15); assert.equal(new Set(R.EVENTS.map(e => e.id)).size, 15);
+  assert.equal(R.EVENTS.length, 21); assert.equal(new Set(R.EVENTS.map(e => e.id)).size, 21);
   const leer = R.startRun(R.freshMeta(), 1), voll = start(); voll.troops = [{ id: 'egel' }, { id: 'knecht' }, { id: 'kroete' }]; voll.pakt = true;
   for (const e of R.EVENTS) {
     assert.ok(e.wahl.length >= 3 && e.wahl.length <= 4, e.id);
@@ -61,8 +61,8 @@ test('Reliktwahl: nichts doppelt, höchstens ein Haken, nur Passendes, und Speic
 test('Jedes Ereignis belohnt anders: keine zwei haben dieselben Antworten', () => {
   const art = R.EVENTS.map(e => e.wahl.map(w => w.win.map(x => x.t === 'kampf' ? `kampf+${x.beute.map(b => b.t)}` : x.t).join('+')).sort().join(' | ')); assert.equal(new Set(art).size, art.length, art.join('\n'));
   // Was nur ein einziges Ereignis kann.
-  const wo = (t: string) => R.EVENTS.filter(e => e.wahl.some(w => [...w.win, ...w.lose].some(x => x.t === t))).map(e => e.id);
-  for (const [t, id] of [['wunsch', 'brunnen'], ['zaehneMal', 'fuchs'], ['blick', 'galgen'], ['zurueck', 'uhrmacher'], ['truppeWeg', 'wiege'], ['pakt', 'kerze']] as const) assert.deepEqual(wo(t), [id], t);
+  const wo = (t: string) => R.EVENTS.filter(e => [e, ...Object.values(e.runden ?? {})].flatMap(x => x.wahl).some(w => [...w.win, ...w.lose].some(x => x.t === t))).map(e => e.id);
+  for (const [t, id] of [['wunsch', 'brunnen'], ['zaehneMal', 'fuchs'], ['blick', 'galgen'], ['zurueck', 'uhrmacher'], ['truppeWeg', 'wiege'], ['pakt', 'kerze'], ['zins', 'esel'], ['pech', 'holle'], ['teuer', 'baer'], ['verspinnen', 'spinnerinnen'], ['begleiter', 'kegel'], ['schlaeft', 'sarg']] as const) assert.deepEqual(wo(t), [id], t);
 });
 test('Rätselfelder: höchstens ein Hinterhalt je Karte, aber oft genug einer', () => {
   let n = 0; for (let s = 0; s < 200; s++) { const h = start(reif(), s).map.filter(x => x.kind === 'ereignis' && !x.event); assert.ok(h.length <= 1); for (const x of h) assert.ok(x.raetsel && x.enemies.length); n += h.length; } assert.ok(n > 100 && n < 180, `${n}`);
@@ -74,4 +74,21 @@ test('Neue Wirkungen: Wunsch, fünf Karten, Uhr zurück, doppelte Zähne, Kampf 
   r.hp = 5; r.cards.push('klinge'); R.applyEffect(r, { t: 'zurueck' }); assert.equal(r.hp, r.maxHp); assert.ok(!r.cards.includes('klinge'));
   for (const n of r.map.filter(x => x.kind === 'ereignis')) { const p = R.ereignisKampf(r, n); assert.equal(p.kind, 'kampf'); assert.ok(p.enemies.length); }
   assert.ok(!R.gibtNochKarte([{ t: 'kampf', beute: [] }]) && R.gibtNochKarte([{ t: 'heal', pct: .1 }]));
+});
+test('Runden: jede führt weiter und endet, jede Antwort ist vollständig, die Kegelbahn lohnt sich nie blind', () => {
+  let n = 0; for (const e of R.EVENTS) for (const [id, x] of Object.entries(e.runden ?? {})) {
+    n++; assert.ok(x.text && x.stand > 0 && x.wahl.length >= 2, id); assert.ok(x.wahl.some(w => w.chance === 1 && !w.preis), `${id}: eine geht immer`);
+    for (const w of x.wahl) { assert.ok(w.winText); assert.equal(w.chance < 1, w.lose.length > 0); assert.equal(w.chance < 1, !!w.loseText); }
+    const woher = [e, ...Object.values(e.runden!)].flatMap(y => y.wahl).flatMap(w => [...w.win, ...w.lose]); assert.ok(woher.some(f => f.t === 'runde' && f.id === id), `${id} ist erreichbar`);
+  }
+  assert.equal(n, 4); for (const e of R.EVENTS) for (const w of [e, ...Object.values(e.runden ?? {})].flatMap(y => y.wahl)) for (const f of [...w.win, ...w.lose]) if (f.t === 'runde') assert.ok(e.runden?.[f.id], f.id);
+});
+test('Was nachwirkt: Zins, Pech, teurer Shop, schlafende Karte und Kegelbruder für genau einen Kampf', () => {
+  const r = start(), p = r.map.find(n => n.kind === 'kampf')!, boss = r.map.find(n => n.kind === 'boss')!, grund = R.lohn({ kind: 'kampf', col: 0 }), preis = R.waren(r)[0]!.preis;
+  R.applyEffect(r, { t: 'zins', n: 3 }); assert.equal(R.verdienst(r, { kind: 'kampf', col: 0 }, r.akt), grund + 3); const teuer = start(); R.applyEffect(teuer, { t: 'teuer' }); assert.ok(R.waren(teuer)[0]!.preis > preis); R.applyEffect(r, { t: 'teuer' }); assert.ok(R.fehlt(r, { text: '', chance: 1, win: [{ t: 'teuer' }], lose: [], winText: '', loseText: '' }));
+  r.cards = ['klinge', 'haut', 'durst']; R.applyEffect(r, { t: 'schlaeft' }); R.applyEffect(r, { t: 'begleiter' }); R.applyEffect(r, { t: 'pech' }); assert.equal(R.setup(r, p).cards.length, 2); assert.equal(R.setup(r, p).begleiter, true); assert.deepEqual(R.entpacke(R.packe(r))!.schlaeft, r.schlaeft);
+  r.hp = 20; const c = R.fight(r, p); c.over = 'sieg'; c.hp = 20; const heil = R.settle(r, p, c, reif()).geheilt; assert.ok(heil > 0 && heil < r.maxHp * .1); assert.equal(R.setup(r, p).cards.length, 3); assert.ok(!R.setup(r, p).begleiter && r.pech);
+  const b = R.fight(r, boss); b.over = 'sieg'; R.settle(r, boss, b, reif()); assert.ok(!r.pech && r.zins === 3 && r.teuer);
+  assert.ok(R.spinnOffer(r, 'klinge', 'haut').every(x => STUFEN[CARDS[x].stufe].rang > Math.max(STUFEN[CARDS.klinge.stufe].rang, STUFEN[CARDS.haut.stufe].rang)));
+  const k = kampf({ begleiter: true, hp: 9999, maxHp: 9999, enemies: ['riese', 'riese'], tier: 20 }); let wurf = 0, hieb = 0; for (let i = 0; i < 60; i++) for (const s of k.next()?.steps ?? []) { if (s.by === 'kegel') { wurf++; assert.equal(s.hits.length, 2); } else if (s.by === 'main') hieb++; } assert.ok(wurf > 2 && wurf <= Math.ceil(hieb / B.kegel.takt), `${wurf} von ${hieb}`);
 });

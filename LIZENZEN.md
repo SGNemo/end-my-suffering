@@ -6,7 +6,7 @@
 - **Fotorealistische Kampfplätze** (`assets/platz_*`): Modelle (Bäume, Pflanzen, Felsen, Möbel, Statuen, Laternen) und Oberflächen von Poly Haven, CC0, frei für jede Nutzung. Die volle Liste steht in `tools/art/platz/holen.py`. Aufbau, Licht und Glasbild sind eigene Arbeit.
 - **Fotorealistische Gegner** (`assets/geg_*`): menschliche Grundkörper, Haut und Kleidung aus den Daten von MakeHuman (CC0, npm-Paket `ara3d-data` 1.4.0), Tierkörper (Frosch, Hund, Katze, Hirsch und weitere) von Quaternius (CC0), Oberflächen und einzelne Gegenstände von Poly Haven (CC0), frei für jede Nutzung. Die Oberflächen sind mit Stable Diffusion XL Base 1.0 (Lizenz CreativeML OpenRAIL++-M, Bilder dürfen in ein verkauftes Spiel) nach den eigenen Figuren verfeinert. Aufbau, Kostüme, Waffen, Bewegungen und Licht sind eigene Arbeit, siehe `tools/art/gegner/`.
 - **Gegenstände und Stoffe in den Ereignissen** (`assets/p_ereignis_*`; die Hände stammen aus dem Heldenmodell): Büste „Marble Bust 01“, Kochlöffel „Wooden Spoon“, Dolch „Ornate Medieval Dagger“ sowie die Oberflächen „Brown Leather“, „Hessian 230“, „Worn Plaster Wall“, „Dark Wooden Planks“, „Wood Table Worn“ und alle Gegenstände in den Schauplätzen (Laterne, Spaten, Friedhofstor, Statue, Uhren, Werkzeug, Geschirr, Möbel, Bilderrahmen, Vasen, Kisten, Stiefel, Kronleuchter und weitere, die Namen stehen in `tools/art/ereignisse/dichte.py` und `wucht.py`) von Poly Haven, CC0, frei für jede Nutzung.
-- **Schriften der Ereignisse** (`assets/schrift_*.woff2`): Caveat, Cinzel, IM Fell English, Rye und Fredoka (SIL Open Font License 1.1), Special Elite (Apache License 2.0), Texte unten.
+- **Schriften der Ereignisse** (`assets/schrift_*.woff2`): Caveat, Cinzel, IM Fell English, Rye, Fredoka, Elsie Swash Caps, Berkshire Swash, Niconne und Metamorphous (SIL Open Font License 1.1), Special Elite, Smokum und Schoolbell (Apache License 2.0), Texte unten. Smokum, Elsie Swash Caps, Berkshire Swash, Niconne, Schoolbell und Metamorphous sind auf lateinische Zeichen verkleinert und heißen im Spiel `Brand`, `Laken`, `Seife`, `Faden`, `Kreide` und `Glas`.
 - **Hauptmenü** (`assets/titel_*`): Schriftzug nach der Schrift Pirata One (SIL Open Font License 1.1), als Bild gerendert. Dieselbe Schrift liegt für Überschriften, Knöpfe und Zahlen bei (`assets/schrift_pirata.woff2`, auf die gebrauchten Zeichen verkleinert). Kerzen eigene Arbeit. Tiefe und Umrisse im Titelbild mit MiDaS (MIT) und ISNet Anime (Apache 2.0) berechnet, beide liegen nicht bei.
 - **Lesbare Zahlen**: `schrift_null.woff2` (die Null aus Pirata One ohne inneren Strich) und `schrift_zahl.woff2` (Ziffern aus Grenze), beide SIL Open Font License 1.1, umbenannt, gebaut mit `tools/art/ui/ziffern.py`.
 - **Musik** (`assets/musik_*.mp3`): vom Auftraggeber mit einer Musik-KI erzeugt, laut Herkunftsangabe in den Dateien von Google. Ob der benutzte Tarif den Verkauf erlaubt, ist vor einer Veröffentlichung noch zu klären. Schnitt und Schleifen sind eigene Arbeit. Die älteren, selbst komponierten Stücke (`tools/musik/stuecke.py`) sind nicht mehr im Spiel; sie nutzen das SoundFont MuseScore_General (MIT, Teile CC0 oder gemeinfrei), Lizenztext unten.
@@ -120,7 +120,14 @@ Cinzel: Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/
 IM Fell English: Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
 Rye: Copyright (c) 2012, Sorkin Type Co (eben@eyebytes.com) with Reserved Font Name 'Rye'
 Fredoka: Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+Elsie Swash Caps: Copyright (c) 2010-2012, Alejandro Inler (alejandroinler@gmail.com), with Reserved Font Name 'Elsie'
+Berkshire Swash: Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Berkshire Swash"
+Niconne: Copyright (c) 2011, Vernon Adams (vern@newtypography.co.uk), with Reserved Font Name Nicone
+Metamorphous: Copyright (c) 2011-2012 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Metamorphous"
 Special Elite: Copyright (c) 2010, Brian J. Bonislawsky (Astigmatic)
+Smokum: Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence.
+http://www.apache.org/licenses/LICENSE-2.0.html
+Schoolbell: Copyright (c) 2010 by Font Diner, Inc. All rights reserved.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
