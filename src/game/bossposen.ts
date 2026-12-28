@@ -280,6 +280,7 @@ export const FRESSER_P = satz({
   steht: { b: 'r1', rot: -.36 }, wippt: { b: 'r1', rot: -.20 }, stiefelhebt: { b: 'r1', rot: .04 }, stampft: { b: 'r1', rot: -.36, sy: .96, sx: 1.02 }, rutscht: { b: 'r1', rot: -.24 }, kippt: { b: 'r1', rot: .22 },
   blickt: { b: 'g1' }, blickt2: { b: 'g1', kopf: -5, dreh: -4 }, sucht: { b: 'g1', kopf: 6, dreh: 4 }, verzerrt: { b: 'g2' }, verzerrt2: { b: 'g2', rot: -.03, kopf: -5 },
   klaubt: { b: 'm1' }, klaubt2: { b: 'm1', rot: .05 }, krallt: { b: 'm2' }, krallt2: { b: 'm2', rot: .06, sx: 1.02 }, // Blatt _moment
+  l1: { b: 'l1', glied: { f: .06, d: -.05 } }, l1b: { b: 'l1', rot: -.05, sx: 1.02, glied: { f: -.10, d: .10 } }, l2: { b: 'l2' }, l2b: { b: 'l2', rot: .05, glied: { d: .08 } }, // Blatt _ablauf: tastet sich auf den Fingern vor, hängt nach dem Schlag schlaff aus
 });
 /** Die Hand trommelt mit den Fingern, wartet, trommelt wieder. Der Stiefel wippt, wie jemand, der es eilig hat. Das Gesicht sucht, was ihn da gestochen hat. */
 export function fresserRuhe(t: number, teil: number): Blattpose { const P = FRESSER_P; if (teil === 2) { const u = t % 3.1; return u < .7 ? P.verzerrt2 : u < 1.7 ? P.blickt : u < 2.5 ? P.blickt2 : P.sucht; } if (teil === 1) { const u = t % 3.4; return u > 1.5 && u < 2.9 && Math.floor(u * 5.6) % 2 ? P.wippt : P.steht; } const u = t % 5.2; return u < 1.5 ? [P.tippt, P.ruhe, P.tippt2, P.ruhe][Math.floor(u * 9) % 4]! : u < 3.3 ? P.ruhe : u < 4.3 ? P.lauert : P.kriecht; }

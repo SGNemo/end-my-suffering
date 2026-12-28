@@ -7,7 +7,9 @@ from schneiden import freistellen
 VON, NACH = sys.argv[1:3]; F = 1360 / 1400 * 2; L = 430  # Bildpunkte je Maß, Länge des angesetzten Stoffs
 # Blatt, linke oder rechte Hälfte, Enden des Schnitts A, B (Maß 1400), Länge
 TEILE = {'k1': ('kampf', 0, (388, 57), (560, 100), L), 'k2': ('kampf', 1, (1168, 112), (1310, 268), L), 'r1': ('reaktion', 0, (450, 73), (623, 125), 300), 'r2': ('reaktion', 1, (1144, 76), (1302, 182), L),
-         'a1': ('angriff', 0, (582, 114), (680, 284), L), 'a2': ('angriff', 1, (1166, 116), (1330, 234), L), 'm1': ('moment', 0, (585, 111), (678, 283), L), 'm2': ('moment', 1, (1212, 106), (1337, 281), L), 'g1': ('gesicht', 0, None, None, 0), 'g2': ('gesicht', 1, None, None, 0)}
+         'a1': ('angriff', 0, (582, 114), (680, 284), L), 'a2': ('angriff', 1, (1166, 116), (1330, 234), L), 'm1': ('moment', 0, (585, 111), (678, 283), L), 'm2': ('moment', 1, (1212, 106), (1337, 281), L), 'g1': ('gesicht', 0, None, None, 0), 'g2': ('gesicht', 1, None, None, 0),
+         'l1': ('ablauf', 0, (583, 112), (681, 281), L), 'l2': ('ablauf', 1, (1184, 75), (1300, 238), L)}
+if os.environ.get('DAZU'): TEILE = {k: v for k, v in TEILE.items() if v[0] in os.environ['DAZU'].split(',')}  # wie in boss.py: nur dieses Blatt
 for k, (blatt, rechts, A, B, lang) in TEILE.items():
     b = cv2.imread(f'{VON}/menschenfresser_{blatt}.jpg'); q = freistellen(b); h, w = q.shape[:2]; m = int(w * .505); q[:, :m] *= 1 - rechts; q[:, m:] *= rechts
     n, Lb, st, _ = cv2.connectedComponentsWithStats((q[..., 3] > 40).astype('u1')); q[~np.isin(Lb, [i for i in range(1, n) if st[i, 4] > 3000])] = 0  # Wasserzeichen und Krümel
