@@ -11,7 +11,7 @@ export const SCHWER = .15, GROSS = .32;
 /** Echte Sekunden zwischen zwei Bildern einer Kette, danach muss die Welt wieder zu sehen sein. */
 export const ABSTAND = .62;
 /** Wie viel ein Glied hermacht. Was hier fehlt, bekommt kein eigenes Bild. */
-const WERT: Partial<Record<StepKind, number>> = { schere: 9, rachen: 7, platzen: 8, feuerstoss: 8, seuche: 8, gnade: 7, welle: 5, schlag: 5, blitz: 4, biss: 4, scherben: 4, strahl: 3 };
+const WERT: Partial<Record<StepKind, number>> = { schere: 9, rachen: 7, trommel: 7, platzen: 8, feuerstoss: 8, seuche: 8, gnade: 7, welle: 5, schlag: 5, blitz: 4, biss: 4, scherben: 4, strahl: 3 };
 const wert = (g: Glied): number => g.by === 'gegner' || !g.hits.some(h => h.dmg > 0) ? 0 : Math.max(...(g.parts ?? [g]).map(p => WERT[p.kind] ?? 0)) + (g.fusion ? 2 : 0) + (g.hits.some(h => h.dead) ? 3 : 0) + (g.kind === 'schlag' && g.actor !== 'main' ? -2 : 0);
 const zuend = (g: Glied): boolean => (g.parts ?? [g]).some(p => p.zuend) && g.hits.some(h => h.dmg > 0);
 /** treffer: Einschlag jedes Glieds in Spielsekunden, `sieg`: das Glied, das den Kampf gewinnt, sonst -1. */

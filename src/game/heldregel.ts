@@ -1,6 +1,6 @@
 /** Die eigene Regel des Helden im Kampf, gelesen nur aus den Schritten. Kein Balken, kein Zähler: Der Stand steht immer an der Figur selbst.
  *  Kerzenprinz: So viele Flammen, wie in seiner Krone brennen. Schneider: rote Fäden von seiner Hand zu jedem Angenähten, straffer und dichter bis zum Schnitt.
- *  Totengräber: Gefallene steigen blau aus der Erde und schlagen zu, der erste bleibt bis zum Ende bei ihm stehen. Rußgänger: Die Münze fliegt vor dem Hieb. Rotkappe: Sie trägt den Wolfskopf, seine Augen glühen. Noch stumm (TON): Kerze geht an, Nadelstich, Toter steigt auf. */
+ *  Totengräber: Gefallene steigen blau aus der Erde und schlagen zu, der erste bleibt bis zum Ende bei ihm stehen. Rußgänger: Die Münze fliegt vor dem Hieb. Rotkappe: Sie trägt den Wolfskopf, seine Augen glühen. Trommler: Das Fell seiner Trommel glüht mit jedem Hieb heller, beim vierten schlägt er darauf (trommel.ts). Noch stumm (TON): Kerze geht an, Nadelstich, Toter steigt auf. */
 import type { EnemyId, Spielweise } from '../core/data.ts';
 import type { Step } from '../core/combat.ts';
 import { sfx } from './audio.ts';
@@ -9,6 +9,7 @@ import { K } from './shaders.ts';
 import { leuchte } from './schein.ts';
 import { bahn, garn, ladeSchere, reisst, ROT, saum } from './naht.ts';
 import { BERNSTEIN, ladeRachen, setztAb, verwandelt } from './rachen.ts';
+import { schlagAufsFell } from './trommel.ts';
 import { Actor, type Pal, type Stage } from './stage.ts';
 import type { V3 } from './gl.ts';
 const KERZE: Pal = [[1, .92, .66], [1, .58, .16], [.6, .2, .03]], /** Die Flamme steht vor heller Aura, deshalb kaum Blau. */ DOCHT: Pal = [[1, .78, .28], [1, .42, .05], [.7, .14, .01]], GOLD: Pal = [[1, .95, .7], [1, .70, .24], [.6, .3, .05]], ERDE: V3 = [N.ERDE[0] * 1.4, N.ERDE[1] * 1.4, N.ERDE[2] * 1.4];
@@ -17,8 +18,8 @@ const uid = (u: number): string => `e${u}`, klemm = (x: number): number => Math.
 /** Aussehen eines Gegners (LOOK in fight.ts). */
 export type Aussehen = (id: EnemyId) => { sprite: string; size: number; scale?: number; shadow?: number; float?: boolean };
 /** Stand der Regel, solange der Kampf läuft. */
-export interface Regel { spiel: Spielweise; kerzen: number; an: number[]; stiche: number; naht: Map<number, number>; n: number; /** Rotkappe trägt den Wolfskopf, `seit` wann. */ wolf: boolean; seit: number; }
-export const neueRegel = (spiel: Spielweise): Regel => ({ spiel, kerzen: 0, an: [-9, -9, -9, -9, -9, -9], stiche: 0, naht: new Map(), n: 0, wolf: false, seit: -9 });
+export interface Regel { spiel: Spielweise; kerzen: number; an: number[]; stiche: number; naht: Map<number, number>; n: number; /** Rotkappe trägt den Wolfskopf, `seit` wann. */ wolf: boolean; seit: number; /** Trommler: Hiebe seit dem letzten Trommelschlag (0 bis 3) und wann er zuletzt aufs Fell schlug oder schlagen wird. */ takt: number; schlag: number; }
+export const neueRegel = (spiel: Spielweise): Regel => ({ spiel, kerzen: 0, an: [-9, -9, -9, -9, -9, -9], stiche: 0, naht: new Map(), n: 0, wolf: false, seit: -9, takt: 0, schlag: -9 });
 
 /** Beginn des Kampfs. Beim Prinzen brennt die Krone im Auftritt, dann weht sie aus und wartet auf den ersten Hieb. */
 export function beginnt(st: Stage, spiel: Spielweise | undefined, schluessel: (u: number) => string = uid): void {
@@ -41,6 +42,7 @@ export function schritt(st: Stage, s: Step, vor: number, schluessel: (u: number)
       for (const u of naht) if (!R.naht.has(u)) { R.naht.set(u, st.t); if (!st.calm) sticht(st, st.actor(schluessel(u))); }
       R.stiche = n; });
   }
+  if (R.spiel === 'takt') { if (s.kind === 'trommel') { const T = st.t + Math.max(0, vor - .16); R.schlag = T; st.after(Math.max(0, vor - .16), () => schlagAufsFell(st, s.zuend ? 1.35 : 1)); } if (s.main.takt !== undefined) { const n = s.main.takt; st.after(vor, () => { R.takt = n; }); } }
   if (R.spiel === 'pelz' && s.main.wolf !== undefined && s.main.wolf !== R.wolf) { const an = s.main.wolf; /* Sie zieht ihn über, bevor er zubeißt, und setzt ihn erst nach dem Glied ab */ st.after(an ? Math.max(0, vor - .22) : vor + .12, () => wolf(st, R, an)); }
   if (s.wurf) muenze(st, s.wurf === 'kopf', vor);
 }

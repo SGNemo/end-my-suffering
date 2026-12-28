@@ -16,8 +16,8 @@ import { G, GEFAEHRTEN, VON_REGEL } from './gefaehrten.ts';
 import type { Art, Regelname } from './gefaehrten.ts';
 
 export type Source = 'main' | 'takt' | 'gifttakt' | 'feuertakt' | 'feuerstoss' | 'gegner' | HeldQuelle | CardId | TroopId;
-/** Eigene Regel des Helden als Auslöser. krone: alle Kerzen brennen. toter: ein Gefallener schlägt für dich zu. schere: der Faden wird durchgeschnitten. rachen: der Wolf der Rotkappe beißt zu. */
-export type HeldQuelle = 'krone' | 'toter' | 'schere' | 'rachen' | 'takt';
+/** Eigene Regel des Helden als Auslöser. krone: alle Kerzen brennen. toter: ein Gefallener schlägt für dich zu. schere: der Faden wird durchgeschnitten. rachen: der Wolf der Rotkappe beißt zu. trommler: der Trommelschlag. */
+export type HeldQuelle = 'krone' | 'toter' | 'schere' | 'rachen' | 'trommler';
 export type StepKind =
   | 'schlag' | 'biss' | 'blitz' | 'blutung' | 'platzen' | 'sprung' | 'takt' | 'heilung' | 'schild'
   | 'ladung' | 'scherben' | 'angriff' | 'ruf'
@@ -830,7 +830,7 @@ export class Combat {
   /** Der Trommelschlag. Was er wiederholt, löst aus wie das Original: ein Blitz wie ein Blitz, ein Hieb wie ein Hieb. */
   private trommelt(p: number, mal = 1, durch?: CardId): void {
     const s = this.letzte[0]; if (!s || !this.targets().length || this.steps.length >= B.maxReactions) return;
-    const i = this.steps.length; this.echo('takt', p, [s], B.takt.mal * mal, durch); const t = this.steps[i]; if (!t) return;
+    const i = this.steps.length; this.echo('trommler', p, [s], B.takt.mal * mal, durch); const t = this.steps[i]; if (!t) return;
     if (this.has('generalmarsch') && !durch && this.letzte.length > 1) { this.echo('generalmarsch', i, this.letzte.slice(0, B.takt.glieder), this.w('generalmarsch', B.takt.marsch)); const g = this.steps[i + 1]; if (g?.by === 'generalmarsch') g.zuend = 'marsch'; }
     else if (t.amount >= B.takt.gross * (B.mainDmg + this.axt)) t.zuend = 'marsch';
     if (durch) return; if (this.has('trommelwirbel')) this.flott = B.takt.wirbel;

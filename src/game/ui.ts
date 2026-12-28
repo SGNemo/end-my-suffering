@@ -30,7 +30,7 @@ export function verbund(id: CardId, eigene: (CardId | TroopId)[]): string {
   return `passt zu ${von(eigene[0]!).name}`;
 }
 /** Wem die eigenen Karten gehören. */
-const TRAEGER: Record<Spielweise, string> = { kerzen: 'Kerzenprinz', glueck: 'Rußgänger', tote: 'Totengräber', faden: 'Schneider', pelz: 'Rotkappe' };
+const TRAEGER: Record<Spielweise, string> = { kerzen: 'Kerzenprinz', glueck: 'Rußgänger', tote: 'Totengräber', faden: 'Schneider', pelz: 'Rotkappe', takt: 'Trommler' };
 export function cardHtml(id: CardId, syn?: { cards: CardId[]; troops: TroopId[] } | null, first = false, /** Schon verbessert (`ist`) oder gerade zur Wahl (`wird`). */ plus?: 'ist' | 'wird' | false): string {
   const c = CARDS[id], s = syn ? [...syn.cards, ...syn.troops] : [];
   const passt = !syn ? '' : s.length ? verbund(id, s) : first ? c.eigen ? '' : 'damit beginnt deine Kette' : c.wenn || c.makes.length ? 'eröffnet einen neuen Weg' : 'hilft jedem Build';

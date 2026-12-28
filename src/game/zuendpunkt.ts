@@ -12,6 +12,7 @@ import { K } from './shaders.ts';
 import * as N from './natur.ts';
 import { entladung } from './blitz.ts';
 import { schereZu } from './naht.ts';
+import { GELB, grundwelle } from './trommel.ts';
 import { BERNSTEIN, FELL, laub, wolfsblick } from './rachen.ts';
 import { pinselhieb } from './pinsel.ts';
 import { leuchte } from './schein.ts';
@@ -96,6 +97,13 @@ const BILD: Record<Zuend, Bild> = {
     schereZu(st, (x0 + x1) / 2, y, .07, Math.min(1100, (x1 - x0) * 1.1), BLUT, .4);
     P.forEach(([x, py, b], i) => { for (const dir of [1, -1]) N.spritzer(st, x, py, { r: 120, farbe: [.36, .01, .02], dir, boden: b, dur: .7, delay: .08 + .03 * i }); N.funken(st, x, py, 14, { pal: BLUT, tempo: [260, 1200], boden: b, delay: .07 }); });
     leuchte(st, 'schlag', (x0 + x1) / 2, y, BLUT, { r: 1600, s: 2, lang: 1.3, delay: .05 }); st.shake(12);
+  },
+  // Marsch: Der Boden ist das Fell. Drei Schläge laufen durch das ganze Feld, bei jedem steht der Staub in Reihen, beim dritten springt alles
+  marsch: (st, T) => {
+    const [hx, hy] = st.heldOrt, [x, y] = mitte(T[0]!);
+    [0, .15, .30].forEach((t, i) => st.after(t, () => { grundwelle(st, hx + 30, hy, 1 + .35 * i, 1500, .42); st.shake(9 + 6 * i); for (let j = 0; j < 7; j++) { const X = hx + 170 + 190 * j; if (X < 1890) N.kegel(st, X, hy + 20 - 14 * i, X, hy - 150 - 90 * i, 46, GELB[1], (.55 + .25 * i) * (1 - .07 * j), .12); } }));
+    st.run(1.1, q => { const al = Math.min(1, q / .08) * Math.min(1, (1.1 - q) / .4); st.r.lights.push({ x: hx + 40, y: hy - 90, r: 1200, s: (.4 + .7 * Math.exp(-(q % .15) * 14)) * al, c: GELB[1] }); });
+    leuchte(st, 'schlag', x, y, GELB, { r: 1800, s: 1.2, lang: 1.6, wetter: .55, delay: .30 }); N.funken(st, x, y, 40, { pal: GELB, tempo: [260, 1600], leben: [.2, .8], delay: .30 }); st.welle(x, y, 1500, 26, .7);
   },
   // Jagd: Hinter ihr wird es schwarz, der Wolf tritt riesig daraus hervor, seine Augen gehen auf
   wolf: (st, T) => {

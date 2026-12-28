@@ -7,6 +7,7 @@ const P: Record<string, string> = {
   muenze: '<circle cx="24" cy="24" r="19" fill="#d9b25a"/><circle cx="24" cy="24" r="14" fill="none" stroke="#7a5a22" stroke-width="2.6"/><path d="M24 13c5 0 8 3 8 8 0 3-1 4-3 5v5H19v-5c-2-1-3-2-3-5 0-5 3-8 8-8Z" fill="#fff1c4"/>',
   grab: '<path d="M12 42V19a12 12 0 0 1 24 0v23Z" fill="#8f9bb0"/><path d="M24 16v14M18 21h12" stroke="#20283a" stroke-width="3.400" stroke-linecap="round"/><path d="M4 40h40v5H4Z" fill="#4a3a2c"/>',
   schere: '<path d="M36 3 25 24l-3 7-4-2 3-7L31 2ZM12 3l11 21 3 7 4-2-3-7L17 2Z" fill="#dfe7f2"/><circle cx="15" cy="37" r="6" fill="none" stroke="#e3202c" stroke-width="4"/><circle cx="33" cy="37" r="6" fill="none" stroke="#e3202c" stroke-width="4"/>',
+  fell: '<path d="M6 18v16c0 6 8 10 18 10s18-4 18-10V18Z" fill="#4a3a28"/><ellipse cx="24" cy="18" rx="18" ry="8" fill="#f4e6c4" stroke="#ffc832" stroke-width="3"/><path d="M6 24l7 17 7-14 7 16 7-16 7 12" fill="none" stroke="#ffc832" stroke-width="2"/><path d="M4 3l17 14M44 3L27 17" stroke="#a8783c" stroke-width="4" stroke-linecap="round"/>',
   wolfskopf: '<path d="M7 3l9 9h16l9-9 1 17-5 9-7 5-4 10h-4l-4-10-7-5-5-9Z" fill="#8a8690"/><path d="M12 22l8 3-2 3-5-2ZM36 22l-8 3 2 3 5-2Z" fill="#ff8a2a"/><path d="M20 38h8l-2 5h-4Z" fill="#17141a"/>',
   korb: '<path d="M10 22C10 4 38 4 38 22" fill="none" stroke="#b98a4c" stroke-width="4"/><path d="M4 22h40l-5 21H9Z" fill="#a8783c"/><path d="M8 29h32M9 36h30M17 23l2 19M31 23l-2 19" stroke="#5a3a18" stroke-width="2.500"/>',
   axt: '<path d="M40 5 43 8 21 33 15 28Z" fill="#dfe7f2"/><path d="M43 8 21 33 18 30.500Z" fill="#9fb0c8"/><path d="M10 25 23 38 20 41 7 28Z" fill="#e0a83c"/><path d="M13 33 15 35 8 43 5 40Z" fill="#5a3f8a"/>',
@@ -59,6 +60,7 @@ export const CARD_ICONS: Record<CardId, [string, string, string?, string?]> = {
   wachsklinge: ['kerze', 'feuer'], heisswachs: ['getroffen', 'feuer'], laternenglas: ['kerze', 'schild'], dochtschere: ['feuer', 'kerze', '', '+2'], ewigeslicht: ['', 'kerze', '', '3'],
   gezinkt: ['', 'muenze', '', '¾'], kehrseite: ['muenze', 'axt', '', '+'], straehne: ['krit', 'kette', '1', '×2'], russgewitter: ['krit', 'blitz', '3', '×3'], doppeltnichts: ['axt', 'muenze', '5', '×3'],
   frischeerde: ['grab', 'zahn', '', '+'], leichengift: ['grab', 'gift'], faulboden: ['gift', 'grab', '10'], massengrab: ['grab', 'axt', '3', '×3'], keinerliegt: ['', 'grab', '', '3×'],
+  trommelwirbel: ['fell', 'tempo', '', '×2'], gleichschritt: ['fell', 'zahn'], donnerfell: ['fell', 'blitz', '', '!'], zugabe: ['schaedel', 'fell', '', '+1'], generalmarsch: ['fell', 'kette', '', '×½'],
   reisszahn: ['wolfskopf', 'zahn', '', '+1'], korb: ['wolfskopf', 'herz'], vomweg: ['kette', 'wolfskopf', '', '×2'], grossezaehne: ['kette', 'zahn', '8', '+'], wolfsstunde: ['', 'wolfskopf', '', '∞'],
   feinenadel: ['axt', 'tropfen', '2', '×2'], flickwerk: ['schere', 'schild'], doppelnaht: ['tropfen', 'tropfen', '', '+1'], kupferfaden: ['schere', 'blitz', '', 'alle'], meisterschere: ['', 'schere', '', '6'],
 };
