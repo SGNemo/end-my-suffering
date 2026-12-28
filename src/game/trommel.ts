@@ -14,15 +14,15 @@ function bogen(st: Stage, x: number, y: number, r: number, von: number, bis: num
 }
 /** Die Welle läuft vom Helden nach rechts durch den Boden, in dreien hintereinander. Was darüber liegt, hüpft. k: Stärke, weit: wie weit sie kommt. */
 export function grundwelle(st: Stage, x: number, y: number, k = 1, weit = 1250, dur = .55): void {
-  const Z = Array.from({ length: 3 }, () => Array.from({ length: 23 }, () => rnd(-7, 7))), ruhig = st.calm || st.tempo >= 4;
+  const Z = Array.from({ length: 3 }, () => { const a = rnd(0, 6), b = rnd(0, 6); return Array.from({ length: 37 }, (_, i) => 2.6 * Math.sin(i * .42 + a) + 1.6 * Math.sin(i * .95 + b)); }), ruhig = st.calm || st.tempo >= 4;
   for (let j = 0; j < (ruhig ? 1 : 3); j++) st.run(dur + .22, q => { const p = Math.min(1, q / dur), r = 60 + (weit - 60) * p ** .8, al = (1 - Math.max(0, q - dur * .5) / (dur * .5 + .22)) * (1 - .3 * j); if (al > .02) bogen(st, x, y, r, -.95, .95, (6.5 - 1.7 * j) * k, 1.25 * al, Z[j]!); }, .055 * j);
   st.run(dur, q => { const r = 60 + (weit - 60) * (q / dur) ** .8; st.r.lights.push({ x: x + r, y: y - 14, r: 560 * k, s: 1.5 * k * (1 - .55 * q / dur), c: GELB[1], h: 20 }); });
   if (ruhig) return; const n = Math.round(6 * Math.min(1.3, k));
   for (let i = 0; i < n; i++) { const p = (i + .7) / n, X = x + 60 + (weit - 60) * p, Y = y + rnd(-60, 60) * p; if (X > 1880) break; st.after(dur * p ** 1.25, () => { N.splitter(st, X, Y - 4, Y, 4, { k: .55 * k, kraft: .62 * k, winkel: [-1.95, -1.2] }); N.staub(st, X, Y, { r: 120 * k, al: .5, dur: .8, farbe: HELL }); }); }
 }
 /** Beide Stöcke fallen aufs Fell: Der Grund unter ihm springt, die Welle läuft los. */
-export function schlagAufsFell(st: Stage, k = 1, weit = 1250): void {
-  const [x, y] = st.heldOrt; if (st.regel) st.regel.schlag = st.t; leuchte(st, 'schlag', x + 40, y - 90, GELB, { r: 900 * k, s: 1.25 * k, lang: 1.1, h: 90, vx: 1500 }); N.funken(st, x + 46, y - 108, Math.round(12 * k), { pal: GELB, tempo: [160, 760], winkel: [-2.4, -.7], leben: [.15, .5], boden: y });
+export function schlagAufsFell(st: Stage, k = 1, weit = 1250, gross = false): void {
+  const [x, y] = st.heldOrt; if (st.regel) { st.regel.schlag = st.t; st.regel.gross = gross; } leuchte(st, 'schlag', x + 40, y - 90, GELB, { r: 900 * k, s: 1.25 * k, lang: 1.1, h: 90, vx: 1500 }); N.funken(st, x + 46, y - 108, Math.round(12 * k), { pal: GELB, tempo: [160, 760], winkel: [-2.4, -.7], leben: [.15, .5], boden: y });
   grundwelle(st, x + 30, y - 4, k, weit); st.shake(9 * k);
 }
 /** Das glühende Fell. O: Mitte und die Enden der langen Achse ab Fuß, takt: Hiebe seit dem letzten Trommelschlag (0 bis 3). */

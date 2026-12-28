@@ -87,7 +87,7 @@ test('Rotkappe: Als Wolf heilt sie sich nicht, der Korb heilt beim Absetzen, mit
   const w = alle({ ...o, cards: [...cards, 'wolfsstunde'] }, 200), i = w.findIndex(s => s.pelz === 'an'); assert.ok(i >= 0); assert.ok(w.slice(i).every(s => s.main.wolf && s.pelz !== 'ab'));
   const g = alle({ ...o, cards: [...cards, 'grossezaehne', 'reisszahn'] }, 200); assert.ok(g.some(s => s.by === 'grossezaehne' && s.kind === 'rachen')); assert.ok(g.filter(s => s.kind === 'rachen').some(s => s.hits.length === 2));
 });
-test('Trommler: Jeder vierte Hieb spielt das stärkste Glied der letzten Kette doppelt so stark noch einmal', () => {
+test('Trommler: Jeder vierte Hieb spielt das stärkste Glied der letzten Kette verstärkt noch einmal', () => {
   const { l } = spiel({ spiel: 'takt', cards: ['gewitter', 'klinge'], enemies: ['riese'] }, 300); let zahl = 0, trommeln = 0, letzte: Step[] = [];
   for (const k of l) {
     const hieb = k.find(s => s.by === 'main'), t = k.filter(s => s.kind === 'trommel'); if (!hieb) { assert.equal(t.length, 0); continue; }

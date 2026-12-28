@@ -1,7 +1,7 @@
 /** Was die Helden außer Hieb und Treffer noch spielen, je Waffe (also je Held) als Blätter wie in ablauf.ts, Zeiten in Sekunden, w in Schritten neben dem Standplatz:
  *  auftritt (Beginn jedes Kampfs), sieg, fall (statt umzukippen), geste (eine Karte wirkt, ohne dass er selbst zuschlägt) und matt (Haltung, wenn er fast besiegt ist).
  *  Prinz: alles an ihm sind Kerzen und Klinge. Totengräber: kommt aus der Erde und geht dorthin zurück. Rußgänger: kommt auf dem Besen, bleibt nur als Hut. */
-import { C_FADEN, C_NADEL, C_SPRUNG, T_BILD, T_FELL, T_HOCH, T_MARSCH, X_BILD, X_HOCH, X_PELZ, X_RENNT, X_SCHULTER, WAFFEN, mische, type Pose, type Waffe, type WaffenId } from './haltung.ts';
+import { C_FADEN, C_NADEL, C_SPRUNG, T_BILD, T_FELL, T_KNIET, T_HOCH, T_MARSCH, X_BILD, X_HOCH, X_PELZ, X_RENNT, X_SCHULTER, WAFFEN, mische, type Pose, type Waffe, type WaffenId } from './haltung.ts';
 import type { Blatt, Weg } from './ablauf.ts';
 export interface Spielblatt extends Blatt { /** Anteil der Kerzen, die brennen. */ kerzen?: Weg; /** Stärke seines Leuchtens. */ aura?: Weg; /** Nur der Hut ist noch da. */ nurHut?: boolean; }
 export type SpielArt = 'auftritt' | 'sieg' | 'fall' | 'geste';
@@ -67,7 +67,7 @@ const TR = WAFFEN.trommel, TT = TR.treff, tritt = (bis: number, von: number, zu:
 const TROMMLER: Spiel = {
   // Er marschiert im Takt aus dem Dunkel, vier Tritte, auf dem vierten steht er
   auftritt: [tritt(.20, -5.2, -3.4), tritt(.40, -3.4, -1.7, true), tritt(.60, -1.7, 0), { bis: .74, p: T_HOCH, w: 0 }, { bis: .98, p: T_FELL, w: 0, tut: 'schlagfell' }],
-  sieg: [{ bis: .30, p: T_HOCH }, { bis: 1.05, p: T_FELL, tut: 'wirbelt' }, { bis: 1.40, p: { ...T_FELL, h: [0, -.10, .08] }, tut: 'schlagfell' }, { bis: BLEIBT, p: T_HOCH, tut: 'zeigt' }],
+  sieg: [{ bis: .30, p: T_HOCH }, { bis: 1.05, p: T_KNIET, tut: 'wirbelt' }, { bis: 1.40, p: { ...T_KNIET, h: [0, -.46, .02] }, tut: 'schlagfell' }, { bis: BLEIBT, p: T_HOCH, tut: 'zeigt' }],
   // Die Trommel verstummt: Er hält sie fest, bis er über ihr zusammensinkt
   fall: [{ bis: .22, p: TT[0]!, w: [0, -.5], strich: true }, { bis: .80, p: TT[3]!, w: [-.5, -1.0], tut: 'rutscht' }, { bis: 1.35, p: TT[4]!, w: -1.0, aura: [1, .5] }, { bis: 1.9, p: T_BILD.T_LIEGT, w: -1.1, aura: [.5, .06], tut: 'staub' }, { bis: BLEIBT, p: T_BILD.T_LIEGT, w: -1.1, aura: 0 }],
   geste: [{ bis: .14, p: T_HOCH }, { bis: .42, p: T_FELL, tut: 'schlagfell' }, { bis: .52, p: TR.ruhe }],

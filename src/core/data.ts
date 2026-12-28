@@ -277,7 +277,7 @@ export const B = {
   /** Rotkappe: So viele Glieder wecken den Wolf, beim wievielten Glied er zubeißt, wie hart. Reißzahn: Anteil für den Nachbarn. Großmutters Korb: Heilung. Vom Weg ab: So viel zählt eine neue Karte. Große Zähne: Schaden je Glied. Wolfsstunde: So viel mehr tut ein Treffer weh, so viel härter beißt er. waechst: wie der Biss mit der Stärke der Gegner wächst. */
   pelz: { ab: 8, takt: 4, biss: 56, nachbar: .8, korb: 28, neu: 2, jeGlied: 3, weh: .12, scharf: 1.35, waechst: .1 },
   /** Trommler: beim wievielten Hieb die Trommel schlägt, wie stark das Glied dabei zurückkommt, ab wie vielen eigenen Hieben an Schaden es ein Zündpunkt ist. Trommelwirbel: so viele Hiebe, so viel schneller. Donnerfell: Blitz. Generalmarsch: Anteil je Glied und höchstens so viele Glieder. */
-  takt: { ab: 4, mal: 2, gross: 14, wirbel: 3, flott: 2, fell: 60, marsch: .5, glieder: 12 },
+  takt: { ab: 4, mal: 3, gross: 14, wirbel: 3, flott: 2, fell: 90, marsch: .5, glieder: 12 },
   krit: 2, kritScharf: 3, auge: .32, /** Serie: so viel wahrscheinlicher je kritischem Treffer in Folge, höchstens, und beim wievielten er durch alle geht und wie stark. */ serie: .08, serieMax: .4, serieAb: 3, serieMal: 1.25, kritKarte: .1, scharf: .15,
   giftTick: 2, pest: 1.5, giftDmg: 1.4, giftCap: 100, giftklinge: 3, krallen: 8, eiter: 5, /** Anteil des Gifts, den ein Boss beim Verlust eines Fünftels an alle verteilt, auch an sich. */ sporen: .5,
   tanz: 1, sturmauge: 1.25, zehren: 2, zehrenMax: 36, lichtGross: 16, crescendo: .15, blutmond: 1, zornAlle: 6, himmelszorn: 45, pestAb: 10, pestbombe: 12, zweites: .5,

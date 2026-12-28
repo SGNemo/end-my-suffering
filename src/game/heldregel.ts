@@ -18,8 +18,8 @@ const uid = (u: number): string => `e${u}`, klemm = (x: number): number => Math.
 /** Aussehen eines Gegners (LOOK in fight.ts). */
 export type Aussehen = (id: EnemyId) => { sprite: string; size: number; scale?: number; shadow?: number; float?: boolean };
 /** Stand der Regel, solange der Kampf läuft. */
-export interface Regel { spiel: Spielweise; kerzen: number; an: number[]; stiche: number; naht: Map<number, number>; n: number; /** Rotkappe trägt den Wolfskopf, `seit` wann. */ wolf: boolean; seit: number; /** Trommler: Hiebe seit dem letzten Trommelschlag (0 bis 3) und wann er zuletzt aufs Fell schlug oder schlagen wird. */ takt: number; schlag: number; }
-export const neueRegel = (spiel: Spielweise): Regel => ({ spiel, kerzen: 0, an: [-9, -9, -9, -9, -9, -9], stiche: 0, naht: new Map(), n: 0, wolf: false, seit: -9, takt: 0, schlag: -9 });
+export interface Regel { spiel: Spielweise; kerzen: number; an: number[]; stiche: number; naht: Map<number, number>; n: number; /** Rotkappe trägt den Wolfskopf, `seit` wann. */ wolf: boolean; seit: number; /** Trommler: Hiebe seit dem letzten Trommelschlag (0 bis 3) und wann er zuletzt aufs Fell schlug oder schlagen wird. */ takt: number; schlag: number; /** Ein großer Schlag: Dafür stellt er die Trommel ab und kniet. */ gross: boolean }
+export const neueRegel = (spiel: Spielweise): Regel => ({ spiel, kerzen: 0, an: [-9, -9, -9, -9, -9, -9], stiche: 0, naht: new Map(), n: 0, wolf: false, seit: -9, takt: 0, schlag: -9, gross: false });
 
 /** Beginn des Kampfs. Beim Prinzen brennt die Krone im Auftritt, dann weht sie aus und wartet auf den ersten Hieb. */
 export function beginnt(st: Stage, spiel: Spielweise | undefined, schluessel: (u: number) => string = uid): void {
@@ -42,7 +42,7 @@ export function schritt(st: Stage, s: Step, vor: number, schluessel: (u: number)
       for (const u of naht) if (!R.naht.has(u)) { R.naht.set(u, st.t); if (!st.calm) sticht(st, st.actor(schluessel(u))); }
       R.stiche = n; });
   }
-  if (R.spiel === 'takt') { if (s.kind === 'trommel') { const T = st.t + Math.max(0, vor - .16); R.schlag = T; st.after(Math.max(0, vor - .16), () => schlagAufsFell(st, s.zuend ? 1.35 : 1)); } if (s.main.takt !== undefined) { const n = s.main.takt; st.after(vor, () => { R.takt = n; }); } }
+  if (R.spiel === 'takt') { if (s.kind === 'trommel') { const T = st.t + Math.max(0, vor - .16); R.schlag = T; R.gross = !!s.zuend; st.after(Math.max(0, vor - .16), () => schlagAufsFell(st, s.zuend ? 1.35 : 1, 1250, !!s.zuend)); } if (s.main.takt !== undefined) { const n = s.main.takt; st.after(vor, () => { R.takt = n; }); } }
   if (R.spiel === 'pelz' && s.main.wolf !== undefined && s.main.wolf !== R.wolf) { const an = s.main.wolf; /* Sie zieht ihn über, bevor er zubeißt, und setzt ihn erst nach dem Glied ab */ st.after(an ? Math.max(0, vor - .22) : vor + .12, () => wolf(st, R, an)); }
   if (s.wurf) muenze(st, s.wurf === 'kopf', vor);
 }

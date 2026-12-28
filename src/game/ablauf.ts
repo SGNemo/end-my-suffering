@@ -1,7 +1,7 @@
 /** Wer bewegt sich wie: je Waffe (also je Held) der Weg zum Gegner, das Nachstehen, der Rückweg, die kritischen Hiebe und wie er Treffer einsteckt, als Listen gezeichneter Blätter.
  *  Prinz: schnell und gerade, ein Strich quer übers Feld. Totengräber: schwer, rennt mit schleifender Schaufel oder verschwindet im Boden. Rußgänger: springt, rutscht, löst sich in Ruß auf und reitet auf dem Besen heim. Schneider: wirft die Nadel und lässt sich vom Faden ziehen, hin wie zurück. Rotkappe: jagt. Sie rennt tief geduckt, die Schneide schleift Funken aus dem Boden, der Rest ist ein Satz. Trommler: marschiert. Jeder Tritt sitzt auf einem Schlag und schickt eine kleine Welle in den Boden, dazwischen steht er still.
  *  Hier stehen nur Zahlen, Haltungen kommen aus haltung.ts, gezeichnet wird in stage.ts. */
-import { C_FADEN, C_NADEL, C_SPRUNG, T_FELL, T_HOCH, T_MARSCH, T_SATZ, X_HOCH, X_PELZ, X_RENNT, X_SCHULTER, WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
+import { C_FADEN, C_NADEL, C_SPRUNG, T_FELL, T_RENNT, T_LUFT, T_HOCH, T_MARSCH, T_SATZ, X_HOCH, X_PELZ, X_RENNT, X_SCHULTER, WAFFEN, haltung, mische, type Pose, type WaffenId } from './haltung.ts';
 /** Fester Wert oder Bewegung von, bis innerhalb des Blatts. */ export type Weg = number | readonly [number, number];
 /** Was beim Aufschlagen des Blatts passiert (heldfx.ts). */
 export type Zeichen = 'staub' | 'erde' | 'wuehlt' | 'ausbruch' | 'aufprall' | 'russ' | 'russbahn' | 'russspur' | 'rutscht' | 'pflug' | /* Schneider */ 'nadel' | 'nadelhoch' | 'faden' | 'stramm' | 'schnapp' | 'abseilen' | /* Rotkappe */ 'schleift' | 'laub' | 'pelz' | /* Trommler */ 'tritt' | 'schlagfell' | 'wirbelt' | /* spiel.ts */ 'kerzen' | 'zeigt' | 'stich' | 'schnipp';
@@ -159,21 +159,22 @@ const TROMMLER: Ablauf = {
   ohneBogen: [4],
   anlauf: [
     [{ bis: .10, p: 1.13 }, ...marsch(0, 1, .10, .66, 3), { bis: .88, p: T_HOCH, w: 1 }, WISCH],
-    [{ bis: .10, p: 1.13 }, ...marsch(0, 1, .10, .74, 4), { bis: .90, p: 1.5, w: 1 }, WISCH],
+    // Er rennt, der Stoß kommt aus vollem Lauf
+    [{ bis: .10, p: 1.13 }, { bis: .40, p: T_RENNT, w: [0, .5], z: [.05, .25], strich: true, tut: 'tritt' }, { bis: .70, p: T_RENNT, w: [.5, 1], z: [.25, .05], strich: true, tut: 'tritt' }, { bis: .90, p: 1.5, w: 1 }, WISCH],
     // Ein Schlag aufs Fell, und die Welle trägt ihn hin
     [{ bis: .22, p: T_HOCH }, { bis: .36, p: T_FELL, tut: 'schlagfell' }, { bis: .56, p: T_SATZ, w: [0, 1], z: [.2, .3], strich: true }, { bis: .88, p: 1.5, w: 1, tut: 'tritt' }, WISCH],
-    [{ bis: .10, p: 1.13 }, ...marsch(0, .5, .10, .42, 2), { bis: .62, p: T_SATZ, w: [.5, 1], z: [.5, 2.2], tut: 'schlagfell', strich: true }, { bis: .88, p: 1.5, w: 1, z: [2.3, .8] }, WISCH],
+    [{ bis: .10, p: 1.13 }, ...marsch(0, .5, .10, .42, 2), { bis: .62, p: T_LUFT, w: [.5, 1], z: [.5, 2.2], tut: 'schlagfell', strich: true }, { bis: .88, p: 1.5, w: 1, z: [2.3, .8] }, WISCH],
     [{ bis: .10, p: 1.13 }, ...marsch(0, .92, .10, .60, 3), { bis: .88, p: 1.5, w: .92 }, { ...WISCH, w: .92 }]],
   kette: [
     { hieb: 2, b: [{ bis: .30, p: 1.13, an: -.4, tut: 'tritt' }, { bis: .82, p: 1.5, w: 1 }, WISCH] },
-    { hieb: 1, b: [{ bis: .34, p: T_MARSCH, an: -.6, tut: 'tritt' }, { bis: .82, p: 1.5, w: [.7, 1], strich: true }, WISCH] },
+    { hieb: 1, b: [{ bis: .34, p: T_RENNT, an: -.6, tut: 'tritt' }, { bis: .82, p: 1.5, w: [.7, 1], strich: true }, WISCH] },
     { hieb: 0, b: [{ bis: .30, p: T_MARSCH, w: 1, tut: 'tritt' }, { bis: .84, p: T_HOCH, w: 1 }, WISCH] },
     { hieb: 4, b: [{ bis: .32, p: T_HOCH, an: -.5, tut: 'wirbelt' }, { bis: .84, p: 1.5, an: -.5 }, WISCH] }],
   nach: [{ bis: .06, p: 1.76 }, { bis: .26, p: 1.90 }, { bis: 9, p: 2.28 }],
   rueck: [{ bis: .16, p: TZ[0]!, w: 0 }, { bis: .24, p: T_FELL, w: 0, tut: 'schlagfell' }, { bis: .50, p: TZ[1]!, w: [0, .82], z: [.4, 1.0], strich: true }, { bis: .64, p: TZ[2]!, w: [.82, .90], tut: 'rutscht' }, { bis: .76, p: T_MARSCH, w: [.90, .96], tut: 'tritt' }, { bis: .90, p: T_MARSCH, w: [.96, 1], tut: 'tritt' }, { bis: 1, p: TR.ruhe, w: 1 }],
   krit: [
     { vor: [{ bis: .30, p: T_SATZ, w: [0, 1], z: .2, strich: true }, { bis: 1, p: TR.krit[1]!, w: 1, dehn: 1.1, tut: 'schlagfell' }], nach: [{ bis: .5, p: TR.krit[1]!, w: 1 }, { bis: 1, p: TR.krit[2]!, w: 1 }] },
-    { vor: [{ bis: .16, p: T_FELL, tut: 'schlagfell' }, { bis: .40, p: T_SATZ, w: [0, 1], z: [.8, 3.0], strich: true }, { bis: .76, p: T_HOCH, w: 1, z: [3.0, 2.8] }, { ...WISCH, h: 0 }], nach: [{ bis: .12, p: 1.76, h: 0, w: 1 }, { bis: .48, p: 1.9, h: 0, w: 1 }, { bis: 1, p: 2.2, h: 0, w: 1 }] },
+    { vor: [{ bis: .16, p: T_FELL, tut: 'schlagfell' }, { bis: .40, p: T_SATZ, w: [0, 1], z: [.8, 3.0], strich: true }, { bis: .76, p: T_LUFT, w: 1, z: [3.0, 2.8] }, { ...WISCH, h: 0 }], nach: [{ bis: .12, p: 1.76, h: 0, w: 1 }, { bis: .48, p: 1.9, h: 0, w: 1 }, { bis: 1, p: 2.2, h: 0, w: 1 }] },
     { vor: [...[1, 2, 1, 0, 4].map((h, i): Blatt => ({ bis: .76 * (i + 1) / 5, p: 1.76, h, an: [-2.0, -1.5, -1.8, -1.2, -1.6][i]!, strich: true, tut: i % 2 ? 'tritt' : 'wirbelt' })), { bis: 1, p: TR.krit[1]!, w: 1, dehn: 1.08 }], nach: [{ bis: .5, p: TR.krit[1]!, w: 1 }, { bis: 1, p: TR.krit[2]!, w: 1 }] }],
   treff: [
     [{ bis: .16, p: TT[0]!, w: [0, -.5], strich: true }, { bis: .40, p: TT[1]!, w: [-.5, -.6], tut: 'rutscht' }, { bis: .58, p: TT[2]!, w: [-.6, 0], tut: 'tritt' }, { bis: .68, p: TR.ruhe, w: 0 }],
