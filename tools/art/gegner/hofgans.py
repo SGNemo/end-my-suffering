@@ -10,10 +10,11 @@ SCHULTER=((.20,-.22,.92),(-.14,-.24,.94))
 def stelle(H,f):
     H=dict(H); o,w=(tuple(H.pop('offen',(0,0,0)))+(0,0))[:2]; A.stelle(H,f); schlage(FL,max(0,min(1,o)),w,f)
 Z={'becken':(0,0,0,0,0,-.03),**fuesse()}
+ST={'ik:bein.L':1,'ik:bein.R':1}
 def lang(k):   # der Hals streckt sich nach vorn, der Kopf bleibt waagerecht
-    return {'hals':(46*k,0,0),'hals2':(26*k,0,0),'kopf':(-62*k,0,0)}
+    return {'brust':(10*k,0,0),'hals':(32*k,0,0),'hals2':(30*k,0,0),'kopf':(-66*k,0,0)}
 def gang(u,f):   # Watscheln: der Bauch schaukelt über dem Standbein, der Kopf bleibt vorn stehen und ruckt nach
-    H={'becken':(3*welle(u,2),9*welle(u),6*welle(u,1,.25),.05*welle(u),0,.03*abs(welle(u))),'brust':(2,-3*welle(u),-4*welle(u,1,.25)),'hals':(8+8*welle(u,2,.1),0,0),'hals2':(4-6*welle(u,2,.1),0,0),'kopf':(-10-3*welle(u,2,.1),-5*welle(u),0),'schwanz':(0,0,14*welle(u,1,.1)),'offen':(1,.42+.34*welle(u,2),0)}
+    H={'becken':(3*welle(u,2),9*welle(u),6*welle(u,1,.25),.05*welle(u),0,.03*abs(welle(u))),'brust':(2,-3*welle(u),-4*welle(u,1,.25)),'hals':(8+8*welle(u,2,.1),0,0),'hals2':(4-6*welle(u,2,.1),0,0),'kopf':(-10-3*welle(u,2,.1),-5*welle(u),0),'schwanz':(0,0,14*welle(u,1,.1)),'offen':(1,.68+.24*welle(u,2),0)}
     for s,p in (('L',0),('R',.5)):
         t=(u+p)%1; y,z=(.17*(4*t-1),0) if t<.5 else (.17*(1-2*weich((t-.5)*2)),.15*math.sin(math.pi*(t-.5)*2)); H[f'z_fuss.{s}']=(200*z,0,0,0,y,z)
     stelle(H_(Z,H),f)
@@ -28,6 +29,6 @@ def haltung(z,u,f):
     elif z=='t':
         H=lage(u,[(0,H_(Z,{'becken':(-22,-6,6,0,.14,.14),'brust':(-8,0,0),'hals':(-18,0,8),'hals2':(-10,0,0),'kopf':(-4,12,8),'schwanz':(12,0,0),'offen':(1,1.1,0),'z_fuss.R':(50,0,0,0,-.10,.22),'z_fuss.L':(36,0,0,0,.02,.12)})),(.4,H_(Z,{'becken':(8,0,0,0,.02,-.06),'hals':(10,0,0),'kopf':(6,-6,0),'offen':(.8,.3,0)})),(1,Z)])
     else:   # ein letzter Flügelschlag, dann liegt sie flach, der Hals lang auf dem Boden
-        lieg=H_(Z,{'becken':(6,-10,6,0,.02,-.42),'brust':(6,0,0),'hals':(62,0,0),'hals2':(24,0,-8),'kopf':(-54,-8,0),'schwanz':(-6,0,0),'offen':(.0,-.2,0),'z_fuss.L':(60,0,0,0,.42,.03),'z_fuss.R':(60,0,0,0,.36,.03)})
-        H=lage(u,[(0,H_(Z,{'becken':(-16,0,0,0,.06,.06),'hals':(-12,0,6),'offen':(1,.9,0)})),(.20,H_(Z,{'becken':(-20,-8,0,0,.08,.10),'hals':(-16,0,0),'kopf':(-10,0,0),'offen':(1,1.1,0),'z_fuss.R':(40,0,0,0,-.06,.14)})),(.48,H_(lieg,{'hals2':(-14,0,0),'offen':(.8,.1,0)})),(.60,H_(lieg,{'becken':(0,3,0,0,0,.03),'offen':(.45,-.1,0)})),(.76,lieg),(1,lieg)])
+        lieg=H_(Z,{'becken':(8,-4,4,0,.02,-.56),'brust':(22,0,0),'hals':(36,0,0),'hals2':(26,0,-6),'kopf':(-84,-6,0),'schwanz':(-6,0,0),'offen':(.0,-.2,0),'schenkel.L':(54,0,0),'bein.L':(46,0,0),'fuss.L':(40,0,0),'schenkel.R':(46,0,0),'bein.R':(46,0,0),'fuss.R':(40,0,0),'ik:bein.L':0,'ik:bein.R':0})
+        H=lage(u,[(0,H_(Z,ST,{'becken':(-16,0,0,0,.06,.06),'hals':(-12,0,6),'offen':(1,.9,0)})),(.20,H_(Z,ST,{'becken':(-20,-8,0,0,.08,.10),'hals':(-16,0,0),'kopf':(-10,0,0),'offen':(1,1.1,0),'z_fuss.R':(40,0,0,0,-.06,.14)})),(.48,H_(lieg,{'hals2':(-14,0,0),'offen':(.8,.1,0)})),(.60,H_(lieg,{'becken':(0,3,0,0,0,.03),'offen':(.45,-.1,0)})),(.76,lieg),(1,lieg)])
     stelle(H,f)
