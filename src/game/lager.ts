@@ -1,5 +1,6 @@
 /** Lagerplatz hinter allen Auswahlbildschirmen eines Runs: eine echte Szene (tools/art/wege/lager.py), deren Lichter hier gemischt werden.
  *  Mond steht, das Feuer flackert, und was die Maus zeigt, wird angestrahlt. */
+import { STEIN } from './schein.ts';
 import { BILD } from './assets.ts';
 
 /** `ort:<name>` ist der fotorealistische Kampfplatz selbst (tools/art/platz), leicht unscharf: Die gezeigte Karte wirft ihr Licht mit echten Schatten in ihn hinein. */
@@ -59,6 +60,8 @@ export class Lager {
     if (this.ort?.startsWith('ort:')) { for (const n of this.lagen(this.ort)) if (n.startsWith('platz') && !o.endsWith(this.ort.slice(4))) { this.gl.deleteTexture(this.tex.get(n) ?? null); this.tex.delete(n); } }
     this.ort = o; this.a = 0; this.fe = feuer * .5; this.mo = mond; this.ist = []; this.canvas.hidden = false;
   }
+  /** Heller Boden (Schnee) wirft mehr Licht zurück, ein Lichtblitz wäre dort weiß. */
+  get daempft(): number { const o = String(this.ort ?? ''); return Math.min(1, (STEIN[o.slice(4) as keyof typeof STEIN] ?? 1) ** 3); }
   hide(): void { this.lauf++; this.ort = null; this.strahl = []; this.canvas.hidden = true; }
   draw(dt: number, quality: number): void {
     const gl = this.gl, o = this.ort; if (!gl || !o) return; const u = this.u, k = Math.min(1, dt * 7), z = Math.min(1, dt * 3); this.t += dt; this.a = Math.min(1, this.a + dt * 2.4); this.fe += (this.feuer - this.fe) * z; this.mo += (this.mond - this.mo) * z; this.p[0]! += (this.z[0]! - this.p[0]!) * z; this.p[1]! += (this.z[1]! - this.p[1]!) * z;
