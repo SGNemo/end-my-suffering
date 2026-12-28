@@ -24,7 +24,7 @@ const stelle = (Z: number[] | undefined, u: number, N: number): number => { if (
 /** Ruhe, Angriff, Treffer, Gang … und die Stelle darin, um Sprünge von Bewegung zu unterscheiden. */
 export const wo = (b: GegBild): [string, number] => [b.a[0]!, +b.a.slice(1) + b.q];
 /** Von der Tinte befallen (`tinte.ts`): Der gezeichnete Teil ihres Körpers behält im Dunkeln einen Rest Helligkeit, nie so viel wie der Held. */
-export const BEFALLEN: ReadonlySet<string> = new Set(['torfmann', 'tintenhirsch', 'galgenrabe', 'alraune', 'weidenkerl']), PAPIER = .48;
+export const BEFALLEN: ReadonlySet<string> = new Set(['torfmann', 'tintenhirsch', 'galgenrabe', 'alraune', 'weidenkerl', 'herold', 'zofe', 'henker', 'hofgans', 'lehnstuhl', 'leibjaeger', 'leermantel', 'mundschenk']), PAPIER = .48;
 /** So lange blendet eine Haltung in die nächste, in Sekunden. Der Treffer sitzt sofort. */
 export const BLENDE: Record<string, number> = { a: .045, g: .10, r: .16, h: .22, t: .035, d: .04, s: .14 };
 export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip | null, dead: number, sprung?: number, /** Wo im Doppelschritt, eine ganze Zahl je Runde. */ gang?: number, film?: Film | null): GegBild | null {

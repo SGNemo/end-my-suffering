@@ -8,7 +8,7 @@ import { chefEigen, chefText } from '../core/chef/index.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
 import { CARD_ICONS, COL, TROOP_ICON } from './icons.ts';
 
-const TINTE: Record<NonNullable<Step['tinte']>, string> = { steht: 'steht wieder auf', scharrt: 'nimmt Anlauf', stolpert: 'stolpert über deine Kette', schrei: 'schreit, deine Kette reißt', saugt: 'saugt sich voll' };
+const TINTE: Record<NonNullable<Step['tinte']>, string> = { steht: 'steht wieder auf', scharrt: 'nimmt Anlauf', stolpert: 'stolpert über deine Kette', schrei: 'schreit, deine Kette reißt', saugt: 'saugt sich voll', horn: 'bläst ins Horn, alle schlagen härter zu', wut: 'ist tot, die anderen werden wütend', packt: 'hält einen Gefährten fest', laesst: 'lässt los', zielt: 'legt an', verzieht: 'verzieht den Schuss', zurueck: 'hat keinen mehr am Boden', schenkt: 'schenkt den anderen ein', prost: 'gibt dir Gift zu trinken' };
 export interface Label { name: string; icon: string; col: string; zwei?: string; /** Bild im Medaillon: Karte oder Gefährte. */ bild?: string; }
 /** Zwei Zeichen und eine Farbe je Fusion. */
 const FUSION_BILD: Record<FusionId, [string, string, string]> = {
