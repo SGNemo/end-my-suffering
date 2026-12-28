@@ -119,13 +119,13 @@ function wirft(st: Stage, A: Actor, z: Actor, los: number, hit: number, reisst: 
 /** Angriff 1: Haken. Sie schwingt ihn über dem Kopf, wirft und reißt ihn wieder heraus. */
 function hakenhieb(st: Stage, A: Actor, z: Actor, hit: number): void {
   ton(st, 'nixe.haken', hit);
-  zeige(st, A, takte([{ bis: .13, p: P.holt }, { bis: .28, p: P.schwingt }, { bis: .62, p: P.wirft, wisch: false, gross: 1.03 }, { bis: .92, p: P.reisst }, { bis: 1.15, p: P.haelt }], hit)); wirft(st, A, z, .29 * hit / .5, hit, true);
+  zeige(st, A, takte([{ bis: .13, p: P.holt }, { bis: .28, p: P.schwingt }, { bis: .62, p: P.wirft, wisch: false, gross: 1.03 }, { bis: .94, p: P.reisst }, { bis: 1.16, p: P.l2, gross: 1.02 }, { bis: 1.28, p: P.haelt }], hit)); wirft(st, A, z, .29 * hit / .5, hit, true);
   st.after(hit + .10, () => { st.mod(z, .34, (p, _, o) => { o.x += .55 * Math.sin(Math.PI * p); o.rot -= .12 * Math.sin(Math.PI * p); }); });
 }
 /** Angriff 2: Woge. Eine Bewegung des Arms, und der Teich kommt über das Ufer. */
 function flut(st: Stage, A: Actor, z: Actor, hit: number): void {
   ton(st, 'nixe.woge', hit);
-  const s = hit / .5, a = A.at(0), e = z.at(0); zeige(st, A, takte([{ bis: .10, p: P.hebt, z: .06 }, { bis: .30, p: P.ruftflut2, z: .12, wisch: true, gross: 1.03 }, { bis: .66, p: P.wirft, sq: .97, wisch: true }, { bis: 1.0, p: P.streckt }], hit));
+  const s = hit / .5, a = A.at(0), e = z.at(0); zeige(st, A, takte([{ bis: .10, p: P.hebt, z: .06 }, { bis: .30, p: P.ruftflut2, z: .12, wisch: true, gross: 1.03 }, { bis: .66, p: P.wirft, sq: .97, wisch: true }, { bis: .82, p: P.streckt }, { bis: 1.02, p: P.l2 }], hit));
   st.after(.10 * s, () => { ringe(st, a[0] - 60, a[1], 260, 2, .7); leuchte(st, 'schild', a[0] - 80, a[1] - 30, NASS, { r: 520, s: .9, lang: .4 }); }); woge(st, [a[0] - 90, a[1] + 8], [e[0] + 30, e[1] + 6], .12 * s, hit, 270); st.after(hit, () => { saeule(st, e[0], e[1] + 6, 260, .8, 1.05); N.druck(st, e[0], e[1], 380, .7, DUNST); });
 }
 /** Angriff 3, solange der Haken sitzt: Sie wirft sich in die Kette, der Held fliegt ihr entgegen und schlägt auf. */
@@ -138,7 +138,7 @@ function reisstAn(st: Stage, A: Actor, z: Actor, hit: number): void {
 /** Angriff 4, nach dem Untergang: Unter Wasser schlägt sie zu, dann bricht der Spiegel. */
 function ertraenkt(st: Stage, A: Actor, hit: number): void {
   ton(st, 'nixe.bricht', hit);
-  zeige(st, A, takte([{ bis: .24, p: P.hebt, gross: 1.06 }, { bis: .48, p: P.gleitet, weg: .45, fliegt: true, gross: 1.12 }, { bis: .70, p: P.wirft, weg: .5, gross: 1.12 }, { bis: 1.1, p: P.streckt, weg: .1, fliegt: true }], hit), bis(A, st.hero, 1.8), .3); S.taucht = st.t + hit + .02; st.after(hit, () => auftauchen(st));
+  zeige(st, A, takte([{ bis: .24, p: P.hebt, gross: 1.06 }, { bis: .36, p: P.l1, weg: .24, fliegt: true, gross: 1.08 }, { bis: .48, p: P.gleitet, weg: .45, fliegt: true, gross: 1.12 }, { bis: .70, p: P.wirft, weg: .5, gross: 1.12 }, { bis: .94, p: P.l2, weg: .42, fliegt: true, gross: 1.08 }, { bis: 1.1, p: P.streckt, weg: .1, fliegt: true }], hit), bis(A, st.hero, 1.8), .3); S.taucht = st.t + hit + .02; st.after(hit, () => auftauchen(st));
 }
 
 // ---------- Figur ----------

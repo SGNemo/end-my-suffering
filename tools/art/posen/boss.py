@@ -1,5 +1,5 @@
 """Baut aus Kampf-, Dreh- und Reaktionsblatt eines Bosses die gezeichneten Posen für den Kampf (`src/game/bossblatt.ts`). Nur ausschneiden, nichts nachzeichnen.
-python3 boss.py <tod|hexe|zahnfee|gloeckner|koenigin|altwolf> <ordner der bilder>     PROBE=<ordner> schreibt dazu je Pose ein Raster zum Ablesen der Orte in B.
+python3 boss.py <tod|hexe|zahnfee|gloeckner|koenigin|altwolf> <ordner der bilder>     PROBE=<ordner> schreibt dazu je Pose ein Raster zum Ablesen der Orte in B. DAZU=ablauf hängt nur die Posen dieses Blatts an ein fertiges an.
 Schreibt assets/p_blatt_<boss>.webp (Farbe), p_blatt_<boss>_f.webp (R, G: Richtung der Flächen für das Licht, B: wie stark ein Punkt weht) und src/game/blatt/<boss>.json."""
 import cv2, json, os, sys, numpy as np
 from scipy import ndimage as nd
@@ -11,6 +11,8 @@ st = lambda a, b, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - a) / (b - a), 
 # breit: zwei Posen oben, zwei unten. tier: Graues Fell bleibt ganz, nur `weich` ([von, bis, breite], die Rute) biegt sich.
 # je Pose (Orte in Bildpunkten des Ausschnitts): fuss, kopf (oben), auge [links, rechts], stab [von, bis] (bleibt steif), ort: weitere benannte Stellen, glied: lose Glieder, die das Spiel einzeln dreht (Gelenk x, y, Ende x, y, halbe Breite), nur wo ringsum frei ist
 B = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/boss.json'))
+for n_, v_ in json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/ablauf.json')).items():  # Gehen und Ausschwingen (Blatt `ablauf`) stehen für sich, gleicher Aufbau
+    for s_, w_ in v_.items(): B[n_][s_] = {**B[n_].get(s_, {}), **w_} if isinstance(w_, dict) else B[n_].get(s_, []) + w_
 
 def taschen(p, bg, wo):
     """Graue Reste, die von der Figur umschlossen sind (Ring am Stab, Risse im Umhang). wo: Kästen oder 'alle'. Silbernes Haar ist fast so grau wie der Grund, deshalb nie blind überall."""
@@ -120,15 +122,19 @@ def reihe(q, n):
     for i in range(1, z + 1): zu[i] = gross.index(i) if i in gross else np.bincount(nah[S[i - 1]][L[S[i - 1]] == i]).argmax()
     return [np.dstack([q[..., :3], np.where((zu[L] == k) & (L > 0), q[..., 3], 0)]).astype('u1') for k in range(n)]
 
+def neue(n):
+    """DAZU=<blatt,…>: Nur die Posen dieser Blätter bauen und unten an das fertige Bild hängen. Alles andere bleibt stehen, wo es ist, samt allem, was spätere Skripte (`ton.py`, `kronen.py`, …) daran geändert haben."""
+    w = os.environ.get('DAZU', '').split(','); N = {**B[n].get('paare', {}), **B[n].get('mehr', {})}; return w[0] and [k for b in w for k in N[b]]
+
 def blaetter(n, ordner):
-    P = {}
+    P = {}; nur = neue(n)
     for blatt, namen in B[n]['paare'].items() if 'paare' in B[n] else (('kampf', ['k1', 'k2', 'k3', 'k4']),  # paare: Blätter mit nur zwei Posen, Name und Reihenfolge stehen in boss.json
-         ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)]), *B[n].get('mehr', {}).items()):  # mehr: weitere Blätter mit zwei Figuren, Namen von links nach rechts (Helden: l1 Rennen, l2 Bremsen, o1 Ausholen, o2 Ausschwingen, w1 Abwehren, w2 Ausweichen, t1 Ruhe, t2 Sieg). seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
+         ('drehblatt', ['d1', 'd2', 'd3', 'd4']), ('reaktion', ['r1', 'r2', 'r3', 'r4']), ('paar', ['k1', 'k2']), ('hiebe', ['h1', 'h2', 'h3']), ('bewegung', ['b1', 'b2', 'b3']), ('moment', ['m1', 'm2', 'm3']), ('seite', ['s1', 's2']), ('angriff', ['a1', 'a2', 'a3', 'a4'][:B[n].get('zahl', 3)]), *B[n].get('mehr', {}).items()):  # mehr: weitere Blätter mit zwei Figuren, Namen von links nach rechts (Helden: l1 Rennen, l2 Bremsen, o1 Ausholen, o2 Ausschwingen, w1 Abwehren, w2 Ausweichen, t1 Ruhe, t2 Sieg; Bosse: Blatt `ablauf`, l1 Gehen oder Anlauf, l2 Ausschwingen nach dem Schlag). seite, angriff: große Posen im Dreiviertelprofil, liegen in SEITEN=<ordner>
         if B[n].get('zweier'): namen = namen[:2]  # neue Figuren: auf jedem Blatt genau zwei Posen
         if 'je' in B[n]: namen = namen[:B[n]['je']]  # Blätter mit nur zwei Figuren
         if blatt in B[n].get('anzahl', {}): namen = namen[:B[n]['anzahl'][blatt]]  # einzelne Blätter mit weniger Figuren als die übrigen dieser Figur
         datei = f"{os.environ.get('SEITEN', ordner) if blatt in ('seite', 'angriff') else ordner}/{n}_{B[n].get('datei', {}).get(blatt, blatt)}." + ('png' if blatt == 'paar' else 'jpg')
-        if not os.path.exists(datei): continue
+        if not os.path.exists(datei) or nur and namen[0] not in nur: continue
         if B[n].get('zuzweit'): namen = namen[:2]  # nur zwei Figuren je Blatt (Väterchen Frost)
         if 'je' in B[n]: namen = namen[:B[n]['je']]  # neuere Blätter zeigen nur zwei Figuren
         b = cv2.imread(datei); bg = np.median(b[:20].reshape(-1, 3), 0); q = leuchtet(b, bg, B[n]['licht'][blatt]) if 'licht' in B[n] else freistellen(b)
@@ -150,7 +156,7 @@ def blaetter(n, ordner):
             if f := B[n].get('fell'): v = p[..., :3].astype('f') / 255; c = v.max(-1); g = np.clip((.20 - (c - v.min(-1))) / .10, 0, 1) * np.clip((c - .25) / .15, 0, 1); p[..., :3] = (v * (1 - (1 - f) * g)[..., None] * 255).astype('u1')  # graues Fell dunkler: Der Zeichner hebt Grau an, sonst wird es im Kampf weiß
             P[k] = p
     for k in B[n].get('posen', {}):  # schon freigestellt mitgeliefert (<boss>_<pose>.png)
-        if os.path.exists(f'{ordner}/{n}_{k}.png'): P[k] = cv2.imread(f'{ordner}/{n}_{k}.png', cv2.IMREAD_UNCHANGED)
+        if os.path.exists(f'{ordner}/{n}_{k}.png') and (not nur or k in nur): P[k] = cv2.imread(f'{ordner}/{n}_{k}.png', cv2.IMREAD_UNCHANGED)
     return P
 
 def richtung(p, h):
@@ -160,21 +166,22 @@ def richtung(p, h):
     gx, gy = cv2.Sobel(H, cv2.CV_32F, 1, 0) / 8, cv2.Sobel(H, cv2.CV_32F, 0, 1) / 8; l = np.sqrt(gx * gx + gy * gy + 1); return -gx / l, gy / l
 
 def bauen(n, ordner):
-    D = B[n]; os.environ['FREI'] = D.get('frei', 'hart,ganz' if D.get('tier') else 'hart'); FEIN = D.get('fein', 2.2); P = blaetter(n, ordner); probe = os.environ.get('PROBE')
+    D = B[n]; os.environ['FREI'] = D.get('frei', 'hart,ganz' if D.get('tier') else 'hart'); FEIN = D.get('fein', 2.2); P = blaetter(n, ordner); probe = os.environ.get('PROBE'); nur = neue(n)
     if probe:
         for k, p in P.items():
             f = 1000 / p.shape[0]; w = cv2.resize(p, None, fx=f, fy=f); a = w[..., 3:] / 255.; z = (w[..., :3] * a + np.array([90, 60, 40]) * (1 - a)).astype('u1').copy(); s = 100 if p.shape[0] > 900 else 50
             for i in range(0, max(p.shape[:2]), s): cv2.line(z, (int(i * f), 0), (int(i * f), 999), (0, 200, 200), 1); cv2.line(z, (0, int(i * f)), (z.shape[1], int(i * f)), (0, 200, 200), 1); cv2.putText(z, str(i), (int(i * f) + 2, 12), 0, .4, (0, 255, 0), 1); cv2.putText(z, str(i), (2, int(i * f) - 2), 0, .4, (0, 255, 0), 1)
             cv2.imwrite(f'{probe}/{n}_{k}.png', z)
         if 'posen' not in D: return
-    for ziel, quelle, kasten, an in D.get('kopie', []):
+    for ziel, quelle, kasten, an in [v for v in D.get('kopie', []) if v[0] in P and v[1] in P]:
         # Ein Teil, das im Blatt fehlt, unverändert aus einer anderen Pose derselben Figur übernehmen
         x0, y0, x1, y1 = kasten; t = P[quelle][y0:y1, x0:x1].astype('f'); z = P[ziel].astype('f'); X, Y = an; a = t[..., 3:] / 255; u = z[Y:Y + t.shape[0], X:X + t.shape[1]]; A = a + u[..., 3:] / 255 * (1 - a); u[..., :3] = (t[..., :3] * a + u[..., :3] * u[..., 3:] / 255 * (1 - a)) / np.maximum(A, .01); u[..., 3:] = A * 255; P[ziel] = z.clip(0, 255).astype('u1')
-    if 'portraet' in D:  # Brustbild für Karte und Anzeige, unten weich auslaufend, mit einem Saum in seiner Farbe
+    if 'portraet' in D and not nur:  # Brustbild für Karte und Anzeige, unten weich auslaufend, mit einem Saum in seiner Farbe
         (x0, y0, x1, y1), f = D['portraet']; q = P['k1'][y0:y1, x0:x1].astype('f'); a = q[..., 3] / 255; saum = np.clip(cv2.GaussianBlur(a, (0, 0), 5) * 1.5, 0, 1) * .8; u = np.clip((len(q) - np.arange(len(q))) / 90, 0, 1)[:, None]
         r = np.dstack([q[..., :3] * a[..., None] + np.array(f[::-1], 'f') * (1 - a[..., None]), np.maximum(a, saum) * u * 255]).clip(0, 255).astype('u1'); k = 360 / len(r); cv2.imwrite(R + f'assets/p_{n}.webp', cv2.resize(r, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 90])
     q0 = D['posen'].get('k1') or D['posen']['k0']; m0 = D['hoch'] / (q0['fuss'][1] - q0['kopf'][1]); teile = []; aus = {}
     for k, q in D['posen'].items():
+        if nur and k not in nur: continue
         ref = 's1' if k[0] == 's' else D.get('aref', 'a1'); ms = D['hoch'] * D.get(k[0] + 'mass', 1) / (D['posen'][ref]['fuss'][1] - D['posen'][ref]['kopf'][1]) if k[0] in 'sa' else 0
         m = ms if ms else (D['hochdreh'] if k[0] == 'd' and 'hochdreh' in D else D['hoch']) / (q['fuss'][1] - q['kopf'][1]) if k[0] == 'd' else m0 * (D.get('rmass', 1) if k[0] == 'r' else D.get('mass', {}).get(k, D.get('mass', {}).get(k[0], 1)))
         if 'hoch' in q: m = q['hoch'] / (q['fuss'][1] - q['kopf'][1])
@@ -192,16 +199,22 @@ def bauen(n, ordner):
         o = lambda v: [round((v[0] * f - fx) / FEIN, 1), round((v[1] * f - fy) / FEIN, 1)]
         aus[k] = dict(fuss=[round(fx, 1), round(fy, 1)], auge=[o(v) for v in q.get('auge', [])], ort={s: o(v) for s, v in q.get('ort', {}).items()}, **({'glied': {s: [*o(v[:2]), *o(v[2:4]), round(v[4] * m, 1)] for s, v in q['glied'].items()}} if 'glied' in q else {}))
     # Reihen packen
-    breit = 2048; x = y = LUFT; hoch = 0; orte = []
+    breit = 2048; x = y = LUFT; hoch = 0; orte = []; alt = None
+    if nur:  # unter die unterste Pose, die bleibt
+        alt = json.load(open(R + f'src/game/blatt/{n}.json')); alt['posen'] = {k: v for k, v in alt['posen'].items() if k not in nur}; y = max(v['r'][1] + v['r'][3] for v in alt['posen'].values()) + LUFT
     for k, z, f in sorted(teile, key=lambda t: -t[1].shape[0]):
         h, w = z.shape[:2]
         if x + w + LUFT > breit: x = LUFT; y += hoch + LUFT; hoch = 0
         orte.append((k, z, f, x, y)); x += w + LUFT; hoch = max(hoch, h)
     H = (y + hoch + LUFT + 7) // 8 * 8; C = np.zeros((H, breit, 4), 'u1'); F = np.full((H, breit, 3), (0, 128, 128), 'u1')
+    if nur:
+        bis = min(H, alt['h']); C[:bis] = cv2.imread(R + f'assets/p_blatt_{n}.webp', -1)[:bis]; y0 = min(o[4] for o in orte) - LUFT // 2; C[y0:] = 0; F2 = cv2.imread(R + f'assets/p_blatt_{n}_f.webp')[:y0 // 2]
     for k, z, f, x, y in orte:
         h, w = z.shape[:2]; C[y:y + h, x:x + w] = z; F[y:y + h, x:x + w] = f; aus[k]['r'] = [x, y, w, h]
     ort = nd.distance_transform_edt(C[..., 3] < 8, return_distances=False, return_indices=True); C[..., :3] = C[ort[0], ort[1]][..., :3]
-    cv2.imwrite(R + f'assets/p_blatt_{n}.webp', C, [cv2.IMWRITE_WEBP_QUALITY, 90]); cv2.imwrite(R + f'assets/p_blatt_{n}_f.webp', cv2.resize(F, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 88])
-    os.makedirs(R + 'src/game/blatt', exist_ok=True); json.dump(dict(w=breit, h=H, fein=FEIN, posen=aus), open(R + f'src/game/blatt/{n}.json', 'w'), separators=(',', ':')); print(n, breit, H, {k: v['r'][2:] for k, v in aus.items()})
+    cv2.imwrite(R + f'assets/p_blatt_{n}.webp', C, [cv2.IMWRITE_WEBP_QUALITY, 90]); F = cv2.resize(F, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+    if nur: F[:len(F2)] = F2
+    cv2.imwrite(R + f'assets/p_blatt_{n}_f.webp', F, [cv2.IMWRITE_WEBP_QUALITY, 88])
+    os.makedirs(R + 'src/game/blatt', exist_ok=True); json.dump(dict(w=breit, h=H, fein=FEIN, posen={**(alt['posen'] if nur else {}), **aus}), open(R + f'src/game/blatt/{n}.json', 'w'), separators=(',', ':')); print(n, breit, H, {k: v['r'][2:] for k, v in aus.items()})
 
 if __name__ == '__main__': bauen(sys.argv[1], sys.argv[2])

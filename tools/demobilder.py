@@ -6,7 +6,7 @@ from multiprocessing import Pool
 from PIL import Image
 
 AB = 60_000
-GUETE = lambda name: 80 if re.match(r'geg_|p_blatt_|p_pose_|platz_\w+_n\.|weg_\w+_n\.', name) else 74  # Figuren im Kampf sieht man groß und hell, Orte und Szenenbilder vertragen etwas mehr
+GUETE = lambda name: 80 if re.match(r'p_blatt_|p_pose_', name) else 78 if re.match(r'geg_|platz_\w+_n\.|weg_\w+_n\.', name) else 72  # Helden, Gefährten und Bosse sieht man groß und hell, Gegner fast so sehr, Orte und Szenenbilder vertragen am meisten
 NUR = re.compile(r'^(p_intro_|p_story_|p_ereignis_|p_ruf_|p_nah_|p_build_|karte_|geg_\w+_[cl]$|platz_\w+_[cmfhpqn]$|weg_\w+_[cmn]$|p_blatt_(?!\w+_[zfh]$)|p_pose_(?!\w+_[zlh]$)|lager_)')
 GROSS = re.compile(r'geg_\w+_[cl]\.')  # große Bögen der Gegner: im Link zusätzlich auf drei Viertel verkleinert
 ablage = sys.argv[1]

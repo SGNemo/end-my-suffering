@@ -90,7 +90,7 @@ const erde = (st: Stage, x: number, y: number, k: number, winkel: [number, numbe
 function springt(st: Stage, a: Actor, ziel: Actor, hit: number, voll: boolean): void {
   const w = bis(a, ziel, 2.7), s = hit / .5, von = a.at(0), b = w2s(ziel.x, ziel.y)[1];
   zeige(st, a, takte([{ bis: .19, p: 'geduckt', weg: -.05, sq: .93, zittert: 1 }, { bis: .25, p: 'stoesst', wisch: true, weg: .12, z: .5, rot: .10, sq: 1.06 }, { bis: .40, p: 'fliegt', weg: .80, z: 1.9, rot: .03, fliegt: true }, { bis: .47, p: 'holtAus', weg: .95, z: .9, rot: -.03, fliegt: true },
-    { bis: .82, p: 'pranke', wisch: true, weg: 1, sq: .88, zittert: 1 }, { bis: 1.08, p: 'knickt', weg: .97, sq: .92 }, { bis: 1.20, p: 'hoppelt', weg: .66, z: .5, fliegt: true }, { bis: 1.28, p: 'knickt', weg: .62 }, { bis: 1.42, p: 'hoppelt', weg: .24, z: .5, fliegt: true }, { bis: 1.50, p: 'knickt', weg: .2 }, { bis: 1.62, p: 'hoppelt', weg: 0, z: .3, fliegt: true }], hit), w, .02);
+    { bis: .82, p: 'pranke', wisch: true, weg: 1, sq: .88, zittert: 1 }, { bis: 1.08, p: 'l2', weg: .97, sq: .95 }, { bis: 1.20, p: 'hoppelt', weg: .66, z: .5, fliegt: true }, { bis: 1.28, p: 'knickt', weg: .62 }, { bis: 1.42, p: 'hoppelt', weg: .24, z: .5, fliegt: true }, { bis: 1.50, p: 'knickt', weg: .2 }, { bis: 1.62, p: 'hoppelt', weg: 0, z: .3, fliegt: true }], hit), w, .02);
   st.after(.19 * s, () => erde(st, von[0] + 60, von[1], 1, [-1.5, -.2]));
   st.after(Math.max(0, hit - .05), () => { const x = ziel.at(0)[0]; if (voll) furchen(st, x + 90, b + 40, 1.25); else N.splitter(st, x + 60, b, b + 10, 12, { stoff: 'krume' }); });
   st.after(hit, () => { const x = ziel.at(0)[0]; st.stoss(.03, x, b - 90); N.druck(st, x + 60, b + 8, 560, .9, WALD); st.licht(x + 90, b - 150, 760, BLASS, 1.1, .8); bossbild(st, x, b - 110, BLASS, 'kralle', 2.5); });
@@ -99,8 +99,8 @@ function springt(st: Stage, a: Actor, ziel: Actor, hit: number, voll: boolean): 
 /** Biss: schleicht flach heran, schnappt zu, stemmt sich dagegen und schüttelt das Opfer dreimal, dann reißt er los. */
 function beisst(st: Stage, a: Actor, ziel: Actor, hit: number): void {
   const w = bis(a, ziel, 3.0), s = hit / .5;
-  zeige(st, a, takte([{ bis: .12, p: 'schleicht', weg: .10 }, { bis: .24, p: 'schleicht2', weg: .34 }, { bis: .34, p: 'schleicht', weg: .56 }, { bis: .40, p: 'geduckt', weg: .60, sq: .94 }, { bis: .48, p: 'schnappt', wisch: true, weg: .96, fliegt: true, sq: 1.05 },
-    { bis: .62, p: 'packt', weg: 1, zittert: 1.2 }, { bis: .71, p: 'schuettelt', wisch: true, weg: 1.03 }, { bis: .80, p: 'schuettelt2', wisch: true, weg: .97 }, { bis: .89, p: 'schuettelt', wisch: true, weg: 1.03 }, { bis: .98, p: 'schuettelt2', wisch: true, weg: .97 }, { bis: 1.16, p: 'reisst', wisch: true, weg: .92, sq: 1.04 },
+  zeige(st, a, takte([{ bis: .12, p: 'l1', weg: .10 }, { bis: .24, p: 'l1b', weg: .34 }, { bis: .34, p: 'l1', weg: .56 }, { bis: .40, p: 'geduckt', weg: .60, sq: .94 }, { bis: .48, p: 'schnappt', wisch: true, weg: .96, fliegt: true, sq: 1.05 },
+    { bis: .62, p: 'packt', weg: 1, zittert: 1.2 }, { bis: .71, p: 'schuettelt', wisch: true, weg: 1.03 }, { bis: .80, p: 'schuettelt2', wisch: true, weg: .97 }, { bis: .89, p: 'schuettelt', wisch: true, weg: 1.03 }, { bis: .98, p: 'schuettelt2', wisch: true, weg: .97 }, { bis: 1.08, p: 'reisst', wisch: true, weg: .92, sq: 1.04 }, { bis: 1.22, p: 'l2', weg: .92 },
     { bis: 1.28, p: 'hoppelt', weg: .60, z: .45, fliegt: true }, { bis: 1.36, p: 'knickt', weg: .56 }, { bis: 1.50, p: 'hoppelt', weg: .16, z: .45, fliegt: true }, { bis: 1.58, p: 'knickt', weg: .12 }], hit), w, .12);
   st.after(hit, () => { const [x, y] = ziel.at(ziel.size * .5), b = ziel.at(0)[1]; bossbild(st, x, y, BLASS, 'kralle', 3.0); N.druck(st, x + 50, b + 6, 380, .7, WALD); st.licht(x + 60, y - 30, 700, BLASS, 1.1, .7); });
   // Das Opfer hängt im Maul und geht mit

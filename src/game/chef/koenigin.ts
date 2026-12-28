@@ -48,7 +48,7 @@ export const KOENIGIN_BILD: Chefbild = {
     const st = f.st, voll = st.tempo < 4, b = boden(ziel), s = hit / .5, T = (t: Takt[]) => t.map(x => ({ ...x, bis: x.bis * s })), hand = () => ort('koenigin', A, 'hand', [-110, -280]); art = voll && !st.calm ? (art + 1 + Math.floor(Math.random() * 2)) % 3 : 0;
     if (art === 2) spiegelschritt(st, A, ziel, hit, T);
     else {
-      const los = .30 * s, F = art === 1; spiele(st, 'koenigin', A, T([{ bis: .28, b: F ? 'faecher' : 'sammelt', sq: 1.04, z: F ? .35 : .1 }, { bis: .35, b: F ? 'wirft' : 'peitscht', z: .1 }, { bis: .80, b: 'nach' }, { bis: 1.05, b: 'steht' }]), [0, 0], .4 * s);
+      const los = .30 * s, F = art === 1; spiele(st, 'koenigin', A, T([{ bis: .28, b: F ? 'faecher' : 'sammelt', sq: 1.04, z: F ? .35 : .1 }, { bis: .35, b: F ? 'wirft' : 'peitscht', z: .1 }, { bis: .60, b: 'nach' }, { bis: .94, b: 'l2' }, { bis: 1.05, b: 'steht' }]), [0, 0], .4 * s);
       const p = A.at(2.2); st.licht(p[0] - 60, p[1], 460, ROT, 1.1, hit); if (F) N.splitter(st, p[0], boden(A) - 40, boden(A), 16, { stoff: 'glas', k: .8, winkel: [-2.4, -.7], liegt: .8 });
       st.after(los, () => { const h = hand(); st.shake(6); st.licht(h[0], h[1], 520, ROT, 1.2, .25); if (F) { for (let i = 0; i < 4; i++) schiess(st, 'scherben', [p[0] - 150 + 90 * i, p[1] - 70 - 60 * Math.sin(i * 1.05)], () => ziel.at(ziel.size * .55), 2, (hit - los) / .72 + .02 * i, { hoch: 150, weit: 50, bogen: 60 - 30 * i, rand: RAND, an: (x, y, j) => bricht(st, x, y, b, .8, j ? 0 : .6) }); } else schiess(st, 'scherben', [h[0] - 20, h[1]], () => ziel.at(ziel.size * .55), voll ? 6 : 3, (hit - los) / .72 + .06, { hoch: 150, weit: 70, bogen: 10, rand: RAND, an: (x, y, i) => bricht(st, x, y, b, .8, i ? 0 : .8) }); });
     }
@@ -58,7 +58,7 @@ export const KOENIGIN_BILD: Chefbild = {
 /** Welcher Angriff zuletzt kam. */ let art = 0;
 /** Sie zerspringt, setzt sich vor dem Opfer wieder zusammen und greift zu. Danach geht es auf demselben Weg zurück. */
 function spiegelschritt(st: Stage, A: Actor, ziel: Actor, hit: number, T: (t: Takt[]) => Takt[]): void {
-  const s = hit / .5, w = T([{ bis: .15, b: 'sammelt', glas: 'weg' }, { bis: .34, b: 'sammelt', weg: 1, glas: 'da' }, { bis: .40, b: 'zueckt', weg: 1 }, { bis: .47, b: 'stoesst', weg: 1.08 }, { bis: .98, b: 'greift', weg: 1.08, sq: .95 }, { bis: 1.18, b: 'greift', weg: 1.08, glas: 'weg' }, { bis: 1.40, b: 'steht', weg: 0, glas: 'da' }, { bis: 1.55, b: 'steht' }]), weg: [number, number] = [ziel.x + 2.75 - A.x, ziel.y - .2 - A.y], bei = () => { const p = w2s(A.x + weg[0], A.y + weg[1]); return [p[0], p[1] - 200, p[1]] as const; };
+  const s = hit / .5, w = T([{ bis: .15, b: 'sammelt', glas: 'weg' }, { bis: .34, b: 'l1', weg: 1, glas: 'da' }, { bis: .40, b: 'zueckt', weg: 1 }, { bis: .47, b: 'stoesst', weg: 1.08 }, { bis: .98, b: 'greift', weg: 1.08, sq: .95 }, { bis: 1.18, b: 'greift', weg: 1.08, glas: 'weg' }, { bis: 1.40, b: 'steht', weg: 0, glas: 'da' }, { bis: 1.55, b: 'steht' }]), weg: [number, number] = [ziel.x + 2.75 - A.x, ziel.y - .2 - A.y], bei = () => { const p = w2s(A.x + weg[0], A.y + weg[1]); return [p[0], p[1] - 200, p[1]] as const; };
   spiele(st, 'koenigin', A, w, weg, .35 * s); const p = A.at(2), b = boden(A);
   bricht(st, p[0], p[1], b, 1, .8); st.after(.15 * s, () => { const [x, y, u] = bei(); st.licht(x, y, 620, ROT, 1.3, .5); N.rauch(st, x, y + 60, { r: 90, weit: 70, n: 2, al: .3, dur: .9, farbe: REIF }); N.staub(st, x, u, { r: 200, al: .5, dur: .9, farbe: REIF }); });
   // Eine große Scherbe ist ihre Klinge
