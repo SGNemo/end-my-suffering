@@ -22,6 +22,7 @@ import { SPIEL } from './spiel.ts';
 import * as REGEL from './heldregel.ts';
 import { GEISTGLUT, ladeSchaedel, raeumtAb, rollt } from './kegelbruder.ts';
 import { BERNSTEIN, schnappt } from './rachen.ts';
+import { GELB, kies } from './trommel.ts';
 import { zuendet } from './zuendpunkt.ts';
 import { WESEN, anlauf, trifft, verbrennt, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
@@ -76,7 +77,7 @@ const farbe = (h: string): [number, number, number] => /^#[0-9a-f]{6}$/i.test(h)
 function bildVon(s: Glied, st: Stage): Bild {
   if (s.fusion) return /feuer|flamme/.test(s.fusion) ? 'feuer' : 'blitz';
   switch (s.kind) {
-    case 'schlag': return s.actor === 'main' ? st.waffenbild : s.by === 'toter' || s.by === 'massengrab' ? 'schaufel' : 'tusche'; case 'schere': return 'schere'; case 'rachen': return 'rachen'; case 'gnade': return st.waffenbild;
+    case 'schlag': return s.actor === 'main' ? st.waffenbild : s.by === 'toter' || s.by === 'massengrab' ? 'schaufel' : 'tusche'; case 'schere': return 'schere'; case 'rachen': return 'rachen'; case 'trommel': return 'trommel'; case 'gnade': return st.waffenbild;
     case 'blitz': case 'ladung': return 'blitz'; case 'feuer': case 'feuertakt': case 'feuerstoss': return 'feuer';
     case 'blutung': case 'takt': case 'platzen': case 'biss': return 'blut'; case 'gift': case 'gifttakt': case 'seuche': return 'gift'; default: return 'tusche';
   }
@@ -217,6 +218,11 @@ export class Fight {
       }
       case 'schere': {
         each(vor, .03, (a, k) => { fx.treffer(st, a, { big: k === 0, power: 1.25, pal: fx.BLUT, winkel: -.1 }); st.flinch(a, 1.5); fx.bluten(st, a, 1); this.ui.bleedPulse(a.key); }); sfx.schere(vor / st.tempo); st.after(vor, () => sfx.platzen()); break; }
+      case 'trommel': { // TON: der Trommelschlag, bis dahin der dumpfe Schlag. Der Schlag selbst und seine Welle stehen in heldregel.ts, hier kommt an, was er wiederholt
+        const E = s.echo ?? [], blitzt = E.some(e => e.kind === 'blitz'), gross = !!s.zuend; if (blitzt) T.forEach((a, k) => fx.himmel(st, a, vor + .04 * k, undefined, k === 0, undefined, gross ? 1.5 : 1.2));
+        each(vor, .04, (a, k) => { const [x, y] = a.at(0); fx.treffer(st, a, { big: k === 0, power: gross ? 1.5 : 1.15, pal: GELB, winkel: -.3, biss: true }); kies(st, x, y, gross ? 1.2 : .9); for (let i = 0; i < (gross ? 3 : 2); i++) st.after(.07 * i, () => st.ring(x, y, 26, 210 + 90 * i, GELB[1], .34, 1 - .2 * i, .30)); st.flinch(a, 1.4); });
+        /* Was sonst noch in ihm steckt, prasselt danach in seinen eigenen Farben nieder */ const a = T[0]; if (a && gross) E.slice(1, 7).forEach((e, i) => st.after(vor + .10 + .07 * i, () => { const l = gliedLabel({ ...s, kind: e.kind, by: e.by }), c = farbe(l.col), z = T[i % T.length]!; fx.treffer(st, z, { power: .55, pal: [[1, 1, 1], c, c], winkel: -1 + .5 * i, biss: true }); st.flinch(z, .5); }));
+        st.after(vor, () => { sfx.bass(); if (blitzt) sfx.blitz(n); }); break; }
       case 'rachen': { // TON: Der Wolf beißt zu, bis dahin der Biss der Gefährten
         const spaet = Math.min(.16, vor); T.forEach((a, k) => { const [x, y] = a.at(a.size * .5); schnappt(st, x, y, a.at(0)[1], (k ? .72 : 1) * (s.zuend === 'wolf' ? 1 : s.by === 'grossezaehne' ? .95 : .78), vor - spaet + .04 * k, spaet); });
         each(vor, .04, (a, k) => { fx.treffer(st, a, { big: k === 0, power: 1.15, pal: BERNSTEIN, winkel: .5, biss: true }); st.flinch(a, 1.5); fx.bluten(st, a, .8, 1, .8); }); st.after(vor, () => { sfx.biss(); sfx.bass(); }); break; }

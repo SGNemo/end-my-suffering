@@ -2,10 +2,12 @@
  *  Die Helden unterscheiden sich im Aussehen und in höchstens einer eigenen Spielweise (`spiel`: eigene Regel und eigene Karten in data.ts). Die Regeln in src/core kennen nur die Spielweise, nicht den Helden. */
 import { Held3D } from './held3d.ts';
 import { ART_GRAB, Graeber3D } from './graeber3d.ts';
-import { GraeberBlatt, PrinzBlatt, RussBlatt, RotBlatt, SchneidBlatt } from './heldblatt.ts';
+import { GraeberBlatt, PrinzBlatt, RussBlatt, RotBlatt, SchneidBlatt, TrommlerBlatt } from './heldblatt.ts';
 import { Russ3D } from './russ3d.ts';
 import { ART_RUSS, INTRO_RUSS } from './intro_russ.ts';
 import { HELD, type Augenart } from './auge.ts';
+import { Trommler3D } from './trommler3d.ts';
+import { ART_TROMM, INTRO_TROMM } from './intro_tromm.ts';
 import { Rot3D } from './rot3d.ts';
 import { ART_ROT, INTRO_ROT } from './intro_rot.ts';
 import { Schneid3D } from './schneid3d.ts';
@@ -57,6 +59,11 @@ export const HELDEN = {
     name: 'Rotkappe', tat: { text: 'Besiege drei verschiedene Bosse.', ziel: 3, stand: m => m.chefs.length }, satz: 'Nach acht Gliedern wird sie zum Wolf und beißt bei jedem vierten zu. Nach einer kürzeren Kette schläft er wieder ein.', spiel: 'pelz', farbe: '#ff7a34', bild: 'p_wahl_rot', karte: 'p_heldkarte_rot', figur: () => ALT ? new Rot3D() : new RotBlatt(), waffe: 'axt', augen: ART_ROT, intro: INTRO_ROT,
     nah: [null, { bild: 'p_nah_rot_1', ort: [760, 330], hoehe: 1.3, augen: [[509, 138], [564, 132]], klinge: [[1215, 345], [1345, 200]] }, { bild: 'p_nah_rot_2', ort: [680, 330], hoehe: 1.4, augen: [[603, 145], [653, 158]], klinge: [[981, 185], [1077, 53]] }],
     schein: { hieb: [[1, 1, 1], [1, .46, .14], [.78, .10, .01]], aura: [1.7, .3, .28, .28, .30, .08, .02, 0, .03], auge: [[1, .40, .06], [1, .84, .50]], klinge: [[1, .95, .86], [1, .46, .14], [.62, .10, .01]], licht: [1, .44, .16], rauch: ['190,40,10', '255,96,24', '255,232,190', '255,130,50'], hof: ['255,170,80', '255,90,24', '190,40,8', '255,140,60'] },
+  },
+  tromm: {
+    name: 'Der Trommler', tat: { text: 'Besiege vier verschiedene Bosse.', ziel: 4, stand: m => m.chefs.length }, satz: 'Jeder vierte Hieb ist ein Trommelschlag. Er wiederholt das stärkste Glied deiner letzten Kette.', spiel: 'takt', farbe: '#ffc832', bild: 'p_wahl_tromm', karte: 'p_heldkarte_tromm', figur: () => ALT ? new Trommler3D() : new TrommlerBlatt(), waffe: 'trommel', augen: ART_TROMM, intro: INTRO_TROMM,
+    nah: [null, { bild: 'p_nah_tromm_1', ort: [610, 330], hoehe: 1.3, augen: [[633, 173], [673, 175]], klinge: [[800, 150], [640, 16]] }, { bild: 'p_nah_tromm_2', ort: [560, 400], hoehe: 1.2, augen: [[496, 127], [541, 130]], klinge: [[442, 585], [644, 650]] }],
+    schein: { hieb: [[1, 1, 1], [1, .76, .18], [.72, .36, .02]], aura: [1.7, .3, .28, .90, .42, .20, .05, 0, .06], auge: [[1, .66, .06], [1, .94, .60]], klinge: [[1, .97, .84], [1, .74, .16], [.62, .32, .02]], licht: [1, .74, .24], rauch: ['190,120,10', '255,180,24', '255,244,200', '255,205,60'], hof: ['255,220,100', '255,176,30', '180,110,8', '255,210,80'] },
   },
 } satisfies Record<string, HeldEintrag>;
 export type HeldId = keyof typeof HELDEN;
