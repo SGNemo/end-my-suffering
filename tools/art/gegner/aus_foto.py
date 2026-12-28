@@ -40,6 +40,10 @@ C=B[ix[0],ix[1],:3].astype(np.float32)   # Farbe über den Rand hinaus weitergez
 l_=(C/255)**2.2@np.array([.1,.6,.3],np.float32); wm=innen.astype('f'); gr=cv2.GaussianBlur(l_*wm,(0,0),A.get('licht',45))/(cv2.GaussianBlur(wm,(0,0),A.get('licht',45))+1e-3); gr=gr[ix[0],ix[1]]; C=(np.clip((C/255)**2.2*((np.median(gr[innen])+.004)/(gr+.004))[...,None]**A.get('entlicht',.4)*A.get('hell',2.),0,1)**(1/2.2)*255)   # das Licht des Fotos zum Teil herausrechnen, das Spiel beleuchtet selbst
 for x_,y_,r_ in A.get('loch',[]):   # leere Augenlöcher bleiben schwarz
     yy,xx=np.mgrid[:H,:W]; q=np.clip(1.25-np.hypot(xx-x_,yy-y_)/r_,0,.3)/.3*np.clip((60-B[...,:3].max(-1).astype('f'))/25,0,1); C*=(1-.97*cv2.GaussianBlur(q.astype('f'),(0,0),1))[...,None]
+TI=None
+if 'tinte' in A:   # von der Tinte befallen: Dieser Teil ist flache Zeichnung (Vielecke im Foto, darin alles Farblose samt dem Schwarz dazwischen). Reines Schwarzweiß, Papier gedämpft, damit es nie heller ist als der Held
+    f_=B[...,:3].astype('f'); mx_=f_.max(-1); q_=((mx_-f_.min(-1))/(mx_+8)<A.get('farblos',.16))&(mx_>120); P_=np.zeros((H,W),'u1'); [cv2.fillPoly(P_,[np.array(z,np.int32)],1) for z in A['tinte']]; q_=(q_&(P_>0)).astype('u1'); k_=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,)*2)
+    q_=cv2.morphologyEx(cv2.morphologyEx(q_,cv2.MORPH_CLOSE,k_(14)),cv2.MORPH_OPEN,k_(7)); q_=cv2.dilate(q_,k_(4)); TI=cv2.GaussianBlur(q_.astype('f'),(0,0),1.5)*(P_>0); g_=np.clip((f_[ix[0],ix[1]]@np.array([.15,.6,.25],'f')-70)/120,0,1); g_=g_*g_*(3-2*g_); C=C*(1-TI[...,None])+(6+(A.get('papier',182)-6)*g_)[...,None]*np.array([1.03,1.,.98],'f')*TI[...,None]
 hd=nd.map_coordinates(nd.minimum_filter(D,3),[Q[:,1],Q[:,0]],order=0,mode='nearest'); R=np.array([np.sin(p[0])*np.cos(p[1]),np.cos(p[0])*np.cos(p[1]),-np.sin(p[1])]); blick=-(N@R); sicht=np.clip((blick-.10)/.25,0,1)*np.clip(1-(Q[:,2]-hd-.03)/.04,0,1)
 G=sp.coo_matrix((np.ones(len(F)*6),(F[:,[0,1,1,2,2,0]].ravel(),F[:,[1,0,2,1,0,2]].ravel())),(len(V),)*2).tocsr(); G.data[:]=1; gl=sp.diags(1/np.maximum(np.asarray(G.sum(1)).ravel(),1))@G
 def streue(X,n):
@@ -117,14 +121,18 @@ for z in A.get('rock',[]):   # Rock und Schöße: hängen an der Hüfte und folg
 for z in A.get('scheibe',[]):   # starre Scheibe (Rad): alles darin gehört nur zu diesem Knochen
     c=np.array(E[z['knochen']][0]); n_=np.array(E[z['knochen']][1])-c; n_/=np.linalg.norm(n_); d=(V-c)@n_; r_=np.linalg.norm(V-c-d[:,None]*n_,axis=1); q=(np.abs(d)<z['dick'])&(r_<z['r'])|(r_<z.get('nabe',0))&(d>0)&(d<.2); W_[q]=np.eye(len(nam))[nam.index(z['knochen'])]; k=~q&(W_[:,nam.index(z['knochen'])]>0); W_[k,nam.index(z['knochen'])]=0; W_[k&(W_.sum(1)<.02),nam.index('leib')]=1; W_/=W_.sum(1,keepdims=True); F=F[q[F].all(1)|~q[F].any(1)]   # was sich dreht, darf nirgends angewachsen sein
 V=V-ver; E={k:((np.array(a_)-ver).tolist(),(np.array(b_)-ver).tolist(),e) for k,(a_,b_,e) in E.items()}
+if A.get('vorne'):   # von der Seite fotografiert (Tiere): so weit drehen, dass die Nase nach -y zeigt wie bei allen anderen, damit Gang und Haltungen gelten
+    c_,s_=np.cos(np.radians(A['vorne'])),np.sin(np.radians(A['vorne'])); R_=np.array([[c_,-s_,0],[s_,c_,0],[0,0,1.]]); V=V@R_.T; Eb=E; E={k:((R_@a_).tolist(),(R_@b_).tolist(),e) for k,(a_,b_,e) in E.items()}
+else: Eb=E
 np.savez_compressed(ziel,V=V.astype('f'),F=F,uv=np.stack([U[:,0]/W,1-U[:,1]/H],1).astype('f'),sicht=sicht.astype('f'),farbe=fern.astype('f'),W=W_.astype('f'),namen=nam,knochen=json.dumps(E)); cv2.imwrite(ziel[:-4]+'_farbe.jpg',C.astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,96])
+if TI is not None: cv2.imwrite(ziel[:-4]+'_tinte.png',(np.clip(TI,0,1)[ix[0],ix[1]]*255).astype(np.uint8))
 if 'glut' in A:   # glühende Risse leuchten selbst: was im Foto klar orange ist, etwas breiter, damit man es in Spielgröße noch sieht (Kreise: Lippen und Augen gehören nicht dazu)
     f_=B[...,:3].astype('f'); q_=np.clip((f_[...,2]-1.4*np.maximum(f_[...,1],f_[...,0])-12)/34,0,1)*innen; h_=f_@np.array([.2,.6,.2],'f'); r_=np.clip((cv2.morphologyEx(h_,cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(11,11)))-h_-13)/22,0,1)*innen
     for x_,y_,k_ in A['glut']: yy,xx=np.mgrid[:H,:W]; q_=q_*(np.hypot(xx-x_,(yy-y_)*1.6)>k_)
     g_=np.clip(np.maximum(cv2.GaussianBlur(q_,(0,0),1.1)*2.2,cv2.GaussianBlur(r_*np.clip(cv2.GaussianBlur(q_,(0,0),13)*16,0,1),(0,0),.7)*.75),0,1); cv2.imwrite(ziel[:-4]+'_glut.png',(g_*255).astype(np.uint8))
 if len(sys.argv)>5:
     b=np.clip(B[...,:3]*1.7,0,255).astype(np.uint8).copy(); co,_=cv2.findContours(da.astype('u1'),cv2.RETR_LIST,cv2.CHAIN_APPROX_NONE); cv2.drawContours(b,co,-1,(255,200,0),1)
-    for n_,(x_,y_,_) in E.items():
+    for n_,(x_,y_,_) in Eb.items():
         q=kam(p,np.array([x_,y_])+ver)[:,:2]; q=q+at(w,q); cv2.line(b,*[tuple(int(v) for v in z) for z in q],(80,255,80),2); cv2.circle(b,tuple(int(v) for v in q[0]),5,(80,80,255),-1); cv2.putText(b,n_,tuple(int(v) for v in q.mean(0)),0,.45,(255,255,255),1)
     r=np.random.default_rng(5).random((len(nam),3)); f3=W_@r; o=np.zeros_like(b); P=Q[F]
     for i in np.argsort(-P[:,:,2].mean(1)): cv2.fillConvexPoly(o,np.round(P[i,:,:2]).astype(np.int32),tuple((f3[F[i]].mean(0)*255*(.35+.65*max(0,blick[F[i]].mean()))).tolist()))

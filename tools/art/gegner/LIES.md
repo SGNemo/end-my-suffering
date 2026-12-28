@@ -72,3 +72,11 @@ Roggenmuhme, Spindelspinne, Butzemann und Köhler sind nicht gebaut, sondern aus
 5. `<name>.py` nach dem Muster `roggenmuhme.py` (`figur()` aus `fotofigur.py`), rechnen und packen wie alle anderen.
 
 Weitere Angaben je Figur in `aus_foto.json`: `loch` (dunkle Augenhöhlen), `nur_vorn` (dieser Teil des Fotos liegt nur auf der Vorderseite), `rock` (Saum, der als Ganzes mitgeht), `fest` (Gelenke im Raum statt auf dem Foto), `beine` (Spinnenbeine von selbst finden), `scheibe` (starres Rad, vom Körper gelöst), `drehung` und `flucht` (aus welchem Blick das Foto aufgenommen ist).
+
+## Von der Tinte befallen (Stil der neuen Gegner, Wahl des Auftraggebers)
+Echtes Foto eines Wesens, ein Teil des Körpers ist zur flachen schwarzweißen Tuschezeichnung geworden. Torfmann, Tintenhirsch, Galgenrabe, Alraune und Weidenkerl entstehen wie oben aus einem Foto, dazu:
+- Freistellen mit `tinte_frei.py`: Tintenadern, die in die Luft ragen, fallen weg, sonst formt die 3D-KI Lappen daraus.
+- `tinte` in `aus_foto.json` (Vielecke in Bildpunkten des Fotos) sagt, was gezeichnet ist. `aus_foto.py` macht daraus `_tinte.png`, nimmt dort die Farbe heraus und deckelt das Weiß (`papier`): Es darf im Dunkeln nie heller sein als der Held. `fotofigur.py` richtet die Flächen dort zur Kamera, so bleiben sie flach und bekommen keinen Glanz.
+- `vorne: 90` für Tiere, die auf dem Foto von der Seite zu sehen sind: Danach zeigt die Nase wie bei allen anderen nach -y, gedreht wird in `<name>.py` auf etwa -74 Grad, damit sie nach links schauen.
+- Reihe `s` (Scharren, nur der Hirsch) ist eine Schleife wie die Ruhe, das Spiel spielt sie über `film` am `Actor` ab.
+- Starkes Einknicken (Hirsch geht auf die Knie): Der IK-Löser findet es nur, wenn Elle und Röhre schon vorgebeugt sind.

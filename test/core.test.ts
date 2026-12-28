@@ -4,7 +4,7 @@ import { Combat } from '../src/core/combat.ts';
 import type { Impulse, Setup, Step } from '../src/core/combat.ts';
 import { FUSIONEN, fuse } from '../src/core/fusion.ts';
 import { B, CARDS, CARD_IDS, NACH_KAMPF, TROOP_IDS, TROOPS } from '../src/core/data.ts';
-import type { CardId } from '../src/core/data.ts';
+import type { CardId, EnemyId } from '../src/core/data.ts';
 import * as R from '../src/core/run.ts';
 import { Rng } from '../src/core/rng.ts';
 import { playRun } from '../sim/player.ts';
@@ -156,6 +156,35 @@ test('Köhler: ein Hieb bricht seine Kruste auf, die Glut brennt einmal je Kette
     for (const s of g) { mit++; assert.ok(i.steps.some(x => x.i < s.i && ['schlag', 'biss'].includes(x.kind) && x.hits.some(h => h.uid === s.actor)), 'nur nach einem Hieb'); assert.ok(s.onMain!.dmg + s.onMain!.blocked > 0); }
     if (['takt', 'gift', 'feuer'].includes(i.cause) && !i.steps.some(x => x.kind === 'schlag')) assert.equal(g.length, 0); }
   assert.ok(mit > 5); const k = make({ enemies: ['koehler'], hp: 2, maxHp: 100 }); k.click(); k.click(); assert.ok(k.hp >= 1, 'die Glut bringt nicht um');
+});
+
+test('Torfmann: steht genau einmal wieder auf, solange noch ein anderer steht, als Letzter bleibt er liegen', () => {
+  const c = make({ enemies: ['torfmann', 'riese'], hp: 9999, maxHp: 9999 }); let auf = 0; while (!c.over && c.t < 400) for (const s of c.next()!.steps) if (s.tinte === 'steht') { auf++; assert.ok(s.hits[0]!.hp > 0 && s.hits[0]!.hp < c.enemies[0]!.maxHp); assert.ok(c.enemies[1]!.hp > 0); }
+  assert.equal(auf, 1); assert.equal(c.over, 'sieg');
+  const d = make({ enemies: ['torfmann'], hp: 9999, maxHp: 9999 }); while (!d.over) for (const s of d.next()!.steps) assert.notEqual(s.kind, 'tinte');
+});
+test('Tintenhirsch: scharrt vor jedem Angriff, nur eine Kette ab drei Gliedern, die ihn trifft, nimmt ihm den Anlauf', () => {
+  for (const cards of [[], ['klinge', 'gewitter', 'blitzbrand', 'doppel']] as const) {
+    const c = make({ cards: [...cards], enemies: ['tintenhirsch'], hp: 9999, maxHp: 9999 }); c.enemies[0]!.hp = c.enemies[0]!.maxHp = 9999; let scharrt = false, st = 0, an = 0;
+    while (!c.over && c.t < 200) { const i = c.next()!; for (const s of i.steps) {
+      if (s.tinte === 'scharrt') { assert.ok(!scharrt); scharrt = true; } if (s.kind === 'angriff') { assert.ok(scharrt, 'nie ohne Anlauf'); scharrt = false; an++; }
+      if (s.tinte === 'stolpert') { st++; scharrt = false; assert.ok(i.steps.filter(x => x.by !== 'gegner').length >= B.tinte.kette); } } }
+    if (cards.length) assert.ok(st > 5); else { assert.equal(st, 0); assert.ok(an > 10); }
+  }
+});
+test('Galgenrabe: hackt nie auf Gefährten, und härter, je weniger Leben du hast', () => {
+  const schaden = (hp: number) => { const c = make({ enemies: ['galgenrabe', 'galgenrabe'], troops: [{ id: 'priesterin' }, { id: 'egel' }], hp, maxHp: 1000 }); let n = 0, d = 0; for (const e of c.enemies) e.hp = e.maxHp = 9999; while (n < 40) for (const s of c.next()!.steps) if (s.kind === 'angriff') { assert.equal(s.troop, undefined); n++; d += s.amount; c.hp = hp; } return d / n; };
+  assert.ok(schaden(200) > schaden(1000) * 1.4);
+});
+test('Alraune: ihr Todesschrei reißt die Kette ab, als Letzte schreit sie nicht', () => {
+  const lauf = (enemies: EnemyId[]) => { const c = make({ cards: ['klinge', 'gewitter', 'funke', 'ernte', 'rausch'], enemies, hp: 9999, maxHp: 9999 }); c.enemies[0]!.hp = 1; return { c, i: c.click()! }; };
+  const a = lauf(['alraune', 'riese']); assert.equal(a.i.steps.at(-1)!.tinte, 'schrei'); assert.equal(a.i.steps.length, 2);
+  const b = lauf(['ratte', 'riese']); assert.ok(b.i.steps.length > 2); const z = lauf(['alraune']); assert.ok(z.i.steps.every(s => s.tinte !== 'schrei')); assert.equal(z.c.over, 'sieg');
+});
+test('Weidenkerl: heilt sich erst, wenn ihn eine Weile nichts trifft, nie über sein Höchstleben', () => {
+  const c = make({ enemies: ['weidenkerl'], hp: 9999, maxHp: 9999 }), w = c.enemies[0]!; let traf = 0, n = 0, zuletzt = 0;
+  while (!c.over) { const i = c.next()!; for (const s of i.steps) { if (s.tinte === 'saugt') { n++; assert.ok(c.t - traf >= B.tinte.ruhe - 1e-6); assert.ok(s.amount > 0 && s.hits[0]!.hp <= w.maxHp); assert.ok(s.hits[0]!.hp > zuletzt); } if (s.hits.some(h => h.dmg > 0)) traf = c.t; zuletzt = s.hits[0]?.hp ?? zuletzt; } }
+  assert.ok(n > 3); assert.equal(c.over, 'sieg', 'auch ohne Karten zu besiegen');
 });
 
 test('Heilung: ein gewonnener Kampf gibt ein wenig Leben zurück, nie über das Höchstleben, ein Boss alles', () => {

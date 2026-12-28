@@ -8,7 +8,7 @@ import { Arena, NEBEL, FS_DUNST, FS_FLUSS, FS_STEMPEL, FS_ZUG, VS_STEMPEL } from
 export type V3 = readonly [number, number, number];
 /** `fest`: gehört zum Ort und fällt nie weg, auch wenn viele Effekte leuchten. */
 /** `ort`: Lampe des Kampfplatzes (setzt world.ts), steckt schon in der gerenderten Kulisse und erhellt nur Figuren und Dunst. */
-import { GEGNER, gegnerName, type GegBild } from './gegnerbild.ts';
+import { BEFALLEN, GEGNER, PAPIER, gegnerName, type GegBild } from './gegnerbild.ts';
 export interface Light { ort?: boolean; x: number; y: number; r: number; s: number; c: V3; fest?: boolean; /** Höhe über dem Boden in Bildpunkten: so weit unter dem Licht liegen Lichtpfütze und Spiegelung. Ohne Angabe 70. */ h?: number; }
 const clamp1 = (v: number) => Math.max(0, Math.min(1, v));
 const EINS = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -200,7 +200,7 @@ export class Renderer {
   hatGegner(s: string): boolean { const n = gegnerName(s); return !!GEGNER[n] && ['c', 'l', 'v'].every(k => this.tex[`geg_${n}_${k}`]); }
   private gegner(s: Sprite, mode: number): void {
     const gl = this.gl, { n, a, b, q } = s.geg!, G = GEGNER[n]!, A = G.f[a]!, B = G.f[b]!, u = this.use('geg', [['uC', `geg_${n}_c`], ['uL_', `geg_${n}_l`], ['uV', `geg_${n}_v`], ['uR', 'rauschen'], ['uUmg', this.t.u0!.tex]]), sx = s.scale / Math.sqrt(s.sq) / G.a, sy = s.scale * s.sq / G.a, wx = (s.bew?.[0] ?? 0) / sx * s.flip, wy = (s.bew?.[1] ?? 0) / sy, rx = Math.abs(wx) * .5 + 2, ry = Math.abs(wy) * .5 + 2;
-    gl.uniform2f(u.uBew!, wx, wy); gl.uniform1f(u.uSchu!, s.geg!.schu ?? 0); gl.uniform1f(u.uGlut!, s.geg!.glut ?? 1);
+    gl.uniform2f(u.uBew!, wx, wy); gl.uniform1f(u.uSchu!, s.geg!.schu ?? 0); gl.uniform1f(u.uGlut!, s.geg!.glut ?? 1); gl.uniform1f(u.uTinte!, BEFALLEN.has(n) ? PAPIER : 0);
     gl.uniform2f(u.uPos!, s.x, s.y); gl.uniform2f(u.uScl!, sx, sy); gl.uniform4f(u.uKa!, Math.min(-A[4], -B[4]) - rx, Math.min(-A[5], -B[5]) - ry, Math.max(A[2] - A[4], B[2] - B[4]) + rx, Math.max(A[3] - A[5], B[3] - B[5]) + ry);
     gl.uniform4f(u.uA!, A[0], A[1], A[2], A[3]); gl.uniform4f(u.uB!, B[0], B[1], B[2], B[3]); gl.uniform2f(u.uAa!, A[4], A[5]); gl.uniform2f(u.uBa!, B[4], B[5]); gl.uniform2f(u.uAtlas!, G.w, G.h); gl.uniform1f(u.uQ!, q); gl.uniform1f(u.uVm!, G.v); gl.uniform1f(u.uFuss!, 1 / G.a);
     gl.uniform1f(u.uNass!, REGEN[this.ort] ?? 0);
