@@ -2,6 +2,7 @@
 import { BASE_TROOPS, B, BUILD_PREIS, CARDS, CARD_IDS, EWIG, FINSTERNIS, HERD, STUFEN, TROOP_IDS } from './data.ts';
 import type { CardId, StufenId, TroopId } from './data.ts';
 import type { BuildId } from './builds.ts';
+import { CHEF_IDS } from './map.ts';
 import type { ChefId } from './map.ts';
 
 export interface Meta { v: 2; glut: number; /** Gekaufte Stufen am Herdfeuer. */ stufen: Partial<Record<StufenId, number>>; /** Freigekaufte Builds. */ builds: BuildId[]; unlocked: TroopId[]; runs: number; wins: number; best: number; bestChain: number;
@@ -12,6 +13,8 @@ export interface Meta { v: 2; glut: number; /** Gekaufte Stufen am Herdfeuer. */
   /** Siege über Gevatter Tod. Der erste schaltet den langen Weg frei. */ tod?: number;
   /** Gekaufte Waren bei der Zahnfee, über alle Runs. */ einkaeufe?: number; }
 export const freshMeta = (): Meta => ({ v: 2, glut: 0, stufen: {}, builds: [], unlocked: [], runs: 0, wins: 0, best: 0, bestChain: 0, kills: 0, chefs: [], finster: 0 });
+/** Fortschritt, bei dem alles offen ist: Helden, Gefährten, Builds, Karten, alle Stufen, langer Weg und jede Finsternis (Schalter „Alles freischalten“ in den Einstellungen). */
+export const allesFrei = (): Meta => ({ ...freshMeta(), glut: 9999, stufen: Object.fromEntries((Object.keys(HERD) as StufenId[]).map(id => [id, HERD[id].kosten.length])), builds: [...KAUF_BUILDS], unlocked: [...TROOP_IDS], runs: 99, wins: 99, best: 99, bestChain: 99, kills: 999, chefs: [...CHEF_IDS], finster: FINSTERNIS.stufen.length, voll: 1, tod: 1, einkaeufe: 99 });
 
 // ---------- Stufen ----------
 export const stufe = (m: Meta, id: StufenId): number => m.stufen[id] ?? 0;
