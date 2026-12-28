@@ -23,6 +23,7 @@ import * as REGEL from './heldregel.ts';
 import { GEISTGLUT, ladeSchaedel, raeumtAb, rollt } from './kegelbruder.ts';
 import { BERNSTEIN, schnappt } from './rachen.ts';
 import { GELB, kies } from './trommel.ts';
+import { tinte } from './tinte.ts';
 import { zuendet } from './zuendpunkt.ts';
 import { WESEN, anlauf, trifft, verbrennt, wirkt } from './wesen.ts';
 import type { UI } from './ui.ts';
@@ -42,7 +43,8 @@ const LOOK: Record<EnemyId, Look> = {
   pfeifratte: { sprite: 'pfeifratte', size: 1.7, shadow: 42 }, waechter: { sprite: 'waechter', size: 2.9, shadow: 62 }, musikanten: { sprite: 'musikanten', size: 3.8, shadow: 78 }, faenger: { sprite: 'faenger', size: 3.6, scale: 1.16, shadow: 74 },
   lebmann: { sprite: 'lebmann', size: 2.5, shadow: 54 }, gummi: { sprite: 'gummi', size: 2.8, shadow: 84 }, nussknacker: { sprite: 'nussknacker', size: 3.0, shadow: 54 },
   altwolf: NEUE.altwolf.look, ilsebill: NEUE.ilsebill.look, dasirrlicht: NEUE.dasirrlicht.look, hexe: NEUE.hexe.look, rumpel: NEUE.rumpel.look, tod: NEUE.tod.look, zahnfee: NEUE.zahnfee.look, sandmann: NEUE.sandmann.look, fee: NEUE.fee.look, blaubart: NEUE.blaubart.look, marionette: NEUE.marionette.look, teufel: NEUE.teufel.look, geist: NEUE.geist.look, frost: NEUE.frost.look, heinrich: NEUE.heinrich.look, schwestern: NEUE.schwestern.look, hans: NEUE.hans.look, kater: NEUE.kater.look, froschkoenig: NEUE.froschkoenig.look, nixe: NEUE.nixe.look, maus: NEUE.maus.look, einhorn: NEUE.einhorn.look, taenzerin: NEUE.taenzerin.look, menschenfresser: NEUE.menschenfresser.look, machandel: NEUE.machandel.look,
-  kuechenjunge: { sprite: 'kuechenjunge', size: 2.6, shadow: 52 }, wachhund: { sprite: 'wachhund', size: 2.0, shadow: 70 }, koch: { sprite: 'koch', size: 3.4, shadow: 76 }, roggenmuhme: { sprite: 'roggenmuhme', size: 2.9, shadow: 62 }, spindelspinne: { sprite: 'spindelspinne', size: 1.9, shadow: 110 }, butzemann: { sprite: 'butzemann', size: 2.7, shadow: 66 }, koehler: { sprite: 'koehler', size: 2.8, shadow: 68 }, ...DINGE,
+  kuechenjunge: { sprite: 'kuechenjunge', size: 2.6, shadow: 52 }, wachhund: { sprite: 'wachhund', size: 2.0, shadow: 70 }, koch: { sprite: 'koch', size: 3.4, shadow: 76 }, roggenmuhme: { sprite: 'roggenmuhme', size: 2.9, shadow: 62 }, spindelspinne: { sprite: 'spindelspinne', size: 1.9, shadow: 110 }, butzemann: { sprite: 'butzemann', size: 2.7, shadow: 66 }, koehler: { sprite: 'koehler', size: 2.8, shadow: 68 },
+  torfmann: { sprite: 'torfmann', size: 2.8, shadow: 60 }, tintenhirsch: { sprite: 'tintenhirsch', size: 2.9, shadow: 104 }, galgenrabe: { sprite: 'galgenrabe', size: 1.5, shadow: 54 }, alraune: { sprite: 'alraune', size: 1.8, shadow: 48 }, weidenkerl: { sprite: 'weidenkerl', size: 3.4, shadow: 88 }, ...DINGE,
 };
 const T_LOOK: Record<TroopId, { sprite: string; size: number; shadow: number; float?: boolean }> = {
   egel: { sprite: 'egel', size: 1.2, shadow: 50 }, priesterin: { sprite: 'priesterin', size: 2.4, shadow: 44 }, knecht: { sprite: 'knecht', size: 2.6, shadow: 52 }, kroete: { sprite: 'kroete', size: 1.6, shadow: 68 }, wolf: { sprite: 'wolf', size: 1.5, shadow: 54 }, irrlicht: { sprite: 'irrlicht', size: 2.2, shadow: 32, float: true },
@@ -186,7 +188,7 @@ export class Fight {
     const h = s.hits[k]!, key = ek(h.uid), b = this.hp.get(key)!, a = this.st.actor(key); if (this.neuer(key, s.i)) { b.hp = h.hp; b.bleed = h.bleed; b.gift = h.gift; b.brand = h.brand; b.zunder = h.zunder; a.bleed = h.bleed; a.gift = h.gift; a.brand = h.brand; a.zunder = h.zunder; a.reif = !!h.reif; }
     if (h.dmg) this.ui.pop(a.at(a.size + .35), s.krit || h.krit ? `${h.dmg}!` : String(h.dmg), h.krit ? { ...gliedLabel(s), col: COL.krit } : gliedLabel(s), !!h.krit || s.kind === 'schlag' && s.actor === 'main' && k === 0 || s.kind === 'platzen' || s.kind === 'feuerstoss' && k === 0 || !!s.krit || !!(s as Glied).fusion);
     if (h.dmg && a.sprite === 'koenigin' && this.st.actors.get('spiegel')?.fest !== 'spiegel_7' && s.kind !== 'bruch') { const p = a.at(1.9); this.st.ring(p[0] - 60, p[1], 40, 130, GLAS[1], .3, 1, .9); }
-    if (h.dead) { fx.faellt(this.st, a, bildVon(s, this.st), farbe(gliedLabel(s).col)); this.st.die(a, .12); sfx.tod(); if (a.sprite === 'koenigin') { a.schein = null; const m = this.st.actors.get('spiegel'); if (m) { m.schein = null; this.st.after(1.25, () => { m.fest = 'spiegel_7'; }); this.st.die(m, 1.9); } } }
+    if (h.dead) { a.wartet = !!h.wartet; fx.faellt(this.st, a, bildVon(s, this.st), farbe(gliedLabel(s).col)); this.st.die(a, .12); sfx.tod(); if (a.sprite === 'koenigin') { a.schein = null; const m = this.st.actors.get('spiegel'); if (m) { m.schein = null; this.st.after(1.25, () => { m.fest = 'spiegel_7'; }); this.st.die(m, 1.9); } } }
   }
   private main(s: Step): void { if (!this.neuer('main', s.i)) return; this.mainHp = s.main.hp; if (s.main.max) this.mainMax = s.main.max; this.mainShield = s.main.shield; this.st.shield = s.main.shield; this.st.charge = s.main.charge / B.grollCap; this.st.matt = this.mainHp > 0 && this.mainHp < this.mainMax * .3; if (this.mainHp <= 0 && this.c.over === 'niederlage') this.st.faellt(); }
 
@@ -280,6 +282,8 @@ export class Fight {
       case 'verklungen': this.heim(s.gelockt!, .1); st.noten(A.at(2.4), () => [A.at(2.4)[0], A.at(2.4)[1] - 260], 4, 1.1, LIED); break;
       case 'angriff': this.attack(s, A, sp); break;
       case 'glut': { const hit = this.vor, om = s.onMain!; verbrennt(st, A, st.hero, hit); st.after(hit, () => { st.flinch(st.hero, .35); this.ui.pop(st.hero.at(3.3), om.dmg ? `−${om.dmg}` : 'Schild', om.dmg ? { name: '', icon: '', col: '#ff8a3a' } : { name: '', icon: 'schild', col: COL.schild }, false); if (om.broke) { sfx.scherben(); const p = st.hero.at(1.4); st.sparks(p[0], p[1], 40, TEAL, { sp: [200, 900] }); } this.main(s); }); break; }
+      case 'tinte': { tinte(st, A, s.tinte!, st.hero); each(this.vor, 0, () => {}); if (s.tinte === 'saugt' && s.amount) this.ui.pop(A.at(A.size + .35), `+${s.amount}`, { name: '', icon: '', col: COL.heilung }, false);
+        if (s.tinte === 'schrei') this.ui.pop(st.hero.at(3.3), 'Kette reißt', { name: '', icon: '', col: '#c9cbd6' }, false); if (s.tinte === 'stolpert') this.ui.pop(A.at(A.size + .35), 'stolpert', { name: '', icon: '', col: '#c9cbd6' }, false); break; }
       case 'chef': {
         for (const e of s.spawned ?? []) this.enter(e, 0); for (const u of s.fort ?? []) { const a = st.actors.get(ek(u)); if (a) { st.die(a, this.vor); this.hp.delete(a.key); } }
         st.stark = true; { const n = this.bild?.toene?.[s.was!]; if (n) ton(st, n, this.vor); } this.bild?.schritt?.(this, s, A, this.vor); each(this.vor, .04, a => { if (s.amount) st.flinch(a, .8); }); st.after(this.vor, () => this.main(s)); break;

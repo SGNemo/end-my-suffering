@@ -8,6 +8,7 @@ import { chefEigen, chefText } from '../core/chef/index.ts';
 import { GEFAEHRTEN } from '../core/gefaehrten.ts';
 import { CARD_ICONS, COL, TROOP_ICON } from './icons.ts';
 
+const TINTE: Record<NonNullable<Step['tinte']>, string> = { steht: 'steht wieder auf', scharrt: 'nimmt Anlauf', stolpert: 'stolpert über deine Kette', schrei: 'schreit, deine Kette reißt', saugt: 'saugt sich voll' };
 export interface Label { name: string; icon: string; col: string; zwei?: string; /** Bild im Medaillon: Karte oder Gefährte. */ bild?: string; }
 /** Zwei Zeichen und eine Farbe je Fusion. */
 const FUSION_BILD: Record<FusionId, [string, string, string]> = {
@@ -62,7 +63,7 @@ export class Buch {
   }
   private gegner(k: Kampf, g: Step): Zeile {
     const o = g.onMain, t = g.troop, wer = typeof g.actor === 'number' && this.namen.has(g.actor) ? ENEMIES[this.namen.get(g.actor)!].name : 'Gegner', wen = t ? TROOPS[t.id].name : 'dich';
-    const karte = g.spiegelt && CARDS[g.spiegelt].name, text = g.kind === 'chef' ? chefText(g) : g.kind === 'lied' ? g.gelockt ? `${TROOPS[g.gelockt].name} folgt seinem Lied` : 'Sein Lied ruft Ratten' : g.kind === 'verklungen' ? `${TROOPS[g.gelockt!].name} kommt zurück` : g.gelockt ? `${TROOPS[g.gelockt].name} greift dich an` : g.kind === 'spiegel' ? 'Der Spiegel ist wieder ganz' : g.kind === 'zurueck' ? `Sie spiegelt ${karte}` : karte ? `Spiegelbild trifft ${wen}` : g.kind === 'ruf' ? g.phase ? 'Zweite Phase' : 'Verstärkung kommt' : t || o?.guarded ? `${wer}: ${wen} fängt ab` : g.kind === 'glut' ? `${wer}: Glut verbrennt dich` : `${wer} trifft ${wen}`, d = o?.dmg ?? 0;
+    const karte = g.spiegelt && CARDS[g.spiegelt].name, text = g.kind === 'chef' ? chefText(g) : g.kind === 'lied' ? g.gelockt ? `${TROOPS[g.gelockt].name} folgt seinem Lied` : 'Sein Lied ruft Ratten' : g.kind === 'verklungen' ? `${TROOPS[g.gelockt!].name} kommt zurück` : g.gelockt ? `${TROOPS[g.gelockt].name} greift dich an` : g.kind === 'spiegel' ? 'Der Spiegel ist wieder ganz' : g.kind === 'zurueck' ? `Sie spiegelt ${karte}` : karte ? `Spiegelbild trifft ${wen}` : g.kind === 'ruf' ? g.phase ? 'Zweite Phase' : 'Verstärkung kommt' : t || o?.guarded ? `${wer}: ${wen} fängt ab` : g.kind === 'glut' ? `${wer}: Glut verbrennt dich` : g.kind === 'tinte' ? `${wer} ${TINTE[g.tinte!]}` : `${wer} trifft ${wen}`, d = o?.dmg ?? 0;
     k.ein += d; const letzte = k.zeilen.filter(x => x.seite === 'ein').at(-1); let z = letzte;
     if (z && z.key === text && g.kind !== 'ruf') z.mal++; else k.zeilen.push(z = { seite: 'ein', key: text, mal: 1, neu: false, links: [], an: -1, dmg: 0, heal: 0, schild: 0, text, block: 0 });
     z.dmg += d; z.block += o?.blocked ?? 0; return z;

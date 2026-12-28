@@ -38,7 +38,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'ilsebill' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'machandel' | 'menschenfresser' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koehler' | 'koeder' | 'ofen';
+  | 'altwolf' | 'ilsebill' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'machandel' | 'menschenfresser' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koehler' | 'torfmann' | 'tintenhirsch' | 'galgenrabe' | 'alraune' | 'weidenkerl' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -187,6 +187,11 @@ export interface Enemy {
   id: EnemyId; name: string; hp: number; dmg: number; every: number; hinweis: string;
   bleedRes?: number; fireRes?: number; giftRes?: number; boltRes?: number; armor?: number;
   /** Trifft ihn ein Hieb, bricht seine Kruste auf: So viel Schaden brennt am Ende der Kette zurück, einmal je Kette, nie tödlich. Gift, Blutung, Blitz und Feuer lassen sie zu. */ glut?: number;
+  /** Von der Tinte befallen, je Gegner eine Regel (Schritt `tinte` in combat.ts). Torfmann: steht einmal mit diesem Anteil seines Lebens wieder auf, wenn dann noch jemand steht. */ wieder?: number;
+  /** Tintenhirsch: scharrt so viele Sekunden, bevor er losrennt. Eine Kette dazwischen bringt ihn aus dem Tritt. */ scharrt?: number;
+  /** Galgenrabe: hackt nie auf Gefährten und um so viel härter, je weniger Leben der Held noch hat. */ aas?: number;
+  /** Alraune: Ihr Todesschrei reißt die laufende Kette ab, solange noch ein anderer Gegner steht. */ schrei?: true;
+  /** Weidenkerl: heilt je Schluck diesen Anteil, solange ihn nichts trifft. */ saft?: number;
 }
 export const ENEMIES: Record<EnemyId, Enemy> = {
   ratte:      { id: 'ratte', name: 'Topfdeckelratte', hp: 36, dmg: 4, every: 4.4, hinweis: 'Klein, schnell, kommt nie allein' },
@@ -219,6 +224,12 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   spindelspinne: { id: 'spindelspinne', name: 'Spindelspinne', hp: 122, dmg: 6, every: 3.2, hinweis: 'Schnell auf acht Beinen. Aus Holz: blutet nur halb, aber Blitze spalten sie', bleedRes: .5, boltRes: 1.4 },
   butzemann:  { id: 'butzemann', name: 'Butzemann', hp: 160, dmg: 12, every: 5.6, hinweis: 'Seine Lumpen dämpfen jeden Hieb, aber Gift zieht tief hinein', armor: 2, giftRes: 1.4 },
   koehler:    { id: 'koehler', name: 'Köhler', hp: 130, dmg: 9, every: 5.6, hinweis: 'Unter der Kruste glüht er noch. Jede Kette mit einem Hieb gegen ihn verbrennt dich, Gift, Blutung und Blitze nicht. Feuer wirkt kaum', fireRes: .4, glut: 1.6 },
+  // Erste Etappe, von der Tinte befallen
+  torfmann:   { id: 'torfmann', name: 'Torfmann', hp: 96, dmg: 8, every: 5.2, hinweis: 'Das Moor gibt ihn nicht her: Er steht einmal wieder auf, solange noch ein anderer steht. Fällt er zuletzt, bleibt er liegen', wieder: .35 },
+  tintenhirsch: { id: 'tintenhirsch', name: 'Tintenhirsch', hp: 150, dmg: 23, every: 5.0, hinweis: 'Scharrt erst, dann rennt er los und trifft sehr hart. Eine Kette ab drei Gliedern, die ihn trifft, bringt ihn vorher aus dem Tritt', scharrt: 3 },
+  galgenrabe: { id: 'galgenrabe', name: 'Galgenrabe', hp: 38, dmg: 4.2, every: 4.2, hinweis: 'Kommt selten allein und hackt immer auf dich, nie auf Gefährten. Je weniger Leben du hast, desto härter', aas: .9 },
+  alraune:    { id: 'alraune', name: 'Alraune', hp: 68, dmg: 5, every: 4.6, hinweis: 'Klein und zäh. Ihr Todesschrei reißt deine laufende Kette ab, außer sie fällt als Letzte', schrei: true },
+  weidenkerl: { id: 'weidenkerl', name: 'Weidenkerl', hp: 184, dmg: 15, every: 7.0, hinweis: 'Schwer und langsam. Heilt sich, solange ihn nichts trifft. Feuer wirkt doppelt', fireRes: 2, saft: .022 },
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
@@ -253,6 +264,8 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
 export const B = {
   /** Pakt aus einem Ereignis: so viel stärker ist der nächste Kampf. */
   pakt: { hp: 1.35, dmg: 1.25 },
+  /** Von der Tinte befallen. liegt: Sekunden, bis der Torfmann wieder steht. kette: Glieder, die den Hirsch aus dem Tritt bringen. ruhe und schluck: so lange darf den Weidenkerl nichts treffen, bis er sich heilt, danach alle so viele Sekunden. ruhe ist kürzer als `mainEvery`: Wer nur zuschlägt, lässt ihm zwischen zwei Hieben einen Schluck, Blutung, Gift, Feuer und lange Ketten lassen ihm keinen. */
+  tinte: { liegt: 3.4, kette: 3, ruhe: 2, schluck: 1.6 },
   mainHp: 87, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,
