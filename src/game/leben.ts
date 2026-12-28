@@ -248,6 +248,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
   hinterhalt: (g, l) => {
     const E = art('#ff3a1a', 'schlitz'); for (let i = 0; i < 9; i++) { /* nur an den Rändern: in der Mitte treten die Gegner hervor */ const x = i % 2 ? 1500 + n1(i * 3 + 1) * 340 : 70 + n1(i * 3 + 1) * 270, y = 330 + n1(i * 7 + 2) * 420, r = 7 + 11 * n1(i); paar(g, l, x, y, r, E, 1 - glatt(.2 + i * .07, .5 + i * .07, l.t), 3, i); } nebel(g, l, 760, 420, '150,24,20', .55, 40); treiben(g, l, 70, '255,70,30', { vy: -90, vx: 40, a: .9, gr: 6, flimmert: true }); },
   // ---------- Dezember ----------
+  // TON: Zähne klimpern aufs Stroh
   esel: (g, l) => {
     const s = l.seit, gut = l.ergebnis > 0, x = 1339, y = 512 + (l.ergebnis && l.wahl === 2 ? 40 : 0), M = goldzahn();
     if (!start.da) { start.da = 1; for (let i = 0; i < 7; i++) stuecke.push({ b: M, x: 985 + 330 * n1(i + 2), y: 872 + 44 * n1(i * 3 + 1), u: 0, v: 0, w: n1(i) * 6, d: 0, k: .30 + .12 * n1(i * 7), boden: 0, t: 9, liegt: true }); }
@@ -259,6 +260,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     fallen(g, l); treiben(g, l, 34, '215,225,255', { vy: 7, vx: 4, a: .34, gr: 3, x0: 860, x1: 1420, y0: 160, y1: 900 });
     if (l.wahl >= 0 && !l.ergebnis) { const [zx, zy] = l.ziel; for (let i = 0; i < 3; i++) dampf(g, l, zx - 180 + 180 * i, zy - 30, 190, 60, '150,140,130', .16 * l.an, 4, i * 3); treiben(g, l, 12, '255,130,40', { vy: -40, a: .8 * l.an, gr: 3, flimmert: true, x0: zx - 290, x1: zx + 290, y0: zy - 150, y1: zy + 70 }); }
     if (gut && l.wahl === 2) treiben(g, l, 30, '255,205,130', { vy: -16, a: .6 * glatt(.3, 2, s), gr: 4, flimmert: true, x0: 760, x1: 1500, y0: 240, y1: 900 }); nebel(g, l, 1010, 120, '70,80,100', .20, 12); },
+  // TON: Kissen schütteln, Gold klingt, Pech klatscht
   holle: (g, l) => {
     const s = l.seit, schuettelt = l.wahl === 0 && !l.runde, viel = l.ergebnis ? schuettelt ? 1 : .15 : schuettelt ? .6 : .22; fallend(g, l, l.ergebnis && schuettelt ? 26 : 13, ['#e9e2ea', '#cfc6d6', '#f7f1ee'], 'feder', .62);
     // Aus dem Riss im Kissen
@@ -267,6 +269,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     const r1 = l.runde === 1, r2 = l.runde === 2, tor = l.ergebnis && (l.wahl === 1 || l.runde) ? glatt(.1, 1, s) : 0, gold = Math.max(r1 ? glatt(0, 1.2, l.t - l.rundeAb) * .8 : 0, tor * (l.ergebnis > 0 && !r2 ? 1 : 0)), pech = Math.max(r2 ? glatt(0, 1.2, l.t - l.rundeAb) * .8 : 0, tor * (l.ergebnis < 0 ? 1 : 0));
     g.save(); g.beginPath(); g.rect(1552, 296, 150, 372); g.clip(); g.lineCap = 'round'; for (let i = 0; i < 46; i++) { const links = i % 2 === 0, k = links ? gold : pech, da = Math.max(k, i < 8 ? .5 * (1 - Math.max(gold, pech)) : 0); if (da <= 0.02 || n1(i * 3) > .25 + da) continue; const voll = Math.max(gold, pech) > .1, x = voll ? 1556 + 140 * n1(i * 5) : links ? 1556 + 54 * n1(i * 5) : 1640 + 56 * n1(i * 5), u = (l.t * (.55 + .4 * n1(i * 7)) + n1(i * 11)) % 1, y = 290 + 380 * u * u, h = 10 + 46 * u; g.strokeStyle = links ? '#ffc64a' : '#0a0a12'; g.lineWidth = links ? 3 : 5; g.globalAlpha = .9 * Math.min(1, da + .2); g.beginPath(); g.moveTo(x, y - h); g.lineTo(x, y); g.stroke(); if (!links) { g.strokeStyle = '#7f8cc0'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 1.5, y - h * .7); g.lineTo(x - 1.5, y - 3); g.stroke(); } } g.restore(); g.globalAlpha = 1;
     if (gold > .02) { licht(g, 1625, 470, 330, '255,180,70', .34 * gold); treiben(g, l, 26, '255,200,90', { vy: -30, a: .8 * gold, gr: 4, flimmert: true, x0: 1450, x1: 1800, y0: 280, y1: 700 }); } if (l.wahl === 2 && !l.ergebnis && !l.runde) licht(g, 418, 538, 60, '255,190,90', .5 * l.an); nebel(g, l, 560, 160, '190,160,190', .13, 22); },
+  // TON: Wasser plätschert, Blasen platzen
   baer: (g, l) => {
     const wanne = l.wahl === 2, k = folge('dampf', wanne ? l.ergebnis ? 1 : .6 : .3, 1.6), gl = '236,196,160'; dampf(g, l, 1090, 640, 560, 300, gl, .20 + .22 * k, 8, 1); dampf(g, l, 1180, 640, 480, 220, gl, .16 + .18 * k, 6, 5); if (l.ergebnis && wanne) dampf(g, l, 760, 900, 640, 520, gl, .30 * glatt(.2, 2.4, l.seit), 8, 9);
     treiben(g, l, 24, '255,140,50', { vy: -70, a: .8, gr: 4, flimmert: true, x0: 1020, x1: 1250, y0: 700, y1: 900 }); licht(g, 1130, 880, 210, '255,120,40', .12 + .06 * wob(l.t * 5, 2));
@@ -275,6 +278,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     // Blasen steigen von der Seife auf, die man meint
     const [zx, zy] = l.wahl >= 0 ? l.ziel : [1610, 700], n = l.ergebnis && wanne ? 34 : 13; for (let i = 0; i < n; i++) { const d = 3.4 + 3 * n1(i), u = (l.t / d + n1(i * 3)) % 1, frei = l.ergebnis && wanne, x = (frei ? 780 + 640 * n1(i * 7) : zx - 250 + 500 * n1(i * 7)) + 24 * Math.sin(l.t * 1.3 + i), y = (frei ? 900 : zy + 70) - u * (frei ? 760 : 330), r = (6 + 17 * n1(i * 5)) * glatt(0, .15, u); blase(g, x, y, r, Math.min(1, (1 - u) * 5) * (frei ? glatt(.2, 1.4, l.seit) : .25 + .65 * l.an)); }
     if (l.ergebnis > 0 && l.wahl === 1) for (let i = 0; i < 15; i++) { const u = (l.seit - .2 - i * .06) / 1.1; if (u > 0 && u < 1) { const e = u * u * (3 - 2 * u); bildDreh(g, goldzahn(), 206 + (700 + 40 * n1(i) - 206) * e, 706 + 420 * e - 260 * Math.sin(Math.PI * e), .34, u * 6 + i); } } nebel(g, l, 1010, 130, '120,80,56', .24, 14); },
+  // TON: Spinnrad surrt, Schere schnippt
   spinnerinnen: (g, l) => {
     treiben(g, l, 34, '190,185,255', { vy: 5, vx: 5, a: .32, gr: 3 }); const Y = [470, 722, 974], X0 = 1204, X1 = 1846, A: P = [983, 716], leise = .22;
     const s = l.seit, reih = (i: number): number => folge('f' + i, l.wahl === i ? 1 : l.ergebnis ? 0 : leise, l.wahl === i ? 3.4 : 5); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -291,6 +295,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
       // Abschneiden: Die Schere wartet, dann fallen die Enden
       else if (i === 2) { const sx = X0 + 470, zu = nach ? glatt(0, .28, nach) : .12 + .10 * Math.sin(l.t * 1.8), ab = nach > .24; if (!ab) faden(P1); else { const f = Math.min(1, (nach - .24) * 1.3), m = 72; const fall2 = (V: P[], r: number): P[] => V.map(([x, z], j) => { const q = r > 0 ? j / V.length : 1 - j / V.length, h = q * q; return [x + r * -70 * h * f, z + 150 * h * f * f * (1 - .12 * Math.sin(nach * 5) * Math.exp(-nach))]; }); faden(fall2(P1.slice(0, m), 1)); faden(fall2(P1.slice(m, bis), -1)); } if (hell > .03) schere(g, sx, y, .5 * (1 - zu) + .02, hell * (nach ? Math.max(0, 1 - glatt(1.4, 2.6, nach)) : 1)); if (ab) spruehen(g, sx, y, 16, nach - .24, '#fff0c8', .5, 4); }
       else faden(P1); g.globalAlpha = 1; } nebel(g, l, 1000, 150, '110,95,150', .24, 14); },
+  // TON: Schädel rollt, Knochen fallen
   kegel: (g, l) => {
     const s = l.seit, wirft = l.wahl === (l.runde ? 1 : 0) && !!l.ergebnis, gut = l.ergebnis > 0, vor = l.runde * 3, nach = !wirft ? vor : gut ? vor + 3 : l.runde === 2 ? 8 : vor, HIT = 1.25, kn = bilder.get('kegel_knochen'), sk = bilder.get('kegel_schaedel');
     // Neun Knochen in der Raute. Sie fallen vom Schädel weg, hinten zuerst gemalt
@@ -302,6 +307,7 @@ export const LEBEN: Record<string, (g: G, l: Lage) => void> = {
     // Kreide: die neun auf der Tafel, was liegt, ist durchgestrichen
     g.lineCap = 'round'; for (const [x, y, , an] of KEGEL) { const X = 1610 + (x - 1184) * .86, Yy = 262 + (y - 742) * .86; g.strokeStyle = '#e8efe8'; g.globalAlpha = .78; g.lineWidth = 3; g.beginPath(); g.arc(X, Yy, 10.5, .3 + an, 6.3 + an); g.stroke(); const d = an < vor ? 1 : an < nach ? glatt(HIT + .3 + .1 * (an - vor), HIT + .55 + .1 * (an - vor), s) : 0; if (d > 0) { g.strokeStyle = '#7ff0e0'; g.lineWidth = 4; g.globalAlpha = .95; g.beginPath(); g.moveTo(X - 15, Yy + 13); g.lineTo(X - 15 + 30 * d, Yy + 13 - 26 * d); g.stroke(); } } g.globalAlpha = 1;
     treiben(g, l, 26, '110,240,225', { vy: -46, a: .7, gr: 4, flimmert: true, x0: 1060, x1: 1320, y0: 320, y1: 620 }); licht(g, 1190, 520, 250, '60,220,205', .12 + .06 * wob(l.t * 4, 2) + .05 * l.runde); nebel(g, l, 1000, 150, '80,110,112', .30, 16); },
+  // TON: Lappen quietscht über Glas, Biss in den Apfel
   sarg: (g, l) => {
     treiben(g, l, 40, '120,180,255', { vy: -7, vx: 4, a: .5, gr: 3, flimmert: true }); const s = l.seit, h0 = folge('mass', l.wahl === 0 ? 1 : 0, 3.2), ap = folge('apfel', l.wahl === 2 ? 1 : 0, 4), gr = l.wahl === 1 ? l.ergebnis ? Math.exp(-s * .4) : l.an : 0;
     // Er hat schon Maß genommen: Kreidestriche am Glas und dein Name
