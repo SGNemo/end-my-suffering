@@ -12,10 +12,10 @@ export const STAGES = 9, ROWS = 4, FIRE_COL = STAGES - 2, BOSS_COL = STAGES - 1;
 
 const FIGHTS: EnemyId[][][] = [
   [['ratte', 'ratte'], ['scheuche'], ['ratte', 'ratte']],
-  [['ratte', 'ratte', 'ratte'], ['scheuche', 'ratte'], ['moorkroete', 'ratte']],
-  [['ratte', 'ratte', 'ratte', 'ratte'], ['scheuche', 'scheuche'], ['moorkroete', 'ratte', 'ratte'], ['roggenmuhme', 'ratte', 'ratte']],
-  [['ratte', 'ratte', 'ratte', 'ratte', 'ratte'], ['riese'], ['roggenmuhme', 'scheuche'], ['roggenmuhme', 'moorkroete'], ['koehler', 'ratte']],
-  [['riese', 'ratte'], ['ratte', 'ratte', 'scheuche', 'scheuche'], ['moorkroete', 'moorkroete', 'ratte'], ['roggenmuhme', 'scheuche', 'ratte', 'ratte'], ['koehler', 'scheuche', 'ratte']],
+  [['ratte', 'ratte', 'ratte'], ['scheuche', 'ratte'], ['moorkroete', 'ratte'], ['galgenrabe', 'galgenrabe', 'galgenrabe'], ['torfmann', 'ratte']],
+  [['ratte', 'ratte', 'ratte', 'ratte'], ['scheuche', 'scheuche'], ['moorkroete', 'ratte', 'ratte'], ['roggenmuhme', 'ratte', 'ratte'], ['tintenhirsch'], ['alraune', 'alraune', 'ratte'], ['torfmann', 'alraune']],
+  [['ratte', 'ratte', 'ratte', 'ratte', 'ratte'], ['riese'], ['roggenmuhme', 'scheuche'], ['roggenmuhme', 'moorkroete'], ['koehler', 'ratte'], ['weidenkerl'], ['tintenhirsch', 'ratte'], ['torfmann', 'moorkroete']],
+  [['riese', 'ratte'], ['ratte', 'ratte', 'scheuche', 'scheuche'], ['moorkroete', 'moorkroete', 'ratte'], ['roggenmuhme', 'scheuche', 'ratte', 'ratte'], ['koehler', 'scheuche', 'ratte'], ['weidenkerl', 'alraune'], ['tintenhirsch', 'galgenrabe', 'galgenrabe'], ['torfmann', 'torfmann', 'alraune']],
 ];
 /** Welche Kampfgruppe in welcher Spalte. */
 const GROUP = [0, 1, 2, 2, 3, 4, 4];

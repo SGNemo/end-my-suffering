@@ -9,7 +9,9 @@ export const GEGNER = daten as unknown as Record<string, GegAtlas>;
 export const gegnerName = (s: string): string => GEGNER[s] ? s : s.replace(/\d$/, '');
 /** Bild a, nächstes Bild b, q dazwischen. */
 export interface GegBild { n: string; a: string; b: string; q: number; /** Wie viele Bilder weit die Blende offen steht: Schnelles verwischt wie auf einem Foto. */ schu?: number; /** Wie stark leuchtet, was an ihm selbst glüht, 1 = wie gerechnet. */ glut?: number }
-const TODZEIT = FALL * 2;
+/** Eine Bewegung außer der Reihe: `reihe` von Bildern, `u` sagt je Zeit (0 bis 1), welche Stelle. `fest`: Kein Treffer unterbricht sie. */
+export interface Film { reihe: string; t0: number; dur: number; u: (p: number) => number; fest?: boolean }
+export const TODZEIT = FALL * 2;
 /** Ruhe in Sekunden je Schleife, wenn sie von `RUNDE` abweicht: Echte Figuren atmen langsamer als gezeichnete. */
 const RUHIG: Record<string, number> = { ratte: 3.4 };
 export const ruheZeit = (sprite: string): number => RUHIG[gegnerName(sprite).replace(/\d$/, '')] ?? (RUNDE[sprite] ?? 1.7) * 1.6;
@@ -21,12 +23,16 @@ export function gegnerLampe(b: GegBild): [number, number] | null { const G = GEG
 const stelle = (Z: number[] | undefined, u: number, N: number): number => { if (!Z) return u * (N - 1); let i = 0; while (i < N - 2 && u > Z[i + 1]!) i++; return i + (u - Z[i]!) / (Z[i + 1]! - Z[i]!); };
 /** Ruhe, Angriff, Treffer, Gang … und die Stelle darin, um Sprünge von Bewegung zu unterscheiden. */
 export const wo = (b: GegBild): [string, number] => [b.a[0]!, +b.a.slice(1) + b.q];
+/** Von der Tinte befallen (`tinte.ts`): Der gezeichnete Teil ihres Körpers behält im Dunkeln einen Rest Helligkeit, nie so viel wie der Held. */
+export const BEFALLEN: ReadonlySet<string> = new Set(['torfmann', 'tintenhirsch', 'galgenrabe', 'alraune', 'weidenkerl']), PAPIER = .48;
 /** So lange blendet eine Haltung in die nächste, in Sekunden. Der Treffer sitzt sofort. */
-export const BLENDE: Record<string, number> = { a: .045, g: .10, r: .16, h: .22, t: .035, d: .04 };
-export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip | null, dead: number, sprung?: number, /** Wo im Doppelschritt, eine ganze Zahl je Runde. */ gang?: number): GegBild | null {
+export const BLENDE: Record<string, number> = { a: .045, g: .10, r: .16, h: .22, t: .035, d: .04, s: .14 };
+export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip | null, dead: number, sprung?: number, /** Wo im Doppelschritt, eine ganze Zahl je Runde. */ gang?: number, film?: Film | null): GegBild | null {
   const n = gegnerName(sprite), G = GEGNER[n]; if (!G) return null;
   const reihe = (z: string, u: number): GegBild => { const N = G.zu[z]!, x = stelle(G.zeit?.[z], Math.max(0, Math.min(1, u)), N), i = Math.min(N - 2, Math.floor(x)); return { n, a: z + i, b: z + (i + 1), q: G.eilig?.includes(z + i) ? Math.round(x - i) : x - i }; };
-  if (dead) return reihe('d', (t - dead) / TODZEIT);
+  if (dead && !(film?.fest && t < film.t0 + film.dur)) return reihe('d', (t - dead) / TODZEIT);
+  if (film?.reihe === 's' && G.zu.s && !clip && t < film.t0 + film.dur) { const N = G.zu.s, x = film.u((t - film.t0) / film.dur) * N, i = Math.floor(x) % N; return { n, a: 's' + i, b: 's' + (i + 1) % N, q: x - Math.floor(x) }; }   // Scharren läuft im Kreis
+  if (film && G.zu[film.reihe] && t < film.t0 + film.dur && (film.fest || !clip)) return reihe(film.reihe, film.u(Math.max(0, (t - film.t0) / film.dur)));
   if (gang !== undefined && G.zu.g) { const N = G.zu.g, x = (gang % 1 + 1) % 1 * N, i = Math.floor(x) % N; return { n, a: 'g' + i, b: 'g' + (i + 1) % N, q: x - Math.floor(x) }; }
   if (sprung !== undefined) { const h = SPRUNG[n] ?? .28, f = (sprung - .2) / .62; return reihe('a', sprung < .2 ? sprung * 1.2 : f < 1 ? .24 + (h - .24) * Math.sin(Math.PI * f) : .24 * (1 - sprung) / .18); }   // Sätze zurück nach Hause: ducken, fliegen, abfedern
   if (clip) {

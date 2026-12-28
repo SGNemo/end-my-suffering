@@ -3,6 +3,7 @@
 import { GEGNER, gegnerName, ruheZeit } from './gegnerbild.ts';
 import { farbe } from './schein.ts';
 import type { V3 } from './gl.ts';
+import { TINTE } from './tinte.ts';
 import { druck, feuer, funken, glut, kugel, rauch, splitter, spritzer, staub } from './natur.ts';
 import { ICE, LEAF, TEAL, w2s, type Actor, type Pal, type Pose, type Stage } from './stage.ts';
 
@@ -15,6 +16,7 @@ export interface Wesen {
   /** Was an seinem Rückweg anders ist als bei der Gangart. */ heim?: Partial<Heimweg>;
   /** Wie hoch der Anlauf bei `wucht` springt. */ hoch?: number;
   /** Doppelschritte auf dem Heimweg, ganze Zahl. */ schritte?: number;
+  /** So viel früher bleibt er vor dem Opfer stehen: Langes trifft mit der Spitze. */ weit?: number;
   /** Farben seiner Kugel bei `fern`, Höhe, aus der sie kommt. */ schuss?: [() => Pal, number];
   /** Sekunden, die der Tote liegen bleibt, bevor er vergeht. */ liegt: number;
   /** Was wegfliegt, wenn er getroffen wird. (x, y) Mitte, `dir` weg vom Angreifer, k Stärke. */ ab(st: Stage, x: number, y: number, boden: number, dir: number, k: number): void;
@@ -26,7 +28,7 @@ const WARM: V3 = [1, .60, .30], KALT: V3 = [.50, .66, 1], STROH: V3 = [.86, .70,
 const FEDER: readonly [V3, V3] = [[.02, .02, .03], [.20, .18, .24]];
 /** Licht, das langsam verglimmt, damit Staub und Bruchstücke so lange zu sehen sind, wie sie fliegen. Eins je Effekt. */
 const schein = (st: Stage, x: number, y: number, r: number, c: V3, s: number, dur: number, delay = 0): void => st.run(dur, (q, p) => { const k = s * Math.min(1, q * 30) * (.45 * Math.exp(-q * 9) + .55 * (1 - p) ** 1.3) * (st.calm ? .6 : 1); st.r.lights.push({ x, y, r: r * 1.5, s: k * 1.15, c: farbe(c) }); st.r.add.glow(x, y, r * .3, c, .16 * k); }, delay);
-/** Figuren ohne Blut: ein Biss reißt nur ihren Stoff heraus. */ export const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlichtG', 'irrlicht', 'ofen', 'spiegel', 'licht', 'knochen', 'ranke', 'maeher', 'zinn', 'falada', 'spindelspinne', 'butzemann']);
+/** Figuren ohne Blut: ein Biss reißt nur ihren Stoff heraus. */ export const TROCKEN = new Set(['scheuche', 'kerze', 'ritter', 'lebmann', 'gummi', 'nussknacker', 'apfel', 'irrlichtG', 'irrlicht', 'ofen', 'spiegel', 'licht', 'knochen', 'ranke', 'maeher', 'zinn', 'falada', 'spindelspinne', 'butzemann', 'alraune', 'weidenkerl', 'torfmann']);
 /** Tritt oder Landung: Staubkranz, bei Schweren mit Erdbrocken und Beben. */
 const tritt = (st: Stage, x: number, y: number, k: number, delay: number): void => { st.after(delay, () => { staub(st, x, y, { r: 210, k, al: .8, dur: 1, farbe: SAND }); if (k > .45) schein(st, x, y - 30, 300 * k + 80, [.72, .74, .86], .7 * k, .6); if (k > .6) splitter(st, x, y - 4, y, 5, { k, stoff: 'stein', kraft: .5, r: [4, 11], liegt: .5 }); }); };
 /** Trockene Dornenranken brechen und fliegen weg. */
@@ -134,6 +136,27 @@ const KLEINE: Record<string, Wesen> = {
     trifft: () => {},
     stirbt: (st, x, b, f) => { splitter(st, x, b - 90, b, 12, { stoff: 'fetzen', farbe: [[.03, .05, .14], [.24, .36, .72]], r: [6, 15], kraft: .8, liegt: 1.4 }); funken(st, x, b - 110, 20, { pal: ICE, boden: b }); schein(st, x, b - 80, 480, [.40, .60, 1], 1.5, 1.4); st.after(f, () => staub(st, x, b, { r: 160, al: .7, farbe: SAND })); } },
 };
+/** Von der Tinte befallen: Aus der gezeichneten Hälfte spritzt Tinte, aus der echten fliegt, was sie ist. */
+const BRAUN: readonly [V3, V3] = [[.03, .02, .012], [.24, .16, .09]], RINDE: readonly [V3, V3] = [[.05, .04, .03], [.34, .26, .17]], LAUB: readonly [V3, V3] = [[.04, .07, .02], [.26, .36, .12]];
+const tusche = (st: Stage, x: number, y: number, b: number, r: number, dir: number): void => { spritzer(st, x, y, { r, dir, farbe: TINTE, boden: b, glanz: 1 }); };
+const BEFALLEN: Record<string, Wesen> = {
+  torfmann: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 11 * k, { stoff: 'krume', farbe: BRAUN, r: [4, 12], kraft: .8, winkel, liegt: 1.1 }); tusche(st, x, y, b, 120 * k, winkel && winkel[1] < 0 ? -1 : 1); }, .6, KALT), hit: .56, hoch: .7, liegt: 1, atem: [3.8, 26, 190],
+    trifft: (st, x, y, b, dir) => { splitter(st, x, y, b, 9, { stoff: 'krume', farbe: BRAUN, r: [4, 11], kraft: .7, liegt: .8 }); tusche(st, x, y, b, 130, dir); staub(st, x, b, { r: 170, al: .6, dur: .9, farbe: SAND }); schein(st, x, y, 520, KALT, 1.5, .8); st.shake(7); } },
+  // Der Hirsch hat Anlauf genommen: Sein Stoß ist der schwerste des ersten Akts
+  tintenhirsch: { gang: 'satz', weit: .9, hit: .46, schwer: .7, liegt: .9, atem: [3.0, 92, 150],
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'fetzen', farbe: BRAUN, r: [4, 10], kraft: .7, winkel: seite(dir), liegt: .6 }); tusche(st, x, y, b, 125 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { if (!t) spritzer(st, x, y, { r: 190, dir, boden: b }); schwer(st, x, y, b, .95, KALT); tusche(st, x + dir * 20, y, b, 170, dir); },
+    stirbt: (st, x, b, f) => st.after(f, () => { staub(st, x, b, { r: 270, al: .85, dur: 1.2, farbe: SAND }); for (const d of [-1, 1]) tusche(st, x, b - 40, b, 170, d); schein(st, x, b - 70, 560, KALT, 1.4, 1.3); st.shake(9); }) },
+  galgenrabe: { gang: 'satz', hit: .40, schwer: .08, liegt: .4, heim: { weg: .7, hoch: 1.1, staub: .2 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 9 * k, { stoff: 'fetzen', farbe: FEDER, r: [4, 11], kraft: .7, winkel: seite(dir), liegt: 1.2 }); tusche(st, x, y, b, 70 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 105); splitter(st, x, y, b, 5, { stoff: 'fetzen', farbe: FEDER, r: [4, 10], kraft: .6, liegt: 1 }); },
+    stirbt: (st, x, b, f) => { splitter(st, x, b - 60, b, 18, { stoff: 'fetzen', farbe: FEDER, r: [5, 13], kraft: .8, liegt: 1.6 }); tusche(st, x, b - 50, b, 110, 1); st.after(f * .8, () => auf(st, x, b, KALT, 120)); } },
+  alraune: { gang: 'taumel', hit: .5, schwer: .3, liegt: .6, heim: { salto: undefined, hoch: .4 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'krume', farbe: BRAUN, r: [3, 9], kraft: .7, winkel: seite(dir), liegt: .9 }); splitter(st, x, y - 40, b, 4 * k, { stoff: 'fetzen', farbe: LAUB, r: [5, 11], kraft: .6, winkel: seite(dir), liegt: 1 }); tusche(st, x, y, b, 80 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 120); splitter(st, x, y, b, 5, { stoff: 'krume', farbe: BRAUN, r: [3, 9], kraft: .7 }); },
+    stirbt: (st, x, b, f) => { splitter(st, x, b - 70, b, 14, { stoff: 'krume', farbe: BRAUN, r: [4, 13], liegt: 1.2 }); splitter(st, x, b - 110, b, 9, { stoff: 'fetzen', farbe: LAUB, r: [6, 14], kraft: .7, liegt: 1.4 }); st.after(f, () => auf(st, x, b, KALT, 140)); } },
+  weidenkerl: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 14 * k, { stoff: 'holz', farbe: RINDE, r: [4, 14], winkel, liegt: 1.3 }); splitter(st, x, y - 60, b, 6 * k, { stoff: 'fetzen', farbe: LAUB, r: [4, 10], kraft: .6, winkel, liegt: 1.3 }); tusche(st, x, y, b, 110 * k, winkel && winkel[1] < 0 ? -1 : 1); }, .95, KALT), hit: .62, hoch: .5 },
+};
 const KRUSTE: readonly [V3, V3] = [[.02, .02, .025], [.19, .17, .17]];
 /** Köhler: Der Hieb hat seine Kruste geöffnet, nach `hit` Sekunden schlägt die Hitze beim Helden ein. TON: Kruste platzt auf, Flamme faucht zurück */
 export function verbrennt(st: Stage, A: Actor, ziel: Actor, hit: number): void {
@@ -152,7 +175,7 @@ export const WESEN: Record<string, Wesen> = {
     ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 30 * k, { stoff: 'stroh', r: [5, 12], kraft: .95, winkel: dir > 0 ? [-1.9, .2] : [-3.3, -1.2], liegt: 1.6 }); staub(st, x, b, { r: 120, farbe: STROH, al: .45, dur: .9 }); rauch(st, x + dir * 20, y, { r: 62, weit: 70, al: .28, farbe: STROH, steig: 12, zieht: dir * 70, dur: .9 }); },
     trifft: (st, x, y, b) => { splitter(st, x, y, b, 24, { stoff: 'stroh', r: [5, 12], kraft: .9, liegt: 1.4 }); splitter(st, x, y, b, 4, { stoff: 'holz', r: [4, 9], kraft: .7 }); rauch(st, x, y, { r: 62, weit: 70, al: .28, farbe: STROH, steig: 20, dur: .9 }); schein(st, x, y, 552, WARM, 1.71, 0.84); st.shake(6); },
     stirbt: (st, x, b, f) => { splitter(st, x, b - 85, b, 70, { stoff: 'stroh', r: [6, 14], kraft: 1.2, winkel: [-3, -.14], liegt: 2.2 }); splitter(st, x, b - 90, b, 8, { stoff: 'fetzen', r: [7, 17], kraft: .7, liegt: 1.4 }); rauch(st, x, b - 80, { r: 78, weit: 120, n: 5, al: .26, farbe: STROH, steig: 26, dur: 1.1 }); schein(st, x, b - 80, 575, WARM, 1.55, 1.26); st.after(f, () => { splitter(st, x, b - 14, b, 7, { stoff: 'holz', r: [5, 12], kraft: .5, liegt: 1.4 }); staub(st, x, b, { r: 170, farbe: STROH, al: .6 }); st.shake(5); }); } },
-  ...KLEINE,
+  ...KLEINE, ...BEFALLEN,
   wolf: { ...wolf, hit: .26, schwer: .45 },
   wolfG: { ...wolf, hit: .28, schwer: .5 },
   // Schlafendes Schloss: Sie schlagen im Schlaf zu, getroffen brechen die Dornen, die sie halten
@@ -217,7 +240,7 @@ function laeuft(st: Stage, a: Actor, hit: number, sp: number, tx: number, ty: nu
 /** Anlauf, Einschlag, Rückweg. `hit` ist der Einschlag, `zurueck` wird nach dem Nachschwingen gerechnet. */
 export function anlauf(st: Stage, a: Actor, ziel: Actor, hit: number, sp: number): boolean {
   const w = WESEN[a.sprite]; if (!w) return false;
-  const tx = ziel.x + (ziel.left ? 1 : -1) * (.9 + ziel.size * .28) - a.x, ty = ziel.y - a.y - .05, d = a.left ? 1 : -1, von = w2s(a.x, a.y), an = w2s(a.x + tx, a.y + ty), weg_ = (p: number): [number, number] => [an[0] + (von[0] - an[0]) * p, an[1] + (von[1] - an[1]) * p];
+  const tx = ziel.x + (ziel.left ? 1 : -1) * (.9 + ziel.size * .28 + (w.weit ?? 0)) - a.x, ty = ziel.y - a.y - .05, d = a.left ? 1 : -1, von = w2s(a.x, a.y), an = w2s(a.x + tx, a.y + ty), weg_ = (p: number): [number, number] => [an[0] + (von[0] - an[0]) * p, an[1] + (von[1] - an[1]) * p];
   if (w.gang === 'fern') { if (!w.schuss) return false; const los = hit * .3; st.jab(a, hit, .4); st.after(los, () => { const u = a.at(w.schuss![1]), v = ziel.at(ziel.size * .5); kugel(st, u, v, hit - los, { pal: w.schuss![0](), licht: true, r: 30, bogen: 70 }); }); return true; }
   const h = { ...HEIM[w.gang], ...w.heim }, weg = h.weg / sp;
   if (GEGNER[gegnerName(a.sprite)]?.zu.g) return laeuft(st, a, hit, sp, tx, ty, d, w, h, weg_);
@@ -262,7 +285,7 @@ export function trifft(st: Stage, a: Actor, ziel: Actor, block = false): boolean
 }
 /** Fällt, wirbelt auf, bleibt liegen und vergeht als dunkler Rauch mit etwas Glut. `fall`: Sekunden bis zum Boden. */
 export function sterben(st: Stage, a: Actor, fall: number): boolean {
-  const w = WESEN[a.sprite]; if (!w) return false; const [x, y] = a.at(0), k = a.size / 3; w.stirbt(st, x, y, fall);
+  const w = WESEN[a.sprite]; if (!w) return false; const [x, y] = a.at(0), k = a.size / 3; w.stirbt(st, x, y, fall); if (a.wartet) return true; // steht gleich wieder auf, vergeht also nicht
   st.after(fall + w.liegt, () => { rauch(st, x, y - 26 * a.size * .5, { r: 115, n: 5, weit: 110, al: .6, farbe: [.44, .42, .50], steig: 62, zieht: 14, dur: 1.7, sanft: true, k }); glut(st, x, y - 20, 16 * k, { weit: 75 * k, steig: 90, dur: 1.4 }); schein(st, x, y - 40, 413, WARM, 0.78, 2.31); }); return true;
 }
 /** Atem in der kalten Luft, je Bild aufgerufen. */
