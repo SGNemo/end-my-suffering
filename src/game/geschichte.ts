@@ -19,6 +19,11 @@ export class Geschichte {
       klick(); if (k) break;
     } } finally { this.weg(); }
   }
+  /** Titel eines Akts. Beim ersten Mal steht er mit seinem Text, bis jemand klickt, später zieht er nach einem Moment von selbst vorbei. */
+  async akt(ui: UI, nr: string, name: string, s: Seite, kurz: boolean, ruhig: boolean, klick: () => void): Promise<void> {
+    let uhr = 0; try { await this.blatt(s, 0, ruhig); const w = ui.choose({ title: `<small>${nr}</small>${name}`, sub: kurz ? '' : s.text, cls: `frei erzaehlt akttitel ${kurz ? 'kurz' : ''}`, opts: [{ html: kurz ? '' : '<span>Weiter</span>', cls: 'blaettern' }] });
+      if (kurz) uhr = window.setTimeout(() => document.querySelector<HTMLElement>('.akttitel:not(.weg) .blaettern')?.click(), 2600); await w; if (!kurz) klick(); } finally { clearTimeout(uhr); this.weg(); }
+  }
   /** Die Zeit dreht sich zurück: Die Bilder ziehen rückwärts vorbei, eine Uhr aus Glut läuft gegen den Zeiger, Funken fallen ins Feuer zurück. Ein Klick überspringt, im ruhigen Modus entfällt es. */
   async zurueck(ruhig: boolean): Promise<void> {
     if (ruhig) return; sfx.geschichte('zurueck'); const b = RUECKWAERTS.map(n => { const i = new Image(); i.src = BILD[`p_story_${n}`] ?? ''; return i; }); await Promise.all(b.map(i => i.decode().catch(() => {})));

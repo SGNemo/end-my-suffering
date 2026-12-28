@@ -35,9 +35,11 @@ export const ENDE: Record<HeldId, Seite> = {
   rot: { bild: 'ende_rot', text: 'Rotkappe sitzt wieder vor Großmutters Haus. Der Korb ist doch noch angekommen.<br>Der Wolf schläft neben ihr, und diesmal lässt sie ihn.', fahrt: [1.45, [1250, 500], 1.03, [960, 540]], licht: [{ x: 1075, y: 255, r: 420, f: [255, 190, 100], k: .24 }], nebel: .10, glut: [4, [255, 170, 90], '#ffe2b0'] },
   schneid: { bild: 'ende_schneid', text: 'Einer musste den Riss wieder zunähen. Der Schneider hat rotes Garn genommen.<br>Man soll ruhig sehen, dass hier einmal etwas offen war.', fahrt: [1.5, [1000, 400], 1.03, [960, 540]], licht: [{ x: 930, y: 420, r: 420, f: [190, 205, 255], k: .22 }], glut: [6, [200, 210, 255], '#ffffff'] },
 };
+/** Der Alte und Gevatter Tod nach dem Sieg, sobald das Bild da ist. */
+export const ALTE_FREUNDE: Seite = { bild: 'finale_alter_und_tod', text: 'Der Alte und der Tod kennen sich schon länger. Heute reden sie nicht über das Geschäft.<br>Die Kerze zwischen ihnen ist kurz. Aber sie brennt.', fahrt: [1.35, [960, 760], 1.03, [960, 540]], licht: [{ x: 961, y: 907, r: 420, f: [255, 140, 55], k: .26 }, { x: 868, y: 724, r: 130, f: [255, 190, 100], k: .24 }], nebel: .1, glut: [12, [255, 150, 60], '#ffe2b0'] };
 /** Alle Seiten nach einem Sieg. */
-export const nachSieg = (lang: boolean, held: HeldId): Seite[] => [...(lang ? SIEG_LANG : SIEG), ENDE[held]];
-/** Unterwegs, jedes Bild nur einmal überhaupt: zwischen zwei Etappen und wenn zum ersten Mal drei Gefährten mitziehen. Wann welches kommt, sagt `unterwegs()`. */
+export const nachSieg = (lang: boolean, held: HeldId, da: (bild: string) => boolean): Seite[] => [...(lang ? SIEG_LANG : SIEG), ...(da(ALTE_FREUNDE.bild) ? [ALTE_FREUNDE] : []), ENDE[held]];
+/** Unterwegs, jedes Bild nur einmal überhaupt. Steg, Schloss, Rast und Höhle setzt `akte.ts` in die Akte, die Gefährten kommen, wenn zum ersten Mal drei mitziehen. */
 export const UNTERWEGS = {
   steg: { bild: 'weg_moor', text: 'Weiter geht es über einen Steg. Wer ihn gebaut hat, ist nicht zurückgekommen.<br>Der Rußgänger geht voran. Er sagt, er habe Glück.', fahrt: [1.3, [820, 470], 1.04, [1000, 540]], licht: [{ x: 1066, y: 310, r: 230, f: [255, 180, 80], k: .22 }, { x: 1060, y: 1020, r: 160, f: [255, 150, 60], k: .14 }], nebel: .24 },
   schloss: { bild: 'weg_schloss', text: 'Das Tor steht offen. Das ist selten ein gutes Zeichen.<br>Auf den Stufen liegen Scherben. In jeder schaut einer von euch zurück, etwas zu spät.', fahrt: [1.25, [960, 440], 1.2, [960, 660]], licht: [{ x: 960, y: 330, r: 420, f: [255, 40, 40], k: .22 }, { x: 692, y: 600, r: 120, f: [255, 180, 80], k: .22 }], nebel: .2, glut: [8, [255, 70, 60], '#ffc0b0'] },
@@ -49,14 +51,12 @@ export const UNTERWEGS = {
 /** Beim dritten Gefährten: Ist einer von der Brücke dabei, kommt ihr Bild, sonst das der ersten neun. */
 const BRUECKE: readonly TroopId[] = ['falada', 'reh', 'schwan', 'zinn', 'maeher'];
 export const meute = (dabei: readonly TroopId[]): keyof typeof UNTERWEGS => dabei.some(t => BRUECKE.includes(t)) ? 'meute_neu' : 'meute';
-/** Welches Bild vor eine neue Etappe gehört: das letzte Stück zum Tod, das Schloss, sonst erst der Steg, später die Rast. */
-export const unterwegs = (akt: number, ort: Schauplatz, letzte: boolean): keyof typeof UNTERWEGS => letzte ? 'hoehle' : ort === 'schloss' || ort === 'dach' ? 'schloss' : akt === 1 ? 'steg' : 'rast';
 /** Beim ersten gescheiterten Run nach der Auswertung, danach dreht sich nur noch kurz die Zeit zurück. Ihr erstes Bild steht immer hinter der Auswertung. */
 export const NIEDERLAGE: Seite[] = [
   { bild: '6_niederlage', text: 'Das Feuer ist fast aus. Weiter seid ihr diesmal nicht gekommen.<br>Jemand kommt, um euch abzuholen. Er war schon unterwegs.', fahrt: [1.18, [960, 620], 1.03, [960, 530]], licht: [{ x: 967, y: 765, r: 260, f: [255, 110, 40], k: .28 }, { x: 960, y: 318, r: 150, f: [255, 140, 60], k: .26 }], nebel: .2, glut: [6, [255, 130, 40], '#ffd890'] },
   { bild: '7_tod_weit', text: 'Für jeden, der lebt, brennt bei Gevatter Tod eine Kerze.<br>Eure hat er sich schon herausgesucht.', fahrt: [1.03, [960, 540], 1.24, [960, 420]], glut: [8, [255, 170, 80], '#ffe2b0'] },
   { bild: '8_tod', dann: '9_tod_aus', text: '„Es ist Zeit“, sagt er und senkt den Löscher.<br>Bei ihm ist es immer Zeit.', fahrt: [1.02, [960, 540], 1.12, [1100, 500]], licht: [{ x: 1110, y: 642, r: 420, f: [255, 160, 70], k: .30 }] },
-  { bild: 'ofenhueter', text: 'Weit weg an einem Feuer hebt ein Alter den Kopf.<br>„Nein“, sagt er und greift in die Glut. Zeit hat er noch.', fahrt: [1.04, [960, 540], 1.22, [1180, 420]], licht: [{ x: 1290, y: 980, r: 520, f: [255, 120, 45], k: .2 }], glut: [14, [255, 140, 60], '#ffd9a0'] },
+  { bild: 'ofenhueter', text: 'Weit weg an einem Feuer hebt ein Alter den Kopf.<br>„Nein“, sagt er und greift in die Glut. Zeit hat er noch. Ein wenig.', fahrt: [1.04, [960, 540], 1.22, [1180, 420]], licht: [{ x: 1290, y: 980, r: 520, f: [255, 120, 45], k: .2 }], glut: [14, [255, 140, 60], '#ffd9a0'] },
   { bild: 'zeit_zurueck', zurueck: true, text: '„Noch einmal“, sagt der Alte. Für die Welt ist nichts davon geschehen.<br>Nur ihr wisst noch, was euch umgebracht hat.', fahrt: [1.2, [1040, 610], 1.03, [970, 550]], licht: [{ x: 980, y: 700, r: 330, f: [255, 170, 70], k: .26 }, { x: 980, y: 890, r: 240, f: [255, 130, 50], k: .24 }], nebel: .16, glut: [16, [255, 170, 80], '#ffe2b0'] },
 ];
 /** Was beim Zurückdrehen der Zeit rückwärts vorbeizieht: Zuerst brennt die gelöschte Kerze wieder. */
