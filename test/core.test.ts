@@ -223,6 +223,46 @@ test('Mundschenk: heilt nur Verletzte und nie über ihr Höchstleben, das Gift g
   assert.ok(heil > 2 && prost > 2);
 });
 
+test('Schreiber: was in der letzten Kette traf, trifft in der nächsten nur halb', () => {
+  const c = make({ enemies: ['schreiber'], hp: 9999, maxHp: 9999 }), e = c.enemies[0]!; e.hp = e.maxHp = 99999; const l: boolean[] = [];
+  while (c.t < 40) { const i = c.next()!; for (const h of i.steps.filter(s => s.by === 'main').flatMap(s => s.hits)) l.push(!!h.notiert); }
+  assert.equal(l[0], false); assert.ok(l.length > 5 && l.slice(1).every(Boolean)); assert.deepEqual(e.notiz, ['main']);
+});
+test('Pfänder: nimmt den ganzen Schild, fängt damit Hiebe ab und gibt ihn bei einem kritischen Treffer zurück', () => {
+  const c = make({ enemies: ['pfaender'], hp: 9999, maxHp: 9999 }), e = c.enemies[0]!; e.hp = e.maxHp = 9999; c.shield = 30; let n = 0;
+  while (!n) for (const s of c.next()!.steps) if (s.tinte === 'pfaendet') { n = s.amount; assert.equal(s.main.shield, 0); assert.equal(s.hits[0]!.pfand, n); }
+  assert.ok(n > 0); const hp = e.hp, vor = e.pfand!, h = c.click()!.steps[0]!.hits[0]!; assert.ok(h.blockt! > 0); assert.equal(e.pfand, vor - h.blockt!); assert.equal(hp - e.hp, h.dmg);
+  const d = make({ enemies: ['pfaender'], hp: 9999, maxHp: 9999, relikte: ['nagel'] }), f = d.enemies[0]!; f.hp = f.maxHp = 9999; f.pfand = 12; const g = d.click()!.steps; assert.ok(g[0]!.krit); assert.equal(g.at(-1)!.tinte, 'gibt'); assert.equal(d.shield, 12); assert.equal(f.pfand, 0);
+});
+test('Siegelkäfer: jeder lebende macht Heilung kleiner, höchstens um den festen Anteil', () => {
+  const heil = (n: number) => { const c = make({ enemies: ['riese', ...Array.from({ length: n }, () => 'siegelkaefer' as const)], hp: 10, maxHp: 9999 }); (c as unknown as { heal(b: string, p: number, n: number): void }).heal('main', -1, 100); return c.hp - 10; };
+  assert.equal(heil(0), 100); assert.equal(heil(2), 60); assert.equal(heil(5), 20);
+});
+test('Leierkastenmann: dreht, bis er allein ist, dann schlägt er zu', () => {
+  const c = make({ enemies: ['leierkastenmann', 'riese'], hp: 99999, maxHp: 99999 }), o = make({ enemies: ['waechter', 'riese'], hp: 99999, maxHp: 99999 }); const z = (c: Combat) => { for (const e of c.enemies) e.hp = e.maxHp = 99999; let n = 0; const r = c.enemies[1]!.uid; while (c.t < 200) for (const s of c.next()!.steps) if (s.kind === 'angriff' && s.actor === r) n++; return n; };
+  const a = z(c), b = z(o); assert.ok(a > b * 1.25, `${a} ${b}`); const d = make({ enemies: ['leierkastenmann'], hp: 9999, maxHp: 9999 }); while (!d.over) for (const s of d.next()!.steps) assert.notEqual(s.kind, 'tinte');
+});
+test('Schuldtruhe: gibt beim Aufbrechen einmal Zähne, je schneller, desto mehr', () => {
+  const beute = (t: number) => { const c = make({ enemies: ['schuldtruhe', 'riese'], hp: 99999, maxHp: 99999 }), e = c.enemies[0]!; e.hp = e.maxHp = 99999; while (c.t < t) c.next(); e.hp = 1; let n = 0; while (!n) for (const s of c.next()!.steps) if (s.tinte === 'offen') n = s.amount; while (!c.over) for (const s of c.next()!.steps) assert.notEqual(s.tinte, 'offen'); assert.equal(c.schatz, n); return n; };
+  assert.ok(beute(0) > beute(18)); assert.equal(beute(99), B.tinte.rest);
+});
+test('Wäger: die Waage entscheidet nach dem Schaden, der nächste Hieb des Gewinners zählt doppelt', () => {
+  for (const [leben, wer] of [[99999, 'wiegter'], [60, 'wiegtdu']] as const) {
+    const c = make({ enemies: ['waeger'], hp: 500, maxHp: 500 }), e = c.enemies[0]!; e.maxHp = leben; e.hp = 99999; let w = 0, doppelt = 0;
+    while (c.t < 60 && !c.over) { c.hp = 500; for (const s of c.next()!.steps) { if (s.tinte) { assert.equal(s.tinte, wer); w++; } if (s.gewogen) { doppelt++; assert.equal(s.kind === 'angriff', wer === 'wiegter'); } } }
+    assert.ok(w > 2); assert.ok(doppelt >= w - 1 && doppelt <= w);
+  }
+});
+test('Wachsmann: jeder Treffer macht ihn weicher, in Ruhe gelassen wird er wieder hart', () => {
+  const c = make({ enemies: ['wachsmann'], hp: 9999, maxHp: 9999 }), e = c.enemies[0]!; e.hp = e.maxHp = 9999; for (let i = 0; i < 12; i++) { c.clickReady = 0; c.click(); } assert.equal(e.weich, B.tinte.weich);
+  c.nextMain = c.t + 60; let hart = 0; while (c.t < 30 && !hart) for (const s of c.next()!.steps) if (s.tinte === 'hart') hart = c.t; assert.ok(hart >= B.tinte.haertet - 1e-6); assert.equal(e.weich, 0);
+});
+test('Aktenmotte: frisst nur an Karten, die schon getroffen haben, jede an einer anderen, und lässt sterbend los', () => {
+  const c = make({ enemies: ['aktenmotte', 'aktenmotte', 'aktenmotte'], cards: ['gewitter', 'doppel', 'rausch'], hp: 99999, maxHp: 99999 }); for (const e of c.enemies) e.hp = e.maxHp = 9999; const k: string[] = []; let zernagt = 0;
+  while (c.t < 60) for (const s of c.next()!.steps) { if (s.tinte === 'nagt') { assert.ok((c.damageBy[s.karten![0]!] ?? 0) > 0); k.push(s.karten![0]!); } for (const h of s.hits) if (h.zernagt) { zernagt++; assert.ok(k.includes(s.by)); } }
+  assert.ok(k.length > 0 && zernagt > 0); assert.equal(new Set(k).size, k.length); for (const e of c.enemies) if (e.karte) e.hp = 0; const vor = c.t; while (c.t < vor + 20 && !c.over) for (const s of c.next()!.steps) if (s.tinte !== 'nagt') for (const h of s.hits) assert.ok(!h.zernagt || c.enemies.some(e => e.hp > 0 && e.karte === s.by));
+});
+
 test('Heilung: ein gewonnener Kampf gibt ein wenig Leben zurück, nie über das Höchstleben, ein Boss alles', () => {
   const m = R.freshMeta(), nach = (kind: 'kampf' | 'boss', hp: number) => { const r = R.startRun(m, 4, { route: ['gloeckner', 'koenigin', 'rumpel', 'tod'] }), c = R.fight(r, { kind, enemies: [kind === 'boss' ? 'gloeckner' : 'ratte'] }); c.hp = hp; c.over = 'sieg'; const s = R.settle(r, { kind, enemies: [] }, c, m); return { r, s }; };
   const a = nach('kampf', 20); assert.equal(a.r.hp, Math.round(20 + a.r.maxHp * NACH_KAMPF)); assert.equal(a.s.geheilt, a.r.hp - 20);
