@@ -18,13 +18,13 @@ export const ruheZeit = (sprite: string): number => RUHIG[gegnerName(sprite).rep
 /** Welches Bild des Angriffs im Flug steht: Tiere strecken sich, wer eine Waffe trägt, bleibt geduckt. */
 const SPRUNG: Record<string, number> = { ratte: .46, pfeifratte: .46, moorkroete: .47, gummi: .46, apfel: .46, wachhund: .47, spindelspinne: .47 };
 /** Figuren, die selbst Licht geben. */
-export const LAMPE: Record<string, { r: number; s: number; c: [number, number, number] }> = { kerze: { r: 300, s: .55, c: [1, .66, .30] }, waechter: { r: 220, s: .26, c: [.22, .95, .50] }, koehler: { r: 210, s: .22, c: [1, .40, .10] } };
+export const LAMPE: Record<string, { r: number; s: number; c: [number, number, number] }> = { kerze: { r: 210, s: .24, c: [1, .50, .20] }, waechter: { r: 220, s: .26, c: [.22, .95, .50] }, koehler: { r: 210, s: .22, c: [1, .40, .10] } };
 export function gegnerLampe(b: GegBild): [number, number] | null { const G = GEGNER[b.n]!, A = G.f[b.a]!, B = G.f[b.b]!; return A[6] === undefined || B[6] === undefined ? null : [A[6] + (B[6] - A[6]) * b.q, A[7]! + (B[7]! - A[7]!) * b.q]; }
 const stelle = (Z: number[] | undefined, u: number, N: number): number => { if (!Z) return u * (N - 1); let i = 0; while (i < N - 2 && u > Z[i + 1]!) i++; return i + (u - Z[i]!) / (Z[i + 1]! - Z[i]!); };
 /** Ruhe, Angriff, Treffer, Gang … und die Stelle darin, um Sprünge von Bewegung zu unterscheiden. */
 export const wo = (b: GegBild): [string, number] => [b.a[0]!, +b.a.slice(1) + b.q];
 /** Von der Tinte befallen (`tinte.ts`): Der gezeichnete Teil ihres Körpers behält im Dunkeln einen Rest Helligkeit, nie so viel wie der Held. */
-export const BEFALLEN: ReadonlySet<string> = new Set(['torfmann', 'tintenhirsch', 'galgenrabe', 'alraune', 'weidenkerl', 'herold', 'zofe', 'henker', 'hofgans', 'lehnstuhl', 'leibjaeger', 'leermantel', 'mundschenk', 'schreiber', 'pfaender', 'siegelkaefer', 'leierkastenmann', 'schuldtruhe', 'waeger', 'wachsmann', 'aktenmotte']), PAPIER = .34;
+export const BEFALLEN: ReadonlySet<string> = new Set(['torfmann', 'tintenhirsch', 'galgenrabe', 'alraune', 'weidenkerl', 'herold', 'zofe', 'henker', 'hofgans', 'lehnstuhl', 'leibjaeger', 'leermantel', 'mundschenk', 'schreiber', 'pfaender', 'siegelkaefer', 'leierkastenmann', 'schuldtruhe', 'waeger', 'wachsmann', 'aktenmotte', 'riese', 'scheuche', 'ritter', 'kerze', 'lebmann', 'waechter', 'koch', 'kuechenjunge']), PAPIER = .34;
 /** So lange blendet eine Haltung in die nächste, in Sekunden. Der Treffer sitzt sofort. */
 export const BLENDE: Record<string, number> = { a: .045, g: .10, r: .16, h: .22, t: .035, d: .04, s: .14 };
 export function gegnerBild(sprite: string, t: number, phase: number, clip: Clip | null, dead: number, sprung?: number, /** Wo im Doppelschritt, eine ganze Zahl je Runde. */ gang?: number, film?: Film | null): GegBild | null {

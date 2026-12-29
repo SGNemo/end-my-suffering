@@ -1,27 +1,27 @@
-"""Schlafwandelnder Küchenjunge: Kind mit geschlossenen Augen, Kittel, Mütze, viel zu großer Kupferpfanne, Dornen an Beinen und Schulter."""
-from leute import *
-RAHMEN=(330,250,65)
-def pfanne():
-    ku=glatt('kupfer',(.62,.24,.10),.34,1,beule=.35,korn=5); ru=glatt('russ',(.02,.017,.015),.75,beule=.4,korn=9); T=[]
-    p=dreh('pfanne',[(.001,-.05),(.24,-.05),(.29,-.03),(.33,.07),(.345,.075),(.335,.085),(.32,.07),(.28,-.01),(.23,-.03),(.001,-.03)],ku,48,.012); p.matrix_world=Matrix.Translation((0,0,.98))@Matrix.Rotation(math.pi/2,4,'Y'); T.append(p); b=dreh('boden',[(.001,-.056),(.235,-.056),(.24,-.05)],ru,40); b.matrix_world=p.matrix_world; T.append(b)
-    T.append(rohr('stiel',[(0,0,-.22),(0,0,0),(-.01,0,.35),(-.02,0,.66),(-.01,0,.80)],[.032,.028,.024,.034,.030],foto('dark_wood',.3,hell=.5),3)); T.append(rohr('oese',[(0,.03,-.22),(0,.05,-.28),(0,0,-.32),(0,-.05,-.28),(0,-.03,-.22)],.009,ku,2)); return T
+"""Küchenjunge (Foto des Auftraggebers): dünner Bursche in Kittel und Mütze, von Dornen umwachsen, beide Unterarme und die Pfanne sind Tuschezeichnung. Schleift die Pfanne im Schlaf hinter sich her und schwingt sie mit beiden Händen. Kippt rücklings um, die Pfanne auf dem Bauch."""
+from ding import *
+RAHMEN=(820,440,85); ZU=[('r',12),('h',16),('a',39),('t',10),('d',16)]
 def baue():
-    global A,M
-    M=Mensch({ZU_[0]:1,ZU_[1]:1,'expression/units/caucasian/mouth-open':.3,'nose/nose-volume-incr':.3},{'male-child-averagemuscle-minweight':1.},hoehe=1.72,haut='young_caucasian_male',ton=(.80,.80,.74),hell=.75,sat=.55,rau=.5,beule=.08,spreiz=8,schmutz=.6)
-    M.zieh('outfits','male_casualsuit04',(.80,.72,.60),.7,.12); M.zieh('hair','short03',(.7,.5,.36),.6); M.zieh('shoes','shoes01',(.5,.42,.35),.4); M.koerper(1); A=M.sk; h=V3(M.K['becken'][0]).z
-    M.rock('kittel',foto('rough_linen',.4,ton=(.62,.56,.44),hell=.8,sat=.1,relief=.35),h+.24,h-.40,.12,1.14,reihen=18,falten=.05,fetzen=4,flare=.35,dick=.015); M.rock('strick',foto('rough_linen',.2,ton=(.6,.45,.28),hell=.6),h+.16,h+.11,0,1.24,reihen=4,falten=.004,dick=.03)
-    in_hand(M,'R',pfanne(),math.radians(90)); T=baum(M); wickel(M,.35,1.12,1.8,.020,3,1.,T=T); um_glied(M,'arm.L',.10,2.4,.016,5); um_glied(M,'bein.L',.10,2.6,.016,6); um_glied(M,'elle.L',.075,2,.014,2)
-    A.o.rotation_euler=(0,0,math.radians(-54)); return A
-def steh(): return H_({'becken':(0,0,-6,0,0,-.03),'brust':(6,0,0),'hals':(8,4,0),'kopf':(8,14,4),'arm.R':(10,12,0),'elle.R':(-22,0,0),'hand.R':(40,0,0),'arm.L':(-58,-6,0),'elle.L':(-26,0,0),'hand.L':(34,0,0)},M.faust('R'),M.faust('L',.2),fuesse((0,0,16,.02,-.07,0),(0,0,-12,-.02,.06,0)))
+    global A,K_
+    A,o,K=figur('kuechenjunge',2.75,{**BEINE,**HAENDE},relief=.6); A.o.rotation_euler=(0,0,math.radians(-28))
+    K_=Ding(A,karte('pfanne',1.45,dick=.07),{'R':(-.44,-.055),'L':(-.64,-.055)},name='pfanne',hand=.05); return A
+def steh(): return {'becken':(0,0,0,0,0,-.03),'brust':(4,0,0),'kopf':(6,0,-4),'arm.L':(-26,8,0),'arm.R':(-24,0,0),'elle.L':(-20,0,0),'elle.R':(-20,0,0),'pfanne':(-.36,-.62,.72,250,0,0),'griff.R':(1,),'griff.L':(1,),**fuesse()}
+STAND={'becken':(6,6,-6,.06,.03,-.09),'bauch':(8,-3,-2),'brust':(13,-6,-6),'hals':(12,0,0),'kopf':(12,14,-4),'pfanne':(-.03,-.04,-.06,-4,0,0),'z_fuss.R':(0,0,14,-.02,-.12,0),'z_fuss.L':(0,0,-6,.04,.10,0)}   # schläft im Stehen, über die Pfanne gehängt, die Knie zusammen
 def haltung(z,u,f):
-    Z=steh()
-    if z=='r':
-        a=welle(u,2); s=welle(u); n=max(0,welle(u,1,.3))**4; H=H_(Z,{'becken':(2*s,4*s,2*s,.05*s,.02*s,-.008*a),'bauch':(0,-3*s,0),'brust':(-2*a,-3*welle(u,1,-.07),3*s),'hals':(3*a+10*n,5*welle(u,1,-.13),0),'kopf':(14*n,8*welle(u,1,-.18),6*s),'arm.L':(5*welle(u,1,-.14),4*s,0),'elle.L':(-5*welle(u,2,-.2),0,0),'hand.L':(10*welle(u,2,-.3),0,0),'arm.R':(6*welle(u,1,-.2),2*s,0),'hand.R':(4*welle(u,1,-.3),0,0)})
-    elif z=='a':   # reißt die Pfanne mit beiden Beinen vom Boden hoch und lässt sich von ihr mitziehen
-        aus=H_(Z,{'becken':(4,0,46,0,.10,-.12),'bauch':(4,0,14),'brust':(4,0,26),'kopf':(0,-8,-44),'arm.R':(28,30,0),'elle.R':(4,0,0),'hand.R':(-36,0,0)}); oben=H_(Z,{'becken':(-10,0,20,0,0,.10),'brust':(-14,0,10),'kopf':(-10,-10,-10),'arm.R':(-168,14,0),'elle.R':(-10,0,0),'hand.R':(-30,0,0),'arm.L':(-70,-20,0),'z_fuss.L':(16,0,0,0,0,.10),'z_fuss.R':(20,0,0,0,0,.10)}); hieb=H_(Z,{'becken':(24,0,-26,0,-.18,-.18),'bauch':(16,0,-10),'brust':(20,0,-16),'kopf':(0,-10,20),'arm.R':(-74,0,0),'elle.R':(16,0,0),'hand.R':(-30,0,0),'arm.L':(60,-30,0),'z_fuss.L':(0,0,0,0,-.24,0)})
-        H=rechts(Z,lage(u,[(0,Z),(.24,aus),(.46,oben),(.6,hieb),(.72,H_(hieb,{'becken':(6,0,-6,0,0,-.05),'brust':(6,0,-6)})),(.86,H_(Z,{'becken':(-4,3,0,.05,0,0),'brust':(-6,4,0)})),(1,Z)]))
-    elif z=='t': H=lage(u,[(0,H_(Z,{'becken':(-16,8,22,.03,.12,0),'brust':(-18,8,12),'hals':(-20,0,0),'kopf':(-30,-20,20),'arm.L':(-30,-40,0),'arm.R':(26,34,0),'z_fuss.R':(0,0,0,0,.14,.04)})),(.4,H_(Z,{'becken':(8,-6,0,-.04,.03,-.06),'brust':(10,-6,0),'kopf':(16,10,0),'arm.L':(20,0,0)})),(.7,H_(Z,{'becken':(-2,3,0),'brust':(-3,3,0),'kopf':(-4,-3,0)})),(1,Z)])
-    else:   # rollt sich im Fallen zur Seite wie ein Kind im Bett
-        kipp=H_(Z,{'becken':(10,40,20,.05,.16,-.36),'brust':(10,10,0),'kopf':(10,14,0),'arm.L':(-20,0,0),'arm.R':(-20,40,0),**FREI,'schenkel.L':(-50,0,0),'schenkel.R':(-40,0,0),'bein.L':(70,0,0),'bein.R':(60,0,0)}); lieg=H_({'becken':(6,86,30,.10,.12,-.86),'bauch':(14,0,0),'brust':(14,0,0),'hals':(12,0,0),'kopf':(14,10,0),'arm.L':(-60,10,0),'elle.L':(-90,0,0),'arm.R':(-40,-14,0),'elle.R':(-40,0,0),'hand.R':(40,0,0),'schenkel.L':(-76,0,0),'schenkel.R':(-50,0,0),'bein.L':(96,0,0),'bein.R':(80,0,0),'fuss.L':(20,0,0),'fuss.R':(20,0,0),**FREI},M.faust('R',.7),M.faust('L',.5))
-        H=lage(u,[(0,H_(Z,{'kopf':(-24,0,0)})),(.27,kipp),(.5,lieg),(.62,H_(lieg,{'becken':(0,-6,0,0,0,.03)})),(.76,lieg),(1,H_(lieg,{'schenkel.L':(-8,0,0),'kopf':(4,0,0)}))])
-    A.stelle(H,f)
+    Z=steh(); R=H_(Z,STAND)
+    if z=='r':   # pendelt um die schwere Pfanne, der Kopf nickt tiefer und tiefer
+        a=welle(u,2); s=welle(u); H=H_(R,lebt(u,1.1),{'becken':(0,1.6*s,1.4*s,.04*s,0,-.01*a),'brust':(-1.6*a,1.4*welle(u,1,-.1),1*welle(u,1,-.1)),'kopf':(6*welle(u,1,-.2)+2*welle(u,2,-.3),5*welle(u,1,-.24),2*s),'schulter.L':(0,-1.8*welle(u,2,-.08),0),'pfanne':(-.02*welle(u,1,-.1),0,0,2.4*welle(u,1,-.22),0,0)})
+    elif z=='h':   # sackt im Schlaf weg, fängt sich und schwenkt etwas in der Pfanne, das längst verbrannt ist
+        weg=H_(R,{'becken':(6,4,0,.04,.02,-.14),'bauch':(8,0,0),'brust':(8,4,0),'kopf':(12,6,0),'pfanne':(0,0,.06,6,0,0)}); schwenk=lambda k:H_(R,{'becken':(-4,-3,4,-.03,.05,.04),'brust':(-9,3,6),'kopf':(-8,-14,0),'arm.R':(-20,0,0),'arm.L':(-20,0,0),'pfanne':(-.30-.04*k,-.02,.86+.05*k,-56-9*k,0,0)})
+        H=lage(u,[(0,R),(.14,weg),(.30,schwenk(0)),(.38,schwenk(1)),(.45,schwenk(-1)),(.52,schwenk(1)),(.59,schwenk(-1)),(.68,schwenk(0)),(1,R)])
+    elif z=='a':   # schleift die Pfanne hinter sich und lässt sich von ihrem Schwung drehen
+        hol=H_(Z,{'becken':(4,0,26,.08,.08,-.10),'bauch':(6,-2,14),'brust':(8,-4,24),'kopf':(4,4,-34),'arm.L':(-10,-10,0),'arm.R':(-30,-30,0),'elle.L':(-10,0,0),'elle.R':(-14,0,0),'pfanne':(1.10,-.18,-.10,62,0,0),'z_fuss.L':(4,0,10,.05,.14,.01)})
+        hieb=H_(Z,{'becken':(8,0,-14,-.12,-.36,-.20),'bauch':(4,0,-8),'brust':(4,0,-16),'kopf':(0,0,14),'arm.L':(-76,10,0),'arm.R':(-76,0,0),'elle.L':(-4,0,0),'elle.R':(-4,0,0),'pfanne':(-.52,-.62,.96,-66,0,0),'z_fuss.R':(0,0,0,-.02,-.42,0),'z_fuss.L':(14,0,0,.05,.32,.05)})
+        H=lage(u,[(0,R),(.18,H_(Z,{'becken':(4,0,10,.03,.02,-.08),'brust':(6,0,10),'pfanne':(.46,-.14,-.08,26,0,0)})),(.40,hol),(.48,H_(hol,{'becken':(0,0,4),'brust':(0,0,5),'pfanne':(.08,.06,.04,8,0,0)})),(.55,H_(Z,{'becken':(8,0,4,-.06,-.22,-.16),'bauch':(6,0,2),'brust':(6,0,0),'kopf':(2,0,0),'pfanne':(.10,-.30,.06,18,0,0),'z_fuss.R':(0,0,0,0,-.30,.04),'z_fuss.L':(8,0,0,.04,.22,.03)})),(.6,hieb),(.70,H_(hieb,{'becken':(-2,0,-10,-.02,0,.02),'brust':(-3,0,-12),'pfanne':(.10,.10,.34,-40,0,0)})),(.84,H_(Z,{'becken':(6,0,-4,0,-.12,-.08),'brust':(8,0,-4),'kopf':(6,0,0),'pfanne':(-.10,-.06,.20,-18,0,0)})),(1,R)])
+    elif z=='t':   # reißt die Pfanne vors Gesicht
+        H=lage(u,[(0,H_(Z,{'becken':(4,0,6,.06,.14,-.12),'bauch':(8,0,3),'brust':(8,2,6),'kopf':(14,4,6),'arm.L':(-60,10,0),'arm.R':(-60,0,0),'elle.L':(-60,0,0),'elle.R':(-60,0,0),'pfanne':(-.02,-.06,1.46,-164,0,0),'z_fuss.R':(-10,0,0,0,-.10,.14)})),(.42,H_(Z,{'becken':(4,0,0,0,.03,-.10),'brust':(6,0,-2),'kopf':(6,0,0),'arm.L':(-40,6,0),'arm.R':(-40,0,0),'pfanne':(-.10,-.02,.96,-110,0,0)})),(1,R)])
+    else:   # kippt stocksteif nach hinten, die Pfanne fällt ihm auf den Bauch
+        wank=H_(Z,{'becken':(-14,0,-20,.10,.26,-.08),'brust':(-6,0,0),'kopf':(-10,0,0),'pfanne':(.04,.0,.40,-50,0,0)})
+        lieg=H_(Z,{'becken':(-84,0,-62,.10,.10,-1.10),'bauch':(0,0,0),'brust':(-2,0,0),'hals':(4,0,0),'kopf':(4,20,0),'arm.L':(-20,0,0),'arm.R':(-20,0,0),'elle.L':(-30,0,0),'elle.R':(-30,0,0),'griff.R':(0,),'griff.L':(0,),'pfanne':(.30,-.20,-.10,-242,0,0),'pfanne.frei':(1,),'z_fuss.L':(-70,0,-62,-1.0,-.40,.06),'z_fuss.R':(-70,0,-62,-.96,-.70,.06)})
+        H=lage(u,[(0,H_(Z,{'brust':(-5,0,4)})),(.20,wank),(.48,lieg),(.56,H_(lieg,{'becken':(3,0,0,0,0,.05),'pfanne':(0,0,.06,6,0,0)})),(.70,lieg),(1,lieg)])
+    H=frei(H); A.stelle(H,f); K_.stelle(H,f)

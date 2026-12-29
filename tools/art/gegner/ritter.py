@@ -1,44 +1,27 @@
-"""Hohler Ritter: leere, verbeulte Plattenrüstung, in der nur kaltes Glimmen steht, zerfetzter roter Umhang, Helmbusch, Hellebarde."""
-from leute import *
-RAHMEN=(560,370,115)
+"""Hohler Ritter (Foto des Auftraggebers): leere Rüstung, Helm, Halsberge und Brustplatte sind Tuschezeichnung, darin ist niemand. Führt die Hellebarde mit beiden Händen von oben über die Schulter. Setzt sich zuletzt einfach hin, der Helm sinkt auf die Brust."""
+from ding import *
+RAHMEN=(980,500,90); ZU=[('r',12),('h',16),('a',39),('t',10),('d',16)]
 def baue():
-    global A,M
-    M=Mensch({'torso/torso-vshape-incr':.8},{'male-young-maxmuscle-averageweight':1.},hoehe=2.75,ton=(.04,.04,.05),hell=.3,sat=0,spreiz=13,schmutz=0); M.koerper(1); A=M.sk; K=M.K; st=stahl(.12,.75); dk=stahl(.5,.35); T=baum(M,None); R=baum(M); b=V3(K['hals'][0]).z; h=V3(K['becken'][0]).z; hk=V3(K['kopf'][0])
-    for o in list(M.teile):
-        if o.name.startswith('koerper'):   # darunter Kettenhemd, wo kein Blech ist
-            ke=foto('metal_plate_02',.10,ton=(.5,.5,.55),hell=.3,metall=.9,relief=2); o.data.materials[0]=ke; g_=[g.index for g in o.vertex_groups if g.name in ('kopf','kiefer')]; mk=o.vertex_groups.new(name='weg'); mk.add([v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in g_)>.5],1,'REPLACE'); q=mod(o,'MASK',vertex_group='weg',invert_vertex_group=True)
-        elif not o.name.startswith('koerper'): o.hide_render=True
-    for x in '.L','.R':
-        huelse(M,'oberarm','arm'+x,[(.28,1.18),(.32,1.26),(.5,1.25),(.74,1.22),(.78,1.32)],st,T=T); huelse(M,'kachel','elle'+x,[(-.14,1.36),(-.04,1.62),(.04,1.62),(.14,1.36)],dk,T=T); huelse(M,'unterarm','elle'+x,[(.16,1.30),(.2,1.36),(.55,1.30),(.85,1.45),(.98,1.95),(1.0,2.0)],st,T=T)
-        huelse(M,'hand','hand'+x,[(.02,1.35),(.3,1.3),(.7,1.28),(1.0,1.2)],st,T=T); huelse(M,'schenkel','schenkel'+x,[(.10,1.12),(.2,1.18),(.55,1.16),(.82,1.2),(.86,1.3)],st,T=T); huelse(M,'knie','bein'+x,[(-.15,1.18),(-.06,1.42),(.02,1.5),(.10,1.38),(.17,1.15)],dk,T=T); huelse(M,'schiene','bein'+x,[(.17,1.2),(.22,1.26),(.45,1.22),(.8,1.26),(.93,1.5)],st,T=T); huelse(M,'schuh','fuss'+x,[(-.25,1.5),(.1,1.5),(.6,1.35),(1.05,1.25)],st,T=T)
-        for k,(w,z0) in enumerate(((.195,.03),(.185,-.04),(.17,-.11))):   # Schulterplatten übereinander
-            p=dreh('schulter',[(.001,w*.62),(w*.45,w*.56),(w*.80,w*.34),(w,.02),(w*1.03,-.05)],st,32,.015,k); s=V3(K['arm'+x][0]); p.location=s+V3(((.07+.03*k)*(1 if x=='.L' else -1),0,z0-.04)); p.rotation_euler=(0,math.radians(34*(1 if x=='.L' else -1)),0); mod(p,'SOLIDIFY',thickness=.016); A.haenge(p,'schulter'+x if k==0 else 'arm'+x)
-    huelse(M,'brust','brust',[(-1.02,1.10),(-.9,1.12),(-.45,1.17),(.0,1.24),(.35,1.18),(.62,1.0),(.74,.7)],st,n=40,rund=.10,T=R,dick=.03); huelse(M,'bauchreif','bauch',[(-.05,1.22),(.0,1.24),(.4,1.18),(.46,1.16)],dk,n=40,rund=.1,T=R)
-    for i in range(3): r=M.rock('schurz',st if i%2==0 else dk,h+.16-.14*i,h-.04-.14*i,0,1.16+.07*i,reihen=6,falten=.0,dick=.02,saat=i,knochen=('becken',))
-    # Helm mit Sehschlitz: leer, nur ein kaltes Glimmen
-    B=dreh('helm',[(.17,-.20),(.215,-.17),(.225,-.02),(.22,.05)],st,48,.01); D=dreh('kuppel',[(.222,.083),(.225,.12),(.205,.24),(.15,.33),(.07,.375),(.001,.385)],st,48,.01); G=dreh('nacken',[(.215,.04),(.215,.09)],st,48)
-    F=[f for f in G.data.polygons if V3(f.center).y<.02]; import bmesh; bm=bmesh.new(); bm.from_mesh(G.data); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().y<.03],context='FACES'); bm.to_mesh(G.data); bm.free()
-    gr=netz('grat',[(.0,-.262,-.18),(.03,-.215,-.18),(-.03,-.215,-.18),(0,-.29,.05),(.035,-.21,.05),(-.035,-.21,.05),(0,-.25,-.0),],[(0,3,4,1),(0,2,5,3)],st); kamm=rohr('kamm',[(0,-.20,.24),(0,-.10,.37),(0,.05,.405),(0,.18,.31),(0,.22,.18)],.018,dk,3); inn=dreh('dunkel',[(.19,-.15),(.19,.30),(.001,.33)],glatt('nichts',(.002,.002,.003),1),24)
-    aug=[]
-    for x in (-1,1): a=dreh('blick',[(.001,-.016),(.024,0),(.001,.016)],leucht('blick',(.35,.62,1.),14),12); a.location=(x*.075,-.196,.066); a.scale=(1.5,.4,.9); aug.append(a)
-    bu=haar('busch',(.11,.010,.012),.55,.5); fu=dreh('fuss',[(.03,.36),(.035,.42),(.02,.44)],dk,16); fu.location=(0,.05,0); wu=netz('wurzel',[(x*.03,.05+y*.03,.42) for x in (-1,0,1) for y in (-1,0,1)],[(0,3,4,1),(1,4,5,2),(3,6,7,4),(4,7,8,5)],bu); 
-    for t in (B,D,G,gr,kamm,inn,fu,wu,*aug): t.matrix_world=Matrix.Translation((0,hk.y-.02,hk.z+.10))@t.matrix_world
-    for t in (B,D,G,gr): mod(t,'SOLIDIFY',thickness=.018)
-    for t in (B,D,G,gr,kamm,inn,fu,*aug): A.haenge(t,'kopf')
-    A.binde(wu,{},lambda x:x=='kopf',0); fell(wu,90,.075,bu,60,.006,None,.03,.5,zug=(0,.55,.35),normal=.5)
-    um=foto('rough_linen',.4,ton=(.24,.030,.028),hell=.5,sat=.1,relief=.35); u=M.rock('umhang',um,b-.02,.42,.30,1.22,reihen=34,falten=.09,saat=8,fetzen=4,knochen=('brust','becken','bauch','bein.L','bein.R'),flare=.5)
-    bm=bmesh.new(); bm.from_mesh(u.data); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.calc_center_median().y<V3(K['becken'][0]).y+.10],context='FACES'); bm.to_mesh(u.data); bm.free()
-    in_hand(M,'R',hellebarde(1.62,1.35,.2)); A.o.rotation_euler=(0,0,math.radians(-54)); return A
-def steh(): return H_({'becken':(0,0,-8,0,0,-.06),'brust':(3,0,4),'kopf':(4,0,6),'arm.R':(-2,14,0),'elle.R':(-91,0,0),'arm.L':(6,-14,0),'elle.L':(-34,0,20),'hand.L':(0,0,0)},M.faust('R'),M.faust('L',.8),fuesse((0,0,18,.05,-.18,0),(0,0,-18,-.05,.16,0)))
+    global A,K_
+    A,o,K=figur('ritter',3.4,{**BEINE,**HAENDE},relief=.6); A.o.rotation_euler=(0,0,math.radians(-28))
+    K_=Ding(A,karte('hellebarde',3.2,tinte=False,dick=.03,rau=.55,metall=.25),{'R':(.12,-.02),'L':(-.70,-.02)},name='speer',hand=.05); return A
+def steh(): return {'becken':(0,0,0,0,0,-.03),'brust':(2,0,0),'kopf':(2,0,-4),'arm.L':(-8,-8,0),'arm.R':(-30,12,0),'elle.L':(-18,0,0),'elle.R':(-40,0,0),'speer':(-.86,-.34,1.62,86,180,0),'griff.R':(1,),'griff.L':(0,),**fuesse()}
+STAND={'becken':(2,5,-8,.07,.02,-.06),'bauch':(2,-3,-2),'brust':(3,-6,-8),'hals':(4,0,0),'kopf':(6,10,-10),'arm.L':(-6,-18,0),'elle.L':(-30,0,0),'hand.L':(16,0,0),'speer':(-.04,.0,.0,7,0,0),'z_fuss.R':(0,0,-14,-.10,-.20,0),'z_fuss.L':(0,0,12,.10,.12,0)}   # auf die Hellebarde gelehnt, das Gewicht auf einem Bein, der leere Helm hängt schief
 def haltung(z,u,f):
-    Z=steh()
-    if z=='r':   # steht still wie auf Wache, dann ruckt der Helm: das Blech setzt sich
-        a=welle(u,1); k=weich((u-.55)/.08)-weich((u-.86)/.10); H=H_(Z,{'becken':(0,.6*a,.8*a,.012*a,0,-.006*a),'brust':(-.8*a,0,1.5*a),'schulter.L':(0,-1.2*a,0),'kopf':(1.5*a-3*k,3*k,-22*k),'hals':(0,0,-6*k),'arm.L':(2*welle(u,1,-.1),0,0),'elle.L':(-3*welle(u,1,-.15),0,0),'finger1.L':(0,-10*k,0),'finger2.L':(0,-14*k,0),'arm.R':(.5*a,0,0),'elle.R':(-.5*a,0,0)})
-    elif z=='a':   # Stich: Schaft senken, ganzer Körper hinterher
-        senk=H_(Z,{'becken':(4,0,34,0,.20,-.16),'bauch':(2,0,8),'brust':(4,0,16),'kopf':(0,0,-44),'arm.R':(66,16,0),'elle.R':(22,0,0),'hand.R':(-6,0,0),'arm.L':(-60,0,0),'elle.L':(-20,0,0),'z_fuss.R':(0,0,0,0,.16,0)}); stich=H_(Z,{'becken':(16,0,-30,0,-.34,-.32),'bauch':(8,0,-8),'brust':(8,0,-20),'kopf':(-22,0,38),'arm.R':(-62,0,0),'elle.R':(76,0,0),'hand.R':(44,0,0),'arm.L':(52,-22,0),'z_fuss.L':(0,0,0,0,-.52,0),'z_fuss.R':(24,0,0,0,.20,.07)})
-        H=rechts(Z,lage(u,[(0,Z),(.36,senk),(.47,H_(senk,{'becken':(0,0,3,0,.02,-.02)})),(.6,stich),(.72,H_(stich,{'becken':(2,0,0,0,.05,0),'arm.R':(4,0,0)})),(1,Z)]))
-    elif z=='t': H=lage(u,[(0,H_(Z,{'becken':(-10,0,18,0,.14,-.04),'brust':(-10,0,16),'kopf':(-10,14,40),'arm.L':(-20,-34,0),'arm.R':(6,10,0)})),(.3,H_(Z,{'becken':(4,0,0,0,.03,-.07),'brust':(5,0,0),'kopf':(4,-6,-18),'arm.L':(6,8,0)})),(.55,H_(Z,{'kopf':(-3,3,9),'brust':(-2,0,0)})),(.8,H_(Z,{'kopf':(0,-1,-4)})),(1,Z)])
-    else:   # sackt gerade in sich zusammen, der Helm rollt zur Seite
-        sack=H_(Z,{'becken':(2,0,4,0,.10,-.86),'bauch':(10,0,0),'brust':(16,0,0),'kopf':(28,0,0),'arm.R':(-6,16,0),'elle.R':(12,0,0),'arm.L':(0,-10,0),'elle.L':(24,0,0),'z_fuss.L':(40,0,0,.1,.30,.10),'z_fuss.R':(52,0,0,-.1,.40,.10)}); lieg=H_(Z,{'becken':(74,-26,10,0,-.10,-1.12),'bauch':(8,0,0),'brust':(4,0,0),'hals':(4,20,20),'kopf':(10,40,40,.10,-.06,0),'arm.R':(-88,20,0),'elle.R':(90,0,0),'arm.L':(-40,-40,0),'elle.L':(10,0,0),'schenkel.L':(-34,-10,0),'schenkel.R':(-22,14,0),'bein.L':(24,0,0),'bein.R':(8,0,0),'fuss.L':(40,0,0),'fuss.R':(44,0,0),**FREI}); lieg.update({k:sack[k] for k in ('z_fuss.L','z_fuss.R')})
-        H=lage(u,[(0,H_(Z,{'kopf':(-14,0,20)})),(.28,sack),(.5,lieg),(.58,H_(lieg,{'becken':(-2,0,0,0,0,.04),'kopf':(0,-14,0,0,0,.05)})),(.7,lieg),(1,H_(lieg,{'kopf':(0,10,6)}))])
-    A.stelle(H,f)
+    Z=steh(); R=H_(Z,STAND)
+    if z=='r':   # niemand atmet darin: Das Blech wiegt sich nur, der Helm rutscht jedes Mal ein Stück nach
+        a=welle(u,2); s=welle(u); H=H_(R,lebt(u,.9),{'becken':(0,1.2*s,1.2*s,.03*s,0,0),'brust':(0,1.4*welle(u,1,-.1),1.6*welle(u,1,-.1)),'kopf':(3*welle(u,2,-.2),4*welle(u,1,-.24),6*welle(u,1,-.2)),'arm.L':(-3*welle(u,1,-.2),0,0),'elle.L':(-5*welle(u,1,-.26),0,0),'speer':(.02*welle(u,1,-.1),0,0,1.6*welle(u,1,-.16),0,0)})
+    elif z=='h':   # der Helm kippt nach hinten, die leere Hand rückt ihn zurecht, dann stößt er den Schaft auf
+        auf=H_(R,{'becken':(-3,0,3,0,.03,.02),'brust':(-6,2,6),'kopf':(-34,-4,10)}); rueck=lambda k:H_(R,{'becken':(-1,0,3,0,.02,.01),'brust':(-3,4,8),'kopf':(-14+14*k,-6,8),'arm.L':(-104,8,0),'elle.L':(-78,0,0)}); stoss=lambda k:H_(R,{'brust':(-3*k,3,4),'kopf':(-6,-8,4),'speer':(0,0,.13*k,-3,0,0)})
+        H=lage(u,[(0,R),(.14,auf),(.30,rueck(0)),(.40,rueck(1)),(.56,stoss(1)),(.62,stoss(-.1)),(.72,stoss(0)),(1,R)])
+    elif z=='a':
+        hol=H_(Z,{'becken':(-5,0,-6,.08,.16,-.12),'bauch':(-6,0,-4),'brust':(-10,0,-8),'kopf':(6,0,10),'arm.L':(-110,20,0),'arm.R':(-110,0,0),'elle.L':(-40,0,0),'elle.R':(-40,0,0),'speer':(.66,-.24,1.14,44,0,0),'griff.L':(1,),'z_fuss.L':(4,0,0,.04,.20,.01),'z_fuss.R':(0,0,0,-.04,-.10,0)})
+        hieb=H_(Z,{'becken':(18,0,-4,-.12,-.40,-.32),'bauch':(12,0,-2),'brust':(14,0,-2),'kopf':(-14,0,2),'arm.L':(-60,10,0),'arm.R':(-60,0,0),'elle.L':(-14,0,0),'elle.R':(-14,0,0),'speer':(-.50,-.34,.02,-76,0,0),'griff.L':(1,),'z_fuss.R':(0,0,0,-.02,-.50,0),'z_fuss.L':(16,0,0,.05,.36,.06)})
+        H=lage(u,[(0,R),(.20,H_(Z,{'becken':(3,0,4,.02,.02,-.08),'brust':(2,0,6),'speer':(.30,-.10,.44,8,0,0),'griff.L':(1,),'arm.L':(-60,10,0),'elle.L':(-50,0,0)})),(.41,hol),(.49,H_(hol,{'brust':(-4,0,0),'speer':(.04,.02,.02,8,0,0)})),(.555,H_(hol,{'becken':(12,0,0,-.10,-.26,-.10),'brust':(14,0,2),'speer':(-.52,-.16,.0,-62,0,0),'z_fuss.R':(0,0,0,0,-.24,.06)})),(.6,hieb),(.71,H_(hieb,{'becken':(3,0,0,0,0,-.04),'speer':(.02,0,-.06,-6,0,0)})),(.86,H_(Z,{'becken':(8,0,-2,0,-.12,-.10),'brust':(6,0,0),'speer':(-.06,-.04,.16,-24,0,0),'griff.L':(.6,),'arm.L':(-36,0,0)})),(1,R)])
+    elif z=='t':   # es scheppert: Der Helm fliegt in den Nacken, der freie Arm rudert
+        H=lage(u,[(0,H_(Z,{'becken':(-9,2,8,.07,.18,-.05),'bauch':(-6,0,4),'brust':(-13,3,9),'kopf':(-34,8,12),'arm.L':(-60,-34,0),'elle.L':(-24,0,0),'speer':(-.06,0,.10,-12,0,0),'z_fuss.R':(-14,0,0,0,-.18,.24)})),(.42,H_(Z,{'becken':(4,0,0,0,.03,-.08),'brust':(6,0,-2),'kopf':(16,-6,-4),'speer':(.02,0,0,5,0,0)})),(1,R)])
+    else:   # die Beine geben nach, er sitzt mit gestreckten Beinen da, der Helm fällt auf die Brust, die Hellebarde kippt um
+        wank=H_(Z,{'becken':(-10,2,4,.05,.18,-.12),'brust':(-8,0,6),'kopf':(-18,0,8),'arm.L':(-40,-20,0),'speer':(-.06,0,.06,-8,0,0)})
+        sitz=H_(Z,{'becken':(-6,0,-14,.10,.46,-1.36),'bauch':(8,0,0),'brust':(10,0,0),'hals':(10,0,0),'kopf':(24,8,4),'arm.R':(-8,6,0),'arm.L':(-6,-10,0),'elle.L':(-20,0,0),'elle.R':(-14,0,0),'hand.L':(-20,0,0),'griff.R':(-1,),'griff.L':(-1,),'speer':(.36,-.90,-1.50,-80,0,0),'speer.frei':(1,),'schenkel.L':(-84,0,0),'schenkel.R':(-84,0,0),'bein.L':(10,0,0),'bein.R':(10,0,0),'z_fuss.L':(-74,0,12,.10,-1.18,-.12),'z_fuss.R':(-74,0,-14,-.22,-1.24,-.12)})
+        H=lage(u,[(0,H_(Z,{'brust':(-5,0,4)})),(.18,wank),(.46,sitz),(.55,H_(sitz,{'becken':(2,0,0,0,0,.06),'brust':(6,0,0),'kopf':(10,0,0)})),(.70,sitz),(1,H_(sitz,{'kopf':(5,3,2)}))])
+    H=frei(H); A.stelle(H,f); K_.stelle(H,f)

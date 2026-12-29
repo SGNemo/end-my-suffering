@@ -2,8 +2,8 @@
 from fotofigur import *
 import cv2
 HAENDE={'elle.R':(2,'hand.R'),'elle.L':(2,'hand.L')}
-def karte(name,breit,tinte=True,dick=.02,n=70,papier=.42,rau=.8,metall=0.,ton=(1,1,1)):
-    """Bild form/ding_<name>.png als Netz: x nach rechts, z nach oben, Mitte 0, Blick nach -y. breit: Meter. Gezeichnetes bleibt flach (Flächen zur Kamera) und sein Weiß gedämpft."""
+def karte(name,breit,tinte=True,dick=.02,n=70,papier=.42,rau=.8,metall=0.,ton=(1,1,1),glut=None):
+    """Bild form/ding_<name>.png als Netz: x nach rechts, z nach oben, Mitte 0, Blick nach -y. breit: Meter. Gezeichnetes bleibt flach (Flächen zur Kamera) und sein Weiß gedämpft. glut: (r,g,b,Stärke), leuchtet, wo ding_<name>_glut.png hell ist."""
     p=S+f'form/ding_{name}.png'; im=bild(p); W,H=im.size; h=breit*H/W; m=max(4,round(n*H/W)); a=(cv2.imread(p,-1)[...,3]>90).astype('u1'); d=cv2.distanceTransform(cv2.copyMakeBorder(a,1,1,1,1,cv2.BORDER_CONSTANT),cv2.DIST_L2,5)[1:-1,1:-1]*breit/W; V=[]; UV=[]; F=[]; T=[]
     for j in range(m+1):
         for i in range(n+1): V.append(((i/n-.5)*breit,(.5-j/m)*h)); UV.append((i/n,1-j/m)); T.append(math.sqrt(max(0,min(1,d[min(H-1,int(j/m*H)),min(W-1,int(i/n*W))]/(2*dick))))*dick)
@@ -14,6 +14,7 @@ def karte(name,breit,tinte=True,dick=.02,n=70,papier=.42,rau=.8,metall=0.,ton=(1
     o=netz('ding_'+name,P,F); me=o.data; u=me.uv_layers.new(name='UV')
     for l in me.loops: u.data[l.index].uv=UV[l.vertex_index%N]
     m_=bpy.data.materials.new('ding_'+name); m_.use_nodes=True; K=m_.node_tree.nodes; L=m_.node_tree.links; b=K['Principled BSDF']; t=K.new('ShaderNodeTexImage'); t.image=im; t.interpolation='Cubic'; t.extension='CLIP'; g=K.new('ShaderNodeMix'); g.data_type='RGBA'; g.blend_type='MULTIPLY'; g.inputs[0].default_value=1; L.new(t.outputs[0],g.inputs[6]); g.inputs[7].default_value=(papier,)*3+(1,) if tinte else (*ton,1); L.new(g.outputs[2],b.inputs['Base Color']); L.new(t.outputs[1],b.inputs['Alpha']); b.inputs['Roughness'].default_value=rau; b.inputs['Metallic'].default_value=metall; b.inputs['Specular IOR Level'].default_value=0 if tinte else .4
+    if glut: h_=K.new('ShaderNodeTexImage'); h_.image=bild(S+f'form/ding_{name}_glut.png'); h_.image.colorspace_settings.name='Non-Color'; e=K.new('ShaderNodeMath'); e.operation='MULTIPLY'; e.inputs[1].default_value=glut[3]; L.new(h_.outputs[0],e.inputs[0]); L.new(e.outputs[0],b.inputs['Emission Strength']); b.inputs['Emission Color'].default_value=(*glut[:3],1)
     if tinte: k=K.new('ShaderNodeNewGeometry'); L.new(k.outputs['Incoming'],b.inputs['Normal'])
     me.materials.clear(); me.materials.append(m_); return o
 class Ding:
