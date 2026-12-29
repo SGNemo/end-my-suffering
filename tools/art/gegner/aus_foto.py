@@ -115,8 +115,11 @@ W_=np.eye(len(nam))[W_.argmin(1)]; W_=streue(W_,A.get('weich',14))
 for n_,x0,y0,x1,y1,r_,weg_ in A.get('zu',[]):   # Kasten im Foto: Was darin weiter als r_ von den genannten Knochen entfernt ist, gehört nicht zu ihnen, sondern zu n_ (ein Rockzipfel, der hinter der Hand am Arm klebt)
     ab_=lambda k: (lambda a_,b_2: np.linalg.norm(V-a_-np.clip((V-a_)@(b_2-a_)/((b_2-a_)@(b_2-a_)),0,1)[:,None]*(b_2-a_),axis=1))(*map(np.array,E[k][:2]))
     d=np.min([ab_(k) for k in weg_],0); q=(U[:,0]>x0)&(U[:,0]<x1)&(U[:,1]>y0)&(U[:,1]<y1); print('zu',n_,q.sum(),(q&(d>r_)).sum(),np.round(np.percentile(d[q],[5,25,50,75,95]),3),{k:np.round(np.array(E[k][:2])-ver,2).tolist() for k in weg_}); q&=d>r_; W_[q]=np.eye(len(nam))[nam.index(n_)]; an_=~q&(W_[:,[nam.index(k) for k in weg_]].sum(1)>.4); F=F[~(q[F].any(1)&an_[F].any(1))]   # angewachsene Flächen dazwischen fallen weg, sonst ziehen sie sich wie ein Tuch
-for a_,b_ in A.get('los',[]):   # zwei Teile, die nur aneinanderliegen (Klauenarm auf der Armlehne): jeder Punkt gehört ganz zu einem, was sie verbindet, fällt weg
-    ja,jb=([nam.index(k) for k in q_] for q_ in (a_,b_)); wa,wb=W_[:,ja].sum(1),W_[:,jb].sum(1); q=wa>=wb; W_[np.ix_(q&(wb>0),jb)]=0; W_[np.ix_(~q&(wa>0),ja)]=0; W_/=np.maximum(W_.sum(1,keepdims=True),1e-6); q=wa>np.maximum(wb,.35); r_=wb>np.maximum(wa,.35); F=F[~(q[F].any(1)&r_[F].any(1))]
+def trenne():
+    global F,W_
+    for a_,b_ in A.get('los',[]):   # zwei Teile, die nur aneinanderliegen (Klauenarm auf der Armlehne): jeder Punkt gehört ganz zu einem, was sie verbindet, fällt weg
+        ja,jb=([nam.index(k) for k in q_] for q_ in (a_,b_)); wa,wb=W_[:,ja].sum(1),W_[:,jb].sum(1); q=wa>=wb; W_[np.ix_(q&(wb>0),jb)]=0; W_[np.ix_(~q&(wa>0),ja)]=0; W_/=np.maximum(W_.sum(1,keepdims=True),1e-6); q=wa>np.maximum(wb,.35); r_=wb>np.maximum(wa,.35); F=F[~(q[F].any(1)&r_[F].any(1))]
+trenne()
 for z in A.get('rock',[]):   # Rock und Schöße: hängen an der Hüfte und folgen beiden Beinen
     ob,un=(raum(z[k_])[2] for k_ in ('oben','unten')); b_=z.get('breit',.2); q=(V[:,2]<ob+.03)&(V[:,2]>un); arm=sum(W_[:,j] for j,n in enumerate(nam) if n.startswith(('arm','elle','hand','finger','klaue','stange'))); q=q&(arm<.4)
     if 'innen' in z:   # unter dem Saum schauen Beine heraus: nur die äußere Hülle gehört zum Rock
@@ -124,6 +127,7 @@ for z in A.get('rock',[]):   # Rock und Schöße: hängen an der Hüfte und folg
     q=streue(q.astype(float),8)[:,None]; mx=V[:,0]-(E['schenkel.L'][0][0]+E['schenkel.R'][0][0])/2; L=np.clip(mx/b_+.5,0,1); L=L*L*(3-2*L); t=np.clip((V[:,2]-un)/(ob-un),0,1); hf=.30+.70*t**.8; Z=np.zeros_like(W_); Z[:,nam.index('becken')]=hf
     for s_,g_ in (('L',L),('R',1-L)): Z[:,nam.index('schenkel.'+s_)]=(1-hf)*g_*.75; Z[:,nam.index('bein.'+s_)]=(1-hf)*g_*.25
     W_=W_*(1-q)+Z*q
+if A.get('rock'): trenne()   # der Rock hat an seinem Rand wieder etwas in die Arme gemischt
 for z in A.get('scheibe',[]):   # starre Scheibe (Rad): alles darin gehört nur zu diesem Knochen
     c=np.array(E[z['knochen']][0]); n_=np.array(E[z['knochen']][1])-c; n_/=np.linalg.norm(n_); d=(V-c)@n_; r_=np.linalg.norm(V-c-d[:,None]*n_,axis=1); q=(np.abs(d)<z['dick'])&(r_<z['r'])|(r_<z.get('nabe',0))&(d>0)&(d<.2); W_[q]=np.eye(len(nam))[nam.index(z['knochen'])]; k=~q&(W_[:,nam.index(z['knochen'])]>0); W_[k,nam.index(z['knochen'])]=0; W_[k&(W_.sum(1)<.02),nam.index('leib')]=1; W_/=W_.sum(1,keepdims=True); F=F[q[F].all(1)|~q[F].any(1)]   # was sich dreht, darf nirgends angewachsen sein
 V=V-ver; E={k:((np.array(a_)-ver).tolist(),(np.array(b_)-ver).tolist(),e) for k,(a_,b_,e) in E.items()}

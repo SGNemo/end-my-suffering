@@ -1,14 +1,14 @@
 /** Baut das Spiel nach dist/: index.html mit Programm und Schrift, daneben spieldaten/ mit allen großen Dateien aus assets/.
  *  Jede Datei wird ein kleines Skript mit eingebetteten Daten, denn nur Skripte lassen sich ohne Server (Doppelklick) und im Demo-Link nachladen.
  *  Eine neue Datei in assets/ (webp, glb, mp3, ogg, wav) ist ohne weiteres Zutun dabei. Mit --serve zusätzlich ein kleiner Server.
- *  --demo baut nach dist-demo/ für den Demo-Link: gleiches Spiel, nur die Musik als Opus mit 44 kbit/s statt MP3 mit 128 (klingt fast gleich gut, braucht ffmpeg mit libopus; der Name bleibt, decodeAudioData erkennt das Format selbst), und alle Daten dichter gepackt (dicht), weil der Link höchstens 256 MiB und 512 Dateien fasst. */
+ *  --demo baut nach dist-demo/ für den Demo-Link: gleiches Spiel, nur Musik (44 kbit/s) und Geräusche (56) als Opus statt MP3 mit 128 (klingt fast gleich gut, braucht ffmpeg mit libopus; der Name bleibt, decodeAudioData erkennt das Format selbst), und alle Daten dichter gepackt (dicht), weil der Link höchstens 256 MiB und 512 Dateien fasst. */
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { paketVon } from '../src/game/pakete.ts';
-const root = fileURLToPath(new URL('..', import.meta.url)), DEMO = process.argv.includes('--demo'), aus = root + (DEMO ? 'dist-demo/' : 'dist/'), klein = f => execFileSync('ffmpeg', ['-v', 'error', '-i', root + 'assets/' + f, '-vn', '-c:a', 'libopus', '-b:a', '44k', '-flags', '+bitexact', '-fflags', '+bitexact', '-f', 'ogg', 'pipe:1'], { maxBuffer: 1e8 }), ABLAGE = root + 'node_modules/.demobilder/', roh = f => DEMO && /^musik_.*mp3$/.test(f) ? klein(f) : readFileSync(DEMO && existsSync(ABLAGE + f) ? ABLAGE + f : root + 'assets/' + f), b64 = f => roh(f).toString('base64'), KLEIN = DEMO ? 200_000 : 125_000 /* Kleine Dateien liegen zusammen: Der Demo-Link fasst höchstens 512 Dateien */, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
+const root = fileURLToPath(new URL('..', import.meta.url)), DEMO = process.argv.includes('--demo'), aus = root + (DEMO ? 'dist-demo/' : 'dist/'), klein = f => execFileSync('ffmpeg', ['-v', 'error', '-i', root + 'assets/' + f, '-vn', '-c:a', 'libopus', '-b:a', f.startsWith('ton_') ? '56k' : '44k', '-flags', '+bitexact', '-fflags', '+bitexact', '-f', 'ogg', 'pipe:1'], { maxBuffer: 1e8 }), ABLAGE = root + 'node_modules/.demobilder/', roh = f => DEMO && /^(musik|ton)_.*mp3$/.test(f) ? klein(f) : readFileSync(DEMO && existsSync(ABLAGE + f) ? ABLAGE + f : root + 'assets/' + f), b64 = f => roh(f).toString('base64'), KLEIN = DEMO ? 200_000 : 125_000 /* Kleine Dateien liegen zusammen: Der Demo-Link fasst höchstens 512 Dateien */, SPAETER = /^(musik|ton)_/, MB = n => (n / 1e6).toFixed(1) + ' MB';
 /** Nur für den Demo-Link: 13 bis 14 Bit in zwei druckbaren Zeichen statt 12 wie bei base64 (Verfahren basE91 mit 93 Zeichen), spart ohne Verlust ein Zwölftel. Steuerzeichen wären noch dichter, die nimmt der Link aber nicht an. */
 const ZEICHEN = Array.from({ length: 95 }, (_, i) => i + 32).filter(c => c !== 34 && c !== 92);
 function dicht(b) {

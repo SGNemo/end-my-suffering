@@ -8,16 +8,16 @@ from PIL import Image
 AB = 60_000
 GUETE = lambda name: 80 if re.match(r'p_blatt_|p_pose_', name) else 68 if re.match(r'geg_\w+_l\.|platz_\w+_n\.|weg_\w+_n\.', name) else 72  # Helden, Gefährten und Bosse sieht man groß und hell, Gegner, Orte und Szenenbilder vertragen mehr
 NUR = re.compile(r'^(p_intro_|p_story_|p_ereignis_|p_ruf_|p_nah_|p_build_|karte_|geg_\w+_[cl]$|platz_\w+_[cmfhpqn]$|weg_\w+_[cmn]$|p_blatt_(?!\w+_[zfh]$)|p_pose_(?!\w+_[zlh]$)|lager_)')
-GROSS = re.compile(r'geg_\w+_c\.|platz_\w+_n\.')  # große Bögen der Gegner: im Link zusätzlich auf drei Viertel verkleinert, die allergrößten auf 7,5 Millionen Punkte, dazu das Relief der Orte auf 80 %
+GROSS = re.compile(r'geg_\w+_c\.|platz_\w+_n\.')  # große Bögen der Gegner: im Link zusätzlich auf drei Viertel verkleinert, die allergrößten auf 6 Millionen Punkte, dazu das Relief der Orte auf 80 %
 ablage = sys.argv[1]
 
 
 def eins(f):
-    name = os.path.basename(f); guete = GUETE(name); roh = open(f, 'rb').read(); marke = f'{ablage}/{name}.{hashlib.sha256(roh).hexdigest()[:12]}-{guete}{"-klein75b" if GROSS.match(name) else ""}'
+    name = os.path.basename(f); guete = GUETE(name); roh = open(f, 'rb').read(); marke = f'{ablage}/{name}.{hashlib.sha256(roh).hexdigest()[:12]}-{guete}{"-klein6" if GROSS.match(name) else ""}'
     if os.path.exists(marke): return
     for alt in glob.glob(f'{ablage}/{name}*'): os.remove(alt)
     b = io.BytesIO(); bild = Image.open(f)
-    if GROSS.match(name) and (name.startswith('platz_') or bild.width * bild.height > 6e6): k = .8 if name.startswith('platz_') else min(.75, (7.5e6 / (bild.width * bild.height)) ** .5); bild = bild.resize((round(bild.width * k), round(bild.height * k)), Image.LANCZOS)  # der Zeichner rechnet in Anteilen des Bilds, die Maße im Atlas bleiben
+    if GROSS.match(name) and (name.startswith('platz_') or bild.width * bild.height > 5e6): k = .8 if name.startswith('platz_') else min(.75, (6e6 / (bild.width * bild.height)) ** .5); bild = bild.resize((round(bild.width * k), round(bild.height * k)), Image.LANCZOS)  # der Zeichner rechnet in Anteilen des Bilds, die Maße im Atlas bleiben
     bild.save(b, 'WEBP', quality=guete, method=6, alpha_quality=90, exact=True)
     if b.tell() < len(roh) * .95: open(f'{ablage}/{name}', 'wb').write(b.getvalue())
     open(marke, 'w').close()

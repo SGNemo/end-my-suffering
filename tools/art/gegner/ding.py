@@ -39,6 +39,14 @@ def frei(H): return {'ik:elle.R':0,'ik:elle.L':0,**H}   # Arme gehorchen den Win
 def lebt(u,k=1.):
     """Ruhe eines Lebenden: Das Gewicht wandert von einem Bein aufs andere, Hüfte und Schultern gegeneinander, der Atem hebt die Brust. Liegt über der eigenen Ruhe jeder Figur."""
     s=welle(u); a=welle(u,2); return H_({'becken':(.6*a*k,2.0*s*k,1.6*s*k,.045*s*k,0,-.016*abs(s)*k-.008*a*k),'bauch':(-1*a*k,-1.2*welle(u,1,-.05)*k,0),'brust':(-2*welle(u,2,-.05)*k,-1.8*welle(u,1,-.08)*k,1.8*welle(u,1,-.12)*k),'hals':(1.2*welle(u,2,-.12)*k,1*welle(u,1,-.16)*k,0),'kopf':(1.4*welle(u,2,-.16)*k,1.6*welle(u,1,-.2)*k,-1.4*s*k),'schulter.L':(0,-2*welle(u,2,-.1)*k,0),'schulter.R':(0,2*welle(u,2,-.1)*k,0)})
+class AnHand(Ding):
+    """Ein Gegenstand, den eine Hand führt: Er folgt dem Arm, die Haltung sagt nur, wohin er zeigt: `<name>`: (winkel, gier, nick, dx, dy, dz) in Achsen der Kamera. `<name>.liegt`: (x, y, z, anteil) legt ihn an einen festen Ort (fallen gelassen). mit: Der Winkel zählt ab der Richtung der Finger, 0 heißt, das Unterteil der Karte setzt sie fort. teil: Stelle an der Hand, 0 Handgelenk bis 1 Fingerspitzen."""
+    def __init__(s,A,o,h,griff,name,teil=.55,vor=0.,mit=False): Ding.__init__(s,A,o,{},name=name,vor=vor); s.h,s.p,s.teil,s.mit=h,griff,teil,mit
+    def stelle(s,H,f):
+        bpy.context.scene.frame_set(f); b=s.A.o.pose.bones['hand.'+s.h]; w=(tuple(H.get(s.k,()))+(0,)*6)[:6]; l=(tuple(H.get(s.k+'.liegt',()))+(0,)*4)[:4]; D=Matrix.Rotation(-s.A.o.rotation_euler.z,3,'Z')
+        d=D.inverted()@(b.tail-b.head); e=math.degrees(math.atan2(d.z,d.x))+90 if s.mit else 0
+        R=D@Matrix.Rotation(math.radians(w[1]),3,'Z')@Matrix.Rotation(math.radians(w[2]),3,'X')@Matrix.Rotation(math.radians(-w[0]-e),3,'Y'); q=R.to_quaternion(); q=-q if s.q and s.q.dot(q)<0 else q; s.q=q.copy()
+        O=b.head+(b.tail-b.head)*s.teil+D@V3(w[3:])-R@V3((s.p[0],s.vor,s.p[1])); O=O+(D@V3(l[:3])-O)*max(0,min(1,l[3])); s.R,s.O,s.D=R,O,D; s.o.location=O; s.o.rotation_quaternion=q; s.o.keyframe_insert('location',frame=f); s.o.keyframe_insert('rotation_quaternion',frame=f)
 class Fahne:
     """Tuch, das mit seiner Oberkante an einem `Ding` hängt: Die Kante folgt dem Ding, das Tuch fällt immer nach unten und schwingt nach (`<ding>.weht`)."""
     def __init__(s,d,o,x,z=0.): s.d,s.o,s.x,s.z=d,o,x,z; o.parent=d.A.o; o.rotation_mode='QUATERNION'; P=[v.co.copy() for v in o.data.vertices]; h=max(p.z for p in P); s.K=[]; o.shape_key_add(name='B',from_mix=False)

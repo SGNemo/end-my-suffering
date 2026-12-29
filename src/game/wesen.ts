@@ -194,7 +194,35 @@ export function verbrennt(st: Stage, A: Actor, ziel: Actor, hit: number): void {
   const [zx, zy] = ziel.at(0), dur = hit + .55; st.run(dur, q => { const p = Math.min(1, q / hit), e = p * p * (3 - 2 * p), aus = 1 - klemm((q - hit) / .55); for (let i = 0; i < 4; i++) { const u = Math.max(0, e - i * .13 * (1 - Math.max(0, (q - hit) / .55))), k = (1 - i * .2) * aus * Math.min(1, q * 14); if (k > .03) feuer(st, x + (zx + 20 - x) * u + i * 9, b + (zy + 6 - b) * u, (62 + 46 * u) * k, { saat: .21 + i * .23, amp: .95 * k, neigung: -.55 * (1 - p) }); } st.r.lights.push({ x: x + (zx - x) * e, y: b + (zy - b) * e - 60, r: 460, s: 1.25 * aus * Math.min(1, q * 14), c: farbe([1, .48, .16]) }); });
   st.after(hit, () => { funken(st, zx + 24, zy - 90, 12, { boden: zy, winkel: [2.6, 4.4], tempo: [120, 700] }); glut(st, zx, zy - 80, 7, { weit: 36, steig: 120, dur: 1.2 }); });
 }
+// Akt 3, das Amt. TON: Federkiele, Eisenhaken, Käferzangen, Kasten der Drehorgel, Truhendeckel, Waagschale, Faust aus Wachs, Mottenflügel
+const PAPIERE: readonly [V3, V3] = [[.16, .15, .12], [.62, .57, .46]], PANZER: readonly [V3, V3] = [[.03, .02, .02], [.20, .12, .10]], SIEGELROT: readonly [V3, V3] = [[.07, .008, .008], [.36, .05, .04]], MOTTE: readonly [V3, V3] = [[.08, .05, .03], [.36, .25, .14]];
+const AMT: Record<string, Wesen> = {
+  schreiber: { gang: 'taumel', hit: .50, schwer: .25, liegt: .7, heim: { salto: undefined, hoch: .4 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 9 * k, { stoff: 'fetzen', farbe: PAPIERE, r: [5, 12], kraft: .7, winkel: seite(dir), liegt: 1.4 }); tusche(st, x, y, b, 110 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 140); tusche(st, x, y, b, 110, dir); },
+    stirbt: (st, x, b, f) => { splitter(st, x, b - 120, b, 16, { stoff: 'fetzen', farbe: PAPIERE, r: [6, 14], kraft: .7, liegt: 2 }); st.after(f, () => { tusche(st, x - 20, b - 16, b, 140, -1); auf(st, x, b, KALT, 170); }); } },
+  pfaender: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 7 * k, { stoff: 'fetzen', farbe: LEDER, r: [5, 13], kraft: .7, winkel, liegt: 1.2 }); splitter(st, x, y + 40, b, 4 * k, { stoff: 'blech', r: [3, 9], kraft: .7, winkel }); tusche(st, x, y - 40, b, 100 * k, winkel && winkel[1] < 0 ? -1 : 1); }, 1, WARM), hit: .60, hoch: .4 },
+  siegelkaefer: { gang: 'satz', hit: .40, schwer: .15, liegt: .5, heim: { weg: .7, hoch: .3, staub: .3 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'holz', farbe: PANZER, r: [3, 9], kraft: .7, winkel: seite(dir), liegt: 1.1 }); splitter(st, x, y - 10, b, 3 * k, { stoff: 'krume', farbe: SIEGELROT, r: [3, 7], kraft: .5, liegt: 1 }); },
+    trifft: (st, x, y, b, dir, t) => klein(st, x, y, b, dir, t, 110),
+    stirbt: (st, x, b, f) => { splitter(st, x, b - 40, b, 9, { stoff: 'krume', farbe: SIEGELROT, r: [3, 9], kraft: .7, liegt: 1.4 }); st.after(f * .8, () => auf(st, x, b, KALT, 120)); } },
+  leierkastenmann: { gang: 'taumel', hit: .56, schwer: .5, liegt: .7, heim: { salto: undefined, hoch: .3 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'fetzen', farbe: LEDER, r: [5, 12], kraft: .6, winkel: seite(dir), liegt: 1 }); splitter(st, x + dir * 20, y + 20, b, 3 * k, { stoff: 'holz', r: [3, 8], kraft: .6 }); tusche(st, x, y, b, 80 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { if (!t) spritzer(st, x, y, { r: 120, dir, boden: b }); splitter(st, x, y, b, 5, { stoff: 'holz', r: [3, 9], kraft: .8 }); schwer(st, x, y, b, .6, WARM); },
+    stirbt: (st, x, b, f) => st.after(f, () => { splitter(st, x - 40, b - 40, b, 10, { stoff: 'holz', r: [4, 11], kraft: .6, liegt: 1.6 }); splitter(st, x - 40, b - 50, b, 6, { stoff: 'fetzen', farbe: PAPIERE, r: [5, 11], kraft: .7, liegt: 1.6 }); auf(st, x, b, KALT, 190); st.shake(5); }) },
+  schuldtruhe: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 11 * k, { stoff: 'holz', r: [4, 13], winkel, liegt: 1.3 }); splitter(st, x, y, b, 5 * k, { stoff: 'blech', r: [3, 8], kraft: .7, winkel }); }, .9, WARM), hit: .56, hoch: 1.1 },
+  waeger: { gang: 'taumel', hit: .60, schwer: .8, liegt: .8, heim: { salto: undefined, hoch: .4 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 7 * k, { stoff: 'fetzen', farbe: PAPIERE, r: [5, 12], kraft: .6, winkel: seite(dir), liegt: 1 }); tusche(st, x, y - 20, b, 120 * k, dir); },
+    trifft: (st, x, y, b, dir, t) => { if (!t) spritzer(st, x, y, { r: 170, dir, boden: b }); splitter(st, x, y, b, 7, { stoff: 'blech', r: [4, 10], kraft: .8 }); schwer(st, x, y, b, .9, KALT); },
+    stirbt: (st, x, b, f) => st.after(f, () => { for (const d of [-1, 1]) { splitter(st, x + d * 80, b - 16, b, 6, { stoff: 'blech', r: [5, 13], kraft: .6, liegt: 1.8 }); tusche(st, x + d * 30, b - 30, b, 150, d); } staub(st, x, b, { r: 240, al: .8, dur: 1.1, farbe: SAND }); schein(st, x, b - 70, 540, KALT, 1.3, 1.2); st.shake(8); }) },
+  wachsmann: { ...brocken((st, x, y, b, k, winkel) => { splitter(st, x, y, b, 11 * k, { stoff: 'krume', farbe: SIEGELROT, r: [4, 13], kraft: .6, winkel, liegt: 1.5 }); tusche(st, x, y - 60, b, 70 * k, winkel && winkel[1] < 0 ? -1 : 1); }, .95, WARM), hit: .62, hoch: .4 },
+  aktenmotte: { gang: 'satz', hit: .40, schwer: .02, liegt: .4, heim: { weg: .7, hoch: 1.2, staub: .15 },
+    ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 9 * k, { stoff: 'fetzen', farbe: MOTTE, r: [3, 9], kraft: .6, winkel: seite(dir), liegt: 1.3 }); staub(st, x, y + 20, { r: 80 * k, al: .4, dur: .8, farbe: SAND }); },
+    trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t, 90); splitter(st, x, y, b, 5, { stoff: 'fetzen', farbe: MOTTE, r: [3, 8], kraft: .5, liegt: 1 }); },
+    stirbt: (st, x, b, f) => { splitter(st, x, b - 60, b, 16, { stoff: 'fetzen', farbe: MOTTE, r: [4, 11], kraft: .7, liegt: 1.8 }); st.after(f * .8, () => auf(st, x, b, KALT, 110)); } },
+};
 export const WESEN: Record<string, Wesen> = {
+  ...AMT,
   riese: { gang: 'wucht', hit: .62, schwer: 1, liegt: .75, atem: [3.4, 34, 205],
     ab: (st, x, y, b, dir, k) => { splitter(st, x, y - 30, b, 4 * k, { stoff: 'fetzen', farbe: [[.09, .05, .03], [.42, .28, .17]], r: [6, 15], kraft: .7 }); staub(st, x + dir * 20, b, { r: 210 * k, al: .75, dur: 1, farbe: SAND }); },
     trifft: (st, x, y, b, dir) => { druck(st, x + dir * 10, b, 640, 1, SAND); splitter(st, x, b - 10, b, 24, { stoff: 'stein', kraft: 1.05, r: [4, 15] }); splitter(st, x, y, b, 7, { stoff: 'holz', kraft: .8, r: [5, 12] }); rauch(st, x, b - 30, { r: 110, weit: 170, n: 4, al: .36, farbe: SAND, steig: 50, dur: 1.3 }); schein(st, x, y + 20, 736, WARM, 2.33, 1.05); st.stoss(.035, x, y); st.halt(.05); st.shake(16); },
