@@ -234,7 +234,7 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   // Dritte Etappe, anderer Weg: das schlafende Schloss
   kuechenjunge: { id: 'kuechenjunge', name: 'Küchenjunge', hp: 36, dmg: 4.5, every: 3.9, hinweis: 'Schläft im Stehen. Die Dornen auf ihm brennen gut', fireRes: 1.4 },
   wachhund:   { id: 'wachhund', name: 'Schlafender Wachhund', hp: 112, dmg: 8, every: 4.6, hinweis: 'Knurrt im Traum: Blitze wirken nur halb, dafür blutet er stark', boltRes: .5, bleedRes: 1.4 },
-  koch:       { id: 'koch', name: 'Der Koch', hp: 195, dmg: 17, every: 7.2, hinweis: 'Holt seit hundert Jahren zur Ohrfeige aus. Sie kommt selten, aber sie kommt', armor: 2, giftRes: 1.4 },
+  koch:       { id: 'koch', name: 'Der Koch', hp: 195, dmg: 17, every: 7.2, hinweis: 'Holt seit hundert Jahren zum Hieb aus. Er kommt selten, aber er kommt', armor: 2, giftRes: 1.4 },
   // Nach Fotos des Auftraggebers, geliehen von vielen Orten
   roggenmuhme: { id: 'roggenmuhme', name: 'Roggenmuhme', hp: 104, dmg: 8, every: 5.2, hinweis: 'Holt Kinder aus dem Kornfeld. Gift wirkt nur halb, dafür brennt ihr Strohkleid lichterloh', giftRes: .5, fireRes: 1.5 },
   spindelspinne: { id: 'spindelspinne', name: 'Spindelspinne', hp: 122, dmg: 6, every: 3.2, hinweis: 'Schnell auf acht Beinen. Aus Holz: blutet nur halb, aber Blitze spalten sie', bleedRes: .5, boltRes: 1.4 },

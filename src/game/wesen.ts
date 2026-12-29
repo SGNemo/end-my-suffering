@@ -85,7 +85,7 @@ const KLEINE: Record<string, Wesen> = {
     trifft: (st, x, y, b) => { funken(st, x, y, 26, { boden: b }); splitter(st, x, y, b, 7, { stoff: 'wachs', r: [4, 9], kraft: .7 }); glut(st, x, y, 9, { weit: 50, steig: 80, dur: 1 }); schein(st, x, y, 560, [1, .56, .22], 1.8, .7); st.shake(7); },
     stirbt: (st, x, b, f) => { splitter(st, x, b - 90, b, 14, { stoff: 'wachs', r: [6, 16], liegt: 1.6 }); rauch(st, x, b - 150, { r: 40, n: 3, weit: 14, al: .6, farbe: [.62, .62, .70], steig: 95, dur: 2, sanft: true }); schein(st, x, b - 90, 480, [1, .60, .28], 1.5, 1.4); st.after(f, () => { for (const d of [-1, 1]) spritzer(st, x, b - 14, { r: 150, dir: d, farbe: WACHS, boden: b, glanz: .8, durch: .4 }); staub(st, x, b, { r: 140, al: .5, farbe: SAND }); }); } },
   ritter: { ...brocken(blech, .95, [.85, .84, 1]), hit: .6 },
-  lebmann: { gang: 'taumel', hit: .44, schwer: .1, liegt: .4, heim: { n: 3, weg: .75, hoch: .6, staub: .28 },
+  lebmann: { gang: 'taumel', hit: .52, schwer: .1, liegt: .4, heim: { n: 3, weg: .75, hoch: .6, staub: .28 },
     ab: (st, x, y, b, dir, k) => { splitter(st, x, y, b, 14 * k, { stoff: 'krume', r: [3, 9], winkel: seite(dir) }); splitter(st, x, y, b, 3 * k, { stoff: 'krume', farbe: weiss, r: [3, 6], winkel: seite(dir) }); },
     trifft: (st, x, y, b, dir, t) => { klein(st, x, y, b, dir, t); splitter(st, x, y, b, 6, { stoff: 'krume', r: [3, 7], kraft: .6 }); },
     stirbt: (st, x, b, f) => { splitter(st, x, b - 50, b, 26, { stoff: 'krume', r: [5, 16], liegt: 1.5 }); splitter(st, x, b - 50, b, 6, { stoff: 'krume', farbe: [[.45, .05, .12], [.98, .30, .42]], r: [5, 9], liegt: 1.5 }); schein(st, x, b - 40, 430, WARM, 1.5, 1.1); st.after(f * .7, () => staub(st, x, b, { r: 150, al: .7, farbe: ZUCKER })); } },
@@ -236,13 +236,16 @@ export const WESEN: Record<string, Wesen> = {
   wolfG: { ...wolf, hit: .28, schwer: .5 },
   // Schlafendes Schloss: Sie schlagen im Schlaf zu, getroffen brechen die Dornen, die sie halten
   wachhund: { ...wolf, hit: .44, schwer: .6, atem: [3.4, 60, 66], ab: (st, x, y, b, dir, k) => { wolf.ab(st, x, y, b, dir, k * .6); ranken(st, x, y, b, dir, k); } },
-  kuechenjunge: { gang: 'taumel', hit: .5, schwer: .3, heim: { salto: undefined, hoch: .5 }, liegt: .9, ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k),
+  kuechenjunge: { gang: 'taumel', hit: .56, schwer: .3, heim: { salto: undefined, hoch: .5 }, liegt: .9, ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k),
     trifft: (st, x, y, b) => { funken(st, x, y, 12, { pal: BLECH, boden: b, tempo: [160, 700], k: .8 }); staub(st, x, b, { r: 160, al: .6, dur: .9, farbe: SAND }); schein(st, x, y, 470, WARM, 1.5, .7); st.shake(5); },
     stirbt: (st, x, b, f) => { ranken(st, x, b - 80, b, 1, 1); st.after(f, () => { staub(st, x, b, { r: 170, al: .6, farbe: SAND }); schein(st, x, b - 40, 400, WARM, .9, .9); }); } },
   koch: { gang: 'wucht', hit: .6, schwer: .85, hoch: .5, heim: { hoch: .6, weg: 1.3 }, liegt: 1.0, atem: [4.2, 40, 150], ab: (st, x, y, b, dir, k) => ranken(st, x, y, b, dir, k * 1.3),
     trifft: (st, x, y, b) => { druck(st, x, b, 330, .9, SAND); staub(st, x, b, { r: 250, al: .8, dur: 1.1, farbe: SAND }); schein(st, x, y, 600, WARM, 1.8, .85); st.shake(11); },
     stirbt: (st, x, b, f) => { ranken(st, x, b - 130, b, 1, 1.6); st.after(f, () => { druck(st, x, b, 380, 1, SAND); staub(st, x, b, { r: 300, al: .8, farbe: SAND }); schein(st, x, b - 60, 560, WARM, 1.2, 1.1); st.shake(12); }); } },
 };
+
+// Die acht ältesten Gegner tragen seit dem Umbau auf Fotos auch Tinte: Zu dem, was ohnehin aus ihnen fliegt, spritzt sie mit
+for (const n of ['riese', 'scheuche', 'ritter', 'kerze', 'lebmann', 'waechter', 'koch', 'kuechenjunge']) { const w = WESEN[n]!, ab = w.ab; w.ab = (st, x, y, b, dir, k) => { ab(st, x, y, b, dir, k); tusche(st, x, y - 30, b, 80 * k, dir < 0 ? -1 : 1); }; }
 
 /** So kommt eine Figur zurück: `n` Sätze in `weg` Sekunden, `hoch` hoch. */
 interface Heimweg { n: number; weg: number; hoch: number; /** dreht sich um und läuft heim, sonst springt sie rückwärts und behält den Gegner im Blick */ um?: boolean; /** Neigung im Flug */ kipp: number; /** dieser Satz ist ein Überschlag */ salto?: number; /** Bilder: ducken, hoch, fallen, landen */ bild: [string, string, string, string]; /** Staub beim Landen */ staub: number; beben: number; }
