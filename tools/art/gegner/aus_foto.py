@@ -26,6 +26,18 @@ for nei in A.get('neigung',[0]):
     r=minimize(genau if 'drehung' in A else fehler,p0,method='Nelder-Mead',options=dict(maxiter=420,initial_simplex=np.array([p0]+[np.add(p0,d) for d in np.diag([.08,.06,s*.03,12,12,.08])]))); print('Neigung',nei,'Drehung',dre,'Fehler',round(r.fun,3),'Deckung',round(1-fehler(r.x),3),np.round(r.x,3),flush=True)
     if best is None or r.fun<best.fun: best=r
 p=best.x; Q=kam(p,V)
+for x0,y0,r0,x1,y1,r1 in A.get('rohr',[]):   # Unterarm, den die 3D-KI weggelassen hat (weiß auf hellem Grund): ein Rohr zwischen zwei Bildpunkten, Halbmesser in Bildpunkten, Tiefe aus der Umgebung
+    def welt_(X,Y,T): k=p[2]/(1+p[5]*T); X=(X-p[3])/k; Z=(p[4]-Y)/k; c,z=np.cos(p[1]),np.sin(p[1]); Y=c*T+z*Z; Z2=c*Z-z*T; c,z=np.cos(p[0]),np.sin(p[0]); return np.stack([c*X+z*Y,-z*X+c*Y,Z2],-1)
+    t0,t1=(np.median(Q[np.argsort(np.hypot(Q[:,0]-x,Q[:,1]-y))[:60],2]) for x,y in ((x0,y0),(x1,y1))); h_,k=28,20; u,v=np.meshgrid(np.linspace(0,1,h_+1),np.arange(k)/k*2*np.pi,indexing='ij'); r_=r0+(r1-r0)*u+5*np.sin(np.pi*np.minimum(1,u*1.6)); mi=welt_(x0+(x1-x0)*u+r_*np.cos(v),y0+(y1-y0)*u,t0+(t1-t0)*u+r_*np.sin(v)/p[2]).reshape(-1,3); ac=welt_(x0+(x1-x0)*u,y0+(y1-y0)*u,t0+(t1-t0)*u).reshape(-1,3); n0=len(V); i,j=(z.ravel() for z in np.meshgrid(np.arange(h_),np.arange(k),indexing='ij')); a_=n0+i*k+j; b_=n0+i*k+(j+1)%k
+    f_=np.vstack([np.stack([a_,a_+k,b_],1),np.stack([b_,a_+k,b_+k],1)]); n_=mi-ac; n_/=np.linalg.norm(n_,axis=1,keepdims=True); V=np.vstack([V,mi]); e_=np.cross(V[f_[:,1]]-V[f_[:,0]],V[f_[:,2]]-V[f_[:,0]]); f_=f_ if (e_*n_[f_[:,0]-n0]).sum()>0 else f_[:,::-1]
+    N=np.vstack([N,n_]); F=np.vstack([F,f_]).astype(F.dtype); Q=kam(p,V); print('Rohr',np.round([t0,t1],3))
+for x0,y0,x1,y1 in A.get('deckel',[]):   # Loch, das die 3D-KI in ein glattes Tuch gerissen hat (Schürze): ein Stück Fläche darüber, gewölbt wie seine Umgebung. Kasten im Foto
+    x_,y_=(x1-x0)*.6,(y1-y0)*.6; q=np.nonzero((Q[:,0]>x0-x_)&(Q[:,0]<x1+x_)&(Q[:,1]>y0-y_)&(Q[:,1]<y1+y_)&(Q[:,2]<np.percentile(Q[:,2],60)))[0]; z_=lambda X: np.stack([np.ones(len(X)),X[:,0],X[:,1],X[:,0]**2,X[:,0]*X[:,1],X[:,1]**2],1); X=(Q[q,:2]-[(x0+x1)/2,(y0+y1)/2])/100
+    zl=np.round(X*6).astype(int); mi={}; [mi.__setitem__(tuple(c_),min(mi.get(tuple(c_),9),y_)) for c_,y_ in zip(zl,V[q,1])]; g_=np.array([V[i,1]<mi[tuple(c_)]+.02 for i,c_ in zip(q,zl)])
+    g_&=V[q,1]<np.median(list(mi.values()))+.05   # was im Loch dahinter zu sehen ist, zählt nicht
+    for _ in range(8): b_=np.linalg.lstsq(z_(X[g_]),V[q[g_],1],rcond=None)[0]; r_=V[q,1]-z_(X)@b_; g_=np.abs(r_)<.015
+    lin=np.linalg.lstsq(z_(X[g_]),V[q[g_]][:,[0,2]],rcond=None)[0]; k=16; gx,gy=np.meshgrid(np.linspace(x0,x1,k+1),np.linspace(y0,y1,k+1)); Y=np.stack([gx.ravel()-(x0+x1)/2,gy.ravel()-(y0+y1)/2],1)/100; xz=z_(Y)@lin; neu=np.stack([xz[:,0],z_(Y)@b_-.002,xz[:,1]],1); n0=len(V); j=np.arange(k*(k+1)); j=j[j%(k+1)<k]+n0
+    V=np.vstack([V,neu]); N=np.vstack([N,np.tile([0,-1.,0],(len(neu),1))]); F=np.vstack([F,np.stack([j,j+k+1,j+1],1),np.stack([j+1,j+k+1,j+k+2],1)]).astype(F.dtype); Q=kam(p,V); print('Deckel',g_.sum(),len(neu))
 # ---- Was vorn liegt
 def tiefe(Q):
     t=np.full((H,W),9e9); P=Q[F]; n=cv2.setNumThreads(1); ord_=np.argsort(-P[:,:,2].mean(1)); im=np.full((H,W),9.,np.float32)
@@ -112,13 +124,27 @@ print('Netzstücke',sp.csgraph.connected_components(Gv)[0]);
 if 'beine' in A:
     fest_=bein[vi]; W_[:,[j for j,n in enumerate(nam) if n[1:2].isdigit()]]=99; W_[fest_>=0]=99; W_[fest_>=0,fest_[fest_>=0]]=0   # wer zu keinem Bein gehört, gehört zum Leib
 W_=np.eye(len(nam))[W_.argmin(1)]; W_=streue(W_,A.get('weich',14))
+def flicke(vor):
+    """Löcher, die beim Trennen entstehen (Hand klebte am Rock), mit einem Fächer schließen, sonst schaut man in die Figur."""
+    global F
+    ka=lambda F: {(int(f[i]),int(f[(i+1)%3])) for f in F for i in range(3)}
+    k=ka(F); alt=ka(vor); r=dict(b[::-1] for b in k if b[::-1] not in k and b[::-1] in alt); neu=[]   # nur Ränder, die gerade erst entstanden sind
+    while r:
+        a,b=r.popitem(); L=[a]
+        while b in r and b not in L: L.append(b); b=r.pop(b)
+        if b==L[0] and 3<=len(L)<900: c=min(range(len(L)),key=lambda i:np.linalg.norm(V[L]-V[L[i]],axis=1).max()); L=L[c:]+L[:c]; neu+=[(L[0],L[i],L[i+1]) for i in range(1,len(L)-1)]
+    print('geflickt',len(neu)); F=np.vstack([F,np.array(neu,F.dtype)]) if neu else F
+vor_=F
 for n_,x0,y0,x1,y1,r_,weg_ in A.get('zu',[]):   # Kasten im Foto: Was darin weiter als r_ von den genannten Knochen entfernt ist, gehört nicht zu ihnen, sondern zu n_ (ein Rockzipfel, der hinter der Hand am Arm klebt)
     ab_=lambda k: (lambda a_,b_2: np.linalg.norm(V-a_-np.clip((V-a_)@(b_2-a_)/((b_2-a_)@(b_2-a_)),0,1)[:,None]*(b_2-a_),axis=1))(*map(np.array,E[k][:2]))
     d=np.min([ab_(k) for k in weg_],0); q=(U[:,0]>x0)&(U[:,0]<x1)&(U[:,1]>y0)&(U[:,1]<y1); print('zu',n_,q.sum(),(q&(d>r_)).sum(),np.round(np.percentile(d[q],[5,25,50,75,95]),3),{k:np.round(np.array(E[k][:2])-ver,2).tolist() for k in weg_}); q&=d>r_; W_[q]=np.eye(len(nam))[nam.index(n_)]; an_=~q&(W_[:,[nam.index(k) for k in weg_]].sum(1)>.4); F=F[~(q[F].any(1)&an_[F].any(1))]   # angewachsene Flächen dazwischen fallen weg, sonst ziehen sie sich wie ein Tuch
+if A.get('flicken') and len(vor_)>len(F): flicke(vor_)
 def trenne():
     global F,W_
+    vor=F
     for a_,b_ in A.get('los',[]):   # zwei Teile, die nur aneinanderliegen (Klauenarm auf der Armlehne): jeder Punkt gehört ganz zu einem, was sie verbindet, fällt weg
         ja,jb=([nam.index(k) for k in q_] for q_ in (a_,b_)); wa,wb=W_[:,ja].sum(1),W_[:,jb].sum(1); q=wa>=wb; W_[np.ix_(q&(wb>0),jb)]=0; W_[np.ix_(~q&(wa>0),ja)]=0; W_/=np.maximum(W_.sum(1,keepdims=True),1e-6); q=wa>np.maximum(wb,.35); r_=wb>np.maximum(wa,.35); F=F[~(q[F].any(1)&r_[F].any(1))]
+    if A.get('flicken') and len(vor)>len(F): flicke(vor)
 trenne()
 for z in A.get('rock',[]):   # Rock und Schöße: hängen an der Hüfte und folgen beiden Beinen
     ob,un=(raum(z[k_])[2] for k_ in ('oben','unten')); b_=z.get('breit',.2); q=(V[:,2]<ob+.03)&(V[:,2]>un); arm=sum(W_[:,j] for j,n in enumerate(nam) if n.startswith(('arm','elle','hand','finger','klaue','stange'))); q=q&(arm<.4)
@@ -134,6 +160,11 @@ V=V-ver; E={k:((np.array(a_)-ver).tolist(),(np.array(b_)-ver).tolist(),e) for k,
 if A.get('vorne'):   # von der Seite fotografiert (Tiere): so weit drehen, dass die Nase nach -y zeigt wie bei allen anderen, damit Gang und Haltungen gelten
     c_,s_=np.cos(np.radians(A['vorne'])),np.sin(np.radians(A['vorne'])); R_=np.array([[c_,-s_,0],[s_,c_,0],[0,0,1.]]); V=V@R_.T; Eb=E; E={k:((R_@a_).tolist(),(R_@b_).tolist(),e) for k,(a_,b_,e) in E.items()}
 else: Eb=E
+if A.get('flicken'):   # Krümel, die beim Trennen übrig bleiben
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    k_=np.vstack([F[:,[0,1]],F[:,[1,2]]]); c_=connected_components(coo_matrix((np.ones(len(k_)),(k_[:,0],k_[:,1])),(len(V),len(V))),False)[1]; n_=np.bincount(c_[F[:,0]],minlength=c_.max()+1); print('Krümel',(n_[c_[F[:,0]]]<260).sum()); F=F[n_[c_[F[:,0]]]>=260]
+for k_,g_,o_ in A.get('blass',[]):   # gezeichnetes Teil, dessen Oberseite und Rückseite das Foto nicht zeigt (Kerze): dort Papier statt der weitergezogenen Kontur. Knochen, Helligkeit 0 bis 1, ab welcher Neigung nach oben auch das Foto weicht (2: nie)
+    n_=np.zeros_like(V); f_=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); [np.add.at(n_,F[:,i],f_) for i in range(3)]; n_/=np.linalg.norm(n_,axis=1,keepdims=True)+1e-9; q=W_[:,nam.index(k_)]>.5; fern=np.array(fern); fern[q]=g_; sicht=np.where(q&(n_[:,2]>o_),0,sicht)
 np.savez_compressed(ziel,V=V.astype('f'),F=F,uv=np.stack([U[:,0]/W,1-U[:,1]/H],1).astype('f'),sicht=sicht.astype('f'),farbe=fern.astype('f'),W=W_.astype('f'),namen=nam,knochen=json.dumps(E)); cv2.imwrite(ziel[:-4]+'_farbe.jpg',C.astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,96])
 if TI is not None: cv2.imwrite(ziel[:-4]+'_tinte.png',(np.clip(TI,0,1)[ix[0],ix[1]]*255).astype(np.uint8))
 if 'glut' in A:   # glühende Risse leuchten selbst: was im Foto klar orange ist, etwas breiter, damit man es in Spielgröße noch sieht (Kreise: Lippen und Augen gehören nicht dazu)

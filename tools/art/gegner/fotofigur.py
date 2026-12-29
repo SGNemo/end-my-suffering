@@ -1,6 +1,7 @@
 """Figuren aus einem Foto des Auftraggebers: Form, Fotostellen, Gelenke und Gewichte kommen aus `aus_foto.py` (WERK/form/<name>.npz), hier werden Netz, Stoff und Skelett daraus."""
 from leute import *
-def figur(name,hoehe,ik,rau=.86,relief=.5,ton=(1,1,1),fleck=.35,metall=0.):
+def figur(name,hoehe,ik,rau=.86,relief=.5,ton=(1,1,1),fleck=.35,metall=0.,boden=False):
+    """boden: Was unter den Boden geriete (Mantelsaum im Sitzen), bleibt flach darauf liegen."""
     D=np.load(S+f'form/{name}.npz',allow_pickle=False); V=D['V'].astype(float); k=hoehe/np.percentile(V[:,2],99.95); K={n:(tuple(np.array(a)*k),tuple(np.array(b)*k),e) for n,(a,b,e) in json.loads(str(D['knochen'])).items()}
     A=Skelett(name,K,ik); m=stoff(name,S+f'form/{name}_farbe.jpg',rau,relief,ton,fleck,metall); o=netz(name,(V*k).tolist(),D['F'].tolist(),m); me=o.data
     u=me.uv_layers.new(name='UV'); li=np.empty(len(me.loops),int); me.loops.foreach_get('vertex_index',li); u.data.foreach_set('uv',D['uv'][li].ravel())
@@ -9,7 +10,10 @@ def figur(name,hoehe,ik,rau=.86,relief=.5,ton=(1,1,1),fleck=.35,metall=0.):
     for j,n in enumerate(D['namen']):
         g=o.vertex_groups.new(name=str(n))
         for i in np.nonzero(W[:,j]>.004)[0]: g.add([int(i)],float(W[i,j]),'REPLACE')
-    o.parent=A.o; q=o.modifiers.new('knochen','ARMATURE'); q.object=A.o; q.use_deform_preserve_volume=True; return A,o,K
+    o.parent=A.o; q=o.modifiers.new('knochen','ARMATURE'); q.object=A.o; q.use_deform_preserve_volume=True
+    if boden:
+        g=netz('boden',[(-9,-9,.015),(9,-9,.015),(9,9,.015),(-9,9,.015)],[(0,1,2,3)]); g.hide_render=True; w=o.modifiers.new('boden','SHRINKWRAP'); w.target=g; w.wrap_method='NEAREST_SURFACEPOINT'; w.wrap_mode='OUTSIDE'
+    return A,o,K
 import json,os
 def stoff(name,datei,rau,relief,ton,fleck,metall):
     """Das Foto liegt auf allem, was man darauf sieht, sonst die Farbe der Umgebung mit Flecken und Fasern. Die Zeichnung gibt auch das Relief."""
