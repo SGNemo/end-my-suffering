@@ -70,59 +70,59 @@ const THRONSAAL: EnemyId[][][] = [
 ];
 /** Dritte Etappe: die stille Stadt. */
 const STADT: EnemyId[][][] = [
-  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte']],
-  [['musikanten'], ['waechter', 'butzemann'], ['waechter', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
-  [['musikanten', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte'], ['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
-  [['musikanten', 'waechter'], ['butzemann', 'waechter', 'pfeifratte', 'pfeifratte'], ['musikanten', 'pfeifratte', 'pfeifratte']],
-  [['musikanten', 'musikanten'], ['musikanten', 'butzemann', 'pfeifratte'], ['butzemann', 'butzemann', 'waechter']],
+  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte'], ['aktenmotte', 'aktenmotte', 'aktenmotte'], ['schreiber', 'pfeifratte']],
+  [['musikanten'], ['waechter', 'butzemann'], ['waechter', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['leierkastenmann', 'pfeifratte', 'pfeifratte'], ['wachsmann']],
+  [['musikanten', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte'], ['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['schreiber', 'leierkastenmann'], ['pfaender', 'pfeifratte']],
+  [['musikanten', 'waechter'], ['butzemann', 'waechter', 'pfeifratte', 'pfeifratte'], ['musikanten', 'pfeifratte', 'pfeifratte'], ['pfaender', 'waechter'], ['schreiber', 'wachsmann']],
+  [['musikanten', 'musikanten'], ['musikanten', 'butzemann', 'pfeifratte'], ['butzemann', 'butzemann', 'waechter'], ['pfaender', 'leierkastenmann', 'waechter'], ['wachsmann', 'schreiber', 'aktenmotte']],
 ];
 /** Dritte Etappe, anderer Weg: das schlafende Schloss. Gleiche Stärken wie in der Stadt. */
 const DORNEN: EnemyId[][][] = [
-  [['kuechenjunge', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge'], ['wachhund', 'kuechenjunge'], ['wachhund', 'kuechenjunge', 'kuechenjunge']],
-  [['koch'], ['wachhund', 'wachhund'], ['wachhund', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge']],
-  [['koch', 'kuechenjunge'], ['wachhund', 'wachhund', 'kuechenjunge'], ['spindelspinne', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge']],
-  [['koch', 'spindelspinne'], ['wachhund', 'wachhund', 'kuechenjunge', 'kuechenjunge'], ['koch', 'kuechenjunge', 'kuechenjunge']],
-  [['koch', 'koch'], ['koch', 'spindelspinne', 'kuechenjunge'], ['spindelspinne', 'spindelspinne', 'wachhund']],
+  [['kuechenjunge', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge'], ['wachhund', 'kuechenjunge'], ['wachhund', 'kuechenjunge', 'kuechenjunge'], ['aktenmotte', 'aktenmotte', 'aktenmotte'], ['siegelkaefer', 'siegelkaefer', 'siegelkaefer']],
+  [['koch'], ['wachhund', 'wachhund'], ['wachhund', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge'], ['wachsmann'], ['schreiber', 'siegelkaefer']],
+  [['koch', 'kuechenjunge'], ['wachhund', 'wachhund', 'kuechenjunge'], ['spindelspinne', 'kuechenjunge', 'kuechenjunge', 'kuechenjunge'], ['schuldtruhe', 'siegelkaefer'], ['schreiber', 'wachhund']],
+  [['koch', 'spindelspinne'], ['wachhund', 'wachhund', 'kuechenjunge', 'kuechenjunge'], ['koch', 'kuechenjunge', 'kuechenjunge'], ['wachsmann', 'wachhund'], ['pfaender', 'siegelkaefer', 'siegelkaefer']],
+  [['koch', 'koch'], ['koch', 'spindelspinne', 'kuechenjunge'], ['spindelspinne', 'spindelspinne', 'wachhund'], ['pfaender', 'schreiber'], ['wachsmann', 'wachsmann']],
 ];
 /** Dritte Etappe, dritter Weg: die Hölle. Küche, Hunde und Kerzen gehören dem Teufel, gleiche Stärken wie in der Stadt. */
 const HOELLE: EnemyId[][][] = [
-  [['kerze', 'kerze', 'kerze'], ['wachhund', 'kerze'], ['wachhund', 'kuechenjunge', 'kuechenjunge']],
-  [['koch'], ['wachhund', 'wachhund'], ['wachhund', 'kerze', 'kerze']],
-  [['koch', 'kerze'], ['wachhund', 'wachhund', 'kerze'], ['kerze', 'kerze', 'kerze', 'kerze']],
-  [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kerze', 'kerze'], ['koehler', 'koehler']],
-  [['koch', 'koch'], ['koch', 'koehler', 'kerze'], ['wachhund', 'wachhund', 'koehler']],
+  [['kerze', 'kerze', 'kerze'], ['wachhund', 'kerze'], ['wachhund', 'kuechenjunge', 'kuechenjunge'], ['siegelkaefer', 'siegelkaefer', 'siegelkaefer'], ['schreiber', 'kerze']],
+  [['koch'], ['wachhund', 'wachhund'], ['wachhund', 'kerze', 'kerze'], ['wachsmann'], ['schuldtruhe']],
+  [['koch', 'kerze'], ['wachhund', 'wachhund', 'kerze'], ['kerze', 'kerze', 'kerze', 'kerze'], ['pfaender', 'kerze'], ['schuldtruhe', 'siegelkaefer', 'siegelkaefer']],
+  [['koch', 'wachhund'], ['wachhund', 'wachhund', 'kerze', 'kerze'], ['koehler', 'koehler'], ['pfaender', 'wachhund'], ['leierkastenmann', 'koehler']],
+  [['koch', 'koch'], ['koch', 'koehler', 'kerze'], ['wachhund', 'wachhund', 'koehler'], ['pfaender', 'wachsmann'], ['leierkastenmann', 'koch']],
 ];
 /** Dritte Etappe, fünfter Weg: der alte Speicher. Seine Ratten, dazu Nussknacker, die übergelaufen sind, gleiche Stärken wie in der Stadt. */
 const SPEICHER: EnemyId[][][] = [
-  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'nussknacker'], ['nussknacker', 'pfeifratte', 'pfeifratte']],
-  [['koch'], ['spindelspinne', 'nussknacker', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
-  [['koch', 'pfeifratte'], ['butzemann', 'nussknacker', 'pfeifratte'], ['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
-  [['koch', 'nussknacker'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['nussknacker', 'nussknacker', 'nussknacker']],
-  [['koch', 'koch'], ['koch', 'spindelspinne', 'pfeifratte'], ['nussknacker', 'spindelspinne', 'butzemann', 'pfeifratte']],
+  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'nussknacker'], ['nussknacker', 'pfeifratte', 'pfeifratte'], ['aktenmotte', 'aktenmotte', 'aktenmotte'], ['aktenmotte', 'aktenmotte', 'pfeifratte']],
+  [['koch'], ['spindelspinne', 'nussknacker', 'pfeifratte'], ['waechter', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['schuldtruhe'], ['schreiber', 'aktenmotte']],
+  [['koch', 'pfeifratte'], ['butzemann', 'nussknacker', 'pfeifratte'], ['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['schuldtruhe', 'pfeifratte'], ['schreiber', 'nussknacker']],
+  [['koch', 'nussknacker'], ['waechter', 'waechter', 'pfeifratte', 'pfeifratte'], ['nussknacker', 'nussknacker', 'nussknacker'], ['pfaender', 'pfeifratte', 'pfeifratte'], ['schreiber', 'schuldtruhe']],
+  [['koch', 'koch'], ['koch', 'spindelspinne', 'pfeifratte'], ['nussknacker', 'spindelspinne', 'butzemann', 'pfeifratte'], ['pfaender', 'schuldtruhe'], ['leierkastenmann', 'nussknacker', 'nussknacker']],
 ];
 /** Dritte Etappe, siebter Weg: der Bootsschuppen. Ihr herbeigewünschter Hofstaat, Wächter, Köche und Musikanten, dazu die Ratten, die immer da waren. Gleiche Stärken wie in der Stadt. */
 const KUESTE: EnemyId[][][] = [
-  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'kuechenjunge', 'kuechenjunge']],
-  [['koch'], ['musikanten'], ['spindelspinne', 'waechter']],
-  [['koch', 'kuechenjunge'], ['musikanten', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte']],
-  [['koch', 'waechter'], ['musikanten', 'waechter'], ['spindelspinne', 'waechter', 'pfeifratte', 'pfeifratte']],
-  [['koch', 'koch'], ['musikanten', 'koch'], ['waechter', 'waechter', 'spindelspinne']],
+  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'pfeifratte'], ['waechter', 'kuechenjunge', 'kuechenjunge'], ['siegelkaefer', 'siegelkaefer', 'siegelkaefer'], ['schreiber', 'pfeifratte']],
+  [['koch'], ['musikanten'], ['spindelspinne', 'waechter'], ['schuldtruhe'], ['leierkastenmann', 'pfeifratte', 'pfeifratte']],
+  [['koch', 'kuechenjunge'], ['musikanten', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte'], ['pfaender', 'pfeifratte'], ['schuldtruhe', 'waechter']],
+  [['koch', 'waechter'], ['musikanten', 'waechter'], ['spindelspinne', 'waechter', 'pfeifratte', 'pfeifratte'], ['leierkastenmann', 'musikanten'], ['pfaender', 'waechter']],
+  [['koch', 'koch'], ['musikanten', 'koch'], ['waechter', 'waechter', 'spindelspinne'], ['pfaender', 'schuldtruhe'], ['leierkastenmann', 'koch']],
 ];
 /** Dritte Etappe, vierter Weg: die Flaschengruft. Was sich in alten Kellern hält, gleiche Stärken wie in der Stadt. */
 const GRUFT: EnemyId[][][] = [
-  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'kerze'], ['kerze', 'pfeifratte', 'pfeifratte', 'pfeifratte']],
-  [['koch'], ['spindelspinne', 'waechter'], ['kerze', 'kerze', 'pfeifratte', 'pfeifratte']],
-  [['koch', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte'], ['kerze', 'kerze', 'kerze', 'pfeifratte']],
-  [['koch', 'butzemann'], ['spindelspinne', 'waechter', 'pfeifratte', 'pfeifratte'], ['koch', 'kerze', 'pfeifratte', 'pfeifratte']],
-  [['koch', 'koch'], ['koch', 'butzemann', 'pfeifratte'], ['spindelspinne', 'spindelspinne', 'butzemann']],
+  [['pfeifratte', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['waechter', 'kerze'], ['kerze', 'pfeifratte', 'pfeifratte', 'pfeifratte'], ['siegelkaefer', 'siegelkaefer', 'siegelkaefer'], ['aktenmotte', 'aktenmotte', 'aktenmotte']],
+  [['koch'], ['spindelspinne', 'waechter'], ['kerze', 'kerze', 'pfeifratte', 'pfeifratte'], ['wachsmann'], ['schreiber', 'siegelkaefer']],
+  [['koch', 'pfeifratte'], ['waechter', 'waechter', 'pfeifratte'], ['kerze', 'kerze', 'kerze', 'pfeifratte'], ['wachsmann', 'kerze'], ['schuldtruhe', 'siegelkaefer']],
+  [['koch', 'butzemann'], ['spindelspinne', 'waechter', 'pfeifratte', 'pfeifratte'], ['koch', 'kerze', 'pfeifratte', 'pfeifratte'], ['schreiber', 'wachsmann'], ['siegelkaefer', 'siegelkaefer', 'siegelkaefer', 'siegelkaefer', 'siegelkaefer']],
+  [['koch', 'koch'], ['koch', 'butzemann', 'pfeifratte'], ['spindelspinne', 'spindelspinne', 'butzemann'], ['wachsmann', 'wachsmann'], ['pfaender', 'schreiber', 'aktenmotte']],
 ];
 /** Dritte Etappe, sechster Weg: der verlassene Ballsaal. Die Musikanten spielen noch, Köche und Wächter haben nie Feierabend bekommen. Gleiche Stärken wie in der Stadt. */
 const BALLSAAL: EnemyId[][][] = [
-  [['kerze', 'kerze', 'kerze'], ['waechter', 'kerze'], ['waechter', 'kuechenjunge', 'kuechenjunge']],
-  [['musikanten'], ['waechter', 'waechter'], ['kerze', 'kerze', 'kuechenjunge', 'kuechenjunge']],
-  [['musikanten', 'kerze'], ['waechter', 'waechter', 'kuechenjunge'], ['kerze', 'kerze', 'kerze', 'kuechenjunge']],
-  [['musikanten', 'waechter'], ['waechter', 'waechter', 'kuechenjunge', 'kuechenjunge'], ['musikanten', 'kerze', 'kerze']],
-  [['musikanten', 'musikanten'], ['musikanten', 'waechter', 'kuechenjunge'], ['waechter', 'waechter', 'waechter']],
+  [['kerze', 'kerze', 'kerze'], ['waechter', 'kerze'], ['waechter', 'kuechenjunge', 'kuechenjunge'], ['aktenmotte', 'aktenmotte', 'aktenmotte'], ['leierkastenmann', 'kerze']],
+  [['musikanten'], ['waechter', 'waechter'], ['kerze', 'kerze', 'kuechenjunge', 'kuechenjunge'], ['leierkastenmann', 'kerze', 'kerze'], ['schreiber', 'kuechenjunge']],
+  [['musikanten', 'kerze'], ['waechter', 'waechter', 'kuechenjunge'], ['kerze', 'kerze', 'kerze', 'kuechenjunge'], ['pfaender', 'kerze'], ['leierkastenmann', 'musikanten']],
+  [['musikanten', 'waechter'], ['waechter', 'waechter', 'kuechenjunge', 'kuechenjunge'], ['musikanten', 'kerze', 'kerze'], ['pfaender', 'leierkastenmann'], ['schreiber', 'waechter', 'aktenmotte']],
+  [['musikanten', 'musikanten'], ['musikanten', 'waechter', 'kuechenjunge'], ['waechter', 'waechter', 'waechter'], ['pfaender', 'musikanten'], ['leierkastenmann', 'waechter', 'waechter']],
 ];
 /** Zweite Etappe, anderer Weg: der Brunnengarten. Rüstungen und Kerzen vom alten Hof, Ratten und Vogelscheuchen aus dem verwilderten Park. Gleiche Stärken wie im Schloss. */
 const BRUNNEN: EnemyId[][][] = [
@@ -224,6 +224,8 @@ export function buildMap(seed: number, pool: TroopId[], unlocked: TroopId[], eve
   if (!E.stufe) special.forEach(t => put('besonders', 3, 5, n => { n.reward = t; n.enemies = t === 'wolf' ? ['wolfG', 'ratte'] : ['ratte', 'irrlichtG']; }));
   // Zweite Etappe: Der Leibjäger wartet auf einem eigenen Feld, für ihn gibt es eine verbesserte Karte.
   if (E.stufe === 1) put('besonders', 3, 5, n => { n.enemies = ['leibjaeger']; });
+  // Dritte Etappe: ebenso der Wäger.
+  if (E.stufe === 2) put('besonders', 3, 5, n => { n.enemies = ['waeger']; });
   if (kurz) { put('shop', FEUER - 1, FEUER - 1); put('ereignis', 1, 1, n => { n.event = rng.pick(events); }); } else { put('shop', 3, 4); put('shop', 5, FEUER - 1); }
   const ev = rng.shuffle(events), inner = nodes.filter(n => n.col >= 2 && n.col < FEUER).length; let e = 0;
   if (!kurz) { put('ereignis', 2, 2, n => { n.event = ev[e++ % ev.length]!; });

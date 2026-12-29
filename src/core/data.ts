@@ -38,7 +38,7 @@ export type EnemyId =
   | 'ratte' | 'scheuche' | 'moorkroete' | 'riese' | 'wolfG' | 'irrlichtG' | 'gloeckner'
   | 'apfel' | 'kerze' | 'ritter' | 'koenigin' | 'lebmann' | 'gummi' | 'nussknacker'
   | 'pfeifratte' | 'waechter' | 'musikanten' | 'faenger'
-  | 'altwolf' | 'ilsebill' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'machandel' | 'menschenfresser' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koehler' | 'torfmann' | 'tintenhirsch' | 'galgenrabe' | 'alraune' | 'weidenkerl' | 'herold' | 'zofe' | 'henker' | 'hofgans' | 'lehnstuhl' | 'leibjaeger' | 'leermantel' | 'mundschenk' | 'koeder' | 'ofen';
+  | 'altwolf' | 'ilsebill' | 'dasirrlicht' | 'hexe' | 'rumpel' | 'tod' | 'zahnfee' | 'sandmann' | 'fee' | 'blaubart' | 'marionette' | 'teufel' | 'geist' | 'frost' | 'heinrich' | 'hans' | 'nixe' | 'kater' | 'maus' | 'einhorn' | 'taenzerin' | 'schwestern' | 'froschkoenig' | 'machandel' | 'menschenfresser' | 'kuechenjunge' | 'wachhund' | 'koch' | 'roggenmuhme' | 'spindelspinne' | 'butzemann' | 'koehler' | 'torfmann' | 'tintenhirsch' | 'galgenrabe' | 'alraune' | 'weidenkerl' | 'herold' | 'zofe' | 'henker' | 'hofgans' | 'lehnstuhl' | 'leibjaeger' | 'leermantel' | 'mundschenk' | 'schreiber' | 'pfaender' | 'siegelkaefer' | 'leierkastenmann' | 'schuldtruhe' | 'waeger' | 'wachsmann' | 'aktenmotte' | 'koeder' | 'ofen';
 
 export interface Card {
   id: CardId; name: string; stufe: Stufe;
@@ -197,6 +197,14 @@ export interface Enemy {
   /** Leibjäger: zielt so viele Sekunden. Nimmt er dabei `B.tinte.zittert` seines Lebens als Schaden, verzieht er, sonst geht der Bolzen durch einen Gefährten in den Helden. */ zielt?: number;
   /** Leermantel: So viel von jedem Hieb geht durch ihn hindurch. Blitz, Feuer, Gift und Blutung treffen voll. */ leer?: number;
   /** Mundschenk: schenkt den anderen reihum ein, sie heilen diesen Anteil ihres Lebens. Bei jedem dritten Mal trinkt der Held: Gift, das am Schild vorbeigeht und nie tötet. */ schenkt?: number;
+  /** Schreiber: notiert, was ihn in deiner letzten Kette getroffen hat. Dieselbe Karte oder derselbe Gefährte trifft ihn in der nächsten um diesen Anteil schwächer. */ schreibt?: number;
+  /** Pfänder: nimmt dir den ganzen Schild und trägt ihn selbst, bis ihn ein kritischer Treffer oder sein Tod zurückgibt. */ pfaendet?: true;
+  /** Siegelkäfer: Jeder lebende macht deine Heilung um diesen Anteil kleiner (höchstens `B.tinte.versiegelt`). */ klebt?: number;
+  /** Leierkastenmann: dreht an zwei von drei Zügen die Kurbel. Alle anderen warten dann um diesen Anteil kürzer bis zu ihrem Angriff. */ leiert?: number;
+  /** Schuldtruhe: so viele Zähne liegen darin. Alle `B.tinte.verfall` Sekunden einer weniger, mindestens `B.tinte.rest`. */ schatz?: number;
+  /** Wäger: legt bei jedem dritten Zug deinen Schaden gegen seinen. Wer mehr geschafft hat, dessen nächster Hieb zählt so viel. */ wiegt?: number;
+  /** Wachsmann: Jeder Treffer macht ihn weicher, um so viel stärker wirkt der nächste. Trifft ihn eine Weile nichts, wird er wieder hart. */ weich?: number;
+  /** Aktenmotte: frisst sich an einer deiner Karten fest, sie trifft um diesen Anteil schwächer, solange die Motte lebt. */ frisst?: number;
   /** Galgenrabe: hackt nie auf Gefährten und um so viel härter, je weniger Leben der Held noch hat. */ aas?: number;
   /** Alraune: Ihr Todesschrei reißt die laufende Kette ab, solange noch ein anderer Gegner steht. */ schrei?: true;
   /** Weidenkerl: heilt je Schluck diesen Anteil, solange ihn nichts trifft. */ saft?: number;
@@ -247,6 +255,15 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   leibjaeger: { id: 'leibjaeger', name: 'Leibjäger', hp: 250, dmg: 20, every: 4.0, hinweis: 'Zielt lange. Genug Schaden in dieser Zeit, und er verzieht. Sonst geht der Bolzen durch einen Gefährten hindurch in dich', zielt: 3.4 },
   leermantel: { id: 'leermantel', name: 'Leerer Mantel', hp: 98, dmg: 10, every: 5.0, hinweis: 'Niemand drin: Hiebe gehen halb durch ihn hindurch. Blitz und Feuer treffen ihn voll', bleedRes: .5, leer: .5 },
   mundschenk: { id: 'mundschenk', name: 'Mundschenk', hp: 146, dmg: 9, every: 4.8, hinweis: 'Schenkt den anderen ein, dann heilen sie. Bei jedem dritten Mal trinkst du mit: Gift, das kein Schild aufhält', giftRes: .5, schenkt: .14 },
+  // Akt 3: das Amt, das die Schulden eintreibt, ebenfalls von der Tinte befallen.
+  schreiber:  { id: 'schreiber', name: 'Schreiber', hp: 128, dmg: 10, every: 5.0, hinweis: 'Schreibt mit, was ihn trifft. Was in deiner letzten Kette stand, trifft ihn in der nächsten nur halb. Wechsle ab', schreibt: .5 },
+  pfaender:   { id: 'pfaender', name: 'Pfänder', hp: 200, dmg: 15, every: 6.0, hinweis: 'Nimmt dir deinen Schild weg und trägt ihn selbst. Ein kritischer Treffer holt ihn zurück', armor: 1, pfaendet: true },
+  siegelkaefer: { id: 'siegelkaefer', name: 'Siegelkäfer', hp: 40, dmg: 4.6, every: 4.0, hinweis: 'Kommt in Scharen und versiegelt deine Wunden: Jeder, der noch lebt, macht deine Heilung kleiner', klebt: .2 },
+  leierkastenmann: { id: 'leierkastenmann', name: 'Leierkastenmann', hp: 118, dmg: 7, every: 3.6, hinweis: 'Schlägt kaum zu. Aber solange er dreht, greifen alle anderen schneller an', leiert: .6 },
+  schuldtruhe: { id: 'schuldtruhe', name: 'Schuldtruhe', hp: 205, dmg: 11, every: 5.6, hinweis: 'Zäh und gepanzert. Bricht sie auf, bekommst du Zähne, umso mehr, je schneller du warst. Holz brennt gut', armor: 3, bleedRes: .5, giftRes: .5, fireRes: 1.4, schatz: 9 },
+  waeger:     { id: 'waeger', name: 'Wäger', hp: 330, dmg: 17, every: 3.8, hinweis: 'Zwei Schalen, dein Schaden gegen seinen. Wer beim Ausschlag mehr geschafft hat, dessen nächster Hieb zählt doppelt', wiegt: 2 },
+  wachsmann:  { id: 'wachsmann', name: 'Wachsmann', hp: 200, dmg: 14, every: 5.4, hinweis: 'Jeder Treffer macht ihn weicher und langsamer, Feuer schmilzt ihn. Lässt du ihn in Ruhe, wird er wieder hart', armor: 2, bleedRes: .5, fireRes: 1.5, weich: .06 },
+  aktenmotte: { id: 'aktenmotte', name: 'Aktenmotte', hp: 38, dmg: 4.3, every: 3.9, hinweis: 'Kommt in Scharen. Frisst sich an einer deiner Karten fest: Die trifft nur halb so hart, bis die Motte tot ist', fireRes: 1.5, frisst: .5 },
   // Ausgeloste Bosse mit eigenen Regeln in chef/.
   altwolf:    { id: 'altwolf', name: 'Der Lahme Wolf', hp: 880, dmg: 19, every: 5.0, hinweis: 'Seine Naht reißt unter Treffern auf. Dann steckt er mehr ein und wird schneller' },
   dasirrlicht: { id: 'dasirrlicht', name: 'Das Irrlicht', hp: 990, dmg: 20.5, every: 4.6, hinweis: 'Nur ein Licht ist echt. Ketten über viele Lichter finden es' },
@@ -282,7 +299,7 @@ export const B = {
   /** Pakt aus einem Ereignis: so viel stärker ist der nächste Kampf. */
   pakt: { hp: 1.35, dmg: 1.25 },
   /** Von der Tinte befallen. liegt: Sekunden, bis der Torfmann wieder steht. kette: Glieder, die den Hirsch aus dem Tritt bringen. ruhe und schluck: so lange darf den Weidenkerl nichts treffen, bis er sich heilt, danach alle so viele Sekunden. ruhe ist kürzer als `mainEvery`: Wer nur zuschlägt, lässt ihm zwischen zwei Hieben einen Schluck, Blutung, Gift, Feuer und lange Ketten lassen ihm keinen. */
-  tinte: { liegt: 3.4, kette: 3, ruhe: 2, schluck: 1.6, /** Kerben im Beil des Henkers, höchstens. */ kerben: 4, /** Anteil seines Lebens, der den Leibjäger beim Zielen stört, und so viele Sekunden fällt ein getroffener Gefährte aus. */ zittert: .11, weg: 7, /** Gift im Becher, Anteil an der Wucht des Mundschenks. */ becher: .8 },
+  tinte: { liegt: 3.4, kette: 3, ruhe: 2, schluck: 1.6, /** Kerben im Beil des Henkers, höchstens. */ kerben: 4, /** Anteil seines Lebens, der den Leibjäger beim Zielen stört, und so viele Sekunden fällt ein getroffener Gefährte aus. */ zittert: .11, weg: 7, /** Gift im Becher, Anteil an der Wucht des Mundschenks. */ becher: .8, /** So viel Heilung nehmen Siegelkäfer höchstens. */ versiegelt: .8, /** Schuldtruhe: alle so viele Sekunden ein Zahn weniger, aber nie unter `rest`. */ verfall: 4, rest: 2, /** Wäger: So schwer wiegt dein Schaden (Anteil an seinem Leben) gegen seinen (Anteil an deinem). */ gewicht: .55, /** Wachsmann: höchstens so oft weicher, so viele Sekunden wartet er dabei je Mal länger, und nach so vielen Sekunden Ruhe ist er wieder hart. */ weich: 8, zaeh: .15, haertet: 3.4 },
   mainHp: 87, mainDmg: 9, cleave: .5, mainEvery: 3.0,
   clickEvery: 7,
   bleedTick: 3.0, bleedDmg: 1.5, bleedCap: 5,

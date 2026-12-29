@@ -236,7 +236,7 @@ export function settle(r: Run, p: Path, c: Combat, m: Meta): { unlocked: TroopId
   if (c.revived) gibKarte(r, 'zweites');
   const ruhe = (traegt(r, 'laterne') ? RB.ruhe : 1) * (r.pech ? DAUER.pechHeilt : 1); delete r.begleiter; delete r.schlaeft; if (p.kind === 'boss') delete r.pech;
   if (c.over !== 'sieg') { r.hp = 0; r.done = true; r.killer = c.killer; return { unlocked: null, joins: null, lernt: null, relikt: false, geheilt: 0 }; }
-  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * NACH_KAMPF * ruhe)); r.glut += GLUT[passend(r)]!; const pakt = paktGilt(r, p); r.zaehne += verdienst(r, { kind: p.kind, col: passend(r) }); if (pakt) delete r.pakt;
+  r.hp = Math.min(r.maxHp, Math.round(c.hp + r.maxHp * NACH_KAMPF * ruhe)); r.glut += GLUT[passend(r)]!; const pakt = paktGilt(r, p); r.zaehne += verdienst(r, { kind: p.kind, col: passend(r) }) + c.schatz; if (pakt) delete r.pakt;
   let unlocked: TroopId | null = null;
   if (p.kind === 'besonders' && p.reward) {
     r.glut += 4;

@@ -49,6 +49,7 @@ export interface EnemyState {
   bleed: number; gift: number; brand: number; zunder: number; hits: number; next: number; safe: boolean; armor: number;
   /** Torfmann: wann er wieder aufsteht (unendlich: schon einmal geschehen). */ auf?: number; /** Tintenhirsch: scharrt gerade, der nächste Angriff ist der Sturm. */ anlauf?: boolean; /** Weidenkerl: wann er sich das nächste Mal heilt. */ schluck?: number;
   /** Der wievielte Zug (Herold, Mundschenk). */ zug?: number; /** Vom Horn angestachelt. */ mut?: boolean; /** Henker: Kerben im Beil. */ kerbe?: number; /** Lehnstuhl: wen er hält und wie viele Treffer ihn noch lösen. Leibjäger: auf wen er zielt und wie viel Schaden ihn noch stört. */ wen?: TroopId; rest?: number;
+  /** Schreiber: was ihn in der letzten Kette getroffen hat. */ notiz?: Source[]; /** Pfänder: dein Schild, den er trägt. */ pfand?: number; /** Wäger: was in den beiden Schalen liegt, und ob sein nächster Hieb doppelt zählt. */ du?: number; er?: number; gewogen?: boolean; /** Wachsmann: wie weich er ist. */ weich?: number; /** Aktenmotte: woran sie frisst. */ karte?: CardId;
 }
 /** Gefährten haben kein Leben: Was sie trifft, wirft sie nur kurz zurück, sie kämpfen immer bis zum Schluss mit. */
 export interface TroopState { id: TroopId; next: number; /** Folgt gerade dem Lied des Rattenfängers und kämpft gegen dich, steckt im Ofen der Hexe oder hat kein Lebenslicht mehr. Sie hilft dir dann nicht. */ gelockt?: boolean; /** Vom Leibjäger getroffen: wann er wieder steht. */ zurueck?: number; /** Gemästet: um diesen Anteil stärker. */ stark?: number; /** Gesammelte Ladung für den großen Moment. */ ladung: number; /** Ausgebaut. */ passiv?: boolean; aktiv?: boolean; }
@@ -56,7 +57,7 @@ export interface TroopState { id: TroopId; next: number; /** Folgt gerade dem Li
 /** Wirkung auf eine Figur, mit den Werten NACH dem Schritt. */
 export interface Hit { uid: number; dmg: number; hp: number; bleed: number; gift: number;
   /** Hitze und Takte bis zum Feuerstoß (0: brennt nicht). */
-  brand: number; zunder: number; dead: boolean; /** Dieser eine Treffer war kritisch (Gift der Krähenhexe). */ krit?: boolean; /** Henkerschlag: Der nächste Treffer lässt die Blutung platzen. */ reif?: boolean; /** Tot, aber er steht wieder auf, wenn der Kampf so lange dauert (Torfmann). */ wartet?: boolean; /** Der Treffer ist an der Maske der Zofe zersprungen. */ maske?: true; /** Der Hieb ging halb durch den leeren Mantel. */ leer?: true; }
+  brand: number; zunder: number; dead: boolean; /** Dieser eine Treffer war kritisch (Gift der Krähenhexe). */ krit?: boolean; /** Henkerschlag: Der nächste Treffer lässt die Blutung platzen. */ reif?: boolean; /** Tot, aber er steht wieder auf, wenn der Kampf so lange dauert (Torfmann). */ wartet?: boolean; /** Der Treffer ist an der Maske der Zofe zersprungen. */ maske?: true; /** Der Hieb ging halb durch den leeren Mantel. */ leer?: true; /** Der Schreiber kannte diesen Treffer schon. */ notiert?: true; /** Eine Motte frisst an dieser Karte. */ zernagt?: true; /** So viel von deinem Schild trägt der Pfänder noch, und so viel hat er hier abgefangen. */ pfand?: number; blockt?: number; /** Wie weich der Wachsmann ist (0 bis `B.tinte.weich`). */ weich?: number; }
 export interface Step {
   i: number; parent: number; kind: StepKind; by: Source;
   /** Wer sich dabei bewegt. */
@@ -76,8 +77,10 @@ export interface Step {
   phase?: number;
   /** Nur bei 'tinte'. steht: der Torfmann kommt wieder hoch. scharrt: der Hirsch nimmt gleich Anlauf. stolpert: eine Kette hat ihn aus dem Tritt gebracht. schrei: die Alraune stirbt, hier reißt die Kette. saugt: der Weidenkerl heilt sich um `amount`. */ tinte?: 'steht' | 'scharrt' | 'stolpert' | 'schrei' | 'saugt'
     /** Akt 2. horn: der Herold bläst, `hits` sind die Angestachelten. wut: eine Hofgans ist gefallen, `hits` sind die Wütenden. packt, laesst: der Lehnstuhl greift `wen` und gibt ihn frei. zielt, verzieht: der Leibjäger legt an (auf `wen` oder den Helden) und wird gestört. zurueck: der angeschossene Gefährte `wen` steht wieder. schenkt: der Mundschenk heilt `hits` um je `amount` und mehr. prost: der Held trinkt Gift. */
-    | 'horn' | 'wut' | 'packt' | 'laesst' | 'zielt' | 'verzieht' | 'zurueck' | 'schenkt' | 'prost';
-  /** Angriff des Henkers: so viele Kerben hat sein Beil danach. */ kerbe?: number; /** Schuss des Leibjägers: geht durch `wen` hindurch in den Helden. */ schuss?: true; /** Vom Horn des Herolds angestachelt. */ mut?: true;
+    | 'horn' | 'wut' | 'packt' | 'laesst' | 'zielt' | 'verzieht' | 'zurueck' | 'schenkt' | 'prost'
+    /** Akt 3. pfaendet, gibt: der Pfänder nimmt `amount` Schild und gibt ihn her. leiert: der Leierkastenmann dreht, `hits` sind die Angetriebenen. offen: die Schuldtruhe ist aufgebrochen, `amount` Zähne. wiegtdu, wiegter: die Waage schlägt für den Helden oder für ihn aus. hart: der Wachsmann ist wieder fest. nagt: die Motte frisst sich an `karten` fest. */
+    | 'pfaendet' | 'gibt' | 'leiert' | 'offen' | 'wiegtdu' | 'wiegter' | 'hart' | 'nagt';
+  /** Angriff des Henkers: so viele Kerben hat sein Beil danach. */ kerbe?: number; /** Schuss des Leibjägers: geht durch `wen` hindurch in den Helden. */ schuss?: true; /** Vom Horn des Herolds angestachelt. */ mut?: true; /** Dieser Hieb zählt doppelt, die Waage hat es so gewollt. */ gewogen?: true; /** So viele Siegelkäfer haben diese Heilung kleiner gemacht. */ siegel?: number;
   /** Risse im Spiegel nach dem Schritt, und welche deiner Karten er zurückwirft. */
   risse?: number; spiegelt?: CardId;
   /** Truppe, die dem Lied folgt, zurückkommt oder dich gerade angreift. */ gelockt?: TroopId; /** Töne des Lieds, die noch klingen. */ toene?: number;
@@ -123,7 +126,7 @@ export class Combat {
   /** Rattenfänger: nächstes Lied, wann das laufende verklingt, und bis wann er nach einem Bruch benommen ist. */
   nextLied = Infinity; liedEnde = Infinity; toene = 0; benommen = 0;
   /** Regeln des Bosses aus `chef/`, falls einer mitkämpft. */
-  chef: Regel | null = null; chefUid = 0; kraft: { hp: number; dmg: number; eile?: number }; /** Zähne in deiner Tasche, nur für diesen Kampf. */ zaehne: number;
+  chef: Regel | null = null; chefUid = 0; kraft: { hp: number; dmg: number; eile?: number }; /** Zähne in deiner Tasche, nur für diesen Kampf. */ zaehne: number; /** Zähne aus aufgebrochenen Schuldtruhen, `settle` zahlt sie aus. */ schatz = 0; private gewogen = false;
   swings = 0; boltCount = 0; revived = false; /** Kritische Treffer in Folge. */ serie = 0; /** Vom Donnergroll betäubt. Erst wenn er wieder angegriffen hat, geht es noch einmal, sonst käme er nie dran. */ private starr = new Set<number>(); /** Der größte Schild, seit zuletzt einer zerbrach. */ private hoch = 0;
   totalHits = 0; onMainCount = 0; lastCard: CardId | null = null;
   over: 'sieg' | 'niederlage' | null = null;
@@ -298,7 +301,7 @@ export class Combat {
     if (ev.step.by in CARDS && ev.step.by !== 'schwer') this.lastCard = ev.step.by as CardId;
   }
   /** Werte eines Gegners nach einem Treffer. */
-  private stand(e: EnemyState, dmg: number): Hit { return { uid: e.uid, dmg, hp: e.hp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, dead: e.hp <= 0, ...(e.hp > 0 && e.bleed > 0 && this.has('henker') && e.hits >= this.ab('henker', 5) - 1 && { reif: true }), ...(e.hp <= 0 && e.auf !== undefined && e.auf < Infinity && { wartet: true }) }; }
+  private stand(e: EnemyState, dmg: number): Hit { return { uid: e.uid, dmg, hp: e.hp, bleed: e.bleed, gift: e.gift, brand: e.brand, zunder: e.zunder, dead: e.hp <= 0, ...(e.hp > 0 && e.bleed > 0 && this.has('henker') && e.hits >= this.ab('henker', 5) - 1 && { reif: true }), ...(e.hp <= 0 && e.auf !== undefined && e.auf < Infinity && { wartet: true }), ...(e.pfand !== undefined && { pfand: e.pfand }), ...(ENEMIES[e.id].weich && { weich: e.weich ?? 0 }) }; }
   private kerben = new Map<number, number>();
   /** Köhler, deren Kruste in dieser Kette aufgebrochen ist. */ private offenGlut = new Set<number>();
   /** Die Glut schlägt zurück, zuerst gegen den Schild. Sie bringt nie um und zählt nicht als Treffer eines Gegners. */
@@ -326,6 +329,13 @@ export class Combat {
       if (z % 3 === 2) { const n = Math.max(1, Math.round(e.dmg * B.tinte.becher)), dmg = Math.min(n, Math.ceil(this.hp) - 1); if (dmg <= 0) return false; this.hp -= dmg; const s = this.tinte('prost', e, -1, n); s.onMain = { dmg, blocked: 0, broke: false, guarded: false }; return true; }
       const durst = andere.filter(x => x.hp < x.maxHp && !x.safe); if (z % 3 || !durst.length) return false; let mehr = 0; for (const x of durst) { const n = Math.min(x.maxHp - x.hp, Math.max(1, Math.round(x.maxHp * d.schenkt))); x.hp += n; mehr = Math.max(mehr, n); } this.tinte('schenkt', e, -1, mehr, undefined, durst); return true;
     }
+    if (d.pfaendet && this.shield > 0) { const n = this.shield; this.shield = 0; e.pfand = (e.pfand ?? 0) + n; this.tinte('pfaendet', e, -1, n); return true; }
+    if (d.leiert) { const z = e.zug ?? 0; e.zug = z + 1; if (z % 3 === 2 || !andere.length) return false; for (const x of andere) x.next = this.t + Math.max(0, x.next - this.t) * (1 - d.leiert); this.tinte('leiert', e, -1, 0, undefined, andere); return true; }
+    if (d.wiegt) {
+      const z = e.zug ?? 0; e.zug = z + 1; if (z % 3 !== 2) return false; const du = (e.du ?? 0) * B.tinte.gewicht > (e.er ?? 0); e.du = e.er = 0; if (du) this.gewogen = true; else e.gewogen = true;
+      this.tinte(du ? 'wiegtdu' : 'wiegter', e, -1); return true;
+    }
+    if (d.frisst && !e.karte) { const satt = this.alive().map(x => x.karte), da = this.cards.filter(c => (this.damageBy[c] ?? 0) > 0 && !satt.includes(c)); if (!da.length) return false; e.karte = this.rng.pick(da); this.tinte('nagt', e, -1).karten = [e.karte]; return true; }
     return false;
   }
   /** Was eine Kette am Hofstaat auslöst: Der Stuhl lässt los, der Leibjäger verzieht, die Gänse werden wütend. */
@@ -334,6 +344,9 @@ export class Combat {
     for (const e of this.enemies) {
       const d = ENEMIES[e.id]; if (d.packt && e.wen) { e.rest! -= treffer.filter(h => h.uid === e.uid).length; if (e.hp <= 0 || e.rest! <= 0) { const w = e.wen; delete e.wen; this.frei(w); this.tinte('laesst', e, this.steps.length - 1, 0, w); e.next = Math.max(e.next, this.t + d.every * .6); ja = true; } }
       if (d.zielt && e.anlauf && e.hp > 0) { e.rest! -= treffer.reduce((n, h) => n + (h.uid === e.uid ? h.dmg : 0), 0); if (e.rest! <= 0) { e.anlauf = false; e.next = this.t + d.every / (this.kraft.eile ?? 1); this.tinte('verzieht', e, this.steps.length - 1, 0, e.wen); ja = true; } }
+      if (e.pfand && (e.hp <= 0 || own.some(s => s.krit && s.by !== 'gegner' && s.hits.some(h => h.uid === e.uid)))) { const n = e.pfand; e.pfand = 0; this.shield = Math.min(this.shieldCap(), this.shield + n); this.tinte('gibt', e, this.steps.length - 1, n); ja = true; }
+      if (d.schreibt && this.anlass !== 'takt') { const q = [...new Set(own.filter(s => s.by !== 'gegner' && s.hits.some(h => h.uid === e.uid && h.dmg > 0)).map(s => s.by))]; if (q.length) e.notiz = q; }
+      if (d.schatz && e.hp <= 0 && !e.zug) { e.zug = 1; const n = Math.max(B.tinte.rest, d.schatz - Math.floor(this.t / B.tinte.verfall)); this.schatz += n; this.tinte('offen', e, this.steps.length - 1, n); ja = true; }
     }
     const tot = treffer.filter(h => h.dead && ENEMIES[this.enemy(h.uid).id].zorn).map(h => this.enemy(h.uid)); if (tot.length) { const da = this.alive().filter(x => ENEMIES[x.id].zorn); for (const x of da) { x.dmg *= 1 + ENEMIES[x.id].zorn! * tot.length; x.next = Math.min(x.next, this.t + .5 + .3 * x.slot); } if (da.length) { this.tinte('wut', tot[0]!, this.steps.length - 1, 0, undefined, da); ja = true; } }
     return ja;
@@ -349,19 +362,21 @@ export class Combat {
     return ja;
   }
   /** Wann sich der Weidenkerl das nächste Mal heilt. */
-  private durstig(e: EnemyState): number { return ENEMIES[e.id].saft && e.hp < e.maxHp ? e.schluck ?? Infinity : Infinity; }
-  private saugt(e: EnemyState): void { const n = Math.min(e.maxHp - e.hp, Math.max(1, Math.round(e.maxHp * ENEMIES[e.id].saft!))); e.hp += n; e.schluck = this.t + B.tinte.schluck; this.tinte('saugt', e, -1, n); }
+  private durstig(e: EnemyState): number { return ENEMIES[e.id].saft && e.hp < e.maxHp || e.weich ? e.schluck ?? Infinity : Infinity; }
+  private saugt(e: EnemyState): void { if (e.weich) { e.weich = 0; this.tinte('hart', e, -1); return; } const n = Math.min(e.maxHp - e.hp, Math.max(1, Math.round(e.maxHp * ENEMIES[e.id].saft!))); e.hp += n; e.schluck = this.t + B.tinte.schluck; this.tinte('saugt', e, -1, n); }
   hurt(ev: Ev, e: EnemyState, dmg: number, physical: boolean): number {
     if (e.hp <= 0) return 0;
     dmg *= this.power(ev) * (1 + (this.troops.find(x => x.id === ev.step.by)?.stark ?? 0) + (ev.step.by in TROOPS || ev.step.by === 'toter' || ev.step.by === 'massengrab' ? (this.has('trommel') ? B.trommelHart : 0) + (this.has('leitwolf') ? B.leitHart : 0) : 0)); if (this.spiel === 'takt') { const l = this.roh.get(ev.step); if (l) l.push(dmg); else this.roh.set(ev.step, [dmg]); } if (e.id === 'koenigin') dmg *= this.offen ? B.spiegel.auf : B.spiegel.zu; if (e.id === 'faenger') dmg *= this.t < this.benommen ? B.lied.auf : this.gelockt() ? B.lied.zu : 1; if (this.chef?.schaden) dmg = this.chef.schaden(e, dmg, ev.step);
     if (this.traegt('zeigt') && e.uid === this.targets()[0]?.uid) dmg *= 1 + this.mehr('zeigt', G.zeigt, G.zeigtPlus);
     const D = ENEMIES[e.id], maske = !!D.maske && this.anlass !== 'takt' && ev.step.by !== 'gegner' && !this.used.has(`maske:${e.uid}`), leer = !!D.leer && physical; if (maske) { this.used.set(`maske:${e.uid}`, 1); dmg *= 1 - D.maske!; } if (leer) dmg *= 1 - D.leer!;
+    const eigen = ev.step.by !== 'gegner', notiert = !!D.schreibt && eigen && this.anlass !== 'takt' && !!e.notiz?.includes(ev.step.by), motte = this.enemies.find(q => q.hp > 0 && q.karte === ev.step.by); if (notiert) dmg *= 1 - D.schreibt!; if (motte) dmg *= 1 - ENEMIES[motte.id].frisst!; if (e.weich) dmg *= 1 + D.weich! * e.weich;
     if (physical) { dmg = Math.max(1, dmg - e.armor); if (ENEMIES[e.id].glut) this.offenGlut.add(e.uid); }
-    dmg = Math.max(1, Math.round(dmg));
+    dmg = Math.max(1, Math.round(dmg)); const blockt = e.pfand && !ev.step.krit ? Math.min(e.pfand, dmg) : 0; if (blockt) { e.pfand! -= blockt; dmg -= blockt; }
+    if (D.weich) { e.schluck = this.t + B.tinte.haertet; if ((e.weich ?? 0) < B.tinte.weich) { e.weich = (e.weich ?? 0) + 1; e.next += B.tinte.zaeh; } }
     const real = Math.min(dmg, e.hp);
     this.damageBy[ev.step.by] = (this.damageBy[ev.step.by] ?? 0) + real;
-    e.hp -= real; if (ENEMIES[e.id].saft) e.schluck = this.t + B.tinte.ruhe; if (e.hp <= 0 && ENEMIES[e.id].wieder) e.auf ??= this.t + B.tinte.liegt;
-    ev.step.hits.push({ ...this.stand(e, dmg), ...(maske && { maske: true as const }), ...(leer && { leer: true as const }) });
+    e.hp -= real; if (D.wiegt) e.du = (e.du ?? 0) + real / e.maxHp; if (ENEMIES[e.id].saft) e.schluck = this.t + B.tinte.ruhe; if (e.hp <= 0 && ENEMIES[e.id].wieder) e.auf ??= this.t + B.tinte.liegt;
+    ev.step.hits.push({ ...this.stand(e, dmg), ...(maske && { maske: true as const }), ...(leer && { leer: true as const }), ...(notiert && { notiert: true as const }), ...(motte && { zernagt: true as const }), ...(blockt && { blockt }) });
     ev.step.amount += dmg;
     // Ein Boss, der ein Fünftel verliert, zählt für `ernte`, `funke`, `rausch`, Wolf und Moorfunke wie ein Toter. Jedes Fünftel nur einmal, auch wenn er sich heilt.
     if (e.hp > 0 && (e.uid === this.chefUid || ALTE_BOSSE.has(e.id))) {
@@ -394,7 +409,7 @@ export class Combat {
     const a = focus && focus.hp > 0 && !focus.safe ? focus : this.chef?.ziel?.('main', ts) ?? ts[0]!;
     const near = ts.filter(e => e !== a).sort((x, y) => Math.abs(x.slot - a.slot) - Math.abs(y.slot - a.slot));
     let d = B.mainDmg + this.axt + (this.has('schleif') ? this.w('schleif', B.schleif) : 0); const mods: CardId[] = [];
-    if (by === 'main') this.swings++;
+    if (by === 'main') this.swings++; const gewogen = by === 'main' && this.gewogen; if (gewogen) { this.gewogen = false; mult *= ENEMIES.waeger.wiegt!; }
     const all = by === 'main' && this.has('wirbel') && this.swings % this.ab('wirbel', 4) === 0, chance = this.critChance(), blei = this.traegt('blei');
     if (all) mods.push('wirbel');
     // Donnergroll sammelt, bis er voll ist. Dann steckt alles in einem einzigen Hieb.
@@ -409,7 +424,7 @@ export class Combat {
     this.serie = krit ? this.serie + 1 : 0; const reihe = krit && this.has('auge') && this.serie % B.serieAb === 0; if (reihe) d *= B.serieMal;
     d *= mult * (krit ? this.has('scharfrichter') ? this.w('scharfrichter', B.kritScharf) : B.krit : 1) * (krit && this.muenze === 'kopf' && this.has('gezinkt') ? B.muenze.wucht : 1) * (this.traegt('maske') ? RB.maske : 1);
     const wide = this.has('schwung'), share = all || blei || reihe ? near.map(() => 1) : wide ? [1, this.besser.has('schwung') ? 1 : B.cleave] : [B.cleave];
-    this.strike('schlag', by, 'main', parent, [{ e: a, dmg: d }, ...near.slice(0, share.length).map((e, k) => ({ e, dmg: d * share[k]! }))], mods, krit); const g = this.queue.at(-1); if (g?.step.by === by && g.step.kind === 'schlag') { if (wurf) g.step.wurf = wurf; if (voll) { g.step.zuend = 'groll'; if (a.hp > 0 && !this.starr.has(a.uid)) { this.starr.add(a.uid); a.next = Math.max(a.next, this.t) + ENEMIES[a.id].every * B.grollStarr / (this.kraft.eile ?? 1); } } else if (reihe) g.step.zuend = 'serie'; if (this.has('auge')) g.step.serie = this.serie; } if (nagel && g?.step.by === by) this.wirkt(g, 'nagel'); if (by === 'main' && g?.step.by === by) { if (this.quelle) this.wirkt(g, 'lockt'); if (this.swings <= this.wahrheit) this.wirkt(g, 'zeigt'); }
+    this.strike('schlag', by, 'main', parent, [{ e: a, dmg: d }, ...near.slice(0, share.length).map((e, k) => ({ e, dmg: d * share[k]! }))], mods, krit); const g = this.queue.at(-1); if (g?.step.by === by && g.step.kind === 'schlag') { if (wurf) g.step.wurf = wurf; if (gewogen) g.step.gewogen = true; if (voll) { g.step.zuend = 'groll'; if (a.hp > 0 && !this.starr.has(a.uid)) { this.starr.add(a.uid); a.next = Math.max(a.next, this.t) + ENEMIES[a.id].every * B.grollStarr / (this.kraft.eile ?? 1); } } else if (reihe) g.step.zuend = 'serie'; if (this.has('auge')) g.step.serie = this.serie; } if (nagel && g?.step.by === by) this.wirkt(g, 'nagel'); if (by === 'main' && g?.step.by === by) { if (this.quelle) this.wirkt(g, 'lockt'); if (this.swings <= this.wahrheit) this.wirkt(g, 'zeigt'); }
   }
   private bolt(by: Source, actor: Step['actor'], parent: number, on: EnemyState[], dmg: number): void {
     const ev = this.ev('blitz', by, actor, parent);
@@ -438,9 +453,9 @@ export class Combat {
   }
   private heal(by: Source, parent: number, n: number): void {
     if (this.wolf && by !== 'zweites') return; // Als Wolf heilt sie sich nicht.
-    n = Math.max(1, Math.round(n));
+    const siegel = by === 'zweites' ? 0 : this.alive().filter(e => ENEMIES[e.id].klebt).length; n = Math.max(1, Math.round(n * (1 - Math.min(B.tinte.versiegelt, siegel * ENEMIES.siegelkaefer.klebt!))));
     const ev = this.ev('heilung', by, 'main', parent), real = Math.min(n, this.maxHp - this.hp);
-    this.hp += real; ev.heal = n; ev.over = n - real; ev.step.amount = n; this.push(ev);
+    this.hp += real; ev.heal = n; ev.over = n - real; ev.step.amount = n; if (siegel) ev.step.siegel = siegel; this.push(ev);
   }
   shieldCap(): number { return B.shieldCap * (this.has('bollwerk') ? this.w('bollwerk', 2) : 1); }
   private gainShield(by: Source, actor: Step['actor'], parent: number, n: number): void {
@@ -627,8 +642,8 @@ export class Combat {
   private verrat(x: TroopState): void { const f = this.faenger(); if (f) this.attack({ ...f, dmg: B.lied.verrat * this.kraft.dmg }, undefined, x.id); }
   attack(e: EnemyState, spiegelt?: CardId, verrat?: TroopId): void {
     const ev = this.ev('angriff', 'gegner', verrat ?? e.uid, -1); if (verrat) ev.step.gelockt = verrat; const living = this.troops.filter(x => !x.gelockt); if (spiegelt) ev.step.spiegelt = spiegelt;
-    const D = ENEMIES[e.id], aas = D.aas ?? 0, nurDich = !!(aas || D.kerbt || D.zielt), mut = !!e.mut && !verrat, dmg = Math.max(1, Math.round(e.dmg * (mut ? 1 + ENEMIES.herold.horn! : 1) * (1 + (D.kerbt ?? 0) * (e.kerbe ?? 0)) * (1 + aas * (1 - Math.max(0, this.hp) / this.maxHp)) * this.rng.range(.85, 1.15) * (this.wolf && this.has('wolfsstunde') ? 1 + B.pelz.weh : 1))), fell = this.has('fell') ? Math.max(1, dmg - this.w('fell', B.fell)) : dmg, grenze = this.traegt('standhaft') ? Math.max(1, Math.round(this.maxHp * this.mehr('standhaft', G.standhaft, G.standhaftPlus))) : Infinity, own = Math.min(fell, grenze);
-    if (mut) { e.mut = false; ev.step.mut = true; } if (D.kerbt) ev.step.kerbe = e.kerbe = Math.min(B.tinte.kerben, (e.kerbe ?? 0) + 1);
+    const D = ENEMIES[e.id], aas = D.aas ?? 0, nurDich = !!(aas || D.kerbt || D.zielt), mut = !!e.mut && !verrat, dmg = Math.max(1, Math.round(e.dmg * (e.gewogen ? D.wiegt! : 1) * (mut ? 1 + ENEMIES.herold.horn! : 1) * (1 + (D.kerbt ?? 0) * (e.kerbe ?? 0)) * (1 + aas * (1 - Math.max(0, this.hp) / this.maxHp)) * this.rng.range(.85, 1.15) * (this.wolf && this.has('wolfsstunde') ? 1 + B.pelz.weh : 1))), fell = this.has('fell') ? Math.max(1, dmg - this.w('fell', B.fell)) : dmg, grenze = this.traegt('standhaft') ? Math.max(1, Math.round(this.maxHp * this.mehr('standhaft', G.standhaft, G.standhaftPlus))) : Infinity, own = Math.min(fell, grenze);
+    if (e.gewogen) { e.gewogen = false; ev.step.gewogen = true; } if (mut) { e.mut = false; ev.step.mut = true; } if (D.kerbt) ev.step.kerbe = e.kerbe = Math.min(B.tinte.kerben, (e.kerbe ?? 0) + 1);
     if (D.zielt) { ev.step.schuss = true; const x = this.troops.find(q => q.id === e.wen && !q.gelockt); delete e.wen; if (x) { x.gelockt = true; x.next = Infinity; x.zurueck = this.t + B.tinte.weg; ev.step.wen = x.id; } }
     // Das Reh lockt Angriffe auf sich und weicht jedem aus, auch dem, der ihm ohnehin galt.
     const reh = verrat ? undefined : this.troop('reh'); const flink = () => { this.wirkt(ev, 'lockt'); ev.step.troop = { id: 'reh', dmg: 0 }; ev.step.amount = 0; this.push(ev); };
@@ -646,7 +661,7 @@ export class Combat {
     }
     if (this.traegt('puppe') && this.puppe++ < this.mehr('puppe', RB.puppe, G.abfangPlus)) { this.wirkt(ev, 'puppe'); const k = this.troop('kroete'); if (k) ev.step.troop = { id: 'kroete', dmg: 0 }; ev.step.onMain = { dmg: 0, blocked: k ? 0 : own, broke: false, guarded: !!k }; } else {
       if (own < fell) this.wirkt(ev, 'standhaft'); const had = this.shield, blocked = Math.min(this.shield, own); this.shield -= blocked; this.hp -= own - blocked;
-      ev.broke = had > 0 && this.shield === 0; ev.step.onMain = { dmg: own - blocked, blocked, broke: ev.broke, guarded: false };
+      ev.broke = had > 0 && this.shield === 0; ev.step.onMain = { dmg: own - blocked, blocked, broke: ev.broke, guarded: false }; if (D.wiegt) e.er = (e.er ?? 0) + (own - blocked) / this.maxHp;
       if (this.hp <= 0 && this.has('zweites') && !this.revived) { this.revived = true; this.hp = 1; ev.step.amount = own; this.push(ev); this.heal('zweites', ev.step.i, this.maxHp * this.w('zweites', B.zweites)); return; }
       if (this.hp <= 0) this.killer = ENEMIES[e.id].name;
     }
