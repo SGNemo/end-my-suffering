@@ -3,9 +3,9 @@ from ding import *
 RAHMEN=(780,480,88); ZU=[('r',12),('h',16),('a',39),('t',10),('d',16)]
 def baue():
     global A,K_
-    A,o,K=figur('koch',3.3,{**BEINE,**HAENDE},relief=.6); A.o.rotation_euler=(0,0,math.radians(-28))
+    A,o,K=figur('koch',3.3,{**BEINE,**HAENDE},relief=.6,boden=True); A.o.rotation_euler=(0,0,math.radians(-28))
     K_=AnHand(A,karte('beil_koch',.98,dick=.02),'R',(-.34,.02),'beil',.6); return A
-def steh(): return {'becken':(0,0,0,0,0,-.03),'brust':(4,0,0),'kopf':(6,0,-4),'arm.L':(-8,-10,0),'arm.R':(-14,12,0),'elle.L':(-18,0,0),'elle.R':(-20,0,0),'beil':(-66,180),**fuesse()}
+def steh(): return {'becken':(0,0,0,0,0,-.03),'brust':(4,0,0),'kopf':(-4,0,-4),'arm.L':(-8,-10,0),'arm.R':(-14,12,0),'elle.L':(-18,0,0),'elle.R':(-20,0,0),'beil':(-66,180),**fuesse()}
 STAND={'becken':(3,6,-6,.08,.02,-.09),'bauch':(4,-4,-2),'brust':(9,-7,-6),'hals':(8,0,0),'kopf':(10,14,-4),'arm.L':(-2,-10,0),'elle.L':(-14,0,0),'hand.L':(14,0,0),'z_fuss.R':(0,0,-14,-.10,-.18,0),'z_fuss.L':(0,0,14,.10,.12,0)}   # schläft im Stehen, der Bauch trägt ihn, der Kopf ist auf die Schulter gesunken
 def haltung(z,u,f):
     Z=steh(); R=H_(Z,STAND)
@@ -23,6 +23,6 @@ def haltung(z,u,f):
     else:   # sinkt auf die Seite und schläft endlich, das Beil liegt vor ihm
         wank=H_(Z,{'becken':(-6,-4,8,.05,.10,-.14),'brust':(-6,-4,6),'kopf':(-4,-10,8),'arm.L':(-30,-14,0),'arm.R':(-24,18,0),'beil':(10,)})
         halb=H_(Z,{'becken':(16,-34,6,-.18,.04,-.74),'bauch':(8,-8,0),'brust':(10,-8,0),'kopf':(8,-14,0),'arm.R':(-54,30,0),'arm.L':(-40,-10,0),'beil':(30,),'z_fuss.L':(40,-20,0,.24,.22,.08),'z_fuss.R':(40,-20,0,.18,.10,.08)})
-        lieg=H_(Z,{'becken':(20,-82,10,-.34,-.02,-1.42),'bauch':(6,-4,0),'brust':(8,4,0),'hals':(0,4,0),'kopf':(6,10,-10),'arm.R':(-130,10,0),'arm.L':(-62,0,0),'elle.R':(-30,0,0),'elle.L':(-30,0,0),'beil':(62,),'beil.liegt':(-.85,-.95,.14,1),'z_fuss.L':(44,-80,0,1.02,.22,.18),'z_fuss.R':(44,-80,0,1.14,.0,.11)})
+        lieg=H_(Z,{'becken':(20,-82,10,-.34,-.02,-1.42),'bauch':(6,-4,0),'brust':(8,4,0),'hals':(0,4,0),'kopf':(6,10,-10),'arm.R':(-124,8,0),'arm.L':(-62,0,0),'elle.R':(-50,0,0),'elle.L':(-30,0,0),'beil':(62,),'beil.liegt':(-.55,-1.0,.14,1),'z_fuss.L':(44,-80,0,1.02,.22,.18),'z_fuss.R':(44,-80,0,1.14,.0,.11)})
         H=lage(u,[(0,H_(Z,{'brust':(-5,0,4)})),(.18,wank),(.36,halb),(.52,lieg),(.60,H_(lieg,{'becken':(0,3,0,0,0,.05),'kopf':(0,-5,0)})),(.72,lieg),(1,lieg)])
     H=frei(H); A.stelle(H,f); K_.stelle(H,f)

@@ -3,7 +3,7 @@ geg_<name>_c: Farbe (Wurzel gespeichert) und Umriss. _l: Anteil des Lichts von l
 import sys,json,os,numpy as np,OpenEXR
 from PIL import Image
 from scipy import ndimage as nd
-w,n,ziel=sys.argv[1:4]; A=float(sys.argv[4]) if len(sys.argv)>4 else dict(riese=1.5).get(n,1.7); # 1.7 reicht bis 1440 Zeilen, mehr kostet nur Speicher der Grafikkarte
+w,n,ziel=sys.argv[1:4]; A=float(sys.argv[4]) if len(sys.argv)>4 else dict(riese=1.25).get(n,1.7); # 1.7 reicht bis 1440 Zeilen, mehr kostet nur Speicher der Grafikkarte
 D=f'{w}/geg/{n}/'; I=json.load(open(D+'info.json')); B,H,U=I['rahmen']; q=I['q']*2; F=[f'{z}{i}' for z,k in I['zu'] for i in range(k)]
 def lies(p):
     C={}
@@ -51,6 +51,6 @@ eilig=[]   # Bilder, nach denen eine Waffe zu weit springt, um dazwischen zu sch
 for f,k in J.items():
     x,y,ww,hh=[z//4 for z in k[:4]]; d=np.hypot(*np.moveaxis(v[y:y+hh,x:x+ww],-1,0)); d=d[d>3]
     if f[0]!='r' and len(d) and np.percentile(d,98)>110*A: eilig.append(f)
-GROSS=dict(schreiber=1.2,pfaender=1.18,leierkastenmann=1.18,waeger=1.18,wachsmann=1.16,siegelkaefer=1.25,schuldtruhe=1.1,aktenmotte=1.3,apfel=1.42,lebmann=1.2,gummi=1.18,koch=1.2,nussknacker=1.12,ritter=1.2,riese=1.2,butzemann=1.1,koehler=1.16,herold=1.22,zofe=1.22,henker=1.2,leibjaeger=1.18,lehnstuhl=1.06,leermantel=1.18,mundschenk=1.18,hofgans=1.35,scheuche=1.2,kerze=1.2,waechter=1.2,kuechenjunge=1.2)   # im Spiel größer zeigen, ohne neu zu rechnen: Neben Held (265 hoch) und Ratte muss ein Mensch wie ein Mensch dastehen
+GROSS=dict(schreiber=1.2,pfaender=1.18,leierkastenmann=1.18,waeger=1.18,wachsmann=1.16,siegelkaefer=1.25,schuldtruhe=1.1,aktenmotte=1.3,apfel=1.42,lebmann=1.2,gummi=1.18,koch=1.2,nussknacker=1.12,ritter=1.2,riese=1.3,butzemann=1.1,koehler=1.16,herold=1.22,zofe=1.22,henker=1.2,leibjaeger=1.18,lehnstuhl=1.06,leermantel=1.18,mundschenk=1.18,hofgans=1.35,scheuche=1.2,kerze=1.2,waechter=1.2,kuechenjunge=1.2)   # im Spiel größer zeigen, ohne neu zu rechnen: Neben Held (265 hoch) und Ratte muss ein Mensch wie ein Mensch dastehen
 g_=GROSS.get(n,1); J={f:k[:6]+[round(z*g_,1) for z in k[6:]] for f,k in J.items()}
 import fcntl; sperre=open(D+'../sperre','w'); fcntl.flock(sperre,fcntl.LOCK_EX); p=f'{ziel}/gegner.json'; G=json.load(open(p)) if os.path.exists(p) else {}; G[n]={'w':W,'h':Hh,'a':round(A/g_,4),'v':round(gr,3),'zu':dict(I['zu']),**({'zeit':I['zeit']} if 'zeit' in I else {}),'eilig':eilig,'f':J}; json.dump(dict(sorted(G.items())),open(p,'w'),separators=(',',':')); print(n,W,Hh,'hell',round(float(hell),3),'weg',round(gr,1),[os.path.getsize(f'{ziel}/geg_{n}_{k}.webp')//1024 for k in 'clv'],'KB')

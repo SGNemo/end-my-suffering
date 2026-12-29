@@ -3,9 +3,9 @@ from ding import *
 RAHMEN=(780,480,85); ZU=[('r',12),('h',16),('a',39),('t',10),('d',16)]
 def baue():
     global A,K_
-    A,o,K=figur('scheuche',3.35,{**BEINE,**HAENDE},relief=.6); A.o.rotation_euler=(0,0,math.radians(-28))
+    A,o,K=figur('scheuche',3.35,{**BEINE,**HAENDE},relief=.6,boden=True); A.o.rotation_euler=(0,0,math.radians(-28))
     K_=AnHand(A,karte('sichel',.88,dick=.012),'R',(-.33,-.17),'sichel',.6); return A
-def steh(): return {'becken':(0,0,0,0,0,-.03),'brust':(2,0,0),'kopf':(4,0,-4),'arm.L':(-8,-10,0),'arm.R':(-16,12,0),'elle.L':(-16,0,0),'elle.R':(-26,0,0),'sichel':(250,),**fuesse()}
+def steh(): return {'becken':(0,0,0,0,0,-.03),'brust':(2,0,0),'kopf':(-10,0,-4),'arm.L':(-8,-10,0),'arm.R':(-16,12,0),'elle.L':(-16,0,0),'elle.R':(-26,0,0),'sichel':(250,),**fuesse()}
 STAND={'becken':(-2,7,-6,.08,.02,-.06),'bauch':(4,-8,-2),'brust':(8,-10,-6),'hals':(6,6,0),'kopf':(-8,22,-6),'arm.L':(-4,-40,0),'elle.L':(-10,0,-10),'hand.L':(50,0,0),'arm.R':(0,18,0),'elle.R':(-22,0,0),'z_fuss.R':(16,0,-14,-.12,-.16,.05),'z_fuss.L':(0,0,12,.05,.06,0)}   # hängt schief wie an einem unsichtbaren Pfahl, der Kopf auf der Schulter, ein Arm baumelt vom Querholz
 def haltung(z,u,f):
     Z=steh(); R=H_(Z,STAND)
@@ -16,10 +16,10 @@ def haltung(z,u,f):
         H=lage(u,[(0,R),(.14,kipp),(.26,H_(kipp,{'kopf':(0,6,0)})),(.42,wetz(-1)),(.50,wetz(1)),(.58,wetz(-1)),(.66,wetz(1)),(1,R)])
     elif z=='a':   # zieht ein Knie hoch, die Sichel hinter dem Kopf, und mäht im Fallen
         hol=H_(Z,{'becken':(-8,0,-16,.08,.12,-.05),'bauch':(-6,0,-8),'brust':(-8,-6,-20),'kopf':(4,8,24),'arm.R':(-104,44,0),'elle.R':(-46,0,0),'arm.L':(-70,-8,0),'elle.L':(-6,0,0),'hand.L':(20,0,0),'sichel':(-196,),'z_fuss.R':(6,0,0,-.06,-.40,.52),'z_fuss.L':(2,0,0,.02,.10,0)})
-        hieb=H_(Z,{'becken':(18,0,8,-.14,-.42,-.28),'bauch':(10,0,8),'brust':(12,4,18),'kopf':(-14,-10,-12),'arm.R':(-56,4,0),'elle.R':(-4,0,0),'arm.L':(20,-54,0),'elle.L':(-6,0,0),'hand.L':(30,0,0),'sichel':(-64,),'z_fuss.R':(0,0,0,0,-.50,0),'z_fuss.L':(16,0,0,.04,.32,.06)})
+        hieb=H_(Z,{'becken':(18,0,8,-.14,-.42,-.28),'bauch':(10,0,8),'brust':(12,4,18),'kopf':(-22,-10,-12),'arm.R':(-56,4,0),'elle.R':(-4,0,0),'arm.L':(20,-54,0),'elle.L':(-6,0,0),'hand.L':(30,0,0),'sichel':(-64,),'z_fuss.R':(0,0,0,0,-.50,0),'z_fuss.L':(16,0,0,.04,.32,.06)})
         H=lage(u,[(0,R),(.16,H_(Z,{'becken':(4,4,-6,.04,.02,-.10),'brust':(6,0,-10),'kopf':(4,14,6),'arm.R':(-50,26,0),'elle.R':(-50,0,0),'sichel':(-80,)})),(.40,hol),(.48,H_(hol,{'brust':(-4,0,-4),'kopf':(0,6,0),'sichel':(-8,)})),(.55,H_(hol,{'becken':(14,0,14,-.10,-.26,-.12),'bauch':(8,0,8),'brust':(10,4,24),'kopf':(-8,-10,-20),'arm.R':(26,-22,0),'elle.R':(24,0,0),'sichel':(70,),'z_fuss.R':(0,0,0,.04,-.08,-.34)})),(.6,hieb),(.70,H_(hieb,{'becken':(3,0,6,0,0,-.03),'brust':(3,0,8),'arm.R':(4,-16,0),'sichel':(24,)})),(.84,H_(Z,{'becken':(8,0,0,0,-.12,-.08),'brust':(8,-4,2),'kopf':(0,14,0),'arm.L':(0,-24,0),'sichel':(8,)})),(1,R)])
     elif z=='t':   # knickt in der Mitte ein wie ein Sack, ein Bein fliegt hoch
-        H=lage(u,[(0,H_(Z,{'becken':(4,-4,8,.08,.20,-.08),'bauch':(16,4,4),'brust':(18,4,8),'kopf':(22,18,6),'arm.R':(-60,34,0),'elle.R':(-50,0,0),'arm.L':(-56,-6,0),'elle.L':(-46,0,0),'hand.L':(30,0,0),'sichel':(-140,),'z_fuss.R':(-20,0,0,-.04,-.34,.34)})),(.42,H_(Z,{'becken':(-3,2,0,.02,.06,-.05),'brust':(-6,-6,-3),'kopf':(-10,-16,0),'arm.L':(0,-30,0),'sichel':(-20,)})),(1,R)])
+        H=lage(u,[(0,H_(Z,{'becken':(4,-4,8,.08,.20,-.08),'bauch':(16,4,4),'brust':(18,4,8),'kopf':(10,18,6),'arm.R':(-60,34,0),'elle.R':(-50,0,0),'arm.L':(-56,-6,0),'elle.L':(-46,0,0),'hand.L':(30,0,0),'sichel':(-140,),'z_fuss.R':(-20,0,0,-.04,-.34,.34)})),(.42,H_(Z,{'becken':(-3,2,0,.02,.06,-.05),'brust':(-6,-6,-3),'kopf':(-10,-16,0),'arm.L':(0,-30,0),'sichel':(-20,)})),(1,R)])
     else:   # die Knie drehen sich weg, sie klappt zur Seite und bleibt mit angezogenen Beinen liegen
         wank=H_(Z,{'becken':(-4,-8,8,.05,.10,-.14),'bauch':(8,-6,0),'brust':(8,-8,6),'kopf':(10,-30,8),'arm.L':(-20,-50,0),'arm.R':(-30,20,0),'sichel':(-20,)})
         halb=H_(Z,{'becken':(14,-36,6,-.18,.04,-.72),'bauch':(10,-8,0),'brust':(10,-8,0),'kopf':(8,-20,0),'arm.R':(-50,34,0),'arm.L':(-40,-10,0),'sichel':(-50,),'z_fuss.L':(30,-20,0,.24,.10,.08),'z_fuss.R':(30,-20,0,.18,-.06,.08)})
